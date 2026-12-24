@@ -1,0 +1,943 @@
+{
+    "name": "ed250-desk",
+    "language": "en",
+    "version": "1.0",
+    "simulator": "SimRail",
+    "description": "ED250 Pendolino on the modular desk: drive lever, brake lever, headlight knob, control module",
+    "locomotive": "ED250 Pendolino",
+    "axes": [
+        {
+            "index": 0,
+            "name": "Drive",
+            "mqttTopic": "physics_input_general/drive_handle",
+            "outputMin": 0,
+            "outputMax": 1,
+            "steps": 0,
+            "curve": "Linear",
+            "inverted": false,
+            "stepLabels": [],
+            "displayType": "kombihebel",
+            "manipulatorType": "kombihebel",
+            "neutral": 0
+        },
+        {
+            "index": 1,
+            "name": "Train Brake",
+            "mqttTopic": "physics_input_general/main_brake",
+            "outputMin": 0,
+            "outputMax": 7,
+            "steps": 8,
+            "curve": "Linear",
+            "inverted": false,
+            "stepLabels": [
+                "Disabled",
+                "Fill",
+                "Driving",
+                "ED brake",
+                "Initial",
+                "Braking",
+                "Full brake",
+                "Emergency brake"
+            ],
+            "displayType": "stepped",
+            "manipulatorType": "stepped"
+        },
+        {
+            "index": 8,
+            "name": "Lights",
+            "mqttTopic": "physics_input_general/light_pos",
+            "outputMin": 0,
+            "outputMax": 7,
+            "steps": 8,
+            "curve": "Linear",
+            "inverted": false,
+            "stepLabels": [
+                "Pc5 AUT",
+                "Pc1",
+                "Tb1a",
+                "Pc2",
+                "SCZ",
+                "LCZ",
+                "Tb1b",
+                "Pc5"
+            ],
+            "displayType": "stepped",
+            "manipulatorType": "stepped"
+        }
+    ],
+    "buttons": [
+        {
+            "index": 0,
+            "name": "Direction Fwd",
+            "type": "Set",
+            "mqttTopic": "physics_input_general/direction_rq",
+            "valueOff": 0,
+            "valueOn": 1
+        },
+        {
+            "index": 1,
+            "name": "Direction Neutral",
+            "type": "Set",
+            "mqttTopic": "physics_input_general/direction_rq",
+            "valueOff": 0,
+            "valueOn": 2
+        },
+        {
+            "index": 2,
+            "name": "Direction Rev",
+            "type": "Set",
+            "mqttTopic": "physics_input_general/direction_rq",
+            "valueOff": 0,
+            "valueOn": -1
+        },
+        {
+            "index": 3,
+            "name": "Doors Left",
+            "type": "Momentary",
+            "mqttTopic": "physics_input_ed250/door_open_left",
+            "valueOff": 0,
+            "valueOn": 1
+        },
+        {
+            "index": 4,
+            "name": "Doors Close",
+            "type": "Momentary",
+            "mqttTopic": "physics_input_ed250/door_close",
+            "valueOff": 0,
+            "valueOn": 1
+        },
+        {
+            "index": 5,
+            "name": "Doors Right",
+            "type": "Momentary",
+            "mqttTopic": "physics_input_ed250/door_open_right",
+            "valueOff": 0,
+            "valueOn": 1
+        },
+        {
+            "index": 6,
+            "name": "SHP/CA Ack",
+            "type": "Momentary",
+            "mqttTopic": "physics_input_general/security_system_button",
+            "valueOff": -1,
+            "valueOn": 1
+        },
+        {
+            "index": 7,
+            "name": "Sanding",
+            "type": "Momentary",
+            "mqttTopic": "physics_input_general/sanding_button",
+            "valueOff": -1,
+            "valueOn": 1
+        },
+        {
+            "index": 8,
+            "name": "Horn Low",
+            "type": "Momentary",
+            "mqttTopic": "physics_input_general/horn_signal",
+            "valueOff": 0,
+            "valueOn": 1
+        },
+        {
+            "index": 9,
+            "name": "Emergency Stop",
+            "type": "Momentary",
+            "mqttTopic": "physics_input_general/emergency_brake_button",
+            "valueOff": -1,
+            "valueOn": 1
+        },
+        {
+            "index": 10,
+            "name": "Horn High",
+            "type": "Momentary",
+            "mqttTopic": "physics_input_general/horn_signal",
+            "valueOff": 0,
+            "valueOn": 2
+        },
+        {
+            "index": 36,
+            "name": "Panto Lower",
+            "type": "Set",
+            "mqttTopic": "physics_input_general/pantograph_front_rq",
+            "valueOff": 0,
+            "valueOn": -1,
+            "also": ["physics_input_general/pantograph_back_rq"]
+        },
+        {
+            "index": 37,
+            "name": "Main Switch",
+            "type": "Switch",
+            "mqttTopic": "physics_input_general/main_switch",
+            "valueOff": -1,
+            "valueOn": 1,
+            "stateTopic": "physics_output_ed250/main_circuit_breaker_status"
+        },
+        {
+            "index": 38,
+            "name": "Panto Raise",
+            "type": "Set",
+            "mqttTopic": "physics_input_general/pantograph_back_rq",
+            "valueOff": 0,
+            "valueOn": 1,
+            "also": ["physics_input_general/pantograph_front_rq"]
+        },
+        {
+            "index": 60,
+            "name": "Spring brake",
+            "type": "Switch",
+            "mqttTopic": "physics_input_general/spring_brake_rq",
+            "valueOff": -1,
+            "valueOn": 1,
+            "stateTopic": "physics_output_ed250/spring_brake_active"
+        },
+        {
+            "index": 61,
+            "name": "Unlock pipe",
+            "type": "Momentary",
+            "mqttTopic": "physics_input_general/unlock_brake_pipe",
+            "valueOff": -1,
+            "valueOn": 1
+        },
+        {
+            "index": 62,
+            "name": "Hold speed",
+            "type": "Switch",
+            "mqttTopic": "physics_input_general/speed_ctrl",
+            "valueOff": 0,
+            "valueOn": 2
+        }
+    ],
+    "leds": [
+        {
+            "index": 0,
+            "name": "SHP",
+            "mqttTopic": "physics_output_ed250/shp",
+            "threshold": 0.01,
+            "color": "red",
+            "button": 6
+        },
+        {
+            "index": 1,
+            "name": "CA",
+            "mqttTopic": "physics_output_ed250/sifa",
+            "threshold": 0.01,
+            "color": "orange",
+            "button": 6
+        },
+        {
+            "index": 2,
+            "name": "Spring Brake",
+            "mqttTopic": "physics_output_ed250/spring_brake_active",
+            "threshold": 0.01,
+            "color": "red",
+            "button": 60
+        },
+        {
+            "index": 3,
+            "name": "Breaker",
+            "mqttTopic": "physics_output_ed250/main_circuit_breaker_status",
+            "threshold": 0.01,
+            "color": "green",
+            "button": 37
+        },
+        {
+            "index": 4,
+            "name": "Doors Left",
+            "mqttTopic": "physics_output_ed250/door_left_allowed",
+            "threshold": 0.01,
+            "color": "green",
+            "button": 3
+        },
+        {
+            "index": 5,
+            "name": "Doors Right",
+            "mqttTopic": "physics_output_ed250/door_right_allowed",
+            "threshold": 0.01,
+            "color": "green",
+            "button": 5
+        },
+        {
+            "index": 6,
+            "name": "No HV",
+            "mqttTopic": "physics_output_ed250/no_hv",
+            "threshold": 0.01,
+            "color": "yellow"
+        },
+        {
+            "index": 7,
+            "name": "Doors open",
+            "mqttTopic": "physics_output_ed250/door",
+            "threshold": 0.01,
+            "color": "yellow",
+            "button": 4
+        }
+    ],
+    "gauges": [
+        {
+            "name": "Brake Pipe",
+            "mqttTopic": "physics_output_ed250/pipe_pressure",
+            "unit": "bar",
+            "min": 0,
+            "max": 6,
+            "decimals": 1,
+            "tier": 1,
+            "zones": [
+                {
+                    "hi": 4.0,
+                    "severity": "critical"
+                },
+                {
+                    "hi": 4.8,
+                    "severity": "warning"
+                },
+                {
+                    "hi": 6.0,
+                    "severity": "normal"
+                }
+            ]
+        },
+        {
+            "name": "Brake Cyl",
+            "mqttTopic": "physics_output_ed250/brake_cylinder1_pressure",
+            "unit": "bar",
+            "min": 0,
+            "max": 4,
+            "decimals": 1,
+            "tier": 2,
+            "zones": [
+                {
+                    "hi": 0.3,
+                    "severity": "normal"
+                },
+                {
+                    "hi": 2.5,
+                    "severity": "warning"
+                },
+                {
+                    "hi": 4.0,
+                    "severity": "critical"
+                }
+            ]
+        },
+        {
+            "name": "Main Tank",
+            "mqttTopic": "physics_output_ed250/supply_pressure",
+            "unit": "bar",
+            "min": 0,
+            "max": 10,
+            "decimals": 1,
+            "tier": 3,
+            "zones": []
+        }
+    ],
+    "screenControls": [
+        {
+            "label": "Battery on",
+            "type": "momentary",
+            "mqttTopic": "physics_input_general/battery_rq",
+            "options": [
+                {
+                    "label": "Released",
+                    "value": 0
+                },
+                {
+                    "label": "Pressed",
+                    "value": 1
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Battery off",
+            "type": "momentary",
+            "mqttTopic": "physics_input_general/battery_rq",
+            "options": [
+                {
+                    "label": "Released",
+                    "value": 0
+                },
+                {
+                    "label": "Pressed",
+                    "value": -1
+                }
+            ],
+            "confirm": true
+        },
+        {
+            "label": "Cab A",
+            "type": "momentary",
+            "mqttTopic": "physics_input_general/active_cab",
+            "options": [
+                {
+                    "label": "Released",
+                    "value": 0
+                },
+                {
+                    "label": "Pressed",
+                    "value": 1
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Cab B",
+            "type": "momentary",
+            "mqttTopic": "physics_input_general/active_cab",
+            "options": [
+                {
+                    "label": "Released",
+                    "value": 0
+                },
+                {
+                    "label": "Pressed",
+                    "value": -1
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Cab off",
+            "type": "momentary",
+            "mqttTopic": "physics_input_general/active_cab",
+            "options": [
+                {
+                    "label": "Released",
+                    "value": 0
+                },
+                {
+                    "label": "Pressed",
+                    "value": -2
+                }
+            ],
+            "confirm": true
+        },
+        {
+            "label": "Voltage",
+            "type": "choice",
+            "mqttTopic": "physics_input_ed250/voltage_selector",
+            "options": [
+                {
+                    "label": "3kV PL",
+                    "value": 0
+                },
+                {
+                    "label": "25kV PL",
+                    "value": 1
+                },
+                {
+                    "label": "15kV",
+                    "value": 2
+                },
+                {
+                    "label": "25kV CZ",
+                    "value": 3
+                },
+                {
+                    "label": "3kV CZ",
+                    "value": 4
+                }
+            ],
+            "confirm": true
+        },
+        {
+            "label": "Front panto",
+            "type": "toggle",
+            "mqttTopic": "physics_input_general/pantograph_front_rq",
+            "options": [
+                {
+                    "label": "Lower",
+                    "value": -1
+                },
+                {
+                    "label": "Raise",
+                    "value": 1
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Rear panto",
+            "type": "toggle",
+            "mqttTopic": "physics_input_general/pantograph_back_rq",
+            "options": [
+                {
+                    "label": "Lower",
+                    "value": -1
+                },
+                {
+                    "label": "Raise",
+                    "value": 1
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Parking brake",
+            "type": "momentary",
+            "mqttTopic": "physics_input_ed250/parking",
+            "options": [
+                {
+                    "label": "Released",
+                    "value": 0
+                },
+                {
+                    "label": "Pressed",
+                    "value": 1
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Cruise control",
+            "type": "choice",
+            "mqttTopic": "physics_input_general/speed_ctrl",
+            "options": [
+                {
+                    "label": "Off",
+                    "value": 0
+                },
+                {
+                    "label": "Slower",
+                    "value": 1
+                },
+                {
+                    "label": "Hold",
+                    "value": 2
+                },
+                {
+                    "label": "Faster",
+                    "value": 3
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "SHP button",
+            "type": "momentary",
+            "mqttTopic": "physics_input_ed250/shp_button",
+            "options": [
+                {
+                    "label": "Released",
+                    "value": -1
+                },
+                {
+                    "label": "Pressed",
+                    "value": 1
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Rear lights",
+            "type": "choice",
+            "mqttTopic": "physics_input_ed250/rear_light_pos",
+            "options": [
+                {
+                    "label": "Pc5 AUT",
+                    "value": 0
+                },
+                {
+                    "label": "Pc1",
+                    "value": 1
+                },
+                {
+                    "label": "Tb1a",
+                    "value": 2
+                },
+                {
+                    "label": "Pc2",
+                    "value": 3
+                },
+                {
+                    "label": "SCZ",
+                    "value": 4
+                },
+                {
+                    "label": "LCZ",
+                    "value": 5
+                },
+                {
+                    "label": "Tb1b",
+                    "value": 6
+                },
+                {
+                    "label": "Pc5",
+                    "value": 7
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "High beam",
+            "type": "toggle",
+            "mqttTopic": "physics_input_ed250/high_beam_headlights",
+            "options": [
+                {
+                    "label": "Off",
+                    "value": -1
+                },
+                {
+                    "label": "On",
+                    "value": 1
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Wiper",
+            "type": "choice",
+            "mqttTopic": "physics_input_general/wiper",
+            "options": [
+                {
+                    "label": "Off",
+                    "value": 0
+                },
+                {
+                    "label": "1",
+                    "value": 1
+                },
+                {
+                    "label": "2",
+                    "value": 2
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Washer",
+            "type": "momentary",
+            "mqttTopic": "physics_input_general/washer",
+            "options": [
+                {
+                    "label": "Released",
+                    "value": -1
+                },
+                {
+                    "label": "Pressed",
+                    "value": 1
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Window heating",
+            "type": "toggle",
+            "mqttTopic": "physics_input_ed250/windscreen_heater",
+            "options": [
+                {
+                    "label": "Off",
+                    "value": -1
+                },
+                {
+                    "label": "On",
+                    "value": 1
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Cab light",
+            "type": "toggle",
+            "mqttTopic": "physics_input_general/cabin_light",
+            "options": [
+                {
+                    "label": "Off",
+                    "value": -1
+                },
+                {
+                    "label": "On",
+                    "value": 1
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Desk light",
+            "type": "toggle",
+            "mqttTopic": "physics_input_general/dashboard_light",
+            "options": [
+                {
+                    "label": "Off",
+                    "value": -1
+                },
+                {
+                    "label": "On",
+                    "value": 1
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Compressors",
+            "type": "toggle",
+            "mqttTopic": "physics_input_ed250/force_compressors",
+            "options": [
+                {
+                    "label": "Off",
+                    "value": -1
+                },
+                {
+                    "label": "On",
+                    "value": 1
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Neutral section",
+            "type": "toggle",
+            "mqttTopic": "physics_input_ed250/neutral_section",
+            "options": [
+                {
+                    "label": "Off",
+                    "value": -1
+                },
+                {
+                    "label": "On",
+                    "value": 1
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Reset ctrl",
+            "type": "momentary",
+            "mqttTopic": "physics_input_ed250/reset_controller",
+            "options": [
+                {
+                    "label": "Released",
+                    "value": 0
+                },
+                {
+                    "label": "Pressed",
+                    "value": 1
+                }
+            ],
+            "confirm": true
+        },
+        {
+            "label": "Bypass MCB",
+            "type": "toggle",
+            "mqttTopic": "physics_input_ed250/bypass_mcb",
+            "options": [
+                {
+                    "label": "No",
+                    "value": -1
+                },
+                {
+                    "label": "Yes",
+                    "value": 1
+                }
+            ],
+            "confirm": true
+        },
+        {
+            "label": "SHP isolation",
+            "type": "toggle",
+            "mqttTopic": "physics_input_ed250/disable_shp",
+            "options": [
+                {
+                    "label": "No",
+                    "value": -1
+                },
+                {
+                    "label": "Yes",
+                    "value": 1
+                }
+            ],
+            "confirm": true
+        },
+        {
+            "label": "SIFA isolation",
+            "type": "toggle",
+            "mqttTopic": "physics_input_ed250/disable_sifa",
+            "options": [
+                {
+                    "label": "No",
+                    "value": -1
+                },
+                {
+                    "label": "Yes",
+                    "value": 1
+                }
+            ],
+            "confirm": true
+        },
+        {
+            "label": "ETCS isolation",
+            "type": "toggle",
+            "mqttTopic": "physics_input_general/etcs_isolation_rq",
+            "options": [
+                {
+                    "label": "No",
+                    "value": -1
+                },
+                {
+                    "label": "Yes",
+                    "value": 1
+                }
+            ],
+            "confirm": true
+        }
+    ],
+    "buttonGroups": [
+        {
+            "label": "Direction",
+            "buttonIndices": [0, 1, 2]
+        },
+        {
+            "label": "Doors",
+            "buttonIndices": [3, 4, 5]
+        },
+        {
+            "label": "Safety",
+            "buttonIndices": [6, 9]
+        },
+        {
+            "label": "Train",
+            "buttonIndices": [36, 37, 38]
+        },
+        {
+            "label": "Brakes",
+            "buttonIndices": [60, 61]
+        },
+        {
+            "label": "Signal",
+            "buttonIndices": [8, 10, 7]
+        }
+    ],
+    "drivingState": {
+        "pipePressureThreshold": 4.7,
+        "cylinderPressureThreshold": 0.3,
+        "edMotorCurrentThreshold": 50,
+        "edSpeedThreshold": 15,
+        "emergencyBrakeNorm": 0.95,
+        "tractionThrottleNorm": 0.05,
+        "tractionMotorThreshold": 40,
+        "energyFlow": [
+            {
+                "label": "Panto",
+                "x": 30
+            },
+            {
+                "label": "Breaker",
+                "x": 115
+            },
+            {
+                "label": "Inverter",
+                "x": 200
+            },
+            {
+                "label": "Motors",
+                "x": 285
+            },
+            {
+                "label": "Wheels",
+                "x": 370
+            }
+        ]
+    },
+    "translations": {
+        "pl": {
+            "ED250 Pendolino on the modular desk: drive lever, brake lever, headlight knob, control module": "ED250 Pendolino na pulpicie modułowym: nastawnik jazdy, dźwignia hamulca, gałka świateł, moduł sterujący",
+            "Drive": "Jazda",
+            "Train Brake": "Hamulec pociągu",
+            "Disabled": "Wyłączony",
+            "Fill": "Napełnianie",
+            "Driving": "Poz. jazdy",
+            "ED brake": "Ham. ED",
+            "Initial": "Pierwszy st.",
+            "Braking": "Hamowanie",
+            "Full brake": "Ham. pełne",
+            "Emergency brake": "Hamowanie nagłe",
+            "Lights": "Światła",
+            "Pc5 AUT": "Pc5 AUT",
+            "Pc1": "Pc1",
+            "Tb1a": "Tb1a",
+            "Pc2": "Pc2",
+            "SCZ": "SCZ",
+            "LCZ": "LCZ",
+            "Tb1b": "Tb1b",
+            "Pc5": "Pc5",
+            "Direction Fwd": "Kierunek przód",
+            "Direction Neutral": "Kierunek neutralny",
+            "Direction Rev": "Kierunek tył",
+            "Doors Left": "Drzwi lewe",
+            "Doors Close": "Zamknij drzwi",
+            "Doors Right": "Drzwi prawe",
+            "SHP/CA Ack": "Kasowanie SHP/CA",
+            "Sanding": "Piasecznica",
+            "Horn Low": "Syrena niska",
+            "Emergency Stop": "Hamulec nagły",
+            "Horn High": "Syrena wysoka",
+            "Panto Lower": "Pantograf dół",
+            "Main Switch": "Wyłącznik szybki",
+            "Panto Raise": "Pantograf góra",
+            "Spring brake": "Ham. sprężynowy",
+            "Unlock pipe": "Odblok. przewodu",
+            "Hold speed": "Utrzymanie prędkości",
+            "SHP": "SHP",
+            "CA": "CA",
+            "Spring Brake": "Ham. spręż.",
+            "Breaker": "Wył. szybki",
+            "No HV": "Brak WN",
+            "Doors open": "Drzwi otw.",
+            "Brake Pipe": "Przewód główny",
+            "Brake Cyl": "Cylinder ham.",
+            "Main Tank": "Zbiornik gł.",
+            "Direction": "Kierunek",
+            "Doors": "Drzwi",
+            "Safety": "Bezpieczeństwo",
+            "Train": "Pojazd",
+            "Brakes": "Hamulce",
+            "Signal": "Sygnały",
+            "Panto": "Panto",
+            "Inverter": "Falownik",
+            "Motors": "Silniki",
+            "Wheels": "Koła",
+            "Battery on": "Bateria wł.",
+            "Released": "Zwoln.",
+            "Pressed": "Wciśn.",
+            "Battery off": "Bateria wył.",
+            "Cab A": "Kabina A",
+            "Cab B": "Kabina B",
+            "Cab off": "Kabina wył.",
+            "Voltage": "Napięcie",
+            "3kV PL": "3kV PL",
+            "25kV PL": "25kV PL",
+            "15kV": "15kV",
+            "25kV CZ": "25kV CZ",
+            "3kV CZ": "3kV CZ",
+            "Front panto": "Panto przód",
+            "Lower": "Dół",
+            "Raise": "Góra",
+            "Rear panto": "Panto tył",
+            "Parking brake": "Ham. postojowy",
+            "Cruise control": "Tempomat",
+            "Off": "Wył.",
+            "Slower": "Wolniej",
+            "Hold": "Trzym.",
+            "Faster": "Szybciej",
+            "SHP button": "Przycisk SHP",
+            "Rear lights": "Światła tył",
+            "High beam": "Światła długie",
+            "On": "Wł.",
+            "Wiper": "Wycieraczki",
+            "1": "1",
+            "2": "2",
+            "Washer": "Spryskiwacz",
+            "Window heating": "Ogrzewanie szyb",
+            "Cab light": "Światło kabiny",
+            "Desk light": "Światło pulpitu",
+            "Compressors": "Sprężarki wym.",
+            "Neutral section": "Sekcja neutr.",
+            "Reset ctrl": "Reset sterown.",
+            "Bypass MCB": "Obejście WS",
+            "No": "Nie",
+            "Yes": "Tak",
+            "SHP isolation": "Izolacja SHP",
+            "SIFA isolation": "Izolacja CA",
+            "ETCS isolation": "Izolacja ETCS"
+        }
+    }
+}

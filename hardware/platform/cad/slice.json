@@ -1,0 +1,327 @@
+{
+"housing-x2": {
+"g": 334.3,
+"min": 479,
+"warn": [],
+"brim": 4,
+"support": false,
+"part": "Housing",
+"solid": true
+},
+"side-cover-x2": {
+"g": 63.0,
+"min": 94,
+"warn": [],
+"brim": 4,
+"support": false,
+"part": "Side cover",
+"solid": true
+},
+"control-housing": {
+"g": 441.0,
+"min": 639,
+"warn": [],
+"brim": 4,
+"support": false,
+"part": "Housing",
+"solid": true
+},
+"control-side-cover": {
+"g": 65.9,
+"min": 96,
+"warn": [],
+"brim": 4,
+"support": false,
+"part": "Side cover",
+"solid": true
+},
+"control-top": {
+"g": 96.6,
+"min": 189,
+"warn": [],
+"brim": 4,
+"support": true,
+"part": "Control top",
+"solid": true
+},
+"end-cheek-r": {
+"g": 78.2,
+"min": 88,
+"warn": [],
+"brim": 4,
+"support": false,
+"part": "End cheek",
+"solid": true
+},
+"end-cheek-l": {
+"g": 78.2,
+"min": 88,
+"warn": [],
+"brim": 4,
+"support": false,
+"part": "End cheek",
+"solid": true
+},
+"test-t1-bearing-seats": {
+"g": 25.6,
+"min": 51,
+"warn": [],
+"brim": 0,
+"support": false,
+"part": "T1 bearing seats",
+"solid": true
+},
+"test-t2-stem-sockets": {
+"g": 11.4,
+"min": 28,
+"warn": [],
+"brim": 0,
+"support": false,
+"part": "T2 stem sockets",
+"solid": true
+},
+"test-t3-nuts-and-inserts": {
+"g": 18.7,
+"min": 35,
+"warn": [],
+"brim": 0,
+"support": false,
+"part": "T3 nuts and inserts",
+"solid": true
+},
+"frame-x2": {
+"g": 112.3,
+"min": 169,
+"warn": [],
+"brim": 0,
+"support": false,
+"part": "Frame",
+"solid": true
+},
+"rotor-x2": {
+"g": 111.5,
+"min": 123,
+"warn": [],
+"brim": 0,
+"support": false,
+"infill": 100,
+"part": "Rotor",
+"solid": true
+},
+"guide-x2": {
+"g": 9.1,
+"min": 15,
+"warn": [],
+"brim": 0,
+"support": false,
+"part": "Guide",
+"solid": true
+},
+"detent-arm-x2": {
+"g": 5.2,
+"min": 17,
+"warn": [],
+"brim": 0,
+"support": false,
+"part": "Detent arm",
+"solid": true
+},
+"pivot-sleeve-x2": {
+"g": 0.3,
+"min": 3,
+"warn": [],
+"brim": 0,
+"support": false,
+"part": "Pivot sleeve",
+"solid": true
+},
+"spring-cup-x2": {
+"g": 0.3,
+"min": 3,
+"warn": [],
+"brim": 0,
+"support": false,
+"part": "Spring cup",
+"solid": true
+},
+"friction-pad-x2": {
+"g": 0.3,
+"min": 3,
+"warn": [],
+"brim": 0,
+"support": false,
+"part": "Friction pad",
+"solid": true
+},
+"sensor-bracket-x2": {
+"g": 12.2,
+"min": 32,
+"warn": [],
+"brim": 0,
+"support": false,
+"part": "Sensor bracket",
+"solid": true
+},
+"magnet-cap-x2": {
+"g": 3.8,
+"min": 10,
+"warn": [],
+"brim": 0,
+"support": false,
+"part": "Magnet cap",
+"solid": true
+},
+"spacer-x6": {
+"g": 0.7,
+"min": 3,
+"warn": [],
+"brim": 0,
+"support": false,
+"part": "Spacer left",
+"solid": true
+},
+"stem-h60-x2": {
+"g": 13.2,
+"min": 66,
+"warn": [],
+"brim": 5,
+"support": false,
+"part": "Stem H60",
+"solid": true
+},
+"grip-g3-t": {
+"g": 38.5,
+"min": 65,
+"warn": [],
+"brim": 4,
+"support": true,
+"part": "Grip G3 T",
+"solid": true
+},
+"grip-g3-cap": {
+"g": 1.2,
+"min": 5,
+"warn": [],
+"brim": 0,
+"support": false,
+"part": "Grip G3 cap",
+"solid": true
+},
+"grip-g2-ball": {
+"g": 24.0,
+"min": 44,
+"warn": [],
+"brim": 4,
+"support": false,
+"part": "Grip G2 ball",
+"solid": true
+},
+"grip-g2-cap": {
+"g": 1.1,
+"min": 5,
+"warn": [],
+"brim": 0,
+"support": false,
+"part": "Grip G2 cap",
+"solid": true
+},
+"segment-s1": {
+"g": 6.2,
+"min": 12,
+"warn": [],
+"brim": 0,
+"support": false,
+"part": "Segment S1 drive and brake",
+"solid": true
+},
+"segment-s10": {
+"g": 6.0,
+"min": 12,
+"warn": [],
+"brim": 0,
+"support": false,
+"part": "Segment S10 train brake",
+"solid": true
+},
+"panel-n1-impuls-drive": {
+"g": 33.7,
+"min": 58,
+"warn": [],
+"brim": 0,
+"support": false,
+"part": "Panel N1 Impuls drive",
+"solid": true
+},
+"panel-n7-train-brake": {
+"g": 33.7,
+"min": 58,
+"warn": [],
+"brim": 0,
+"support": false,
+"part": "Panel N7 train brake",
+"solid": true
+},
+"panel-n8-control": {
+"g": 52.3,
+"min": 89,
+"warn": [],
+"brim": 0,
+"support": false,
+"part": "Panel N8 control",
+"solid": true
+},
+"direction-plate": {
+"g": 12.2,
+"min": 28,
+"warn": [],
+"brim": 0,
+"support": false,
+"part": "Direction plate",
+"solid": true
+},
+"start-plate": {
+"g": 12.2,
+"min": 28,
+"warn": [],
+"brim": 0,
+"support": false,
+"part": "Start plate",
+"solid": true
+},
+"optional-ballast-box": {
+"g": 71.7,
+"min": 112,
+"warn": [],
+"brim": 0,
+"support": false,
+"part": "Ballast box",
+"solid": true
+},
+"optional-ballast-lid": {
+"g": 32.4,
+"min": 39,
+"warn": [],
+"brim": 0,
+"support": false,
+"part": "Ballast lid",
+"solid": true
+},
+"display-plate": {
+"g": 25.7,
+"min": 53,
+"warn": [],
+"brim": 0,
+"support": false,
+"part": "Display plate",
+"solid": true
+},
+"display-holder-x4": {
+"g": 0.7,
+"min": 4,
+"warn": [],
+"brim": 0,
+"support": false,
+"part": "Display holder left low",
+"solid": true
+}
+}

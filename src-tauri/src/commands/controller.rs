@@ -1,0 +1,59 @@
+use std::sync::Mutex;
+
+use serde_json::Value;
+use tauri::State;
+
+use crate::serial::settings_page;
+use crate::state::AppState;
+
+fn ask(state: &Mutex<AppState>, path: &str, form: Option<String>) -> Result<String, String> {
+    let port = {
+        let s = state.lock().unwrap_or_else(|e| e.into_inner());
+        s.serial_port.clone()
+    };
+    let port = port.ok_or("Controller not connected")?;
+    settings_page::request(&port, path, form.as_deref())
+}
+
+fn ask_json(state: &Mutex<AppState>, path: &str) -> Result<Value, String> {
+    serde_json::from_str(&ask(state, path, None)?).map_err(|e| e.to_string())
+}
+
+// Async: the controller may take a moment to answer and must not freeze the window.
+#[tauri::command(async)]
+pub fn controller_config(state: State<'_, Mutex<AppState>>) -> Result<Value, String> {
+    ask_json(&state, "/api/config")
+}
+
+#[tauri::command(async)]
+pub fn controller_state(state: State<'_, Mutex<AppState>>) -> Result<Value, String> {
+    ask_json(&state, "/api/state")
+}
+
+/// Zones are percentages of the travel. `brake` is a lever with two ends and no neutral position.
+#[tauri::command(async)]
+pub fn set_lever(
+    lever: u8,
+    zone: f64,
+    emergency: f64,
+    brake: bool,
+    state: State<'_, Mutex<AppState>>,
+) -> Result<(), String> {
+    let brake = u8::from(brake);
+    let form = format!("lever={lever}&zone={zone}&emergency={emergency}&brake={brake}");
+    ask(&state, "/api/lever", Some(form)).map(drop)
+}
+
+/// Store the current position as "low", "neutral" or "high".
+#[tauri::command(async)]
+pub fn calibrate_lever(
+    lever: u8,
+    point: String,
+    state: State<'_, Mutex<AppState>>,
+) -> Result<(), String> {
+    if !["low", "neutral", "high"].contains(&point.as_str()) {
+        return Err(format!("Unknown lever position '{point}'"));
+    }
+    let form = format!("lever={lever}&point={point}");
+    ask(&state, "/api/calibrate", Some(form)).map(drop)
+}

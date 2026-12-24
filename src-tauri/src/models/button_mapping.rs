@@ -1,0 +1,60 @@
+use serde::{Deserialize, Serialize};
+
+/// What only some buttons need.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ButtonExtra {
+    /// More topics that get the same values.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub also: Vec<String>,
+    /// "Switch": what the game reports about this function, above 0.5 is on.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub state_topic: String,
+    /// "Switch": topic that gets `value_off`, when it is another one.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub off_topic: String,
+    /// "Switch": value sent when the button is let go.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub rest: Option<f64>,
+}
+
+/// Types: "Momentary" and the switches send one value while pressed and another while not. "Set" sends
+/// only when it is pressed. "Switch" turns a function on and off by turns.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ButtonMapping {
+    pub index: u8,
+    pub name: String,
+    #[serde(rename = "type")]
+    pub button_type: String,
+    pub mqtt_topic: String,
+    pub value_off: f64,
+    pub value_on: f64,
+    #[serde(flatten)]
+    pub extra: ButtonExtra,
+}
+
+/// What a button can do in the game, without a button.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ButtonFunction {
+    pub name: String,
+    #[serde(rename = "type")]
+    pub button_type: String,
+    pub mqtt_topic: String,
+    pub value_off: f64,
+    pub value_on: f64,
+    #[serde(flatten)]
+    pub extra: ButtonExtra,
+}
+
+impl ButtonMapping {
+    /// Acts when it is pressed, not for as long as it is held.
+    pub fn acts_once(&self) -> bool {
+        matches!(self.button_type.as_str(), "Set" | "Switch")
+    }
+
+    pub fn topics(&self) -> impl Iterator<Item = &String> {
+        std::iter::once(&self.mqtt_topic).chain(&self.extra.also)
+    }
+}

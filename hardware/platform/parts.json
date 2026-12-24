@@ -1,0 +1,748 @@
+{
+    "seen": "2026-12-23",
+    "boards": {
+        "ONPOW GQ16F-10E/J/W/12V/A": [
+            "Button 16 mm, black aluminium, white lit ring, 12 V (TME V16-10R-12W-A, 22.08 from 5 pieces, 23.24 below)",
+            "TME",
+            22.08,
+            "in the TME catalogue"
+        ],
+        "ONPOW GQ16F-10E/J/R/12V/A": [
+            "Button 16 mm, black aluminium, red lit ring, 12 V (TME V16-10R-12R-A)",
+            "TME",
+            23.24,
+            "in the TME catalogue"
+        ],
+        "ONPOW GQ16F-10E/J/Y/12V/A": [
+            "Button 16 mm, black aluminium, yellow lit ring, 12 V (TME V16-10R-12Y-A)",
+            "TME",
+            23.24,
+            "in the TME catalogue"
+        ],
+        "ONPOW GQ16F-10E/J/B/12V/A": [
+            "Button 16 mm, black aluminium, blue lit ring, 12 V (TME V16-10R-12B-A)",
+            "TME",
+            24.52,
+            "in the TME catalogue"
+        ],
+        "Microchip MCP23017-E/SO": [
+            "I/O expander",
+            "TME",
+            5.59,
+            "in production"
+        ],
+        "Toshiba TBD62083AFWG": ["Lamp driver", "TME", 8.06, "active"],
+        "Microchip 24AA025E48-I/SN": [
+            "Memory with serial number",
+            "TME",
+            1.39,
+            "in production"
+        ],
+        "Omron A6T-2104": [
+            "DIP switch, 2 poles",
+            "TME",
+            5.14,
+            "in the TME catalogue"
+        ],
+        "STMicroelectronics USBLC6-2SC6Y": [
+            "ESD protection of the USB lines",
+            "TME",
+            2.18,
+            "in the TME catalogue"
+        ],
+        "Nexperia BSS138P": ["N-MOSFET", "TME", 0.8, "in the TME catalogue"],
+        "Nexperia NX3020NAK": [
+            "N-MOSFET of low capacitance, switches the angle sensor (TME NX3020NAK.215)",
+            "TME",
+            0.68,
+            "in production, hard to get at TME"
+        ],
+        "Amphenol T821110A1S100CEU": [
+            "Ribbon header, 10 pins",
+            "TME",
+            2.62,
+            "in the TME catalogue"
+        ],
+        "JST B4B-PH-K-S": [
+            "PH header, 4 pins, upright",
+            "TME",
+            0.67,
+            "in the TME catalogue"
+        ],
+        "JST B8B-PH-K-S": [
+            "PH header, 8 pins, upright",
+            "TME",
+            1.11,
+            "in the TME catalogue"
+        ],
+        "JST B10B-PH-K-S": [
+            "PH header, 10 pins, upright, sold from 5",
+            "TME",
+            0.62,
+            "in the TME catalogue"
+        ],
+        "JST S4B-PH-K-S": [
+            "PH header, 4 pins, side entry",
+            "TME",
+            0.55,
+            "in the TME catalogue"
+        ],
+        "JST S8B-PH-K-S": [
+            "PH header, 8 pins, side entry",
+            "TME",
+            1.56,
+            "in the TME catalogue"
+        ],
+        "Vishay SS24-E3/52T": [
+            "Schottky diode 2 A, SMB",
+            "TME",
+            3.07,
+            "in the TME catalogue"
+        ],
+        "JST B7B-PH-K-S": [
+            "PH header, 7 pins, upright",
+            "TME",
+            1.23,
+            "in the TME catalogue"
+        ],
+        "JST S7B-PH-K-S": [
+            "PH header, 7 pins, side entry",
+            "TME",
+            0.73,
+            "in the TME catalogue"
+        ],
+        "Infineon AS5600-ASOT-SOIC8": [
+            "Angle sensor chip",
+            "DigiKey",
+            12.13,
+            "active, made by ams OSRAM before"
+        ],
+        "Bourns PEC11R-4220K-S0024": [
+            "Encoder with push, 24 detents, knurled 6 mm shaft of 20 mm",
+            "TME",
+            7.27,
+            "in the TME catalogue"
+        ],
+        "Harwin M20-7822046": [
+            "Pin sockets for the Pico, 20 contacts, two per desk",
+            "TME",
+            8.25,
+            "in the TME catalogue"
+        ],
+        "Yageo RC0805FR-07100KL": [
+            "Resistor 0805, 1 %, 100 kΩ",
+            "TME",
+            0.1,
+            "in the TME catalogue"
+        ],
+        "Yageo RC0805FR-0710KL": [
+            "Resistor 0805, 1 %, 10 kΩ",
+            "TME",
+            0.1,
+            "in the TME catalogue"
+        ],
+        "Yageo RC0805FR-071KL": [
+            "Resistor 0805, 1 %, 1 kΩ",
+            "TME",
+            0.25,
+            "in the TME catalogue"
+        ],
+        "Yageo RC0805FR-071K5L": [
+            "Resistor 0805, 1 %, 1.5 kΩ",
+            "TME",
+            0.1,
+            "in the TME catalogue"
+        ],
+        "Yageo RC0805FR-073K3L": [
+            "Resistor 0805, 1 %, 3.3 kΩ",
+            "TME",
+            0.1,
+            "in the TME catalogue"
+        ],
+        "Yageo RC0805FR-074K7L": [
+            "Resistor 0805, 1 %, 4.7 kΩ",
+            "TME",
+            0.1,
+            "in the TME catalogue"
+        ],
+        "Yageo CC0805KRX7R9BB104": [
+            "Capacitor 0805, 100 nF 50 V",
+            "TME",
+            0.09,
+            "in the TME catalogue"
+        ],
+        "Samsung CL21A106KAYNNNE": [
+            "Capacitor 0805, 10 µF 25 V",
+            "TME",
+            0.3,
+            "in the TME catalogue"
+        ],
+        "STMicroelectronics STUSB4500QTR": [
+            "USB Power Delivery controller, QFN-24, comes fitted on the board",
+            "JLCPCB",
+            null,
+            "active, JLCPCB part C2678061, 2.86 USD"
+        ],
+        "Texas Instruments TPS1H200AQDGNRQ1": [
+            "Current-limited switch, protects the 12 V of the lamps",
+            "TME",
+            10.39,
+            "active, hard to get at TME"
+        ],
+        "Vishay SI4435DDY-T1-GE3": [
+            "P-MOSFET, switches the lamp supply",
+            "TME",
+            4.52,
+            "in the TME catalogue"
+        ],
+        "STMicroelectronics ESDA25L": [
+            "ESD protection of the CC lines",
+            "TME",
+            1.35,
+            "in the TME catalogue"
+        ],
+        "Bourns SRP1265A-100M": [
+            "Coil 10 µH, 10 A",
+            "TME",
+            3.81,
+            "in the TME catalogue"
+        ],
+        "Bel Fuse 0ZCF0300BF2C": [
+            "Resettable fuse 3 A, 24 V",
+            "TME",
+            2.2,
+            "in the TME catalogue"
+        ],
+        "Murata GRM32ER71H106KA12L": [
+            "Capacitor 1210, 10 µF 50 V",
+            "TME",
+            5.72,
+            "in the TME catalogue"
+        ],
+        "Murata GRM32ER71E226KE15L": [
+            "Capacitor 1210, 22 µF 25 V",
+            "TME",
+            7.64,
+            "in the TME catalogue"
+        ],
+        "Samsung CL21B105KBFNNNE": [
+            "Capacitor 0805, 1 µF 50 V",
+            "TME",
+            1.2,
+            "in the TME catalogue"
+        ],
+        "Yageo RC0805FR-07470RL": [
+            "Resistor 0805, 1 %, 470 Ω",
+            "TME",
+            0.23,
+            "in the TME catalogue"
+        ],
+        "Yageo RC0805FR-07150RL": [
+            "Resistor 0805, 1 %, 150 Ω",
+            "TME",
+            0.1,
+            "in the TME catalogue"
+        ],
+        "Yageo RC0805FR-07330RL": [
+            "Resistor 0805, 1 %, 330 Ω",
+            "TME",
+            0.34,
+            "in the TME catalogue"
+        ],
+        "Yageo RC0805FR-07130KL": [
+            "Resistor 0805, 1 %, 130 kΩ",
+            "TME",
+            0.13,
+            "in the TME catalogue"
+        ],
+        "Yageo CC0805KRX7R9BB103": [
+            "Capacitor 0805, 10 nF 50 V",
+            "TME",
+            0.35,
+            "in the TME catalogue"
+        ],
+        "UNI-ROYAL 0805W8F5101T5E": [
+            "Resistor 0805, 1 %, 5.1 kΩ",
+            "JLCPCB",
+            null,
+            "fitted by JLCPCB"
+        ],
+        "UNI-ROYAL 0805W8F9091T5E": [
+            "Resistor 0805, 1 %, 9.09 kΩ",
+            "JLCPCB",
+            null,
+            "fitted by JLCPCB"
+        ],
+        "UNI-ROYAL 0805W8F2202T5E": [
+            "Resistor 0805, 1 %, 22 kΩ",
+            "JLCPCB",
+            null,
+            "fitted by JLCPCB"
+        ],
+        "UNI-ROYAL 0805W8F2492T5E": [
+            "Resistor 0805, 1 %, 24.9 kΩ",
+            "JLCPCB",
+            null,
+            "fitted by JLCPCB"
+        ],
+        "UNI-ROYAL 0805W8F3902T5E": [
+            "Resistor 0805, 1 %, 39 kΩ",
+            "JLCPCB",
+            null,
+            "fitted by JLCPCB"
+        ],
+        "UNI-ROYAL 0805W8F4702T5E": [
+            "Resistor 0805, 1 %, 47 kΩ",
+            "JLCPCB",
+            null,
+            "fitted by JLCPCB"
+        ],
+        "UNI-ROYAL 0805W8F6802T5E": [
+            "Resistor 0805, 1 %, 68 kΩ",
+            "JLCPCB",
+            null,
+            "fitted by JLCPCB"
+        ],
+        "Samsung CL21B224KBFNNNE": [
+            "Capacitor 0805, 220 nF 50 V",
+            "JLCPCB",
+            null,
+            "fitted by JLCPCB"
+        ],
+        "Samsung CL21B225KAFNNNE": [
+            "Capacitor 0805, 2.2 µF 25 V",
+            "JLCPCB",
+            null,
+            "fitted by JLCPCB"
+        ],
+        "GCT USB4105-GF-A": [
+            "USB-C socket",
+            "JLCPCB",
+            null,
+            "fitted by JLCPCB"
+        ],
+        "Littelfuse SMBJ20A": [
+            "Surge clamp 20 V, SMB",
+            "JLCPCB",
+            null,
+            "fitted by JLCPCB"
+        ],
+        "Littelfuse SMBJ24A": [
+            "Surge clamp 24 V, SMB, at the plugs of the levers",
+            "JLCPCB",
+            null,
+            "fitted by JLCPCB"
+        ],
+        "Bourns SRP1265A-150M": [
+            "Coil 15 µH, 9 A",
+            "JLCPCB",
+            null,
+            "fitted by JLCPCB"
+        ],
+        "Molex 43650-0200": [
+            "Micro-Fit 3.0 header, 2 pins, lying, 20 V for a haptic lever",
+            "JLCPCB",
+            null,
+            "fitted by JLCPCB"
+        ],
+        "Texas Instruments LMR33630ADDAR": [
+            "Step-down converter 3 A, 5 V for the Pico and 12 V for the lamps",
+            "JLCPCB",
+            null,
+            "fitted by JLCPCB"
+        ],
+        "Texas Instruments TCA9534APWR": [
+            "I/O expander, 8 pins, I²C",
+            "JLCPCB",
+            null,
+            "fitted by JLCPCB"
+        ],
+        "UNI-ROYAL 25121WF560KT4E": [
+            "Resistor 2512, 1 W, 5.6 Ω",
+            "JLCPCB",
+            null,
+            "fitted by JLCPCB"
+        ],
+        "Vishay SI2309CDS-T1-GE3": [
+            "P-MOSFET 60 V, switches the 20 V of a lever",
+            "JLCPCB",
+            null,
+            "fitted by JLCPCB"
+        ],
+        "Vishay SS14-E3/61T": [
+            "Schottky diode 1 A 40 V, SMA",
+            "JLCPCB",
+            null,
+            "fitted by JLCPCB"
+        ],
+        "onsemi LM317D2TR4G": [
+            "Linear regulator, current limit of a lever",
+            "JLCPCB",
+            null,
+            "fitted by JLCPCB"
+        ]
+    },
+    "housings": {
+        "4": ["JST PHR-4", 0.26],
+        "8": ["JST PHR-8", 0.3],
+        "10": ["JST PHR-10", 0.42],
+        "7": ["JST PHR-7", 0.31]
+    },
+    "ribbon socket": ["Amphenol T812110A101CEU", 2.94],
+    "bodies": [
+        ["Screw M3x10 ballast", "M3×10 DIN 7991 countersunk"],
+        ["Rubber foot outer", "Rubber foot 3M SJ5306, 9.5×3.8"],
+        ["LCD 3.5 PCB", "Display Waveshare 29318, 3.5 inch, 480 × 320"],
+        ["Screw M3x10 DIN912", "M3×10 DIN 912 socket head"],
+        ["Screw M3x12 DIN912", "M3×12 DIN 912 socket head"],
+        ["Screw M3x45 DIN912", "M3×45 DIN 912 socket head"],
+        ["Screw M8x100 DIN912", "M8×100 DIN 912, class 8.8"],
+        ["Bolt M8x65 DIN931", "M8×65 DIN 931 hex bolt"],
+        ["Screw M3x10 DIN7991", "M3×10 DIN 7991 countersunk"],
+        ["Screw M3x16 DIN7991", "M3×16 DIN 7991 countersunk"],
+        ["Screw M2x6", "M2×6 DIN 912 socket head"],
+        ["Set screw M3x5", "M3×5 DIN 913 set screw"],
+        ["Set screw M3x10", "M3×10 DIN 914 set screw, cone point"],
+        ["Set screw M4x8", "M4×8 DIN 913 set screw"],
+        ["Washer M2 ", "M2 DIN 125 washer"],
+        ["Washer M3 ", "M3 DIN 125 washer"],
+        ["Washer M8 ", "M8 DIN 125 washer"],
+        ["Nut M3 ", "M3 DIN 934 nut"],
+        ["Lock nut M3 ", "M3 DIN 985 lock nut"],
+        ["Lock nut M8 ", "M8 DIN 985 lock nut"],
+        ["Insert M3 ", "Heat-set insert M3×5.7, hole 4.0"],
+        ["608-2RS bearing", "Bearing 608-2RS"],
+        ["623-2RS outer", "Bearing 623-2Z"],
+        ["Disc spring", "Disc spring DIN 2093, 16×8.2×0.9"],
+        ["Detent spring", "Detent spring RS PRO 821-368, 4.63×20"],
+        ["Magnet 6x2.5", "Magnet 6×2.5, diametric, N35H"],
+        [
+            "Knob (menu|lights)",
+            "Knob Cliff KM15B, 15 mm, for a knurled 6 mm shaft"
+        ],
+        ["W usb plug", "Micro-B plug with cable, cut (Botland IMP-18217)"]
+    ],
+    "contact": ["JST SPH-002T-P0.5S", 0.12],
+    "helpers": "Lock nut (collar|nylon)",
+    "print": {
+        "Housing": {
+            "down": [-1, 0, 0],
+            "turn": 37,
+            "brim": 4,
+            "how": "on its outer side, turned by 37°, 4 mm brim"
+        },
+        "Control housing": {
+            "down": [-1, 0, 0],
+            "turn": 37,
+            "brim": 4,
+            "how": "on its outer side, turned by 37°, 4 mm brim"
+        },
+        "Side cover|Control side cover": {
+            "down": [1, 0, 0],
+            "turn": 53,
+            "brim": 4,
+            "how": "on its outer side, turned by 53°, 4 mm brim"
+        },
+        "End cheek [LR]": {
+            "down": [1, 0, 0],
+            "turn": 53,
+            "brim": 4,
+            "how": "flat, turned by 53°, 4 mm brim"
+        },
+        "Frame": {
+            "down": [0, 0, -1],
+            "how": "upright"
+        },
+        "Rotor": {
+            "down": [-1, 0, 0],
+            "how": "flat"
+        },
+        "Guide": {
+            "down": [0, 0, -1],
+            "how": "flat"
+        },
+        "Detent arm": {
+            "down": [0, 0, -1],
+            "how": "flat"
+        },
+        "Sensor bracket": {
+            "down": [1, 0, 0],
+            "bridge": 1,
+            "how": "flat, bridge counterbore holes partially"
+        },
+        "Magnet cap": {
+            "down": [1, 0, 0],
+            "how": "flat"
+        },
+        "Spacer left": {
+            "down": [1, 0, 0],
+            "how": "flat, the 0.5 mm collar up"
+        },
+        "Spacer (right|nut)": {
+            "down": [-1, 0, 0],
+            "how": "flat, the 0.5 mm collar up"
+        },
+        "Friction pad": {
+            "down": [1, 0, 0],
+            "how": "flat"
+        },
+        "Stem H\\d+": {
+            "down": [0, 0, -1],
+            "brim": 5,
+            "how": "upright, brim"
+        },
+        "Grip G\\d (?!cap).*": {
+            "down": [0, 0, -1],
+            "bridge": 1,
+            "how": "on its underside, bridge counterbore holes partially"
+        },
+        "Grip G[12] cap": {
+            "down": [0, 0, -1],
+            "how": "on its underside"
+        },
+        "Grip G[34] cap": {
+            "down": [0, 0, 1],
+            "how": "face down"
+        },
+        "Segment .*": {
+            "down": [1, 0, 0],
+            "bridge": 1,
+            "how": "flat, bridge counterbore holes partially"
+        },
+        "Panel N\\d (?!legend).*": {
+            "down": [0, 0, 1],
+            "thin": 1,
+            "how": "face down, Arachne walls"
+        },
+        "Spring cup": {
+            "down": [0, 0, -1],
+            "how": "flat"
+        },
+        "Direction plate|Start plate": {
+            "how": "face down"
+        },
+        "Control top": {
+            "how": "on its side, supports from the bed"
+        },
+        "Display plate": {
+            "how": "face down"
+        },
+        "Display holder .*": {
+            "how": "flat"
+        },
+        "Pivot sleeve": {
+            "how": "upright"
+        },
+        "Ballast (box|lid)": {
+            "how": "flat, only if the desk needs more weight"
+        }
+    },
+    "elsewhere": "(CON |IC |Main|Node|Power|Knobs|Direction|Sensor board|PCB|Pico|IC AS5600|AS5600|Button|GQ16|Encoder|Print strip|W |2INCH|HP2_0|623-2RS (inner|seals)|(Panel N\\d|Direction|Start) legend|Symbols|Shapes|LCD 3.5 (glass|image|panel|plug|standoff)|Knob board outline)",
+    "small": [
+        [
+            "Wires with crimped contacts for JST PH on both ends, 26 AWG, 30 cm (red, black, orange, white, blue, green, violet and yellow for the power cable 40 cm), ten colours (not found at TME)",
+            "wires",
+            "open",
+            null,
+            "cables, way A"
+        ],
+        [
+            "Flat ribbon cable Connfly DS1057-10A282R, 10 wires, 1.27 mm, 28 AWG, roll of 30.5 m",
+            "1 roll",
+            "TME",
+            63.68,
+            "both ribbons and the display cable, 0.75 m used"
+        ],
+        [
+            "Heat-shrink tube Cellpack CR4.8/2.4-BK, 4.8 mm black, per 1 m",
+            "2 m",
+            "TME",
+            3.92,
+            "the sleeves of all cables"
+        ],
+        [
+            "Heat-shrink tube Cellpack CR2.4/1.2-BK, 2.4 mm black, per 1 m",
+            "1 m",
+            "TME",
+            1.54,
+            "single joints: display cable, USB data cable"
+        ],
+        [
+            "Closed-cell foam tape, 0.5 mm thick, 4 to 5 mm wide, 0.3 m",
+            "1",
+            "open",
+            null,
+            "between the glass of the display and its plate"
+        ],
+        [
+            "Cable ties HellermannTyton T18R-BK (111-01910), 100 × 2.5 mm, sold from 100",
+            "1 pack",
+            "TME",
+            9.1,
+            "cables, on the bridges of the side walls"
+        ],
+        [
+            "Cyanoacrylate gel BONDICX-GEL/3G (or Loctite 454, LOC-454-3, 25.40)",
+            "1",
+            "TME",
+            8.96,
+            "the two magnets"
+        ],
+        [
+            "Grease, a little, for example silicone or lithium grease",
+            "1",
+            "at hand",
+            null,
+            "holds washers and nuts in place while the lever is put together"
+        ],
+        [
+            "USB cable GOOBAY-73954, USB-C to USB-C, 2 m, USB 2.0, 60 W",
+            "2",
+            "TME",
+            34.74,
+            "charger to POWER, computer to DATA"
+        ],
+        [
+            "Raspberry Pi Pico 2 W (a Pico 2 works too, without Wi-Fi)",
+            "1",
+            "at hand",
+            null,
+            "main board"
+        ],
+        [
+            "Pin header 1×20, 2.54 mm (not needed for a Pico 2 with headers)",
+            "2",
+            "open",
+            null,
+            "legs of the Pico"
+        ],
+        [
+            "USB-C charger with Power Delivery, 20 V 3 A (60 W or more), for example IKEA SJÖSS 65 W",
+            "1",
+            "open",
+            null,
+            "the desk"
+        ]
+    ],
+    "loop": {},
+    "values": {
+        "100k": "Yageo RC0805FR-07100KL",
+        "10k": "Yageo RC0805FR-0710KL",
+        "1k": "Yageo RC0805FR-071KL",
+        "1k5": "Yageo RC0805FR-071K5L",
+        "3k3": "Yageo RC0805FR-073K3L",
+        "4k7": "Yageo RC0805FR-074K7L",
+        "100n": "Yageo CC0805KRX7R9BB104",
+        "10u": "Samsung CL21A106KAYNNNE",
+        "1u": "Samsung CL21B105KBFNNNE",
+        "2 x socket 1x20 2.54": "Harwin M20-7822046",
+        "470": "Yageo RC0805FR-07470RL",
+        "150": "Yageo RC0805FR-07150RL",
+        "330": "Yageo RC0805FR-07330RL",
+        "130k": "Yageo RC0805FR-07130KL",
+        "10n": "Yageo CC0805KRX7R9BB103",
+        "5k1": "UNI-ROYAL 0805W8F5101T5E",
+        "9k09": "UNI-ROYAL 0805W8F9091T5E",
+        "22k": "UNI-ROYAL 0805W8F2202T5E",
+        "24k9": "UNI-ROYAL 0805W8F2492T5E",
+        "39k": "UNI-ROYAL 0805W8F3902T5E",
+        "47k": "UNI-ROYAL 0805W8F4702T5E",
+        "68k": "UNI-ROYAL 0805W8F6802T5E",
+        "220n": "Samsung CL21B224KBFNNNE",
+        "2u2": "Samsung CL21B225KAFNNNE"
+    },
+    "mech": {
+        "M3×10 DIN 912 socket head": ["M3X10/D912-A2", "TME", 0.0604, 100],
+        "M3×12 DIN 912 socket head": ["M3X12/D912-A4", "TME", 0.1021, 100],
+        "M3×45 DIN 912 socket head": ["M3X45/D912-A2", "TME", 0.1742, 100],
+        "M8×100 DIN 912, class 8.8": [
+            "any brand, 8.8 zinc",
+            "screw shop",
+            1.79,
+            2
+        ],
+        "M3×10 DIN 7991 countersunk": [
+            "B3X10/BN20 Bossard, ISO 10642, black steel 10.9",
+            "TME",
+            0.0953,
+            100
+        ],
+        "M3×16 DIN 7991 countersunk": [
+            "B3X16/BN20 Bossard, ISO 10642, black steel 10.9",
+            "TME",
+            0.1002,
+            200
+        ],
+        "M2×6 DIN 912 socket head": ["B2X6/BN610", "TME", 0.1737, 100],
+        "M3×5 DIN 913 set screw": ["B3X5/BN4723", "TME", 0.1737, 100],
+        "M3×10 DIN 914 set screw, cone point": [
+            "B3X10/BN618 Bossard, DIN 914 cone point, A2",
+            "TME",
+            0.2109,
+            10
+        ],
+        "M4×8 DIN 913 set screw": ["B4X8/BN617", "TME", 0.0603, 100],
+        "M2 DIN 125 washer": ["any brand, A2", "screw shop", 0.0165, 200],
+        "M3 DIN 125 washer": ["any brand, A2", "screw shop", 0.017, 100],
+        "M8 DIN 125 washer": ["any brand, A2", "screw shop", 0.073, 25],
+        "M3 DIN 934 nut": ["M3/D934-A2", "TME", 0.0919, 100],
+        "M8 DIN 985 lock nut": ["M8/D985-A2", "TME", 0.198, 100],
+        "M3 DIN 985 lock nut": ["B3/BN161", "TME", 0.0625, 100],
+        "Heat-set insert M3×5.7, hole 4.0": [
+            "Ruthex RX-M3x5.7",
+            "printer shop",
+            0.33,
+            100
+        ],
+        "Bearing 608-2RS": ["SKF608-2RSH", "TME", 17.9, 1],
+        "Bearing 623-2Z": [
+            "SKF623-2Z (metal covers, same size)",
+            "TME",
+            18.49,
+            1
+        ],
+        "Disc spring DIN 2093, 16×8.2×0.9": [
+            "any brand",
+            "screw shop",
+            0.374,
+            5
+        ],
+        "Detent spring RS PRO 821-368, 4.63×20": ["821-368", "RS", 2.218, 10],
+        "Magnet 6×2.5, diametric, N35H": [
+            "Enes MW 6A X 2,5 / N35H",
+            "Enes",
+            1.87,
+            1
+        ],
+        "Rubber foot 3M SJ5306, 9.5×3.8": ["SJ5306/CL", "TME", 0.43, 96],
+        "Knob Cliff KM15B, 15 mm, for a knurled 6 mm shaft": [
+            "KM15B",
+            "TME",
+            8.72,
+            1
+        ],
+        "Micro-B plug with cable, cut (Botland IMP-18217)": [
+            "IMP-18217",
+            "Botland",
+            3.17,
+            1
+        ],
+        "Display Waveshare 29318, 3.5 inch, 480 × 320": [
+            "29318, 3.5inch Capacitive Touch LCD",
+            "Kamami",
+            94.17,
+            1
+        ],
+        "M8×65 DIN 931 hex bolt": [
+            "any brand, 8.8 or 10.9 zinc; not DIN 933, the set screw of the rotor needs the plain shank",
+            "screw shop",
+            null,
+            1
+        ]
+    },
+    "button colours": {
+        "CZUWAK/SHP": "Y",
+        "ETCS": "B",
+        "ZAMKNIJ": "R"
+    }
+}

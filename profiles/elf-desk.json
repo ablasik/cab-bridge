@@ -1,0 +1,779 @@
+{
+    "name": "elf-desk",
+    "language": "en",
+    "version": "1.0",
+    "simulator": "SimRail",
+    "description": "Elf EN76/EN96 on the modular desk: combined lever, headlight knob, control module",
+    "locomotive": "EN76 / EN96 Elf",
+    "axes": [
+        {
+            "index": 0,
+            "name": "Drive/Brake",
+            "mqttTopic": "physics_input_general/drive_handle",
+            "outputMin": 1,
+            "outputMax": 5,
+            "steps": 5,
+            "curve": "Linear",
+            "inverted": false,
+            "stepLabels": [
+                "Full brake",
+                "More brake",
+                "Less power",
+                "Less brake",
+                "More power"
+            ],
+            "displayType": "kombihebel",
+            "manipulatorType": "kombihebel",
+            "neutral": 2
+        },
+        {
+            "index": 8,
+            "name": "Lights",
+            "mqttTopic": "physics_input_general/light_pos",
+            "outputMin": 0,
+            "outputMax": 5,
+            "steps": 6,
+            "curve": "Linear",
+            "inverted": false,
+            "stepLabels": [
+                "Lights off",
+                "Normal drive",
+                "Left track",
+                "Light loco",
+                "Shunting",
+                "Alarm"
+            ],
+            "displayType": "stepped",
+            "manipulatorType": "stepped"
+        }
+    ],
+    "buttons": [
+        {
+            "index": 0,
+            "name": "Direction Fwd",
+            "type": "Set",
+            "mqttTopic": "physics_input_general/direction_rq",
+            "valueOff": 0,
+            "valueOn": 1
+        },
+        {
+            "index": 1,
+            "name": "Direction Neutral",
+            "type": "Set",
+            "mqttTopic": "physics_input_general/direction_rq",
+            "valueOff": 0,
+            "valueOn": 0
+        },
+        {
+            "index": 2,
+            "name": "Direction Rev",
+            "type": "Set",
+            "mqttTopic": "physics_input_general/direction_rq",
+            "valueOff": 0,
+            "valueOn": -1
+        },
+        {
+            "index": 3,
+            "name": "Doors Left",
+            "type": "Set",
+            "mqttTopic": "physics_input_elf_34we/door_allow_switch",
+            "valueOff": 0,
+            "valueOn": 0
+        },
+        {
+            "index": 4,
+            "name": "Doors Close",
+            "type": "Momentary",
+            "mqttTopic": "physics_input_elf_34we/door_close",
+            "valueOff": 0,
+            "valueOn": 1
+        },
+        {
+            "index": 5,
+            "name": "Doors Right",
+            "type": "Set",
+            "mqttTopic": "physics_input_elf_34we/door_allow_switch",
+            "valueOff": 0,
+            "valueOn": 2
+        },
+        {
+            "index": 6,
+            "name": "SHP/CA Ack",
+            "type": "Momentary",
+            "mqttTopic": "physics_input_general/security_system_button",
+            "valueOff": -1,
+            "valueOn": 1
+        },
+        {
+            "index": 7,
+            "name": "Sanding",
+            "type": "Momentary",
+            "mqttTopic": "physics_input_general/sanding_button",
+            "valueOff": 0,
+            "valueOn": 1
+        },
+        {
+            "index": 8,
+            "name": "Horn Low",
+            "type": "Momentary",
+            "mqttTopic": "physics_input_general/horn_signal",
+            "valueOff": 0,
+            "valueOn": 1
+        },
+        {
+            "index": 9,
+            "name": "Emergency Stop",
+            "type": "Momentary",
+            "mqttTopic": "physics_input_general/drive_handle",
+            "valueOff": 1,
+            "valueOn": 0
+        },
+        {
+            "index": 10,
+            "name": "Horn High",
+            "type": "Momentary",
+            "mqttTopic": "physics_input_general/horn_signal",
+            "valueOff": 0,
+            "valueOn": 2
+        },
+        {
+            "index": 36,
+            "name": "Panto Lower",
+            "type": "Set",
+            "mqttTopic": "physics_input_general/pantograph_front_rq",
+            "valueOff": 0,
+            "valueOn": -1,
+            "also": ["physics_input_general/pantograph_back_rq"]
+        },
+        {
+            "index": 37,
+            "name": "Main Switch",
+            "type": "Switch",
+            "mqttTopic": "physics_input_general/main_switch",
+            "valueOff": -1,
+            "valueOn": 1,
+            "rest": 0
+        },
+        {
+            "index": 38,
+            "name": "Panto Raise",
+            "type": "Set",
+            "mqttTopic": "physics_input_general/pantograph_back_rq",
+            "valueOff": 0,
+            "valueOn": 1,
+            "also": ["physics_input_general/pantograph_front_rq"]
+        },
+        {
+            "index": 60,
+            "name": "Spring brake",
+            "type": "Switch",
+            "mqttTopic": "physics_input_general/spring_brake_rq",
+            "valueOff": -1,
+            "valueOn": 1,
+            "stateTopic": "physics_output_elf_34we/spring_brake_active",
+            "rest": 0
+        },
+        {
+            "index": 61,
+            "name": "Unlock pipe",
+            "type": "Momentary",
+            "mqttTopic": "physics_input_general/unlock_brake_pipe",
+            "valueOff": 0,
+            "valueOn": 1
+        }
+    ],
+    "leds": [
+        {
+            "index": 0,
+            "name": "SHP",
+            "mqttTopic": "physics_output_elf_34we/shp",
+            "threshold": 0.01,
+            "color": "red",
+            "button": 6
+        },
+        {
+            "index": 1,
+            "name": "CA",
+            "mqttTopic": "physics_output_elf_34we/alerter_lit",
+            "threshold": 0.01,
+            "color": "orange",
+            "button": 6
+        },
+        {
+            "index": 2,
+            "name": "Spring Brake",
+            "mqttTopic": "physics_output_elf_34we/spring_brake_active",
+            "threshold": 0.01,
+            "color": "red",
+            "button": 60
+        },
+        {
+            "index": 3,
+            "name": "Breaker",
+            "mqttTopic": "physics_output_elf_34we/main_circuit_breaker_ready",
+            "threshold": 0.01,
+            "color": "green",
+            "button": 37
+        },
+        {
+            "index": 4,
+            "name": "Doors open",
+            "mqttTopic": "physics_output_elf_34we/door",
+            "threshold": 0.01,
+            "color": "yellow",
+            "button": 4
+        },
+        {
+            "index": 5,
+            "name": "Door step",
+            "mqttTopic": "physics_output_elf_34we/door_step",
+            "threshold": 0.01,
+            "color": "blue"
+        }
+    ],
+    "gauges": [
+        {
+            "name": "Brake Pipe",
+            "mqttTopic": "physics_output_elf_34we/pipe_pressure",
+            "unit": "bar",
+            "min": 0,
+            "max": 6,
+            "decimals": 1,
+            "tier": 1,
+            "zones": [
+                {
+                    "hi": 4.0,
+                    "severity": "critical"
+                },
+                {
+                    "hi": 4.8,
+                    "severity": "warning"
+                },
+                {
+                    "hi": 6.0,
+                    "severity": "normal"
+                }
+            ]
+        },
+        {
+            "name": "Brake Cyl",
+            "mqttTopic": "physics_output_elf_34we/brake_cylinder1_pressure",
+            "unit": "bar",
+            "min": 0,
+            "max": 4,
+            "decimals": 1,
+            "tier": 2,
+            "zones": [
+                {
+                    "hi": 0.3,
+                    "severity": "normal"
+                },
+                {
+                    "hi": 2.5,
+                    "severity": "warning"
+                },
+                {
+                    "hi": 4.0,
+                    "severity": "critical"
+                }
+            ]
+        },
+        {
+            "name": "Main Tank",
+            "mqttTopic": "physics_output_elf_34we/supply_pressure",
+            "unit": "bar",
+            "min": 0,
+            "max": 10,
+            "decimals": 1,
+            "tier": 3,
+            "zones": []
+        }
+    ],
+    "screenControls": [
+        {
+            "label": "Battery",
+            "type": "toggle",
+            "mqttTopic": "physics_input_general/battery_rq",
+            "options": [
+                {
+                    "label": "Off",
+                    "value": 0
+                },
+                {
+                    "label": "On",
+                    "value": 1
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Battery off",
+            "type": "momentary",
+            "mqttTopic": "physics_input_general/battery_rq_off",
+            "options": [
+                {
+                    "label": "Released",
+                    "value": 0
+                },
+                {
+                    "label": "Pressed",
+                    "value": 1
+                }
+            ],
+            "confirm": true
+        },
+        {
+            "label": "Cab",
+            "type": "choice",
+            "mqttTopic": "physics_input_general/active_cab",
+            "options": [
+                {
+                    "label": "Off",
+                    "value": 0
+                },
+                {
+                    "label": "Single",
+                    "value": 1
+                },
+                {
+                    "label": "Multi 1",
+                    "value": 2
+                },
+                {
+                    "label": "Multi",
+                    "value": -3
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Front panto",
+            "type": "toggle",
+            "mqttTopic": "physics_input_general/pantograph_front_rq",
+            "options": [
+                {
+                    "label": "Lower",
+                    "value": -1
+                },
+                {
+                    "label": "Raise",
+                    "value": 1
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Rear panto",
+            "type": "toggle",
+            "mqttTopic": "physics_input_general/pantograph_back_rq",
+            "options": [
+                {
+                    "label": "Lower",
+                    "value": -1
+                },
+                {
+                    "label": "Raise",
+                    "value": 1
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Local brake",
+            "type": "choice",
+            "mqttTopic": "physics_input_general/main_brake",
+            "options": [
+                {
+                    "label": "Release",
+                    "value": -1
+                },
+                {
+                    "label": "Hold",
+                    "value": 2
+                },
+                {
+                    "label": "Full",
+                    "value": 4
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Local brake -",
+            "type": "momentary",
+            "mqttTopic": "physics_input_general/main_brake",
+            "options": [
+                {
+                    "label": "Hold",
+                    "value": 2
+                },
+                {
+                    "label": "-",
+                    "value": 1
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Local brake +",
+            "type": "momentary",
+            "mqttTopic": "physics_input_general/main_brake",
+            "options": [
+                {
+                    "label": "Hold",
+                    "value": 2
+                },
+                {
+                    "label": "+",
+                    "value": 3
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Cruise control",
+            "type": "choice",
+            "mqttTopic": "physics_input_general/speed_ctrl",
+            "options": [
+                {
+                    "label": "Off",
+                    "value": -2
+                },
+                {
+                    "label": "-5",
+                    "value": -1
+                },
+                {
+                    "label": "+5",
+                    "value": 1
+                },
+                {
+                    "label": "40",
+                    "value": 40
+                },
+                {
+                    "label": "60",
+                    "value": 60
+                },
+                {
+                    "label": "80",
+                    "value": 80
+                },
+                {
+                    "label": "100",
+                    "value": 100
+                },
+                {
+                    "label": "120",
+                    "value": 120
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Door side",
+            "type": "choice",
+            "mqttTopic": "physics_input_elf_34we/door_allow_switch",
+            "options": [
+                {
+                    "label": "Left",
+                    "value": 0
+                },
+                {
+                    "label": "Closed",
+                    "value": 1
+                },
+                {
+                    "label": "Right",
+                    "value": 2
+                },
+                {
+                    "label": "Both",
+                    "value": 3
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Open doors",
+            "type": "momentary",
+            "mqttTopic": "physics_input_elf_34we/door_open",
+            "options": [
+                {
+                    "label": "Released",
+                    "value": 0
+                },
+                {
+                    "label": "Pressed",
+                    "value": 1
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Door step",
+            "type": "toggle",
+            "mqttTopic": "physics_input_elf_34we/door_step_allow",
+            "options": [
+                {
+                    "label": "Off",
+                    "value": 0
+                },
+                {
+                    "label": "On",
+                    "value": 1
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Whistle",
+            "type": "momentary",
+            "mqttTopic": "physics_input_general/horn_signal",
+            "options": [
+                {
+                    "label": "Released",
+                    "value": 0
+                },
+                {
+                    "label": "Pressed",
+                    "value": 4
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Wiper",
+            "type": "choice",
+            "mqttTopic": "physics_input_general/wiper",
+            "options": [
+                {
+                    "label": "Off",
+                    "value": 0
+                },
+                {
+                    "label": "1",
+                    "value": 1
+                },
+                {
+                    "label": "2",
+                    "value": 2
+                },
+                {
+                    "label": "3",
+                    "value": 3
+                },
+                {
+                    "label": "4",
+                    "value": 4
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Washer",
+            "type": "momentary",
+            "mqttTopic": "physics_input_general/washer",
+            "options": [
+                {
+                    "label": "Released",
+                    "value": 0
+                },
+                {
+                    "label": "Pressed",
+                    "value": 1
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Headlights",
+            "type": "choice",
+            "mqttTopic": "physics_input_general/lights_power",
+            "options": [
+                {
+                    "label": "Far",
+                    "value": 0
+                },
+                {
+                    "label": "Near",
+                    "value": 1
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Dial light",
+            "type": "momentary",
+            "mqttTopic": "physics_input_elf_34we/dashboard_light_impulse",
+            "options": [
+                {
+                    "label": "Released",
+                    "value": -1
+                },
+                {
+                    "label": "Pressed",
+                    "value": 1
+                }
+            ],
+            "confirm": false
+        }
+    ],
+    "buttonGroups": [
+        {
+            "label": "Direction",
+            "buttonIndices": [0, 1, 2]
+        },
+        {
+            "label": "Doors",
+            "buttonIndices": [3, 4, 5]
+        },
+        {
+            "label": "Safety",
+            "buttonIndices": [6, 9]
+        },
+        {
+            "label": "Train",
+            "buttonIndices": [36, 37, 38]
+        },
+        {
+            "label": "Brakes",
+            "buttonIndices": [60, 61]
+        },
+        {
+            "label": "Signal",
+            "buttonIndices": [8, 10, 7]
+        }
+    ],
+    "drivingState": {
+        "pipePressureThreshold": 4.7,
+        "cylinderPressureThreshold": 0.3,
+        "edMotorCurrentThreshold": 50,
+        "edSpeedThreshold": 15,
+        "emergencyBrakeNorm": 0.95,
+        "tractionThrottleNorm": 0.05,
+        "tractionMotorThreshold": 40,
+        "energyFlow": [
+            {
+                "label": "Panto",
+                "x": 30
+            },
+            {
+                "label": "Breaker",
+                "x": 115
+            },
+            {
+                "label": "Inverter",
+                "x": 200
+            },
+            {
+                "label": "Motors",
+                "x": 285
+            },
+            {
+                "label": "Wheels",
+                "x": 370
+            }
+        ]
+    },
+    "translations": {
+        "pl": {
+            "Elf EN76/EN96 on the modular desk: combined lever, headlight knob, control module": "Elf EN76/EN96 na pulpicie modułowym: nastawnik zespolony, gałka świateł, moduł sterujący",
+            "Drive/Brake": "Jazda/Hamulec",
+            "Full brake": "Ham. pełne",
+            "More brake": "Więcej ham.",
+            "Less power": "Mniej mocy",
+            "Less brake": "Mniej ham.",
+            "More power": "Więcej mocy",
+            "Lights": "Światła",
+            "Lights off": "Wyłączone",
+            "Normal drive": "Jazda",
+            "Left track": "Lewy tor",
+            "Light loco": "Luzem",
+            "Shunting": "Manewry",
+            "Alarm": "Alarm",
+            "Direction Fwd": "Kierunek przód",
+            "Direction Neutral": "Kierunek neutralny",
+            "Direction Rev": "Kierunek tył",
+            "Doors Left": "Drzwi lewe",
+            "Doors Close": "Zamknij drzwi",
+            "Doors Right": "Drzwi prawe",
+            "SHP/CA Ack": "Kasowanie SHP/CA",
+            "Sanding": "Piasecznica",
+            "Horn Low": "Syrena niska",
+            "Emergency Stop": "Hamulec nagły",
+            "Horn High": "Syrena wysoka",
+            "Panto Lower": "Pantograf dół",
+            "Main Switch": "Wyłącznik szybki",
+            "Panto Raise": "Pantograf góra",
+            "Spring brake": "Ham. sprężynowy",
+            "Unlock pipe": "Odblok. przewodu",
+            "SHP": "SHP",
+            "CA": "CA",
+            "Spring Brake": "Ham. spręż.",
+            "Breaker": "Wył. szybki",
+            "Doors open": "Drzwi otw.",
+            "Door step": "Stopień",
+            "Brake Pipe": "Przewód główny",
+            "Brake Cyl": "Cylinder ham.",
+            "Main Tank": "Zbiornik gł.",
+            "Direction": "Kierunek",
+            "Doors": "Drzwi",
+            "Safety": "Bezpieczeństwo",
+            "Train": "Pojazd",
+            "Brakes": "Hamulce",
+            "Signal": "Sygnały",
+            "Panto": "Panto",
+            "Inverter": "Falownik",
+            "Motors": "Silniki",
+            "Wheels": "Koła",
+            "Battery": "Bateria",
+            "Off": "Wył.",
+            "On": "Wł.",
+            "Battery off": "Bateria wył.",
+            "Released": "Zwoln.",
+            "Pressed": "Wciśn.",
+            "Cab": "Kabina",
+            "Single": "Pojed.",
+            "Multi 1": "Wielok.",
+            "Multi": "Multi",
+            "Front panto": "Panto przód",
+            "Lower": "Dół",
+            "Raise": "Góra",
+            "Rear panto": "Panto tył",
+            "Local brake": "Ham. dodatkowy",
+            "Release": "Luzuj",
+            "-": "-",
+            "Hold": "Trzym.",
+            "+": "+",
+            "Full": "Pełne",
+            "Cruise control": "Tempomat",
+            "-5": "-5",
+            "+5": "+5",
+            "40": "40",
+            "60": "60",
+            "80": "80",
+            "100": "100",
+            "120": "120",
+            "Door side": "Strona drzwi",
+            "Left": "Lewe",
+            "Closed": "Zamkn.",
+            "Right": "Prawe",
+            "Both": "Oba",
+            "Open doors": "Otwórz drzwi",
+            "Whistle": "Gwizdawka",
+            "Wiper": "Wycieraczki",
+            "1": "1",
+            "2": "2",
+            "3": "3",
+            "4": "4",
+            "Washer": "Spryskiwacz",
+            "Headlights": "Reflektory",
+            "Far": "Długie",
+            "Near": "Mijania",
+            "Dial light": "Światło pulpitu",
+            "Local brake -": "Ham. lok. -",
+            "Local brake +": "Ham. lok. +"
+        }
+    }
+}

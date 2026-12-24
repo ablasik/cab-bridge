@@ -1,0 +1,159 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+    --background: oklch(0.945 0.008 255);
+    --foreground: oklch(0.24 0.035 262);
+    --card: oklch(0.99 0.002 255);
+    --card-foreground: oklch(0.24 0.035 262);
+    --popover: oklch(0.99 0.002 255);
+    --popover-foreground: oklch(0.24 0.035 262);
+    --primary: oklch(0.38 0.085 260);
+    --primary-foreground: oklch(0.99 0 0);
+    --secondary: oklch(0.9 0.035 258);
+    --secondary-foreground: oklch(0.24 0.035 262);
+    --muted: oklch(0.925 0.01 255);
+    --muted-foreground: oklch(0.46 0.03 260);
+    --accent: oklch(0.9 0.035 258);
+    --accent-foreground: oklch(0.24 0.035 262);
+    --destructive: oklch(0.55 0.2 27);
+    --destructive-foreground: oklch(0.99 0 0);
+    --success: oklch(0.5 0.13 155);
+    --success-foreground: oklch(0.99 0 0);
+    --warning: oklch(0.55 0.12 70);
+    --warning-foreground: oklch(0.99 0 0);
+    --border: oklch(0.86 0.012 255);
+    --input: oklch(0.8 0.014 255);
+    --ring: oklch(0.5 0.1 260);
+    --stage: oklch(0.905 0.012 255);
+    --stage-light: oklch(0.955 0.006 255);
+    --track: oklch(0.87 0.012 255);
+    --live: oklch(0.8 0.155 82);
+    --live-foreground: oklch(0.22 0.03 80);
+    --lamp-red: oklch(0.63 0.22 27);
+    --lamp-orange: oklch(0.74 0.17 60);
+    --lamp-yellow: oklch(0.82 0.17 85);
+    --lamp-green: oklch(0.76 0.2 148);
+    --lamp-blue: oklch(0.66 0.16 250);
+    --lamp-white: oklch(0.98 0.01 90);
+    --font-sans: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+    --font-mono: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+    --radius: 0.5rem;
+}
+
+.dark {
+    --background: oklch(0.235 0.022 262);
+    --foreground: oklch(0.95 0.006 255);
+    --card: oklch(0.285 0.024 262);
+    --card-foreground: oklch(0.95 0.006 255);
+    --popover: oklch(0.31 0.025 262);
+    --popover-foreground: oklch(0.95 0.006 255);
+    --primary: oklch(0.7 0.115 257);
+    --primary-foreground: oklch(0.17 0.03 262);
+    --secondary: oklch(0.38 0.05 260);
+    --secondary-foreground: oklch(0.95 0.006 255);
+    --muted: oklch(0.33 0.025 262);
+    --muted-foreground: oklch(0.76 0.02 258);
+    --accent: oklch(0.38 0.05 260);
+    --accent-foreground: oklch(0.95 0.006 255);
+    --destructive: oklch(0.7 0.18 27);
+    --destructive-foreground: oklch(0.17 0.03 262);
+    --success: oklch(0.78 0.15 155);
+    --success-foreground: oklch(0.17 0.03 262);
+    --warning: oklch(0.8 0.13 82);
+    --warning-foreground: oklch(0.17 0.03 262);
+    --border: oklch(0.38 0.025 262);
+    --input: oklch(0.44 0.026 262);
+    --ring: oklch(0.7 0.115 257);
+    --stage: oklch(0.44 0.03 260);
+    --stage-light: oklch(0.6 0.03 260);
+    --track: oklch(0.4 0.024 262);
+}
+
+@theme inline {
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-destructive: var(--destructive);
+    --color-destructive-foreground: var(--destructive-foreground);
+    --color-success: var(--success);
+    --color-success-foreground: var(--success-foreground);
+    --color-warning: var(--warning);
+    --color-warning-foreground: var(--warning-foreground);
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+    --color-stage: var(--stage);
+    --color-stage-light: var(--stage-light);
+    --color-track: var(--track);
+    --color-live: var(--live);
+    --color-live-foreground: var(--live-foreground);
+    --color-lamp-red: var(--lamp-red);
+    --color-lamp-orange: var(--lamp-orange);
+    --color-lamp-yellow: var(--lamp-yellow);
+    --color-lamp-green: var(--lamp-green);
+    --color-lamp-blue: var(--lamp-blue);
+    --color-lamp-white: var(--lamp-white);
+
+    --font-sans: var(--font-sans);
+    --font-mono: var(--font-mono);
+
+    /* UI label scale */
+    --text-caption: 0.75rem;
+    --text-caption--line-height: 1.4;
+
+    --radius-sm: calc(var(--radius) - 4px);
+    --radius-md: calc(var(--radius) - 2px);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) + 4px);
+}
+
+@utility font-data {
+    font-family: var(--font-mono), monospace;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Small caption text — tooltips, secondary labels */
+@utility font-caption {
+    font-size: var(--text-caption);
+    line-height: var(--text-caption--line-height);
+}
+
+@layer base {
+    * {
+        @apply border-border outline-ring/50;
+    }
+    html {
+        @apply select-none overscroll-none;
+    }
+    body {
+        @apply bg-background text-foreground;
+        font-kerning: normal;
+    }
+    ::selection {
+        background-color: var(--primary);
+        color: var(--primary-foreground);
+    }
+
+    /* Thin scrollbars using theme tokens */
+    * {
+        scrollbar-width: thin;
+        scrollbar-color: var(--border) transparent;
+    }
+    *:hover {
+        scrollbar-color: var(--muted-foreground) transparent;
+    }
+}

@@ -1,0 +1,56 @@
+{
+    "name": "my-profile",
+    "language": "en",
+    "version": "1.0",
+    "simulator": "SimRail",
+    "description": "Template: rename and fill in values",
+    "axes": [
+        {
+            "index": 0,
+            "name": "Throttle",
+            "mqttTopic": "physics_input_general/drive_handle",
+            "outputMin": 0,
+            "outputMax": 43,
+            "steps": 0,
+            "curve": "Linear",
+            "inverted": false
+        }
+    ],
+    "buttons": [
+        {
+            "index": 0,
+            "name": "Button Name",
+            "type": "Momentary",
+            "mqttTopic": "physics_input_general/field_name",
+            "valueOff": 0,
+            "valueOn": 1
+        }
+    ],
+    "leds": [
+        {
+            "index": 0,
+            "name": "LED Name",
+            "mqttTopic": "physics_output_general/field_name",
+            "threshold": 0.5,
+            "color": "green"
+        }
+    ],
+    "gauges": [
+        {
+            "name": "Gauge Name",
+            "mqttTopic": "physics_output_general/field_name",
+            "unit": "km/h",
+            "min": 0,
+            "max": 160
+        }
+    ],
+    "translations": {
+        "pl": {
+            "Template: rename and fill in values": "Szablon: zmień nazwę i uzupełnij wartości",
+            "Throttle": "Nastawnik",
+            "Button Name": "Nazwa przycisku",
+            "LED Name": "Lampka",
+            "Gauge Name": "Wskaźnik"
+        }
+    }
+}

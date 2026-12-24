@@ -1,0 +1,201 @@
+/**
+ * DragonBridge controller firmware for Raspberry Pi Pico 2 and Pico 2 W, on their RISC-V cores.
+ *
+ * Core 0: web configurator, Wi-Fi, display, settings.
+ * Core 1: levers, buttons and the USB report at 125 Hz.
+ *
+ * Build with `pnpm build:firmware`, wiring and setup in src-firmware/README.md. MIT license.
+ */
+#include <Arduino.h>
+#include <hardware/flash.h>
+#include <hardware/watchdog.h>
+#include "app.h"
+#include "display.h"
+#include "inputs.h"
+#include "net.h"
+#include "settings.h"
+
+namespace {
+
+constexpr uint32_t WATCHDOG_MS = 15000;  // longer than a slow web request
+constexpr uint32_t SWEEP_MS = 5000, HOLD_MS = 3000, RESTART_MS = 500;
+
+LeverSweep sweeps[LEVERS];
+uint32_t sweepStartMs = 0, heldSinceMs = 0, restartAtMs = 0;
+bool sweepActive = false;
+volatile bool ready = false;
+SystemHealth systemHealth;
+
+// Two copies in the space reserved for files (sketch.yaml), written in turn: when the power fails during a save, the
+// other copy is still there. The last sector of the flash is not used, the update file for the RP2350 may erase it.
+extern "C" uint8_t _FS_start;
+int newest = 0;  // copy in use
+uint32_t saves = 0;
+
+const uint8_t* copy(int i) { return &_FS_start + i * FLASH_SECTOR_SIZE; }
+
+bool loadSettings() {
+  bool found = false;
+  for (int i = 0; i < 2; i++) {
+    Config c;
+    if (!Settings::read(c, copy(i)) || (found && (int32_t)(Settings::age(copy(i)) - saves) < 0)) continue;
+    App::config = c;
+    saves = Settings::age(copy(i));
+    newest = i;
+    found = true;
+  }
+  return found;
+}
+
+/// The controls run until the last moment, and stop for the time the flash needs.
+void feedWatchdog() {
+  static uint32_t frames = 0, movedMs = 0;
+  const uint32_t now = Inputs::snapshot().frames;
+  if (now != frames) movedMs = millis();
+  frames = now;
+  if (millis() - movedMs < 1000) watchdog_update();  // both cores have to work
+}
+
+void sweepLoop() {
+  const InputState s = Inputs::snapshot();
+  for (int i = 0; i < LEVERS; i++) sweeps[i].update(App::config.levers[i].source, s.raw[i]);
+  if (millis() - sweepStartMs < SWEEP_MS) return;
+  sweepActive = false;
+  for (int i = 0; i < LEVERS; i++) {
+    LeverConfig& cfg = App::config.levers[i];
+    if (cfg.source != Source::Off && sweeps[i].finish(cfg)) Inputs::setLever(i, cfg);
+  }
+  App::save();
+}
+
+/// The panel has no screen: hold its calibration button for three seconds instead.
+void panelButton() {
+  if (App::config.layout != Layout::Panel || digitalRead(PanelPins::CALIBRATE)) {
+    heldSinceMs = 0;
+    return;
+  }
+  if (!heldSinceMs) heldSinceMs = millis();
+  if (!sweepActive && millis() - heldSinceMs >= HOLD_MS) App::startSweep();
+}
+
+/// Off in use, fast blink while sweeping, slow blink when a lever needs attention.
+void statusLed() {
+  const InputState s = Inputs::snapshot();
+  bool problem = false;
+  for (auto status : s.status) problem |= status > LeverStatus::Ok;
+  const uint32_t period = sweepActive ? 100 : problem ? 500 : 0;
+  digitalWrite(LED_BUILTIN, period && (millis() / period) % 2);
+}
+
+}  // namespace
+
+Config App::config;
+uint32_t App::revision = 0;
+
+const char* App::boardName() {
+#ifdef PICO_CYW43_SUPPORTED
+  return "Pico 2 W";
+#else
+  return "Pico 2";
+#endif
+}
+
+void App::save() {
+  static_assert(Settings::SIZE % FLASH_PAGE_SIZE == 0, "the flash is written in pages");
+  static uint8_t data[Settings::SIZE];
+  memset(data, 0xFF, sizeof(data));
+  revision++;
+  Settings::write(config, data, saves + 1);
+  const int next = 1 - newest;
+  const uint32_t offset = (uintptr_t)copy(next) - XIP_BASE;
+  noInterrupts();
+  rp2040.idleOtherCore();
+  flash_range_erase(offset, FLASH_SECTOR_SIZE);
+  flash_range_program(offset, data, sizeof(data));
+  rp2040.resumeOtherCore();
+  interrupts();
+  if (memcmp(copy(next), data, sizeof(data))) return;  // the old copy stays in use, the next save tries again
+  newest = next;
+  saves++;
+}
+
+bool App::calibrate(int lever, CalPoint point) {
+  const InputState s = Inputs::snapshot();
+  if (!isPot(config.levers[lever].source) && !isAngle(config.levers[lever].source)) return false;
+  if (s.status[lever] != LeverStatus::Ok && s.status[lever] != LeverStatus::NotCalibrated) return false;
+  if (point == CAL_NEUTRAL && config.levers[lever].brake) return false;
+  config.levers[lever].set(point, s.raw[lever]);
+  Inputs::setLever(lever, config.levers[lever]);
+  save();
+  return true;
+}
+
+void App::resetLever(int lever) {
+  config.levers[lever].reset(config.levers[lever].source);
+  Inputs::setLever(lever, config.levers[lever]);
+  save();
+}
+
+void App::startSweep() {
+  const InputState s = Inputs::snapshot();
+  for (int i = 0; i < LEVERS; i++) sweeps[i].begin(s.raw[i]);
+  sweepStartMs = millis();
+  sweepActive = true;
+}
+
+bool App::sweeping() { return sweepActive; }
+
+SystemHealth App::health() {
+  systemHealth.freeMemory = rp2040.getFreeHeap();
+  systemHealth.memory = rp2040.getTotalHeap();
+  return systemHealth;
+}
+
+void App::restartSoon() { restartAtMs = millis() + RESTART_MS; }
+
+void setup() {
+  static_assert((int)Restart::Brownout == RP2040::BROWNOUT_RESET && (int)Restart::Watchdog == RP2040::WDT_RESET, "the same list");
+  systemHealth.restart = (Restart)rp2040.getResetReason();  // starting the watchdog changes the answer
+  // The two layouts use the same pins in opposite directions, so the board itself decides.
+  const bool desk = Inputs::findDesk(), stored = loadSettings();
+  const bool fresh = !stored || App::config.problem() || (desk && App::config.layout != Layout::Platform);
+  if (fresh) App::config.repair(desk ? Layout::Platform : Layout::Panel);
+  if (App::config.layout == Layout::Platform) {
+    const uint8_t sensors = Inputs::scanModules();
+    if (fresh) App::config.assignModules(sensors);
+  }
+  pinMode(LED_BUILTIN, OUTPUT);
+
+  Serial.begin(115200);
+  Inputs::begin(App::config);
+  ready = true;
+  Net::begin();
+  if (App::config.layout == Layout::Platform) Display::begin();
+  rp2040.wdt_begin(WATCHDOG_MS);
+}
+
+void loop() {
+  static uint32_t lastUs = micros();
+  const uint32_t us = micros();
+  systemHealth.loop.add(us - lastUs, millis());
+  lastUs = us;
+  feedWatchdog();
+  if (sweepActive) sweepLoop();
+  panelButton();
+  Net::loop();
+  if (App::config.layout == Layout::Platform) {
+    Display::loop();
+  } else {
+    // No screen: still take the data, or DragonBridge would wait on a full buffer.
+    while (Serial.available()) Serial.read();
+    while (Net::streamRead() >= 0) {}
+  }
+  statusLed();
+  if (restartAtMs && millis() > restartAtMs) rp2040.reboot();
+}
+
+void setup1() {
+  while (!ready) delay(1);
+}
+
+void loop1() { Inputs::loop(); }

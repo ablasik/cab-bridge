@@ -1,0 +1,28 @@
+DragonBridge control desk
+Copyright (c) 2026 Andrzej Błasik <andrzej.blasik@icloud.com>
+
+Everything in the folder hardware/ (CAD models, print files, drawings, circuit
+boards, scripts, pictures and documents) is licensed under
+
+    Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International
+    SPDX-License-Identifier: CC-BY-NC-SA-4.0
+
+Full text: https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode
+Summary:   https://creativecommons.org/licenses/by-nc-sa/4.0/
+
+In short, and without replacing the full text:
+
+- You may build the desk, change it and share it.
+- You must name the author, link to this licence and say what you changed.
+- You must share changed versions under the same licence.
+- You may not use it commercially. This includes selling the files, printed
+  parts, boards, kits or finished desks made from them.
+
+For commercial use ask the author for permission.
+
+The material comes as it is, without any warranty.
+
+Not covered: the bearing models in hardware/platform/parts/, they keep the
+licences of their authors (see hardware/platform/parts/README.md). The app, the
+firmware and everything else outside hardware/ are under the MIT License, see
+LICENSE.

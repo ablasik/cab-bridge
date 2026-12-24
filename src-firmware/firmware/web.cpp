@@ -1,0 +1,331 @@
+#include "web.h"
+#include <WebServer.h>
+#include <WiFi.h>
+#include <hardware/watchdog.h>
+#include "app.h"
+#include "display.h"
+#include "inputs.h"
+#include "net.h"
+#include "page.h"
+
+namespace {
+
+const char HEAD[] =
+#include "head.html.h"
+    ;
+const char HTMX[] =
+#include "htmx.js.h"
+    ;
+
+WebServer server(80);
+
+String jsonText(const char* text) {
+  String out = "\"";
+  for (; *text; text++) {
+    const char c = *text;
+    if (c == '"' || c == '\\') out += '\\';
+    if ((uint8_t)c >= 0x20) out += c;
+  }
+  return out + '"';
+}
+
+/// Another site open in the browser can post a form here, but it cannot add this header. A site that points its own
+/// name at this address could, but its name is not ours.
+bool fromConfigurator() {
+  String host = server.hostHeader();
+  if (const int port = host.indexOf(':'); port >= 0) host = host.substring(0, port);
+  bool ours = host == "192.168.7.1" || host == Net::SETUP_ADDRESS || host.equalsIgnoreCase(String(Net::HOST) + ".local");
+#ifdef PICO_CYW43_SUPPORTED
+  ours = ours || host == WiFi.localIP().toString();
+#endif
+  if (ours && server.header("X-DragonBridge") == "1") return true;
+  server.sendHeader("HX-Reswap", "none");  // or this text would take the place of the page
+  server.send(403, "text/plain", "Use the configurator page");
+  return false;
+}
+
+void sendConfig() {
+  const Config& c = App::config;
+  String j = "{\"board\":" + jsonText(App::boardName()) + ",\"version\":\"" FIRMWARE_VERSION "\"";
+#ifdef PICO_CYW43_SUPPORTED
+  j += ",\"hasWifi\":true";
+#else
+  j += ",\"hasWifi\":false";
+#endif
+  j += ",\"revision\":" + String(App::revision) + ",\"layout\":" + String((int)c.layout) + ",\"gamepad\":" + String(c.gamepad);
+  j += ",\"brightness\":" + String(c.brightness);
+  j += ",\"language\":" + String((int)c.language) + ",\"direction\":" + String((int)c.direction);
+  j += ",\"ssid\":" + jsonText(c.ssid) + ",\"hasPass\":" + (c.pass[0] ? "true" : "false") + ",\"levers\":[";
+  for (int i = 0; i < LEVERS; i++) {
+    const LeverConfig& l = c.levers[i];
+    if (i) j += ',';
+    j += "{\"source\":" + String((int)l.source) + ",\"points\":" + String(l.points) + ",\"zone\":" + String(l.zone / 10.0f, 1) + ",\"emergency\":" + String(l.emergency / 10.0f, 1) + ",\"brake\":" + String((int)l.brake);
+    j += ",\"low\":" + String(l.low) + ",\"neutral\":" + String(l.neutral) + ",\"high\":" + String(l.high) + "}";
+  }
+  server.send(200, "application/json", j + "]}");
+}
+
+void sendState() {
+  const InputState s = Inputs::snapshot();
+  String j = "{\"levers\":[";
+  for (int i = 0; i < LEVERS; i++) {
+    if (i) j += ',';
+    j += "{\"value\":" + String(s.axes[i] == NO_AXIS ? OUT_CENTER : s.axes[i]) + ",\"raw\":" + String(s.raw[i]);
+    j += ",\"status\":" + String((int)s.status[i]) + ",\"agc\":" + String(s.agc[i]) + "}";
+  }
+  char buttons[17];
+  hexButtons(buttons, sizeof(buttons), s.buttons);
+  j += "],\"buttons\":\"" + String(buttons) + "\"" + ",\"expander\":" + String(s.expander ? "true" : "false");
+  j += ",\"lampSupply\":" + String(s.lampSupply ? "true" : "false") + ",\"powerBoard\":" + String(s.powerBoard ? "true" : "false") + ",\"portMv\":" + String(s.portMv) + ",\"modules\":" + String(s.modules);
+  j += ",\"revision\":" + String(App::revision) + ",\"sweeping\":" + String(App::sweeping() ? "true" : "false");
+  j += ",\"app\":" + String(Serial || Net::streamConnected() ? "true" : "false");
+  j += ",\"wifi\":" + jsonText(Net::wifiStatus().c_str()) + "}";
+  server.send(200, "application/json", j);
+}
+
+/// A percentage from the form in tenths. What does not fit becomes 255 and is refused.
+uint8_t tenths(const String& name) { return constrain(lroundf(server.arg(name).toFloat() * 10), 0, 255); }
+
+/// Zones and type of one lever, applied at once. Everything else needs a restart, see save.
+void saveLever() {
+  if (!fromConfigurator()) return;
+  const int lever = server.arg("lever").toInt();
+  if (lever < 0 || lever >= LEVERS) {
+    server.send(400, "text/plain", "Unknown lever");
+    return;
+  }
+  Config next = App::config;
+  LeverConfig& l = next.levers[lever];
+  l.zone = tenths("zone");
+  l.emergency = next.layout == Layout::Platform ? tenths("emergency") : 0;
+  const bool brake = server.arg("brake") == "1";
+  if (brake != l.brake) l.setBrake(brake);
+  if (const char* problem = next.problem()) {
+    server.send(400, "text/plain", problem);
+    return;
+  }
+  App::config = next;
+  Inputs::setLever(lever, l);
+  App::save();
+  server.send(200, "text/plain", "OK");
+}
+
+/// Store a position of a lever or reset it. Returns the problem, or nullptr.
+const char* calibrate() {
+  const int lever = server.arg("lever").toInt();
+  const String point = server.arg("point");
+  if (lever < 0 || lever >= LEVERS) return "Unknown lever";
+  if (point == "reset") {
+    App::resetLever(lever);
+    return nullptr;
+  }
+  const CalPoint p = point == "low" ? CAL_LOW : point == "high" ? CAL_HIGH : CAL_NEUTRAL;
+  const bool ok = (p != CAL_NEUTRAL || point == "neutral") && App::calibrate(lever, p);
+  return ok ? nullptr : "The lever sensor does not answer";
+}
+
+// ---- The page. htmx asks for parts of it and swaps them in.
+
+/// The settings in use, in the language the page is shown in: a chosen one is not saved yet.
+Config inUse() {
+  Config c = App::config;
+  if (server.hasArg("language")) c.language = server.arg("language") == "1" ? Language::English : Language::Polish;
+  return c;
+}
+
+PageInfo pageInfo(bool networks = true) {
+  const WifiView wifi = Net::wifi(networks);
+  // Who comes over the setup network wants the Wi-Fi page.
+  const int tab = server.hasArg("tab") ? constrain(server.arg("tab").toInt(), 0, 4) : wifi.setup ? 2 : 0;
+  return {App::boardName(), FIRMWARE_VERSION, Serial || Net::streamConnected(), wifi, App::revision, tab, (int)server.arg("view").toInt()};
+}
+
+void sendHtml(const std::string& html, int code = 200) {
+  server.sendHeader("Cache-Control", "no-store");
+  server.send(code, "text/html; charset=utf-8", html.c_str());
+}
+
+/// One answer next to the save button.
+void answer(const char* text, const char* look, const char* extra = "") {
+  const Config c = inUse();
+  const InputState s = Inputs::snapshot();
+  const PageInfo info = pageInfo();
+  sendHtml(Page(c, c, s, info).message(text, look, extra), !strcmp(look, "bad") ? 400 : 200);
+}
+
+void sendPage(const Config& shown, bool draft, const char* head = "") {
+  // Networks are looked for by themselves, unless there is a connection.
+  if (const WifiView w = Net::wifi(true); !draft && !w.connected && w.found.empty()) Net::scanWifi();
+  const InputState s = Inputs::snapshot();
+  const PageInfo info = pageInfo();
+  sendHtml(head + Page(shown, App::config, s, info).all(draft, draft && server.arg("spoken") == String((int)shown.language)));
+}
+
+void sendWifi(bool choose) {
+  const Config c = inUse();
+  const InputState s = Inputs::snapshot();
+  const PageInfo info = pageInfo();
+  sendHtml(Page(c, c, s, info).wifi(choose));
+}
+
+void joinWifi() {
+  if (!fromConfigurator()) return;
+  const String ssid = server.arg("ssid"), pass = server.arg("pass");
+  const char* problem = !ssid.length() || ssid.length() >= sizeof(Config::ssid)                   ? "The network name has 1 to 32 characters"
+                        : pass.length() && (pass.length() < 8 || pass.length() >= sizeof(Config::pass)) ? "A Wi-Fi password has 8 to 63 characters"
+                                                                                                  : nullptr;
+  if (problem) return answer(problem, "bad");
+  Net::joinWifi(ssid.c_str(), pass.c_str());
+  answer("", "");  // the live part shows how it goes
+}
+
+void sendLive() {
+  const Config c = inUse();
+  const InputState s = Inputs::snapshot();
+  const PageInfo info = pageInfo(false);
+  // Changed on the screen or in DragonBridge: the page draws itself again, unless something in it is not saved yet.
+  if (server.arg("revision") != String(App::revision)) server.sendHeader("HX-Trigger", "changed");
+  sendHtml(Page(c, c, s, info).live());
+}
+
+/// Also asks the buses again, so that the next answer shows a repair.
+void sendDiagnosis() {
+  const Config c = inUse();
+  const InputState s = Inputs::snapshot();
+  const PageInfo info = pageInfo(false);
+  sendHtml(Page(c, c, s, info).diagnosis(Inputs::health(), App::health()));
+  Inputs::scanBuses();
+}
+
+/// The settings with the choices of the form, not checked yet.
+Config fromForm() {
+  Config next = App::config;
+  next.layout = server.arg("layout") == "1" ? Layout::Platform : Layout::Panel;
+  next.gamepad = server.arg("gamepad") == "1";
+  next.language = server.arg("language") == "1" ? Language::English : Language::Polish;
+  if (server.hasArg("brightness")) next.brightness = constrain(server.arg("brightness").toInt(), 0, 255);
+  // The two layouts have different sensors: start from what each one has.
+  const bool rewired = server.arg("was") != String((int)next.layout);
+  Config fresh;
+  fresh.defaults(next.layout);
+  for (int i = 0; i < LEVERS; i++) {
+    const String n(i);
+    LeverConfig& l = next.levers[i];
+    // A lever that is not in the form is not used.
+    const Source source = rewired ? fresh.levers[i].source : (Source)constrain(server.arg("source" + n).toInt(), 0, 255);
+    if (source != l.source) l.reset(source);
+    if (!server.hasArg("source" + n)) continue;
+    const bool brake = server.arg("brake" + n) == "1";
+    if (brake != l.brake) l.setBrake(brake);
+    l.zone = tenths("zone" + n);
+    l.emergency = tenths("emergency" + n);
+  }
+  // Only the desk has a fixed emergency button for the end of a lever.
+  if (next.layout != Layout::Platform) {
+    for (LeverConfig& l : next.levers) l.emergency = 0;
+  }
+  next.direction = next.layout != Layout::Platform ? Source::Off : rewired ? fresh.direction : (Source)constrain(server.arg("direction").toInt(), 0, 255);
+  return next;
+}
+
+void save() {
+  if (!fromConfigurator()) return;
+  if (server.arg("revision") != String(App::revision)) return answer("The settings were changed on the screen or in DragonBridge. Reload the page and try again.", "bad");
+  Config next = fromForm();
+  const char* problem = next.problem();
+  // The wrong wiring drives pins that are connected to ground.
+  const bool desk = Inputs::snapshot().desk;
+  if (!problem && next.layout != App::config.layout && desk != (next.layout == Layout::Platform)) {
+    problem = desk ? "This is the main board of the modular desk, its wiring cannot be changed" : "The main board of the modular desk does not answer";
+  }
+  if (problem) return answer(problem, "bad");
+
+  App::config = next;
+  App::save();
+  // Asks for the page until the controller is back.
+  answer("Saved. The controller restarts.", "ok stay", " hx-get=\"/page\" hx-trigger=\"every 3s\" hx-target=\"#page\" hx-swap=\"outerHTML\"");
+  App::restartSoon();
+}
+
+void storePoint() {
+  if (!fromConfigurator()) return;
+  // The button sends the whole form: a new sensor or type has no calibration yet.
+  const int lever = constrain(server.arg("lever").toInt(), 0, LEVERS - 1);
+  const LeverConfig& l = App::config.levers[lever];
+  const String n(lever);
+  if (server.arg("source" + n).toInt() != (int)l.source || (server.arg("brake" + n) == "1") != l.brake) return answer("Save the change first, then calibrate the lever.", "bad");
+  if (const char* problem = calibrate()) return answer(problem, "bad");
+  const Config c = inUse();
+  const InputState s = Inputs::snapshot();
+  const PageInfo info = pageInfo();
+  const Page page(c, c, s, info);
+  // The rest of the form stays as it is, only its revision moves on.
+  sendHtml(page.points(lever, true) + page.revision() + page.message("Stored", "ok"));
+}
+
+}  // namespace
+
+void Web::begin() {
+  server.on("/", [] { sendPage(App::config, false, HEAD); });
+  server.on("/htmx-4.0.2.js", [] {
+    server.sendHeader("Cache-Control", "public, max-age=31536000, immutable");
+    server.send_P(200, "text/javascript", HTMX);
+  });
+  server.on("/page", HTTP_GET, [] { sendPage(App::config, false); });
+  server.on("/live", HTTP_GET, sendLive);
+  server.on("/draft", HTTP_POST, [] {
+    if (fromConfigurator()) sendPage(fromForm(), true);
+  });
+  server.on("/save", HTTP_POST, save);
+  server.on("/point", HTTP_POST, storePoint);
+  server.on("/wifi", HTTP_GET, [] {
+    const bool choose = server.arg("choose") == "1";
+    if (choose && Net::wifi(true).found.empty()) Net::scanWifi();
+    sendWifi(choose);
+  });
+  server.on("/wifi/scan", HTTP_POST, [] {
+    if (!fromConfigurator()) return;
+    Net::scanWifi();
+    sendWifi(true);
+  });
+  server.on("/wifi/join", HTTP_POST, joinWifi);
+  server.on("/wifi/forget", HTTP_POST, [] {
+    if (!fromConfigurator()) return;
+    Net::forgetWifi();
+    Net::scanWifi();
+    sendWifi(false);
+  });
+  server.on("/lamps", HTTP_POST, [] {
+    if (!fromConfigurator()) return;
+    if (server.hasArg("only")) Inputs::lightLamp(constrain(server.arg("only").toInt(), 0, 63));
+    else Inputs::startLampTest(constrain(server.arg("count").toInt(), 0, MAX_LAMPS));
+    answer("", "");
+  });
+  server.on("/diagnosis", HTTP_GET, sendDiagnosis);
+  server.on("/picture", HTTP_POST, [] {
+    if (!fromConfigurator()) return;
+    Display::testPicture();
+    answer("The desk shows the picture for a minute, or until you use a knob.", "ok");
+  });
+  server.on("/boot", HTTP_POST, [] {
+    if (!fromConfigurator()) return;
+    answer("The Pico is now a USB drive", "ok");
+    delay(200);
+    watchdog_disable();  // it must not end the update
+    rp2040.rebootToBootloader();
+  });
+
+  // For the app, src-tauri/src/commands/controller.rs.
+  server.on("/api/config", HTTP_GET, sendConfig);
+  server.on("/api/state", HTTP_GET, sendState);
+  server.on("/api/lever", HTTP_POST, saveLever);
+  server.on("/api/calibrate", HTTP_POST, [] {
+    if (!fromConfigurator()) return;
+    const char* problem = calibrate();
+    server.send(problem ? 400 : 200, "text/plain", problem ? problem : "OK");
+  });
+  server.collectHeaders("X-DragonBridge");
+  server.begin();
+}
+
+void Web::loop() { server.handleClient(); }

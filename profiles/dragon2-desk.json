@@ -1,0 +1,776 @@
+{
+    "name": "dragon2-desk",
+    "language": "en",
+    "version": "1.0",
+    "simulator": "SimRail",
+    "description": "Dragon 2 (ET25) on the modular desk",
+    "locomotive": "ET25 Dragon 2 (E6ACTa)",
+    "axes": [
+        {
+            "index": 0,
+            "name": "Drive/Brake",
+            "mqttTopic": "physics_input_general/drive_handle",
+            "outputMin": -1,
+            "outputMax": 1,
+            "steps": 0,
+            "curve": "Linear",
+            "inverted": false,
+            "stepLabels": [],
+            "displayType": "kombihebel",
+            "manipulatorType": "kombihebel"
+        },
+        {
+            "index": 1,
+            "name": "Train Brake",
+            "mqttTopic": "physics_input_general/main_brake",
+            "outputMin": 0,
+            "outputMax": 4,
+            "steps": 5,
+            "curve": "Linear",
+            "inverted": false,
+            "stepLabels": [
+                "Fast charge",
+                "Release",
+                "Hold",
+                "Apply",
+                "Emergency brake"
+            ],
+            "displayType": "stepped",
+            "manipulatorType": "stepped"
+        },
+        {
+            "index": 2,
+            "name": "Cruise control",
+            "mqttTopic": "physics_input_general/speed_ctrl",
+            "outputMin": -1,
+            "outputMax": 120,
+            "steps": 0,
+            "curve": "Linear",
+            "inverted": false,
+            "stepLabels": [],
+            "offBelow": 0,
+            "displayType": "linear",
+            "manipulatorType": "universal"
+        },
+        {
+            "index": 8,
+            "name": "Lights",
+            "mqttTopic": "physics_input_general/light_pos",
+            "outputMin": 0,
+            "outputMax": 8,
+            "steps": 9,
+            "curve": "Linear",
+            "inverted": false,
+            "stepLabels": [
+                "Lights off",
+                "Pc1",
+                "Pc1 dimmed",
+                "Tb1",
+                "Pc5",
+                "Pc2",
+                "Pc6",
+                "LCZ",
+                "A1"
+            ],
+            "displayType": "stepped",
+            "manipulatorType": "stepped",
+            "stepValues": [4, 5, 7, 2, 3, 6, 8, 1, 0]
+        }
+    ],
+    "buttons": [
+        {
+            "index": 0,
+            "name": "Direction Fwd",
+            "type": "Momentary",
+            "mqttTopic": "physics_input_general/direction_rq",
+            "valueOff": 0,
+            "valueOn": 1
+        },
+        {
+            "index": 1,
+            "name": "Direction Neutral",
+            "type": "Momentary",
+            "mqttTopic": "physics_input_general/direction_rq",
+            "valueOff": 0,
+            "valueOn": 2
+        },
+        {
+            "index": 2,
+            "name": "Direction Rev",
+            "type": "Momentary",
+            "mqttTopic": "physics_input_general/direction_rq",
+            "valueOff": 0,
+            "valueOn": -1
+        },
+        {
+            "index": 6,
+            "name": "SHP/CA Ack",
+            "type": "Momentary",
+            "mqttTopic": "physics_input_general/security_system_button",
+            "valueOff": 0,
+            "valueOn": 1
+        },
+        {
+            "index": 7,
+            "name": "Sanding",
+            "type": "Momentary",
+            "mqttTopic": "physics_input_general/sanding_button",
+            "valueOff": 0,
+            "valueOn": 1
+        },
+        {
+            "index": 8,
+            "name": "Horn Low",
+            "type": "Momentary",
+            "mqttTopic": "physics_input_general/horn_signal",
+            "valueOff": 0,
+            "valueOn": 1
+        },
+        {
+            "index": 9,
+            "name": "Emergency Stop",
+            "type": "Momentary",
+            "mqttTopic": "physics_input_general/emergency_brake_button_flag",
+            "valueOff": -1,
+            "valueOn": 1
+        },
+        {
+            "index": 10,
+            "name": "Horn High",
+            "type": "Momentary",
+            "mqttTopic": "physics_input_general/horn_signal",
+            "valueOff": 0,
+            "valueOn": 2
+        },
+        {
+            "index": 11,
+            "name": "ETCS Ack",
+            "type": "Momentary",
+            "mqttTopic": "physics_input_general/etcs_ack_button",
+            "valueOff": 0,
+            "valueOn": 1
+        },
+        {
+            "index": 36,
+            "name": "Panto Lower",
+            "type": "Set",
+            "mqttTopic": "physics_input_general/pantograph_front_rq",
+            "valueOff": 0,
+            "valueOn": -1,
+            "also": ["physics_input_general/pantograph_back_rq"]
+        },
+        {
+            "index": 37,
+            "name": "Main Switch",
+            "type": "Switch",
+            "mqttTopic": "physics_input_general/main_switch",
+            "valueOff": -1,
+            "valueOn": 1
+        },
+        {
+            "index": 38,
+            "name": "Panto Raise",
+            "type": "Set",
+            "mqttTopic": "physics_input_general/pantograph_back_rq",
+            "valueOff": 0,
+            "valueOn": 1,
+            "also": ["physics_input_general/pantograph_front_rq"]
+        },
+        {
+            "index": 60,
+            "name": "Spring brake",
+            "type": "Switch",
+            "mqttTopic": "physics_input_general/spring_brake_rq",
+            "valueOff": -1,
+            "valueOn": 1,
+            "stateTopic": "physics_output_e6act/spring_brake_active"
+        },
+        {
+            "index": 61,
+            "name": "Brake Release",
+            "type": "Momentary",
+            "mqttTopic": "physics_input_general/brake_releaser",
+            "valueOff": 0,
+            "valueOn": 1
+        }
+    ],
+    "leds": [
+        {
+            "name": "Spring Brake",
+            "mqttTopic": "physics_output_e6act/spring_brake_active",
+            "threshold": 0.01,
+            "color": "red",
+            "index": 0,
+            "button": 60
+        },
+        {
+            "name": "ETCS Ack",
+            "mqttTopic": "physics_output_general/etcs_ack_light",
+            "threshold": 0.01,
+            "color": "yellow",
+            "button": 11,
+            "index": 1
+        },
+        {
+            "name": "Radiostop",
+            "mqttTopic": "physics_output_e6act/radiostop_active",
+            "threshold": 0.01,
+            "color": "red",
+            "index": 2
+        }
+    ],
+    "gauges": [
+        {
+            "name": "Brake Pipe",
+            "mqttTopic": "physics_output_e6act/pipe_pressure",
+            "unit": "bar",
+            "min": 0,
+            "max": 6,
+            "decimals": 1,
+            "tier": 1,
+            "zones": [
+                {
+                    "hi": 4.0,
+                    "severity": "critical"
+                },
+                {
+                    "hi": 4.8,
+                    "severity": "warning"
+                },
+                {
+                    "hi": 6.0,
+                    "severity": "normal"
+                }
+            ]
+        },
+        {
+            "name": "Brake Cyl",
+            "mqttTopic": "physics_output_e6act/brake_cylinder1_pressure",
+            "unit": "bar",
+            "min": 0,
+            "max": 4,
+            "decimals": 1,
+            "tier": 2,
+            "zones": [
+                {
+                    "hi": 0.3,
+                    "severity": "normal"
+                },
+                {
+                    "hi": 2.5,
+                    "severity": "warning"
+                },
+                {
+                    "hi": 4.0,
+                    "severity": "critical"
+                }
+            ]
+        },
+        {
+            "name": "Main Tank",
+            "mqttTopic": "physics_output_e6act/supply_pressure",
+            "unit": "bar",
+            "min": 0,
+            "max": 10,
+            "decimals": 1,
+            "tier": 3,
+            "zones": []
+        },
+        {
+            "name": "Spring cyl",
+            "mqttTopic": "physics_output_e6act/spring_brake_press",
+            "unit": "bar",
+            "min": 0,
+            "max": 10,
+            "decimals": 1,
+            "tier": 3,
+            "zones": []
+        }
+    ],
+    "screenControls": [
+        {
+            "label": "Cab activation",
+            "type": "choice",
+            "mqttTopic": "physics_input_e6act/activation_handle",
+            "options": [
+                {
+                    "label": "Off",
+                    "value": 0
+                },
+                {
+                    "label": "Cab A",
+                    "value": 2
+                },
+                {
+                    "label": "Cab B",
+                    "value": 3
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Front panto",
+            "type": "toggle",
+            "mqttTopic": "physics_input_general/pantograph_front_rq",
+            "options": [
+                {
+                    "label": "Down",
+                    "value": -1
+                },
+                {
+                    "label": "Up",
+                    "value": 1
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Back panto",
+            "type": "toggle",
+            "mqttTopic": "physics_input_general/pantograph_back_rq",
+            "options": [
+                {
+                    "label": "Down",
+                    "value": -1
+                },
+                {
+                    "label": "Up",
+                    "value": 1
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Cruise control",
+            "type": "choice",
+            "mqttTopic": "physics_input_general/speed_ctrl",
+            "options": [
+                {
+                    "label": "Off",
+                    "value": -1
+                },
+                {
+                    "label": "0%",
+                    "value": 0
+                },
+                {
+                    "label": "10%",
+                    "value": 12
+                },
+                {
+                    "label": "20%",
+                    "value": 24
+                },
+                {
+                    "label": "30%",
+                    "value": 36
+                },
+                {
+                    "label": "40%",
+                    "value": 48
+                },
+                {
+                    "label": "50%",
+                    "value": 60
+                },
+                {
+                    "label": "60%",
+                    "value": 72
+                },
+                {
+                    "label": "70%",
+                    "value": 84
+                },
+                {
+                    "label": "80%",
+                    "value": 96
+                },
+                {
+                    "label": "90%",
+                    "value": 108
+                },
+                {
+                    "label": "100%",
+                    "value": 120
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Local brake",
+            "type": "choice",
+            "mqttTopic": "physics_input_general/local_brake",
+            "options": [
+                {
+                    "label": "Off",
+                    "value": 0
+                },
+                {
+                    "label": "Keep",
+                    "value": 2
+                },
+                {
+                    "label": "Full",
+                    "value": 4
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Local brake -",
+            "type": "momentary",
+            "mqttTopic": "physics_input_general/local_brake",
+            "options": [
+                {
+                    "label": "Keep",
+                    "value": 2
+                },
+                {
+                    "label": "Less",
+                    "value": 1
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Local brake +",
+            "type": "momentary",
+            "mqttTopic": "physics_input_general/local_brake",
+            "options": [
+                {
+                    "label": "Keep",
+                    "value": 2
+                },
+                {
+                    "label": "More",
+                    "value": 3
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Wiper",
+            "type": "choice",
+            "mqttTopic": "physics_input_general/wiper",
+            "options": [
+                {
+                    "label": "Off",
+                    "value": 0
+                },
+                {
+                    "label": "Mode 1",
+                    "value": 2
+                },
+                {
+                    "label": "Mode 2",
+                    "value": 3
+                },
+                {
+                    "label": "Mode 3",
+                    "value": 1
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Washer",
+            "type": "momentary",
+            "mqttTopic": "physics_input_general/washer",
+            "options": [
+                {
+                    "label": "Released",
+                    "value": -1
+                },
+                {
+                    "label": "Pressed",
+                    "value": 1
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Cab light",
+            "type": "choice",
+            "mqttTopic": "physics_input_general/cabin_light",
+            "options": [
+                {
+                    "label": "Off",
+                    "value": -1
+                },
+                {
+                    "label": "Cab",
+                    "value": 1
+                },
+                {
+                    "label": "Desk",
+                    "value": 2
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Signal lights",
+            "type": "choice",
+            "mqttTopic": "physics_input_general/lights_power",
+            "options": [
+                {
+                    "label": "Fog",
+                    "value": -1
+                },
+                {
+                    "label": "High",
+                    "value": 0
+                },
+                {
+                    "label": "Low",
+                    "value": 1
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Dial light",
+            "type": "choice",
+            "mqttTopic": "physics_input_e6act/dashboard_light_intensity",
+            "options": [
+                {
+                    "label": "25%",
+                    "value": 0.25
+                },
+                {
+                    "label": "50%",
+                    "value": 0.5
+                },
+                {
+                    "label": "75%",
+                    "value": 0.75
+                },
+                {
+                    "label": "100%",
+                    "value": 1
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Desk light 2",
+            "type": "toggle",
+            "mqttTopic": "physics_input_e6act/dashboard_light_secondary",
+            "options": [
+                {
+                    "label": "Off",
+                    "value": -1
+                },
+                {
+                    "label": "On",
+                    "value": 1
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Assimilation",
+            "type": "momentary",
+            "mqttTopic": "physics_input_general/assimilation_button",
+            "options": [
+                {
+                    "label": "Released",
+                    "value": 0
+                },
+                {
+                    "label": "Pressed",
+                    "value": 1
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Emerg. pantos",
+            "type": "toggle",
+            "mqttTopic": "physics_input_general/emergency_pantographs",
+            "options": [
+                {
+                    "label": "Off",
+                    "value": -1
+                },
+                {
+                    "label": "On",
+                    "value": 1
+                }
+            ],
+            "confirm": true
+        },
+        {
+            "label": "ETCS isolation",
+            "type": "toggle",
+            "mqttTopic": "physics_input_general/etcs_isolation_rq",
+            "options": [
+                {
+                    "label": "No",
+                    "value": -1
+                },
+                {
+                    "label": "Yes",
+                    "value": 1
+                }
+            ],
+            "confirm": true
+        }
+    ],
+    "buttonGroups": [
+        {
+            "label": "Direction",
+            "buttonIndices": [0, 1, 2]
+        },
+        {
+            "label": "Safety",
+            "buttonIndices": [6, 9, 11]
+        },
+        {
+            "label": "Train",
+            "buttonIndices": [36, 37, 38]
+        },
+        {
+            "label": "Brakes",
+            "buttonIndices": [60, 61]
+        },
+        {
+            "label": "Signal",
+            "buttonIndices": [8, 10, 7]
+        }
+    ],
+    "drivingState": {
+        "pipePressureThreshold": 4.7,
+        "cylinderPressureThreshold": 0.3,
+        "edMotorCurrentThreshold": 50,
+        "edSpeedThreshold": 15,
+        "emergencyBrakeNorm": 0.95,
+        "tractionThrottleNorm": 0.05,
+        "tractionMotorThreshold": 40,
+        "energyFlow": [
+            {
+                "label": "Panto",
+                "x": 30
+            },
+            {
+                "label": "Breaker",
+                "x": 115
+            },
+            {
+                "label": "Inverter",
+                "x": 200
+            },
+            {
+                "label": "Motors",
+                "x": 285
+            },
+            {
+                "label": "Wheels",
+                "x": 370
+            }
+        ]
+    },
+    "translations": {
+        "pl": {
+            "Dragon 2 (ET25) on the modular desk": "Dragon 2 (ET25) na pulpicie modułowym",
+            "Drive/Brake": "Jazda/Hamulec",
+            "Train Brake": "Hamulec pociągu",
+            "Fast charge": "Szybkie napełn.",
+            "Release": "Luzowanie",
+            "Hold": "Utrzymanie",
+            "Apply": "Hamowanie",
+            "Emergency brake": "Hamowanie nagłe",
+            "Lights": "Światła",
+            "Lights off": "Wyłączone",
+            "Pc1": "Pc1",
+            "Pc1 dimmed": "Pc1 przyciemn.",
+            "Tb1": "Tb1",
+            "Pc5": "Pc5",
+            "Pc2": "Pc2",
+            "Pc6": "Pc6",
+            "LCZ": "LCZ",
+            "A1": "A1",
+            "Direction Fwd": "Kierunek przód",
+            "Direction Neutral": "Kierunek neutralny",
+            "Direction Rev": "Kierunek tył",
+            "SHP/CA Ack": "Kasowanie SHP/CA",
+            "Sanding": "Piasecznica",
+            "Horn Low": "Syrena niska",
+            "Emergency Stop": "Hamulec nagły",
+            "Horn High": "Syrena wysoka",
+            "ETCS Ack": "ETCS potw.",
+            "Panto Lower": "Pantograf dół",
+            "Main Switch": "Wyłącznik szybki",
+            "Panto Raise": "Pantograf góra",
+            "Spring brake": "Ham. sprężynowy",
+            "Brake Release": "Odluźniacz",
+            "Spring Brake": "Ham. spręż.",
+            "Radiostop": "Radiostop",
+            "Brake Pipe": "Przewód główny",
+            "Brake Cyl": "Cylinder ham.",
+            "Main Tank": "Zbiornik gł.",
+            "Spring cyl": "Cyl. spręż.",
+            "Direction": "Kierunek",
+            "Safety": "Bezpieczeństwo",
+            "Train": "Pojazd",
+            "Brakes": "Hamulce",
+            "Signal": "Sygnały",
+            "Panto": "Panto",
+            "Breaker": "Wyłącznik",
+            "Inverter": "Falownik",
+            "Motors": "Silniki",
+            "Wheels": "Koła",
+            "Cab activation": "Aktyw. kabiny",
+            "Off": "Wył.",
+            "Cab A": "Kab. A",
+            "Cab B": "Kab. B",
+            "Front panto": "Panto przód",
+            "Down": "Dół",
+            "Up": "Góra",
+            "Back panto": "Panto tył",
+            "Cruise control": "Tempomat",
+            "0%": "0%",
+            "10%": "10%",
+            "20%": "20%",
+            "30%": "30%",
+            "40%": "40%",
+            "50%": "50%",
+            "60%": "60%",
+            "70%": "70%",
+            "80%": "80%",
+            "90%": "90%",
+            "100%": "100%",
+            "Local brake": "Ham. lokomotywy",
+            "Less": "Mniej",
+            "Keep": "Trzymaj",
+            "More": "Więcej",
+            "Full": "Pełne",
+            "Wiper": "Wycieraczki",
+            "Mode 1": "Tryb 1",
+            "Mode 2": "Tryb 2",
+            "Mode 3": "Tryb 3",
+            "Washer": "Spryskiwacz",
+            "Released": "Zwoln.",
+            "Pressed": "Wciśn.",
+            "Cab light": "Światło kabiny",
+            "Cab": "Kabina",
+            "Desk": "Pulpit",
+            "Signal lights": "Lampy",
+            "Fog": "Mgłowe",
+            "High": "Długie",
+            "Low": "Krótkie",
+            "Dial light": "Światło zegarów",
+            "25%": "25%",
+            "75%": "75%",
+            "Desk light 2": "Światło pulp. 2",
+            "On": "Wł.",
+            "Assimilation": "Asymilacja",
+            "Emerg. pantos": "Awaryjne panto",
+            "ETCS isolation": "Izolacja ETCS",
+            "No": "Nie",
+            "Yes": "Tak",
+            "Local brake -": "Ham. lok. -",
+            "Local brake +": "Ham. lok. +"
+        }
+    }
+}

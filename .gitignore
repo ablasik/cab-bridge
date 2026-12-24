@@ -1,0 +1,33 @@
+# Dependencies and build output
+node_modules/
+dist/
+target/
+/build/
+*.tsbuildinfo
+
+# Logs, secrets and local settings
+*.log
+.env
+.env.*
+*.local
+.mcp.json
+CLAUDE.local.md
+
+# Settings and skills of AI tools
+.agents/
+.claude/
+.impeccable.md
+skills-lock.json
+
+# Editors and systems
+.idea/
+.vs/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Python scripts of the hardware folder
+__pycache__/
+*.pyc

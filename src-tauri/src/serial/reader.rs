@@ -1,0 +1,614 @@
+/// Serial port reader thread.
+///
+/// Reads raw bytes from the Pico, accumulates lines, parses protocol frames,
+/// then hands the controls to the MQTT client and the UI.
+use std::io::{Read, Write};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+
+use tauri::{AppHandle, Emitter, Manager, Runtime};
+
+use crate::events::{ControllerStatePayload, SerialConnectionPayload, SerialRawPayload};
+use crate::mqtt;
+use crate::serial::clock;
+use crate::serial::menu::{PULSE, ScreenAction, ScreenMenu};
+use crate::serial::protocol;
+use crate::serial::telemetry::{self, TelemetrySender};
+use crate::state::AppState;
+
+/// A controller on a serial port or on Wi-Fi.
+pub trait Link: Read + Write + Send {}
+impl<T: Read + Write + Send> Link for T {}
+
+/// Spawn serial reader on a dedicated OS thread.
+///
+/// Returns cancel flag — set to `true` to stop the thread gracefully.
+/// The thread checks the flag on each read timeout (~100ms worst case).
+pub fn spawn<R: Runtime>(port: Box<dyn Link>, app: AppHandle<R>) -> Arc<AtomicBool> {
+    let cancel = Arc::new(AtomicBool::new(false));
+    let cancel_flag = cancel.clone();
+
+    std::thread::Builder::new()
+        .name("serial-reader".into())
+        .spawn(move || {
+            SerialReader::new(port, app, cancel_flag).run();
+        })
+        .expect("failed to spawn serial reader thread");
+
+    cancel
+}
+
+struct SerialReader<R: Runtime> {
+    port: Box<dyn Link>,
+    app: AppHandle<R>,
+    /// The connection was closed on purpose.
+    cancel: Arc<AtomicBool>,
+    line_buf: String,
+    telemetry: TelemetrySender,
+    menu: ScreenMenu,
+    /// When the last frame came, and whether the silence since then was acted on.
+    heard: Instant,
+    silent: bool,
+    /// Since when data comes again after a silence, and how many frames.
+    resumed: Option<(Instant, usize)>,
+    /// Buttons in the frames that were too old, and until when an emergency brake among them counts as pressed.
+    missed: u64,
+    missed_until: Option<Instant>,
+    /// Counts while the computer sleeps, unlike `Instant`.
+    clock: fn() -> Duration,
+    /// The driver was told that the lever has to go to zero first.
+    hold_shown: bool,
+    /// Last known switch positions, to announce a change on the screen.
+    positions: Vec<String>,
+    /// Language and profile the positions are named in.
+    spoken: (String, Option<String>),
+}
+
+impl<R: Runtime> SerialReader<R> {
+    fn new(port: Box<dyn Link>, app: AppHandle<R>, cancel: Arc<AtomicBool>) -> Self {
+        Self {
+            port,
+            app,
+            cancel,
+            line_buf: String::with_capacity(256),
+            telemetry: TelemetrySender::default(),
+            menu: ScreenMenu::default(),
+            heard: Instant::now(),
+            silent: false,
+            resumed: None,
+            missed: 0,
+            missed_until: None,
+            clock: clock::now,
+            hold_shown: false,
+            positions: Vec::new(),
+            spoken: Default::default(),
+        }
+    }
+
+    /// Warmup duration: discard all data for this period after connect.
+    /// Flushes stale CDC data from the Pico after a crash/kill recovery.
+    const WARMUP: Duration = Duration::from_millis(500);
+    /// The controller sends 125 frames a second. After this long without one the power goes off.
+    const SILENCE: Duration = Duration::from_secs(1);
+
+    fn run(&mut self) {
+        let cancel = self.cancel.clone();
+        log::info!(
+            "Serial reader started — warming up for {}ms",
+            Self::WARMUP.as_millis()
+        );
+        let mut buf = [0u8; 512];
+
+        // Phase 1: warmup — read and discard to flush stale CDC data.
+        let warmup_end = std::time::Instant::now() + Self::WARMUP;
+        while !cancel.load(Ordering::Relaxed) && std::time::Instant::now() < warmup_end {
+            match self.port.read(&mut buf) {
+                Ok(_) => {} // discard
+                Err(ref e) if e.kind() == std::io::ErrorKind::TimedOut => {}
+                Err(e) => {
+                    log::error!("Serial read error during warmup: {e}");
+                    self.lost(&cancel);
+                    return;
+                }
+            }
+        }
+        self.line_buf.clear();
+        self.heard = Instant::now();
+        log::info!("Serial reader warmup complete — processing frames");
+
+        // Phase 2: normal operation.
+        let mut returned = (self.clock)();
+        while !cancel.load(Ordering::Relaxed) {
+            let read = self.port.read(&mut buf);
+            // A computer that hangs or sleeps is a silence too: what comes now waited in the buffers.
+            if (self.clock)() - returned > Self::SILENCE {
+                self.silence(&cancel);
+                self.resumed = None;
+            }
+            returned = (self.clock)();
+            match read {
+                Ok(n) => {
+                    let old = self.is_old(&buf[..n]);
+                    self.process_bytes(&buf[..n], old);
+                }
+                // The link stands still again: what comes next may have waited too.
+                Err(ref e) if e.kind() == std::io::ErrorKind::TimedOut => self.resumed = None,
+                Err(e) => {
+                    log::error!("Serial read error: {e}");
+                    self.lost(&cancel);
+                    break;
+                }
+            }
+            if self.heard.elapsed() > Self::SILENCE {
+                self.silence(&cancel);
+            }
+        }
+
+        if cancel.load(Ordering::Relaxed) {
+            self.power_off(&cancel);
+        }
+        log::info!("Serial reader stopped");
+    }
+
+    fn silence(&mut self, cancel: &AtomicBool) {
+        if !self.silent {
+            log::warn!("Controller is silent, power off");
+            self.silent = true;
+            self.resumed = None;
+            self.power_off(cancel);
+        }
+    }
+
+    /// After a silence the buffers give what was done during it. It is not done now: a press could be of any age.
+    /// The buffers are empty when no more frames come than the controller sends.
+    fn is_old(&mut self, bytes: &[u8]) -> bool {
+        const WINDOW: Duration = Duration::from_millis(100);
+        /// In that time: 13, and one more for each button that moves.
+        const MOST: usize = 20;
+        if !self.silent {
+            return false;
+        }
+        let now = Instant::now();
+        let (since, frames) = self.resumed.get_or_insert((now, 0));
+        *frames += bytes.iter().filter(|b| **b == b'\n').count();
+        if now - *since < WINDOW {
+            return true;
+        }
+        let old = *frames > MOST;
+        self.resumed = None;
+        old
+    }
+
+    fn process_bytes(&mut self, bytes: &[u8], old: bool) {
+        self.line_buf.push_str(&String::from_utf8_lossy(bytes));
+        // Another device: no line of the controller is this long.
+        if self.line_buf.len() > 4096 && !self.line_buf.contains('\n') {
+            self.line_buf.clear();
+        }
+
+        while let Some(newline_pos) = self.line_buf.find('\n') {
+            let line: String = self.line_buf.drain(..=newline_pos).collect();
+            let line = line.trim();
+
+            if !line.is_empty() {
+                let _ = self.app.emit(
+                    "serial-raw",
+                    SerialRawPayload {
+                        direction: "in".to_string(),
+                        message: line.to_string(),
+                    },
+                );
+            }
+
+            if let Some(mut state) = protocol::parse(line) {
+                if old {
+                    self.missed |= state.buttons;
+                    self.missed_until = None;
+                } else {
+                    state.buttons |= self.late_emergency();
+                    self.handle_frame(&state);
+                }
+            } else if old {
+                // What was done on the screen is too old as well.
+            } else if let Some((slot, action)) = protocol::parse_screen_event(line) {
+                self.handle_screen(slot, action);
+            }
+        }
+    }
+
+    /// An emergency brake pressed in a gap is the one thing that is done late, and long enough for the game to notice.
+    fn late_emergency(&mut self) -> u64 {
+        if self.missed == 0 {
+            return 0;
+        }
+        let until = *self.missed_until.get_or_insert(Instant::now() + PULSE);
+        if Instant::now() >= until {
+            self.missed = 0;
+            self.missed_until = None;
+            return 0;
+        }
+        let app_state = self.app.state::<Mutex<AppState>>();
+        let s = app_state.lock().unwrap_or_else(|e| e.into_inner());
+        let profile = s.active_profile.as_ref();
+        profile.map_or(0, |p| mqtt::emergency(p, self.missed))
+    }
+
+    /// The driver used the controller's screen.
+    fn handle_screen(&mut self, slot: usize, action: ScreenAction) {
+        let app_state = self.app.state::<Mutex<AppState>>();
+        let mut s = app_state.lock().unwrap_or_else(|e| e.into_inner());
+        if self.cancel.load(Ordering::Relaxed) {
+            return;
+        }
+        if let Some(profile) = s.active_profile.as_ref().filter(|_| s.mqtt_connected)
+            && let Some((topic, value)) = self.menu.handle(slot, action, profile, Instant::now())
+        {
+            mqtt::send(&mut s, &topic, value);
+        }
+    }
+
+    fn handle_frame(&mut self, state: &crate::models::ControllerState) {
+        let now = Instant::now();
+        self.heard = now;
+        if std::mem::take(&mut self.silent) {
+            self.hold_shown = false;
+        }
+        let (corrected, telemetry, drive_held) = {
+            let app_state = self.app.state::<Mutex<AppState>>();
+            let mut s = app_state.lock().unwrap_or_else(|e| e.into_inner());
+            // Under the lock: a disconnect let go of everything, this frame would press it again.
+            if self.cancel.load(Ordering::Relaxed) {
+                return;
+            }
+
+            // Apply stored stops and the inversion of the profile.
+            // Inversion: if axis.inverted, flips so physical top → 16383.
+            let mut corrected = state.clone();
+            if let Some(profile) = &s.active_profile {
+                // Collect axis info + calibration ahead of time to avoid borrow conflicts.
+                let axis_info: Vec<_> = profile
+                    .axes
+                    .iter()
+                    .map(|axis| {
+                        let cal = s.user_settings.calibration_for(&profile.name, axis.index);
+                        (
+                            axis.index,
+                            (axis.step_labels.len() > 1).then(|| axis.clone()),
+                            axis.inverted,
+                            cal,
+                        )
+                    })
+                    .collect();
+
+                for (index, stepped, inverted, cal) in &axis_info {
+                    if let Some(val) = corrected.axes.get_mut(*index as usize)
+                        && *val >= 0
+                    {
+                        // The controller calibrates its levers itself. Only stops that are not
+                        // evenly spaced are stored here.
+                        if let Some(axis) = stepped
+                            && cal.step_thresholds.len() == axis.step_labels.len()
+                        {
+                            let last = s.stepped_last_step.get(index).copied();
+                            let (_, step_idx) = cal.normalize_stepped(*val, last);
+                            s.stepped_last_step.insert(*index, step_idx);
+                            *val = (axis.place_of(step_idx) * 16383.0).round() as i32;
+                        }
+                        if *inverted {
+                            *val = 16383 - *val;
+                        }
+                    }
+                }
+            }
+
+            s.controller_state = corrected.clone();
+            mqtt::publish(&mut s, &corrected);
+
+            if s.mqtt_connected {
+                for (topic, value) in self.menu.take_releases(now) {
+                    mqtt::send(&mut s, &topic, value);
+                }
+            } else {
+                self.menu.reset();
+            }
+            let drive_held = mqtt::waits_for_zero(&s, &corrected);
+            let telemetry = if self.telemetry.due(now) {
+                let mut lines = vec![format!("$T,{}", s.language)];
+                lines.extend(
+                    s.active_profile
+                        .as_ref()
+                        .and_then(telemetry::knob_positions),
+                );
+                let mut positions = Vec::new();
+                if let Some(profile) = s.active_profile.as_ref().filter(|_| s.mqtt_connected) {
+                    lines.extend(telemetry::lines(profile, &s.simulator_state));
+                    lines.extend(self.menu.lines(profile));
+                    positions = telemetry::positions(profile, &corrected.axes);
+                }
+                let mut out = self.telemetry.next(lines, now);
+                // Another language or profile renames everything: that is not a turned switch.
+                let spoken = (
+                    s.language.clone(),
+                    s.active_profile.as_ref().map(|p| p.name.clone()),
+                );
+                if spoken == self.spoken && positions.len() == self.positions.len() {
+                    let changed = positions.iter().filter(|p| !self.positions.contains(p));
+                    out.extend(changed.map(|p| protocol::with_checksum(&format!("$N,{p}"))));
+                }
+                if !drive_held {
+                    self.hold_shown = false;
+                } else if !self.hold_shown {
+                    self.hold_shown = true;
+                    let text = match s.language.as_str() {
+                        "pl" => "Dźwignia na 0, by jechać",
+                        _ => "Lever to 0 to drive again",
+                    };
+                    out.push_str(&protocol::with_checksum(&format!("$N,{text}")));
+                }
+                self.spoken = spoken;
+                self.positions = positions;
+                out
+            } else {
+                String::new()
+            };
+            (corrected, telemetry, drive_held)
+        };
+
+        if !telemetry.is_empty()
+            && let Err(e) = self.port.write_all(telemetry.as_bytes())
+        {
+            log::warn!("Controller does not take screen data: {e}");
+            self.telemetry.failed(now);
+        }
+
+        let _ = self.app.emit(
+            "controller-state-updated",
+            ControllerStatePayload {
+                state: corrected,
+                raw_axes: state.axes.clone(),
+                drive_held,
+            },
+        );
+    }
+
+    /// Nobody holds the controls any more.
+    fn power_off(&mut self, cancel: &AtomicBool) {
+        let app_state = self.app.state::<Mutex<AppState>>();
+        let mut s = app_state.lock().unwrap_or_else(|e| e.into_inner());
+        // Closed on purpose: that did this already, and a newer connection may own the state by now.
+        if !cancel.load(Ordering::Relaxed) {
+            mqtt::link_lost(&mut s);
+        }
+        // Functions pressed on the screen would stay pressed without the next frame.
+        for (topic, value) in self.menu.take_releases(Instant::now() + Self::SILENCE) {
+            mqtt::send(&mut s, &topic, value);
+        }
+    }
+
+    /// Tell the UI which port went away, so it can reconnect.
+    fn lost(&mut self, cancel: &AtomicBool) {
+        self.power_off(cancel);
+        let port = {
+            let app_state = self.app.state::<Mutex<AppState>>();
+            let mut s = app_state.lock().unwrap_or_else(|e| e.into_inner());
+            // Closed on purpose: a newer connection may own the state by now.
+            if cancel.load(Ordering::Relaxed) {
+                return;
+            }
+            s.serial_connected = false;
+            s.serial_cancel = None;
+            s.serial_port.take()
+        };
+        let _ = self.app.emit(
+            "serial-connection",
+            SerialConnectionPayload {
+                connected: false,
+                port,
+            },
+        );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::models::ControllerProfile;
+    use rumqttc::{Client, MqttOptions, QoS};
+    use std::cell::Cell;
+    use tauri::Listener;
+    use tauri::test::{MockRuntime, mock_app};
+
+    /// A closed port.
+    struct Nothing;
+    impl Read for Nothing {
+        fn read(&mut self, _: &mut [u8]) -> std::io::Result<usize> {
+            Err(std::io::ErrorKind::TimedOut.into())
+        }
+    }
+    impl Write for Nothing {
+        fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+            Ok(buf.len())
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+
+    fn reader(state: AppState) -> (SerialReader<MockRuntime>, tauri::App<MockRuntime>) {
+        let app = mock_app();
+        app.manage(Mutex::new(state));
+        let reader = SerialReader::new(Box::new(Nothing), app.handle().clone(), Default::default());
+        (reader, app)
+    }
+
+    /// The port is closed while the reader still has a frame in its hands.
+    #[test]
+    fn a_frame_after_the_disconnect_presses_nothing() {
+        let (mut reader, app) = reader(AppState::default());
+        let mut horn = |buttons: u64| {
+            let frame = format!("$A,1,2,3|B,{buttons:016X}");
+            reader.process_bytes(protocol::with_checksum(&frame).as_bytes(), false);
+            let state = app.state::<Mutex<AppState>>();
+            let buttons = state.lock().unwrap().controller_state.buttons;
+            reader.cancel.store(true, Ordering::Relaxed);
+            buttons
+        };
+        assert_eq!(horn(0), 0);
+        assert_eq!(horn(1 << 8), 0);
+    }
+
+    thread_local! {
+        /// How long the computer slept.
+        static SLEPT: Cell<Duration> = const { Cell::new(Duration::ZERO) };
+    }
+
+    /// Gives each text after its pause, and closes the connection at the end.
+    struct Script {
+        start: Instant,
+        steps: std::vec::IntoIter<(u64, String)>,
+        next: Option<(Instant, String)>,
+        cancel: Arc<AtomicBool>,
+    }
+    impl Read for Script {
+        fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+            let from = self.start.max(Instant::now());
+            let step = self.next.take().or_else(|| {
+                let (pause, text) = self.steps.next()?;
+                Some((from + Duration::from_millis(pause), text))
+            });
+            let Some((at, text)) = step else {
+                self.cancel.store(true, Ordering::Relaxed);
+                return Err(std::io::ErrorKind::TimedOut.into());
+            };
+            let wait = at.saturating_duration_since(Instant::now());
+            std::thread::sleep(wait.min(Duration::from_millis(100)));
+            if wait > Duration::from_millis(100) {
+                self.next = Some((at, text));
+                return Err(std::io::ErrorKind::TimedOut.into());
+            }
+            if text == "sleep" {
+                SLEPT.set(Duration::from_secs(3600));
+                return self.read(buf);
+            }
+            buf[..text.len()].copy_from_slice(text.as_bytes());
+            Ok(text.len())
+        }
+    }
+    impl Write for Script {
+        fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+            Ok(buf.len())
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+
+    fn frame(buttons: u64) -> String {
+        protocol::with_checksum(&format!("$A,1,2,3|B,{buttons:016X}"))
+    }
+
+    /// Frames every 8 ms without a button.
+    fn quiet(frames: usize) -> Vec<(u64, String)> {
+        vec![(8, frame(0)); frames]
+    }
+
+    /// The buttons of every frame the app acted on.
+    fn acted_on(steps: Vec<(u64, String)>) -> Vec<u64> {
+        let json = include_str!("../../../profiles/impuls2-desk.json");
+        let (mut reader, app) = reader(AppState {
+            active_profile: serde_json::from_str(json).unwrap(),
+            ..Default::default()
+        });
+        let seen = Arc::new(Mutex::new(Vec::new()));
+        let seen_too = seen.clone();
+        app.listen("controller-state-updated", move |event| {
+            let all: ControllerStatePayload = serde_json::from_str(event.payload()).unwrap();
+            seen_too.lock().unwrap().push(all.state.buttons);
+        });
+        SLEPT.set(Duration::ZERO);
+        reader.port = Box::new(Script {
+            start: Instant::now() + SerialReader::<MockRuntime>::WARMUP + Duration::from_millis(50),
+            steps: steps.into_iter(),
+            next: None,
+            cancel: reader.cancel.clone(),
+        });
+        reader.clock = || clock::now() + SLEPT.get();
+        reader.run();
+        std::mem::take(&mut *seen.lock().unwrap())
+    }
+
+    const HORN: u64 = 1 << 8;
+    const STOP: u64 = 1 << 9;
+
+    #[test]
+    fn a_press_from_before_the_sleep_is_too_old() {
+        let mut steps = quiet(3);
+        steps.extend([(0, "sleep".into()), (0, frame(HORN)), (0, frame(0))]);
+        steps.extend(quiet(30));
+        let seen = acted_on(steps);
+        assert!(seen.len() > 5 && seen.iter().all(|b| *b == 0), "{seen:?}");
+    }
+
+    /// Silence, some frames, and the link stalls again before they count: what comes then waited as well.
+    #[test]
+    fn a_press_from_a_second_stall_is_too_old() {
+        let mut steps = quiet(3);
+        steps.push((1200, frame(0)));
+        steps.extend(quiet(5));
+        steps.extend([(250, frame(HORN)), (0, frame(HORN)), (0, frame(0))]);
+        steps.extend(quiet(30));
+        let seen = acted_on(steps);
+        assert!(seen.len() > 5 && seen.iter().all(|b| *b == 0), "{seen:?}");
+    }
+
+    /// The buffers hold a lot and the computer is busy, so even a read of old data takes some milliseconds.
+    #[test]
+    fn a_press_from_a_slow_backlog_is_too_old() {
+        let mut steps = quiet(3);
+        steps.push((1200, frame(0)));
+        steps.extend(vec![(3, frame(0)); 50]);
+        steps.extend([(3, frame(HORN)), (3, frame(HORN)), (3, frame(0))]);
+        steps.extend(quiet(60));
+        let seen = acted_on(steps);
+        assert!(seen.len() > 5 && seen.iter().all(|b| *b == 0), "{seen:?}");
+    }
+
+    /// The emergency brake is the one thing that is done late, for as long as the game needs to notice it.
+    #[test]
+    fn an_emergency_brake_from_a_gap_is_not_lost() {
+        let mut steps = quiet(3);
+        steps.push((1200, frame(HORN)));
+        steps.extend([(0, frame(HORN | STOP)), (0, frame(0))]);
+        steps.extend(quiet(100));
+        let seen = acted_on(steps);
+        let pressed = seen.iter().filter(|b| **b == STOP).count();
+        // Half a second of frames, then the release.
+        assert!((30..70).contains(&pressed), "{seen:?}");
+        assert_eq!(seen.last(), Some(&0));
+        assert!(seen.iter().all(|b| b & HORN == 0), "{seen:?}");
+    }
+
+    /// The port is closed while a function chosen on the screen is still pressed.
+    #[test]
+    fn a_disconnect_lets_go_of_the_screen_function() {
+        let json = include_str!("../../../profiles/impuls2-desk.json");
+        let profile: ControllerProfile = serde_json::from_str(json).unwrap();
+        let slot = profile
+            .visible_controls()
+            .position(|c| c.label == "Main switch");
+        // Room for three messages, and nobody takes them.
+        let (client, _connection) = Client::new(MqttOptions::new("test", "127.0.0.1", 1), 3);
+        let (mut reader, _app) = reader(AppState {
+            active_profile: Some(profile),
+            mqtt_client: Some(client.clone()),
+            mqtt_connected: true,
+            ..Default::default()
+        });
+        reader.handle_screen(slot.unwrap(), ScreenAction::Press);
+        reader.cancel.store(true, Ordering::Relaxed);
+        reader.run();
+        let room = || client.try_publish("t", QoS::AtMostOnce, false, []).is_ok();
+        assert!(room() && !room(), "one press and one release were sent");
+    }
+}

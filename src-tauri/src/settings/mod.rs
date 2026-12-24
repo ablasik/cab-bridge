@@ -1,0 +1,81 @@
+use std::collections::HashMap;
+use std::path::Path;
+
+use serde::{Deserialize, Serialize};
+
+use crate::models::AxisCalibration;
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct UserSettings {
+    #[serde(default)]
+    pub last_profile: Option<String>,
+    #[serde(default)]
+    pub last_serial: Option<SerialConfig>,
+    /// Whether to auto-connect to last serial port on launch.
+    /// Set true on connect, false on explicit disconnect.
+    #[serde(default)]
+    pub auto_connect: bool,
+    #[serde(default)]
+    pub bridge_mode: Option<String>,
+    /// Per-profile axis calibrations: `{ "eu07-basic": { "0": { top, bottom, center } } }`
+    #[serde(default)]
+    pub calibrations: HashMap<String, HashMap<String, AxisCalibration>>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SerialConfig {
+    pub port: String,
+    pub baud: u32,
+}
+
+impl UserSettings {
+    /// Get calibration for a specific profile + axis, falling back to identity.
+    pub fn calibration_for(&self, profile: &str, axis_index: u8) -> AxisCalibration {
+        self.calibrations
+            .get(profile)
+            .and_then(|axes| axes.get(&axis_index.to_string()))
+            .cloned()
+            .unwrap_or_default()
+    }
+
+    /// Set calibration for a specific profile + axis.
+    pub fn set_calibration(&mut self, profile: &str, axis_index: u8, cal: AxisCalibration) {
+        self.calibrations
+            .entry(profile.to_string())
+            .or_default()
+            .insert(axis_index.to_string(), cal);
+    }
+}
+
+/// Load settings from the given directory.
+pub fn load(dir: &Path) -> UserSettings {
+    let path = dir.join("settings.json");
+    match std::fs::read_to_string(&path) {
+        Ok(content) => serde_json::from_str(&content).unwrap_or_else(|e| {
+            log::error!("The settings are not readable and start over: {e}");
+            std::fs::rename(&path, dir.join("settings.json.bak")).ok();
+            UserSettings::default()
+        }),
+        Err(_) => UserSettings::default(),
+    }
+}
+
+/// The old file stays complete until the new one is, also when the power fails.
+pub fn write_file(path: &Path, content: &str) -> std::io::Result<()> {
+    let new = path.with_extension("json.new");
+    let mut file = std::fs::File::create(&new)?;
+    std::io::Write::write_all(&mut file, content.as_bytes())?;
+    file.sync_all()?;
+    std::fs::rename(&new, path)
+}
+
+/// Save settings to the given directory.
+pub fn save(dir: &Path, settings: &UserSettings) -> Result<(), String> {
+    std::fs::create_dir_all(dir).map_err(|e| format!("Failed to create settings dir: {e}"))?;
+    let path = dir.join("settings.json");
+    let json =
+        serde_json::to_string_pretty(settings).map_err(|e| format!("Serialize error: {e}"))?;
+    write_file(&path, &json).map_err(|e| format!("Failed to write settings: {e}"))
+}

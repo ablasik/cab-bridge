@@ -1,0 +1,16 @@
+# One profile per board: arduino-cli compile --profile <name>
+# RISC-V cores, optimised for speed, and 64 KB of flash for files, where the settings are.
+profiles:
+    pico2: &base
+        fqbn: rp2040:rp2040:rpipico2:arch=riscv,flash=4194304_65536,opt=Optimize3
+        platforms:
+            - platform: rp2040:rp2040 (6.5.0)
+              platform_index_url: https://github.com/earlephilhower/arduino-pico/releases/download/global/package_rp2040_index.json
+        libraries:
+            - Adafruit ST7735 and ST7789 Library (1.12.0)
+            - Adafruit GFX Library (2.0.1)
+            - Adafruit BusIO (1.17.4)
+    pico2w:
+        <<: *base
+        fqbn: rp2040:rp2040:rpipico2w:arch=riscv,flash=4194304_65536,opt=Optimize3
+default_profile: pico2

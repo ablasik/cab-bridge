@@ -1,0 +1,3 @@
+# save.sh NAME SEED : keeps the result of a job that hunt.sh called CLEAN: PCBCraft, Gerber and KiCad files one folder up, the routes here, the parts with their 3D models in the PCBCraft file (populate.py), and the files for JLCPCB (jlc.py)
+j=p/job-$1-$2; grep -q "DRC: 0 errors" $j/res && grep -q "open {}" $j/res && grep -q "shorts \[\]" $j/res || { echo "$1 $2 is not clean"; exit 1; }
+cp $j/p/fin-$1.pc ../desk-$1.pc; cp $j/p/gerber-$1.zip ../gerber/desk-$1.zip; cp $j/k/$1/desk-$1.kicad_* ../kicad/; cp $j/route_$1_1$2.json route_$1.json; python3 populate.py ../desk-$1.pc; python3 jlc.py; uv run -q --no-project --with gerbonara --with shapely python copper.py $1; echo "saved $1"

@@ -1,0 +1,57 @@
+import { invoke } from '@tauri-apps/api/core'
+import { z } from 'zod'
+
+/** What the controller keeps itself (src-firmware/firmware/net.cpp). */
+const leverConfigSchema = z.object({
+    source: z.number(),
+    points: z.number(),
+    zone: z.number(),
+    emergency: z.number(),
+    brake: z.number().transform((v) => v === 1),
+    low: z.number(),
+    neutral: z.number(),
+    high: z.number()
+})
+
+const configSchema = z.object({
+    board: z.string(),
+    version: z.string(),
+    layout: z.number(),
+    levers: z.array(leverConfigSchema)
+})
+
+const stateSchema = z.object({
+    levers: z.array(z.object({ raw: z.number(), status: z.number() })),
+    /** The charger has 20 V and 3 A. Only the desk measures it. */
+    lampSupply: z.boolean(),
+    /** The USB-C controller of the desk answers and is set up. Firmware before 2.1.0 does not say. */
+    powerBoard: z.boolean().default(true)
+})
+
+export type LeverConfig = z.output<typeof leverConfigSchema>
+export type ControllerConfig = z.output<typeof configSchema>
+export type ControllerLive = z.output<typeof stateSchema>
+export type LeverPoint = 'low' | 'neutral' | 'high'
+
+/** Layout::Platform in src-firmware/firmware/config.h. */
+export const DESK_LAYOUT = 1
+
+/** LeverStatus in src-firmware/firmware/inputs.h. */
+export const LEVER_STATUS = {
+    off: 0,
+    ok: 1,
+    noSensor: 2,
+    noMagnet: 3,
+    notCalibrated: 4
+} as const
+
+export const controllerApi = {
+    config: async () => configSchema.parse(await invoke('controller_config')),
+    live: async () => stateSchema.parse(await invoke('controller_state')),
+    setLever: (
+        lever: number,
+        { zone, emergency, brake }: LeverConfig
+    ): Promise<void> => invoke('set_lever', { lever, zone, emergency, brake }),
+    calibrate: (lever: number, point: LeverPoint): Promise<void> =>
+        invoke('calibrate_lever', { lever, point })
+}

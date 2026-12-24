@@ -1,0 +1,351 @@
+{
+    "name": "impuls2",
+    "language": "en",
+    "version": "1.0",
+    "simulator": "SimRail",
+    "description": "36WEd Impuls 2 for SimRail over MQTT: combined lever on axis 0, 16 buttons",
+    "locomotive": "36WEd Impuls 2 (panel)",
+    "axes": [
+        {
+            "index": 0,
+            "name": "Drive/Brake",
+            "mqttTopic": "physics_input_impuls/drive_handle",
+            "outputMin": -1,
+            "outputMax": 1,
+            "steps": 0,
+            "curve": "Linear",
+            "inverted": false,
+            "stepLabels": [],
+            "displayType": "kombihebel",
+            "manipulatorType": "kombihebel"
+        }
+    ],
+    "buttons": [
+        {
+            "index": 0,
+            "name": "Czuwak (CA)",
+            "type": "Momentary",
+            "mqttTopic": "physics_input_impuls/security_system_button",
+            "valueOff": 0,
+            "valueOn": 1
+        },
+        {
+            "index": 1,
+            "name": "SHP",
+            "type": "Momentary",
+            "mqttTopic": "physics_input_impuls/security_system_button",
+            "valueOff": 0,
+            "valueOn": 1
+        },
+        {
+            "index": 2,
+            "name": "SIFA",
+            "type": "Momentary",
+            "mqttTopic": "physics_input_impuls/security_system_button",
+            "valueOff": 0,
+            "valueOn": 1
+        },
+        {
+            "index": 3,
+            "name": "Horn Low",
+            "type": "Momentary",
+            "mqttTopic": "physics_input_impuls/horn",
+            "valueOff": 0,
+            "valueOn": 1
+        },
+        {
+            "index": 4,
+            "name": "Horn High",
+            "type": "Momentary",
+            "mqttTopic": "physics_input_impuls/horn",
+            "valueOff": 0,
+            "valueOn": 2
+        },
+        {
+            "index": 5,
+            "name": "Sanding",
+            "type": "Momentary",
+            "mqttTopic": "physics_input_impuls/sanding_rq",
+            "valueOff": 0,
+            "valueOn": 1
+        },
+        {
+            "index": 6,
+            "name": "Emergency Stop",
+            "type": "Momentary",
+            "mqttTopic": "physics_input_impuls/emergency_brake_bt",
+            "valueOff": -1,
+            "valueOn": 1
+        },
+        {
+            "index": 7,
+            "name": "Panto Raise",
+            "type": "ThreePositionUp",
+            "mqttTopic": "physics_input_impuls/pantograph_set_rq",
+            "valueOff": 1,
+            "valueOn": 2
+        },
+        {
+            "index": 8,
+            "name": "Panto Lower",
+            "type": "ThreePositionDown",
+            "mqttTopic": "physics_input_impuls/pantograph_set_rq",
+            "valueOff": 1,
+            "valueOn": 0
+        },
+        {
+            "index": 9,
+            "name": "Direction Fwd",
+            "type": "ThreePositionUp",
+            "mqttTopic": "physics_input_impuls/direction_rq",
+            "valueOff": 2,
+            "valueOn": 1
+        },
+        {
+            "index": 10,
+            "name": "Direction Rev",
+            "type": "ThreePositionDown",
+            "mqttTopic": "physics_input_impuls/direction_rq",
+            "valueOff": 2,
+            "valueOn": -1
+        },
+        {
+            "index": 11,
+            "name": "Lights Drive",
+            "type": "ThreePositionUp",
+            "mqttTopic": "physics_input_impuls/light_pos",
+            "valueOff": 0,
+            "valueOn": 2
+        },
+        {
+            "index": 12,
+            "name": "Lights Dimmed",
+            "type": "ThreePositionDown",
+            "mqttTopic": "physics_input_impuls/light_pos",
+            "valueOff": 0,
+            "valueOn": 1
+        },
+        {
+            "index": 13,
+            "name": "Wipers",
+            "type": "Toggle",
+            "mqttTopic": "physics_input_impuls/wiper",
+            "valueOff": 0,
+            "valueOn": 2
+        },
+        {
+            "index": 14,
+            "name": "Windscreen Heating",
+            "type": "Toggle",
+            "mqttTopic": "physics_input_impuls/windscreen_heating",
+            "valueOff": 0,
+            "valueOn": 2
+        },
+        {
+            "index": 15,
+            "name": "Cab Activate",
+            "type": "Toggle",
+            "mqttTopic": "physics_input_impuls/active_cab",
+            "valueOff": 0,
+            "valueOn": 1
+        }
+    ],
+    "leds": [
+        {
+            "index": 0,
+            "name": "SHP",
+            "mqttTopic": "physics_output_impuls/shp",
+            "threshold": 0.01,
+            "color": "red"
+        },
+        {
+            "index": 1,
+            "name": "CA",
+            "mqttTopic": "physics_output_impuls/alerter_lit",
+            "threshold": 0.01,
+            "color": "orange"
+        },
+        {
+            "index": 2,
+            "name": "Spring Brake",
+            "mqttTopic": "physics_output_impuls/spring_brake_active",
+            "threshold": 0.01,
+            "color": "red"
+        },
+        {
+            "index": 3,
+            "name": "Pipe Locked",
+            "mqttTopic": "physics_output_impuls/brakepipelocked",
+            "threshold": 0.01,
+            "color": "yellow"
+        },
+        {
+            "index": 4,
+            "name": "Doors Left",
+            "mqttTopic": "physics_output_impuls/door_left_allowed",
+            "threshold": 0.01,
+            "color": "green"
+        },
+        {
+            "index": 5,
+            "name": "Doors Right",
+            "mqttTopic": "physics_output_impuls/door_right_allowed",
+            "threshold": 0.01,
+            "color": "green"
+        },
+        {
+            "index": 6,
+            "name": "ETCS Ack",
+            "mqttTopic": "physics_output_general/etcs_ack_light",
+            "threshold": 0.01,
+            "color": "yellow"
+        }
+    ],
+    "gauges": [
+        {
+            "name": "Brake Pipe",
+            "mqttTopic": "physics_output_impuls/pipe_pressure",
+            "unit": "bar",
+            "min": 0,
+            "max": 6,
+            "decimals": 1,
+            "tier": 1,
+            "zones": [
+                {
+                    "hi": 4.0,
+                    "severity": "critical"
+                },
+                {
+                    "hi": 4.8,
+                    "severity": "warning"
+                },
+                {
+                    "hi": 6.0,
+                    "severity": "normal"
+                }
+            ]
+        },
+        {
+            "name": "Brake Cyl",
+            "mqttTopic": "physics_output_impuls/brakecyl_pressure",
+            "unit": "bar",
+            "min": 0,
+            "max": 4,
+            "decimals": 1,
+            "tier": 2,
+            "zones": [
+                {
+                    "hi": 0.3,
+                    "severity": "normal"
+                },
+                {
+                    "hi": 2.5,
+                    "severity": "warning"
+                },
+                {
+                    "hi": 4.0,
+                    "severity": "critical"
+                }
+            ]
+        },
+        {
+            "name": "Main Tank",
+            "mqttTopic": "physics_output_impuls/supply_pressure",
+            "unit": "bar",
+            "min": 0,
+            "max": 10,
+            "decimals": 1,
+            "tier": 3,
+            "zones": []
+        }
+    ],
+    "buttonGroups": [
+        {
+            "label": "Safety",
+            "buttonIndices": [0, 1, 2, 6]
+        },
+        {
+            "label": "Drive",
+            "buttonIndices": [9, 10, 5]
+        },
+        {
+            "label": "Signal",
+            "buttonIndices": [3, 4, 11, 12]
+        },
+        {
+            "label": "Train",
+            "buttonIndices": [7, 8, 13, 14, 15]
+        }
+    ],
+    "drivingState": {
+        "pipePressureThreshold": 4.7,
+        "cylinderPressureThreshold": 0.3,
+        "edMotorCurrentThreshold": 50,
+        "edSpeedThreshold": 15,
+        "emergencyBrakeNorm": 0.95,
+        "tractionThrottleNorm": 0.05,
+        "tractionMotorThreshold": 40,
+        "energyFlow": [
+            {
+                "label": "Panto",
+                "x": 30
+            },
+            {
+                "label": "Breaker",
+                "x": 115
+            },
+            {
+                "label": "Inverter",
+                "x": 200
+            },
+            {
+                "label": "Motors",
+                "x": 285
+            },
+            {
+                "label": "Wheels",
+                "x": 370
+            }
+        ]
+    },
+    "translations": {
+        "pl": {
+            "36WEd Impuls 2 for SimRail over MQTT: combined lever on axis 0, 16 buttons": "36WEd Impuls 2 dla SimRail przez MQTT: nastawnik zespolony na osi 0, 16 przycisków",
+            "Drive/Brake": "Jazda/Hamulec",
+            "Czuwak (CA)": "Czuwak (CA)",
+            "SHP": "SHP",
+            "SIFA": "SIFA",
+            "Horn Low": "Syrena niska",
+            "Horn High": "Syrena wysoka",
+            "Sanding": "Piasecznica",
+            "Emergency Stop": "Hamulec nagły",
+            "Panto Raise": "Pantograf góra",
+            "Panto Lower": "Pantograf dół",
+            "Direction Fwd": "Kierunek przód",
+            "Direction Rev": "Kierunek tył",
+            "Lights Drive": "Światła jazda",
+            "Lights Dimmed": "Światła przyciemnione",
+            "Wipers": "Wycieraczki",
+            "Windscreen Heating": "Ogrzewanie szyb",
+            "Cab Activate": "Aktywacja kabiny",
+            "CA": "CA",
+            "Spring Brake": "Ham. spręż.",
+            "Pipe Locked": "Blok. przew.",
+            "Doors Left": "Drzwi lewe",
+            "Doors Right": "Drzwi prawe",
+            "ETCS Ack": "ETCS potw.",
+            "Brake Pipe": "Przewód główny",
+            "Brake Cyl": "Cylinder ham.",
+            "Main Tank": "Zbiornik gł.",
+            "Safety": "Bezpieczeństwo",
+            "Drive": "Jazda",
+            "Signal": "Sygnały",
+            "Train": "Pojazd",
+            "Panto": "Pantograf",
+            "Breaker": "Wyłącznik",
+            "Inverter": "Falownik",
+            "Motors": "Silniki",
+            "Wheels": "Koła"
+        }
+    }
+}
