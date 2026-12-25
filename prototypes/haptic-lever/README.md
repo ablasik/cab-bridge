@@ -4,7 +4,7 @@ The study behind the haptic levers of the desk: a simulation, tests, and the wir
 
 ## Verdict
 
-**On paper it works, and with better parts the technical doubts are small. What is left is taste: does it feel and sound right? Only the test rig answers that. Its first stage, about 355 PLN net, says whether the motor is heard.**
+**On paper it works, and with better parts the technical doubts are small. What is left is taste: does it feel and sound right? Only the test rig answers that. Its first stage, about 380 PLN net, says whether the motor is heard.**
 
 It works on paper, with margin:
 

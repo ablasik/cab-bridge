@@ -161,9 +161,14 @@ struct LWIPMutex {
 };
 
 struct IPAddress {
-  IPAddress(int a, int b, int c, int d) { snprintf(text, sizeof(text), "%d.%d.%d.%d", a, b, c, d); }
-  String toString() const { return text; }
-  char text[16];
+  IPAddress(int a, int b, int c, int d) : number((uint32_t)a | b << 8 | c << 16 | (uint32_t)d << 24) {}
+  operator uint32_t() const { return number; }
+  String toString() const {
+    char text[16];
+    snprintf(text, sizeof(text), "%d.%d.%d.%d", number & 255, number >> 8 & 255, number >> 16 & 255, number >> 24);
+    return text;
+  }
+  uint32_t number;
 };
 struct NCMEthernetlwIP {
   void config(IPAddress, IPAddress, IPAddress) {}
@@ -228,15 +233,26 @@ struct WiFiServer {
 // ---- Web server: requests come from the control channel, the handlers of web.cpp answer them
 
 enum HTTPMethod { HTTP_ANY, HTTP_GET, HTTP_POST };
+enum HTTPAuthMethod { BASIC_AUTH };
+/// Requests come over the cable, unless the form has "@home": then over the home network, with "@key" and "@login" as the two ways to
+/// give the password.
 struct WebServer {
+  struct Client {
+    bool home;
+    IPAddress localIP() { return home ? WiFi.localIP() : IPAddress(192, 168, 7, 1); }
+    IPAddress remoteIP() { return home ? IPAddress(127, 0, 0, 2) : IPAddress(192, 168, 7, 2); }
+  };
+  Client client() { return {hasArg("@home")}; }
+  bool authenticate(const char* user, const char* password) { return arg("@login") == (std::string(user) + ":" + password).c_str(); }
+  void requestAuthentication(HTTPAuthMethod, const char*, const String& text) { send(401, "", text); }
   explicit WebServer(int) {}
   void on(const char* path, std::function<void()> f) { handlers[path] = f; }
   void on(const char* path, HTTPMethod, std::function<void()> f) { handlers[path] = f; }
-  void collectHeaders(const char*) {}
+  void collectHeaders(const char*, const char*) {}
   void begin() {}
   void handleClient();
   String hostHeader() { return "192.168.7.1"; }
-  String header(const char*) { return "1"; }
+  String header(const char* name) { return !strcmp(name, "X-DragonBridge-Key") ? arg("@key") : String("1"); }
   bool hasArg(const String& name) { return args.count(name); }
   String arg(const String& name) { return hasArg(name) ? args[name] : String(); }
   void sendHeader(const char*, const char*) {}

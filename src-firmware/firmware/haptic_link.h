@@ -33,6 +33,7 @@ enum class HapticStatus : uint8_t {
 struct HapticView {
   HapticStatus status = HapticStatus::None;
   HapticBus::Reason reason = HapticBus::Reason::None;
+  bool unsaved = false;      // works, but forgets the full check when it loses power
   bool oldFirmware = false;  // works, but the desk has another one for it
   uint8_t progress = 0;      // percent of an update
   uint32_t faults = 0;       // since the start
@@ -78,6 +79,7 @@ class HapticGuard {
   enum class Motor : uint8_t { Alive, Doubt, Off };
   static constexpr int END = 4050, TRAVEL = 2 * END;  // 0.01 degrees to a hard stop
   static constexpr int BY_HAND = 300;                 // so far a hand has to move it
+  static constexpr int EDGE = 50;                     // where friction begins to hold is not known better, and one count of the sensor must not decide
   static constexpr int HOME = 100;                    // as close to where it springs back counts as there
 
   /// 0.01 degrees, as the haptic board counts them: positive away from the driver.
@@ -103,7 +105,9 @@ class HapticGuard {
     }
     const int lever = angle(cfg, now);
     // Towards the driver is more brake and less power, on both kinds of lever.
-    const int rest = FeelMap::rest(*feel, lever);
+    int rest = FeelMap::rest(*feel, lever);
+    if (motor != Motor::Alive && away && rest >= lever && home < lever && abs(lever - sprung) < EDGE) rest = home;
+    else if (rest < lever) home = rest, sprung = lever;
     if (motor != Motor::Alive) away = rest < lever;
     else if (lever - rest <= HOME) away = false;
     if (away) now = raw(cfg, rest);
@@ -125,6 +129,7 @@ class HapticGuard {
  private:
   bool held = false, loose = false, away = false;
   int place = 0, from = 0;
+  int home = 0, sprung = 0;  // where the lever would spring back to, and the last angle that did
 
   /// The last position of a brake, or the zone at the end of a drive lever.
   static bool emergency(const LeverConfig& cfg, const Feel& feel, int now, int at) {
@@ -234,6 +239,7 @@ class HapticModule {
   void look(const HapticWorld& w, bool powered, bool crossed, bool lever) {
     const auto say = [&](HapticStatus s) { view.status = s; };
     view.reason = Reason::None;
+    view.unsaved = fresh(w.now) && status.flags & HapticBus::UNSAVED;
     view.oldFirmware = known && identity.firmware != HapticBus::FIRMWARE;
     starting = starting && w.now < 3000;  // not again when the clock wraps
     if (updating) return say(HapticStatus::Updating);

@@ -46,7 +46,11 @@ pub fn serial_connect(
     stop_reader(&state);
 
     let source: Box<dyn reader::Link> = if port == wifi::HOST {
-        Box::new(wifi::connect()?)
+        let key = {
+            let s = state.lock().unwrap_or_else(|e| e.into_inner());
+            s.user_settings.desk_key.clone()
+        };
+        Box::new(wifi::connect(key.as_deref())?)
     } else {
         Box::new(open_serial(&port, baud)?)
     };
@@ -98,7 +102,11 @@ fn open_serial(port: &str, baud: u32) -> Result<Box<dyn serialport::SerialPort>,
     let mut serial_port = serialport::new(port, baud)
         .timeout(Duration::from_millis(100))
         .open()
-        .map_err(|e| format!("Failed to open {port}: {e}"))?;
+        .map_err(|e| {
+            format!(
+                "Failed to open {port}. Another program may be using it, such as the Arduino IDE. {e}"
+            )
+        })?;
 
     // Toggle DTR to reset Pico's CDC state (handles stale sessions / crash recovery).
     serial_port.write_data_terminal_ready(false).ok();

@@ -259,7 +259,7 @@ pqt-gcc-riscv 5.0.0-9576866, GCC 16.1.0, newlib 4.6.0).
    Without steps 2 and 3, arduino-cli downloads the identical core itself
    (${platform.url}, ${platform.checksum}).
 4. In the unpacked source run \`node src-firmware/build.mjs\`. The images appear in \`build/firmware\`.
-5. Compare with \`SHA256SUMS.txt\`. To use a modified library, edit it in step 3 before building.
+5. Compare with \`SHA256SUMS.txt\`. Built on another system the first 512 bytes may differ, a filler block of the tool that writes the file; everything after them is the same. To use a modified library, edit it in step 3 before building.
 
 \`pnpm release:verify <this folder>\` does all of it and compares the result.
 `

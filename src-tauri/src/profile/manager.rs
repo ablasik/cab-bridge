@@ -54,17 +54,20 @@ fn profiles_in(dir: &Path) -> Vec<(PathBuf, ControllerProfile)> {
 
 pub fn list_profiles(dirs: &ProfileDirs, language: &str) -> Vec<ProfileSummary> {
     let mut summaries: Vec<ProfileSummary> = Vec::new();
-    for (_, profile) in [&dirs.user, &dirs.bundled]
-        .into_iter()
-        .flat_map(|d| profiles_in(d))
-    {
+    let own = profiles_in(&dirs.user);
+    let bundled = profiles_in(&dirs.bundled);
+    let has = |list: &[(PathBuf, ControllerProfile)], name: &str| {
+        list.iter().any(|(_, p)| p.name == name)
+    };
+    for (_, profile) in own.iter().chain(&bundled) {
         if summaries.iter().any(|s| s.name == profile.name) {
             continue;
         }
-        let p = profile.localized(language);
+        let p = profile.clone().localized(language);
         summaries.push(ProfileSummary {
             axis_display_types: p.axes.iter().map(|a| a.display_type.clone()).collect(),
             axis_manipulator_types: p.axes.iter().map(|a| a.manipulator_type.clone()).collect(),
+            changed: has(&own, &p.name) && has(&bundled, &p.name),
             name: p.name,
             locomotive: p.locomotive,
             simulator: p.simulator,
@@ -180,7 +183,8 @@ mod tests {
         save_profile(&dirs, &edited).unwrap();
         save_profile(&dirs, &edited).unwrap();
         assert_eq!(load().locomotive, "Mine");
-        assert_eq!(list_profiles(&dirs, "pl").len(), 1);
+        let list = list_profiles(&dirs, "pl");
+        assert!(list.len() == 1 && list[0].changed);
 
         let named = |name: &str| ControllerProfile {
             name: name.into(),
@@ -200,6 +204,7 @@ mod tests {
 
         delete_profile(&dirs, "impuls2").unwrap();
         assert_eq!(load().locomotive, original);
+        assert!(list_profiles(&dirs, "en").iter().all(|p| !p.changed));
         assert!(delete_profile(&dirs, "impuls2").is_err());
         fs::remove_dir_all(&root).unwrap();
     }

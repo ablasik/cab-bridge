@@ -15,6 +15,7 @@ use crate::serial::clock;
 use crate::serial::menu::{PULSE, ScreenAction, ScreenMenu};
 use crate::serial::protocol;
 use crate::serial::telemetry::{self, TelemetrySender};
+use crate::serial::wifi;
 use crate::state::AppState;
 
 /// A controller on a serial port or on Wi-Fi.
@@ -191,6 +192,10 @@ impl<R: Runtime> SerialReader<R> {
             let line: String = self.line_buf.drain(..=newline_pos).collect();
             let line = line.trim();
 
+            if let Some(key) = protocol::parse_key(line) {
+                self.learn_key(key);
+                continue; // not for the log on the screen
+            }
             if !line.is_empty() {
                 let _ = self.app.emit(
                     "serial-raw",
@@ -214,6 +219,20 @@ impl<R: Runtime> SerialReader<R> {
             } else if let Some((slot, action)) = protocol::parse_screen_event(line) {
                 self.handle_screen(slot, action);
             }
+        }
+    }
+
+    /// The desk tells its Wi-Fi password over the cable. What comes over Wi-Fi changes nothing.
+    fn learn_key(&self, key: &str) {
+        let app_state = self.app.state::<Mutex<AppState>>();
+        let mut s = app_state.lock().unwrap_or_else(|e| e.into_inner());
+        let cable = s.serial_port.as_deref().is_some_and(|p| p != wifi::HOST);
+        if !cable || s.user_settings.desk_key.as_deref() == Some(key) {
+            return;
+        }
+        s.user_settings.desk_key = Some(key.to_string());
+        if let Err(e) = s.save_settings() {
+            log::warn!("Failed to save settings: {e}");
         }
     }
 
@@ -463,6 +482,23 @@ mod tests {
         }
     }
 
+    #[test]
+    fn the_password_comes_over_the_cable_only() {
+        let root = std::env::temp_dir().join(format!("dragonbridge-key-{}", std::process::id()));
+        for (port, learned) in [("COM3", Some("abc".to_string())), (wifi::HOST, None)] {
+            let state = AppState {
+                serial_port: Some(port.into()),
+                settings_dir: root.clone(),
+                ..Default::default()
+            };
+            let (mut reader, app) = reader(state);
+            reader.process_bytes(protocol::with_checksum("$W,abc").as_bytes(), false);
+            let state = app.state::<Mutex<AppState>>();
+            assert_eq!(state.lock().unwrap().user_settings.desk_key, learned);
+        }
+        std::fs::remove_dir_all(&root).ok();
+    }
+
     /// The motors of the levers move by themselves only while the desk does not hear of a game.
     #[test]
     fn the_desk_hears_of_a_game_exactly_while_it_runs() {
@@ -475,7 +511,10 @@ mod tests {
             let wire = Wire::default();
             let port = Box::new(wire.clone());
             let mut reader = SerialReader::new(port, app.handle().clone(), Default::default());
-            reader.process_bytes(protocol::with_checksum("$A,1,2,3|B,0000000000000000").as_bytes(), false);
+            reader.process_bytes(
+                protocol::with_checksum("$A,1,2,3|B,0000000000000000").as_bytes(),
+                false,
+            );
             let heard = String::from_utf8(wire.0.lock().unwrap().clone()).unwrap();
             assert!(heard.contains("$T,"), "{heard}");
             assert_eq!(heard.contains("$S,1"), playing, "{heard}");

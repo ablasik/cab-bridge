@@ -77,8 +77,32 @@ impl App {
     }
 
     pub fn connect_wifi(&self, desk: &Desk) {
+        let key = self.state().user_settings.desk_key.clone().unwrap();
+        let stream = Self::knock(desk, &key).unwrap();
+        self.attach(Box::new(stream), "wifi");
+    }
+
+    /// From the cable to Wi-Fi, with the password that came over the cable.
+    pub fn go_wireless(&self, desk: &Desk) {
+        self.learned();
+        self.disconnect();
+        self.connect_wifi(desk);
+    }
+
+    /// Port 7070 with some password.
+    pub fn knock(desk: &Desk, key: &str) -> Result<WifiStream, String> {
         let socket = TcpStream::connect(("127.0.0.1", desk.stream())).unwrap();
-        self.attach(Box::new(WifiStream::new(socket).unwrap()), "wifi");
+        let mut stream = WifiStream::new(socket).unwrap();
+        stream.log_in(key).map(|()| stream)
+    }
+
+    /// The password of the desk, as soon as the app has it.
+    pub fn learned(&self) -> String {
+        let key = || self.state().user_settings.desk_key.clone();
+        wait("password of the desk", Duration::from_secs(5), || {
+            key().is_some()
+        });
+        key().unwrap()
     }
 
     fn attach(&self, inside: Box<dyn Link>, port: &str) {

@@ -163,6 +163,7 @@ void App::restartSoon() { restartAtMs = millis() + RESTART_MS; }
 void setup() {
   static_assert((int)Restart::Brownout == RP2040::BROWNOUT_RESET && (int)Restart::Watchdog == RP2040::WDT_RESET, "the same list");
   systemHealth.restart = (Restart)rp2040.getResetReason();  // starting the watchdog changes the answer
+  App::revision = rp2040.hwrand32() >> 2;  // a page or an app from before the restart must not fit by chance
   // The two layouts use the same pins in opposite directions, so the board itself decides.
   const bool desk = Inputs::findDesk(), stored = loadSettings();
   const bool fresh = !stored || App::config.problem() || (desk && App::config.layout != Layout::Platform);

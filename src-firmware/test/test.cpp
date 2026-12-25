@@ -50,7 +50,7 @@ static bool has(const std::string& text, const char* part) { return text.find(pa
 static void checkPage() {
   Config saved;
   saved.defaults(Layout::Platform);
-  strcpy(saved.pass, "secret-word");
+  strcpy(saved.pass, "secret-word"), strcpy(saved.key, "desk-key");
   saved.levers[0].set(CAL_LOW, 100), saved.levers[0].set(CAL_NEUTRAL, 500), saved.levers[0].set(CAL_HIGH, 900);
   InputState s = {};
   s.modules = 1, s.buttons = 1ull << 63, s.status[0] = LeverStatus::Ok;
@@ -72,6 +72,7 @@ static void checkPage() {
   PageInfo online = info;
   online.wifi.problem = WifiProblem::None, online.wifi.connected = true, online.wifi.name = "cafe", online.wifi.address = "192.168.1.23";
   assert(!has(Page(saved, saved, s, online).wifi(false), "<details") && has(Page(saved, saved, s, online).wifi(true), "<details") && has(Page(saved, saved, s, online).wifi(false), "192.168.1.23"));
+  assert(has(Page(saved, saved, s, online).wifi(false), "desk-key") && !has(page, "desk-key"));  // only with a home network it is needed
   // Nothing in the page itself may be swapped to another place.
   assert(!has(page, "hx-swap-oob"));
 
@@ -368,7 +369,34 @@ static void checkDiagnosis() {
   for (const char* english : {"Works", "Answers", "faults", "noise", "travel", "Lamp<", "module"}) assert(!has(polish, english));
 }
 
+static void checkDoor() {
+  const auto ip = [](uint32_t a, uint32_t b, uint32_t c, uint32_t d) { return a | b << 8 | c << 16 | d << 24; };
+  const uint32_t usb = ip(192, 168, 7, 1), home = ip(192, 168, 1, 23);
+  assert(ownNetwork(usb, usb, ip(192, 168, 7, 2), home) && ownNetwork(usb, usb, ip(192, 168, 7, 2), 0));
+  assert(!ownNetwork(usb, home, ip(192, 168, 1, 5), home));   // over the home network
+  assert(!ownNetwork(usb, usb, ip(192, 168, 1, 5), home));    // the same, sent to the address on the cable
+  assert(!ownNetwork(usb, usb, ip(192, 168, 7, 5), ip(192, 168, 7, 40)));  // a home network with the same numbers
+
+  assert(sameKey("abc", "abc") && !sameKey("abc", "abd") && !sameKey("abc", "ab") && !sameKey("abc", "abcd") && !sameKey("", ""));
+
+  using Is = StreamDoor::Is;
+  const auto say = [](const char* line, const char* key) {
+    StreamDoor door;
+    for (; *line; line++) door.feed(*line, key);
+    return door.is();
+  };
+  char right[40];
+  finishLine(right, sizeof(right), snprintf(right, sizeof(right), "$W,abcdefghjkmn"));
+  assert(say(right, "abcdefghjkmn") == Is::Open && say(right, "abcdefghjkmm") == Is::Refused && say(right, "") == Is::Refused);
+  assert(say("$W,abcdefghjkmn\n", "abcdefghjkmn") == Is::Refused && say("$W,abc", "abcdefghjkmn") == Is::Waiting);
+  finishLine(right, sizeof(right), snprintf(right, sizeof(right), "$W,"));
+  assert(say(right, "") == Is::Refused);  // no password yet: nobody gets in
+  assert(say("GET / HTTP/1.1\r\n", "abcdefghjkmn") == Is::Refused);
+  assert(say("a line without an end that is longer than any password", "abcdefghjkmn") == Is::Refused);
+}
+
 int main() {
+  checkDoor();
   checkPicture();
   checkPage();
   checkDiagnosis();
@@ -568,11 +596,11 @@ int main() {
 
   // Every setting comes back, and the numbers of the records never change.
   static_assert(Settings::LAYOUT == 1 && Settings::GAMEPAD == 2 && Settings::BRIGHTNESS == 3 && Settings::LANGUAGE == 4 && Settings::DIRECTION == 5 && Settings::SSID == 6 &&
-                    Settings::PASSWORD == 7 && Settings::LEVER == 32,
+                    Settings::PASSWORD == 7 && Settings::KEY == 8 && Settings::LEVER == 32,
                 "an update must find the settings");
   Config every;
   every.layout = Layout::Platform, every.gamepad = 1, every.brightness = 35, every.language = Language::English, every.direction = fromModule(3);
-  strcpy(every.ssid, "depot"), strcpy(every.pass, "12345678");
+  strcpy(every.ssid, "depot"), strcpy(every.pass, "12345678"), strcpy(every.key, "abcdefghjkmn");
   for (int i = 0; i < LEVERS; i++) {
     LeverConfig& l = every.levers[i];
     l.source = fromModule(i), l.points = 7 - i % 2, l.low = 1000 + i, l.neutral = 2000 + i, l.high = 3000 + i, l.zone = 20 + i, l.emergency = 100 + i, l.brake = i % 2;
@@ -581,7 +609,7 @@ int main() {
   const int length = Settings::write(every, first, 0x01020304);
   assert(Settings::age(first) == 0x01020304 && Settings::read(b, first));
   assert(Settings::write(b, again, 0x01020304) == length && !memcmp(first, again, length));
-  assert(!strcmp(b.pass, "12345678") && b.gamepad == 1 && b.levers[6].high == 3006 && b.levers[7].brake && b.levers[5].emergency == 105);
+  assert(!strcmp(b.key, "abcdefghjkmn") && !strcmp(b.pass, "12345678") && b.gamepad == 1 && b.levers[6].high == 3006 && b.levers[7].brake && b.levers[5].emergency == 105);
   first[11] ^= 1;  // the count decides which copy is newer, so it is protected as well
   assert(!Settings::read(b, first));
   assert(!Config().gamepad);
@@ -590,13 +618,14 @@ int main() {
   every.levers[0].zone = MAX_ZONE + 1;
   assert(every.problem());
   every.repair(Layout::Platform);
-  assert(!every.problem() && !strcmp(every.ssid, "depot") && !strcmp(every.pass, "12345678") && every.brightness == 35 && every.language == Language::English && !every.levers[0].points);
+  assert(!every.problem() && !strcmp(every.ssid, "depot") && !strcmp(every.pass, "12345678") && !strcmp(every.key, "abcdefghjkmn") && every.brightness == 35 && every.language == Language::English && !every.levers[0].points);
   every.levers[0].zone = 0, every.levers[0].emergency = MAX_EMERGENCY + 1;
   assert(every.problem());
 
   // The longest names and all levers still fit.
   Config full;
   full.defaults(Layout::Platform);
+  memset(full.key, 'x', sizeof(full.key) - 1);
   memset(full.ssid, 'x', 32);
   memset(full.pass, 'y', 63);
   assert(Settings::write(full, flash) < Settings::SIZE && Settings::read(b, flash) && strlen(b.pass) == 63);

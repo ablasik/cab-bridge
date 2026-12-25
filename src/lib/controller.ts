@@ -59,6 +59,20 @@ export type LeverLive = z.output<typeof leverLiveSchema>
 export type MotorOrder = (typeof MOTOR_ORDERS)[number]
 export type LeverPoint = 'low' | 'neutral' | 'high'
 
+/** FIRMWARE_VERSION in src-firmware/firmware/app.h: what this app was made for. */
+export const DESK_FIRMWARE = '2.3.0'
+
+export function versionProblem(firmware: string) {
+    const [theirs, ours] = [firmware, DESK_FIRMWARE].map((v) =>
+        v.split('.').map(Number)
+    )
+    for (let i = 0; i < 3; i++) {
+        const difference = (theirs[i] || 0) - (ours[i] || 0)
+        if (difference) return difference < 0 ? 'oldFirmware' : 'oldApp'
+    }
+    return null
+}
+
 /** Layout::Platform in src-firmware/firmware/config.h. */
 export const DESK_LAYOUT = 1
 

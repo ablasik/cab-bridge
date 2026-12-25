@@ -113,7 +113,7 @@ bool pictureWanted = false;
 const char* notice = "";
 
 /// A line of the settings. The first five exist once per lever.
-enum Item : uint8_t { CALIBRATE, MODULE, KIND, FEEL, MOTOR, DIRECTION, BRIGHTNESS, GAMEPAD, WIFI, RESTART };
+enum Item : uint8_t { CALIBRATE, MODULE, KIND, FEEL, MOTOR, DIRECTION, LANGUAGE, BRIGHTNESS, GAMEPAD, WIFI, RESTART };
 struct Line {
   Item item;
   int lever;
@@ -137,10 +137,10 @@ int settingsLines(Line* out) {
       if (App::config.levers[i].haptic()) out[n++] = {item, i};
     }
   }
-  for (Item item : {DIRECTION, BRIGHTNESS, GAMEPAD, WIFI, RESTART}) out[n++] = {item, 0};
+  for (Item item : {DIRECTION, LANGUAGE, BRIGHTNESS, GAMEPAD, WIFI, RESTART}) out[n++] = {item, 0};
   return n;
 }
-constexpr int MAX_LINES = 5 * LEVERS + 5;
+constexpr int MAX_LINES = 5 * LEVERS + 6;
 
 
 int language() { return (int)App::config.language; }
@@ -457,6 +457,10 @@ void drawStatus(const InputState& s) {
   const bool linked = Serial || Net::streamConnected();
   text(10, y, LINE, linked ? GREEN : AMBER, "%s: %s", tr("Aplikacja", "App"), Net::streamConnected() ? "Wi-Fi" : linked ? "USB" : tr("brak", "not connected"));
   text(10, y + ROW, LINE, WHITE, "Wi-Fi: %s", Net::wifiStatus(App::config.language).c_str());
+  if (Net::wifi(false).connected) {  // a browser on the home network asks for it
+    y += ROW;
+    text(10, y + ROW, LINE, WHITE, "%s: %s", tr("Hasło Wi-Fi pulpitu", "Wi-Fi password of the desk"), App::config.key);
+  }
   text(10, y + 2 * ROW, LINE, s.lampSupply ? GREEN : AMBER, "%s", s.lampSupply ? tr("Lampki: włączone", "Lamps: on") : weakChargerText(s));
   text(10, y + 3 * ROW, LINE, AMBER, "%s", s.lampSupply ? "" : weakChargerHelp(s));
 }
@@ -573,6 +577,7 @@ void drawSettings() {
         break;
       }
       case DIRECTION: text(10, y, LINE, color, tr("%c Kierunek: %s", "%c Direction: %s"), mark, module().c_str()); break;
+      case LANGUAGE: text(10, y, LINE, color, "%c Język / Language: %s", mark, tr("polski", "English")); break;  // found in both languages
       case BRIGHTNESS: text(10, y, LINE, color, tr("%c Jasność %d%%", "%c Brightness %d%%"), mark, App::config.brightness); break;
       case GAMEPAD: text(10, y, LINE, color, tr("%c Gamepad USB %s", "%c USB gamepad %s"), mark, App::config.gamepad ? tr("wł.", "on") : tr("wył.", "off")); break;
       case WIFI: text(10, y, LINE, color, tr("%c Ustaw Wi-Fi", "%c Set up Wi-Fi"), mark); break;
@@ -661,6 +666,10 @@ void push() {
     }
     editing = false;
     if (order != Inputs::HapticOrder::None && !Inputs::orderHaptic(line.lever, order)) notice = tr("Najpierw zamknij grę", "Close the game first");
+  } else if (line.item == LANGUAGE) {
+    App::config.language = App::config.language == Language::Polish ? Language::English : Language::Polish;
+    App::save();
+    frame();
   } else if (line.item == BRIGHTNESS) {
     editing = !editing;
     if (!editing) App::save();

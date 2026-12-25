@@ -3,11 +3,11 @@
 #include "config.h"
 #include "health.h"
 
-#define FIRMWARE_VERSION "2.2.0"
+#define FIRMWARE_VERSION "2.3.0"
 
 namespace App {
 extern Config config;
-/// Counts the saves since the start, so an open web page notices settings changed elsewhere.
+/// Counts the saves from another number at every start, so an open web page notices settings changed elsewhere.
 extern uint32_t revision;
 
 const char* boardName();

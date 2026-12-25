@@ -85,6 +85,7 @@ void sendState() {
       if (offersUpdate(v)) orders += ",\"update\"";
       String now = Texts::text(text.text, polish);
       if (lacksSpring(App::config.levers[i], v)) now += String(" ") + Texts::text(NO_SPRING, polish);
+      if (v.unsaved) now += String(" ") + Texts::text(UNSAVED, polish);
       j += ",\"motorLook\":" + String((int)text.look) + ",\"motorText\":" + jsonText(now.c_str()) + ",\"motorFix\":" + jsonText(Texts::text(text.fix, polish));
       j += ",\"motorOrders\":[" + orders.substring(1) + "]";
     }
@@ -313,56 +314,78 @@ void storePoint() {
   sendHtml(page.points(lever, true) + page.revision() + page.message("Stored", "ok"));
 }
 
+/// Over Wi-Fi the desk asks for its password. The app sends it in a header of its own, a browser asks the user.
+bool allowed() {
+  if (Net::trusted(server.client().localIP(), server.client().remoteIP())) return true;
+  if (sameKey(App::config.key, server.header("X-DragonBridge-Key").c_str())) return true;
+  if (App::config.key[0] && server.authenticate(Net::USER, App::config.key)) return true;
+  server.requestAuthentication(BASIC_AUTH, Net::USER, Texts::text("The name is dragonbridge. The password is on the screen of the desk, on the page Status.", App::config.language == Language::Polish));
+  return false;
+}
+
+/// Every address of the server is behind the password, a new one too.
+void on(const char* path, HTTPMethod method, void (*answer)()) {
+  server.on(path, method, [answer] {
+    if (allowed()) answer();
+  });
+}
+void on(const char* path, void (*answer)()) { on(path, HTTP_GET, answer); }
+
 }  // namespace
 
 void Web::begin() {
-  server.on("/", [] { sendPage(App::config, false, HEAD); });
-  server.on("/htmx-4.0.2.js", [] {
+  on("/", [] { sendPage(App::config, false, HEAD); });
+  on("/htmx-4.0.2.js", [] {
     server.sendHeader("Cache-Control", "public, max-age=31536000, immutable");
     server.send_P(200, "text/javascript", HTMX);
   });
-  server.on("/page", HTTP_GET, [] { sendPage(App::config, false); });
-  server.on("/live", HTTP_GET, sendLive);
-  server.on("/draft", HTTP_POST, [] {
+  on("/page", HTTP_GET, [] { sendPage(App::config, false); });
+  on("/live", HTTP_GET, sendLive);
+  on("/draft", HTTP_POST, [] {
     if (fromConfigurator()) sendPage(fromForm(), true);
   });
-  server.on("/save", HTTP_POST, save);
-  server.on("/point", HTTP_POST, storePoint);
-  server.on("/wifi", HTTP_GET, [] {
+  on("/save", HTTP_POST, save);
+  on("/point", HTTP_POST, storePoint);
+  on("/wifi", HTTP_GET, [] {
     const bool choose = server.arg("choose") == "1";
     if (choose && Net::wifi(true).found.empty()) Net::scanWifi();
     sendWifi(choose);
   });
-  server.on("/wifi/scan", HTTP_POST, [] {
+  on("/wifi/scan", HTTP_POST, [] {
     if (!fromConfigurator()) return;
     Net::scanWifi();
     sendWifi(true);
   });
-  server.on("/wifi/join", HTTP_POST, joinWifi);
-  server.on("/wifi/forget", HTTP_POST, [] {
+  on("/wifi/join", HTTP_POST, joinWifi);
+  on("/wifi/forget", HTTP_POST, [] {
     if (!fromConfigurator()) return;
     Net::forgetWifi();
     Net::scanWifi();
     sendWifi(false);
   });
-  server.on("/lamps", HTTP_POST, [] {
+  on("/wifi/key", HTTP_POST, [] {
+    if (!fromConfigurator()) return;
+    Net::newKey();
+    sendWifi(false);
+  });
+  on("/lamps", HTTP_POST, [] {
     if (!fromConfigurator()) return;
     if (server.hasArg("only")) Inputs::lightLamp(constrain(server.arg("only").toInt(), 0, 63));
     else Inputs::startLampTest(constrain(server.arg("count").toInt(), 0, MAX_LAMPS));
     answer("", "");
   });
-  server.on("/motor", HTTP_POST, [] {
+  on("/motor", HTTP_POST, [] {
     if (!fromConfigurator()) return;
     const char* problem = orderMotor();
     answer(problem ? problem : "", problem ? "bad" : "");
   });
-  server.on("/diagnosis", HTTP_GET, sendDiagnosis);
-  server.on("/picture", HTTP_POST, [] {
+  on("/diagnosis", HTTP_GET, sendDiagnosis);
+  on("/picture", HTTP_POST, [] {
     if (!fromConfigurator()) return;
     Display::testPicture();
     answer("The desk shows the picture for a minute, or until you use a knob.", "ok");
   });
-  server.on("/boot", HTTP_POST, [] {
+  on("/boot", HTTP_POST, [] {
     if (!fromConfigurator()) return;
     answer("The Pico is now a USB drive", "ok");
     delay(200);
@@ -371,20 +394,20 @@ void Web::begin() {
   });
 
   // For the app, src-tauri/src/commands/controller.rs.
-  server.on("/api/config", HTTP_GET, sendConfig);
-  server.on("/api/state", HTTP_GET, sendState);
-  server.on("/api/lever", HTTP_POST, saveLever);
-  server.on("/api/calibrate", HTTP_POST, [] {
+  on("/api/config", HTTP_GET, sendConfig);
+  on("/api/state", HTTP_GET, sendState);
+  on("/api/lever", HTTP_POST, saveLever);
+  on("/api/calibrate", HTTP_POST, [] {
     if (!fromConfigurator()) return;
     const char* problem = calibrate();
     server.send(problem ? 400 : 200, "text/plain", problem ? problem : "OK");
   });
-  server.on("/api/motor", HTTP_POST, [] {
+  on("/api/motor", HTTP_POST, [] {
     if (!fromConfigurator()) return;
     const char* problem = orderMotor();
     server.send(problem ? 400 : 200, "text/plain", problem ? problem : "OK");
   });
-  server.collectHeaders("X-DragonBridge");
+  server.collectHeaders("X-DragonBridge", "X-DragonBridge-Key");
   server.begin();
 }
 

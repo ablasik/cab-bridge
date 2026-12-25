@@ -95,6 +95,8 @@ export const texts = {
     'New profile name': 'Nazwa nowego profilu',
     Delete: 'Usuń',
     'Delete "{name}"?': 'Usunąć „{name}”?',
+    'Changed by you, so updates of DragonBridge leave it as it is. Delete it to get the original back.':
+        'Zmieniony przez Ciebie, więc aktualizacje DragonBridge go nie zmieniają. Usuń go, żeby wrócił oryginał.',
     'This cannot be undone.': 'Tego nie da się cofnąć.',
     Cancel: 'Anuluj',
     'Unsaved changes': 'Niezapisane zmiany',
@@ -268,13 +270,24 @@ export const texts = {
     'Add a vehicle': 'Dodaj pojazd',
     'The list on the right has the vehicles.':
         'Pojazdy są na liście po prawej.',
-    'Plug in the desk to start.': 'Podłącz pulpit, żeby zacząć.',
+    'Plug the charger into POWER and the computer into DATA. The screen of the desk lights up.':
+        'Podłącz ładowarkę do POWER, a komputer do DATA. Ekran pulpitu się zaświeci.',
     'The drive lever is not calibrated yet.':
         'Dźwignia jazdy nie jest jeszcze skalibrowana.',
     'Nothing is sent to the game.': 'Do gry nic nie jest wysyłane.',
     'Turn on': 'Włącz',
-    'Start SimRail and turn on External input in its control options. Turned on during a ride, it works from the next session.':
-        'Uruchom SimRail i włącz „External input” w opcjach sterowania. Włączone w trakcie jazdy zadziała od następnej sesji.',
+    'Start SimRail and turn on External input in its control options. It connects once you sit in the cab. Turned on during a ride, it works from the next session.':
+        'Uruchom SimRail i włącz „External input” w opcjach sterowania. Połączy się, gdy usiądziesz w kabinie. Włączone w trakcie jazdy zadziała od następnej sesji.',
+    'The desk has an older firmware than this DragonBridge. Update it: Settings, Modules, Wi-Fi and updates.':
+        'Pulpit ma starsze oprogramowanie niż ten DragonBridge. Zaktualizuj je: Ustawienia, Moduły, Wi-Fi i aktualizacje.',
+    'You can drive, but the desk has a newer firmware than this DragonBridge. Get the newer DragonBridge.':
+        'Możesz jechać, ale pulpit ma nowsze oprogramowanie niż ten DragonBridge. Pobierz nowszy DragonBridge.',
+    'Not reported by the game so far: {names}. That is right for a vehicle without them. Otherwise SimRail may have renamed them, and these lamps and gauges stay dark.':
+        'Gra nie podała jeszcze: {names}. Tak ma być, jeśli pojazd ich nie ma. W przeciwnym razie SimRail mógł zmienić ich nazwy i te lampki i wskaźniki pozostaną ciemne.',
+    'Connected, but the game has not sent a value yet. If this stays while you drive, another program uses port 1883, such as Mosquitto.':
+        'Połączono, ale gra nie wysłała jeszcze żadnej wartości. Jeśli tak zostanie w czasie jazdy, port 1883 zajmuje inny program, na przykład Mosquitto.',
+    'You can drive, but the desk cannot report its faults here. Windows 10 has no driver for its USB network: connect over Wi-Fi to see them.':
+        'Możesz jechać, ale pulpit nie może tu zgłosić swoich usterek. Windows 10 nie ma sterownika jego sieci USB: połącz się przez Wi-Fi, żeby je widzieć.',
     'The power board of the desk does not answer. Unplug the USB-C cable and plug it in again.':
         'Płytka zasilania pulpitu nie odpowiada. Odłącz kabel USB-C i podłącz go znowu.',
     'The motors of the levers need a USB-C charger with 20 V and 3 A (60 W or more), and so do the button lamps. Without its motor a lever may not spring back: it brakes or drives until you move it.':
@@ -395,14 +408,16 @@ export const texts = {
     'Connection to the desk': 'Połączenie z pulpitem',
     Port: 'Port',
     'Modules, Wi-Fi and updates': 'Moduły, Wi-Fi i aktualizacje',
+    'It asks for a name and a password: dragonbridge, and what the desk shows on its page Status.':
+        'Zapyta o nazwę i hasło: dragonbridge oraz to, co pulpit pokazuje na stronie Stan.',
     'Opens the page of the desk in your browser.':
         'Otwiera stronę pulpitu w przeglądarce.',
     'First drive': 'Pierwsza jazda',
     'Step {n} of {total}': 'Krok {n} z {total}',
     Hide: 'Ukryj',
     'Connect the desk': 'Podłącz pulpit',
-    'Plug the desk in with a USB-C cable, or connect it over Wi-Fi in the settings.':
-        'Podłącz pulpit kablem USB-C albo połącz go przez Wi-Fi w ustawieniach.',
+    'Plug the charger into POWER and the computer into DATA. The screen of the desk lights up. After the first time it also works over Wi-Fi: choose it in the settings.':
+        'Podłącz ładowarkę do POWER, a komputer do DATA. Ekran pulpitu się zaświeci. Po pierwszym razie działa też przez Wi-Fi: wybierz je w ustawieniach.',
     'Open settings': 'Otwórz ustawienia',
     'Connect SimRail': 'Połącz SimRail',
     'Choose the vehicle': 'Wybierz pojazd',
@@ -428,6 +443,12 @@ export const messages = {
     'Controller settings are not reachable: {error}':
         'Nie mogę odczytać ustawień kontrolera: {error}',
     'Controller not connected': 'Kontroler niepodłączony',
+    'Connect the desk to this computer with the DATA cable once. After that Wi-Fi works.':
+        'Podłącz pulpit do tego komputera raz kablem DATA. Potem Wi-Fi będzie działać.',
+    'Another computer is connected to the desk.':
+        'Z pulpitem połączony jest inny komputer.',
+    'The desk has an older firmware than this DragonBridge. Connect it with the DATA cable and update it.':
+        'Pulpit ma starsze oprogramowanie niż ten DragonBridge. Podłącz go kablem DATA i zaktualizuj.',
     'Close the game first: the motor is off during its update.':
         'Najpierw zamknij grę: podczas aktualizacji silnik jest wyłączony.',
     'Close the game first: this changes what the lever does.':
@@ -453,7 +474,8 @@ export const messages = {
     "Profile '{name}' not found": 'Nie znaleziono profilu „{name}”',
     'Parse error in {path}: {error}': 'Błąd w pliku {path}: {error}',
     'Port {port} not found': 'Nie znaleziono portu {port}',
-    'Failed to open {port}: {error}': 'Nie udało się otworzyć {port}: {error}',
+    'Failed to open {port}. Another program may be using it, such as the Arduino IDE. {error}':
+        'Nie udało się otworzyć {port}. Może go używać inny program, na przykład Arduino IDE. {error}',
     'Failed to set DTR on {port}: {error}':
         'Nie udało się ustawić DTR na {port}: {error}',
     'No active profile': 'Brak aktywnego profilu',

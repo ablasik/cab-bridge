@@ -29,37 +29,38 @@ write that would block count as failures too.
 
 ## Scenarios
 
-| Name                                        | What happens                                                                                  |
-| ------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `drive`, `screen`                           | every kind of control, gauges, lamps and a function chosen on the screen                      |
-| `power-lost`, `silent-cable`, `port-closed` | the link is lost in power with the horn on, and comes back                                    |
-| `wifi-drop`                                 | the same on Wi-Fi, with a long and a short gap                                                |
-| `game-start`, `game-restart`, `game-hangs`  | the game starts with the lever in power or in the emergency zone, restarts, stops reading     |
-| `cab-change`                                | another cab in power                                                                          |
-| `emergency-brake`                           | end of the travel, with a lost link and a dead sensor on top                                  |
-| `sensor-failure`, `module-failure`          | no sensor, no magnet, no module, a hanging I2C bus                                            |
-| `stuck-button`                              | a button that stays pressed, over a gap and a new game, and one that bounces                  |
-| `pulse-and-disconnect`                      | the desk is disconnected while a function of the screen is pressed                            |
-| `restart-in-power`                          | the Pico restarts after new settings                                                          |
-| `checksum`                                  | a million damaged frames through the parser of the app, without a desk                        |
-| `damaged-frames`                            | lost, changed and random bytes in every read, then in every third                             |
-| `vehicles`                                  | start, power, emergency brake and lost link with all 11 desk profiles                         |
-| `press-in-a-gap`                            | the menu knob is pushed while the Wi-Fi takes nothing                                         |
-| `press-in-a-long-stall`                     | the menu knob is used while core 0 stands still for seconds                                   |
-| `press-in-a-long-gap`, `frozen-app`         | presses while the link is away or the app hangs for more than a second                        |
-| `nobody-reads`                              | a program keeps the USB port open and stops reading, without the app                          |
-| `emergency-in-a-gap`                        | the emergency brake is pulled and released while the app hangs                                |
-| `calibrate-without-bus`                     | a new lever is set up while its ribbon hangs                                                  |
-| `knob-order`                                | the menu knob is pushed and then turned while core 0 is busy                                  |
-| `haptic-lever`                              | the motor makes notches and spring-back, the game gets the angle of the AS5600                |
-| `haptic-dead`, `haptic-hangs`               | a haptic board goes away in a sprung position and in the emergency brake, hangs in a transfer |
-| `haptic-supply`, `haptic-weak-charger`      | the 20 V output switches itself off, the charger falls back to 5 V                            |
-| `haptic-power-silent`                       | the power board does not answer for two seconds and leaves its 20 V on                        |
-| `haptic-version`                            | a board with another protocol gets its update over the ribbon                                 |
-| `haptic-data-pulled`                        | the cable at DATA is pulled in power, the desk stays on at POWER                              |
-| `haptic-setup`                              | the checks that move a lever wait for the end of the game, and send nothing to it             |
-| `button-panel`                              | the panel without a desk: buttons, key switch, calibration, lost power                        |
-| `long-run`                                  | a driver who never rests, across the wrap of the 32-bit clock after 49.7 days                 |
+| Name                                        | What happens                                                                                            |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `drive`, `screen`                           | every kind of control, gauges, lamps and a function chosen on the screen                                |
+| `power-lost`, `silent-cable`, `port-closed` | the link is lost in power with the horn on, and comes back                                              |
+| `wifi-drop`                                 | the same on Wi-Fi, with a long and a short gap                                                          |
+| `wifi-password`                             | the desk wants its password on port 7070 and on every page, and the app learns a new one over the cable |
+| `game-start`, `game-restart`, `game-hangs`  | the game starts with the lever in power or in the emergency zone, restarts, stops reading               |
+| `cab-change`                                | another cab in power                                                                                    |
+| `emergency-brake`                           | end of the travel, with a lost link and a dead sensor on top                                            |
+| `sensor-failure`, `module-failure`          | no sensor, no magnet, no module, a hanging I2C bus                                                      |
+| `stuck-button`                              | a button that stays pressed, over a gap and a new game, and one that bounces                            |
+| `pulse-and-disconnect`                      | the desk is disconnected while a function of the screen is pressed                                      |
+| `restart-in-power`                          | the Pico restarts after new settings                                                                    |
+| `checksum`                                  | a million damaged frames through the parser of the app, without a desk                                  |
+| `damaged-frames`                            | lost, changed and random bytes in every read, then in every third                                       |
+| `vehicles`                                  | start, power, emergency brake and lost link with all 11 desk profiles                                   |
+| `press-in-a-gap`                            | the menu knob is pushed while the Wi-Fi takes nothing                                                   |
+| `press-in-a-long-stall`                     | the menu knob is used while core 0 stands still for seconds                                             |
+| `press-in-a-long-gap`, `frozen-app`         | presses while the link is away or the app hangs for more than a second                                  |
+| `nobody-reads`                              | a program keeps the USB port open and stops reading, without the app                                    |
+| `emergency-in-a-gap`                        | the emergency brake is pulled and released while the app hangs                                          |
+| `calibrate-without-bus`                     | a new lever is set up while its ribbon hangs                                                            |
+| `knob-order`                                | the menu knob is pushed and then turned while core 0 is busy                                            |
+| `haptic-lever`                              | the motor makes notches and spring-back, the game gets the angle of the AS5600                          |
+| `haptic-dead`, `haptic-hangs`               | a haptic board goes away in a sprung position and in the emergency brake, hangs in a transfer           |
+| `haptic-supply`, `haptic-weak-charger`      | the 20 V output switches itself off, the charger falls back to 5 V                                      |
+| `haptic-power-silent`                       | the power board does not answer for two seconds and leaves its 20 V on                                  |
+| `haptic-version`                            | a board with another protocol gets its update over the ribbon                                           |
+| `haptic-data-pulled`                        | the cable at DATA is pulled in power, the desk stays on at POWER                                        |
+| `haptic-setup`                              | the checks that move a lever wait for the end of the game, and send nothing to it                       |
+| `button-panel`                              | the panel without a desk: buttons, key switch, calibration, lost power                                  |
+| `long-run`                                  | a driver who never rests, across the wrap of the 32-bit clock after 49.7 days                           |
 
 ## Found and fixed
 

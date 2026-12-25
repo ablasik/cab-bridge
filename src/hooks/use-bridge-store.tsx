@@ -119,7 +119,9 @@ function waitForEvent(event: string, timeoutMs: number): Promise<boolean> {
 async function autoConnectWithRetry(port: string, baud: number) {
     try {
         await api.serialConnect(port, baud)
-    } catch {
+    } catch (error) {
+        // The port is there, or this is Wi-Fi: without a word it would look as if the desk was not plugged in.
+        toast.error(tMessage(String(error)))
         return
     }
 
@@ -266,8 +268,12 @@ export function BridgeProvider({ children }: { children: ReactNode }) {
                     toast.success(t('Reconnected'))
                     success = true
                     break
-                } catch {
-                    // retry
+                } catch (error) {
+                    // Another password: trying again does not help.
+                    if (String(error).includes('DATA cable')) {
+                        toast.error(tMessage(String(error)))
+                        cancelReconnectRef.current = true
+                    }
                 }
             }
 

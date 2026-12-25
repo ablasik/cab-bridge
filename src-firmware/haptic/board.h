@@ -29,6 +29,7 @@ class Board {
   bool needDriver = false;  // the driver got its supply: write its settings, then call driverIs()
   bool save = false;        // the full check has passed: store rig.learned() and clear this. The motor waits.
   bool updating = false;    // a new firmware comes in, the motor stays off
+  bool unsaved = false;     // the flash did not take the last save
   bool alone = false;       // only the console sets it: the motor works without sensors and lever
   float aloneSpeed = 0;     // its electrical turns in a second
 
@@ -111,7 +112,7 @@ class Board {
     s.state = state();
     s.reason = note;
     s.flags = (powered ? HapticBus::SUPPLY : 0) | (seated ? HapticBus::SEATED : 0) | (rig.known ? HapticBus::KNOWN : 0) | (rig.ready ? HapticBus::READY : 0) |
-              (rig.mode == Mode::Run && rig.resting ? HapticBus::RESTING : 0) | (rig.mode == Mode::Pause ? HapticBus::PAUSED : 0);
+              (rig.mode == Mode::Run && rig.resting ? HapticBus::RESTING : 0) | (rig.mode == Mode::Pause ? HapticBus::PAUSED : 0) | (unsaved ? HapticBus::UNSAVED : 0);
     s.lever = centi(rig.leverAngle);
     s.motor = centi(rig.motorAngle);
     s.millivolts = (uint16_t)smaller(65535, larger(0, volts * 1000));

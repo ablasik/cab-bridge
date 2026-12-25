@@ -1,7 +1,13 @@
 // Compile the firmware for the Pico 2, the Pico 2 W and the haptic board of a lever into build/firmware/*.uf2.
 import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs'
+import {
+    copyFileSync,
+    existsSync,
+    mkdirSync,
+    readdirSync,
+    readFileSync
+} from 'node:fs'
 import { homedir } from 'node:os'
 import path from 'node:path'
 import { promisify } from 'node:util'
@@ -30,6 +36,20 @@ const arduinoData = [
     path.join(homedir(), '.arduino15'),
     path.join(homedir(), 'AppData/Local/Arduino15')
 ].find((p) => p && existsSync(p))
+
+/** The number by which a desk sees that a haptic board has another firmware than the one it carries. */
+function hapticNumber() {
+    const sketch = path.join(root, 'src-firmware', 'haptic')
+    const own = readdirSync(sketch)
+        .filter((f) => /\.(h|ino|cpp|yaml)$/.test(f))
+        .sort()
+        .map((f) => path.join(sketch, f))
+    const taken = ['feels.h', 'haptic_bus.h', 'protocol.h']
+    const hash = createHash('sha256')
+    for (const f of [...own, ...taken.map((f) => path.join(shared, f))])
+        hash.update(readFileSync(f, 'utf8').replaceAll('\r\n', '\n'))
+    return hash.digest().readUInt16LE()
+}
 
 async function build(name, board, define = '') {
     const sketch = path.join(root, 'src-firmware', name)
@@ -60,13 +80,14 @@ async function build(name, board, define = '') {
 mkdirSync(out, { recursive: true })
 try {
     // The first build downloads the toolchain and libraries, which must not run twice at once.
-    await build('haptic', 'haptic', `"-I${shared}"`)
+    const number = `-DHAPTIC_FIRMWARE=${hapticNumber()}`
+    await build('haptic', 'haptic', `"-I${shared}" ${number}`)
     // The hash builds the desk again when only the image changed.
     const hash = createHash('sha256')
         .update(readFileSync(path.join(images, 'haptic.ino.bin')))
         .digest('hex')
         .slice(0, 16)
-    const desk = `"-Wa,-I${images}" -DHAPTIC_BUILD=${hash}`
+    const desk = `"-Wa,-I${images}" -DHAPTIC_BUILD=${hash} ${number}`
     await Promise.all(
         ['pico2', 'pico2w'].map((board) => build('firmware', board, desk))
     )

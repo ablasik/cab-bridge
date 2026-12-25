@@ -45,6 +45,11 @@ pub fn parse_screen_event(line: &str) -> Option<(usize, ScreenAction)> {
     Some((slot, action))
 }
 
+/// The Wi-Fi password of the desk, or its answer to one: $W,<text>|C,XXXX
+pub fn parse_key(line: &str) -> Option<&str> {
+    checked(line)?.strip_prefix("$W,")
+}
+
 /// Finish a line for the Pico.
 pub fn with_checksum(data: &str) -> String {
     format!("{data}|C,{:04X}\n", crc16(data))

@@ -237,7 +237,6 @@ struct OffTheBus {
 // ---- The flash, on core 0, with the motor off
 
 constexpr const char *FILE_NAME = "/learned", *NEW_NAME = "/learned.new";
-bool notSaved = false;
 
 /// The new file takes the place of the old one in one step, so one of them is always complete. When it cannot be written the old
 /// one goes as well: the next start then asks for the full check, instead of trusting what is no longer true.
@@ -254,7 +253,7 @@ void saveLearned() {
     good = good && LittleFS.rename(NEW_NAME, FILE_NAME);
   }
   if (!good) LittleFS.remove(FILE_NAME);
-  notSaved = !good;
+  board.unsaved = !good;
 }
 
 bool loadLearned() {
@@ -360,7 +359,7 @@ void help() {
                 states[(int)s.state], reasons[(int)s.reason], s.millivolts / 1000.f, sensorsReady ? "answer" : "DO NOT ANSWER", (unsigned long)longestUs, (unsigned long)lateSteps, (unsigned long)lostRecords);
   Serial.printf("# Learned errors of the sensors: motor %.2f deg, lever %.2f deg. Coils %.2f ohm with the driver. Driver status %08lx\n", board.rig.motorBend.worst * (360 / COUNTS), board.rig.leverBend.worst * (360 / COUNTS), board.rig.ohm,
                 (unsigned long)driverStatus);
-  if (notSaved) Serial.println("# THE FLASH DID NOT TAKE what the full check learned: the next start asks for it again.");
+  if (board.unsaved) Serial.println("# THE FLASH DID NOT TAKE what the full check learned: the next start asks for it again.");
   Serial.println(busHeard ? "# The desk is there, so this console only shows." : "# b bench: this computer in place of the desk | s full check, hands off | g go or clear a fault | x off | 1 to 9, 0 feel S1 to S10 | + to 20 deg | - to -20 deg | h hang | m motor alone, without sensors and lever");
   Serial.println("# l log on/off | c 0.8 s of raw angles | u restart as a USB drive | ? this");
 }
@@ -409,7 +408,7 @@ void console() {
         const int next = aloneWanted + 1 < (int)std::size(ALONE) ? aloneWanted + 1 : -1;
         order.permission = next < 0 ? Permission::None : Permission::Move;
         aloneWanted = next;
-        Serial.println(next < 0 ? "# motor off" : next ? "# motor alone, it turns. m again: faster, then off" : "# motor alone, it holds still. m again: it turns");
+        Serial.println(next < 0 ? "# motor off" : next ? "# motor alone, it turns. m again: faster, then off" : "# motor alone, it has to hold still: feel at the shaft that it does. m again: it turns");
       } else if (strchr("xgs", c)) {
         aloneWanted = -1;
       }

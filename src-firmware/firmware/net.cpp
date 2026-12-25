@@ -10,6 +10,13 @@
 
 namespace {
 
+/// Without letters that look alike.
+void randomPassword(char* out, size_t size) {
+  static constexpr char LETTERS[] = "abcdefghjkmnpqrstuvwxyz23456789";
+  for (size_t i = 0; i + 1 < size; i++) out[i] = LETTERS[rp2040.hwrand32() % (sizeof(LETTERS) - 1)];
+  out[size - 1] = 0;
+}
+
 #ifdef PICO_CYW43_SUPPORTED
 constexpr int PICO_5V = 64 + 2;  // pins from 64 on belong to the radio chip
 #else
@@ -22,7 +29,8 @@ NCMEthernetlwIP usb;
 WiFiServer streamServer(STREAM_PORT);
 WiFiClient stream;
 uint32_t sentFrame = 0;
-uint32_t heardMs = 0;  // the last byte of the stream, 0 before the first
+uint32_t heardMs = 0;  // the last byte of the stream
+StreamDoor door;
 char setupPass[13] = "";  // set while the setup network is on
 
 // The USB network library retries an unsent packet without a pause, so without a PC on the cable
@@ -120,6 +128,7 @@ void wifiLoop() {
   constexpr uint32_t RETRY_MS = 15000;
   static uint32_t triedMs = 0;
   static bool mdnsStarted = false;
+  if (!App::config.key[0]) Net::newKey();
   if (attempt.active) {
     joinLoop();
     triedMs = millis();
@@ -152,6 +161,13 @@ void wifiLoop() {}
 
 int emptyQueue = 0;
 
+/// One short line to whoever is there, before the stream belongs to it.
+void tell(WiFiClient& client, const char* what) {
+  char line[FRAME_SIZE];
+  const int n = finishLine(line, sizeof(line), snprintf(line, sizeof(line), "$W,%s", what));
+  client.write((const uint8_t*)line, n);
+}
+
 /// Unanswered data must stay small. A write to a full queue waits for seconds, and after a lost
 /// connection that would freeze this core.
 bool streamBusy() {
@@ -177,9 +193,17 @@ struct Lines {
   }
 } usbLines, streamLines;
 
+/// The app learns the password over the cable.
+void tellKey() {
+  static Rhythm often(2000);
+  if (!App::config.key[0] || !Serial || !often.due(millis())) return;
+  char line[FRAME_SIZE];
+  usbLines.add(line, finishLine(line, sizeof(line), snprintf(line, sizeof(line), "$W,%s", App::config.key)));
+}
+
 void sendLines() {
   usbLines.expire((bool)Serial);
-  streamLines.expire(stream.connected());
+  streamLines.expire(Net::streamConnected());
   // Frames fill the buffer when nobody reads: a line in the rest of it would come out much later.
   if (!usbLines.text.empty() && Serial.availableForWrite() >= (int)usbLines.text.size() + FRAME_SIZE) {
     Serial.write(usbLines.text.data(), usbLines.text.size());
@@ -197,19 +221,20 @@ void streamLoop() {
 
   if (WiFiClient next = streamServer.accept()) {
     // One DragonBridge at a time: another program in the network must not take its place. One that is gone is silent.
-    if (stream.connected() && heardMs && millis() - heardMs < LOST_MS) {
-      next.stop(1);
+    if (Net::streamConnected() && millis() - heardMs < LOST_MS) {
+      tell(next, "busy");
+      next.stop(50);
       return;
     }
     stream.stop(1);
-    heardMs = 0;
+    door.close();
     streamLines.text.clear();
     stream = next;
     stream.setNoDelay(true);
     emptyQueue = stream.availableForWrite();
     movedMs = millis();
   }
-  if (!stream.connected()) return;
+  if (!Net::streamConnected()) return;
   if (streamBusy()) {
     if (millis() - movedMs > LOST_MS) stream.stop(1);
     return;  // skip frames: a late position is worse than a missing one
@@ -257,6 +282,7 @@ void Net::loop() {
   joinComputer();
   wifiLoop();
   Web::loop();
+  tellKey();
   sendLines();
   streamLoop();
 }
@@ -264,10 +290,8 @@ void Net::loop() {
 bool Net::startSetup() {
 #ifdef PICO_CYW43_SUPPORTED
   if (setupPass[0]) return true;
-  // Another one at every start, without letters that look alike.
-  static constexpr char LETTERS[] = "abcdefghjkmnpqrstuvwxyz23456789";
-  char pass[sizeof(setupPass)] = "";
-  for (size_t i = 0; i + 1 < sizeof(pass); i++) pass[i] = LETTERS[rp2040.hwrand32() % (sizeof(LETTERS) - 1)];
+  char pass[sizeof(setupPass)];
+  randomPassword(pass, sizeof(pass));  // another one at every start
 
   auto yield = [](bool on) {
     LWIPMutex lock;
@@ -288,7 +312,7 @@ bool Net::startSetup() {
 
 const char* Net::setupPassword() { return setupPass[0] ? setupPass : nullptr; }
 
-bool Net::streamConnected() { return stream.connected(); }
+bool Net::streamConnected() { return door.is() == StreamDoor::Is::Open && stream.connected(); }
 
 void Net::sendLine(const char* line, int length) {
   usbLines.add(line, length);
@@ -296,15 +320,20 @@ void Net::sendLine(const char* line, int length) {
 }
 
 int Net::streamRead() {
-  const int c = stream.available() ? stream.read() : -1;
-  if (c < 0) return c;
-  // DragonBridge begins with a line of its protocol, a browser that was sent here does not.
-  if (!heardMs && c != '$') {
-    stream.stop(1);
-    return -1;
+  while (stream.available()) {
+    const int c = stream.read();
+    if (c < 0) break;
+    heardMs = millis();
+    if (door.is() == StreamDoor::Is::Open) return c;
+    const StreamDoor::Is now = door.feed((char)c, App::config.key);
+    if (now == StreamDoor::Is::Waiting) continue;
+    tell(stream, now == StreamDoor::Is::Open ? "ok" : "no");
+    if (now == StreamDoor::Is::Refused) {
+      stream.stop(50);
+      break;
+    }
   }
-  heardMs = max((uint32_t)millis(), (uint32_t)1);
-  return c;
+  return -1;
 }
 
 WifiView Net::wifi(bool list) {
@@ -368,6 +397,22 @@ void Net::forgetWifi() {
   App::save();
   if (!setupPass[0]) WiFi.disconnect();
 #endif
+}
+
+void Net::newKey() {
+  randomPassword(App::config.key, sizeof(App::config.key));
+  App::save();
+  stream.stop(1);
+  door.close();
+}
+
+bool Net::trusted(const IPAddress& local, const IPAddress& remote) {
+  IPAddress home(0, 0, 0, 0), setup(0, 0, 0, 0);
+#ifdef PICO_CYW43_SUPPORTED
+  if (wifi(false).connected) home = WiFi.localIP();
+  if (setupPass[0]) setup = IPAddress(192, 168, 4, 1);  // SETUP_ADDRESS
+#endif
+  return ownNetwork(IPAddress(192, 168, 7, 1), local, remote, home) || ((uint32_t)setup && ownNetwork(setup, local, remote, home));
 }
 
 String Net::wifiStatus(Language language) {

@@ -43,7 +43,7 @@ constexpr HapticText HAPTIC_REASONS[] = {
     {HapticLook::Bad, "pasek lub czujnik", "belt or sensor", "The lever does not follow its motor.", "Unplug the desk. Check the belt, and that the plugs MOTOR SENSOR and LEVER SENSOR are not swapped."},
     {HapticLook::Bad, "ktoś trzyma dźwignię?", "somebody holds it?", "The motor could not move the lever.", "Let go of the lever: after three seconds it may move and try again by itself. If nobody held it, look for something that rubs, and turn the spring plunger of the friction pad out a little."},
     {HapticLook::Bad, "zły zakres ruchu", "wrong travel", "The way between the two hard stops is not right.", "Start the full check with the lever in its middle, and do not touch it. If this stays, look for something between the lever and its stops."},
-    {HapticLook::Bad, "pasek lub magnes silnika", "belt or motor magnet", "The two sensors of the motor do not agree: the belt has jumped a tooth, or the magnet has turned on the shaft of the motor.", "Tighten the belt and the magnet of the motor, then run the full check."},
+    {HapticLook::Bad, "pasek lub magnes silnika", "belt or motor magnet", "The two sensors of the motor do not agree: the belt has jumped a tooth, or the magnet has turned on the shaft of the motor.", "First take speakers, phones and headphones away from the side of the desk and try again: their magnets reach the sensors. If it stays, tighten the belt and the magnet of the motor, then run the full check."},
     {HapticLook::Bad, "restart płytki silnika", "motor board restarted", "The program of the haptic board hung and started again.", "Try again. If this comes back, note what you did before it."},
 };
 static_assert(sizeof(HAPTIC_REASONS) / sizeof(HapticText) == (int)HapticBus::Reason::Count, "one for each");
@@ -56,6 +56,8 @@ inline const HapticText& hapticText(const HapticView& v) {
 constexpr const char *NO_SPRING_POLISH = "sama nie wraca", *NO_SPRING_ENGLISH = "no spring-back";
 constexpr const char* NO_SPRING = "Without its motor this lever does not spring back: a brake position brakes until you move the lever out of it.";
 inline bool lacksSpring(const LeverConfig& cfg, const HapticView& v) { return cfg.haptic() && hapticText(v).look >= HapticLook::Warn && FeelMap::springs(*cfg.haptic()); }
+
+constexpr const char* UNSAVED = "The motor could not store what the full check learned: it works until the desk loses its power. Run the full check again. If this comes back, the memory of the haptic board is broken.";
 
 /// What makes sense to ask the motor for: its firmware, another try, or the full check.
 inline bool offersUpdate(const HapticView& v) { return v.oldFirmware || v.status == HapticStatus::UpdateFailed || v.status == HapticStatus::WrongVersion; }

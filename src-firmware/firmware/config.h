@@ -39,6 +39,7 @@ struct Config {
   Source direction = Source::Off;  // desk: lever module with the direction buttons
   char ssid[33] = "";
   char pass[64] = "";
+  char key[13] = "";  // what the desk itself asks for on Wi-Fi, made at the first start with a radio
 
   void defaults(Layout wiring = Layout::Panel) {
     *this = Config();
@@ -90,6 +91,7 @@ struct Config {
     language = old.language;
     memcpy(ssid, old.ssid, sizeof(ssid));
     memcpy(pass, old.pass, sizeof(pass));
+    memcpy(key, old.key, sizeof(key));
   }
 
   /// Whether the pins of a lever sensor are free in this setup.

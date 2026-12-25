@@ -18,6 +18,9 @@ pub struct UserSettings {
     pub auto_connect: bool,
     #[serde(default)]
     pub bridge_mode: Option<String>,
+    /// What the desk asks for on Wi-Fi. It tells it over the cable.
+    #[serde(default)]
+    pub desk_key: Option<String>,
     /// Per-profile axis calibrations: `{ "eu07-basic": { "0": { top, bottom, center } } }`
     #[serde(default)]
     pub calibrations: HashMap<String, HashMap<String, AxisCalibration>>,
@@ -52,8 +55,8 @@ impl UserSettings {
 /// Load settings from the given directory.
 pub fn load(dir: &Path) -> UserSettings {
     let path = dir.join("settings.json");
-    match std::fs::read_to_string(&path) {
-        Ok(content) => serde_json::from_str(&content).unwrap_or_else(|e| {
+    match std::fs::read(&path) {
+        Ok(content) => serde_json::from_slice(&content).unwrap_or_else(|e| {
             log::error!("The settings are not readable and start over: {e}");
             std::fs::rename(&path, dir.join("settings.json.bak")).ok();
             UserSettings::default()
@@ -78,4 +81,25 @@ pub fn save(dir: &Path, settings: &UserSettings) -> Result<(), String> {
     let json =
         serde_json::to_string_pretty(settings).map_err(|e| format!("Serialize error: {e}"))?;
     write_file(&path, &json).map_err(|e| format!("Failed to write settings: {e}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn damaged_settings_are_kept_as_a_copy() {
+        let dir =
+            std::env::temp_dir().join(format!("dragonbridge-settings-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        for damaged in [&b"{"[..], &b"{\"lastProfile\": \"\xff\"}"[..]] {
+            std::fs::write(dir.join("settings.json"), damaged).unwrap();
+            load(&dir);
+            assert_eq!(
+                std::fs::read(dir.join("settings.json.bak")).unwrap(),
+                damaged
+            );
+        }
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 }

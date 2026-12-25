@@ -1,0 +1,82 @@
+# Builds the Windows installer and the firmware. A tag such as v0.1.0 also makes a draft of a release: nobody sees it before
+# the owner publishes it by hand. Started by hand it only builds and keeps the files for some days.
+name: Release
+
+on:
+    push:
+        tags: ['v*']
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+jobs:
+    firmware:
+        runs-on: ubuntu-latest
+        timeout-minutes: 45
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+              with:
+                  node-version: 26
+            - uses: arduino/setup-arduino-cli@b3cda96fddef6af6c56b4c5efb5c47e2357935db # v2.1.0
+              with:
+                  version: 1.4.1
+            - run: node src-firmware/test/run.mjs
+            - run: node src-firmware/build.mjs
+            # A build by profile does not keep the index, which names the checksum of the core.
+            - run: arduino-cli core update-index --additional-urls https://github.com/earlephilhower/arduino-pico/releases/download/global/package_rp2040_index.json
+            # The sources and notices that the LGPL parts of the firmware need beside every download.
+            - run: node scripts/release-bundle.mjs
+            - run: zip -qr ../dragonbridge-notices.zip .
+              working-directory: build/release
+            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              with:
+                  name: firmware
+                  path: |
+                      build/firmware/*.uf2
+                      build/dragonbridge-notices.zip
+                  if-no-files-found: error
+
+    windows:
+        runs-on: windows-latest
+        timeout-minutes: 60
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+            # Its version stands in package.json.
+            - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+              with:
+                  node-version: 26
+            - run: pnpm install --frozen-lockfile
+            - run: pnpm build # the tests of the backend want its folder
+            - run: pnpm test
+            - run: pnpm tauri build
+            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              with:
+                  name: windows
+                  path: src-tauri/target/release/bundle/nsis/*-setup.exe
+                  if-no-files-found: error
+
+    draft:
+        if: github.ref_type == 'tag'
+        needs: [firmware, windows]
+        runs-on: ubuntu-latest
+        permissions:
+            contents: write
+        steps:
+            - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+              with:
+                  path: files
+                  merge-multiple: true
+            - env:
+                  GH_TOKEN: ${{ github.token }}
+                  GH_REPO: ${{ github.repository }}
+                  TAG: ${{ github.ref_name }}
+                  NOTES: |
+                      The installer is not signed: Windows asks before it starts. "More info", then "Run anyway".
+
+                      `dragonbridge-pico2w.uf2` is for a desk with a Pico 2 W, `dragonbridge-pico2.uf2` for a Pico 2, `dragonbridge-haptic.uf2` only for the board of a motor lever.
+
+                      The firmware uses the arduino-pico core and the ArduinoCore-API, which are covered by the GNU Lesser General Public License 2.1. The licence, the notices of all included software, the source of those libraries and the means to rebuild the firmware are in `dragonbridge-notices.zip`.
+              run: find files -type f -print0 | xargs -0 gh release create "$TAG" --draft --title "$TAG" --notes "$NOTES"

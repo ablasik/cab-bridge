@@ -3,25 +3,35 @@ use std::io::{Error, ErrorKind, Read, Write};
 use std::net::{TcpStream, ToSocketAddrs};
 use std::time::{Duration, Instant};
 
+use super::protocol::{parse_key, with_checksum};
+
 /// Name the controller announces over mDNS. The UI passes it in place of a serial port.
 pub const HOST: &str = "dragonbridge.local";
 const PORT: u16 = 7070;
 /// The controller sends 125 frames a second, so silence means the link is gone.
 const SILENCE: Duration = Duration::from_secs(3);
+pub const NEEDS_CABLE: &str =
+    "Connect the desk to this computer with the DATA cable once. After that Wi-Fi works.";
 
 pub struct WifiStream {
     socket: TcpStream,
     last_data: Instant,
 }
 
-pub fn connect() -> Result<WifiStream, String> {
+/// `key` is the password that the desk told over the cable.
+pub fn connect(key: Option<&str>) -> Result<WifiStream, String> {
+    let key = key.ok_or(NEEDS_CABLE)?;
     let addresses = (HOST, PORT)
         .to_socket_addrs()
         .map_err(|e| format!("Controller not found on Wi-Fi: {e}"))?;
     let mut error = "Controller not found on Wi-Fi".to_string();
     for address in addresses {
         match TcpStream::connect_timeout(&address, SILENCE) {
-            Ok(socket) => return WifiStream::new(socket).map_err(|e| e.to_string()),
+            Ok(socket) => {
+                let mut stream = WifiStream::new(socket).map_err(|e| e.to_string())?;
+                stream.log_in(key)?;
+                return Ok(stream);
+            }
             Err(e) => error = format!("Controller does not answer on Wi-Fi: {e}"),
         }
     }
@@ -37,6 +47,28 @@ impl WifiStream {
             socket,
             last_data: Instant::now(),
         })
+    }
+
+    /// The desk sends nothing before the right password.
+    pub fn log_in(&mut self, key: &str) -> Result<(), String> {
+        let silent = |e: Error| format!("Controller does not answer on Wi-Fi: {e}");
+        self.write_all(with_checksum(&format!("$W,{key}")).as_bytes())
+            .map_err(silent)?;
+        // Byte by byte: what follows the answer belongs to the reader.
+        let (mut line, mut byte) = (Vec::new(), [0u8]);
+        while byte[0] != b'\n' && line.len() < 64 {
+            match self.read(&mut byte) {
+                Ok(_) => line.push(byte[0]),
+                Err(e) if e.kind() == ErrorKind::TimedOut => {}
+                Err(e) => return Err(silent(e)),
+            }
+        }
+        match parse_key(String::from_utf8_lossy(&line).trim()) {
+            Some("ok") => Ok(()),
+            Some("no") => Err(NEEDS_CABLE.into()),
+            Some("busy") => Err("Another computer is connected to the desk.".into()),
+            _ => Err("The desk has an older firmware than this DragonBridge. Connect it with the DATA cable and update it.".into()),
+        }
     }
 }
 
@@ -74,6 +106,38 @@ impl Write for WifiStream {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_desk_asks_for_its_password() {
+        let ask = |answer: &'static [u8]| {
+            let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+            let socket = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+            let (mut desk, _) = listener.accept().unwrap();
+            desk.write_all(answer).unwrap();
+            let mut stream = WifiStream::new(socket).unwrap();
+            let result = stream.log_in("abcdefghjkmn");
+            let mut heard = [0u8; 64];
+            let n = desk.read(&mut heard).unwrap();
+            let line = String::from_utf8_lossy(&heard[..n]).into_owned();
+            assert_eq!(parse_key(line.trim()), Some("abcdefghjkmn"));
+            let mut rest = [0u8; 64];
+            let n = stream.read(&mut rest).unwrap_or(0);
+            (result, rest[..n].to_vec())
+        };
+        let line = |text: &str| -> &'static [u8] {
+            Box::leak(with_checksum(text).into_boxed_str()).as_bytes()
+        };
+        let ok = [line("$W,ok"), b"$A,1"].concat().leak();
+        assert_eq!(ask(ok), (Ok(()), b"$A,1".to_vec()));
+        assert_eq!(ask(line("$W,no")).0, Err(NEEDS_CABLE.to_string()));
+        assert!(ask(line("$W,busy")).0.is_err());
+        assert!(
+            ask(b"$A,8192,4096,0|B,0000000000000000|C,0000\n")
+                .0
+                .is_err()
+        );
+        assert_eq!(connect(None).err(), Some(NEEDS_CABLE.to_string()));
+    }
 
     #[test]
     fn reads_like_a_serial_port() {

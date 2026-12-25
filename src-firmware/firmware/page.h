@@ -71,7 +71,7 @@ public:
     }
     h += item("USB gamepad", "For MaSzyna. Leave it off in SimRail: DragonBridge already controls the train there, and the game would get every input twice.") +
          "<input type=\"checkbox\" class=\"switch\" name=\"gamepad\" value=\"1\"" + std::string(c.gamepad ? " checked" : "") + "></label>";
-    h += "<div class=\"item\"><div><h3>" + t("Firmware update") + "</h3>" + hint("The Pico restarts as a USB drive. Copy the new .uf2 file onto it. This needs a USB cable to a computer. To cancel, unplug the desk.") + "</div>";
+    h += "<div class=\"item\"><div><h3>" + t("Firmware update") + "</h3>" + hint("The Pico restarts as a USB drive. Copy the new file onto it: dragonbridge-pico2w.uf2 for a Pico 2 W, dragonbridge-pico2.uf2 for a Pico 2, never dragonbridge-haptic.uf2. This needs a USB cable to a computer. To cancel, unplug the desk. If the desk stays dead because copying broke off: unplug it, open it, hold BOOTSEL on the Pico while you plug in the USB cable, and copy the file again.") + "</div>";
     h += "<button type=\"button\" hx-post=\"/boot\" hx-swap=\"none\" hx-confirm=\"" + t("Restart as a USB drive? The controls stop until the new firmware is copied.") + "\">" + t("Restart") + "</button></div></div>";
 
     h += "<div class=\"savebar\"><span>" + t("Unsaved changes") + "</span><button type=\"button\" hx-get=\"/page\" hx-target=\"#page\" hx-swap=\"outerHTML\">" + t("Undo") + "</button><button class=\"main\">" + t("Save and restart") + "</button></div></form>";
@@ -141,7 +141,7 @@ public:
     std::string h = "<section id=\"wifi\" hx-target=\"#wifi\" hx-swap=\"outerHTML\"" + std::string(keep ? " hx-preserve" : "");
     if (w.scanning) h += " hx-get=\"/wifi" + std::string(choose ? "?choose=1" : "") + "\" hx-trigger=\"every 1s\"";
     h += "><h2>Wi-Fi</h2>" + wifiState();
-    if (w.connected && !choose) return h + "</section>";
+    if (w.connected && !choose) return h + key() + "</section>";
 
     for (const WifiNetwork& n : w.found) h += network(n);
     if (w.found.empty() && !w.scanning) h += hint("No network found.");
@@ -234,6 +234,13 @@ private:
   }
 
   static constexpr char JOIN[] = "<form hx-post=\"/wifi/join\" hx-swap=\"none\">";
+
+  /// The password of the desk itself.
+  std::string key() const {
+    return "<h3>" + t("Password of the desk") + "</h3><p>" + t("Name") + ": <b>dragonbridge</b>, " + t("password") + ": <b>" + escape(saved.key) + "</b></p>" +
+           hint("A browser on your Wi-Fi asks for both. DragonBridge learns the password by itself when the DATA cable is plugged in once.") +
+           "<p><button type=\"button\" hx-post=\"/wifi/key\" hx-target=\"#wifi\" hx-swap=\"outerHTML\" hx-confirm=\"" + t("Make a new password? Every computer that uses Wi-Fi then needs the DATA cable once more.") + "\">" + t("New password") + "</button></p>";
+  }
 
   static std::string bars(int rssi) {
     const int n = WifiNetwork::bars(rssi);
@@ -365,6 +372,7 @@ private:
     std::string h = "<div" + id("motor", i, swap) + "><p class=\"" + LOOK[(int)text.look] + "\">" + (*text.text ? t(text.text) : "");
     if (v.status == HapticStatus::Updating) h += " " + std::to_string(v.progress) + " %";
     if (lacksSpring(saved.levers[i], v)) h += std::string(" ") + t(NO_SPRING);
+    if (v.unsaved) h += std::string(" ") + t(UNSAVED);
     h += "</p>" + (*text.fix ? hint(text.fix) : "") + "<div class=\"row\">";
     const auto button = [&](const char* order, const char* name, const char* ask = nullptr) {
       h += "<button type=\"button\" hx-post=\"/motor\" hx-swap=\"none\" hx-vals='{\"lever\":" + std::to_string(i) + ",\"order\":\"" + order + "\"}'" + (ask ? " hx-confirm=\"" + t(ask) + "\"" : "") + ">" + t(name) + "</button>";

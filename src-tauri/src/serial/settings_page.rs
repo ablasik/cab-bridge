@@ -10,14 +10,20 @@ const USB_ADDRESS: &str = "192.168.7.1";
 const TIMEOUT: Duration = Duration::from_secs(2);
 const MAX_ANSWER: u64 = 64 * 1024;
 
-/// Ask the controller connected on `port`. A form makes it a POST.
-pub fn request(port: &str, path: &str, form: Option<&str>) -> Result<String, String> {
+/// Ask the controller connected on `port`. A form makes it a POST. `key` is the password of the desk, for Wi-Fi only.
+pub fn request(
+    port: &str,
+    path: &str,
+    form: Option<&str>,
+    key: Option<&str>,
+) -> Result<String, String> {
+    let key = key.filter(|_| port == wifi::HOST);
     let host = if port == wifi::HOST {
         wifi::HOST
     } else {
         USB_ADDRESS
     };
-    exchange((host, 80), host, path, form)
+    exchange((host, 80), host, path, form, key)
         .map_err(|e| format!("Controller settings are not reachable: {e}"))?
 }
 
@@ -27,6 +33,7 @@ fn exchange(
     host: &str,
     path: &str,
     form: Option<&str>,
+    key: Option<&str>,
 ) -> std::io::Result<Result<String, String>> {
     let address = address.to_socket_addrs()?.next();
     let address = address.ok_or(Error::from(ErrorKind::NotFound))?;
@@ -36,9 +43,10 @@ fn exchange(
 
     let method = if form.is_some() { "POST" } else { "GET" };
     let body = form.unwrap_or_default();
+    let key = key.map_or(String::new(), |k| format!("X-DragonBridge-Key: {k}\r\n"));
     write!(
         socket,
-        "{method} {path} HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\nX-DragonBridge: 1\r\n\
+        "{method} {path} HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\nX-DragonBridge: 1\r\n{key}\
          Content-Type: application/x-www-form-urlencoded\r\nContent-Length: {}\r\n\r\n{body}",
         body.len()
     )?;
@@ -62,7 +70,11 @@ fn parse(answer: &[u8]) -> Option<Result<String, String>> {
     let end = answer.windows(4).position(|w| w == b"\r\n\r\n")?;
     let head = String::from_utf8_lossy(&answer[..end]).to_ascii_lowercase();
     let mut lines = head.lines();
-    let ok = lines.next()?.split(' ').nth(1) == Some("200");
+    let status = lines.next()?.split(' ').nth(1)?.to_string();
+    if status == "401" {
+        return Some(Err(wifi::NEEDS_CABLE.into()));
+    }
+    let ok = status == "200";
     let length: usize = lines
         .filter_map(|l| l.strip_prefix("content-length:"))
         .find_map(|v| v.trim().parse().ok())?;
@@ -99,9 +111,9 @@ mod tests {
             }
             requests
         });
-        let get = exchange(address, "x", "/api/config", None).unwrap();
+        let get = exchange(address, "x", "/api/config", None, None).unwrap();
         assert_eq!(get, Ok("{\"a\"".into()));
-        let post = exchange(address, "x", "/api/lever", Some("lever=1")).unwrap();
+        let post = exchange(address, "x", "/api/lever", Some("lever=1"), Some("abc")).unwrap();
         assert_eq!(post, Err("no".into()));
 
         let requests = controller.join().unwrap();
@@ -109,6 +121,9 @@ mod tests {
         assert!(
             requests[1].starts_with("POST /api/lever") && requests[1].ends_with("\r\n\r\nlever=1")
         );
-        assert!(requests[1].contains("X-DragonBridge: 1"));
+        assert!(requests[1].contains("X-DragonBridge: 1\r\nX-DragonBridge-Key: abc\r\n"));
+        assert!(!requests[0].contains("Key"));
+        let refused = parse(b"HTTP/1.1 401 Unauthorized\r\nWWW-Authenticate: x\r\n\r\n");
+        assert_eq!(refused, Some(Err(wifi::NEEDS_CABLE.into())));
     }
 }

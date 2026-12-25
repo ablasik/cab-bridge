@@ -109,6 +109,13 @@ export function ProfileSidebar({ editor }: { editor: ProfileEditorState }) {
                         <span className="font-caption text-muted-foreground">
                             {p.locomotive} · {p.simulator}
                         </span>
+                        {p.changed && (
+                            <span className="mt-0.5 font-caption text-muted-foreground">
+                                {t(
+                                    'Changed by you, so updates of DragonBridge leave it as it is. Delete it to get the original back.'
+                                )}
+                            </span>
+                        )}
                         {p.description && (
                             <span className="mt-0.5 line-clamp-1 font-caption text-muted-foreground">
                                 {p.description}

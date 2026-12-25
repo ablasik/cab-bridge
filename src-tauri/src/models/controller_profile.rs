@@ -127,6 +127,9 @@ pub struct ProfileSummary {
     /// Manipulator types of each axis (e.g. ["universal", "kombihebel", "stepped"]).
     #[serde(default)]
     pub axis_manipulator_types: Vec<String>,
+    /// The user's copy of a bundled profile. Updates of the app do not reach it.
+    #[serde(default)]
+    pub changed: bool,
 }
 
 #[cfg(test)]

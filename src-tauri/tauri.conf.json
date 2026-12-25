@@ -7,7 +7,7 @@
   },
   "bundle": {
     "active": true,
-    "targets": "all",
+    "targets": ["nsis", "app", "dmg", "deb", "rpm", "appimage"],
     "publisher": "Andrzej Błasik",
     "copyright": "Copyright (c) 2026 Andrzej Błasik <andrzej.blasik@icloud.com>",
     "license": "MIT",
@@ -42,6 +42,7 @@
         "minWidth": 1024,
         "minHeight": 600,
         "center": true,
+        "preventOverflow": true,
         "dragDropEnabled": false
       }
     ]

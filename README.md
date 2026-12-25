@@ -39,6 +39,8 @@ the train back.
 - **Sets up levers in the app.** Range, neutral zone and an emergency brake at the end of the travel, with a live preview.
 - **Lights the lamps** of the buttons with the train: SHP, CA, doors, ETCS.
 - **Has a screen on the desk** for pressures and for everything that has no button of its own.
+- **Lets the levers feel real**, with a motor in each. **They can move by themselves:** keep fingers out of the slot of a
+  lever, and do not leave a small child alone with a desk that has power.
 - **Takes the power off when the connection is lost.** It comes back only after the lever was at zero.
 - **Works over USB**, or over Wi-Fi with a Pico 2 W.
 - **Speaks English and Polish**, in the app and on the desk.
@@ -90,7 +92,8 @@ pnpm install
 pnpm tauri dev
 ```
 
-`pnpm tauri build` makes an installer for the system you are on.
+`pnpm tauri build` makes an installer for the system you are on. A tag such as `v0.1.0` on GitHub builds the Windows installer and
+the firmware, and puts both into a draft of a release ([release.yml](.github/workflows/release.yml)).
 
 **Then connect the desk and the game:**
 

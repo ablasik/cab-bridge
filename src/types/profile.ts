@@ -139,6 +139,8 @@ export interface ProfileSummary {
     description: string
     axisDisplayTypes: string[]
     axisManipulatorTypes: string[]
+    /** The user's copy of a bundled profile. Updates of the app do not reach it. */
+    changed: boolean
 }
 
 export interface ValidationResult {

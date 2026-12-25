@@ -192,12 +192,14 @@ class Rig {
   }
 
   /// The motor alone on the bench, without sensors and without a lever: the voltage that a resting lever gets, or a slow turn.
+  /// At rest it is constant to the last bit, as in run(). Following the measured supply would be a sound of its own.
   Coils alone(const Raw& in, float turnsPerSecond) {
-    if (!in.driverOk || !(in.volts > SUPPLY_MIN && in.volts < SUPPLY_MAX)) return {};
+    if (!in.driverOk || !(in.volts > SUPPLY_MIN && in.volts < SUPPLY_MAX)) return bench = {};
+    if (turnsPerSecond == 0 && bench.on && std::fabs(in.volts * inverse - 1) < 0.05f) return bench;
     inverse = 1 / in.volts;
     field += turnsPerSecond / HERTZ;
     field -= std::floor(field);
-    return pull(field, SETUP_AMPS);
+    return bench = pull(field, SETUP_AMPS);
   }
 
   /// Something outside of this class went wrong.
@@ -238,7 +240,7 @@ class Rig {
   uint32_t clock = 0;
   int good = 0;
   float inverse = 1 / 17.f, lastAmps = 0, leftA = 0, leftB = 0;
-  Coils last;
+  Coils last, bench;
   float power = 0;  // W into the coils, if the currents are what they should be
   int steady = 0;
   uint32_t turns = 0;

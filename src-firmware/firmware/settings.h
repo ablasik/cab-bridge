@@ -12,7 +12,7 @@ namespace Settings {
 constexpr int SIZE = 512;
 constexpr char MARK[] = {'D', 'B', 'S', '1'};
 constexpr int HEADER = 14;  // mark, length of the records, checksum, count
-enum Id : uint8_t { LAYOUT = 1, GAMEPAD, BRIGHTNESS, LANGUAGE, DIRECTION, SSID, PASSWORD, LEVER = 32 };  // LEVER + number
+enum Id : uint8_t { LAYOUT = 1, GAMEPAD, BRIGHTNESS, LANGUAGE, DIRECTION, SSID, PASSWORD, KEY, LEVER = 32 };  // LEVER + number
 
 inline uint32_t checksum(const uint8_t* data, int length) {
   uint32_t h = 2166136261u;  // FNV-1a
@@ -38,6 +38,7 @@ inline int write(const Config& c, uint8_t* out, uint32_t count = 0) {
   value(DIRECTION, (uint8_t)c.direction);
   record(SSID, c.ssid, strlen(c.ssid));
   record(PASSWORD, c.pass, strlen(c.pass));
+  record(KEY, c.key, strlen(c.key));
   for (int i = 0; i < LEVERS; i++) {
     const LeverConfig& l = c.levers[i];
     const uint8_t fields[] = {(uint8_t)l.source, l.points,        (uint8_t)l.low,  (uint8_t)(l.low >> 8), (uint8_t)l.neutral, (uint8_t)(l.neutral >> 8),
@@ -81,6 +82,7 @@ inline bool read(Config& c, const uint8_t* in) {
     };
     if (id == SSID) text(c.ssid, sizeof(c.ssid));
     else if (id == PASSWORD) text(c.pass, sizeof(c.pass));
+    else if (id == KEY) text(c.key, sizeof(c.key));
     else if (id >= LEVER && id < LEVER + LEVERS) {
       LeverConfig& l = c.levers[id - LEVER];
       if (n > 0) l.source = (Source)d[0];

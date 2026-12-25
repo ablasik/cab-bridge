@@ -7,12 +7,12 @@ use crate::serial::settings_page;
 use crate::state::AppState;
 
 fn ask(state: &Mutex<AppState>, path: &str, form: Option<String>) -> Result<String, String> {
-    let port = {
+    let (port, key) = {
         let s = state.lock().unwrap_or_else(|e| e.into_inner());
-        s.serial_port.clone()
+        (s.serial_port.clone(), s.user_settings.desk_key.clone())
     };
     let port = port.ok_or("Controller not connected")?;
-    settings_page::request(&port, path, form.as_deref())
+    settings_page::request(&port, path, form.as_deref(), key.as_deref())
 }
 
 fn ask_json(state: &Mutex<AppState>, path: &str) -> Result<Value, String> {

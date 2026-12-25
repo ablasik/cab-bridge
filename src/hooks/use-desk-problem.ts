@@ -4,7 +4,8 @@ import {
     controllerApi,
     DESK_LAYOUT,
     LEVER_STATUS,
-    motorNeedsHelp
+    motorNeedsHelp,
+    versionProblem
 } from '@/lib/controller'
 
 const CHECK_MS = 3000
@@ -13,12 +14,15 @@ type DeskProblem =
     | 'weakCharger'
     | 'weakChargerMotors'
     | 'powerBoard'
+    | 'unreachable'
+    | 'oldFirmware'
+    | 'oldApp'
     | { calibrate: number }
     | { motor: number }
 
 /** What is wrong with the desk itself, or null. Checked rarely, it may run while driving. */
 export function useDeskProblem(connected: boolean) {
-    const { config } = useController(connected)
+    const { config, failed } = useController(connected)
     const [problem, setProblem] = useState<DeskProblem | null>(null)
     const isDesk = config?.layout === DESK_LAYOUT
 
@@ -57,5 +61,6 @@ export function useDeskProblem(connected: boolean) {
         }
     }, [isDesk])
 
-    return problem
+    if (connected && failed) return 'unreachable'
+    return problem ?? (config && versionProblem(config.version))
 }

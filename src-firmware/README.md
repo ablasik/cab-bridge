@@ -44,7 +44,10 @@ The page **Diagnosis** helps with a freshly soldered desk: it names the part tha
 lists what still has to be tried, such as every button, lamp and lever. How sure each verdict is stands in
 `prototypes/bringup/README.md`.
 
-The page has no password: anyone on your Wi-Fi can open it. It never shows the saved Wi-Fi password.
+Over Wi-Fi the page asks for a name and a password. The name is `dragonbridge`, the password is on the page Status of the
+screen, and on the Wi-Fi page over the cable, where you can also make a new one. DragonBridge needs no typing: it learns the
+password when the DATA cable is plugged in once. The connection is not encrypted, so do not use the desk in a network of
+strangers. The page never shows the saved password of your Wi-Fi.
 
 Calibrate each lever first. A **drive lever** has three positions: braking to
 the stop (past the ridge of the emergency brake, when there is one), neutral and full throttle. A **train

@@ -9,7 +9,7 @@ monitor. The same lines arrive in two ways:
 
 - USB CDC serial, on every Pico
 - TCP port 7070 at `dragonbridge.local`, on a Pico 2 W with Wi-Fi set up. One client at a
-  time: a new one gets in when the last one was silent for three seconds. Its first byte has to be `$`. Frames are dropped when the link is slow.
+  time, and only with the password of the desk, see [Password on Wi-Fi](#password-on-wi-fi). Frames are dropped when the link is slow.
 
 ## Pico → Bridge (every 8ms)
 
@@ -149,6 +149,25 @@ profile names the button of a lamp in `leds[].button`. The lamps go dark when no
 `$T,<language>|C,<checksum>\n` with `pl` or `en` sets the language of the screen. DragonBridge sends it
 once a second, also without the game, and sends every name in the same language. The controller keeps
 it, so the screen stays in that language without DragonBridge.
+
+### Password on Wi-Fi
+
+```
+$W,<text>|C,<checksum>\n
+```
+
+Every desk with a radio makes a password at its first start. Over the cable it sends it every two seconds, so DragonBridge
+learns it by itself. On port 7070 it is the first line that DragonBridge sends, and the desk answers:
+
+| Answer | Meaning                                                                       |
+| ------ | ----------------------------------------------------------------------------- |
+| `ok`   | the frames follow                                                             |
+| `no`   | wrong password, the desk closes the connection                                |
+| `busy` | another DragonBridge is connected and was heard within the last three seconds |
+
+The web server wants the same password on Wi-Fi: in the header `X-DragonBridge-Key`, or as HTTP basic authentication with the
+name `dragonbridge`. Neither link is encrypted: the password keeps other people in the same network out, not somebody who can
+record its traffic.
 
 ### Game
 

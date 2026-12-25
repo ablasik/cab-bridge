@@ -5,7 +5,7 @@ Generated from the project, prices from `parts.json`. Prices are from 2026-12-23
 One desk = drive lever with direction buttons, control module, brake lever. Both levers have a motor.
 
 > [!WARNING]
-> **Nobody has felt or heard the motor lever yet.** The test rig in [prototypes/haptic-lever/RIG.md](../../prototypes/haptic-lever/RIG.md) answers that in two stages: first the motor alone, about 355 PLN net, then one lever of this desk. Build it before you buy anything else.
+> **Nobody has felt or heard the motor lever yet.** The test rig in [prototypes/haptic-lever/RIG.md](../../prototypes/haptic-lever/RIG.md) answers that in two stages: first the motor alone, about 380 PLN net, then one lever of this desk. Build it before you buy anything else.
 
 ## Boards
 
@@ -14,17 +14,19 @@ JLCPCB, 1.6 mm, **black**, five pieces of each, one order for every board, all i
 | Board           | Parts from JLCPCB | Layers | Copper        | Finish         | Assembly                                       | Side  | Assemble | The desk needs |
 | --------------- | ----------------- | ------ | ------------- | -------------- | ---------------------------------------------- | ----- | -------- | -------------- |
 | `main`          | 65                | 2      | 1 oz          | lead-free HASL | Economic                                       | back  | 2        | 1              |
-| `node`          | 37                | 2      | 1 oz          | lead-free HASL | Economic                                       | front | 2        | 2              |
-| `sensor`        | 4                 | 2      | 1 oz          | lead-free HASL | Economic                                       | front | 2        | 2              |
-| `haptic-sensor` | 8                 | 2      | **only 1 oz** | lead-free HASL | Economic                                       | front | 4        | 4              |
+| `node`          | 37                | 2      | 1 oz          | lead-free HASL | Economic                                       | front | 3        | 2              |
+| `sensor`        | 4                 | 2      | 1 oz          | lead-free HASL | Economic                                       | front | 3        | 2              |
+| `haptic-sensor` | 8                 | 2      | **only 1 oz** | lead-free HASL | Economic                                       | front | 5        | 4              |
 | `power`         | 103               | 2      | 2 oz          | lead-free HASL | Economic, or Standard if the page refuses 2 oz | front | 2        | 1              |
-| `haptic`        | 91                | **4**  | **only 1 oz** | ENIG           | Standard                                       | front | 2        | 2              |
+| `haptic`        | 91                | **4**  | **only 1 oz** | ENIG           | Standard                                       | front | 3        | 2              |
 | `knobs`         | 1                 | 2      | 1 oz          | lead-free HASL | Economic                                       | back  | 2        | 1              |
 | `lid`           | 1                 | 2      | 1 oz          | lead-free HASL | Economic                                       | back  | 2        | 2              |
 
 - `haptic` is smaller than the 70 × 70 mm that "Standard" needs: let JLCPCB add rails or make a panel. If `power` has to go to "Standard", take ENIG for it as well.
-- **Price: about 2390 to 3340 PLN net for all boards with parts and shipping**, 2940 to 4110 PLN with VAT. Worked out on 2026-12-25 from the price list, not an offer: the page shows the price of assembly only after the upload. `haptic` in green could go to "Economic" and costs about 100 to 190 PLN less.
+- **Price: about 2540 to 3590 PLN net for all boards with parts and shipping**, 3120 to 4420 PLN with VAT. Worked out on 2026-12-25 from the price list, not an offer: the page shows the price of assembly only after the upload. `haptic` in green could go to "Economic" and costs about 100 to 190 PLN less.
 - **Buy scarce parts first.** JLCPCB assembles only what lies in its own warehouse. The USB-C socket USB4105-GF-A has to be bought into "My Parts Lib" before the order, at least 8 pieces, and takes about 17 days. Look at the stock of the MA600A, the sockets SSW-108-01-G-S and the plug 43650-0415 as well.
+
+- **One spare of `node`, `sensor`, `haptic-sensor` and `haptic` is in the table**, about 150 to 250 PLN net of the price (estimated). Their fine legs cannot be soldered well by hand, nothing replaces the MA600A of `haptic-sensor`, and one board alone costs a whole order later. `main` and `power` have a spare anyway, two is the least JLCPCB fits.
 
 **Check the preview before you pay.** Pin 1 of every chip and plug must lie at the printed dot, the bar of every diode at the printed bar.
 
@@ -248,6 +250,6 @@ Together 302.02 PLN net. Rows marked open are not in the sum.
 - Extra costs: shipping, small materials marked open. A crimping tool for Micro-Fit; one for PH only for way B in `CABLES.md`.
 - Countersunk screws are black steel without plating: wipe them with a little oil against rust.
 - Axle: a shoulder screw ISO 7379, shoulder 8 × 50 mm, thread M6. Both bearings sit on the shoulder.
-- **Driver module:** ask Watterott whether it comes with all pins fitted, DIAG0 and DIAG1 included. Without these two the collar stops a shifted module, but not one that is turned round.
+- **Driver module:** its pin headers are in the bag. When they are loose, solder them as in [RIG.md](../../prototypes/haptic-lever/RIG.md#wiring), DIAG0 and DIAG1 too: without these two the collar stops a shifted module, but not one that is turned round.
 - Disc springs: plain or phosphated, not zinc plated, stacked the same way round in pairs. A pair gives about 2000 N at three quarters of its travel (DIN 2093 table).
 - Filament: PETG, black. A little white and red for the letters, yellow for the cap of the T grip. Weights are in the print table of `ASSEMBLY.md`.

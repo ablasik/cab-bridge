@@ -14,7 +14,10 @@ namespace HapticBus {
 
 constexpr uint8_t ADDRESS = 0x30;  // plus the number of the module on its ribbon
 constexpr uint8_t PROTOCOL = 1;    // raise it when anything below changes, except Identity and the update
-constexpr uint16_t FIRMWARE = 1;   // of the haptic board. Raise it with every change in src-firmware/haptic
+#ifndef HAPTIC_FIRMWARE
+#define HAPTIC_FIRMWARE 1  // the tests
+#endif
+constexpr uint16_t FIRMWARE = HAPTIC_FIRMWARE;  // of the haptic board. build.mjs makes it from the sources, so no change is forgotten
 
 /// The board switches its motor off when nobody renewed the permission for so long. Longer than saving the settings takes.
 constexpr uint32_t PERMISSION_MS = 300;
@@ -41,7 +44,7 @@ enum class Permission : uint8_t { None, Run, Move };
 /// Done once for every new sequence number.
 enum class Command : uint8_t { None, Setup, Clear, Update };
 
-enum Flag : uint8_t { SUPPLY = 1, SEATED = 2, KNOWN = 4, READY = 8, RESTING = 16, PAUSED = 32 };
+enum Flag : uint8_t { SUPPLY = 1, SEATED = 2, KNOWN = 4, READY = 8, RESTING = 16, PAUSED = 32, UNSAVED = 64 };  // UNSAVED: the flash did not take what the full check learned
 
 constexpr int16_t NO_POSITION = INT16_MAX;
 

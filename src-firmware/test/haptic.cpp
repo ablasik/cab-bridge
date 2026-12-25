@@ -508,6 +508,17 @@ static void home() {
             }
           }
         }
+        // At the edge of what friction holds one count more or less must not switch the power on and off.
+        for (int at = -4000; at <= 4000; at += 5) {
+          HapticGuard g;
+          int before = HapticGuard::angle(c, g.apply(c, raw(at), Motor::Off)), jumps = 0;
+          for (int i = 0; i < 12; i++) {
+            const int now = HapticGuard::angle(c, g.apply(c, raw(at + (i % 2 ? -10 : 10)), Motor::Off));
+            jumps += abs(now - before) > 100;
+            before = now;
+          }
+          assert(jumps <= 1);
+        }
         // On its stop a lever springs back as it does just in front of it.
         HapticGuard stop, before;
         assert(abs(HapticGuard::angle(c, stop.apply(c, raw(4050), Motor::Off)) - HapticGuard::angle(c, before.apply(c, raw(4020), Motor::Off))) <= 60);
@@ -1010,6 +1021,18 @@ static void orders() {
 }
 
 /// The motor on the bench without sensors and lever: only with leave to move, and never with a lost supply.
+/// A flash that did not take the full check is told to the user, not only to the console.
+static void unsaved() {
+  World w(0);
+  w.run(4);
+  IS(w, Running);
+  assert(!w.desk.modules[0].view.unsaved);
+  w.a.board.unsaved = true;
+  w.run(0.5);
+  IS(w, Running);
+  assert(w.desk.modules[0].view.unsaved);
+}
+
 static void motorAlone() {
   Rigged r;
   r.sim.fault.motorDead = r.sim.fault.leverDead = true;
@@ -1028,8 +1051,14 @@ static void motorAlone() {
   };
   const Coils still = run(HapticBus::Permission::Move, 1);
   assert(still.on && std::hypot(still.a, still.b) * r.sim.volts / 256 > 0.9 && std::hypot(still.a, still.b) * r.sim.volts / 256 < 1.8);
-  const Coils later = run(HapticBus::Permission::Move, 1);
-  assert(std::abs(later.a - still.a) <= 1 && std::abs(later.b - still.b) <= 1);  // nothing to hear
+  // Nothing to hear: not one bit changes, though the supply and its reading tremble.
+  for (int i = 0; i < 40; i++) {
+    r.sim.volts = 20 + 0.02 * (i % 7);
+    const Coils later = run(HapticBus::Permission::Move, 0.05);
+    assert(later.a == still.a && later.b == still.b);
+  }
+  r.sim.volts = 17;  // another supply, the same current
+  assert(run(HapticBus::Permission::Move, 0.1).a != still.a);
   r.board.aloneSpeed = 1;
   assert(std::abs(run(HapticBus::Permission::Move, 0.25).a - still.a) > 5);
   assert(!run(HapticBus::Permission::Run, 0.1).on && !run(HapticBus::Permission::None, 0.1).on);
@@ -1041,6 +1070,7 @@ static void motorAlone() {
 int main() {
   orders();
   motorAlone();
+  unsaved();
   bus();
   feels();
   position();

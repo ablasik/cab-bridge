@@ -7,11 +7,11 @@ import { useT, type TextKey } from '@/lib/i18n'
 const TEXTS: Record<FirstRunStep, { title: TextKey; hint: TextKey }> = {
     desk: {
         title: 'Connect the desk',
-        hint: 'Plug the desk in with a USB-C cable, or connect it over Wi-Fi in the settings.'
+        hint: 'Plug the charger into POWER and the computer into DATA. The screen of the desk lights up. After the first time it also works over Wi-Fi: choose it in the settings.'
     },
     game: {
         title: 'Connect SimRail',
-        hint: 'Start SimRail and turn on External input in its control options. Turned on during a ride, it works from the next session.'
+        hint: 'Start SimRail and turn on External input in its control options. It connects once you sit in the cab. Turned on during a ride, it works from the next session.'
     },
     vehicle: {
         title: 'Choose the vehicle',

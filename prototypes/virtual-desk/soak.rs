@@ -153,6 +153,7 @@ impl Soak {
             self.w.app.connect_wifi(&self.w.desk);
         } else {
             self.w.app.connect_usb(&self.w.desk);
+            self.w.app.learned();
         }
     }
 
@@ -493,6 +494,7 @@ pub fn soak() -> String {
         error: Times::default(),
     };
     s.w.desk.tell("gentle");
+    s.w.app.learned();
     crate::trace::start();
     let start = Instant::now();
     let length = Duration::from_secs(minutes * 60);

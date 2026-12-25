@@ -140,7 +140,7 @@ Both are the same, only the grip and the panel differ. Everything here happens o
 10. Black guide into the lever panel from below, panel onto the frame, four M3×12 socket head screws with washers through the lugs, 0.2 Nm.
 11. Stem with the wide key down, grip, M8 washer, two disc springs stacked the same way round with the wide edge down, M8×100 screw, colour cap. The nut is a lock nut and brakes the screw: feel how much it needs to turn, then tighten 2 Nm more than that: a push of 2 kg, 10 cm out on the key.
     **Tighten this screw again after a week**: the plastic settles.
-12. Spring plunger M5 (1.5 mm key) into the left wall, before the lever goes into its housing, later the wall is in the way. Cut the thread with the M5 tap first, by hand and straight. Turn the plunger in until its pin touches the friction pad, then on until the lever stays where you leave it from stop to stop, about 0.6 N at the grip. One turn adds 0.2 to 0.4 N. **More than 1 N is too much:** the lever then no longer springs back by itself. Never more than 2.5 turns after the first touch: then the spring is solid. **Both levers need it:** without power nothing else holds the weight of the lever.
+12. Spring plunger M5 (1.5 mm key) into the left wall, before the lever goes into its housing, later the wall is in the way. Cut the thread with the M5 tap first, by hand and straight. Turn the plunger in until its pin touches the friction pad, then on until the spring scale shows **0.6 N at the grip, 0.5 to 0.7 N are right**. That holds the lever up to 37°, with the ball grip everywhere. One turn adds 0.2 to 0.4 N. **From 0.8 N on it is too much:** the lever may stop beside its position, and with still more it no longer springs back by itself. Never more than 2.5 turns after the first touch: then the spring is solid. **Both levers need it:** without power nothing else holds the weight of the lever, and a drive lever that sinks forward gives more power.
 
 ## Boards
 
@@ -218,13 +218,16 @@ Side cover off.
 
 ## First use
 
-1. Plug the USB-C charger (20 V, 3 A) into POWER. The screen lights up. Plug the cable from the computer into DATA, or use Wi-Fi with a Pico 2 W.
-2. Calibrate both levers on the screen (Settings). **Push the lever firmly against both stops**, past the ridge of the emergency brake: the places of full brake and emergency brake are counted from there. How a drive lever and a brake lever are calibrated: [src-firmware/README.md](../../src-firmware/README.md#web-configurator).
-3. Install DragonBridge, connect the desk and turn on External input in SimRail: [root README](../../README.md#get-started). The profile for this desk is `impuls2-desk`.
-4. Start the **full check** of each lever in its settings, on the screen or in DragonBridge: hands off, the lever moves from stop to stop for 20 s and learns its motor. Then the lever has its clicks.
-5. Press every button once and check in the app that it does what its legend says.
+1. Plug the USB-C charger (20 V, 3 A) into POWER. The screen lights up. Plug the cable from the computer into DATA. With a Pico 2 W the desk works over Wi-Fi as well, after DragonBridge has been connected with this cable once.
+2. Install DragonBridge, connect the desk and turn on External input in SimRail: [root README](../../README.md#get-started). The profile for this desk is `impuls2-desk`. It sets the language of the desk, too; without the app: Settings, Język / Language.
+3. Calibrate both levers on the screen (Settings). **Push the lever firmly against both stops**, past the ridge of the emergency brake: the places of full brake and emergency brake are counted from there. How a drive lever and a brake lever are calibrated: [src-firmware/README.md](../../src-firmware/README.md#web-configurator).
+4. **Keep speakers 20 cm away from the left side of the desk**, and no phone or headphones against it: their magnets turn the angle that the left lever sensor sees, and the motor goes off. After moving a speaker run the full check again.
+5. Start the **full check** of each lever in its settings, on the screen or in DragonBridge: hands off, the lever moves from stop to stop for 20 s and learns its motor. Then the lever has its clicks.
+6. Press every button once and check in the app that it does what its legend says.
 
 ## Service
+
+**Once a year**, and after the first summer: unplug the desk and leave each lever at 30° forward and 30° back. If it sinks, the pad is worn: turn its spring plunger further in, to 0.6 N. Run the full check: when it reports the belt, tension it again.
 
 | Job                             | What has to come off                                                                                                                                                                                                                            |
 | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

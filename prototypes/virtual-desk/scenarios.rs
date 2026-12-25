@@ -23,6 +23,7 @@ pub const ALL: &[(&str, Scenario)] = &[
     ("silent-cable", silent_cable),
     ("port-closed", port_closed),
     ("wifi-drop", wifi_drop),
+    ("wifi-password", wifi_password),
     ("game-start", game_start),
     ("game-restart", game_restart),
     ("game-hangs", game_hangs),
@@ -247,8 +248,7 @@ fn port_closed() -> String {
 
 fn wifi_drop() -> String {
     let mut w = world();
-    w.app.disconnect();
-    w.app.connect_wifi(&w.desk);
+    w.app.go_wireless(&w.desk);
     w.desk.drive(0.0);
     sleep(300);
     w.full_power();
@@ -279,6 +279,55 @@ fn wifi_drop() -> String {
     w.done(format!(
         "power off after {off:.0?}, lost {lost:.1?} later, joined again after {back:.0?}"
     ))
+}
+
+/// The password of the desk: learned over the cable, wanted by port 7070 and by the web server.
+fn wifi_password() -> String {
+    let mut w = world();
+    let key = w.app.learned();
+    let refused = |r: Result<_, String>| r.err().expect("refused");
+    assert!(refused(App::knock(&w.desk, "abcdefghjkmn")).contains("DATA cable"));
+    w.app.go_wireless(&w.desk);
+    w.full_power();
+    assert!(refused(App::knock(&w.desk, &key)).contains("Another computer"));
+    w.game.stays(HANDLE, 1.0, 300);
+
+    for path in [
+        "/",
+        "/live",
+        "/api/config",
+        "/api/state",
+        "/wifi/key",
+        "/save",
+        "/boot",
+    ] {
+        assert!(w.desk.ask(path, "@home=1").starts_with("401"), "{path}");
+        let wrong = w
+            .desk
+            .ask(path, "@home=1&@key=abcdefghjkmn&@login=dragonbridge:x");
+        assert!(wrong.starts_with("401") && !wrong.contains(&key), "{path}");
+    }
+    let ask = |w: &mut World, form: String| w.desk.ask("/api/config", &form);
+    assert!(ask(&mut w, format!("@home=1&@key={key}")).starts_with("200"));
+    assert!(ask(&mut w, format!("@home=1&@login=dragonbridge:{key}")).starts_with("200"));
+    assert!(
+        ask(&mut w, String::new()).starts_with("200"),
+        "over the cable"
+    );
+
+    // A new password ends the connection, and the old one is worth nothing.
+    assert!(w.desk.ask("/wifi/key", "").starts_with("200"));
+    w.app.wait_lost(4000);
+    assert!(refused(App::knock(&w.desk, &key)).contains("DATA cable"));
+    w.app.connect_usb(&w.desk);
+    wait("new password", Duration::from_secs(5), || {
+        w.app.learned() != key
+    });
+    w.desk.drive(0.0);
+    sleep(300);
+    w.app.go_wireless(&w.desk);
+    w.full_power();
+    w.done(String::new())
 }
 
 /// The game starts with the lever in power, the emergency brake pressed or a switch on.
@@ -564,8 +613,7 @@ fn pulse_and_disconnect() -> String {
 /// The knob is pushed while Wi-Fi takes nothing for a moment. Frames may be skipped, a press may not.
 fn press_in_a_gap() -> String {
     let mut w = world();
-    w.app.disconnect();
-    w.app.connect_wifi(&w.desk);
+    w.app.go_wireless(&w.desk);
     w.desk.turn(1);
     shows(&mut w.desk, "Cab active");
     w.desk.push();
@@ -603,8 +651,7 @@ pub fn select_cab(desk: &mut Desk) {
 /// Like a short gap, but longer than the second after which the link counts as lost: the press is too old now.
 fn press_in_a_long_gap() -> String {
     let mut w = world();
-    w.app.disconnect();
-    w.app.connect_wifi(&w.desk);
+    w.app.go_wireless(&w.desk);
     w.desk.turn(1);
     // At once, when the network library still takes it, and later, when it waits in the firmware.
     for wait_ms in [0, 200] {
@@ -702,8 +749,7 @@ fn frozen_app() -> String {
     for wifi in [false, true] {
         let mut w = world();
         if wifi {
-            w.app.disconnect();
-            w.app.connect_wifi(&w.desk);
+            w.app.go_wireless(&w.desk);
         }
         w.desk.turn(1);
         select_cab(&mut w.desk);
@@ -735,8 +781,7 @@ fn frozen_app() -> String {
 /// The app hangs while the driver pulls the emergency brake and lets go of it, with the horn on.
 fn emergency_in_a_gap() -> String {
     let mut w = world();
-    w.app.disconnect();
-    w.app.connect_wifi(&w.desk);
+    w.app.go_wireless(&w.desk);
     w.full_power();
     let start = Instant::now();
     w.app.frozen.store(true, Ordering::Relaxed);

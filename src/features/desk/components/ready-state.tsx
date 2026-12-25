@@ -1,14 +1,46 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { useBridgeStore } from '@/hooks/use-bridge-store'
 import { useDeskProblem } from '@/hooks/use-desk-problem'
 import { tMessage, useT, type TextKey } from '@/lib/i18n'
+import { unreported } from '@/lib/signals'
 import { api } from '@/lib/tauri'
 
 interface Step {
     text: TextKey
     action?: { label: TextKey; run: () => void | Promise<void> }
+}
+
+/** The game repeats what it knows right after the connection, so after a minute a lamp is not late any more. */
+const REPORTED_MS = 60_000
+
+/** A lamp whose topic SimRail renamed would stay dark without a word. */
+function MissingSignals() {
+    const t = useT()
+    const { activeProfile, mqttConnected, simulatorState } = useBridgeStore()
+    const playing = mqttConnected && simulatorState.timestamp > 0
+    const profile = activeProfile?.name
+    const [waited, setWaited] = useState(false)
+    useEffect(() => {
+        if (!playing) return
+        const timer = setTimeout(() => setWaited(true), REPORTED_MS)
+        return () => {
+            clearTimeout(timer)
+            setWaited(false)
+        }
+    }, [playing, profile])
+    const names =
+        waited && activeProfile ? unreported(activeProfile, simulatorState) : []
+    if (!names.length) return null
+    return (
+        <p className="mt-2 text-sm text-muted-foreground">
+            {t(
+                'Not reported by the game so far: {names}. That is right for a vehicle without them. Otherwise SimRail may have renamed them, and these lamps and gauges stay dark.',
+                { names: names.join(', ') }
+            )}
+        </p>
+    )
 }
 
 /** The one thing that is missing before you can drive, with a button that does it. */
@@ -41,9 +73,17 @@ export function ReadyState() {
             }
         if (!store.serialConnected)
             return {
-                text: 'Plug in the desk to start.',
+                text: 'Plug the charger into POWER and the computer into DATA. The screen of the desk lights up.',
                 action: { label: 'Connect', run: connect }
             }
+        const oldFirmware: Step = {
+            text: 'The desk has an older firmware than this DragonBridge. Update it: Settings, Modules, Wi-Fi and updates.',
+            action: {
+                label: 'Settings',
+                run: () => store.setPage('settings')
+            }
+        }
+        if (!store.receiving && problem === 'oldFirmware') return oldFirmware
         if (!store.receiving)
             return {
                 text: 'The desk sends nothing. Unplug it and plug it in again, or choose another port.',
@@ -97,7 +137,7 @@ export function ReadyState() {
             }
         if (!store.mqttConnected)
             return {
-                text: 'Start SimRail and turn on External input in its control options. Turned on during a ride, it works from the next session.'
+                text: 'Start SimRail and turn on External input in its control options. It connects once you sit in the cab. Turned on during a ride, it works from the next session.'
             }
         if (typeof problem === 'object' && problem)
             return {
@@ -106,6 +146,20 @@ export function ReadyState() {
                     label: 'Show',
                     run: () => store.openLever(problem.motor)
                 }
+            }
+        const { gauges, leds } = store.activeProfile
+        if (!store.simulatorState.timestamp && gauges.length + leds.length)
+            return {
+                text: 'Connected, but the game has not sent a value yet. If this stays while you drive, another program uses port 1883, such as Mosquitto.'
+            }
+        if (problem === 'unreachable')
+            return {
+                text: 'You can drive, but the desk cannot report its faults here. Windows 10 has no driver for its USB network: connect over Wi-Fi to see them.'
+            }
+        if (problem === 'oldFirmware') return oldFirmware
+        if (problem === 'oldApp')
+            return {
+                text: 'You can drive, but the desk has a newer firmware than this DragonBridge. Get the newer DragonBridge.'
             }
         return { text: 'All set. You can drive.' }
     }
@@ -130,6 +184,7 @@ export function ReadyState() {
                     {t(action.label)}
                 </Button>
             )}
+            <MissingSignals />
         </div>
     )
 }
