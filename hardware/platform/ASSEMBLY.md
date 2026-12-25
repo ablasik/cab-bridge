@@ -19,6 +19,7 @@ The order matters: some screws can only be reached before other parts are in. Di
 
 ## Tools
 
+- A tap M5, a caliper, a spring scale or a weight of 280 g
 - Hex keys 1.5, 2, 2.5, 4 and 6 mm, the 1.5 mm key with an arm of 45 mm or more and as a ball-end driver of 100 mm. A small torque wrench for the 6 mm key helps with the grip screw (about 2 Nm)
 - Spanners or sockets: 5.5 mm (M3 nuts), 10 mm (encoder nuts, nut of the axle), 13 mm (M8 nuts), 19 mm (button nuts)
 - Bench vice (ribbon sockets), side cutters, flush cutters, wire stripper, knife, sharp scissors
@@ -51,7 +52,7 @@ The table comes from the test slicing of `cad/print_step.py`. It warns of parts 
 | `control-top.step`             | 1      | 97     | 3 h 09    | brim 4 mm, supports everywhere, 20° |
 | `end-cheek-r.step`             | 1      | 78     | 1 h 28    | brim 4 mm                           |
 | `end-cheek-l.step`             | 1      | 78     | 1 h 28    | brim 4 mm                           |
-| `frame-x2.step`                | 2      | 136    | 3 h 28    | -                                   |
+| `frame-x2.step`                | 2      | 136    | 3 h 29    | -                                   |
 | `rotor-x2.step`                | 2      | 130    | 2 h 25    | infill 100 %                        |
 | `guide-x2.step`                | 2      | 9      | 0 h 15    | -                                   |
 | `lever-sensor-bracket-x2.step` | 2      | 19     | 0 h 36    | -                                   |
@@ -76,7 +77,7 @@ The table comes from the test slicing of `cad/print_step.py`. It warns of parts 
 | `display-plate.step`           | 1      | 26     | 0 h 53    | -                                   |
 | `display-holder-x4.step`       | 4      | 0.7    | 0 h 04    | -                                   |
 
-Together 2460 g and 63 h 49 for the desk of three modules, without the time for changing plates.
+Together 2460 g and 63 h 51 for the desk of three modules, without the time for changing plates.
 
 Test pieces and the optional ballast box:
 
@@ -84,8 +85,8 @@ Test pieces and the optional ballast box:
 | ------------------------------- | ------ | ------ | --------- | -------- |
 | `test-t1-bearing-seats.step`    | 1      | 26     | 0 h 51    | -        |
 | `test-t2-stem-sockets.step`     | 1      | 19     | 0 h 38    | -        |
-| `test-t3-nuts-and-inserts.step` | 1      | 19     | 0 h 35    | -        |
-| `test-t4-belt-and-fits.step`    | 1      | 30     | 0 h 58    | -        |
+| `test-t3-nuts-and-inserts.step` | 1      | 19     | 0 h 36    | -        |
+| `test-t4-belt-and-fits.step`    | 1      | 32     | 1 h 03    | -        |
 | `optional-ballast-box.step`     | 1      | 72     | 1 h 52    | -        |
 | `optional-ballast-lid.step`     | 1      | 32     | 0 h 39    | -        |
 
@@ -104,7 +105,7 @@ M3 brass inserts, pressed into the plastic with a soldering iron at about 240 °
 | Control housing     | 1      | 6            | 2 left panel screws, 2 side cover screws, 2 screws of the display part |
 | Control side cover  | 1      | 8            | as Side cover                                                          |
 | Frame               | 2      | 13           | 5 floor screws, 4 panel lugs, 2 for each sensor bracket                |
-| Motor sensor holder | 2      | 1            | belt tension                                                           |
+| Motor sensor holder | 2      | 1            | belt tension: from the front, until it meets the step                  |
 
 Together 66, and 8 more for the optional ballast box.
 
@@ -123,23 +124,23 @@ Together 66, and 8 more for the optional ballast box.
 Both are the same, only the grip and the panel differ. Everything here happens on the bench.
 
 1. All inserts are in the bare parts.
-2. Press the two 608 bearings into the frame from outside, one from each side. **Leave each 0.5 mm proud**: pressed in fully, they leave no room for the rotor with its two spacers. The axle nut pulls them to their place later.
+2. Press the two 608 bearings into the frame from outside, one from each side. **The left one until it meets its floor**, it takes the push of the friction pad. **Leave the right one 0.5 mm proud**: pressed in fully, it leaves no room for the rotor with its two spacers. The axle nut pulls it to its place later.
 3. From above into the middle of the frame, then sideways into their seats: spacers left and right with their narrow collar towards the bearing, and the friction pad into the left wall below the axle. The pad cannot go in later.
 4. Prepare the small parts:
     - M8 lock nut into the rotor, its M8 washer on top, both held with a little grease: they can slide out of line with the hole. M3 nut into the slot next to it.
     - Angle sensor board (`sensor`, AS5600) onto its bracket with four M2×6 and M2 washers, its chip towards the lever and the plug J1 down.
     - One `haptic-sensor` board onto the lever sensor bracket, the other onto the motor sensor holder, two M2×6 with M2 washers each, the chip towards its magnet.
     - A drop of cyanoacrylate gel into the pocket of each magnet cap, then the magnet: `magnet-cap` for the head of the axle, `magnet-cap-nut` for its nut, `motor-magnet-cap` for the motor.
-5. **Belt onto the wheel of the rotor first**, the wall behind the wheel is closed above it. Feed the free end of the belt down into the frame and to the rear through the opening in the right wall, then lower the rotor. The axle, the 8×50 shoulder screw, comes from the right (4 mm key). On the left: the third spacer, its collar also towards the bearing, M6 washer, M6 lock nut. Tighten only until nothing rattles: a hard pull crushes the plastic spacers. The rotor must turn freely and still move a little to the left and right. If it does not, a spacer is too thin: print the two inner ones again.
+5. **Belt onto the wheel of the rotor first**, the wall behind the wheel is closed above it. Feed the free end of the belt down into the frame and to the rear through the opening in the right wall, then lower the rotor. The axle, the 8×50 shoulder screw, comes from the right (4 mm key). On the left: the third spacer, its collar also towards the bearing, M6 washer, M6 lock nut. Tighten only until nothing rattles: a hard pull crushes the plastic spacers. The rotor must turn freely, without play to the left and right. If it rubs, a spacer is too thin: print the two inner ones again.
    Then the M3×10 set screw of the rotor from the rear, with the long arm of a 1.5 mm key.
-6. Pulley onto the motor shaft, **the middle of its teeth 17.65 mm from the face of the motor**, one of its two set screws on the flat of the shaft. **Measure the pulley before you use it:** hub and flange up to 17 mm across, from the middle of the teeth 3.7 to 4.75 mm to the front end and at most 15 mm to the hub end. Its front end then stands 21.35 to 22.4 mm from the motor, and 25.35 mm minus this figure is the gap between magnet and chip. When it is tight, put glue on the motor magnet cap and press it on, its flat on the flat of the shaft. **It must not turn, not even a little:** 2° take the force away from the motor.
+6. Pulley onto the motor shaft, **the middle of its teeth 17.65 mm from the face of the motor**, one of its two set screws on the flat of the shaft. **Measure the pulley before you use it:** hub and flange up to 17 mm across, from the middle of the teeth 4.2 to 4.75 mm to the front end and at most 15 mm to the hub end. Its front end then stands 21.85 to 22.4 mm from the motor, and 25.35 mm minus this figure is the gap between magnet and chip. When it is tight, take the tightest cap variant of T4 that still goes on. Put glue on the flat of the shaft and on the front face of the pulley, none on its set screws. Press the motor magnet cap on until its disc lies on the pulley, turn it against the flat of the shaft and hold it until the glue is hard. **It must not turn later, not even a little:** 2° take the force away from the motor, and the desk does not find every small turn.
 7. **Motor sensor holder first**, with its board on, straight down from above: later the pulley is in its way. Then the motor from the left through frame and holder, belt over the pulley, three M3×14 with washers from the right. Hold the loose belt aside while the holder goes down. The fourth hole, behind the belt, stays empty. Leave the screws loose. A pulley of more than 15 mm across: slip the belt over it with the motor pushed forward, before its collar enters the slot.
-8. **Tension the belt** with the M3×30 and its washer from the rear: 300 g, pressed at right angles on the middle of the upper strand (spring scale, or tilt the frame until the strand lies level and hang a weight on it), must move it by 1.3 mm (45 N in each strand). Not tighter, the frame is calculated for this. Tighten the two motor screws that can be reached (upper rear, lower front), take the M3×30 out, tighten the third (lower rear), and put the M3×30 back until it touches. The motor screws get 0.3 Nm. **Tighten them again after a day and after the first warm hour**, the plastic settles. The lower rear one needs the M3×30 out each time.
+8. **Tension the belt** with the M3×30 and its washer from the rear: 280 g, pressed at right angles on the middle of the upper strand (spring scale, or tilt the frame until the strand lies level and hang a weight on it), must move it by 1.3 mm (41 N in each strand). Not tighter: the shaft of the motor carries both strands. Tighten the two motor screws that can be reached (upper rear, lower front), take the M3×30 out, tighten the third (lower rear), and put the M3×30 back until it touches. The motor screws get 0.3 Nm. **Tighten them again after a day and after the first warm hour**, the plastic settles. The lower rear one needs the M3×30 out each time.
 9. Push both magnet caps of the axle on **up to their stop**, the left one until the end of the axle sits in its bore, and tighten their M3×5 set screws, **the left one now, its bracket covers it later**. Angle sensor bracket from the right. Lever sensor bracket from the left over the ring of the frame, it must lie flat. Two M3×12 with washers each, 0.2 Nm. Push the sensor board to the middle of its play before its M2 screws are tight. Each magnet of a `haptic-sensor` stands 3 mm in front of its chip (2.5 to 4 mm) and within 0.5 mm of its middle.
 10. Black guide into the lever panel from below, panel onto the frame, four M3×12 socket head screws with washers through the lugs, 0.2 Nm.
 11. Stem with the wide key down, grip, M8 washer, two disc springs stacked the same way round with the wide edge down, M8×100 screw, colour cap. The nut is a lock nut and brakes the screw: feel how much it needs to turn, then tighten 2 Nm more than that: a push of 2 kg, 10 cm out on the key.
     **Tighten this screw again after a week**: the plastic settles.
-12. M4×8 friction set screw, before the lever goes into its housing, later the wall is in the way. Turn it in until the lever just stays where you leave it, about 0.6 N at the grip. **Both levers need it:** without power nothing else holds the weight of the lever.
+12. Spring plunger M5 (1.5 mm key) into the left wall, before the lever goes into its housing, later the wall is in the way. Cut the thread with the M5 tap first, by hand and straight. Turn the plunger in until its pin touches the friction pad, then on until the lever stays where you leave it from stop to stop, about 0.6 N at the grip. One turn adds 0.2 to 0.4 N. **More than 1 N is too much:** the lever then no longer springs back by itself. Never more than 2.5 turns after the first touch: then the spring is solid. **Both levers need it:** without power nothing else holds the weight of the lever.
 
 ## Boards
 
@@ -225,20 +226,20 @@ Side cover off.
 
 ## Service
 
-| Job                             | What has to come off                                                                                                                                                                                                  |
-| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Main board, Pico                | USB unplugged, four screws of the button panel, front edge up. The cables are long enough to open it by 70° and unplug them                                                                                           |
-| Power board                     | the button panel and the display unit (two screws at the rear), then four screws                                                                                                                                      |
-| Display, knobs                  | the button panel first, then two screws at the rear, lift the display unit by up to 60 mm and unplug its two cables                                                                                                   |
-| Grip                            | colour cap and M8 screw                                                                                                                                                                                               |
-| Lever unit                      | four panel screws, five floor screws. 7 mm straight up, then back and up with the front turned up by about 40°. Unplug the angle sensor and the lever sensor at about 53 mm, motor and motor sensor above the opening |
-| Driver module, haptic board     | the lever unit, and the 20 V off first                                                                                                                                                                                |
-| Belt                            | the lever unit, on the bench: both sensor brackets and magnet caps, axle with its nut and the rotor set screw, M3×30 and motor screws loose. Then steps 5 to 9 of the lever mechanism again, and calibrate            |
-| Motor                           | the lever unit, M3×30 and three motor screws. The motor comes out to the left with its pulley and cap                                                                                                                 |
-| Sensor boards, friction screw   | the lever unit                                                                                                                                                                                                        |
-| Side cover                      | everything to the right of this module (before a lever module on the right comes off, its button plate has to be out), then the two right panel screws, two side screws and two floor screws                          |
-| Node board, button plate        | the side cover of its module, as above. The button plate lifts by 50 mm before its cable has to come off                                                                                                              |
-| A module off its left neighbour | its node board and its button plate out first: they stand in front of the two rear joint screws                                                                                                                       |
-| Bearing                         | lever out and taken apart                                                                                                                                                                                             |
+| Job                             | What has to come off                                                                                                                                                                                                                            |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Main board, Pico                | USB unplugged, four screws of the button panel, front edge up. The cables are long enough to open it by 70° and unplug them                                                                                                                     |
+| Power board                     | the button panel and the display unit (two screws at the rear), then four screws                                                                                                                                                                |
+| Display, knobs                  | the button panel first, then two screws at the rear, lift the display unit by up to 60 mm and unplug its two cables                                                                                                                             |
+| Grip                            | colour cap and M8 screw                                                                                                                                                                                                                         |
+| Lever unit                      | four panel screws, five floor screws. 7 mm straight up, then back and up with the front turned up by about 40°. Unplug the angle sensor and the lever sensor at about 53 mm, motor and motor sensor above the opening                           |
+| Driver module, haptic board     | the lever unit, and the 20 V off first. The two front screws of the haptic board need the 100 mm ball-end driver, 25° off their axis                                                                                                            |
+| Belt                            | the lever unit, on the bench: spring plunger two turns out, both sensor brackets and magnet caps, axle with its nut and the rotor set screw, M3×30 and motor screws loose. Then steps 5 to 9 and 12 of the lever mechanism again, and calibrate |
+| Motor                           | the lever unit, M3×30 and three motor screws. The motor comes out to the left with its pulley and cap                                                                                                                                           |
+| Sensor boards, spring plunger   | the lever unit                                                                                                                                                                                                                                  |
+| Side cover                      | everything to the right of this module (before a lever module on the right comes off, its button plate has to be out), then the two right panel screws, two side screws and two floor screws                                                    |
+| Node board, button plate        | the side cover of its module, as above. The button plate lifts by 50 mm before its cable has to come off                                                                                                                                        |
+| A module off its left neighbour | its node board and its button plate out first: they stand in front of the two rear joint screws                                                                                                                                                 |
+| Bearing                         | the lever unit, spring plunger two turns out, then taken apart. Step 12 again at the end                                                                                                                                                        |
 
 A module in the middle cannot be pulled out alone. Take the desk apart from the right end; the levers can stay in.

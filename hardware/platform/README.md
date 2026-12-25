@@ -26,7 +26,7 @@ Why the desk is built this way: [DESIGN.md](DESIGN.md). Which lever copies which
 - **How the motor levers feel and sound.** Only simulated.
 - Fits and forces of the levers, and whether the desk slides on a real table.
 - The power board with a real charger, and the currents and the heat of the lamps. Follow the order of the [first power-up](WIRING.md#first-power-up).
-- The picture of the display over about 200 mm of cable, at 15 MHz, the most its controller allows. If it flickers or shows wrong pixels, make the flat cable described in [the electronics report](../../prototypes/electronics-sim/README.md#the-display-cable).
+- The picture of the display over about 200 mm of cable, at 15 MHz, the most its controller allows. It needs the flat cable of [CABLES.md](CABLES.md), the reasons are in [the electronics report](../../prototypes/electronics-sim/README.md#the-display-cable).
 - Colours and direction of the display, range of the Wi-Fi in the closed housing, speed of the I2C bus with more than one module on a side.
 - Whether a hand reaches everything during assembly.
 

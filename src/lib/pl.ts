@@ -277,6 +277,8 @@ export const texts = {
         'Uruchom SimRail i włącz „External input” w opcjach sterowania. Włączone w trakcie jazdy zadziała od następnej sesji.',
     'The power board of the desk does not answer. Unplug the USB-C cable and plug it in again.':
         'Płytka zasilania pulpitu nie odpowiada. Odłącz kabel USB-C i podłącz go znowu.',
+    'The motors of the levers need a USB-C charger with 20 V and 3 A (60 W or more), and so do the button lamps. Without its motor a lever may not spring back: it brakes or drives until you move it.':
+        'Silniki dźwigni i lampki przycisków potrzebują ładowarki USB-C z 20 V i 3 A (60 W lub więcej). Bez silnika dźwignia może sama nie wracać: hamuje albo napędza, dopóki jej nie przestawisz.',
     'The button lamps need a USB-C charger with 20 V and 3 A (60 W or more).':
         'Lampki przycisków potrzebują ładowarki USB-C z 20 V i 3 A (60 W lub więcej).',
     'All set. You can drive.': 'Wszystko gotowe. Możesz jechać.',
@@ -426,6 +428,10 @@ export const messages = {
     'Controller settings are not reachable: {error}':
         'Nie mogę odczytać ustawień kontrolera: {error}',
     'Controller not connected': 'Kontroler niepodłączony',
+    'Close the game first: the motor is off during its update.':
+        'Najpierw zamknij grę: podczas aktualizacji silnik jest wyłączony.',
+    'Close the game first: this changes what the lever does.':
+        'Najpierw zamknij grę: to zmienia działanie dźwigni.',
     'Close the game first: the lever would move by itself.':
         'Najpierw zamknij grę: dźwignia poruszałaby się sama.',
     'The settings of the desk have just changed. Try again.':

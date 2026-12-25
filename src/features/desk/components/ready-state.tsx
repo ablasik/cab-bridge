@@ -62,6 +62,10 @@ export function ReadyState() {
             return {
                 text: 'The button lamps need a USB-C charger with 20 V and 3 A (60 W or more).'
             }
+        if (problem === 'weakChargerMotors')
+            return {
+                text: 'The motors of the levers need a USB-C charger with 20 V and 3 A (60 W or more), and so do the button lamps. Without its motor a lever may not spring back: it brakes or drives until you move it.'
+            }
         if (store.driveHeld)
             return {
                 text: 'Move the drive lever to zero. After that it gives power.'

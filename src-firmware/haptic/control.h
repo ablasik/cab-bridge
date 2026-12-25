@@ -20,8 +20,8 @@ constexpr int POLES = 50;              // pole pairs of a 1.8 degree stepper mot
 constexpr float COG = 0.015f;          // Nm, detent torque of the motor without current
 constexpr float INERTIA = 7.7e-4f;     // kg m2 at the axle, motor included
 constexpr float MOTOR_SHARE = 0.067f;  // part of INERTIA that turns with the motor, before the belt
-constexpr float WEIGHT = 0.077f;       // Nm, the lever lying flat
-constexpr float FRICTION = 0.6f;       // N at the grip, set with the friction screw
+constexpr float WEIGHT = 0.097f;       // Nm, the lever lying flat: 0.104 with the T grip, 0.090 with the ball
+constexpr float FRICTION = 0.6f;       // N at the grip, set with the spring plunger of the friction pad
 
 // Limits
 constexpr float FORCE_MAX = 8;         // N at the grip from the motor, whatever a table asks for
@@ -91,7 +91,7 @@ struct Lever {
   void start(float now) {
     state = State::On;
     angle = now;
-    speed = ramp = mismatch = lost = 0;
+    speed = ramp = lift = mismatch = lost = 0;
     following = false;
   }
 
@@ -132,9 +132,10 @@ struct Lever {
     if (following) follow(t, b);
 
     if (ramp < 1) ramp = smaller(1, ramp + fade);
+    if (lift < 1) lift = smaller(1, lift + fade);  // the weight does not wait when only the table fades in again
     const float limit = forceMax * GRIP;
     t = clamp(ramp * t, limit) - b * speed;
-    t = clamp(t - ramp * WEIGHT * angle, limit);  // sin(x) = x, 8 % off at 40 degrees
+    t = clamp(t - lift * WEIGHT * angle, limit);  // sin(x) = x, 8 % off at 40 degrees
     t *= clamp01(4 - std::fabs(speed) * (4 / SPEED_MAX));  // full up to 5 rad/s, a click snaps with 4
 
     float a = t * (1 / (RATIO * KT));
@@ -147,7 +148,7 @@ struct Lever {
   float dt, rate, blend, fade, warm, followDamping;
   int n = 0, line = 0;
   float at[KNOTS_MAX], torque[KNOTS_MAX], slope[KNOTS_MAX], damping[KNOTS_MAX];
-  float ramp = 0, target = 0, setpoint = 0, mismatch = 0, lost = 0;
+  float ramp = 0, lift = 0, target = 0, setpoint = 0, mismatch = 0, lost = 0;
 
   static float clamp(float x, float limit) { return smaller(limit, larger(-limit, x)); }
   static float clamp01(float x) { return smaller(1, larger(0, x)); }

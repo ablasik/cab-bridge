@@ -13,10 +13,11 @@ Both lever modules of the desk carry a motor in place of the printed detents. Th
 | fast sensors          | two equal `haptic-sensor` boards with an MA600A: one at the motor shaft, one at the left end of the lever axle |
 | node board and AS5600 | unchanged. **The main processor reads the angle for the game from the AS5600, never through the haptic board** |
 
-- The hard stops behind ±40° and the friction screw stay mechanical. The motor makes the clicks, the spring-back and a soft stop in front of the hard one.
+- The hard stops behind ±40° and the friction pad with its spring plunger stay mechanical. The motor makes the clicks, the spring-back and a soft stop in front of the hard one.
 - The force at the grip is at most 8 N by software. The parts without a register hold a wrong program to 11.2 N for a moment and 10.0 N lasting (simulated).
 - The right module is the same as the left one, only moved, not mirrored: the same prints, boards and directions of motor and sensors on both sides.
 - Frame, rotor, motor and belt are one unit. It is built and tensioned on the bench with a closed belt and comes out through the opening of the lever.
+- Each strand of the belt has 41 N, so the slack one stays tight up to 11 N at the grip. The shaft of the motor carries 81 N, 2.8 times the 29 N MOONS' allows for 20 000 hours at 1000 rpm. The lever turns it by less than one turn per throw, so the bearing never sees that life.
 
 ## Space
 

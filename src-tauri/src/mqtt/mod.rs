@@ -319,11 +319,13 @@ pub fn emergency(profile: &ControllerProfile, buttons: u64) -> u64 {
 /// The controller went silent: take the power away and let go of the pressed buttons. Brakes stay as
 /// they are, the emergency brake too.
 pub fn link_lost(s: &mut AppState) {
+    // A lever with stored stops comes back where it is, not step by step from where it was: on that way it would seem to pass zero.
+    s.stepped_last_step.clear();
     let Some(profile) = &s.active_profile else {
         return;
     };
     let mut changes = Vec::new();
-    for axis in &profile.axes {
+    for axis in profile.axes.iter().filter(|a| !a.mqtt_topic.is_empty()) {
         let Some(off) = axis.power_off() else {
             continue;
         };

@@ -49,6 +49,9 @@ struct Telemetry {
     return gameMs ? now - gameMs < 60000 : now < 15000;
   }
 
+  /// Whether a game was heard of. Right after the start of the desk nobody knows yet, but its user may calibrate a lever.
+  bool playing(uint32_t now) const { return driven(now) && (gameMs || known() || controlCount()); }
+
   /// Settings of the headlight knob in the active profile, or 0.
   int knobPositions = 0;
 

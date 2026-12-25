@@ -51,6 +51,7 @@ struct FeelMap {
     return f.points[f.count - 1].newton;
   }
   static int rest(const Feel& f, int deg) {
+    deg = deg < -4049 ? -4049 : deg > 4049 ? 4049 : deg;  // a lever on its stop springs back as well
     const int from = force(f, deg);
     if (abs(from) <= HOLDS) return deg;
     const int step = from > 0 ? STEP : -STEP;
@@ -117,6 +118,7 @@ class HapticGuard {
     if (motor != Motor::Off) loose = false;
     else if (!loose) loose = true, from = lever;
     else if (abs(lever - from) > BY_HAND) held = false;
+    if (held && at < angle(cfg, place)) place = now;  // the hand brakes more
     return held ? place : now;
   }
 
@@ -159,7 +161,7 @@ class HapticModule {
 
   /// The desk itself stands still while it writes its flash, so only questions without an answer count.
   bool fresh(uint32_t now) const { return present && !updating && (now - goodMs < LOST_MS || (heard && misses < 5)); }
-  bool alive(uint32_t now) const { return fresh(now) && status.state == State::Running && !stopped(); }
+  bool alive(uint32_t now) const { return fresh(now) && status.state == State::Running && !(status.flags & HapticBus::PAUSED) && !stopped(); }
   bool feelsSupply(uint32_t now) const { return fresh(now) && status.flags & HapticBus::SUPPLY; }
   /// The check moves the lever now, not a hand.
   bool moves(uint32_t now) const { return fresh(now) && (status.state == State::Checking || status.state == State::SettingUp); }
@@ -209,7 +211,7 @@ class HapticModule {
   bool asks(uint32_t now) const { return present || updating || first || now - probedMs >= PROBE_MS; }
   /// At most one transfer, and its answer. `powered` is whether its side has 20 V. True when the bus was used.
   template <class Bus> bool turn(Bus& bus, const HapticWorld& w, const Feel* feel, bool powered) {
-    if (w.game || w.now - setupMs > SETUP_MS) setupWanted = false;
+    if (w.game || !w.charger || w.now - setupMs > SETUP_MS) setupWanted = false;
     if (updating) return updateRound(bus, w.now);
     if (!present) return probe(bus, w.now);
     if (w.now - askedMs < POLL_MS / 2) return false;

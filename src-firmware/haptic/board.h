@@ -29,6 +29,8 @@ class Board {
   bool needDriver = false;  // the driver got its supply: write its settings, then call driverIs()
   bool save = false;        // the full check has passed: store rig.learned() and clear this. The motor waits.
   bool updating = false;    // a new firmware comes in, the motor stays off
+  bool alone = false;       // only the console sets it: the motor works without sensors and lever
+  float aloneSpeed = 0;     // its electrical turns in a second
 
   /// The board started because its program hung.
   void restarted() { note = Reason::Restarted; }
@@ -87,6 +89,11 @@ class Board {
     if (driver && rig.mode == Mode::Idle && !save && allowed != Permission::None && rig.known && rig.lever.hasFeel()) {
       if (rig.ready) rig.startRun();
       else if (allowed == Permission::Move) rig.startCheck();
+    }
+    alone = alone && allowed == Permission::Move;
+    if (alone && driver) {
+      rig.stop();
+      return rig.alone(in, aloneSpeed);
     }
     if (rig.mode == Mode::Run) moveFor(control.position);
 

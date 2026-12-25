@@ -34,20 +34,21 @@ Read this before you change something. How to build the desk is in the other doc
 
 ## Stability
 
-Calculated from the sliced weights, push at the middle of the grip, about 175 mm above the table:
+Calculated from the sliced weights by `cad/stability.py`, push at the middle of the grip, about 175 mm above the table:
 
 | Desk                                           | Weight  | Tips at | Slides at, friction 0.5 |
 | ---------------------------------------------- | ------- | ------- | ----------------------- |
-| three modules                                  | 3.95 kg | 19.6 N  | 19.4 N                  |
-| one lever and the control module               | 2.56 kg | 12.5 N  | 12.6 N                  |
-| the same with the ballast box, 1.2 kg of balls | 3.86 kg | 22.5 N  | 19.0 N                  |
+| three modules                                  | 3.95 kg | 19.9 N  | 19.4 N                  |
+| one lever and the control module               | 2.56 kg | 12.9 N  | 12.5 N                  |
+| the same with the ballast box, 1.2 kg of balls | 3.86 kg | 22.8 N  | 18.9 N                  |
 
 On a very smooth table (friction 0.27) the large desk slides at 10.5 N. The strongest click needs 4.5 N, the motor is held to 8 N by software. The ballast box with steel balls is an optional print for a desk that moves.
 
 ## Levers
 
 - **Every lever has a motor in place of printed detents.** It makes the clicks, the spring-back and a soft stop, and the feel is a table in the firmware. What the parts must agree on: [HAPTIC.md](HAPTIC.md). Why it is built this way: [prototypes/haptic-lever](../../prototypes/haptic-lever/README.md).
-- **What must work without power is mechanical:** the hard stops, and the friction screw that holds the weight of the lever.
+- **What must work without power is mechanical:** the hard stops, and the friction pad that holds the weight of the lever.
+- **Friction comes from a spring, never from the position of a screw:** wear, creep and heat of a few hundredths of a millimetre must not change the feel.
 - **A motor never gets more than the desk stands:** 8 N at the grip by software, and the parts hold a wrong program to 11.2 N for a moment and 10.0 N lasting. The desk stands 12 N.
 - The motor drives the rotor through a closed belt, 3:1. Frame, rotor, motor and belt are one unit, built and tensioned on the bench. Left and right are the same unit.
 - The motor stays at 2 W on average: about 24 K above the room, PETG turns soft at 66 °C.

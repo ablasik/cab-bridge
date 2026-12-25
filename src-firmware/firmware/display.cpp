@@ -107,6 +107,8 @@ char asked[sizeof(Telemetry::Control::label)] = "";  // function that is being c
 uint32_t noticeMs = 0;
 uint32_t drawnMs = 0;
 uint32_t pictureMs = 0;  // start of the test picture, 0 = none
+bool languageSaved = true;
+uint32_t languageMs = 0;  // when DragonBridge last changed the language in the flash
 bool pictureWanted = false;
 const char* notice = "";
 
@@ -200,8 +202,16 @@ const char* motorText(const InputState& s, int lever) {
 /// What the line of the motor in the settings does when it is pressed.
 Inputs::HapticOrder motorOrder(const HapticView& v) {
   if (offersUpdate(v)) return Inputs::HapticOrder::Update;
-  if (offersAgain(v)) return Inputs::HapticOrder::Again;
+  if (offersAgain(v) && !needsSetup(v)) return Inputs::HapticOrder::Again;
   return offersSetup(v) ? Inputs::HapticOrder::Setup : Inputs::HapticOrder::None;
+}
+
+/// Number of the lever that makes its full check now or in a moment, or 0.
+int leverMoves(const InputState& s) {
+  for (int i = 0; i < LEVERS; i++) {
+    if (s.haptic[i].status == HapticStatus::Announced || s.haptic[i].status == HapticStatus::SettingUp) return i + 1;
+  }
+  return 0;
 }
 
 /// The line on top: the page, or what is more important now. The rest of the screen stays live.
@@ -227,17 +237,14 @@ void drawTop(const InputState& s, bool again = false) {
   };
   for (int i = 0; i < LEVERS; i++) {
     // A weak charger was named already.
-    if (!hapticFine(s.haptic[i]) && s.haptic[i].status != HapticStatus::NoCharger) warn(i, motorText(s, i));
+    if ((!hapticFine(s.haptic[i]) && s.haptic[i].status != HapticStatus::NoCharger) || s.haptic[i].status == HapticStatus::Updating) warn(i, motorText(s, i));
     if (lacksSpring(App::config.levers[i], s.haptic[i])) warn(i, tr(NO_SPRING_POLISH, NO_SPRING_ENGLISH));
   }
   const char* warning = turns[millis() / SHOW_MS % count];
   // The lever moves by itself, or will in a moment: that is all this line says now, and it blinks.
-  bool moves = false;
-  for (int i = 0; i < LEVERS && !moves; i++) {
-    if (s.haptic[i].status != HapticStatus::Announced && s.haptic[i].status != HapticStatus::SettingUp) continue;
-    moves = true;
-    snprintf(line, sizeof(line), "%s %d: %s", tr("Dźwignia", "Lever"), i + 1, motorText(s, i));
-  }
+  const int moving = leverMoves(s);
+  const bool moves = moving > 0;
+  if (moves) snprintf(line, sizeof(line), "%s %d: %s", tr("Dźwignia", "Lever"), moving, motorText(s, moving - 1));
   if (telemetry.noticeNew) {
     telemetry.noticeNew = false;
     noticeMs = millis();
@@ -798,8 +805,14 @@ void Display::loop() {
   if (!tft.getBuffer() || !flush()) return;
   if (telemetry.language >= 0 && telemetry.language != language()) {
     App::config.language = (Language)telemetry.language;
-    App::save();
+    languageSaved = false;
     frame();
+  }
+  // Not at once: whoever sends one language after the other must not wear out the flash.
+  if (!languageSaved && millis() - languageMs > 60000) {
+    languageSaved = true;
+    languageMs = millis();
+    App::save();
   }
   if (pictureWanted) {
     pictureWanted = false;
@@ -809,8 +822,8 @@ void Display::loop() {
     return;
   }
   if (pictureMs) {
-    // The first use of a knob only ends the picture.
-    if (millis() - pictureMs < 60000 && !knobUsed()) return;
+    // The first use of a knob only ends the picture, and so does a lever that is about to move: the line on top has to say it.
+    if (millis() - pictureMs < 60000 && !leverMoves(Inputs::snapshot()) && !knobUsed()) return;
     pictureMs = 0;
     frame();
   }
@@ -830,3 +843,5 @@ void Display::loop() {
 }
 
 void Display::testPicture() { pictureWanted = true; }
+
+bool Display::gameRuns() { return telemetry.playing(millis()); }

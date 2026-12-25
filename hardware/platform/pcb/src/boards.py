@@ -555,7 +555,7 @@ n.part(
             [('A0', 'ADR0'), ('A1', 'ADR1'), ('A2', 'GND'), ('VSS', 'GND'), ('SDA', 'SDA'), ('SCL', 'SCL'), ('NC', None), ('VCC', '+3V3')]
         )
     ],
-    'Microchip 24AA025E48-I/SN',
+    'Microchip 24AA025E48T-I/SN',
     ('r', 4.0, 5.0),
 )
 # sensor switch: every AS5600 has the same address, so the Pico connects one sensor per bus at a time; off until GPB0 is driven
@@ -627,14 +627,14 @@ e = Board('sensor', -11.5, -23, 11.5, 11.5, 'Lever angle sensor')
 soic(
     e,
     'U1',
-    'AS5600-ASOT',
+    'AS5600-ASOM',
     'F',
     0,
     0,
     8,
     2.6,
     [('VDD5V', '+3V3'), ('VDD3V3', '+3V3'), ('OUT', None), ('GND', 'GND'), ('PGO', None), ('SDA', 'SDA'), ('SCL', 'SCL'), ('DIR', 'GND')],
-    'Infineon AS5600-ASOT-SOIC8, magnet 6 x 2.5 diametric',
+    'ams AS5600-ASOM, magnet 6 x 2.5 diametric',
     -1,
     0.6,
     1.6,

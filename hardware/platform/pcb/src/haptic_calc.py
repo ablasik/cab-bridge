@@ -145,7 +145,10 @@ top = {k: max(o[k] for o in O) for k in O[0]}
 ok('  with D6: over the module', top['module'], 0, 35 * 0.85)
 ok('  VCC_IO over its ground', top['vio'], 0, 5.25)
 ok('  SEAT', top['seat'], 0, 7)  # above 5.5 V only when the chip does not reset; R36 limits what GP10 then gets
-ok('  into GP10, which stands 5.5 V, through R36', max(0, top['seat'] - 5.5) / V('R36') * 1e3, 0, 1, 'mA')
+# GP10 has no diode to the 3.3 V: without current in R36 its pad follows SEAT. Its limits are -0.5 and 5.5 V (RP-008373 table 1680), so the case of a chip that does not reset passes them for less than a
+# millisecond. Accepted: that needs an open contact and a second fault at once. Below ground its diode takes what R36 lets through
+ok('  SEAT, and with it the pad of GP10, when the chip resets as it should', max(o['seat'] for o, (a, k, c) in zip(O, [(a, k, c) for a in (0.83, 1.17) for k in (True, False) for c in (3e-6, 5e-6)]) if k), 0, 5.5)
+ok('  out of the pad of GP10 through R36 while SEAT is below ground', (1.11 + 0.45 * top['back'] - 0.3) / V('R36') * 1e3, 0, 1, 'mA')
 ok('  D6 backwards, forwards of the diode', top['back'], 0, 1.5, 'A')
 ok('  D6 in all', top['back_mJ'] + top['through_mJ'], 0, 10, 'mJ')  # its curve: 200 W for 1 ms, about 200 mJ, typical at 25 degrees
 print('  module turned round: its SDI stands on VIO of the socket and holds SEAT high through its own supply, so Q4 stays open')

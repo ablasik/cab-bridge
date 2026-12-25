@@ -87,6 +87,7 @@ constexpr int SAMPLES = 4096;
 uint16_t samples[SAMPLES][2];
 std::atomic<int> sampled{SAMPLES};
 std::atomic<bool> dumpSamples{false}, saveWanted{false}, hangWanted{false}, updating{false};
+std::atomic<int> aloneWanted{-1};  // see ALONE
 std::atomic<uint32_t> driverStatus{0};  // DRV_STATUS of the driver
 std::atomic<bool> sensorsReady{false};
 
@@ -327,6 +328,7 @@ void takeUpdate() {
 // ---- The service socket, on core 0. A computer may take the place of the desk, but never while there is one.
 
 bool bench = false;
+constexpr float ALONE[] = {0, 1, 5};  // electrical turns in a second, the motor turns by 7.2 degrees in each
 HapticBus::Control order;
 
 void send() {
@@ -359,7 +361,7 @@ void help() {
   Serial.printf("# Learned errors of the sensors: motor %.2f deg, lever %.2f deg. Coils %.2f ohm with the driver. Driver status %08lx\n", board.rig.motorBend.worst * (360 / COUNTS), board.rig.leverBend.worst * (360 / COUNTS), board.rig.ohm,
                 (unsigned long)driverStatus);
   if (notSaved) Serial.println("# THE FLASH DID NOT TAKE what the full check learned: the next start asks for it again.");
-  Serial.println(busHeard ? "# The desk is there, so this console only shows." : "# b bench: this computer in place of the desk | s full check, hands off | g go or clear a fault | x off | 1 to 9, 0 feel S1 to S10 | + to 20 deg | - to -20 deg | h hang");
+  Serial.println(busHeard ? "# The desk is there, so this console only shows." : "# b bench: this computer in place of the desk | s full check, hands off | g go or clear a fault | x off | 1 to 9, 0 feel S1 to S10 | + to 20 deg | - to -20 deg | h hang | m motor alone, without sensors and lever");
   Serial.println("# l log on/off | c 0.8 s of raw angles | u restart as a USB drive | ? this");
 }
 
@@ -385,6 +387,7 @@ void printSamples() {
 void console() {
   static bool logging = false;
   if (busHeard) bench = false;
+  if (!bench) aloneWanted = -1;
   if (Serial.available()) {
     const char c = Serial.read();
     if (c == '?') help();
@@ -402,6 +405,14 @@ void console() {
       using HapticBus::Command;
       using HapticBus::Permission;
       if (c == 'x') order.permission = Permission::None;
+      if (c == 'm') {
+        const int next = aloneWanted + 1 < (int)std::size(ALONE) ? aloneWanted + 1 : -1;
+        order.permission = next < 0 ? Permission::None : Permission::Move;
+        aloneWanted = next;
+        Serial.println(next < 0 ? "# motor off" : next ? "# motor alone, it turns. m again: faster, then off" : "# motor alone, it holds still. m again: it turns");
+      } else if (strchr("xgs", c)) {
+        aloneWanted = -1;
+      }
       if (c == 'g' || c == 's') order.permission = Permission::Move, command(c == 's' ? Command::Setup : Command::Clear);
       if (c >= '0' && c <= '9') sendFeel(FEELS[c == '0' ? 9 : c - '1']);
       if (c == '+' || c == '-') order.position = c == '+' ? 2000 : -2000;
@@ -454,8 +465,9 @@ void setup1() {
   watchdog_enable(WATCHDOG_MS, true);
 }
 
-/// In RAM with the whole calculation (flatten), so that core 0 cannot push it out of the cache of the flash. Only the floating point
-/// routines of the compiler stay there.
+/// In RAM with the whole calculation (flatten), so that core 0 cannot push it out of the cache of the flash. Only small
+/// functions stay there: multiplying and adding of the compiler, millis(), the queue and the watchdog. That is safe, as whoever writes the
+/// flash parks this core first.
 __attribute__((flatten)) void __not_in_flash_func(loop1)() {
   static uint32_t next = time_us_32(), steps = 0;
   static Raw in = {};  // what the driver says comes from the step before
@@ -485,6 +497,9 @@ __attribute__((flatten)) void __not_in_flash_func(loop1)() {
     if (m.reg == HapticBus::FEEL) board.take(m.feel);
   }
   board.updating = updating;
+  const int speed = aloneWanted;
+  board.alone = speed >= 0;
+  if (speed >= 0) board.aloneSpeed = ALONE[speed];
   static bool saving = false;
   if (board.save && !saving) saving = saveWanted = true;
   else if (saving && !saveWanted) saving = board.save = false;  // only this core clears it, so the motor waits until the flash is done

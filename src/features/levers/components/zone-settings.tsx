@@ -4,6 +4,7 @@ import { Slider } from '@/components/ui/slider'
 import { Switch } from '@/components/ui/switch'
 import type { LeverConfig } from '@/lib/controller'
 import { useLanguage, useT } from '@/lib/i18n'
+import { latestOnly } from '@/lib/latest-only'
 
 /** The ridge of the desk lever, see src-firmware/README.md. */
 const DEFAULT_EMERGENCY = 14.5
@@ -95,6 +96,10 @@ function PercentSetting({
     /** While the slider moves, and until the desk has stored the value. */
     const [moved, setMoved] = useState<number | null>(null)
     const shown = moved ?? value
+    // The desk refuses a change that was made before the last one was stored.
+    const [commit] = useState(() =>
+        latestOnly((store: () => Promise<void>) => store())
+    )
 
     return (
         <Setting
@@ -114,8 +119,7 @@ function PercentSetting({
                 step={0.1}
                 onValueChange={([v]) => setMoved(v)}
                 onValueCommit={async ([v]) => {
-                    await onCommit(v)
-                    setMoved(null)
+                    if (await commit(() => onCommit(v))) setMoved(null)
                 }}
             />
         </Setting>

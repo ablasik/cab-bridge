@@ -72,7 +72,7 @@
 "solid": true
 },
 "test-t2-stem-sockets": {
-"g": 19.2,
+"g": 19.1,
 "min": 38,
 "warn": [],
 "brim": 0,
@@ -81,8 +81,8 @@
 "solid": true
 },
 "test-t3-nuts-and-inserts": {
-"g": 18.7,
-"min": 35,
+"g": 19.0,
+"min": 36,
 "warn": [],
 "brim": 0,
 "support": false,
@@ -90,8 +90,8 @@
 "solid": true
 },
 "test-t4-belt-and-fits": {
-"g": 29.9,
-"min": 58,
+"g": 31.7,
+"min": 63,
 "warn": [],
 "brim": 0,
 "support": false,
@@ -136,7 +136,7 @@
 "solid": true
 },
 "motor-sensor-holder-x2": {
-"g": 6.2,
+"g": 6.1,
 "min": 27,
 "warn": [],
 "brim": 0,

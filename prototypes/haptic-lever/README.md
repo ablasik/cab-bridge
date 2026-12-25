@@ -4,7 +4,7 @@ The study behind the haptic levers of the desk: a simulation, tests, and the wir
 
 ## Verdict
 
-**On paper it works, and with better parts the technical doubts are small. What is left is taste: does it feel and sound right? Only the test rig answers that, for about 515 PLN and shipping.**
+**On paper it works, and with better parts the technical doubts are small. What is left is taste: does it feel and sound right? Only the test rig answers that. Its first stage, about 355 PLN net, says whether the motor is heard.**
 
 It works on paper, with margin:
 
@@ -16,12 +16,11 @@ It works on paper, with margin:
 - One module can feel like any lever of [LEVERS.md](../../hardware/platform/LEVERS.md), because the feel is a table. The game can move it, and a hand always wins.
 - Two such levers, 24 lamps and all the rest take 20 W of the 60 W that a 65 W charger gives through an ordinary cable.
 
-It does not replace the printed detents yet:
+What it costs against printed detents:
 
 - **Whether it feels and sounds right, no simulation can say.** The freeze only helps a lever that stands still. While it moves, or while a hand trembles by 0.2° or more, the motor force still hisses, by 0.1 to 0.3 N. The driver itself switches at 35 kHz, above hearing.
-- It needs a processor in the lever module. The ribbon to the control module is far too slow for this loop. That is against the present rule "the other modules have no processor".
-- A desk would need a new frame, new cable ways, another board and a new power board, see [DESK.md](DESK.md).
-- The printed detents cost a few zloty, make no noise and cannot fail in software.
+- It needs a processor in every lever module: the ribbon to the control module is far too slow for this loop.
+- Printed detents cost a few zloty, make no noise and cannot fail in software.
 
 ### StealthChop against SpreadCycle
 
@@ -37,7 +36,7 @@ The version before drove the same motor type with a TMC2240 in SpreadCycle, wher
 | one step of the output                        | 0.04 N           | 0.17 N                                                     | **worse**, so the rest of each rounding goes into the next step |
 | both coils turned in use                      | 4.2 N            | 6.8 N                                                      | **worse**                                                       |
 | hand pulls a resting lever away, extra force  | 0.03 N           | 0.25 N                                                     | **worse**                                                       |
-| lever sent by the game ends beside its target | 0.7°             | 0.9°                                                       | **worse**                                                       |
+| lever sent by the game ends beside its target | 0.7°             | 0.1°                                                       | better                                                          |
 | calculation                                   | 73 µs            | 109 µs                                                     | **worse**                                                       |
 | fastest movement without a stop               | no limit found   | about 20 rad/s, 2 m/s at the grip                          | **worse**, from the small capacitor                             |
 | current of the coils                          | held by the chip | not measured, so the resistance is learned from the supply | **one more thing to go wrong**                                  |
@@ -56,7 +55,7 @@ From [DESIGN.md](../../hardware/platform/DESIGN.md) and the model of the desk. T
 | limit of the motor in this design         | 8 N         | 0.84 Nm     |
 | push the desk must stand, not for a motor | 12 N        | 1.26 Nm     |
 
-**Why 8 N.** It must stay clearly below the 12 N the desk stands, because a finger can get between grip and housing, and the supply limits even a wrong program to 11.2 N for a moment and 10.0 N lasting. Heat allows 6.9 N for as long as you like (2 W, the motor warms by about 24 K, less than the PETG around it minds) and 8 N for less than a minute. The figure is our choice, no standard was used. So **the hard stops behind ±40° stay mechanical**, the motor only makes a soft one in front of them. The friction screw stays too: a lever without power must not fall over. Its weight pulls with up to 0.47 N at 40°, the screw holds 0.6 N.
+**Why 8 N.** It must stay clearly below the 12 N the desk stands, because a finger can get between grip and housing, and the supply limits even a wrong program to 11.2 N for a moment and 10.0 N lasting. Heat allows 6.9 N for as long as you like (2 W, the motor warms by about 24 K, less than the PETG around it minds) and 8 N for less than a minute. The figure is our choice, no standard was used. So **the hard stops behind ±40° stay mechanical**, the motor only makes a soft one in front of them. The friction pad stays too: a lever without power must not fall over. Its weight pulls with up to 0.64 N at 40° with the T grip and 0.54 N with the ball, so the spring of the pad is set until the lever stays there, about 0.6 N.
 
 ## Ways to do it
 
@@ -218,9 +217,9 @@ The simulated motor is 30 K warmer (12 % more resistance) and has 20 % more indu
 
 ## The smallest test rig
 
-Parts, wiring, commands and the test plan with its limits are in [RIG.md](RIG.md). The bracket holds the lever on its two 608 bearings, the motor beside it, and the old hard stops and friction screw. The wheel of the lever needs 60 teeth on only 80°, so it is printed as part of the rotor and the open belt is clamped to it. The sensor boards need a mount that holds their chip in front of the magnets, on the end of the motor shaft and on the axle.
+Parts, wiring, commands and the test plan with its limits are in [RIG.md](RIG.md). It has two stages: first the motor with its driver alone, then one real lever unit of the desk on a board.
 
-Four of its tests can kill the idea: the noise of the sensor, its linearity after the correction, a motor that is heard at rest, and three people who dislike the feel. The first two are now backed by a data sheet, the last two by nothing.
+Four of its tests can kill the idea: the noise of the sensor, its linearity after the correction, a motor that is heard at rest, and three people who dislike the feel. The first two are now backed by a data sheet, the last two by nothing. The third is the first thing the rig asks.
 
 ## Open questions
 

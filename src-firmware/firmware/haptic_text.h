@@ -18,7 +18,7 @@ constexpr HapticText HAPTIC_TEXTS[] = {
     {HapticLook::Busy, "krótki test", "short check", "Short check: the lever moves by about one degree. Let go of it.", ""},
     {HapticLook::Busy, "pełny test, puść ją", "full check, hands off", "Full check: the lever goes from stop to stop. Do not touch it.", ""},
     {HapticLook::Warn, "wymaga pełnego testu", "needs the full check", "The motor has not learned its lever yet.", "Put the lever in its middle, let go of it and start the full check. It takes 20 seconds."},
-    {HapticLook::Warn, "test, gdy nikt nie jedzie", "check when nobody drives", "The motor has to check itself first. The lever moves by itself then, so that waits until no game runs and nobody has touched the lever for three seconds.", ""},
+    {HapticLook::Warn, "test, gdy nikt nie jedzie", "check when nobody drives", "The motor has to check itself first. The lever moves by itself then, so that waits until DragonBridge has no game running and nobody has touched the lever for three seconds.", ""},
     {HapticLook::Warn, "silnik chce 20 V 3 A", "motor needs 20 V 3 A", "The motor needs a USB-C charger with 20 V and 3 A (60 W or more). The lever works without its notches.", ""},
     {HapticLook::Bad, "brak 20 V w dźwigni", "no 20 V at the lever", "The 20 V do not arrive at the motor, or there is no driver module in its socket.", "Unplug the desk. Check the driver module and the cable from LEVER 1 or LEVER 2 of the power board."},
     {HapticLook::Bad, "płytka silnika milczy", "motor board is silent", "The board of the motor does not answer. The lever works without its notches.", "Unplug the desk. Check the ribbon at the haptic board and its number switch."},
@@ -26,7 +26,7 @@ constexpr HapticText HAPTIC_TEXTS[] = {
     {HapticLook::Bad, "usterka", "fault", "The motor stopped.", "Try again. If it stops again, look at the page Diagnosis."},
     {HapticLook::Bad, "kąty się nie zgadzają", "angles do not agree", "The motor and the angle sensor see different angles, so the motor is off.", "Store the range of the lever again, then try again. If this comes back, a magnet turns on its axle: tighten its screw and run the full check."},
     {HapticLook::Bad, "kable 20 V zamienione", "20 V cables swapped", "The cables LEVER 1 and LEVER 2 are swapped. LEVER 1 belongs to the left side.", "Unplug the desk and swap the two plugs at the power board."},
-    {HapticLook::Busy, "aktualizacja", "update", "The motor gets its new firmware. Do not unplug the desk.", ""},
+    {HapticLook::Busy, "wgrywanie, nie odłączaj", "update, do not unplug", "The motor gets its new firmware. Do not unplug the desk.", ""},
     {HapticLook::Bad, "aktualizacja nieudana", "update failed", "The update of the motor failed. Its old firmware is still there.", "Try the update again. If it fails again, unplug the desk, hold BOOT on the haptic board while you plug its service socket into the computer, and copy dragonbridge-haptic.uf2 onto the new drive."},
     {HapticLook::Busy, "zaraz ruszy! puść ją", "moves soon! let go", "The full check starts in three seconds: the lever moves by itself then. Let go of it.", ""},
 };
@@ -41,7 +41,7 @@ constexpr HapticText HAPTIC_REASONS[] = {
     {HapticLook::Bad, "cewka odwrotnie", "coil turned round", "The motor turns the wrong way.", "Unplug the desk. Turn one coil round in the plug MOTOR: swap A+ and A-."},
     {HapticLook::Bad, "cewka silnika", "motor coil", "A coil of the motor takes no current.", "Unplug the desk. Check the plug MOTOR and its four wires."},
     {HapticLook::Bad, "pasek lub czujnik", "belt or sensor", "The lever does not follow its motor.", "Unplug the desk. Check the belt, and that the plugs MOTOR SENSOR and LEVER SENSOR are not swapped."},
-    {HapticLook::Bad, "ktoś trzyma dźwignię?", "somebody holds it?", "The motor could not move the lever.", "Let go of the lever and try again. If nobody held it, look for something that rubs, and loosen the friction screw a little."},
+    {HapticLook::Bad, "ktoś trzyma dźwignię?", "somebody holds it?", "The motor could not move the lever.", "Let go of the lever: after three seconds it may move and try again by itself. If nobody held it, look for something that rubs, and turn the spring plunger of the friction pad out a little."},
     {HapticLook::Bad, "zły zakres ruchu", "wrong travel", "The way between the two hard stops is not right.", "Start the full check with the lever in its middle, and do not touch it. If this stays, look for something between the lever and its stops."},
     {HapticLook::Bad, "pasek lub magnes silnika", "belt or motor magnet", "The two sensors of the motor do not agree: the belt has jumped a tooth, or the magnet has turned on the shaft of the motor.", "Tighten the belt and the magnet of the motor, then run the full check."},
     {HapticLook::Bad, "restart płytki silnika", "motor board restarted", "The program of the haptic board hung and started again.", "Try again. If this comes back, note what you did before it."},
@@ -60,6 +60,8 @@ inline bool lacksSpring(const LeverConfig& cfg, const HapticView& v) { return cf
 /// What makes sense to ask the motor for: its firmware, another try, or the full check.
 inline bool offersUpdate(const HapticView& v) { return v.oldFirmware || v.status == HapticStatus::UpdateFailed || v.status == HapticStatus::WrongVersion; }
 inline bool offersAgain(const HapticView& v) { return v.status == HapticStatus::Fault || v.status == HapticStatus::Unlike || v.status == HapticStatus::Crossed; }
-inline bool offersSetup(const HapticView& v) { return v.status == HapticStatus::Running || v.status == HapticStatus::NeedsSetup || v.status == HapticStatus::Fault; }
+inline bool offersSetup(const HapticView& v) { return v.status == HapticStatus::Running || v.status == HapticStatus::NeedsSetup || v.status == HapticStatus::Fault || v.status == HapticStatus::Unlike; }
+/// The full check is the way out of this fault: another try would only find it again.
+inline bool needsSetup(const HapticView& v) { return v.status == HapticStatus::Fault && (v.reason == HapticBus::Reason::Travel || v.reason == HapticBus::Reason::Disagree); }
 /// Nothing for the driver to know about.
 inline bool hapticFine(const HapticView& v) { return hapticText(v).look <= HapticLook::Busy; }

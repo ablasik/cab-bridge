@@ -6,4 +6,6 @@ void begin();
 void loop();
 /// Show a picture that makes faults of the cable visible, for a minute or until a knob is used.
 void testPicture();
+/// Whether a game runs, as far as DragonBridge says.
+bool gameRuns();
 }

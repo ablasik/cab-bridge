@@ -3,9 +3,10 @@
 #include "../../prototypes/haptic-lever/plant.h"
 #include "../haptic/board.h"
 #include "../haptic/driver.h"
-#include <haptic_link.h>
+#include <haptic_text.h>
 #include <cassert>
 #include <cstdio>
+#include <cstring>
 
 static LeverConfig leverOf(uint8_t feel, bool brake) {
   LeverConfig c;
@@ -507,6 +508,9 @@ static void home() {
             }
           }
         }
+        // On its stop a lever springs back as it does just in front of it.
+        HapticGuard stop, before;
+        assert(abs(HapticGuard::angle(c, stop.apply(c, raw(4050), Motor::Off)) - HapticGuard::angle(c, before.apply(c, raw(4020), Motor::Off))) <= 60);
         // Whatever a hand and the motor do: never less brake or more power than the lever says.
         HapticGuard g;
         std::mt19937 dice(feel);
@@ -557,6 +561,19 @@ static void reviewed() {
     w.hold(20);
     w.run(1);
     assert(!emergency(w));
+  }
+  {  // the charger comes back within the ten seconds: the lever does not start to sweep then
+    World w(0);
+    w.run(4);
+    w.desk.modules[0].setup(w.w.now);
+    w.run(1);
+    w.w.charger = w.w.allowed20V = false;
+    w.run(6);
+    w.w.charger = w.w.allowed20V = true;
+    for (int i = 0; i < 50; i++) {
+      w.run(0.1);
+      assert(w.a.board.rig.mode != Mode::Setup);
+    }
   }
   {  // a full check without a charger is forgotten, not kept until there is one
     World w(20);
@@ -979,7 +996,51 @@ static void flash() {
   assert(!s.intact());
 }
 
+/// Every text that tells the user to run the full check stands where the user can start it.
+static void orders() {
+  for (int st = 0; st < (int)HapticStatus::Count; st++) {
+    for (int r = 0; r < (int)HapticBus::Reason::Count; r++) {
+      HapticView v;
+      v.status = (HapticStatus)st, v.reason = (HapticBus::Reason)r;
+      if (strstr(hapticText(v).fix, "full check")) assert(offersSetup(v));
+      if (needsSetup(v)) assert(offersSetup(v) && strstr(hapticText(v).fix, "full check"));
+      else if (v.status == HapticStatus::Fault) assert(!strstr(hapticText(v).fix, "full check"));
+    }
+  }
+}
+
+/// The motor on the bench without sensors and lever: only with leave to move, and never with a lost supply.
+static void motorAlone() {
+  Rigged r;
+  r.sim.fault.motorDead = r.sim.fault.leverDead = true;
+  r.sim.volts = 20;
+  const auto run = [&](HapticBus::Permission p, float seconds) {
+    Coils out;
+    for (int i = 0; i < seconds * 20; i++) {
+      HapticBus::Control c;
+      c.permission = p;
+      r.board.take(c, r.boardMs);
+      r.board.alone = true;
+      for (int k = 0; k < 250; k++) out = r.board.step({9000, 41000, false, false, true, (float)r.sim.volts, 0.02f}, true, r.boardMs = ++r.steps / 5);
+      if (r.board.needDriver) r.board.driverIs(true);
+    }
+    return out;
+  };
+  const Coils still = run(HapticBus::Permission::Move, 1);
+  assert(still.on && std::hypot(still.a, still.b) * r.sim.volts / 256 > 0.9 && std::hypot(still.a, still.b) * r.sim.volts / 256 < 1.8);
+  const Coils later = run(HapticBus::Permission::Move, 1);
+  assert(std::abs(later.a - still.a) <= 1 && std::abs(later.b - still.b) <= 1);  // nothing to hear
+  r.board.aloneSpeed = 1;
+  assert(std::abs(run(HapticBus::Permission::Move, 0.25).a - still.a) > 5);
+  assert(!run(HapticBus::Permission::Run, 0.1).on && !run(HapticBus::Permission::None, 0.1).on);
+  assert(run(HapticBus::Permission::Move, 0.1).on);
+  r.sim.volts = 5;
+  assert(!run(HapticBus::Permission::Move, 0.1).on);
+}
+
 int main() {
+  orders();
+  motorAlone();
   bus();
   feels();
   position();

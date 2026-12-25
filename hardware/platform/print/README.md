@@ -21,14 +21,14 @@ In Bambu Studio: "Import 3MF/STL/STEP/SVG/OBJ/AMF". If the window "Step file imp
 
 `test-t1-...` to `test-t4-...`. Dots count the variants from small to large. T2 has the real key slots of the rotor and the grip.
 
-| Piece | What it tells                                                                                                                                                                                                                                                    |
-| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| T1    | which seat holds the 608 bearing: 22.0, 22.1 (model), 22.2, 22.3 mm                                                                                                                                                                                              |
-| T2    | which socket fits the stem (`stem-h60`, print it first): 16.3, 16.4 (model), 16.5 mm                                                                                                                                                                             |
-| T3    | M8 nut slot 13.2, 13.3 (model), 13.4 mm; M3 insert holes 3.9, 4.0 (model), 4.1 mm; below: countersunk M3 seat and magnet pocket                                                                                                                                  |
-| T4    | whether the belt sits in the 60 teeth and the 8 mm shoulder turns in its 8.2 mm bore. Block, one to three dots, two are the model: motor shaft with its flat 5.0, 5.1, 5.2; end of the axle M6 6.0, 6.1, 6.2; shoulder 8.1, 8.2, 8.3; M6 nut 10.2, 10.3, 10.4 mm |
+| Piece | What it tells                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| T1    | which seat holds the 608 bearing: 22.0, 22.1 (model), 22.2, 22.3 mm                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| T2    | which socket fits the stem (`stem-h60`, print it first): 16.3, 16.4 (model), 16.5 mm                                                                                                                                                                                                                                                                                                                                                                                                             |
+| T3    | M8 nut slot 13.2, 13.3 (model), 13.4 mm; M3 insert holes 3.9, 4.0 (model), 4.1 mm; below: magnet pocket 6.10, 6.15 (model), 6.20 mm and a countersunk M3 seat                                                                                                                                                                                                                                                                                                                                    |
+| T4    | whether the belt sits in the 60 teeth and the 8 mm shoulder turns in its 8.2 mm bore. Block, one to three dots, two are the model: motor shaft with its flat 5.0, 5.1, 5.2; end of the axle M6 6.0, 6.1, 6.2; shoulder 8.1, 8.2, 8.3; M6 nut 10.2, 10.3, 10.4 mm. Thin wall at the side, **one dot is the model**: thread for the M5 spring plunger 4.2, 4.3, 4.4 mm. The wall is 5.5 mm thick, as in the frame: the plunger must cut its thread with the 1.5 mm key and must not turn by itself |
 
-**If another variant than "(model)" fits best**, change that size in the part files and write the print files again (see below), for the sizes named here. "X-Y hole compensation" in the slicer replaces that only for round holes that stand upright in the print: motor shaft, end of the axle, M6 nut, bore on the shoulder, magnet pockets, inserts from above or below. It does nothing for the 608 seat, the stem socket, the slot of the M8 nut, inserts from the side, the belt wheel and the ring.
+**If another variant than "(model)" fits best**, change that size in the part files and write the print files again (see below), for the sizes named here. "X-Y hole compensation" in the slicer replaces that only for round holes that stand upright in the print: motor shaft, end of the axle, M6 nut, bore on the shoulder, magnet pockets, inserts from above or below. It does nothing for the 608 seat, the stem socket, the slot of the M8 nut, inserts from the side, the thread of the spring plunger, the belt wheel and the ring.
 
 | Size                               | Parameter                                                           | Part files                                                          |
 | ---------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------- |
@@ -43,10 +43,11 @@ In Bambu Studio: "Import 3MF/STL/STEP/SVG/OBJ/AMF". If the window "Step file imp
 | belt wheel                         | `wheel_od` (37.69)                                                  | `rotor-haptic.sc`                                                   |
 | ring that centres the lever sensor | `ring_d` (32.0 and 32.2)                                            | `frame-haptic.sc`, `lever-sensor-bracket.sc`                        |
 | pocket for the head of the axle    | `head_d` (13.15)                                                    | `magnet-cap-haptic.sc`                                              |
+| thread of the spring plunger       | `m5_pilot` (4.2)                                                    | `frame-haptic.sc`                                                   |
 
 **Then print `driver-collar`, `magnet-cap` and `lever-sensor-bracket` once** and try them on the driver module, the axle and the first frame. They are small, and no test piece covers their fits. Try the stem in the first grip as well.
 
-For the test pieces you need: one 608 bearing, one M8 lock nut, a few M3 inserts, one countersunk M3 screw, one magnet, and for T4 the belt, the motor, the shoulder screw and an M6 lock nut, all from [BOM.md](../BOM.md).
+For the test pieces you need: one 608 bearing, one M8 lock nut, a few M3 inserts, one countersunk M3 screw, one magnet, and for T4 the belt, the motor, the shoulder screw, an M6 lock nut and a spring plunger, all from [BOM.md](../BOM.md).
 
 ## Files of the desk
 
@@ -63,4 +64,6 @@ uv run --no-project --with trimesh --with numpy --with scipy --with networkx pyt
 python3 print_step.py table
 ```
 
-The check is only a test: the command line of Bambu Studio cannot read STEP, so it slices a fine mesh of the same part and reports weight, time and warnings.
+`raw` takes every part as its file is now, also when the saved desk still holds an older copy. `check` first compares all print files with their parts, volume and size, and stops when one is older. `python3 print_step.py verify` does only that.
+
+The slicing is only a test: the command line of Bambu Studio cannot read STEP, so it slices a fine mesh of the same part and reports weight, time and warnings.

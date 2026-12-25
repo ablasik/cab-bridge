@@ -1,47 +1,67 @@
 # Test rig of the haptic lever
 
-One lever on a printed bracket clamped to a table: the motor, a belt, two sensors, a driver module in a socket and a Pico 2. It runs the [firmware of the desk](../../src-firmware/haptic/README.md), `build/firmware/dragonbridge-haptic.uf2`, and the serial port takes the place of the desk. The reasons are in [README.md](README.md). Nothing here has been built yet.
+**One real lever unit of the desk on a board, built in two stages.** Stage 1 is only the motor with its driver on a breadboard: it says whether the motor is heard at rest, before anything else is bought. Stage 2 adds the lever and answers how it feels. A Pico 2 and a few parts on a perfboard take the place of the haptic board. Both run the [firmware of the desk](../../src-firmware/haptic/README.md), `build/firmware/dragonbridge-haptic.uf2`, and the serial port takes the place of the desk. The reasons are in [README.md](README.md). Nothing here has been built yet.
 
 ## Parts
 
-The best part decides, then as few shops as possible. Prices are net, from the shop pages in December 2026, one USD is 4.14 PLN and one EUR 4.44 PLN. Only genuine parts, no unnamed offers.
+Prices are net, from the shop pages in December 2026, one USD is 4.154 PLN. Only genuine parts, no unnamed offers.
 
-| Part                                                                                                       | Order number                                                              | Shop                                                                                                               | Pieces | Price each                                             | Stock                           |
-| ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ------ | ------------------------------------------------------ | ------------------------------- |
-| Stepper motor MOONS'                                                                                       | MS17HD2P4100                                                              | [MOONS'](https://www.moonsindustries.com/p/nema-17-standard-hybrid-stepper-motors/ms17hd2p4100-000004611110008899) | 1      | 37.50 USD                                              | can be ordered, no number shown |
-| Driver module Watterott SilentStepStick TMC5160, 10 to 35 V, V1.5                                          | 201899                                                                    | [Watterott](https://shop.watterott.com/SilentStepStick-TMC5160), the maker                                         | 1      | 16.39 EUR (19.50 with 19 % VAT)                        | yes                             |
-| Belt Gates 2GT, 6 mm, 1 m                                                                                  | Gates 2GT Belts                                                           | Filastruder, USA                                                                                                   | 1      | about 4 USD: 0.99 USD a piece, its length was not read | yes                             |
-| Pulley Gates 2GT, 20 teeth, 6 mm, 5 mm bore                                                                | [Gates 2GT Pulley](https://www.filastruder.com/products/gates-2gt-pulley) | Filastruder, USA                                                                                                   | 1      | 3.99 USD                                               | yes                             |
-| Sensor board MPS with MA600A                                                                               | TBMA600A-Q-LT-00A                                                         | Mouser                                                                                                             | 2      | 41.76 PLN                                              | **0, 38 weeks**                 |
-| Raspberry Pi Pico 2 H, pins fitted                                                                         | SC1632                                                                    | Mouser                                                                                                             | 1      | 23.45 PLN                                              | yes                             |
-| Monostable TI CD74HC123E, DIP                                                                              | CD74HC123E                                                                | Mouser                                                                                                             | 1      | 4.71 PLN                                               | 821                             |
-| Socket Samtec, 8 contacts, gold                                                                            | SSW-108-01-G-S                                                            | Mouser                                                                                                             | 2      | 4.53 PLN                                               | 5596                            |
-| Capacitor TDK, 10 µF 50 V X7R                                                                              | FG20X7R1H106KRT06                                                         | Mouser                                                                                                             | 1      | 5.06 PLN                                               | 15704                           |
-| Zener diode Diotec, 20 V 5 W                                                                               | 1N5357B                                                                   | Mouser                                                                                                             | 1      | 2.31 PLN                                               | 2850                            |
-| Current limiter ST LM317T                                                                                  | LM317T                                                                    | Mouser                                                                                                             | 1      | 3.12 PLN                                               | 69934                           |
-| Schottky diode, 1 A 40 V                                                                                   | 1N5819-T                                                                  | Mouser                                                                                                             | 1      | 2.31 PLN                                               | 27094                           |
-| Power plug Molex Micro-Fit 3.0, 2 contacts, locked: header, housing                                        | 43650-0200, 43645-0200                                                    | Mouser                                                                                                             | 1 each | 4.14 and 1.52 PLN                                      | 74924, 312473                   |
-| its contacts                                                                                               | 43030-0007                                                                | Mouser                                                                                                             | 2      | 0.78 PLN                                               | 996465                          |
-| Magnet 6×2.5 diametric, as in the desk                                                                     | Enes MW 6A X 2,5 / N35H                                                   | Enes                                                                                                               | 2      | 1.87 PLN                                               | ?                               |
-| Resistors (5.6 Ω 1 W, 0.33 Ω 1 %, 82 kΩ, 10 kΩ, 100 kΩ), small capacitors, heat sink for the LM317, switch | any                                                                       |                                                                                                                    |        |                                                        |                                 |
-| Lever, bearings, axle, screws                                                                              | from the desk, see BOM.md                                                 |                                                                                                                    |        |                                                        |                                 |
-| Laboratory supply 20 V                                                                                     | any                                                                       |                                                                                                                    |        |                                                        |                                 |
+### Stage 1: does one hear the motor?
 
-That is 406 PLN net and 499 PLN with 23 % VAT, **about 515 PLN with the small parts**. Shipping comes on top, from five shops, and customs for belt and pulley.
+| Part                                                              | Order number              | Shop      | Pieces | PLN net each | Goes into the desk later |
+| ----------------------------------------------------------------- | ------------------------- | --------- | ------ | ------------ | ------------------------ |
+| Stepper motor MOONS'                                              | MS17HD2P4100, 37.50 USD   | MOONS'    | 1      | 155.78       | yes                      |
+| its lead, 300 mm, other end bare                                  | 4634 1402 00723, 4.00 USD | MOONS'    | 1      | 16.62        | yes                      |
+| Driver module Watterott SilentStepStick TMC5160, 10 to 35 V, V1.5 | 201899, 16.39 EUR         | Watterott | 1      | 72.77        | yes                      |
+| Raspberry Pi Pico 2 H, pins fitted                                | SC1632                    | Mouser    | 1      | 23.45        | no                       |
+| Monostable TI, DIP                                                | CD74HC123E                | Mouser    | 1      | 4.71         | no                       |
+| Socket Samtec, 8 contacts, gold                                   | SSW-108-01-G-S            | Mouser    | 2      | 4.53         | no                       |
+| Capacitor TDK, 10 µF 50 V X7R                                     | FG20X7R1H106KRT06         | Mouser    | 1      | 5.06         | no                       |
+| Zener diode Diotec, 20 V 5 W                                      | 1N5357B                   | Mouser    | 1      | 2.31         | no                       |
+| Current limiter ST                                                | LM317T                    | Mouser    | 1      | 3.12         | no                       |
+| Schottky diode, 1 A 40 V                                          | 1N5819-T                  | Mouser    | 1      | 2.31         | no                       |
 
-**Ask Watterott whether the pins are already soldered.** The shop page does not say it. The module must come ready with its pins.
+- Resistors: 5.6 Ω 1 W, 0.33 Ω 1 %, 1 kΩ, 10 kΩ (3), 82 kΩ, 100 kΩ. Capacitors 47 nF and 100 nF (2). A small heat sink for the LM317, a switch for the 20 V.
+- A breadboard with wires, or a perfboard. **The driver module sits in its two sockets on a perfboard**, never straight in the breadboard: there nothing stops a module that is turned round.
+- A micro-B USB cable that carries data, a multimeter, and a laboratory supply of 20 V or another 20 V supply behind the limiter.
 
-**The sensor board is the one part that is hard to get.** Mouser has none. The page of the maker sends to DigiKey, which should ship today, but DigiKey did not let this study see price and stock. Ask there first. **The way out is JLCPCB:** its catalogue has 1795 of the bare chip (MA600AGQE-0000-Z, C49240579, 5.34 USD). A small board of our own with chip, two capacitors and a plug, soldered by them, does the same and is needed for the desk anyway. The other fallback is an AS5047D board: 0.068° of noise still passes the simulation, but it needs another `readSensors`.
+**295 PLN net, 363 PLN with 23 % VAT, plus about 60 PLN for the small parts.** Shipping comes from three shops. Motor, lead and driver module, 245 PLN of it, go into the desk later.
+
+### Stage 2: does it feel right?
+
+Only when stage 1 has passed.
+
+| Part                                                                          | Order number               | Shop                      | Pieces  | PLN net each  | Goes into the desk later |
+| ----------------------------------------------------------------------------- | -------------------------- | ------------------------- | ------- | ------------- | ------------------------ |
+| Belt Gates PowerGrip GT3, closed, 252 mm                                      | 9400-42179 (Rubix 1160129) | Rubix                     | 1       | 31.05         | yes                      |
+| Pulley Gates 2GT, 20 teeth, 6 mm belt, 5 mm bore. Measure it, see ASSEMBLY.md | Gates 2GT pulley, 3.99 USD | KB-3D or Filastruder, USA | 1       | 16.57         | yes                      |
+| Bearing 608-2RS                                                               | SKF608-2RSH                | TME                       | 2       | 17.90         | yes                      |
+| Shoulder screw ISO 7379, 8×50, M6                                             | 06050737912                | Brymorex                  | 1       | 3.54          | yes                      |
+| Spring plunger M5×18                                                          | KIPP K0317.05              | acc24.pl or kipp.pl       | 1       | 9.26          | yes                      |
+| Magnet 6×2.5, diametric                                                       | Enes MW 6A X 2,5 / N35H    | Enes                      | 2       | 1.87          | yes                      |
+| M8×100 DIN 912, sold in twos                                                  | 8.8 zinc                   | screw shop                | 2       | 1.79          | yes                      |
+| Disc spring 16×8.2×0.9, sold in fives                                         | any brand                  | screw shop                | 5       | 0.37          | yes                      |
+| M3×10 DIN 914 set screw, cone point, sold in tens                             | B3X10/BN618                | TME                       | 10      | 0.21          | yes                      |
+| Leads JST GH, 305 mm and 203 mm, sold in tens                                 | AGHGH28K305, AGHGH28K203   | Farnell                   | 10 + 10 | 2.12 and 1.86 | no                       |
+| Housing JST GHR-06V-S                                                         | GHR-06V-S                  | TME                       | 2       | 0.56          | yes                      |
+
+- **Screws, nuts and washers are sold in packs that serve the whole desk**, together 143 PLN: 6 M3×12, 3 M3×14, 1 M3×30, 4 M2×6, 1 M3×5 set screw, 1 M6 lock nut, 1 M8 lock nut, 1 M3 nut, 10 M3 washer, 4 M2 washer, 2 M8 washer, 12 heat-set insert Ruthex RX-M3x5.7. One M6 washer. The lists with order numbers are in [BOM.md](../../hardware/platform/BOM.md).
+- **Two `haptic-sensor` boards from JLCPCB.** Order the four of the desk at once: about 170 to 210 PLN with parts, and 105 to 135 PLN for shipping when they travel alone. Settings in [BOM.md](../../hardware/platform/BOM.md#boards).
+- **Prints**, PETG, about 390 g and 11 hours, and the four test pieces first: one piece each of `frame-x2`, `rotor-x2` (infill 100 %), `lever-sensor-bracket-x2`, `motor-sensor-holder-x2`, `motor-magnet-cap-x2`, `friction-pad-x2`, `magnet-cap-nut-x2`, `guide-x2`, `stem-h60-x2`, a panel (`panel-n1` or `panel-n7`), a grip with its cap, `driver-collar`, and three of `spacer-x6`.
+- Cyanoacrylate gel, a tap M5, a spring scale, a board of 12 to 18 mm, two clamps, five M3 screws 6 mm longer than the board is thick.
+
+**About 292 PLN net without the boards, about 570 to 640 PLN with them**, without filament, tools and the rest of the shipping. All but the cut leads go into the desk later.
+
+**Ask Watterott whether the pins are already soldered**, DIAG0 and DIAG1 included. The shop page does not say it.
 
 ### Why these, and what came second
 
-| Part          | Why it is the best                                                                                                                                                                                    | Second                                                                                                                                                                 |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| motor         | most torque per watt of the motors that fit in length, detent torque and inertia no larger than before, both on the maker's page. The 1 A winding, because the volts that the driver loses weigh less | MS17HD2P4150 (1.5 A, same price): more voltage in reserve, same hiss. MS17HD6P: a quarter less heat, but 8.5 mm longer and 25 instead of 15 mNm of detent torque       |
-| sensor        | the only one with a guaranteed noise (≤ 0.015°) **and** a small board from the maker. 32 µs of delay at most, 12 kHz                                                                                  | MagnTek MT6835: 0.0015° typical at its slowest filter, but ±0.5° of error before calibration and no board from the maker. AS5047D: 0.068°. AEAT-8800: noise not stated |
-| driver module | the only one whose data sheet describes StealthChop as a voltage source for each coil, on a genuine board: Trinamic lists this module in its own data sheet, the maker publishes the schematic        | BIGTREETECH TMC5160T Pro, from 18.99 USD at BIQU. The TMC2240 module of the version before: its sheet does not describe this mode                                      |
-| belt, pulley  | the pair Gates made the 2GT profile for, glass fibre cord                                                                                                                                             | MISUMI pulley GPA20GT2060-A: machined aluminium, but MISUMI Europe sells to companies only                                                                             |
-| power plug    | locked, one way only, contacts 3 mm apart. The desk uses JST PH (2 mm) and ribbon plugs (2.54 mm), so it fits none of its sockets                                                                     | JST VH: larger, no advantage                                                                                                                                           |
+| Part          | Why it is the best                                                                                                                                                                                    | Second                                                                                                                                                                   |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| motor         | most torque per watt of the motors that fit in length, detent torque and inertia no larger than before, both on the maker's page. The 1 A winding, because the volts that the driver loses weigh less | MS17HD2P4150 (1.5 A, same price): more voltage in reserve, same hiss. MS17HD6P: a quarter less heat, but 8.5 mm longer and 25 instead of 15 mNm of detent torque         |
+| sensor        | the only one with a guaranteed noise (≤ 0.015°). 32 µs of delay at most, 12 kHz. On our own board, as in the desk                                                                                     | AS5047D: 0.068° of noise still passes the simulation, but it needs another `readSensors`. MagnTek MT6835: ±0.5° of error before calibration. AEAT-8800: noise not stated |
+| driver module | the only one whose data sheet describes StealthChop as a voltage source for each coil, on a genuine board: Trinamic lists this module in its own data sheet, the maker publishes the schematic        | BIGTREETECH TMC5160T Pro, from 18.99 USD at BIQU. The TMC2240 module of the version before: its sheet does not describe this mode                                        |
+| belt, pulley  | the pair Gates made the 2GT profile for, glass fibre cord. Closed, 126 teeth, as the wheel of the rotor and the frame need it                                                                         | MISUMI pulley GPA20GT2060-A: machined aluminium, but MISUMI Europe sells to companies only                                                                               |
 
 These boards are for the rig. In a desk the sensor chips sit on our own board, and the driver module stays a module in a socket.
 
@@ -66,14 +86,16 @@ All grounds meet at the supply. The Pico takes its power from USB, the motor fro
 | GP13   | lever sensor, CS                                                          |
 | GP14   | lever sensor, SCK                                                         |
 | GP15   | lever sensor, MOSI                                                        |
+| GP10   | ground: it says that a driver module is seated                            |
 | 3V3    | both sensors, driver module VIO, 74HC123 pin 16                           |
 
-| Sensor board, plug CN1     | Goes to     |
+| `haptic-sensor`, plug J1   | Goes to     |
 | -------------------------- | ----------- |
-| pin 1 (3.3 V), pin 2 (GND) | 3V3, ground |
-| pin 4 (/CS), pin 5 (SCLK)  | CS, SCK     |
-| pin 6 (CIPO), pin 7 (COPI) | MISO, MOSI  |
-| pins 3 and 8, plug CN2     | nothing     |
+| pin 1 (3V3), pin 2 (GND)   | 3V3, ground |
+| pin 3 (CS), pin 4 (SCK)    | CS, SCK     |
+| pin 5 (MISO), pin 6 (MOSI) | MISO, MOSI  |
+
+The motor sensor hangs on the 305 mm leads, the lever sensor on the 203 mm ones, as in the desk: the clock of 8 MHz over this length is part of the test. Push one end into the housing GHR-06V-S and cut the contact off the other. All wires are black: count the contacts.
 
 | Limiter LM317T    | Goes to                          |
 | ----------------- | -------------------------------- |
@@ -104,7 +126,7 @@ All grounds meet at the supply. The Pico takes its power from USB, the motor fro
 
 **The capacitor is small on purpose**: 10 µF, and another 10 µF on the module. What they hold, a wrong program can turn into force at once. Do not put a larger one there. A pull gives up to 3.5 W back, the Zener diode takes it, 0.2 W on average.
 
-Each magnet sits **2.5 to 4 mm** in front of the sensor chip and within 0.5 mm of its centre. The chip wants 20 to 80 mT, and this magnet gives about 65 mT at 2.5 mm, 50 at 3 mm and 32 at 4 mm (calculated for 1.2 T). At 1 mm, as in the desk, it would be too strong. Use locked connectors for motor and sensors: a motor plug that changes while it runs is not detected (see below).
+Each magnet sits **2.5 to 4 mm** in front of the sensor chip and within 0.5 mm of its centre. The chip wants 20 to 80 mT, and this magnet gives about 65 mT at 2.5 mm, 50 at 3 mm and 32 at 4 mm (calculated for 1.2 T). The prints of the desk keep this distance. Use locked connectors for motor and sensors: a motor plug that changes while it runs is not detected (see below).
 
 ### The socket of the driver module
 
@@ -137,7 +159,7 @@ A program can hang or be wrong. These parts do not care:
 | **LM317 with 5.6 Ω**                     | no more than 0.23 A reach the driver, whatever the program does                      | 10.0 N at the grip, lasting             |
 | **only 20 µF behind it** (14 µF at 18 V) | there is no store for a push                                                         | 11.2 N, for a moment                    |
 | Zener diode                              | returned power cannot lift the supply                                                | below 23 V, the module stands 35 V      |
-| hard stops, friction screw               | stand the 12 N a hand may use, and hold the lever without power                      | as in the desk                          |
+| hard stops, friction pad with its spring | stand the 12 N a hand may use, and hold the lever without power                      | as in the desk                          |
 | switch in the 20 V line                  | the last word                                                                        |                                         |
 
 **The driver itself limits nothing here.** As a voltage source it would let 6 A flow if a program asks for the whole supply. So the two rows in bold are the limit, and both are parts without a register. The figures are for the worst parts together: wire 10 % thin, limiter 5 % and capacitor 20 % high, capacitor charged up to the clamp, any voltage a program can choose. That leaves 0.8 N to the 12 N of the desk. The version before had 1000 µF and could push with 14.7 N for 40 ms.
@@ -154,41 +176,62 @@ The time of the monostable is `K·R·C` with K about 0.47 at 3.3 V (Nexperia dat
 
 Open the serial port and type one letter.
 
-| Key      | What it does                                        |
-| -------- | --------------------------------------------------- |
-| `b`      | bench: this computer takes the place of the desk    |
-| `s`      | full check, 20 s, hands off. Also finds the middle  |
-| `g`, `x` | go, or clear a fault; off                           |
-| `1`-`0`  | feel of S1 to S10                                   |
-| `+`, `-` | move to 20°, to -20°                                |
-| `l`      | log on or off, 1000 lines a second                  |
-| `c`      | 0.8 s of raw angles of both sensors and their noise |
-| `h`      | the program hangs on purpose                        |
-| `u`      | restart as a USB drive, for a new firmware          |
-| `?`      | state, reason of the last fault, longest step       |
+| Key      | What it does                                                                                                            |
+| -------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `b`      | bench: this computer takes the place of the desk                                                                        |
+| `s`      | full check, 20 s, hands off. Also finds the middle                                                                      |
+| `g`, `x` | go, or clear a fault; off                                                                                               |
+| `1`-`0`  | feel of S1 to S10                                                                                                       |
+| `+`, `-` | move to 20°, to -20°                                                                                                    |
+| `l`      | log on or off, 1000 lines a second                                                                                      |
+| `c`      | 0.8 s of raw angles of both sensors and their noise                                                                     |
+| `h`      | the program hangs on purpose                                                                                            |
+| `m`      | the motor alone, without sensors and lever: it holds with 0.3 A, `m` again turns it by 7° and by 36° a second, then off |
+| `u`      | restart as a USB drive, for a new firmware                                                                              |
+| `?`      | state, reason of the last fault, longest step                                                                           |
 
-First connect GP10 to ground, which says that a driver module is seated. The first time: `b`, `s`, a feel, then `g`. Later `b`, a feel and `g`: the learned values stay in the flash, and the short check runs by itself.
+The first time: `b`, `s`, a feel, then `g`. Later `b`, a feel and `g`: the learned values stay in the flash, and the short check runs by itself.
+
+## Build
+
+**Stage 1.** Wire the parts of the table on a perfboard with the motor lying on the table, nothing on its shaft. Before the driver module goes in: short its place for VM to ground through an ammeter, the limiter must hold 0.23 A or less. Then test A.
+
+**Stage 2.** Print the test pieces, then the parts. Build the unit by [ASSEMBLY.md](../../hardware/platform/ASSEMBLY.md#lever-mechanism-twice), steps 1 to 12, without the angle sensor board, its bracket and the cap on the head of the axle. The perfboard lies beside it.
+
+**The board.** The frame has five M3 inserts in its floor and stands flat, nothing is lower. Drill 3.4 mm at these places, measured from the left and the front edge of the frame (66.8 × 142.4 mm), seen from above with the belt to the right. The screws may enter the frame by 6.5 mm at most, 0.2 Nm. Clamp the board to the table.
+
+| Hole | From the left | From the front |
+| ---- | ------------- | -------------- |
+| 1    | 6.4           | 25.9           |
+| 2    | 60.4          | 25.9           |
+| 3    | 6.4           | 51.9           |
+| 4    | 60.4          | 51.9           |
+| 5    | 55.4          | 116.9          |
+
+**Keep the panel and the guide on whenever the 20 V are on:** without them the rotor and its stops are open from above and can catch a finger.
 
 ## Test plan
 
-In this order, because the first steps are the cheapest way to find out that it will not work. **Kill** means: stop, do not tune further. Between both columns: change something and measure again.
+In this order: A, then B without power, then 1, 6, 4, 5, 3, 10, 7, 8, 9, 11, 2, 12, 13, 14. The first steps are the cheapest way to find out that it will not work. **Kill** means: stop, do not tune further. Between both columns: change something and measure again.
 
-| #   | Test                                                                                                                                                                                                                | Pass                                                                              | Kill                                                         |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| 1   | **Sensor noise.** 20 V off, lever held by the friction screw, `c`                                                                                                                                                   | both ≤ 0.03° RMS                                                                  | > 0.10° with a good magnet                                   |
-| 2   | **Time.** `?` after a minute of test 7                                                                                                                                                                              | longest step ≤ 150 µs, no late steps                                              | > 190 µs after moving the floating point routines to RAM too |
-| 3   | **Heartbeat.** Oscilloscope on GP7 and EN. `s`, then `h` while it moves: only 0.3 A flow. In the first second coil A must get 1.2 V on average, 35 kHz: this proves the voltage mode                                | EN high ≤ 3 ms after the last edge, `?` then says "the program hung"              | none: no `g` before it passes                                |
-| 4   | **Start-up check** with everything right, five times                                                                                                                                                                | passes each time, 14 to 20 s                                                      | none: it is wiring                                           |
-| 5   | **Wrong wiring** on purpose, see below                                                                                                                                                                              | right reason each time, lever moves < 10°                                         | none: do not run it before it passes                         |
-| 6   | **Linearity.** After `s`, `?` names the learned error of each sensor. Then `x`, `l`, and move the lever slowly from end to end by hand: `lever_deg` against `motor_deg`, and against a printed protractor every 10° | learned ≤ 3°, both differences ≤ 0.3°, and five checks learn the same within 0.2° | > 0.8° left after the correction, magnets centred            |
-| 7   | **Force.** `0`, `g`, `l`, spring scale at 105 mm, slowly over -26° in both directions. Half the sum is the motor, half the difference is friction                                                                   | 4.5 N ± 10 %, and `ohm` 4 ± 0.6                                                   | < 3.5 N with the right `ohm`                                 |
-| 8   | **Belt.** `x`, `c`, and tap the grip. The two angles ring against each other. Expected 190 Hz                                                                                                                       | 190 to 560 Hz                                                                     | none: tighten the belt, or put it into `sim.cpp` and rerun   |
-| 9   | **Quiet.** S1 and S10, every position, grip free, held loosely, held firmly                                                                                                                                         | never hums; after 5 s at rest the lever moves < 0.05°                             | hums at half of `SLOPE_MAX`                                  |
-| 10  | **Hang.** `h` with the lever pushed out of a click                                                                                                                                                                  | force gone at once, `?` then says "the program hung"                              | none: see 3                                                  |
-| 11  | **Faults.** Pull each sensor plug, slip the belt by a tooth                                                                                                                                                         | off each time, right reason                                                       | none: fix it                                                 |
-| 12  | **Heat.** Lean on the soft stop for 5 minutes                                                                                                                                                                       | motor < 60 °C at its case                                                         | > 80 °C                                                      |
-| 13  | **Ear.** Quiet room, 0.5 m, lever at rest in a click, then held by a hand, then moved slowly.                                                                                                                       | not heard at rest; moving, not louder than the printed S1                         | heard at rest                                                |
-| 14  | **Hand.** Three people, eyes shut, haptic S1 against printed S1, ten tries each                                                                                                                                     | nobody calls it worse                                                             | two of three call it a motor and dislike it                  |
+| #   | Test                                                                                                                                                                                                                       | Pass                                                                              | Kill                                                          |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| A   | **The motor alone** (stage 1). `b`, `m`: quiet room, 0.5 m, motor on a folded towel, then on the bare table. Coil A must get 1.2 V on average, 35 kHz: this proves the voltage mode. Then `m` again, both speeds. Then `h` | not heard while it holds; EN high ≤ 3 ms after the last edge of GP7               | heard while it holds, from 0.5 m: stop here, buy nothing more |
+| B   | **Friction without power.** Spring scale at the grip, plunger at first touch and after 1 and 2 turns, belt on and off                                                                                                      | the lever stays from stop to stop, with 0.4 to 0.8 N at one of the settings       | more than 1 N at first touch                                  |
+| 1   | **Sensor noise.** 20 V off, lever held by the friction pad, `c`                                                                                                                                                            | both ≤ 0.03° RMS                                                                  | > 0.10° with a good magnet                                    |
+| 2   | **Time.** `?` after a minute of test 7                                                                                                                                                                                     | longest step ≤ 150 µs, no late steps                                              | > 190 µs after moving the floating point routines to RAM too  |
+| 3   | **Heartbeat.** Oscilloscope on GP7 and EN. `s`, then `h` while it moves: only 0.3 A flow. In the first second coil A must get 1.2 V on average, 35 kHz: this proves the voltage mode                                       | EN high ≤ 3 ms after the last edge, `?` then says "the program hung"              | none: no `g` before it passes                                 |
+| 4   | **Start-up check** with everything right, five times                                                                                                                                                                       | passes each time, 14 to 20 s                                                      | none: it is wiring                                            |
+| 5   | **Wrong wiring** on purpose, see below                                                                                                                                                                                     | right reason each time, lever moves < 10°                                         | none: do not run it before it passes                          |
+| 6   | **Linearity.** After `s`, `?` names the learned error of each sensor. Then `x`, `l`, and move the lever slowly from end to end by hand: `lever_deg` against `motor_deg`, and against a printed protractor every 10°        | learned ≤ 3°, both differences ≤ 0.3°, and five checks learn the same within 0.2° | > 0.8° left after the correction, magnets centred             |
+| 7   | **Force.** `0`, `g`, `l`, spring scale at 105 mm, slowly over -26° in both directions. Half the sum is the motor, half the difference is friction                                                                          | 4.5 N ± 10 %, and `ohm` 4 ± 0.6                                                   | < 3.5 N with the right `ohm`                                  |
+| 8   | **Belt.** `x`, `c`, and tap the grip. The two angles ring against each other. Expected 190 Hz with 41 N in each strand. Again with the slackest belt you would accept                                                      | 190 to 560 Hz                                                                     | none: tighten the belt, or put it into `sim.cpp` and rerun    |
+| 9   | **Quiet.** S1 and S10, every position, grip free, held loosely, held firmly                                                                                                                                                | never hums; after 5 s at rest the lever moves < 0.05°                             | hums at half of `SLOPE_MAX`                                   |
+| 10  | **Hang.** `h` with the lever pushed out of a click                                                                                                                                                                         | force gone at once, `?` then says "the program hung"                              | none: see 3                                                   |
+| 11  | **Faults.** Pull each sensor plug. With the 20 V off: loosen the motor and put the belt on one tooth further; turn the motor magnet cap by 3° before it is glued                                                           | off each time or no start, right reason                                           | none: fix it                                                  |
+| 12  | **Heat.** Lean on the soft stop until the motor warms by less than 1 K in ten minutes. Also measure the plate of the frame at the motor, and the belt afterwards                                                           | motor < 60 °C at its case, plate < 50 °C, belt tension as before                  | > 80 °C                                                       |
+| 13  | **Ear.** Quiet room, 0.5 m, lever at rest in a click, then held by a hand, then moved slowly                                                                                                                               | not heard at rest and held; a soft hiss at most while it moves                    | heard at rest                                                 |
+| 14  | **Hand.** Three people, eyes shut, S1 and S10, ten tries each: name every position, then say how it feels                                                                                                                  | every position found, nobody calls it unpleasant                                  | two of three dislike it                                       |
 
 Where the numbers come from:
 
@@ -197,7 +240,7 @@ Where the numbers come from:
 - Test 6: the simulation. The force error of S10 passes its limit of 0.45 N when the angle of the lever is wrong by about 0.7°. The correction leaves 0.3°. The protractor is needed because the check takes the motor and the belt as its ruler: a wheel that runs out by 0.2 mm bends the ruler by 0.6°, and both sensors then agree on a wrong angle.
 - Test 8: calculated from the assumed belt of 70 Nm/rad. The range is what the simulation passes, 70 to 600 Nm/rad: a slacker belt gives way so far that the check for a turned magnet takes it for one.
 - Test 6 also decides about `SLIP` in `rig.h`: the motor goes off when both angles differ by 0.5° more than the belt explains. The simulation has no play between belt and pulley. If the difference comes near 0.4° while the lever is moved to and fro, this needs another limit.
-- Tests 12 to 14: our choice.
+- Tests A, B and 12 to 14: our choice. The weight of the lever needs up to 0.6 N, and above 1.2 N of friction the weakest spring-back no longer brings the lever home.
 
 ### On the finished boards
 
@@ -211,7 +254,15 @@ The firmware assumes these, and no simulation can prove them:
 | SDA and SCL while the switches close again after a save or a part of an update, with the desk asking all the time                                    | the next transfer is answered, no line stays low                                                                                             |
 | time of a save and of one sector of an update                                                                                                        | the desk switches the 20 V off when a board is silent for 250 ms and more than four questions: a save after the full check should be shorter |
 
-**Build it into a desk module** only when all fourteen pass. Tests 13 and 14 decide the idea, the others only the rig. The sound of the driver in this mode is the first thing to listen to: motor, driver module, supply and Pico are enough for it.
+**Order the boards of the desk** only when all of them pass. A, 13 and 14 decide the idea, the others only the rig. Screw the unit into one printed `housing-x2` with its side cover at the end and repeat 12 and 13: the housing is a sounding board and keeps the heat.
+
+### What the rig cannot show
+
+- The haptic board: timing behind its 1 kΩ resistors, the switch for a seated module, clamp, watchdog of the ribbon, update over the ribbon.
+- The power board with its limiters, swapped 20 V cables, the check against the angle sensor of the desk.
+- Whether the desk tips or slides.
+- What takes months: creep of the belt tension and of the motor plate, wear of the friction pad, the glue of the magnet cap.
+- The spread between parts: it is one motor, one belt, one print.
 
 ### Wrong wiring, one at a time
 

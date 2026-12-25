@@ -1,6 +1,6 @@
 # Power board, revision 2: a short of the 12 V does no harm
 
-Calculated, routed and checked by the rule check. Nothing is measured, no board of this revision exists.
+**An older power board, kept for its comparison of current limits.** The present one takes 20 V only and has no step-up converter: `hardware/platform/pcb/src/boards.py`, `power_calc.py`. Nothing is measured, no board of this revision exists.
 
 **Decision:** a switch with a current limit, U4 = Texas Instruments TPS1H200AQDGNRQ1, stands between the step-up converter and the plug. It limits the lamps to 0.54 to 0.75 A, then switches off and tries again about every second. Outline, holes and all connectors are where they were.
 

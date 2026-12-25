@@ -1,6 +1,6 @@
 # From the rig to the desk, on paper
 
-Could a haptic lever live in the desk? Power, bus and space, worked out from the files in `hardware/platform`. Nothing in the desk was changed, nothing here is measured. The answer is on the [last page](#decision).
+Could a haptic lever live in the desk? Power, bus and space, worked out from the files in `hardware/platform`. **The desk is built on this study now**, [HAPTIC.md](../../hardware/platform/HAPTIC.md) holds what applies; the sums here still count a gauge module that the desk does not have. Nothing here is measured. The answer is on the [last page](#decision).
 
 ## 1. Power
 
@@ -188,19 +188,4 @@ The haptic board has 64 × 44 mm above the motor. It carries an RP2350, the sock
 - whether a hand likes it better than the printed click
 - whether the sensors keep the promise of their data sheet with real magnets and a real belt
 
-**Open even if the rig succeeds**
-
-- a new power board: 20 V, a step-down converter for the lamps, two outputs with limiters
-- the thickness of the copper, see [the rules for the boards](#rules-for-the-boards)
-- a new frame and rotor, new cable ways, and an order of assembly
-- the haptic board, its firmware, and new code in the main firmware
-- "The other modules have no processor" in DESIGN.md would have to go
-
-**Should the money be spent now?** Yes for the rig, about 515 PLN and shipping, if the owner wants this feature at all. No for the desk.
-
-1. **First settle the sensor boards**: ask DigiKey, or let JLCPCB make small ones with the chip it has in stock.
-2. Then motor, driver module and Pico. They answer the question with the highest risk, the sound, before anything is printed.
-3. Then the rest of the rig, for the feel.
-4. **Before a power board is ordered: decide whether it should already have 20 V.** Only this must not wait for the rig, because a board made for 9 V would have to be made again. The two outputs for the levers can stay unfitted.
-
-Building the desk with printed detents does not have to wait for any of this.
+**Should the money be spent now?** Yes for the first stage of the [rig](RIG.md), the motor alone. The rest only when it has passed, the desk only when the lever has.

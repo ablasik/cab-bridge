@@ -14,7 +14,7 @@ There are two ways. The first needs no crimping tool.
 | **A. Ready contacts** (easy) | wires with a contact for JST PH (2.0 mm) already crimped on **both** ends, 26 AWG, 30 cm, ten colours, plus the empty JST housings from the table                       | first desk, no tool, no practice  |
 | B. Crimp yourself            | JST contacts SPH-002T-P0.5S (30 to 24 AWG), wire 26 AWG in ten colours, a crimping tool with a die for 0.08 to 0.5 mm² open barrel contacts, for example Engineer PA-09 | exact lengths, more than one desk |
 
-With way A one length does for all cables except the power cable, which needs 31 cm: make that one the way B or from 40 cm wires. A cable that is too long is folded once and tied. TME has no wires with contacts on both ends; buy them elsewhere or take way B.
+With way A one length does for all cables except the power cable, which needs 32 cm: make that one the way B or from 40 cm wires. A cable that is too long is folded once and tied. TME has no wires with contacts on both ends; buy them elsewhere or take way B.
 
 For the ribbon cables and the display: grey 10-wire flat cable, 1.27 mm pitch, 28 AWG, with one red edge, and the sockets Amphenol T812110A101CEU. A small bench vice presses them on. The desk needs one of every cable, but **two lid cables, two sensor cables and two sets of the cables of a [haptic lever](#haptic-lever)**, one for each lever module.
 
@@ -119,7 +119,7 @@ Both lid cables are the same. Contact and lamp 1 of a lid board belong to its **
 
 ### USB data
 
-Cut a micro-B data cable (Botland IMP-18217) behind its micro-B plug and keep the piece with that plug: 270 mm long for way B, 170 mm for way A, where 100 mm of ready PH wire come on top. **Do not trust the colours inside**: find each wire with the beeper. Micro-B pin 2 is D-, 3 is D+, 5 is GND. Pin 1
+Cut a micro-B data cable (Botland IMP-18217) behind its micro-B plug and keep the piece with that plug: 300 mm long for way B, 200 mm for way A, where 100 mm of ready PH wire come on top. **Do not trust the colours inside**: find each wire with the beeper. Micro-B pin 2 is D-, 3 is D+, 5 is GND. Pin 1
 is +5 V: cut this wire short and insulate it, the Pico gets its supply from the main board. Cut the bare shield short. Crimp the three wires for the PHR-4 housing, or solder them to
 ready PH wires and shrink a tube over each joint: GND into pin 1, D- into pin 2, D+ into pin 3. Pin 4 is a second GND and may stay empty.
 
@@ -184,7 +184,7 @@ The display comes with a cable whose plug fits its back. **Go by the names print
 
 ## Haptic lever
 
-- **Motor sensor and lever sensor:** JST GH, six wires, 1:1. Buy the leads with a contact pressed on by JST at both ends and push them into two housings GHR-06V-S. **All wires are black: count the contacts**, and test with the beeper. Never cut or lengthen them. The lead of the motor sensor has only 10 mm to spare.
+- **Motor sensor and lever sensor:** JST GH, six wires, 1:1. Buy the leads with a contact pressed on by JST at both ends and push them into two housings GHR-06V-S. **All wires are black: count the contacts**, and test with the beeper. Never cut or lengthen them. The lead of the motor sensor has only 7 mm to spare.
 - **Motor:** the lead of the motor maker has the plug for the motor. Its other end is bare: AWG 26, black 1, green 3, red 4, blue 6. Crimp the contacts Molex **43030-0010** (26 to 30 AWG), bare end 2.5 to 2.9 mm, pull at every one: its insulation may be at the limit of the contact (1.27 mm), measure it first. Then push them into the housing 43645-0400 by the table. Contacts 2 and 5 of the motor socket are empty. A swapped pair is found by the full check, the lever then stays off.
 - **20 V:** two wires, 22 AWG, Molex Micro-Fit 43645-0200 with contacts 43030-0007 (20 to 24 AWG) at both ends, 1:1. Pin 1 is +20 V. Measure this cable before it is plugged in: a crossed one puts 20 V the wrong way round on the haptic board.
 - **Ribbon at the haptic board:** the short end is folded upwards, so that wire 1 comes to contact 1.
@@ -195,7 +195,7 @@ The display comes with a cable whose plug fits its back. **Go by the names print
 | --------------- | --------- | ---------------- | ----- | ------ | --------------------- | ---------- |
 | lever-20v-left  | power J5  | haptic J2        | 2     | 1      | 315                   | 330        |
 | lever-20v-right | power J6  | haptic J2        | 2     | 1      | 261                   | 280        |
-| motor-sensor    | haptic J4 | haptic-sensor J1 | 6     | 2      | 295                   | ready, 305 |
+| motor-sensor    | haptic J4 | haptic-sensor J1 | 6     | 2      | 298                   | ready, 305 |
 | lever-sensor    | haptic J3 | haptic-sensor J1 | 6     | 2      | 184                   | ready, 203 |
 | motor           | haptic J8 | motor socket     | 4     | 2      | 257                   | ready, 300 |
 

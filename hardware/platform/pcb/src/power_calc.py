@@ -31,5 +31,6 @@ ok('LEV_OK with 14 to 21 V at the lever', (span(lambda t, b: 14 * b / (t + b), 4
 ok('USB_OK with 4.4 to 5.5 V from a computer', (span(lambda t, b: 4.4 * b / (t + b), 10e3, 22e3)[0], span(lambda t, b: 5.5 * b / (t + b), 10e3, 22e3)[1]), 0.7 * 3.3, 5.5)
 limit = (1.2 / (5.6 * 1.01), 1.3 / (5.6 * 0.99) + 100e-6)
 ok('limit of a lever', [i * 1000 for i in limit], 200, 250, 'mA')
-ok('gate of Q2 to Q4 at 21.5 V', (0, 21.5 * 47 / 69 * 1.01), 0, 20)
+ok('gate of Q3 and Q4 at 21.5 V', (0, 21.5 * 47 / 69 * 1.01), 0, 20)
+ok('gate of Q2 at 21.5 V, R5 and R6 with 5 %', (0, 21.5 * 105 / (105 + 20.9)), 0, 20)
 print(f'power of U6 or U7: {2.5 * limit[1] * 0.8:.1f} W at work, {20.5 * limit[1]:.1f} W in a short circuit. U8 reports it, the Pico switches the lever off')

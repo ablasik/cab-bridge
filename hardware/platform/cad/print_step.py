@@ -1,9 +1,10 @@
 # Writes the print files: ../print/*.step, one exact solid per printed part, turned as it lies on the bed. No meshes are handed out: the slicer gets real cylinders and roundings.
-# print_step.py raw            reads the parts of the desk from the saved model
+# print_step.py raw            reads the parts of the desk from the saved model, with every linked part as its file is now
 # print_step.py export [K N]   reads the designs (never saves them) and writes the STEP files, plus one fine mesh per part to build/print-check/ for the check below (plain python3)
+# print_step.py verify [NAME]  compares every print file with the part as it is now, volume and size, and stops when one is older (plain python3); check does this first
 # print_step.py table          collects the results of the check in slice.json
 # print_step.py check [K N]    slices those meshes with Bambu Studio, because its command line cannot read STEP (needs trimesh, numpy, scipy, networkx); prints grams, minutes, arcs, warnings
-import json, math, os, re, sys
+import glob, json, math, os, re, sys
 
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, '.')
@@ -73,6 +74,8 @@ def raw():  # the bodies of the desk as they stand, both levers at zero; the des
 
     os.makedirs(RAW, exist_ok=True)
     s = SC(MODEL)
+    r = s.cmd('component.update_links')  # in memory only: the saved desk may still hold an older copy of a part
+    assert '"failed": []' in r, r[:300]
     for j in ('Drive lever', 'Brake lever'):
         r = s.cmd('joint.drive', joint=j, value=0, quiet=True)
         assert '"values"' in r or '"value"' in r, r[:200]
@@ -91,22 +94,33 @@ def lay(d):  # axis and angle that turn the direction d straight down
     return None if l < 1e-12 and d[2] < 0 else (([1, 0, 0] if l < 1e-12 else [x / l for x in a]), f'{math.degrees(math.acos(max(-1, min(1, -d[2]))))} deg')
 
 
-def desk(n):
+def laid(n, src=None):  # the part as it lies on the bed: session, command, bodies, size. src: the file of a part of the desk, else its raw file
     from solidcraft import SC
 
-    B, d, turn, brim = DESK[n]
-    s = SC(empty=True)
-    s.cmd('file.insert_step', path=os.path.abspath(f'{RAW}{n}.step'), flatten=True, link=False)
-    b = s.bodies()
-    L = list(b)
-    assert all(any(x == y or x.startswith(y + ' (') for y in B) for x in L), (n, L)  # every letter is a solid of its own
+    B, d, turn, brim = DESK.get(n) or (None,) * 4
+    s = SC(src) if src else SC(empty=True) if B else SC(PARTS[n][0])
 
     def c(cmd, **p):
         r = s.cmd(cmd, **p)
-        assert not r.startswith(('invalid', 'unknown')) and '"error":' not in r[:200], (cmd, r[:300])
+        assert not r.startswith(('invalid', 'unknown', 'Error')) and '"error"' not in r[:200], (cmd, r[:300])
         return r
 
-    z = lay(d)
+    if B:
+        if not src:
+            c('file.insert_step', path=os.path.abspath(f'{RAW}{n}.step'), flatten=True, link=False)
+        L = [x for x in s.bodies() if not src or any(re.fullmatch(re.escape(y) + r'( \(\d+\))?', x) for y in B)]
+        assert L and all(any(x == y or x.startswith(y + ' (') for y in B) for x in L), (n, L)  # every letter is a solid of its own
+        z = lay(d)
+    else:
+        _, row, body, side, turn, _, mir = PARTS[n]
+        if row:
+            c('config.activate', row=row, reply='short')
+        have = set(s.bodies())
+        if mir:
+            c('solid.mirror', bodies=[body], plane='YZ')
+            body = (set(s.bodies()) - have).pop()
+            side = 'x' if side == '-x' else side
+        L, z = [body], TILT[side]
     if z:
         c('solid.move', bodies=L, axis=z[0], angle=z[1], origin=[0, 0, 0])
     if turn:
@@ -115,62 +129,23 @@ def desk(n):
     m = [min(b[x]['bbox']['min'][i] for x in L) for i in range(3)]
     M = [max(b[x]['bbox']['max'][i] for x in L) for i in range(3)]
     c('solid.move', bodies=L, translate=[128 - (m[0] + M[0]) / 2, 128 - (m[1] + M[1]) / 2, -m[2]])
-    p = f'../print/{n}.step'
-    c('file.export', path=os.path.abspath(p), bodies=L)
-    c('file.export', path=os.path.abspath(f'{W}/{n}.stl'), bodies=L, chord=0.01)
-    t = open(p).read()
-    print(
-        n,
-        [round(v - u, 1) for u, v in zip(m, M)],
-        os.path.getsize(p) // 1024,
-        'kB; solids',
-        t.count('MANIFOLD_SOLID_BREP('),
-        'mesh faces',
-        len(re.findall('TRIANGULATED|TESSELLATED', t)),
-        flush=True,
-    )
+    return s, c, L, [v - u for u, v in zip(m, M)]
 
 
 def export():
-    from solidcraft import SC
-
     os.makedirs(W, exist_ok=True)
     for n in NAMES:
-        if n in DESK:
-            desk(n)
-            continue
-        f, row, body, side, turn, _, mir = PARTS[n]
-        s = SC(f)
-
-        def c(cmd, **p):
-            r = s.cmd(cmd, **p)
-            assert '"error"' not in r[:200] and not r.startswith('Error'), (cmd, r[:300])
-            return r
-
-        if row:
-            c('config.activate', row=row, reply='short')
-        have = set(s.bodies())
-        if mir:
-            c('solid.mirror', bodies=[body], plane='YZ')
-            body = (set(s.bodies()) - have).pop()
-            side = 'x' if side == '-x' else side
-        if TILT[side]:
-            c('solid.move', bodies=[body], axis=TILT[side][0], angle=TILT[side][1], origin=[0, 0, 0])
-        if turn:
-            c('solid.move', bodies=[body], axis=[0, 0, 1], angle=f'{turn} deg', origin=[0, 0, 0])
-        b = s.bodies()[body]['bbox']
-        m, M = b['min'], b['max']
-        c('solid.move', bodies=[body], translate=[128 - (m[0] + M[0]) / 2, 128 - (m[1] + M[1]) / 2, -m[2]])
+        s, c, L, size = laid(n)
         p = f'../print/{n}.step'
-        c('file.export', path=os.path.abspath(p), bodies=[body])
-        c('file.export', path=os.path.abspath(f'{W}/{n}.stl'), bodies=[body], chord=0.005)
+        c('file.export', path=os.path.abspath(p), bodies=L)
+        c('file.export', path=os.path.abspath(f'{W}/{n}.stl'), bodies=L, chord=0.01 if n in DESK else 0.005)
         t = open(p).read()
         print(
             n,
-            [round(v - u, 1) for u, v in zip(m, M)],
+            [round(v, 1) for v in size],
             os.path.getsize(p) // 1024,
             'kB; exact faces:',
-            t.count('=CYLINDRICAL_SURFACE') + t.count('= CYLINDRICAL_SURFACE'),
+            len(re.findall('= ?CYLINDRICAL_SURFACE', t)),
             'cylinders; solids',
             t.count('MANIFOLD_SOLID_BREP('),
             'mesh faces',
@@ -179,10 +154,37 @@ def export():
         )
 
 
+def verify():  # a print file is written from a copy of its part: here it is measured against the file of the part itself
+    # shortcut: a hole that only moves keeps volume and size and is not seen, compare the centre of mass when that happens
+    from solidcraft import SC
+
+    home = {}
+    if any(n in DESK for n in NAMES):
+        for f in sorted(glob.glob('../part-files/*.sc')):
+            for x in SC(f).bodies():
+                home.setdefault(x, f)
+    old = []
+    for n in NAMES:
+        s, _, L, size = laid(n, home[DESK[n][0][0]] if n in DESK else None)
+        b = s.bodies()
+        q = SC(empty=True)
+        q.cmd('file.insert_step', path=os.path.abspath(f'../print/{n}.step'), flatten=True, link=False)
+        p = q.bodies().values()
+        assert p, f'{n}: no print file'
+        have = [max(x['bbox']['max'][i] for x in p) - min(x['bbox']['min'][i] for x in p) for i in range(3)]
+        v, w = sum(b[x]['volume_mm3'] for x in L), sum(x['volume_mm3'] for x in p)
+        bad = abs(v - w) > max(0.5, 2e-5 * v) or any(abs(i - j) > 0.02 for i, j in zip(size, have))
+        print('OLD' if bad else 'ok ', n, f'part {v:.1f} mm3', [round(x, 2) for x in size], f'print file {w:.1f} mm3', [round(x, 2) for x in have], flush=True)
+        old += [n] * bad
+    if old:
+        sys.exit(f'{len(old)} print files do not match their part, run raw and export again: ' + ' '.join(old))
+
+
 def check():
     import trimesh
     from slice import write, slice3mf, BLACK
 
+    verify()
     for n in NAMES:
         m = trimesh.load(f'{W}/{n}.stl', force='mesh')
         m.merge_vertices()
@@ -237,4 +239,4 @@ def table():  # slice.json, the source of the print table in ../ASSEMBLY.md
 
 
 if __name__ == '__main__':
-    {'raw': raw, 'export': export, 'check': check, 'table': table}[a[0]]()
+    {'raw': raw, 'export': export, 'check': check, 'verify': verify, 'table': table}[a[0]]()

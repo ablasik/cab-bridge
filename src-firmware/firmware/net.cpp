@@ -22,6 +22,7 @@ NCMEthernetlwIP usb;
 WiFiServer streamServer(STREAM_PORT);
 WiFiClient stream;
 uint32_t sentFrame = 0;
+uint32_t heardMs = 0;  // the last byte of the stream, 0 before the first
 char setupPass[13] = "";  // set while the setup network is on
 
 // The USB network library retries an unsent packet without a pause, so without a PC on the cable
@@ -195,7 +196,13 @@ void streamLoop() {
   static uint32_t movedMs = 0;
 
   if (WiFiClient next = streamServer.accept()) {
-    stream.stop(1);  // the newest DragonBridge wins
+    // One DragonBridge at a time: another program in the network must not take its place. One that is gone is silent.
+    if (stream.connected() && heardMs && millis() - heardMs < LOST_MS) {
+      next.stop(1);
+      return;
+    }
+    stream.stop(1);
+    heardMs = 0;
     streamLines.text.clear();
     stream = next;
     stream.setNoDelay(true);
@@ -288,7 +295,17 @@ void Net::sendLine(const char* line, int length) {
   streamLines.add(line, length);
 }
 
-int Net::streamRead() { return stream.available() ? stream.read() : -1; }
+int Net::streamRead() {
+  const int c = stream.available() ? stream.read() : -1;
+  if (c < 0) return c;
+  // DragonBridge begins with a line of its protocol, a browser that was sent here does not.
+  if (!heardMs && c != '$') {
+    stream.stop(1);
+    return -1;
+  }
+  heardMs = max((uint32_t)millis(), (uint32_t)1);
+  return c;
+}
 
 WifiView Net::wifi(bool list) {
   WifiView v;

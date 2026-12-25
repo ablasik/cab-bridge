@@ -32,11 +32,11 @@
             "in production"
         ],
         "Toshiba TBD62083AFWG": ["Lamp driver", "TME", 8.06, "active"],
-        "Microchip 24AA025E48-I/SN": [
+        "Microchip 24AA025E48T-I/SN": [
             "Memory with serial number",
-            "TME",
-            1.39,
-            "in production"
+            "JLCPCB",
+            null,
+            "fitted by JLCPCB"
         ],
         "Omron A6T-2104": [
             "DIP switch, 2 poles",
@@ -111,11 +111,11 @@
             0.73,
             "in the TME catalogue"
         ],
-        "Infineon AS5600-ASOT-SOIC8": [
+        "ams AS5600-ASOM": [
             "Angle sensor chip",
-            "DigiKey",
-            12.13,
-            "active, made by ams OSRAM before"
+            "JLCPCB",
+            null,
+            "fitted by JLCPCB"
         ],
         "Bourns PEC11R-4220K-S0024": [
             "Encoder with push, 24 detents, knurled 6 mm shaft of 20 mm",
@@ -648,7 +648,7 @@
         ["Screw M2x6", "M2×6 DIN 912 socket head"],
         ["Set screw M3x5", "M3×5 DIN 913 set screw"],
         ["Set screw M3x10", "M3×10 DIN 914 set screw, cone point"],
-        ["Set screw M4x8", "M4×8 DIN 913 set screw"],
+        ["Spring plunger M5", "Spring plunger M5×18, steel, hexagon 1.5 mm"],
         ["Washer M2 ", "M2 DIN 125 washer"],
         ["Washer M3 ", "M3 DIN 125 washer"],
         ["Washer M8 ", "M8 DIN 125 washer"],
@@ -867,16 +867,16 @@
         ],
         [
             "Leads JST GH, crimped by JST on both ends, 28 AWG, 305 mm, AGHGH28K305 (Farnell 5137431)",
-            "12",
+            "20, 12 of them needed",
             "Farnell, sold in tens",
-            null,
+            2.12,
             "two motor sensor cables"
         ],
         [
             "Leads JST GH, crimped by JST on both ends, 28 AWG, 203 mm, AGHGH28K203 (Farnell 5137425)",
-            "12",
+            "20, 12 of them needed",
             "Farnell, sold in tens",
-            null,
+            1.86,
             "two lever sensor cables"
         ],
         [
@@ -890,7 +890,7 @@
             "Lead of the motor maker, 300 mm, 4634 1402 00723",
             "2",
             "MOONS'",
-            null,
+            16.62,
             "motor to haptic board"
         ],
         [
@@ -1020,7 +1020,12 @@
             0.2109,
             10
         ],
-        "M4×8 DIN 913 set screw": ["B4X8/BN617", "TME", 0.0603, 100],
+        "Spring plunger M5×18, steel, hexagon 1.5 mm": [
+            "KIPP K0317.05",
+            "acc24.pl or kipp.pl",
+            9.26,
+            1
+        ],
         "M2 DIN 125 washer": ["any brand, A2", "screw shop", 0.0165, 200],
         "M3 DIN 125 washer": ["any brand, A2", "screw shop", 0.017, 100],
         "M8 DIN 125 washer": ["any brand, A2", "screw shop", 0.073, 25],

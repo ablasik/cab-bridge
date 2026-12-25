@@ -187,8 +187,7 @@ DIP switch SW1 (Omron A6T-2104), the number of the module on its side:
 | third                                   | off    | on     | 0x22    |
 | fourth                                  | on     | on     | 0x23    |
 
-- U3, a 24AA025E48 at 0x50 plus the number of the module, holds a serial number from the factory and 128 free bytes. **Planned:** type, revision, role and calibration of the module, so that it keeps its settings
-  when it changes its place. The firmware does not use it yet.
+- U3, a 24AA025E48 at 0x50 plus the number of the module, holds a serial number from the factory and 128 free bytes. The firmware does not use it.
 - The angle sensor is off after power-up. Only one sensor per side may be connected at a time.
 - Contacts close to ground, 3.3 kΩ to 3.3 V on the board. A high pin of the expander lights its lamp.
 
@@ -296,26 +295,26 @@ The bar on the body of a diode is its cathode.
 
 **node**
 
-| Ref                             | Value         | Order number              | Side  | Which way round                                                          |
-| ------------------------------- | ------------- | ------------------------- | ----- | ------------------------------------------------------------------------ |
-| J1                              | BUS IN        | Amphenol T821110A1S100CEU | front | slot of the box at the gap in the printed outline                        |
-| J2                              | BUS OUT       | Amphenol T821110A1S100CEU | front | slot of the box at the gap in the printed outline                        |
-| J3                              | BUTTONS 1     | JST B8B-PH-K-S            | front | pin 1 at the printed dot, the deeper side of the plug at the double line |
-| J4                              | BUTTONS 2     | JST B8B-PH-K-S            | front | pin 1 at the printed dot, the deeper side of the plug at the double line |
-| J5                              | ANGLE SENSOR  | JST B4B-PH-K-S            | front | pin 1 at the printed dot, the deeper side of the plug at the double line |
-| U1                              | MCP23017-E/SO | Microchip MCP23017-E/SO   | front | pin 1 mark of the chip (dot or notch) at the printed dot                 |
-| U2                              | TBD62083AFWG  | Toshiba TBD62083AFWG      | front | pin 1 mark of the chip (dot or notch) at the printed dot                 |
-| R1, R2, R3, R4, R5, R6          | 3k3           | Yageo RC0805FR-073K3L     | front | either way                                                               |
-| R13, R14, R15, R16, R17, R18    | 330           | Yageo RC0805FR-07330RL    | front | either way                                                               |
-| C5, C6, C7, C8, C9, C10, C1, C4 | 100n          | Yageo CC0805KRX7R9BB104   | front | either way                                                               |
-| SW1                             | MODULE NO     | Omron A6T-2104            | front | the word ON on the switch on the side away from the dot                  |
-| R7, R8                          | 10k           | Yageo RC0805FR-0710KL     | front | either way                                                               |
-| U3                              | 24AA025E48    | Microchip 24AA025E48-I/SN | front | pin 1 mark of the chip (dot or notch) at the printed dot                 |
-| Q1, Q2                          | NX3020NAK     | Nexperia NX3020NAK        | front | fits one way only                                                        |
-| R10, R11                        | 4k7           | Yageo RC0805FR-074K7L     | front | either way                                                               |
-| R12                             | 100k          | Yageo RC0805FR-07100KL    | front | either way                                                               |
-| C2                              | 10u           | Samsung CL21A106KAYNNNE   | front | either way                                                               |
-| C3                              | 10u 25V       | Samsung CL21A106KAYNNNE   | front | either way                                                               |
+| Ref                             | Value         | Order number               | Side  | Which way round                                                          |
+| ------------------------------- | ------------- | -------------------------- | ----- | ------------------------------------------------------------------------ |
+| J1                              | BUS IN        | Amphenol T821110A1S100CEU  | front | slot of the box at the gap in the printed outline                        |
+| J2                              | BUS OUT       | Amphenol T821110A1S100CEU  | front | slot of the box at the gap in the printed outline                        |
+| J3                              | BUTTONS 1     | JST B8B-PH-K-S             | front | pin 1 at the printed dot, the deeper side of the plug at the double line |
+| J4                              | BUTTONS 2     | JST B8B-PH-K-S             | front | pin 1 at the printed dot, the deeper side of the plug at the double line |
+| J5                              | ANGLE SENSOR  | JST B4B-PH-K-S             | front | pin 1 at the printed dot, the deeper side of the plug at the double line |
+| U1                              | MCP23017-E/SO | Microchip MCP23017-E/SO    | front | pin 1 mark of the chip (dot or notch) at the printed dot                 |
+| U2                              | TBD62083AFWG  | Toshiba TBD62083AFWG       | front | pin 1 mark of the chip (dot or notch) at the printed dot                 |
+| R1, R2, R3, R4, R5, R6          | 3k3           | Yageo RC0805FR-073K3L      | front | either way                                                               |
+| R13, R14, R15, R16, R17, R18    | 330           | Yageo RC0805FR-07330RL     | front | either way                                                               |
+| C5, C6, C7, C8, C9, C10, C1, C4 | 100n          | Yageo CC0805KRX7R9BB104    | front | either way                                                               |
+| SW1                             | MODULE NO     | Omron A6T-2104             | front | the word ON on the switch on the side away from the dot                  |
+| R7, R8                          | 10k           | Yageo RC0805FR-0710KL      | front | either way                                                               |
+| U3                              | 24AA025E48    | Microchip 24AA025E48T-I/SN | front | pin 1 mark of the chip (dot or notch) at the printed dot                 |
+| Q1, Q2                          | NX3020NAK     | Nexperia NX3020NAK         | front | fits one way only                                                        |
+| R10, R11                        | 4k7           | Yageo RC0805FR-074K7L      | front | either way                                                               |
+| R12                             | 100k          | Yageo RC0805FR-07100KL     | front | either way                                                               |
+| C2                              | 10u           | Samsung CL21A106KAYNNNE    | front | either way                                                               |
+| C3                              | 10u 25V       | Samsung CL21A106KAYNNNE    | front | either way                                                               |
 
 **lid**
 
@@ -328,12 +327,12 @@ The bar on the body of a diode is its cathode.
 
 **sensor**
 
-| Ref | Value       | Order number               | Side  | Which way round                                          |
-| --- | ----------- | -------------------------- | ----- | -------------------------------------------------------- |
-| U1  | AS5600-ASOT | Infineon AS5600-ASOT-SOIC8 | front | pin 1 mark of the chip (dot or notch) at the printed dot |
-| C1  | 100n        | Yageo CC0805KRX7R9BB104    | front | either way                                               |
-| C2  | 10u         | Samsung CL21A106KAYNNNE    | front | either way                                               |
-| J1  | TO NODE     | JST S4B-PH-K-S             | front | pin 1 at the printed dot, the opening at the double line |
+| Ref | Value       | Order number            | Side  | Which way round                                          |
+| --- | ----------- | ----------------------- | ----- | -------------------------------------------------------- |
+| U1  | AS5600-ASOM | ams AS5600-ASOM         | front | pin 1 mark of the chip (dot or notch) at the printed dot |
+| C1  | 100n        | Yageo CC0805KRX7R9BB104 | front | either way                                               |
+| C2  | 10u         | Samsung CL21A106KAYNNNE | front | either way                                               |
+| J1  | TO NODE     | JST S4B-PH-K-S          | front | pin 1 at the printed dot, the opening at the double line |
 
 **power**
 

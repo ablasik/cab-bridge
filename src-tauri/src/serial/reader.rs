@@ -445,6 +445,43 @@ mod tests {
         (reader, app)
     }
 
+    /// What the desk hears.
+    #[derive(Clone, Default)]
+    struct Wire(Arc<Mutex<Vec<u8>>>);
+    impl Read for Wire {
+        fn read(&mut self, _: &mut [u8]) -> std::io::Result<usize> {
+            Err(std::io::ErrorKind::TimedOut.into())
+        }
+    }
+    impl Write for Wire {
+        fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+            self.0.lock().unwrap().extend(buf);
+            Ok(buf.len())
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+
+    /// The motors of the levers move by themselves only while the desk does not hear of a game.
+    #[test]
+    fn the_desk_hears_of_a_game_exactly_while_it_runs() {
+        for playing in [false, true] {
+            let app = mock_app();
+            app.manage(Mutex::new(AppState {
+                mqtt_connected: playing,
+                ..Default::default()
+            }));
+            let wire = Wire::default();
+            let port = Box::new(wire.clone());
+            let mut reader = SerialReader::new(port, app.handle().clone(), Default::default());
+            reader.process_bytes(protocol::with_checksum("$A,1,2,3|B,0000000000000000").as_bytes(), false);
+            let heard = String::from_utf8(wire.0.lock().unwrap().clone()).unwrap();
+            assert!(heard.contains("$T,"), "{heard}");
+            assert_eq!(heard.contains("$S,1"), playing, "{heard}");
+        }
+    }
+
     /// The port is closed while the reader still has a frame in its hands.
     #[test]
     fn a_frame_after_the_disconnect_presses_nothing() {
@@ -459,6 +496,60 @@ mod tests {
         };
         assert_eq!(horn(0), 0);
         assert_eq!(horn(1 << 8), 0);
+    }
+
+    /// The lever was in a braking step, then nobody saw it, and now it stands at full power.
+    #[test]
+    fn stored_stops_do_not_take_a_lever_past_zero_after_a_gap() {
+        for json in [
+            include_str!("../../../profiles/br285-desk.json"),
+            include_str!("../../../profiles/elf-desk.json"),
+            include_str!("../../../profiles/traxx-e186-desk.json"),
+        ] {
+            let profile: ControllerProfile = serde_json::from_str(json).unwrap();
+            let drive = profile.axes[0].clone();
+            let last = drive.step_labels.len() as i32 - 1;
+            let (client, _connection) = Client::new(MqttOptions::new("test", "localhost", 1), 256);
+            let mut state = AppState {
+                mqtt_client: Some(client),
+                mqtt_connected: true,
+                ..Default::default()
+            };
+            let cal = crate::models::AxisCalibration {
+                step_thresholds: (0..=last).map(|i| i * 16383 / last).collect(),
+                ..Default::default()
+            };
+            state.user_settings.set_calibration(&profile.name, 0, cal);
+            state.active_profile = Some(profile);
+            let (mut reader, app) = reader(state);
+            let state = app.state::<Mutex<AppState>>();
+            let mut lever = |raw: i32| {
+                let frame = format!("$A,{raw}{}|B,{:016X}", ",-1".repeat(8), 0);
+                reader.process_bytes(protocol::with_checksum(&frame).as_bytes(), false);
+                let s = state.lock().unwrap();
+                s.mqtt_sent
+                    .get(&drive.mqtt_topic)
+                    .is_some_and(|v| drive.has_power(*v))
+            };
+            let powered =
+                |v: i32| drive.has_power(drive.output_value(f64::from(v) / 16383.0) as f32);
+            let (full, brake) = if powered(16383) {
+                (16383, 0)
+            } else {
+                (0, 16383)
+            };
+            for _ in 0..=last {
+                lever(full);
+            }
+            assert!(lever(full), "{}", drive.name);
+            for _ in 0..=last {
+                lever(brake);
+            }
+            mqtt::link_lost(&mut state.lock().unwrap());
+            for _ in 0..=last {
+                assert!(!lever(full), "{}", drive.name);
+            }
+        }
     }
 
     /// The stops are stored in the order of the labels, so they turn an inverted lever round by themselves.

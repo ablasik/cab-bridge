@@ -2,13 +2,13 @@
 import csv, json, math, os
 from boards import B
 
-# order number or footprint and value: number at jlcpcb.com/parts, name there. The name may be the same part on another reel or under the former name of its maker (AS5600: ams), where JLCPCB has that one in stock
+# order number or footprint and value: number at jlcpcb.com/parts, name there.
 PART = {
     'Microchip MCP23017-E/SO': ('C47023', 'MCP23017-E/SO'),
     'Microchip MCP23017-E/SO, address 0x27': ('C47023', 'MCP23017-E/SO'),
     'Toshiba TBD62083AFWG': ('C165895', 'TBD62083AFWG,EL'),
-    'Infineon AS5600-ASOT-SOIC8, magnet 6 x 2.5 diametric': ('C79815', 'AS5600-ASOM'),
-    'Microchip 24AA025E48-I/SN': ('C2060925', '24AA025E48T-I/SN'),
+    'ams AS5600-ASOM, magnet 6 x 2.5 diametric': ('C79815', 'AS5600-ASOM'),
+    'Microchip 24AA025E48T-I/SN': ('C2060925', '24AA025E48T-I/SN'),
     'Nexperia NX3020NAK': ('C551603', 'NX3020NAK,215'),
     'Vishay SS24-E3/52T': ('C163209', 'SS24-E3/52T'),
     'Amphenol T821110A1S100CEU': ('C7500615', 'T821110A1S100CEU'),

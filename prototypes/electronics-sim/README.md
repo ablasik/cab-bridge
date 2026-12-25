@@ -1,6 +1,6 @@
 # Electronics of the desk, checked by calculation
 
-Models of the boards in `hardware/platform/pcb/src/boards.py` before anybody orders them. Nothing here is measured.
+**The display cable and the I2C part hold for the desk. The supply does not:** `power.py` and `short.py` model an older power board with a step-up converter for the lamps. The present one is calculated in `hardware/platform/pcb/src/power_calc.py`. Nothing here is measured.
 
 ```bash
 cd prototypes/electronics-sim

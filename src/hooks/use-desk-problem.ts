@@ -10,7 +10,11 @@ import {
 const CHECK_MS = 3000
 
 type DeskProblem =
-    'weakCharger' | 'powerBoard' | { calibrate: number } | { motor: number }
+    | 'weakCharger'
+    | 'weakChargerMotors'
+    | 'powerBoard'
+    | { calibrate: number }
+    | { motor: number }
 
 /** What is wrong with the desk itself, or null. Checked rarely, it may run while driving. */
 export function useDeskProblem(connected: boolean) {
@@ -29,7 +33,12 @@ export function useDeskProblem(connected: boolean) {
                         (l) => l.status === LEVER_STATUS.notCalibrated
                     )
                     if (!state.powerBoard) setProblem('powerBoard')
-                    else if (!state.lampSupply) setProblem('weakCharger')
+                    else if (!state.lampSupply)
+                        setProblem(
+                            state.levers.some(motorNeedsHelp)
+                                ? 'weakChargerMotors'
+                                : 'weakCharger'
+                        )
                     else if (lever >= 0) setProblem({ calibrate: lever })
                     else {
                         const motor = state.levers.findIndex(motorNeedsHelp)

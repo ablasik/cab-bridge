@@ -1,10 +1,8 @@
 # Writes ../dragonbridge-desk-public.sc, the model that may be passed on (plain python3): simple shapes of our own instead of the makers' Pico and encoders, no log with names and addresses.
-import json, os, re, sys, zipfile
+import json, math, os, re, sys, zipfile
 from solidcraft import SC, MODEL
 
 OUT = MODEL.replace('.sc', '-public.sc')
-TMP = os.path.abspath('build/public/dragonbridge-desk.sc')
-os.makedirs('build/public', exist_ok=True)
 s = SC(MODEL)
 J = lambda t: json.loads(t[: t.rfind('}') + 1])
 
@@ -41,8 +39,8 @@ def box(name, comp, at, d, color, tilt=0):  # at: middle
     new.append((name, comp))
 
 
-def cyl(name, base, r, h):
-    c('solid.cylinder', base=base, radius=str(r), height=str(round(h, 3)), operation='join', participants=[name], name=name + ' round')
+def cyl(name, base, axis, r, h):
+    c('solid.cylinder', base=base, axis=axis, radius=str(r), height=str(round(h, 3)), operation='join', participants=[name], name=name + ' round')
 
 
 # Pico 2 W: board, radio can, chip, USB socket
@@ -56,30 +54,34 @@ for n, name, col in (
     (usb, 'Pico 2 W USB socket', '#b9bec4'),
 ):
     box(name, pw, mid(n), size(n), col)
-# encoders: body, bushing 7 mm, shaft 6 mm on the axis of the nut
+# encoders: body 12.2 x 13.2 x 6.6 mm, bushing 7 mm, shaft 6 mm, on the axis of the nut, which leans with the display
+LEAN = math.radians(57)
+U = [0, -math.sin(LEAN), math.cos(LEAN)]
 for n in ('Encoder lights', 'Encoder menu'):
-    m = mid(n + ' nut')
-    lo, hi = bb(n)['min'], bb(n)['max']
-    top = bb(n + ' washer')['min'][2] - 4
+    on = lambda d: [m + d * u for m, u in zip(mid(n + ' nut'), U)]  # d: from the middle of the nut along the axis
     name = n + ' simple'
-    box(name, home(n), [mid(n)[0], mid(n)[1], (top + lo[2] + 3) / 2], [size(n)[0], size(n)[1], top - lo[2] - 3], '#8d949c')
-    cyl(name, [m[0], m[1], top - 0.1], 3.5, bb(n + ' nut')['max'][2] - top + 0.6)
-    cyl(name, [m[0], m[1], top], 3, hi[2] - top)
+    box(name, home(n), on(-8.7), [12.2, 13.2, 6.6], '#8d949c', LEAN)
+    cyl(name, on(-5.5), U, 3.5, 7.1)
+    cyl(name, on(-5.5), U, 3, 20.1)
 for name, comp in new:
     c('component.move_bodies', bodies=[name], component=comp)
 old = P + ['Encoder lights', 'Encoder menu']
 T = lambda: J(s.tool('inspect_design', measure=False, sketches=False))['timeline']
-F = [f['id'] for x in c('model.body_features')['bodies'] if x['body'] in old for f in x['features']]
-c('timeline.delete', features=sorted(set(F)))
-for _ in range(4):  # what only moved the deleted bodies
-    b = [f['id'] for f in T() if f['error'] and not f['name'].startswith('Originals')]
-    if not b:
+use = [(x['body'] in old, {f['id'] for f in x['features']}) for x in c('model.body_features')['bodies']]
+F = lambda gone: set().union(*(f for o, f in use if o == gone))
+c('timeline.delete', features=sorted(F(True) - F(False)))  # a step that also moves a part that stays, such as the slope of the display, stays too
+for _ in range(9):  # such a step now names deleted bodies: drop them from its list, or the step when nothing is left
+    bad = [f['id'] for f in T() if f['error']]
+    if not bad:
         break
-    c('timeline.delete', features=b)
-for f in [f for f in T() if f['error']]:  # one step hides the originals of all copied parts: drop the deleted ones from its list
-    d = J(s.cmd('timeline.inspect', feature=f['id']))['definition']
     have = s.bodies()
-    c('timeline.edit', feature=f['id'], set=dict(bodies=[x for x in d['bodies'] if x in have]))
+    for f in bad:
+        d = J(s.cmd('timeline.inspect', feature=f))['definition'].get('bodies') or []
+        stay = [x for x in d if x in have]
+        if stay and stay != d:
+            c('timeline.edit', feature=f, set=dict(bodies=stay))
+        else:
+            c('timeline.delete', features=[f])
 for n in ('Encoder lights', 'Encoder menu'):
     c('body.rename', body=n + ' simple', name=n)
 N = s.bodies()
@@ -87,12 +89,23 @@ left = [n for n in old if n in N and not n.startswith('Encoder')]
 print(len(B), '->', len(N), 'bodies; left:', left, 'open:', [n for n in N if not N[n]['closed']], 'errors:', [f['name'] for f in T() if f['error']])
 lost = [n for n in B if n not in N and n not in old]
 print('lost:', lost[:20])
-c('file.save', path=TMP)
-with zipfile.ZipFile(TMP) as a, zipfile.ZipFile(OUT, 'w', zipfile.ZIP_DEFLATED) as z:
-    for i in a.infolist():
-        if not i.filename.startswith('provenance/'):
-            z.writestr(i.filename, a.read(i))
-bad = re.compile(rb'pico-w|lcd-2inch|pec11r-4x25f|/Users/|[\w.]+@(?!icloud\.com)[\w-]+\.[a-z]{2,}', re.I)  # makers' files, local paths, mail addresses
+moved = [n for n in N if n in B and n not in old and any(abs(x - y) > 0.05 for e in ('min', 'max') for x, y in zip(B[n]['bbox'][e], N[n]['bbox'][e]))]
+if left or lost or moved:
+    sys.exit(f'nothing written: left {left[:9]}, lost {lost[:9]}, moved {moved[:20]}')
+if os.path.exists(OUT):
+    os.remove(OUT)
+c('file.save', path=OUT)  # beside the model: SolidCraft writes the links to the part files from the folder it saves in
+with zipfile.ZipFile(OUT) as z:
+    K = {i.filename: z.read(i) for i in z.infolist() if not i.filename.startswith('provenance/')}
+with zipfile.ZipFile(OUT, 'w', zipfile.ZIP_DEFLATED) as z:
+    for k, v in K.items():
+        z.writestr(k, v)
+bad = re.compile(rb'pico-w|lcd-2inch|pec11r-4x25f|/Users/|\.\./[\w./-]+\.sc|[\w.]+@(?!icloud\.com)[\w-]+\.[a-z]{2,}', re.I)  # makers' files, local paths, links out of this folder, mail addresses
 with zipfile.ZipFile(OUT) as z:
     H = {i.filename: set(bad.findall(z.read(i))) for i in z.infolist()}
     print('found in the file:', {k: v for k, v in H.items() if v}, os.path.getsize(OUT) // 10**6, 'MB')
+L = json.loads((r := SC(OUT).cmd('component.links'))[: r.rfind('}') + 1])['links']
+wrong = [x['path'] for x in L if not x['found'] or x['path'].startswith(('/', '..'))]
+print(len(L), 'links, not found from this folder:', wrong)
+if wrong or any(H.values()):
+    sys.exit('do not pass this file on')

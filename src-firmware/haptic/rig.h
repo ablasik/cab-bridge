@@ -191,6 +191,15 @@ class Rig {
     why = Why::None;
   }
 
+  /// The motor alone on the bench, without sensors and without a lever: the voltage that a resting lever gets, or a slow turn.
+  Coils alone(const Raw& in, float turnsPerSecond) {
+    if (!in.driverOk || !(in.volts > SUPPLY_MIN && in.volts < SUPPLY_MAX)) return {};
+    inverse = 1 / in.volts;
+    field += turnsPerSecond / HERTZ;
+    field -= std::floor(field);
+    return pull(field, SETUP_AMPS);
+  }
+
   /// Something outside of this class went wrong.
   void halt(Why reason) { fail(reason); }
 

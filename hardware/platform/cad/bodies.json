@@ -4365,7 +4365,7 @@
 -16.0,
 107.2
 ],
-"mm3": 28205.2
+"mm3": 28206.5
 },
 "Grip G2 cap": {
 "in": "Brake kit/Grip G2",
@@ -4393,7 +4393,7 @@
 -16.0,
 106.0
 ],
-"mm3": 48246.1
+"mm3": 48247.3
 },
 "Grip G3 cap": {
 "in": "Drive kit/Grip G3",
@@ -28221,7 +28221,7 @@
 61.5,
 -34.1
 ],
-"mm3": 5684.6
+"mm3": 5654.8
 },
 "Motor sensor holder (Lever module:2/Lever mechanism:1/Motor sensor holder:1)": {
 "in": "Lever module:2/Lever mechanism/Motor sensor holder",
@@ -28235,7 +28235,7 @@
 61.5,
 -34.1
 ],
-"mm3": 5684.6
+"mm3": 5654.8
 },
 "Motor shaft": {
 "in": "Lever module/Lever mechanism/Motor MS17HD2P4100",
@@ -42501,7 +42501,7 @@
 -16.0,
 13.0
 ],
-"mm3": 106752.4
+"mm3": 106728.3
 },
 "Rotor (Brake kit:1/Lever arm:3/Rotor haptic:1)": {
 "in": "Brake kit/Lever arm:3/Rotor haptic",
@@ -42515,7 +42515,7 @@
 -16.0,
 13.0
 ],
-"mm3": 106752.4
+"mm3": 106728.3
 },
 "Rubber foot outer": {
 "in": "Lever module/Lever housing",
@@ -43511,7 +43511,7 @@
 ],
 "mm3": 500.4
 },
-"Spring plunger M5 K0317.205": {
+"Spring plunger M5 K0317.05": {
 "in": "Lever module/Lever mechanism/spring-plunger-m5",
 "size": [
 19.5,
@@ -43525,7 +43525,7 @@
 ],
 "mm3": 352.0
 },
-"Spring plunger M5 K0317.205 (Lever module:2/Lever mechanism:1/spring-plunger-m5:1)": {
+"Spring plunger M5 K0317.05 (Lever module:2/Lever mechanism:1/spring-plunger-m5:1)": {
 "in": "Lever module:2/Lever mechanism/spring-plunger-m5",
 "size": [
 19.5,

@@ -15,7 +15,7 @@ import detent  # noqa: E402
 TARGET = ROOT / 'src-firmware' / 'firmware' / 'feels.h'
 GRIP = 105.0  # mm, as in control.h
 STEEPEST = 2.3  # N per degree a force may fall, 7 % below SLOPE_MAX of control.h
-SURE = 1.2  # N: what pulls the lever to a position overcomes twice the friction screw
+SURE = 1.2  # N: what pulls the lever to a position overcomes twice the friction
 RISE = 4.0  # N per degree a force may rise: an edge without width would chatter with the noise of the sensors
 STOP, STOP_AT = 5.7, 38.0  # N and degrees: soft stop in front of the hard one
 MOST = 40  # points, KNOTS_MAX of control.h

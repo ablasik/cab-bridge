@@ -9,7 +9,7 @@ monitor. The same lines arrive in two ways:
 
 - USB CDC serial, on every Pico
 - TCP port 7070 at `dragonbridge.local`, on a Pico 2 W with Wi-Fi set up. One client at a
-  time, the newest wins. Frames are dropped when the link is slow.
+  time: a new one gets in when the last one was silent for three seconds. Its first byte has to be `$`. Frames are dropped when the link is slow.
 
 ## Pico → Bridge (every 8ms)
 

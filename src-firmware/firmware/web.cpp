@@ -111,6 +111,8 @@ void setKind(LeverConfig& l, bool brake, int feel) {
   if (l.feel && feel && feel != old) l.feel = constrain(feel, 1, 255);
 }
 
+constexpr const char* PLAYING = "Close the game first: this changes what the lever does.";
+
 /// Zones and type of one lever, applied at once. Everything else needs a restart, see save.
 void saveLever() {
   if (!fromConfigurator()) return;
@@ -129,6 +131,12 @@ void saveLever() {
   l.zone = tenths("zone");
   l.emergency = next.layout == Layout::Platform ? tenths("emergency") : 0;
   setKind(l, server.arg("brake") == "1", server.arg("feel").toInt());
+  // Another type starts without a calibration, and without its zone a lever has no emergency brake.
+  const LeverConfig& before = App::config.levers[lever];
+  if (Display::gameRuns() && (l.brake != before.brake || !l.emergency != !before.emergency)) {
+    server.send(400, "text/plain", PLAYING);
+    return;
+  }
   if (const char* problem = next.problem()) {
     server.send(400, "text/plain", problem);
     return;
@@ -144,6 +152,7 @@ const char* calibrate() {
   const int lever = server.arg("lever").toInt();
   const String point = server.arg("point");
   if (lever < 0 || lever >= LEVERS) return "Unknown lever";
+  if (Display::gameRuns()) return PLAYING;
   if (point == "reset") {
     App::resetLever(lever);
     return nullptr;
@@ -162,7 +171,8 @@ const char* orderMotor() {
   const auto order = what == "setup" ? Inputs::HapticOrder::Setup : what == "update" ? Inputs::HapticOrder::Update : Inputs::HapticOrder::Again;
   const HapticView v = Inputs::snapshot().haptic[lever];
   if (order == Inputs::HapticOrder::Setup && !offersSetup(v)) return "The motor cannot do that now";
-  return Inputs::orderHaptic(lever, order) ? nullptr : "Close the game first: the lever would move by itself.";
+  if (Inputs::orderHaptic(lever, order)) return nullptr;
+  return order == Inputs::HapticOrder::Update ? "Close the game first: the motor is off during its update." : "Close the game first: the lever would move by itself.";
 }
 
 // ---- The page. htmx asks for parts of it and swaps them in.
