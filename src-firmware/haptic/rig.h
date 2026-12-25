@@ -24,12 +24,15 @@ constexpr float SETUP_AMPS = 0.3f;                           // 2.9 N at the gri
 constexpr float SETUP_SPEED = 6;                             // electrical turns per second, 14 degrees of the lever
 constexpr float TRAVEL = 81 * RAD, TRAVEL_OFF = 4 * RAD;       // of the lever between its hard stops
 constexpr float CHECK_WAY = 0.5f, CHECK_OFF = 0.15f;         // electrical turns: the short check moves the lever by 1.2 degrees
-constexpr float SUPPLY_MIN = 12, SUPPLY_MAX = 28;            // V: the driver needs 10, the clamp sits at 24
+constexpr float SUPPLY_MIN = 12, SUPPLY_MAX = 28;            // V: the driver needs 10, the clamp (SMBJ20A) starts at 22.2 to 24.5 and reaches 26.5
 constexpr float PAUSE_S = 0.05f, PAUSE_MAX_S = 1, SUPPLY_GOOD = 14;  // s with this voltage before the motor goes on, and s until it gives up
 constexpr int PAUSES = 8;                                    // so many in ten seconds are a fault
 constexpr float REST_IN = 0.1f * RAD, REST_OUT = 0.2f * RAD;  // of the lever: within the first it rests, beyond the second it moves
 constexpr float REST_S = 0.3f, REST_FADE_S = 0.2f, SETTLE_S = 0.5f;  // s until it counts as resting, into rest, and until the current no longer changes
 constexpr float WAKE_FADE_S = 0.01f;                         // s, out of it
+// The magnet of the motor sensor may turn on its shaft: from 1.8 degrees of the motor on, 0.6 of the lever, the coils push the wrong way.
+// What the belt gives way under the ordered force is taken off, for one of 140 Nm/rad, so belts of 70 to 600 stay below 0.4 degrees.
+constexpr float SLIP = 0.5f * RAD, SLIP_S = 0.02f, GIVE = KT * RATIO / 140;  // of the lever; rad per A
 
 struct Raw {
   uint16_t motor, lever;
@@ -171,7 +174,7 @@ class Rig {
 
   bool startRun() {
     if (!ready || !lever.hasFeel() || mode == Mode::Run) return false;
-    if (!(std::fabs(motorAngle - leverAngle) < MISMATCH)) return fail(Why::Lever), false;
+    if (!(std::fabs(motorAngle - leverAngle) < SLIP)) return fail(Why::Lever), false;
     mode = Mode::Run;
     why = Why::None;
     pauses = 0;
@@ -237,6 +240,7 @@ class Rig {
   float calm = 0, anchor = 0;        // rad, angle without most of its noise, and where the lever came to rest
   float meanAmps = 0, meanCounts = 0, still[2] = {};  // current and motor angle on average, and the coil currents they make
   float stretch = 0;                                  // of the belt, in counts of the motor
+  float slip = 0;                                     // rad between both sensors that the belt does not explain
   float live = 1, holdA = 0, holdB = 0;  // part of the law in the output, and the rest of it
 
   Coils fail(Why reason) {
@@ -262,7 +266,7 @@ class Rig {
     badSupply = badDriver = 0;
     wake(0);
     live = 1;
-    lastAmps = leftA = leftB = 0;
+    lastAmps = leftA = leftB = slip = 0;
     stretch = (motorAngle * RATIO - leverAngle * RATIO) * (COUNTS / TURN);
   }
 
@@ -271,7 +275,7 @@ class Rig {
     if (clock > (uint32_t)(PAUSE_MAX_S * HERTZ)) return fail(Why::Supply);
     good = in.volts > SUPPLY_GOOD && in.motorOk && in.leverOk ? good + 1 : 0;
     if (good < (int)(PAUSE_S * HERTZ)) return {};
-    if (!(std::fabs(motorAngle - leverAngle) < MISMATCH)) return fail(Why::Lever);
+    if (!(std::fabs(motorAngle - leverAngle) < SLIP)) return fail(Why::Lever);
     good = 0;
     mode = Mode::Run;
     enter();
@@ -290,15 +294,16 @@ class Rig {
   /// Only while the lever stands or turns slowly, and in every eighth step, because nothing here is fast. One count of the
   /// converter is 2.4 mA, so little currents say nothing.
   bool learnOhm(float amps, float speed, bool constant) {
-    steady = std::fabs(speed) < 1 ? steady + 1 : 0;
+    steady = std::fabs(speed) >= 1 ? 0 : steady < STEADY_STEPS ? steady + 1 : steady;
     if (++turns & 7) return true;
     expected += (power * inverse - expected) * SLOW;
     seen += (amps - idleAmps - seen) * SLOW;
-    if (steady < (int)(0.2f * HERTZ) || !(expected > 0.012f)) return true;
+    if (steady < STEADY_STEPS || !(expected > 0.012f)) return true;
     if (!constant) ohm = smaller(1.4f * OHM_ALL, larger(0.8f * OHM_ALL, ohm + (expected - seen) * LEARN));
     return seen > 0.6f * expected;
   }
   static constexpr float SLOW = 8 / (0.05f * HERTZ), LEARN = 0.4f;
+  static constexpr int STEADY_STEPS = (int)(0.2f * HERTZ);
 
   static int16_t code(float steps, float& left) {
     const float x = smaller(CODE_MAX, larger(-CODE_MAX, steps + left));
@@ -424,7 +429,7 @@ class Rig {
   Coils check(const Raw& in) {
     if (blind(in)) return fail(Why::Sensor);
     if (clock == 1) {
-      if (!(std::fabs(motorAngle - leverAngle) < MISMATCH)) return fail(Why::Lever);
+      if (!(std::fabs(motorAngle - leverAngle) < SLIP)) return fail(Why::Lever);
       before[0] = (float)motorWay;
       field = ((float)(int16_t)(in.motor - zeroMotor) + motorBend.atZero + motorBend(in.motor)) * (1 / PER_TURN);
       bias = leverAngle > 0 ? -CHECK_WAY : CHECK_WAY;
@@ -463,6 +468,8 @@ class Rig {
   Coils run(const Raw& in) {
     const float amps = lever.step({motorAngle, in.motorOk, leverAngle, in.leverOk, in.link});
     if (lever.state != State::On) return fail(in.motorOk && in.leverOk ? Why::Lever : Why::Sensor);
+    if ((turns & 7) == 3) slip += (motorAngle - leverAngle - amps * GIVE - slip) * (8 / (SLIP_S * HERTZ));  // not in the step that learns the ohms
+    if (!(std::fabs(slip) < SLIP)) return fail(Why::Lever);
 
     const int32_t counts = (int16_t)(in.motor - zeroMotor) + (int32_t)(motorBend.atZero + motorBend(in.motor));
     const float speed = lever.speed * RATIO;  // rad/s of the motor

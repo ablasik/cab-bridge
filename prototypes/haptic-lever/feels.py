@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Writes src-firmware/firmware/feels.h: the feel of the levers S1 to S10, calculated from the same cams as the printed segments.
 
-The cams come from the part files in hardware/platform/part-files, spring and roller from ../missing-levers/detent.py.
+The cams of S1 and S10 are in cams.json: their printed segments are no part of the desk any more. The others come from
+hardware/platform/part-files/other-levers.sc, spring and roller from ../missing-levers/detent.py.
 `feels.py check` fails when the file does not fit the parts any more."""
 import json, math, pathlib, re, sys, zipfile
 
@@ -22,7 +23,10 @@ STEP = 0.1
 
 
 def params(name):
-    """Named sizes of a part file, in mm and degrees."""
+    """Named sizes of a part, in mm and degrees."""
+    kept = json.loads((HERE / 'cams.json').read_text())
+    if name in kept:
+        return kept[name]
     listed = json.loads(zipfile.ZipFile(ROOT / 'hardware/platform/part-files' / f'{name}.sc').read('document.json'))['params']
     return {p['name']: float(m[1]) for p in listed if (m := re.fullmatch(r'(-?[\d.]+)(?: (?:mm|deg))?', p['expr']))}
 

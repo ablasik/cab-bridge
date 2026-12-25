@@ -85,7 +85,7 @@ export function ReadyState() {
             }
         if (typeof problem === 'object' && problem)
             return {
-                text: 'The motor of a lever does not work. The lever itself does.',
+                text: 'The motor of a lever does not work. The lever does, but it may not spring back by itself.',
                 action: {
                     label: 'Show',
                     run: () => store.openLever(problem.motor)

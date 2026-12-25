@@ -176,7 +176,10 @@ def model(fp):  # [(name behind the reference, colour, solid)]
             m = n[0] == 'M'
             out.append((' lug' if m else ' pin', 'tin', bx(x - (0.4 if m else 0.35), y - (1 if m else 0.15), -2.6, x + (0.4 if m else 0.35), y + (1 if m else 0.15), 3 if m else 0.8)))
         return out
-    sys.exit('no model for ' + fp)
+    import haptic_models  # parts that only the haptic boards have; it draws with the helpers of this file
+
+    vars(haptic_models).update({k: v for k, v in globals().items() if k[:2] != '__'})
+    return haptic_models.haptic_model(fp)
 
 
 if __name__ == '__main__':

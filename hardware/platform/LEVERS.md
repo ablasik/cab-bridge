@@ -1,7 +1,7 @@
 # Real levers and what we copy
 
 The levers match the real ones as closely as possible. This file says what is known, from where, and what is
-still a guess. "Away" is away from the driver.
+still a guess. "Away" is away from the driver. S1 to S10 are feels that the motor of the lever makes, tables in the firmware; S11 to S13 are only described here.
 
 | Vehicle, lever                       | Plate, from away to the driver                                                                                                                       | Between the marks                                                                                                                                                      | Source                                                                                                                                                                                                                    | Our part                                                                             |
 | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |

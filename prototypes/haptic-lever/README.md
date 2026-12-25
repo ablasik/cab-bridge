@@ -85,7 +85,7 @@ The desk is planned for a 65 W charger such as IKEA SJÖSS at 20 V. The sums, th
 
 `control.h` is the control law, `rig.h` adds the checks, the currents of the coils and the faults. Both are in `src-firmware/haptic` and plain C++ without hardware: the simulation and the board run the same code.
 
-- **Feel**: a list of points (angle, force), like the points of the printed cams. Straight lines join them. `feels.py` makes S1 to S10 from the cams in the part files. A table that is steeper than 15 Nm/rad, out of order or not a number is refused.
+- **Feel**: a list of points (angle, force), like the points of the printed cams. Straight lines join them. `feels.py` makes S1 to S10 from the cams of the printed segments, in `cams.json` and `part-files/other-levers.sc`. A table that is steeper than 15 Nm/rad, out of order or not a number is refused.
 - **Damping** only on flanks that pull back, so free travel stays light.
 - **Two angle sensors**, one on the motor, one on the axle. Their average, weighted by inertia, is the centre of mass of motor and lever. It does not move when the belt rings. With the motor sensor alone the gain margin fell to between 0 and 3.5, depending on the belt, which nobody has measured yet.
 - **Detent torque of the motor**: cancelled by calculation. Taken from the motor angle alone the correction came too late for the belt and kept it ringing at 200 Hz, even without any noise (0.34 N). So the lever tells the fast part and the stretch of the belt follows slowly.
@@ -142,7 +142,8 @@ The MA600A is wrong by at most 0.6° without it. The table still pays, because a
 | Fault, simulated                                                     | What happens                                                                                                                                                            |
 | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | a sensor does not answer                                             | motor off after 1 ms                                                                                                                                                    |
-| belt jumps a tooth or tears                                          | the sensors disagree by more than 2°: off after 11 ms                                                                                                                   |
+| belt jumps a tooth or tears                                          | the sensors disagree by more than 2°: off after 3 ms                                                                                                                    |
+| the magnet of the motor sensor turns on its shaft                    | from 1.8° on the coils push the wrong way. The sensors differ by 0.5° of the lever more than the belt explains: off. Turns of 2.2° and more are always found, see below |
 | motor sensor freezes                                                 | the lever sticks with less than 4.5 N, and the motor goes off as soon as a hand has moved it by 2°                                                                      |
 | link to the game lost                                                | the lever stops following, its detents stay                                                                                                                             |
 | somebody leans on the soft stop                                      | the force falls until the copper takes 2 W                                                                                                                              |
@@ -172,14 +173,25 @@ Worst case: the steepest flank allowed, no friction to help, belt stiffness 70 N
 
 At 5000 steps the gain margin stays above 2.5 for any belt from 35 to 600 Nm/rad together with 60 to 140 % of the inertia.
 
+**A magnet that turns on the shaft of the motor.** The motor has 50 electrical turns, so 1.8° of its shaft take the torque away and 3.6° turn it round. The old limit of 2° between both sensors let most turns of up to 5° pass: the lever was then pushed out of its click with up to 4.8 N, or along with the hand with up to 8.5 N, and that did not end. Simulated now, belts of 70 and 150 Nm/rad, S1, S2 and S10, both directions, at once and within a second:
+
+| Turn of the shaft | Lever at rest, held or in a click                             | A hand moves it                                   |
+| ----------------- | ------------------------------------------------------------- | ------------------------------------------------- |
+| up to 1°          | seldom found; the force gets weaker by up to 36 %             | 0.5° never, 1° in 69 %                            |
+| 1.5° and 1.8°     | found in 51 to 85 %, else up to 1.7 N the wrong way, for long | always found, up to 3.5 N the wrong way           |
+| 2.2° to 3.6°      | always found, a sudden turn within 50 ms                      | always found, 5 to 7 N for 0.4 s, 8.3 N for 35 ms |
+| 5° and 8°         | always found, a sudden turn within 10 ms                      | always found within 12 ms, 5 N for 8 ms           |
+
+A turn of 2.2° and more that takes a second is found within 1.5 s of its start, one of 1.5° or 1.8°, where it is found, within 2.8 s. The lever never got faster than 2.4 rad/s the wrong way from 2.2° on, a click makes 4. In 60 simulated minutes of a restless hand, with belts of 70 to 600 Nm/rad, sensors of 0.3 to 1° error and coils of 0.9 to 1.3 times their resistance, nothing was off by more than 0.40° and the motor never stopped. A belt that jumps a tooth, 18° of the motor, is found within 3 ms in both directions.
+
 ### Time on the Pico 2
 
 | Part of one step                                | Time        | Kind                                                              |
 | ----------------------------------------------- | ----------- | ----------------------------------------------------------------- |
 | whole calculation in `board.h`, worst case      | 109 µs      | calculated: 16375 cycles at 150 MHz                               |
 | both sensors, voltage and current of the supply | 7 µs        | calculated: 16 bits at 8 MHz, two conversions                     |
-| two datagrams to the driver                     | about 28 µs | estimated from the compiled loop: 40 bits of about 50 cycles each |
-| from reading to the new voltage                 | 140 µs      | what the simulation allows, about 127 are used                    |
+| two datagrams to the driver                     | about 34 µs | estimated from the compiled loop: 40 bits of about 62 cycles each |
+| from reading to the new voltage                 | 140 µs      | what the simulation allows, about 130 are used                    |
 | one step at 5 kHz                               | 200 µs      |                                                                   |
 
 `cycles.cpp` runs the compiled RISC-V code instruction by instruction with the [timings of the Hazard3 core](https://github.com/Wren6991/Hazard3/blob/stable/doc/sections/instruction_timings.adoc), always the slow case, for code in RAM. The firmware keeps most of it in flash behind the cache, so it logs its longest step. The result is the same number as on a PC. The core has no floating point unit: with the usual `sin`, `sqrt` and divisions the first version took 324 µs. Today's firmware reads its sensors 1000 times a second over I2C, so this loop needs a processor of its own.

@@ -56,18 +56,26 @@ for name, r, c in (('motor', 'R18', 'C21'), ('bus', 'R19', 'C22')):
 ok('longest pause between two beats the firmware may make', 0.8, 0, 1.67 / 2, 'ms')  # both pins change at least every 0.4 ms
 print('--- 20 V')
 D = (22.2, 24.5)  # SMBJ20A at 1 mA
-hot = D[1] * (1 + 9.5e-4 * 75) + 0.2  # its drift up to 100 degrees and the slope at the motor current
+hot = D[1] * (1 + 9.5e-4 * 86) + 0.2  # its drift up to 111 degrees, see below, and the slope at the motor current
 ok('clamp starts', D[0] * (1 - 9.5e-4 * 5), 21.5, 25)
-ok('highest voltage at the driver', hot, 0, 35 * 0.8)  # the 35 V capacitor of the module, SUPPLY_MAX of the firmware is 28 V
-ok('GP26 there', hot * V('R27') / (V('R26') + V('R27')) * 1.02, 0, 3.3)
+ok('highest voltage at the driver', hot + 0.8, 0, 35 * 0.8)  # the 35 V capacitor of the module, SUPPLY_MAX of the firmware is 28 V. D3 stands before Q4: 0.8 V more for the diode inside Q4 while it is off
+ok('GP26 there', (hot + 0.8) * V('R27') / (V('R26') + V('R27')) * 1.02, 0, 3.3)
 peak = 0.25 * V('R24') * 1.01  # the ground of the driver module stands this far above ours
 ok('GP27 at the limit of the supply', peak, 0, 3.3)
 ok('VIO of the driver over the ground of its module', 3.3 * 0.985 - peak - 0.3e-3 * V('R16'), 3.05, 5.25)  # it needs 3.0 V
 ok('R16 when a module stands one place off', 3.3**2 / V('R16') * 1000, 0, 125 * 0.7, 'mW')  # 0805
 ok('current through D5 into a dead motor supply', 3.3 / V('R16') * 1000, 0, 100, 'mA')
 ok('capacitors at 20 V', (V('C24') + 10e-6) * 1e6, 0, 20, 'uF')
-ok('clamp while a hand shakes the lever', 60 + 0.2 * 100, 0, 150 * 0.8, 'C')  # 100 K/W on the pads alone
-ok('clamp after one pull, 3.5 W for 0.3 s', 60 + 3.5 * 15, 0, 150, 'C')  # 15 K/W at 0.3 s, assumed
+# What comes back, simulated with plant.h of prototypes/haptic-lever and a firm hand: 0.51 W on average while the lever goes to and fro through its whole travel five times a second (sim.cpp, supply(); 0.16 W at three times), 0.07 J at most in one pull or throw.
+# A wrong program that drives with the movement, while a hand shakes four times a second: 1.13 J in 0.3 s, 3.2 W on average, not proven to be the most
+shaken, pull, wrong = 0.51, 0.07, 1.13 / 0.3
+warm = 60 + shaken * 100  # junction to ambient 100 K/W on 5 x 5 mm of copper, SMBJ data sheet page 1
+ok('clamp while the lever is shaken without end', warm, 0, 150 * 0.8, 'C')
+pulse = 600 * 1.44e-3 * (150 - warm) / 125  # J: 600 W falling to one half in 1 ms, derated to the warm junction
+ok('one pull against the pulse the warm clamp stands', pull / pulse, 0, 0.5, '')
+ok('wrong program and one wild pull of 0.3 s', 60 + wrong * 20, 0, 150, 'C')  # 20 K/W junction to lead is what the junction can rise above the board at most
+print('  wrong program and shaking without end is too much for it: 3.2 W on 100 K/W. A clamp of this kind fails as a short (data sheet page 1), the limit of the power board holds and switches off')
+ok('mean power against the 0.9 W that bring the clamp to 150 degrees', shaken / 0.9, 0, 0.6, '')
 gate = V('R22') / (V('R22') + V('R23'))
 ok('gate of Q4', (hot * gate * 1.02), 4.5, 20)
 ok('gate of Q4 with the 12 V of a low supply', 12 * gate * 0.98, 4.5, 20)
@@ -77,6 +85,26 @@ print('  no module: R17 pulls the contact to 3.3 V, Q3 is off. No 3.3 V: its gat
 print('  module one place to the front: the contact meets nothing or VIO, both high. One place to the rear: VM of the socket meets no pin. Turned round: the collar')
 slew = 1 / (1 / V('R22') + 1 / V('R23')) * V('C23') * 1e3
 print(f'  gate rises with {slew:.2f} ms')
+print('--- logic lines of the driver module, TMC5160A data sheet pages 25, 120 and 123, RP2350 pages 1336 and 1337')
+line = 3.5 + 5 + 0.1 * 70  # pF: pin, contact and tracks on both boards
+up = 1.2 * V('R32') * 1.01 * line / 1e3  # ns to 0.7 or 0.3 of the voltage
+high, read = 133, 187  # ns in the compiled firmware: SCK high, falling edge to reading SDO. The internal clock allows 4 MHz (page 25)
+ok('SCK, SDI and CS late by', up, 0, high / 4, 'ns')
+ok('answer after the falling edge of SCK', up + 30 + 5 + 1.2 * V('R34') * 1.01 * (5 + line) / 1e3 + 14, 0, read * 0.85, 'ns')  # filter of the chip and its output; two cycles in the synchroniser of U1
+ok('SCK high, less the edge', high - up, 1e3 / 11.5 + 10, 1e3, 'ns')  # one clock of 11.5 MHz and 10 ns
+pullup = 3.3 * 1.02
+ok('EN low at the module', 0.33 + (pullup - 0.33) * V('R30') / (V('R30') + V('R14')) + 10e-6 * V('R30'), 0, 0.3 * 3.05)  # output of the 74HC123 at 4 mA, pull-up, leakage. The module puts nothing else on EN (board file v1.5)
+ok('CS low at the module', 0.5 + (pullup - 0.5) * V('R33') / (V('R33') + V('R15')) + 10e-6 * V('R33'), 0, 0.3 * 3.05)
+ok('SDO low at GP4 with the pull-up in U1', peak + 0.2 + (pullup - 0.2) * V('R34') / (V('R34') + 32e3), 0, 0.8)
+ok('SEAT low at GP10 with the pull-up in U1 and its leakage', peak + (pullup / 32e3 + 120e-6) * V('R36'), 0, 0.8)  # RP2350-E9: the pin gives about 120 uA between low and high
+ok('20 V off: current into each logic pin with VIO at nothing', (pullup - 0.5) / V('R32') * 1e3, 0, 5, 'mA')  # the data sheet names 500 mA for a moment
+ok('module turned round: output of U6 into its ground', pullup / V('R30') * 1e3, 0, 4, 'mA')
+gone = 3.3 * 1.02 - 0.9  # SEAT here opens Q3 (BSS138P, lowest threshold), so Q4 opens and the 20 V go
+sink = (gone - 0.5) / V('R35') * 1e3 * 5 + 5e-1  # STEP with DIR, SDI, SCK, CS and EN, all low: more than ever happens
+ok('ground contact J7.2 open: what the module can lose through its logic pins before Q3 opens', sink, 0, 18, 'mA')  # less than the 18 mA it draws, so its ground rises and SEAT sees it. A chip in reset might draw less, but then the motor is off
+print('  module turned round: its SDI stands on VIO of the socket and holds SEAT high through its own supply, so Q4 stays open')
+print('20 V turned round: with the ribbon plugged in the grounds are joined, LEVER stays near ground and the limit of the power board trips')
+print('  without the ribbon D3 conducts in front of Q4 and holds LEVER at about -0.8 V. Only leakage pulls VM along, through the diode inside Q4 (0.3 to 0.4 V): about -0.5 V, the limit of the TMC5160, and not the -0.8 V that D3 behind Q4 gave')
 print('--- start and switch-off by the power board')
 lim = (1.2 / (5.6 * 1.01), 1.3 / (5.6 * 0.99))
 fill = (V('C24') + 10e-6) * 1.2 * 20.5 / (lim[0] - 0.024 - 0.02)  # the driver takes 24 mA at rest

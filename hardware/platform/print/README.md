@@ -8,9 +8,9 @@ One STEP file for every printed part: the exact solid, with real cylinders and r
 - Supports only for two parts, "normal (auto)", threshold 20°. `control-top`: "On build plate only" **off**, because the upper edge of the display window is a bridge of 61 mm that needs a support standing on the part.
   `grip-g3-t`: the underside of both arms is almost flat. Do not turn a part and do not use "auto orient"
 - `rotor`: Strength, "Sparse infill density" 100 %, pattern "Zig Zag" (the grid does not work at 100 %). It is the weakest part when the lever is pushed sideways
-- `sensor-bracket`, both grips and `frame`: Quality, "Bridge counterbore holes": "Partially bridged"
+- `sensor-bracket`, `lever-sensor-bracket`, `magnet-cap-nut` and both grips: Quality, "Bridge counterbore holes": "Partially bridged"
 - Lever panels, button panel and button plates: Quality, "Wall generator": "Arachne", for the thin strokes of the letters
-- `segment-s1` and `segment-s10`: paint the seam onto the flat back. A seam on the curved side feels like an extra notch
+- `frame`: the slicer warns of a "floating cantilever". It needs no support: nothing hangs free, the slots of the motor screws are bridges of 5 to 6 mm
 - **The letters need a printer with several filaments** (an AMS or similar). They are separate solids in the same file, 0.6 mm deep, flush with the face: give them the second filament. Printed with one filament they cannot be read
 - Colours: letters white, on the lever panels also red. The cap of the grip shows what the lever does: `grip-g3-cap` yellow (drive), `grip-g2-cap` black or red (brake)
 - Brim: "Outer brim only", 4 mm, where the table says so
@@ -30,13 +30,13 @@ In Bambu Studio: "Import 3MF/STL/STEP/SVG/OBJ/AMF". If the window "Step file imp
 
 **If another variant than "(model)" fits best**, change that size in the part files and write the print files again (see below), or correct it in the slicer with "X-Y hole compensation" for the parts named here:
 
-| Size                    | Parameter                 | Part files                                     |
-| ----------------------- | ------------------------- | ---------------------------------------------- |
-| seat of the 608 bearing | `brg_d`                   | `frame.sc`                                     |
-| socket of the stem      | `stem_socket`, `socket_d` | `rotor.sc`, `grip-g3.sc`, `grip-g2.sc`         |
-| slot of the M8 nut      | `core_nut_w`              | `rotor.sc`                                     |
-| holes of the M3 inserts | `m3_insert`               | `frame.sc`, `rotor.sc`, `../module-housing.sc` |
-| pocket of the magnet    | `magnet_d`                | `magnet-cap.sc`                                |
+| Size                    | Parameter                 | Part files                                                          |
+| ----------------------- | ------------------------- | ------------------------------------------------------------------- |
+| seat of the 608 bearing | `brg_d`                   | `frame-haptic.sc`                                                   |
+| socket of the stem      | `stem_socket`, `socket_d` | `rotor-haptic.sc`, `grip-g3.sc`, `grip-g2.sc`                       |
+| slot of the M8 nut      | `core_nut_w`              | `rotor-haptic.sc`                                                   |
+| holes of the M3 inserts | `m3_insert`               | `frame-haptic.sc`, `motor-sensor-holder.sc`, `../module-housing.sc` |
+| pocket of the magnet    | `magnet_d`                | `magnet-cap-haptic.sc`, `magnet-cap-nut.sc`, `motor-magnet-cap.sc`  |
 
 For the test pieces you need: one 608 bearing, one M8 lock nut, a few M3 inserts, one countersunk M3 screw and one magnet, all from [BOM.md](../BOM.md).
 

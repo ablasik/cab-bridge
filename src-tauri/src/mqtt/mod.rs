@@ -22,8 +22,8 @@ const CAB_FIELDS: [&str; 4] = [
     "cabin_activation",
     "activation_handle",
 ];
-/// Time for the game to change the cab before it gets the levers.
-const CAB_CHANGE: Duration = Duration::from_secs(1);
+/// Time for the game to change the cab, or to settle after a connect, before it gets the levers again.
+const RESEND: Duration = Duration::from_secs(1);
 
 /// Stop the running client, then start a new one if the bridge is in MQTT mode.
 /// Call after the bridge mode or the active profile changes, and `link_lost` before it.
@@ -138,6 +138,8 @@ fn run<R: Runtime>(
                 if s.mqtt_connected {
                     log::warn!("MQTT connection lost: {e}");
                     s.mqtt_connected = false;
+                    // What was sent since the connection broke would be the first the game hears after the next one.
+                    connection.eventloop.clean();
                     emit_connected(&app, false);
                     s.simulator_state = SimulatorState::default();
                     emit_state(&app, &s.simulator_state);
@@ -167,6 +169,8 @@ fn connected(s: &mut AppState) {
     );
     s.last_buttons = None;
     s.switched_on.clear();
+    // A game that hung may still read old values of the last connection beside the first of this one.
+    s.resend_levers = Some(Instant::now() + RESEND);
     s.mqtt_connected = true;
 }
 
@@ -266,7 +270,7 @@ fn is_cab(topic: &str) -> bool {
 
 /// The other cab does not know the levers yet: send them again soon. Power only after the lever was at zero.
 fn cab_changed(s: &mut AppState) {
-    s.resend_levers = Some(Instant::now() + CAB_CHANGE);
+    s.resend_levers = Some(Instant::now() + RESEND);
     let Some(profile) = &s.active_profile else {
         return;
     };
@@ -838,7 +842,10 @@ mod tests {
             let drive = &profile.axes[0];
             let off = drive.power_off().unwrap() as f32;
             connected(&mut s);
+            assert!(s.resend_levers.is_some_and(|t| t > Instant::now()));
             for lever in [16383, -1, 16383] {
+                // Sent once more after a second, still without power.
+                s.resend_levers = Some(Instant::now());
                 publish(&mut s, &frame(lever, 0));
                 assert_eq!(s.mqtt_sent[&drive.mqtt_topic], off, "{}", profile.name);
             }

@@ -34,6 +34,7 @@ SEC = [
     ('4 Through the axles, from the front', 'XZ', -16, True, [PX, -16, 5], 0, 0.02, 560),
     ('5 Boards at the rear, from the front', 'XZ', 88, True, [PX, 88, 0], 0, 0.02, 560),
     ('6 Floor plan, from above', 'XY', -20, False, [PX, -10, -20], 0, 1.55, 620),
+    ('8 Through the belt, from the right', 'YZ', 14, False, [14, -8, 5], -1.571, 0.02, 420),
     ('7 Under the panels, from above', 'XY', 24, False, [PX, -10, 20], 0, 1.55, 620),
 ]
 for x in c('inspect.section.list')['sections']:
@@ -116,27 +117,34 @@ explode(
         ('Guide', [0, 0, 70]),
         (('Lever arm', 0), [0, 0, 200]),
         ('Stem H60', [0, 0, 45]),
-        ('Segment S1', [0, -130, 170]),
         ('Grip G3', [0, 0, 300]),
         ('Washer M8 DIN125 grip', [0, 0, 150]),
         ('Disc springs', [0, 0, 160]),
         ('Screw M8x100 DIN912 core', [0, 0, 215]),
-        ('Bolt M8x65 DIN931 axle', [60, 0, -200]),
-        ('Lock nut M8 DIN985 axle', [-75, 0, -200]),
-        ('Washer M8 DIN125 axle and grip nut', [-65, 0, -200]),
-        ('Spacer nut', [-55, 0, -200]),
-        ('Magnet cap', [90, 0, -200]),
-        ('Magnet 6x2.5 diametric', [90, 0, -200]),
-        ('Sensor bracket', [125, 0, 0]),
-        ('Angle sensor', [165, 0, 0]),
+        ('Shoulder screw 8x50 M6 ISO7379 axle', [65, 0, -200]),
+        ('Washer M6 DIN125 axle', [-50, 0, -200]),
+        ('Lock nut M6 DIN985 axle', [-62, 0, -200]),
+        ('Magnet cap nut', [-80, 0, -200]),
+        ('Set screw M3x5 DIN913 left cap', [-80, 0, -200]),
+        ('Magnet lever sensor', [-95, 0, -200]),
+        ('Lever sensor bracket', [-125, 0, 0]),
+        ('Haptic sensor lever', [-155, 0, 0]),
+        ('Spacer nut', [-40, 0, -200]),
+        ('Magnet cap', [95, 0, -200]),
+        ('Set screw M3x5 DIN913 cap', [95, 0, -200]),
+        ('Magnet 6x2.5 diametric', [95, 0, -200]),
+        ('Sensor bracket', [130, 0, 0]),
+        ('Angle sensor', [170, 0, 0]),
         ('Bearing 608 right', [45, 0, 0]),
         ('Bearing 608 left', [-45, 0, 0]),
-        ('Detent arm', [0, -110, -20]),
-        ('Pivot sleeve', [0, -150, -20]),
-        ('Spring cup', [0, 110, 0]),
-        ('Spring cup and springs', [0, 110, 25]),
         ('Friction pad', [-55, 0, 20]),
-        ('Screw M3x45 DIN912 pivot', [-95, 0, 0]),
+        ('Motor MS17HD2P4100', [-70, 60, 0]),
+        ('Belt 252-2MGT3-6', [60, 60, 90]),
+        ('Pulley 2GT 20', [60, 60, 0]),
+        ('Motor magnet cap', [85, 60, 0]),
+        ('Magnet motor sensor', [95, 60, 0]),
+        ('Motor sensor holder', [125, 60, 0]),
+        ('Haptic sensor motor', [160, 60, 0]),
     ],
 )
 explode(
@@ -148,6 +156,9 @@ explode(
         ('Lever mechanism', [0, 0, 170]),
         ('Angle sensor', [0, 0, 170]),
         ('Node electronics', [0, 130, 0]),
+        ('Haptic board', [0, -170, 0]),
+        ('Driver collar', [0, -170, 40]),
+        *((('Screw M2x6 DIN912 haptic board', i), [0, -170, 25]) for i in range(4)),
     ],
 )
 explode(
@@ -168,7 +179,7 @@ if '--sections' in sys.argv:
     sys.exit()
 # ---- drawing
 AUTHOR = 'Andrzej Błasik'
-MASS = '3.0 kg'
+MASS = '4.0 kg'
 c(
     'document.metadata.set',
     values=dict(
@@ -316,7 +327,7 @@ log('3')
 # 4 lever
 S = sheet('6 Lever', 'portrait')
 LM = path('Lever mechanism')
-v = view(S, view='iso_front_right', scale='1:2', position_mm=[143, 238], source=only(LM, path('Angle sensor'), path('Drive kit')), exploded='Lever apart')
+v = view(S, view='iso_front_right', scale='1:2.5', position_mm=[148, 252], source=only(LM, path('Angle sensor'), path('Drive kit')), exploded='Lever apart')
 P = path
 labels(
     v,
@@ -326,20 +337,26 @@ labels(
         ('Disc springs', 'Disc spring 16x8.2x0.9 1', P('Disc springs'), [0, 0, 360]),
         ('Stem', 'Stem H60', P('Stem H60'), [0, 0, 245]),
         ('Rotor', 'Rotor', P('Rotor'), [0, 0, 200]),
-        ('Axle M8 x 65', 'Bolt M8x65 DIN931 axle', P('Bolt M8x65 DIN931 axle'), [60, 0, 0]),
+        ('Axle 8 x 50', real('Shoulder screw 8x50 M6 ISO7379 axle'), P('Shoulder screw 8x50 M6 ISO7379 axle'), [65, 0, 0]),
         ('Lever panel', 'Panel N1 Impuls drive', P('Panel N1'), [0, 0, 120]),
         ('Guide', 'Guide', P('Guide'), [0, 0, 70]),
-        ('Detent segment', 'Segment S1 drive and brake', P('Segment S1'), [0, -130, 170]),
-        ('Sensor board', 'PCB sensor', P('Angle sensor'), [165, 0, 0]),
-        ('Sensor bracket', 'Sensor bracket', P('Sensor bracket'), [125, 0, 0]),
-        ('Magnet cap', 'Magnet cap', P('Magnet cap'), [90, 0, 0]),
+        ('Sensor board', 'PCB sensor', P('Angle sensor'), [170, 0, 0]),
+        ('Sensor bracket', 'Sensor bracket', P('Sensor bracket'), [130, 0, 0]),
+        ('Magnet cap', 'Magnet cap', P('Magnet cap'), [95, 0, 0]),
         ('Frame', 'Frame', P('Frame'), [0, 0, 0]),
-        ('Detent arm', 'Detent arm', P('Detent arm'), [0, -110, -20]),
-        ('Spring cup', 'Spring cup', P('Spring cup'), [0, 110, 0]),
         ('Friction pad', 'Friction pad', P('Friction pad'), [-55, 0, 20]),
-        ('Screw M3 x 45', 'Screw M3x45 DIN912 pivot', P('Screw M3x45 DIN912 pivot'), [-95, 0, 0]),
+        ('Left magnet cap', 'Magnet cap nut', P('Magnet cap nut'), [-80, 0, 0]),
+        ('Left bracket', 'Lever sensor bracket', P('Lever sensor bracket'), [-125, 0, 0]),
+        ('Lever sensor', 'PCB haptic sensor', P('Haptic sensor lever'), [-155, 0, 0]),
+        ('Motor', 'Motor stack', P('Motor MS17HD2P4100'), [-70, 60, 0]),
+        ('Belt', 'Belt 252-2MGT3-6', P('Belt 252-2MGT3-6'), [60, 60, 90]),
+        ('Pulley', 'Pulley 2GT 20', P('Pulley 2GT 20'), [60, 60, 0]),
+        ('Motor cap', 'Motor magnet cap', P('Motor magnet cap'), [85, 60, 0]),
+        ('Sensor holder', 'Motor sensor holder', P('Motor sensor holder'), [125, 60, 0]),
+        ('Motor sensor', 'PCB haptic sensor (2)', P('Haptic sensor motor'), [160, 60, 0]),
     ],
-    lead=8,
+    lead=6,
+    right=('Motor', 'Axle 8 x 50'),
 )
 log('4')
 # 5 lever module
@@ -362,6 +379,7 @@ labels(
         ('Lever with its panel', 'Panel N1 Impuls drive', path('Panel N1'), [0, 0, 170]),
         ('Direction plate', 'Direction plate', path('Direction plate'), [0, 70, 70]),
         ('Node board', 'PCB node', path('Node board'), [0, 130, 0]),
+        ('Haptic board', 'PCB haptic', path('Haptic board'), [0, -170, 0]),
     ],
 )
 log('5')

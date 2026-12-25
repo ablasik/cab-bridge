@@ -10,6 +10,8 @@ use std::time::{Duration, Instant};
 #[derive(Default)]
 struct Session {
     client: Option<TcpStream>,
+    /// Number of its connection.
+    newest: usize,
     /// Everything the app sent in this session.
     received: Vec<(Instant, String, f32)>,
     /// Topic that must not get more than 0 now, and what it got anyway.
@@ -60,11 +62,13 @@ impl Game {
         self.running = Some(running.clone());
         let (session, hangs) = (self.session.clone(), self.hangs.clone());
         std::thread::spawn(move || {
+            let mut number = 0;
             while running.load(Ordering::Relaxed) {
                 if let Ok((socket, _)) = listener.accept() {
+                    number += 1;
                     socket.set_nonblocking(false).unwrap();
                     let (session, hangs) = (session.clone(), hangs.clone());
-                    std::thread::spawn(move || serve(socket, &session, &hangs));
+                    std::thread::spawn(move || serve(socket, number, &session, &hangs));
                 }
                 std::thread::sleep(Duration::from_millis(5));
             }
@@ -189,7 +193,7 @@ impl Session {
     }
 }
 
-fn serve(mut socket: TcpStream, session: &Mutex<Session>, hangs: &AtomicBool) {
+fn serve(mut socket: TcpStream, number: usize, session: &Mutex<Session>, hangs: &AtomicBool) {
     // Any error is the end of the connection.
     let _ = (|| -> std::io::Result<()> {
         loop {
@@ -218,8 +222,14 @@ fn serve(mut socket: TcpStream, session: &Mutex<Session>, hangs: &AtomicBool) {
                 )
             };
             let mut s = session.lock().unwrap();
+            // A broker ends the old connection of a client that connects again (MQTT 3.1.1, 3.1.4-2). After a hang the
+            // buffers of the old ones are still full.
+            if number < s.newest {
+                return Ok(());
+            }
             match kind >> 4 {
                 1 => {
+                    s.newest = number;
                     s.client = Some(socket.try_clone()?);
                     s.subscribed.clear();
                     socket.write_all(&[0x20, 2, 0, 0])?;

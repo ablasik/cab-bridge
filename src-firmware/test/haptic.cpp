@@ -30,7 +30,8 @@ struct Rigged {
   HapticBus::Identity identity = HapticBus::sealed(HapticBus::IDENTITY, HapticBus::Identity{});
   bool seated = true, onBus = true, dead = false;
   int cutAfter = -1;  // bytes until the ribbon is pulled off
-  uint32_t boardMs = 0;
+  uint32_t boardMs = 0, msAhead = 0;
+  HapticBus::Control last;
   int steps = 0, saves = 0, controls = 0;
   std::vector<uint8_t> file;  // of an update
   uint32_t fileLength = 0;
@@ -40,7 +41,7 @@ struct Rigged {
     sim.output = false;
     sim.brain = [this](const Raw& in) -> Coils {
       if (dead) return {};
-      boardMs = (uint32_t)(sim.t * 1000);
+      boardMs = (uint32_t)(sim.t * 1000) + msAhead;
       const Coils c = board.step(in, seated, boardMs);
       if (board.needDriver) board.driverIs(!sim.fault.spiLost);
       if (board.save) board.save = false, saves++;
@@ -67,7 +68,7 @@ struct Rigged {
       HapticBus::Control c;
       HapticBus::FeelPart f;
       HapticBus::UpdatePart u;
-      if (reg == HapticBus::CONTROL && HapticBus::read(reg, data, n, c)) board.take(c, boardMs), controls++;
+      if (reg == HapticBus::CONTROL && HapticBus::read(reg, data, n, c)) board.take(c, boardMs), last = c, controls++;
       if (reg == HapticBus::FEEL && HapticBus::read(reg, data, n, f)) board.take(f);
       if (reg == HapticBus::UPDATE && HapticBus::read(reg, data, n, u)) takeUpdate(u);
     });
@@ -446,7 +447,8 @@ static void position() {
     HapticGuard g;
     const auto at = [&](double a, Motor m) { return HapticGuard::angle(brake, g.apply(brake, HapticGuard::raw(brake, (int)std::lround(a * 100)), m)) / 100.; };
     assert(std::fabs(at(13, Motor::Alive) - 13) < 0.2);
-    for (const Motor m : {Motor::Doubt, Motor::Off}) assert(std::fabs(at(13, m) + 5) < 1.5 && std::fabs(at(-20, m) + 5) < 1.5 && at(24, m) > 22);
+    // REL counts as 0, but BR brakes for as long as a hand leaves the lever there.
+    for (const Motor m : {Motor::Doubt, Motor::Off}) assert(std::fabs(at(13, m) + 5) < 1.5 && std::fabs(at(-22, m) + 22) < 0.2 && at(24, m) > 22);
     // Emergency. The board fails while its motor may still pull: the brake stays, wherever the lever goes.
     assert(at(-38, Motor::Alive) < -36);
     for (double a = -38; a < 20; a += 2) assert(at(a, Motor::Doubt) < -36);
@@ -464,6 +466,13 @@ static void position() {
     assert(!drive.atEmergency(at(-15, Motor::Off), false));
     assert(drive.position(at(1, Motor::Off)) == OUT_CENTER && drive.position(at(30, Motor::Off)) > OUT_CENTER);
   }
+  {  // a drive lever that springs back from both sides: no power, but its brake
+    const LeverConfig both = leverOf(9, false);
+    HapticGuard g;
+    const auto at = [&](double a) { return HapticGuard::angle(both, g.apply(both, HapticGuard::raw(both, (int)std::lround(a * 100)), Motor::Off)) / 100.; };
+    assert(std::fabs(at(20)) < 1.5 && std::fabs(at(-20) + 20) < 0.2);
+  }
+  assert(FeelMap::springs(FEELS[9]) && FeelMap::springs(FEELS[8]) && !FeelMap::springs(FEELS[0]));
   // Printed detents: nothing changes.
   LeverConfig printed = brake;
   printed.feel = 0;
@@ -550,6 +559,114 @@ static void reviewed() {
     w.a.onBus = false;
     w.run(0.1);
     assert(!w.desk.powered(0));
+  }
+}
+
+/// A board on its own: 20 V that stay on, and somebody who writes to it, so nothing but the board itself can take the force away.
+struct Alone {
+  Rigged r;
+  HapticBus::Control order;
+  uint32_t ms = 0;
+  Alone() {
+    r.learn();
+    r.sim.volts = 18, r.sim.output = true;
+    r.sim.place(20);
+    const Feel& f = FEELS[2];  // notches everywhere, and none of them at 20 degrees
+    for (int first = 0; first < f.count; first += HapticBus::FeelPart::POINTS) {
+      HapticBus::FeelPart part;
+      part.first = (uint8_t)first, part.count = (uint8_t)f.count;
+      for (int i = 0; i < part.POINTS && first + i < f.count; i++) part.points[i] = f.points[first + i];
+      part = HapticBus::sealed(HapticBus::FEEL, part);
+      r.write(HapticBus::FEEL, &part, sizeof(part));
+    }
+    order.permission = HapticBus::Permission::Move;
+    run(3, true);
+    assert(runs());
+  }
+  void run(double seconds, bool allow) {
+    for (int i = 0; i < seconds * 1000; i++, ms++) {
+      const HapticBus::Control c = HapticBus::sealed(HapticBus::CONTROL, order);
+      if (allow && ms % 20 == 0) r.write(HapticBus::CONTROL, &c, sizeof(c));
+      for (int n = 0; n < 100; n++) r.sim.tick();
+    }
+  }
+  bool runs() const { return r.board.rig.mode == Mode::Run; }
+};
+
+/// Each of these limits is guarded by something else as well on a whole desk, so here it stands alone.
+static void limits() {
+  {  // no force without a word from the desk
+    Alone a;
+    a.run(0.25, false);
+    assert(a.runs());
+    a.run(0.1, false);
+    assert(!a.runs() && a.r.sim.output && !a.r.sim.coils.on);
+    // Also not for a moment when the clock comes round after 49.7 days.
+    a.r.msAhead = -350u;
+    a.run(0.2, false);
+    assert(!a.runs());
+    a.r.msAhead = 0;
+    a.run(0.1, true);
+    assert(a.runs());
+  }
+  {  // none while a new firmware comes in
+    Alone a;
+    a.r.board.updating = true;
+    a.run(0.05, true);
+    assert(!a.runs() && !a.r.sim.coils.on);
+  }
+  {  // 8 N at the grip, whatever a table asks for
+    Lever l;
+    const Knot steep[] = {{-40, -20}, {40, 20}};
+    assert(l.setFeel(steep, 2));
+    for (const float side : {-1.f, 1.f}) {
+      const float at = side * 35 * RAD;
+      l.start(at);
+      for (int i = 0; i < HERTZ; i++) l.step({at, true, at, true});
+      const float force = std::fabs(l.amps) * (KT * RATIO / GRIP);
+      assert(force > 6 && force < FORCE_MAX * 1.001f);
+    }
+  }
+  {  // a hand holds the lever against all of its force: the coils take no more than the supply can give, so its voltage stays
+    Sim s;
+    s.place(5);
+    s.rig.startSetup();
+    s.run(30);
+    const Knot flat[] = {{-40, 8}, {40, 8}};
+    assert(s.rig.known && s.lever.setFeel(flat, 2) && s.rig.startRun());
+    s.hand = FIRM;
+    const double from = s.th;
+    s.path = [=](double) { return from; };
+    s.run(2, [&] { assert(s.rig.mode == Mode::Run && s.volts > SUPPLY_MIN + 0.5); });
+  }
+  for (const double turn : {-8., -3.6, -2.2, 2.2, 3.6, 8.}) {  // the magnet of the motor sensor turns on its shaft: the coils would push the wrong way
+    World w(20);
+    w.run(4);
+    IS(w, Running);
+    w.a.sim.fault.magnet = turn * DEG;
+    w.run(0.3);
+    IS(w, Fault);
+    assert(w.why() == HapticBus::Reason::Disagree && !w.force() && !w.desk.powered(0));
+    w.run(10);
+    IS(w, Fault);  // only the user can end it
+  }
+  {  // no permission for a board whose loop stands still, also when its side has its 20 V for another one
+    Rigged r;
+    HapticModule m;
+    HapticWorld w;
+    w.charger = w.allowed20V = true, w.game = w.driven = false;
+    const auto run = [&](double seconds) {
+      for (int i = 0; i < seconds * 1000; i++) {
+        w.now++;
+        m.turn(r, w, &FEELS[0], true);
+        for (int n = 0; n < 100; n++) r.sim.tick();
+      }
+    };
+    run(1.5);
+    assert(m.fresh(w.now) && r.last.permission == HapticBus::Permission::Move);
+    r.sim.brain = [](const Raw&) { return Coils{}; };
+    run(0.4);
+    assert(m.present && !m.fresh(w.now) && r.last.permission == HapticBus::Permission::None);
   }
 }
 
@@ -650,6 +767,7 @@ int main() {
   faults();
   supply();
   reviewed();
+  limits();
   versions();
   puts("haptic levers: ok");
 }

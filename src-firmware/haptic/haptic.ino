@@ -132,7 +132,9 @@ void __not_in_flash_func(readSensors)(Raw& in) {
   in.lever = LEVER.turned ? -(lever & 0xFFFE) : lever & 0xFFFE;
 }
 
-/// 40 bits at 3 to 4 MHz, clock idle high; 4 MHz are allowed with the clock inside the chip, and 93 ns for each half. The answer belongs to the datagram before: what it read, or what it wrote.
+/// 40 bits at 2.8 MHz at most, clock idle high. The chip allows 4 MHz with the clock inside it, and wants 93 ns for each half. Resistors
+/// of 1 kohm in the lines take up to 25 ns off a half and make the answer valid 120 ns after the falling edge: it is read after 185,
+/// and the clock stays high for 130. The answer belongs to the datagram before: what it read, or what it wrote.
 Answer __not_in_flash_func(transfer)(uint8_t address, uint32_t data) {
   uint64_t out = (uint64_t)address << 32 | data, in = 0;
   gpio_clr_mask(1u << DRV_CS);
@@ -141,10 +143,10 @@ Answer __not_in_flash_func(transfer)(uint8_t address, uint32_t data) {
     gpio_clr_mask(1u << DRV_SCK);
     if (out >> i & 1) gpio_set_mask(1u << DRV_MOSI);
     else gpio_clr_mask(1u << DRV_MOSI);
-    busy_wait_at_least_cycles(12);
+    busy_wait_at_least_cycles(16);
     in = in << 1 | (gpio_get_all() >> DRV_MISO & 1);
     gpio_set_mask(1u << DRV_SCK);
-    busy_wait_at_least_cycles(4);
+    busy_wait_at_least_cycles(12);
   }
   gpio_set_mask(1u << DRV_CS);
   busy_wait_at_least_cycles(50);  // 4 clocks of the chip
@@ -255,12 +257,18 @@ bool loadLearned() {
   return good;
 }
 
+/// Closing the unfinished file writes to the flash.
+void dropUpdate() {
+  const OffTheBus off;
+  Update.end(false);
+}
+
 /// A new firmware comes in parts and is kept as a file. Only when it is complete the loader of the core copies it over the old
 /// one at the next start, and starts that again when the power fails in between.
 void takeUpdate() {
   static uint32_t length = 0, sum = 0, wanted = 0, lastMs = 0;
   if (updating && millis() - lastMs > 5000) {  // the desk went away
-    Update.end(false);
+    dropUpdate();
     updating = false;
   }
   if (!updateCame) return;
@@ -276,7 +284,7 @@ void takeUpdate() {
     updateState = HapticBus::sealed(HapticBus::UPDATE, HapticBus::UpdateState{});
     restore_interrupts(ints);
     delay(10);  // the motor lets go
-    if (Update.isRunning()) Update.end(false);
+    if (Update.isRunning()) dropUpdate();
     const OffTheBus off;
     length = begin.length, wanted = begin.sum, sum = HapticBus::imageSum(nullptr, 0);
     next = {};
@@ -295,7 +303,7 @@ void takeUpdate() {
       if (next.next == length && !next.failed) next.failed = !Update.end(false);
     }
   }
-  if (next.failed && Update.isRunning()) Update.end(false);
+  if (next.failed && Update.isRunning()) dropUpdate();
   const uint32_t ints = save_and_disable_interrupts();
   updateState = HapticBus::sealed(HapticBus::UPDATE, next);
   updateCame = false;
@@ -466,7 +474,9 @@ void __not_in_flash_func(loop1)() {
     if (m.reg == HapticBus::FEEL) board.take(m.feel);
   }
   board.updating = updating;
-  if (board.save && !saveWanted) saveWanted = true;
+  static bool saving = false;
+  if (board.save && !saving) saving = saveWanted = true;
+  else if (saving && !saveWanted) saving = board.save = false;  // only this core clears it, so the motor waits until the flash is done
   while (hangWanted) tight_loop_contents();  // a test: the 74HC123 must switch the driver off, then the watchdog starts again
   if (millis() - loopMs < 500 || busRests) watchdog_update();  // both cores have to work
   controlSteps = steps;
@@ -527,8 +537,7 @@ void loop() {
   }
   if (saveWanted) {
     saveLearned();
-    board.save = false;  // core 1 waits for this
-    saveWanted = false;
+    saveWanted = false;  // core 1 waits for this
   }
   takeUpdate();
   console();

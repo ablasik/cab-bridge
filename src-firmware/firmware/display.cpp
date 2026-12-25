@@ -212,19 +212,23 @@ void drawTop(const InputState& s, bool again = false) {
   char line[LINE + 2] = "";
   uint16_t back = NAVY, color = WHITE;
   // Each warning takes its turn with the title of the page.
-  const char* turns[4 + LEVERS] = {nullptr};
-  static char motors[LEVERS][LINE + 8];
+  const char* turns[4 + 2 * LEVERS] = {nullptr};
+  static char motors[2 * LEVERS][LINE + 8];
   int count = 1;
   if (emergencyLost(s)) turns[count++] = tr("Brak hamulca nagłego!", "No emergency brake!");
   if (weakCharger(s)) {
     turns[count++] = weakChargerText(s);
     turns[count++] = weakChargerHelp(s);
   }
-  // A weak charger was named already.
+  int lines = 0;
+  const auto warn = [&](int lever, const char* what) {
+    snprintf(motors[lines], sizeof(motors[lines]), "%s %d: %s", tr("Dźwignia", "Lever"), lever + 1, what);
+    turns[count++] = motors[lines++];
+  };
   for (int i = 0; i < LEVERS; i++) {
-    if (hapticFine(s.haptic[i]) || s.haptic[i].status == HapticStatus::NoCharger) continue;
-    snprintf(motors[i], sizeof(motors[i]), "%s %d: %s", tr("Dźwignia", "Lever"), i + 1, motorText(s, i));
-    turns[count++] = motors[i];
+    // A weak charger was named already.
+    if (!hapticFine(s.haptic[i]) && s.haptic[i].status != HapticStatus::NoCharger) warn(i, motorText(s, i));
+    if (lacksSpring(App::config.levers[i], s.haptic[i])) warn(i, tr(NO_SPRING_POLISH, NO_SPRING_ENGLISH));
   }
   const char* warning = turns[millis() / SHOW_MS % count];
   if (telemetry.noticeNew) {

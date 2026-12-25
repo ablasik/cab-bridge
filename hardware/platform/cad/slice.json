@@ -89,12 +89,19 @@
 "part": "T3 nuts and inserts",
 "solid": true
 },
+"test-t4-belt-and-fits": {
+"g": 30.5,
+"min": 62,
+"warn": [],
+"brim": 0,
+"support": false,
+"part": "T4 belt and fits",
+"solid": true
+},
 "frame-x2": {
-"g": 135.1,
-"min": 204,
-"warn": [
-"floating cantilever. Please re-orient the object or enable support generation."
-],
+"g": 136.5,
+"min": 208,
+"warn": [],
 "brim": 0,
 "support": false,
 "part": "Frame",
@@ -120,8 +127,8 @@
 "solid": true
 },
 "lever-sensor-bracket-x2": {
-"g": 16.1,
-"min": 32,
+"g": 19.0,
+"min": 36,
 "warn": [],
 "brim": 0,
 "support": false,

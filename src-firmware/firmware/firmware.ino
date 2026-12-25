@@ -78,13 +78,9 @@ void panelButton() {
   if (!sweepActive && millis() - heldSinceMs >= HOLD_MS) App::startSweep();
 }
 
-/// Haptic boards that were not there before.
+/// Haptic boards whose lever has no feel yet.
 void findMotors() {
-  static uint8_t seen = 0;
-  const uint8_t boards = Inputs::snapshot().hapticBoards;
-  if (boards == seen) return;
-  seen = boards;
-  if (!App::config.adoptMotors(boards)) return;
+  if (!App::config.adoptMotors(Inputs::snapshot().hapticBoards)) return;
   for (int i = 0; i < LEVERS; i++) Inputs::setLever(i, App::config.levers[i]);
   App::save();
 }

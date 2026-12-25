@@ -64,6 +64,7 @@ PART = {
     'UNI-ROYAL 0402WGF330JTCE': ('C25105', '0402WGF330JTCE'),
     'UNI-ROYAL 0402WGF2000TCE': ('C25087', '0402WGF2000TCE'),
     'UNI-ROYAL 0402WGF1001TCE': ('C11702', '0402WGF1001TCE'),
+    'UNI-ROYAL 0402WGF2201TCE': ('C25879', '0402WGF2201TCE'),
     'UNI-ROYAL 0402WGF5101TCE': ('C25905', '0402WGF5101TCE'),
     'UNI-ROYAL 0402WGF1002TCE': ('C25744', '0402WGF1002TCE'),
     'UNI-ROYAL 0402WGF4702TCE': ('C25792', '0402WGF4702TCE'),
@@ -109,6 +110,8 @@ PART = {
 SO = lambda a, b, c: {a: (-1, -1), b: (1, -1), c: (1, 1)}  # pin 1 lower left, last pin of the row lower right
 ROW = lambda n, side: {'1': (side, 0), n: (-side, 0)}
 SOT = {'1': (1, -1), '2': (1, 1), '3': (-1, 0)}
+DIODE = {'K': (-1, 0), 'A': (1, 0)}  # by name: our own footprints count from either end
+EVEN = 'R_', 'C_', 'PTC_', 'SRP1265A', 'B3U'  # two equal ends, pin 1 at the left
 ZERO = {
     'C47023': SO('1', '14', '15'),
     'C165895': SO('1', '9', '10'),
@@ -116,7 +119,7 @@ ZERO = {
     'C55240803': SO('1', '4', '5'),  # JLCPCB shows no footprint for it, taken as C46840
     'C2678061': {'1': (-1.25, -2), '7': (2, -1.25), '13': (1.25, 2)},
     'C551603': SOT,
-    'C163209': ROW('2', -1),
+    'C163209': DIODE,
     'C158038': ROW('10', 1),
     'C157974': ROW('8', 1),
     'C157981': ROW('7', 1),
@@ -147,9 +150,12 @@ ZERO = {
     'C10493': SOT,
     'C75547': SOT,
     'C95343': SOT,
-    'C151257': ROW('2', 1),
-    'C224017': ROW('2', 1),
-    'C47460': ROW('2', 1),
+    'C151257': DIODE,
+    'C224017': DIODE,
+    'C47460': DIODE,
+    'C426864': DIODE,
+    'C282566': DIODE,
+    'C125098': DIODE,
     'C12848': {'1': (-2.54, -4.76), '3': (2.54, -4.76), '4': (0, 4.76)},
     'C192562': ROW('2', 1),
     'C3020560': {'A1': (-3.35, 2.37), 'B1': (3.05, 2.37), 'S3': (-4.32, -2.37), 'S4': (4.32, -2.37)},
@@ -161,7 +167,10 @@ def turn(q, pads, c):
     m = -1 if q['side'] == 'B' else 1
     x, y = middle(pads)
     P = {str(i + 1): (m * (p[3] - x), p[4] - y) for i, p in enumerate(pads)} if q['fp'] == 'PICO_SOCKET' else {p[0]: (m * (p[3] - x), p[4] - y) for p in pads}  # each socket of the Pico counts its own 20 pins
-    Z, fit = ZERO.get(c) or ROW('2', -1), []  # resistors, capacitors, fuse and coils have two equal ends
+    P |= {p[1]: P[p[0]] for p in pads if p[1] in ('K', 'A') and len(pads) == 2}
+    assert c in ZERO or q['fp'].startswith(EVEN), f'{q["ref"]}: {c} has no entry in ZERO, look its footprint up'
+    assert len(pads) > 2 or 'K' not in P or 'K' in ZERO[c], f'{q["ref"]}: the entry of a diode names K and A'
+    Z, fit = ZERO.get(c) or ROW('2', -1), []
     ref = {k: math.degrees(math.atan2(P[k][1], P[k][0]) - math.atan2(v[1], v[0])) for k, v in Z.items()}
     for a in (0, 90, 180, 270):
         if all(abs((r - a + 180) % 360 - 180) < 45 for r in ref.values()):

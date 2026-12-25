@@ -16,9 +16,8 @@ MEANT = [
     ('.*(pins?|pin \\d+)( \\(2\\))?$', '.*(header|plug|socket|[JP][HJ]?\\d?|PH)( \\(2\\))?$'),
     ('(Main|Node) J\\d header', '(Main|Node) J\\d socket'),
     ('Foot ', 'Housing|Side cover|Control|Bar'),  # rubber feet carry the frame with 0.3 mm of preload
-    ('623-2RS', 'Segment S'),  # the arm is drawn in its middle position, at rest it lies 1.6 degrees lower
     ('Set screw M[34]', 'Frame|Magnet cap'),
-    ('(Screw|Set screw) M2', 'Frame|Detent arm|Control top|Display plate|Direction plate|Start plate|Panel|Sensor bracket'),
+    ('(Screw|Set screw) M2', 'Frame|Control top|Display plate|Direction plate|Start plate|Panel|Sensor bracket'),
     ('(Screw|Set screw) M2', 'Lever sensor bracket|Motor sensor holder|Housing'),  # threads cut into plastic
     ('Screw M3x1[04] DIN912 motor', 'Motor '),  # threads in the end bell
     ('Set screw M4', 'Pulley'),
@@ -26,12 +25,12 @@ MEANT = [
     ('Belt', 'Rotor|Pulley'),  # teeth in their grooves
     ('Shoulder screw', '608|Lock nut|Washer|Magnet cap'),
     ('H[BS] |PCB haptic', 'H[BS] '),
-    ('Lock nut|Nut |Bolt|608|623', 'Lock nut|Nut |Bolt|Screw|Set screw|608|623'),  # threads and seats of metal parts
+    ('Lock nut|Nut |Bolt|608', 'Lock nut|Nut |Bolt|Screw|Set screw|608'),  # threads and seats of metal parts
     ('CON ', 'CON '),  # pins in their plastic, sockets on their pins
     ('Shapes|Symbols', 'Shapes|Symbols'),
     ('Encoder', 'PCB knobs'),
 ]  # the maker's Pico; lugs in their holes
-PLASTIC = 'Frame|Detent arm|Control|Display plate|Direction plate|Start plate|Panel|Sensor bracket|Lever sensor bracket|Motor sensor holder|Housing|Side cover'
+PLASTIC = 'Frame|Control|Display plate|Direction plate|Start plate|Panel|Sensor bracket|Lever sensor bracket|Motor sensor holder|Housing|Side cover'
 
 
 def meant(p, q):

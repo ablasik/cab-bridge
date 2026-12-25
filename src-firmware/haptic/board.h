@@ -58,7 +58,8 @@ class Board {
   /// One step of the control loop.
   Coils step(Raw in, bool seated, uint32_t ms) {
     steps++;
-    const Permission allowed = heard && !updating && ms - heardMs < HapticBus::PERMISSION_MS ? control.permission : Permission::None;
+    if (ms - heardMs >= HapticBus::PERMISSION_MS) heard = false;  // for good: the clock wraps after 49.7 days
+    const Permission allowed = heard && !updating ? control.permission : Permission::None;
     const bool wasSetup = rig.mode == Mode::Setup;
     in.link = control.position != HapticBus::NO_POSITION && allowed != Permission::None;
 

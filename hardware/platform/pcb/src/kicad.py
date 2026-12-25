@@ -59,14 +59,22 @@ def export(n, sd, out):
 
     for q in b.parts:
         k, l = body(q), q['side']
-        if q['fp'] in ('SMA', 'SMB', 'SMC'):  # the bar stands at the pad K: outside the small one, under the big one between its pads
-            a = next(p for p in q['pads'] if p[1] == 'K')
-            way = (1 if a[3] > q['x'] else -1) * (-1 if q['fp'] == 'SMC' else 1)
-            x = a[3] + way * (a[5][1] / 2 + 0.55)
-            for v in (x, x - 0.25 * way):
-                line(l, (v, a[4] - 1.3), (v, a[4] + 1.3))
-            if q['fp'] != 'SMC':
-                continue
+        ends = {p[1]: p for p in q['pads']}
+        if {'K', 'A'} == set(ends):  # double bar behind the cathode, where the fitted diode does not hide it, moved out or aside where a pad is in the way
+            a, o = ends['K'], ends['A']
+            i = 3 if abs(a[3] - o[3]) > 0.1 else 4  # axis of the diode
+            way, big = 1 if a[i] > o[i] else -1, q['fp'][:2] == 'SM'
+            half, at0 = (1.3, 0.55) if big else (0.65, 0.33)
+            was = len(LN)
+            for u in (0, 0.25):
+                v = a[i] + way * (a[5][i - 2] / 2 + at0 - 0.25 * big + u)
+                e = [(v, a[4] + s) if i == 3 else (a[3] + s, v) for s in (-half, half)]
+                if big:
+                    line(l, *e)
+                elif not any(LineString(e).intersects(g.buffer(-0.045)) for g in OB[l]):  # 0.25 mm from line to pad; the second line only where it is whole
+                    LN.append((q['ref'], l, LineString(e).coords))
+            assert sum(LineString(c).length for *_, c in LN[was:]) > 0.8, f'{n}: no bar for {q["ref"]}'
+            continue
         if not k or q['fp'][:3] in ('SOI', 'MSO', 'PTC') or q['fp'] in ('ONPOW_GQ16F', 'BOURNS_PEC11R_4'):
             continue
         c = [(k[0], k[1]), (k[2], k[1]), (k[2], k[3]), (k[0], k[3]), (k[0], k[1])]
@@ -153,7 +161,7 @@ def export(n, sd, out):
     for q in sorted(b.parts, key=lambda q: len(q['pads'])):
         l = q['side']
         a = q['pads'][0]
-        if len(q['pads']) > 2:
+        if len(q['pads']) > 2 or q['fp'] == 'L_0806':
             c = sorted(
                 (
                     (r, (a[3] - q['x']) * math.cos(t) + (a[4] - q['y']) * math.sin(t), a[3] + r * math.cos(t), a[4] + r * math.sin(t))
@@ -249,7 +257,7 @@ def export(n, sd, out):
                     f'(fp_line (start {f(a[0] - q["x"])} {f(q["y"] - a[1])}) (end {f(z[0] - q["x"])} {f(q["y"] - z[1])}) (stroke (width 0.15) (type default)) (layer "{l}.SilkS") (uuid "{U(n, "ln", i, j)}"))'
                     for j, (a, z) in enumerate(zip(c, c[1:]))
                 ]
-        if len(q['pads']) > 2:  # dot at pin 1, on the outer side of the pad
+        if q['ref'] in DT:  # dot at pin 1, on the outer side of the pad
             X1, Y1 = DT[q['ref']][0] - q['x'], q['y'] - DT[q['ref']][1]
             p.append(
                 f'(fp_circle (center {f(X1)} {f(Y1)}) (end {f(X1 + 0.15)} {f(Y1)}) (stroke (width 0.3) (type default)) (fill none) (layer "{s}.SilkS") (uuid "{U(n, q["ref"], "dot")}"))'
@@ -329,7 +337,8 @@ def export(n, sd, out):
     cx, cy, colw, rowh = 0, 0, 0, 0
     X, Y = 25.4, 30.48
     last = {}
-    for q in sorted(b.parts, key=lambda q: (-len(q['pads']), q['val'] if len(q['pads']) == 2 else '')):
+    # by their nets on haptic: more neighbours with one net, so fewer labels
+    for q in sorted(b.parts, key=lambda q: (-len(q['pads']), '' if len(q['pads']) != 2 else f'{q["pads"][1][2]} {q["pads"][0][2]}' if b.inner else q['val'])):
         PD = list({a[0]: a for a in q['pads']}.values())
         N = len(PD)
         L = (N + 1) // 2

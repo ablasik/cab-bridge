@@ -3,10 +3,8 @@
 | File         | Part                                         | Source and author                                                                 | Licence   |
 | ------------ | -------------------------------------------- | --------------------------------------------------------------------------------- | --------- |
 | `608ZZ.step` | Bearing 8 × 22 × 7 mm, two on the lever axle | [FreeCAD-library](https://github.com/FreeCAD/FreeCAD-library), added by Normand C | CC-BY 3.0 |
-| `623ZZ.step` | Bearing 3 × 10 × 4 mm, roller of the detent  | [FreeCAD-library](https://github.com/FreeCAD/FreeCAD-library), added by rcccort   | CC-BY 3.0 |
 
-The files are unchanged. In the desk model the covers are black, because the 608 bearings used are the sealed 2RS type; the 623 are 2Z. ZZ, 2Z and
-2RS have the same outside dimensions.
+The files are unchanged. In the desk model the covers are black, because the 608 bearings used are the sealed 2RS type. ZZ and 2RS have the same outside dimensions.
 
 ## Models that stay on your own machine
 

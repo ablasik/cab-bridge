@@ -60,6 +60,13 @@ struct FeelMap {
     }
     return deg;
   }
+  /// Whether a hand has to bring the lever back from a brake position when the motor does not. A notch is not meant.
+  static bool springs(const Feel& f) {
+    for (int deg = -3500; deg < 0; deg += 500) {
+      if (rest(f, deg) - deg > 1000) return true;
+    }
+    return false;
+  }
 };
 
 /// Stands between the angle sensor and the game while a motor should hold the lever and does not.
@@ -81,8 +88,9 @@ class HapticGuard {
     return (cfg.low + ((cfg.brake ? -angle : angle) + END) * span / TRAVEL) & (rawRange(cfg.source) - 1);
   }
 
-  /// The reading that counts instead of `now`. A position that would spring back counts as where it springs to, and an emergency
-  /// brake stays until a working motor or a hand has taken the lever out of it.
+  /// The reading that counts instead of `now`. A position that would spring back counts as where it springs to if that is more
+  /// brake or less power, so a hand can still brake. An emergency brake stays until a working motor or a hand has taken the lever
+  /// out of it.
   int apply(const LeverConfig& cfg, int now, Motor motor) {
     const Feel* feel = cfg.haptic();
     if (!feel || !cfg.calibrated()) {
@@ -90,7 +98,8 @@ class HapticGuard {
       return now;
     }
     const int lever = angle(cfg, now);
-    if (motor != Motor::Alive) now = raw(cfg, FeelMap::rest(*feel, lever));
+    // Towards the driver is more brake and less power, on both kinds of lever.
+    if (const int rest = motor == Motor::Alive ? lever : FeelMap::rest(*feel, lever); rest < lever) now = raw(cfg, rest);
     const int at = angle(cfg, now);
     if (emergency(cfg, *feel, now, at)) {
       held = true, loose = motor == Motor::Off, from = lever;
@@ -219,11 +228,12 @@ class HapticModule {
     const auto say = [&](HapticStatus s) { view.status = s; };
     view.reason = Reason::None;
     view.oldFirmware = known && identity.firmware != HapticBus::FIRMWARE;
+    starting = starting && w.now < 3000;  // not again when the clock wraps
     if (updating) return say(HapticStatus::Updating);
     if (!known && !lever) return say(HapticStatus::None);
     if (updateFailed) return say(HapticStatus::UpdateFailed);
     if (wrongVersion) return say(HapticStatus::WrongVersion);
-    if (!fresh(w.now)) return say(w.now < 3000 ? HapticStatus::Starting : HapticStatus::Silent);
+    if (!fresh(w.now)) return say(starting ? HapticStatus::Starting : HapticStatus::Silent);
     if (crossed) return say(HapticStatus::Crossed);
     if (unlike) return say(HapticStatus::Unlike);
     if (gaveUp || status.state == State::Fault) {
@@ -246,7 +256,7 @@ class HapticModule {
 
  private:
   uint32_t goodMs = 0, askedMs = 0, probedMs = 0, likeMs = 0, faultMs = 0, firstRetryMs = 0, movedMs = 0, setupMs = 0;
-  bool tellNow = false, wrongVersion = false, unlike = false, gaveUp = false, restart = false, clear = false, setupWanted = false, first = true;
+  bool tellNow = false, wrongVersion = false, unlike = false, gaveUp = false, restart = false, clear = false, setupWanted = false, first = true, starting = true;
   uint8_t sequence = 0, life = 0;
   HapticBus::Command command = HapticBus::Command::None;
   Reason lastReason = Reason::None;

@@ -83,7 +83,9 @@ void sendState() {
       if (offersAgain(v)) orders += ",\"again\"";
       if (offersSetup(v)) orders += ",\"setup\"";
       if (offersUpdate(v)) orders += ",\"update\"";
-      j += ",\"motorLook\":" + String((int)text.look) + ",\"motorText\":" + jsonText(Texts::text(text.text, polish)) + ",\"motorFix\":" + jsonText(Texts::text(text.fix, polish));
+      String now = Texts::text(text.text, polish);
+      if (lacksSpring(App::config.levers[i], v)) now += String(" ") + Texts::text(NO_SPRING, polish);
+      j += ",\"motorLook\":" + String((int)text.look) + ",\"motorText\":" + jsonText(now.c_str()) + ",\"motorFix\":" + jsonText(Texts::text(text.fix, polish));
       j += ",\"motorOrders\":[" + orders.substring(1) + "]";
     }
     j += "}";
@@ -113,7 +115,8 @@ void saveLever() {
   LeverConfig& l = next.levers[lever];
   l.zone = tenths("zone");
   l.emergency = next.layout == Layout::Platform ? tenths("emergency") : 0;
-  if (l.feel && server.hasArg("feel")) l.feel = constrain(server.arg("feel").toInt(), 1, 255);
+  // An app that read the settings before the haptic board was found still says 0.
+  if (const int feel = server.arg("feel").toInt(); l.feel && feel) l.feel = constrain(feel, 1, 255);
   const bool brake = server.arg("brake") == "1";
   if (brake != l.brake) l.setBrake(brake);
   if (const char* problem = next.problem()) {

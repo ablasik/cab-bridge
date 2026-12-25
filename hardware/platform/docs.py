@@ -12,7 +12,8 @@ from boards import B, CABLES, FLAT, plug
 
 load = lambda f: json.load(open(f'{H}/{f}'))
 PARTS, BODIES, LEN = load('parts.json'), load('cad/bodies.json'), load('cad/lengths.json')
-MODULE = {'main': 'control', 'knobs': 'control', 'power': 'control', 'node': 'lever', 'lid': 'lever', 'sensor': 'lever'}
+MODULE = {'main': 'control', 'knobs': 'control', 'power': 'control', 'node': 'lever', 'lid': 'lever', 'sensor': 'lever', 'haptic': 'lever', 'haptic-sensor': 'lever'}
+EACH = {'haptic-sensor': 2}  # boards of one kind in a module
 faults = []
 for c in CABLES:
     if str(len(c[5].split())) not in load('parts.json')['housings']:
@@ -85,6 +86,34 @@ def cables():
     return '\n\n'.join(o)
 
 
+# cables of a haptic lever: name, board and plug at both ends, or the contacts of the motor
+HAPTIC = [
+    ('lever-20v-left', 'power', 'J5', 'haptic', 'J2'),
+    ('lever-20v-right', 'power', 'J6', 'haptic', 'J2'),
+    ('motor-sensor', 'haptic', 'J4', 'haptic-sensor', 'J1'),
+    ('lever-sensor', 'haptic', 'J3', 'haptic-sensor', 'J1'),
+    ('motor', 'haptic', 'J8', 'motor socket', [1, 3, 4, 6]),
+]
+READY = {'motor-sensor': 305, 'lever-sensor': 203, 'motor': 300}  # bought at this length
+
+
+def haptic():
+    o, rows = [], []
+    for name, b1, j1, b2, j2 in HAPTIC:
+        A = pads(b1, j1)
+        D = [(str(k), None, None) for k in j2] if isinstance(j2, list) else pads(b2, j2)
+        A, D = ([p for p in q if p[1] != 'TAB' and p[1] != 'SHELL'] for q in (A, D))
+        role = lambda p: 'ground' if 'GND' in (p[1], p[2]) else 'supply' if p[1] in ('20V', '3V3', 'LEVER') or 'LEVER' in (p[2] or '') else p[1]
+        if len(A) != len(D) or not isinstance(j2, list) and any(role(a) != role(d) for a, d in zip(A, D)):
+            faults.append(f'cable {name}: {[(a[1], d[1]) for a, d in zip(A, D)]}')
+        if LEN[name] + 5 > READY.get(name, 9999):
+            faults.append(f'cable {name}: route {LEN[name]} mm, the ready lead has {READY[name]} mm')
+        cut = f'ready, {READY[name]}' if name in READY else -(-(LEN[name] + 15) // 10) * 10
+        rows.append([name, f'{b1} {j1}', b2 if isinstance(j2, list) else f'{b2} {j2}', len(A), 1 if name.startswith('lever-20v') else 2, LEN[name], cut])
+        o.append(f'**{name}**\n\n' + table([f'{b1} {j1}', *[a[0] for a in A]], [['Signal', *[a[1] for a in A]], [b2 if isinstance(j2, list) else f'{b2} {j2}', *[d[0] for d in D]]]))
+    return table(['Cable', 'From', 'To', 'Wires', 'Cables', 'Route in the model mm', 'Length mm'], rows) + '\n\n' + '\n\n'.join(o)
+
+
 def node():
     u = {p[2]: p[1] for p in pads('node', 'U1') if p[2]}
     d = {p[2]: p[1] for p in pads('node', 'U2') if p[2]}
@@ -115,6 +144,16 @@ def order_no(p):
 
 
 WAY = [
+    ('MOLEX_43650_0215', 'fits one way only, upright, pin 1 at the printed dot'),
+    ('MOLEX_43650_0415', 'fits one way only, upright, pin 1 at the printed dot'),
+    ('L_', 'dot of the coil at the printed dot'),
+    ('LED_', 'cathode mark at the printed bar'),
+    ('SOD123F', 'bar of the diode at the printed bar'),
+    ('XTAL', 'either way, turned by 180 degrees'),
+    ('B3U', 'either way'),
+    ('SSW', 'either way'),
+    ('BM06B', 'fits one way only, pin 1 at the printed dot'),
+    ('SM06B', 'fits one way only, the opening at the edge of the board'),
     ('QFN', 'pin 1 mark of the chip at the printed dot'),
     ('HTSSOP', 'pin 1 mark of the chip at the printed dot'),
     ('HVSSOP', 'pin 1 mark of the chip at the printed dot'),
@@ -170,7 +209,7 @@ def bom_boards():
             if not m:
                 faults.append(f"{b.name} {p['ref']}: {p['val']} has no order number")
                 continue
-            n.setdefault(m, Counter())[MODULE[b.name]] += 1 + (p['fp'] == 'PICO_SOCKET')
+            n.setdefault(m, Counter())[MODULE[b.name]] += EACH.get(b.name, 1) * (1 + (p['fp'] == 'PICO_SOCKET'))
             fit.setdefault(m, set()).add(jlc.get((b.name, p['ref'] + 'A' * (p['fp'] == 'PICO_SOCKET')), 'by hand'))
     H_ = PARTS['housings']
     for name, b1, j1, b2, j2, col in CABLES:
@@ -179,7 +218,7 @@ def bom_boards():
         n.setdefault(k, Counter())[w] += 1 + bool(j2)
         c = n.setdefault(PARTS['contact'][0], Counter())
         c[w] += len(col.split()) * (1 + bool(j2))
-    n[PARTS['ribbon socket'][0]] = Counter(lever=2)
+    n[PARTS['ribbon socket'][0]] = Counter(lever=3)
     T = dict(PARTS['boards'])
     T[PARTS['contact'][0]] = ['Crimp contact for the PH housings', 'TME', *PARTS['contact'][1:], 'in the TME catalogue']
     for v in H_.values():
@@ -237,7 +276,7 @@ def bom_model():
         )
     return (
         table(['Part', 'Desk of three modules', 'Order number', 'Shop', 'PLN net each', 'Sold from', 'Where'], rows)
-        + f'\n\nTogether {cost:.2f} PLN net with whole packs, without shipping.'
+        + f'\n\nTogether {cost:.2f} PLN net with whole packs, without shipping. Rows marked open are not in the sum.'
     )
 
 
@@ -277,11 +316,13 @@ def cuts():
                 cut(name),
             ]
         )
-    rows += [
-        ['ribbon left', 'main J1', 'node J2', 10, 'T812110A101CEU × 2', 1, LEN['ribbon'], cut('ribbon')],
-        ['ribbon right', 'main J2', 'node J1', 10, 'T812110A101CEU × 2', 1, LEN['ribbon-right'], cut('ribbon-right')],
-    ]
+    for side, j, k in (('left', 'J2', 'ribbon'), ('right', 'J1', 'ribbon-right')):  # one piece from the main board over the node board to the haptic board
+        m, t = {'left': 'J1', 'right': 'J2'}[side], f'tail-{side}'
+        rows.append([f'ribbon {side}', f'main {m}', f'node {j}, then haptic J1', 10, 'T812110A101CEU × 3', 1, f'{LEN[k]} + {LEN[t]}', f'{cut(k)} + {cut(t)}'])
     return table(['Cable', 'From', 'To', 'Wires', 'Housings', 'Cables', 'Route in the model mm', 'Cut to mm'], rows)
+
+
+ACCEPTED = {'frame-x2': 'floating cantilever'}  # the slots of the motor screws: bridges of 5 to 6 mm, no layer hangs free
 
 
 def printed():  # one row per print file, from the test slicing of cad/print_step.py
@@ -289,7 +330,7 @@ def printed():  # one row per print file, from the test slicing of cad/print_ste
     hm = lambda m: f'{m // 60} h {m % 60:02d}'
     for n, v in S.items():
         test = n.startswith('test-')  # a test piece may show a warning, it stands in the table
-        if v['g'] is None or v['warn'] and not test or not v['solid']:
+        if v['g'] is None or v['warn'] and not test and not any(ACCEPTED.get(n, '-') in w for w in v['warn']) or not v['solid']:
             faults.append(f"slicing {n}: {v['warn'] or 'failed'}")
             continue
         k = int(m[1]) if (m := re.search(r'-x(\d+)$', n)) else 1
@@ -332,7 +373,7 @@ GEN = {
     'ASSEMBLY.md': dict(printed=printed),
     'WIRING.md': dict(pins=pins, ribbon=ribbon, powerplug=powerplug, node=node, mainlamps=mainlamps, boards=boards, placement=placement),
     'BOM.md': dict(boards=bom_boards, model=bom_model, small=small),
-    'CABLES.md': dict(cuts=cuts, cables=cables),
+    'CABLES.md': dict(cuts=cuts, cables=cables, haptic=haptic),
 }
 flat = lambda s: re.sub(r'-{3,}', '---', re.sub(r'[ \t]+', ' ', s)).strip()
 stale = []

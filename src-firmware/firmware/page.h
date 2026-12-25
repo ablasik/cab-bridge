@@ -364,6 +364,7 @@ private:
     const HapticText& text = hapticText(v);
     std::string h = "<div" + id("motor", i, swap) + "><p class=\"" + LOOK[(int)text.look] + "\">" + (*text.text ? t(text.text) : "");
     if (v.status == HapticStatus::Updating) h += " " + std::to_string(v.progress) + " %";
+    if (lacksSpring(saved.levers[i], v)) h += std::string(" ") + t(NO_SPRING);
     h += "</p>" + (*text.fix ? hint(text.fix) : "") + "<div class=\"row\">";
     const auto button = [&](const char* order, const char* name, const char* ask = nullptr) {
       h += "<button type=\"button\" hx-post=\"/motor\" hx-swap=\"none\" hx-vals='{\"lever\":" + std::to_string(i) + ",\"order\":\"" + order + "\"}'" + (ask ? " hx-confirm=\"" + t(ask) + "\"" : "") + ">" + t(name) + "</button>";

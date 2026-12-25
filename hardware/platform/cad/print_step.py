@@ -21,6 +21,7 @@ PARTS = {
     'test-t1-bearing-seats': (COUPON, None, 'T1 bearing seats', '-z', 0, 0, 0),
     'test-t2-stem-sockets': (COUPON, None, 'T2 stem sockets', '-z', 0, 0, 0),
     'test-t3-nuts-and-inserts': (COUPON, None, 'T3 nuts and inserts', '-z', 0, 0, 0),
+    'test-t4-belt-and-fits': (COUPON, None, 'T4 belt and fits', '-z', 0, 0, 0),
 }
 # parts of the desk itself: bodies (the first is the part, the others are its letters), direction that lies on the bed, turn, brim
 S = lambda deg: [0, -math.sin(math.radians(deg)), math.cos(math.radians(deg))]

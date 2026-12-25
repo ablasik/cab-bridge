@@ -77,5 +77,5 @@ def board(name):
 
 
 os.makedirs('build/pcb', exist_ok=True)
-for name in sys.argv[1:] or ('main', 'node', 'power', 'knobs', 'lid', 'sensor'):
+for name in sys.argv[1:] or ('main', 'node', 'power', 'knobs', 'lid', 'sensor', 'haptic', 'haptic-sensor'):
     board(name)

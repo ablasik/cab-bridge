@@ -1,6 +1,6 @@
 # Making the cables
 
-All cables but the one of the display are **1:1**: pin 1 goes to pin 1, so every colour has the same pin number at both ends. The display has a flat cable of its own, see [Display](#display). The tables below are generated from the boards and the model.
+All cables but those of the display and the motors are **1:1**: pin 1 goes to pin 1, so every colour has the same pin number at both ends. The display has a flat cable of its own, see [Display](#display). The tables below are generated from the boards and the model.
 
 Words: **PH** is a small plug family of JST with 2 mm between the contacts. The **housing** is the empty plastic plug, a **contact** is the metal piece on the end of a wire that clicks into it. **AWG** is
 the thickness of a wire, a higher number is thinner. **Beeper** is the setting of a multimeter that beeps when its two probes are joined.
@@ -16,22 +16,22 @@ There are two ways. The first needs no crimping tool.
 
 With way A one length does for all cables except the power cable, which needs 31 cm: make that one the way B or from 40 cm wires. A cable that is too long is folded once and tied. TME has no wires with contacts on both ends; buy them elsewhere or take way B.
 
-For the ribbon cables and the display: grey 10-wire flat cable, 1.27 mm pitch, 28 AWG, with one red edge, and the sockets Amphenol T812110A101CEU. A small bench vice presses them on. The desk needs one of every cable, but **two lid cables and two sensor cables**, one set for each lever module.
+For the ribbon cables and the display: grey 10-wire flat cable, 1.27 mm pitch, 28 AWG, with one red edge, and the sockets Amphenol T812110A101CEU. A small bench vice presses them on. The desk needs one of every cable, but **two lid cables, two sensor cables and two sets of the cables of a [haptic lever](#haptic-lever)**, one for each lever module.
 
 ## Cutting list
 
 <!-- generated: cuts -->
 
-| Cable        | From     | To        | Wires | Housings           | Cables | Route in the model mm | Cut to mm |
-| ------------ | -------- | --------- | ----- | ------------------ | ------ | --------------------- | --------- |
-| power        | power J2 | main J4   | 10    | PHR-10 × 2         | 1      | 297                   | 320       |
-| usb          | power J3 | Pico      | 4     | PHR-4 × 1          | 1      | 283                   | 300       |
-| display      | main J3  | display   | 8     | PHR-8 × 1          | 1      | 178                   | 200       |
-| knobs        | main J5  | knobs J1  | 7     | PHR-7 × 2          | 1      | 170                   | 190       |
-| lid          | node J3  | lid J1    | 8     | PHR-8 × 2          | 2      | 188                   | 210       |
-| sensor       | node J5  | sensor J1 | 4     | PHR-4 × 2          | 2      | 202                   | 220       |
-| ribbon left  | main J1  | node J2   | 10    | T812110A101CEU × 2 | 1      | 224                   | 240       |
-| ribbon right | main J2  | node J1   | 10    | T812110A101CEU × 2 | 1      | 249                   | 270       |
+| Cable        | From     | To                      | Wires | Housings           | Cables | Route in the model mm | Cut to mm |
+| ------------ | -------- | ----------------------- | ----- | ------------------ | ------ | --------------------- | --------- |
+| power        | power J2 | main J4                 | 10    | PHR-10 × 2         | 1      | 297                   | 320       |
+| usb          | power J3 | Pico                    | 4     | PHR-4 × 1          | 1      | 283                   | 300       |
+| display      | main J3  | display                 | 8     | PHR-8 × 1          | 1      | 178                   | 200       |
+| knobs        | main J5  | knobs J1                | 7     | PHR-7 × 2          | 1      | 170                   | 190       |
+| lid          | node J3  | lid J1                  | 8     | PHR-8 × 2          | 2      | 121                   | 140       |
+| sensor       | node J5  | sensor J1               | 4     | PHR-4 × 2          | 2      | 220                   | 240       |
+| ribbon left  | main J1  | node J2, then haptic J1 | 10    | T812110A101CEU × 3 | 1      | 224 + 269             | 240 + 290 |
+| ribbon right | main J2  | node J1, then haptic J1 | 10    | T812110A101CEU × 3 | 1      | 249 + 268             | 270 + 290 |
 
 <!-- end: cuts -->
 
@@ -93,14 +93,14 @@ A wrong contact comes out again: lift the plastic tongue of the housing a little
 | Wire   | white   | yellow  | green    | blue   | orange | violet  | black |
 | Signal | LIGHT_A | LIGHT_B | LIGHT_SW | MENU_A | MENU_B | MENU_SW | GND   |
 
-**lid**, node J3 → lid J1, 188 mm along the wires
+**lid**, node J3 → lid J1, 121 mm along the wires
 
 | Pin    | 1     | 2      | 3     | 4    | 5      | 6      | 7     | 8     |
 | ------ | ----- | ------ | ----- | ---- | ------ | ------ | ----- | ----- |
 | Wire   | white | yellow | green | blue | orange | violet | black | red   |
 | Signal | IN1   | IN2    | IN3   | OUT1 | OUT2   | OUT3   | GND   | +12 V |
 
-**sensor**, node J5 → sensor J1, 202 mm along the wires
+**sensor**, node J5 → sensor J1, 220 mm along the wires
 
 | Pin    | 1      | 2     | 3      | 4     |
 | ------ | ------ | ----- | ------ | ----- |
@@ -169,6 +169,8 @@ The display comes with a cable whose plug fits its back. **Go by the names print
 
 ### Ribbon
 
+**Each ribbon is one piece with three sockets**: main board, node board, haptic board. The cutting list gives both parts of its length.
+
 1. Cut the ribbon square with sharp scissors. The red edge is wire 1.
 2. Slide it into the open socket, red edge at the small triangle. The wires must lie in the grooves.
 3. Close the socket evenly in the vice until both sides click. Fold the ribbon back over the socket and push the strain relief on.
@@ -179,3 +181,57 @@ The display comes with a cable whose plug fits its back. **Go by the names print
 7. **One fold at 45 degrees** in each ribbon, 116 mm (left) or 141 mm (right) from the socket of the node board: hold the ribbon on edge with the red wire at the bottom, as it leaves the node board, and fold the long end down. Now the red
    edge is on the driver's side. Leave the fold loose, do not press it flat.
 8. Between two lever modules on the same side: 150 mm of ribbon, both sockets on the same face, no fold. This desk has none.
+
+## Haptic lever
+
+- **Motor sensor and lever sensor:** JST GH, six wires, 1:1. Buy the leads with a contact pressed on by JST at both ends and push them into two housings GHR-06V-S. **All wires are black: count the contacts**, and test with the beeper. Never cut or lengthen them. The lead of the motor sensor has only 10 mm to spare.
+- **Motor:** the lead of the motor maker has the plug for the motor. Its other end is bare: AWG 26, black 1, green 3, red 4, blue 6. Crimp the contacts Molex **43030-0010** (26 to 30 AWG) and push them into the housing 43645-0400 by the table. Contacts 2 and 5 of the motor socket are empty. A swapped pair is found by the full check, the lever then stays off.
+- **20 V:** two wires, 22 AWG, Molex Micro-Fit 43645-0200 with contacts 43030-0007 (20 to 24 AWG) at both ends, 1:1. Pin 1 is +20 V. Measure this cable before it is plugged in: a crossed one puts 20 V the wrong way round on the haptic board.
+- **Ribbon at the haptic board:** the short end is folded upwards, so that wire 1 comes to contact 1.
+
+<!-- generated: haptic -->
+
+| Cable           | From      | To               | Wires | Cables | Route in the model mm | Length mm  |
+| --------------- | --------- | ---------------- | ----- | ------ | --------------------- | ---------- |
+| lever-20v-left  | power J5  | haptic J2        | 2     | 1      | 315                   | 330        |
+| lever-20v-right | power J6  | haptic J2        | 2     | 1      | 261                   | 280        |
+| motor-sensor    | haptic J4 | haptic-sensor J1 | 6     | 2      | 295                   | ready, 305 |
+| lever-sensor    | haptic J3 | haptic-sensor J1 | 6     | 2      | 184                   | ready, 203 |
+| motor           | haptic J8 | motor socket     | 4     | 2      | 257                   | ready, 300 |
+
+**lever-20v-left**
+
+| power J5  | 1   | 2   |
+| --------- | --- | --- |
+| Signal    | 20V | GND |
+| haptic J2 | 1   | 2   |
+
+**lever-20v-right**
+
+| power J6  | 1   | 2   |
+| --------- | --- | --- |
+| Signal    | 20V | GND |
+| haptic J2 | 1   | 2   |
+
+**motor-sensor**
+
+| haptic J4        | 1   | 2   | 3   | 4   | 5    | 6    |
+| ---------------- | --- | --- | --- | --- | ---- | ---- |
+| Signal           | 3V3 | GND | CS  | SCK | MISO | MOSI |
+| haptic-sensor J1 | 1   | 2   | 3   | 4   | 5    | 6    |
+
+**lever-sensor**
+
+| haptic J3        | 1   | 2   | 3   | 4   | 5    | 6    |
+| ---------------- | --- | --- | --- | --- | ---- | ---- |
+| Signal           | 3V3 | GND | CS  | SCK | MISO | MOSI |
+| haptic-sensor J1 | 1   | 2   | 3   | 4   | 5    | 6    |
+
+**motor**
+
+| haptic J8    | 1   | 2   | 3   | 4   |
+| ------------ | --- | --- | --- | --- |
+| Signal       | A+  | A-  | B+  | B-  |
+| motor socket | 1   | 3   | 4   | 6   |
+
+<!-- end: haptic -->

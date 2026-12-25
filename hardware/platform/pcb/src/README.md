@@ -22,16 +22,16 @@ A board is saved only when `hunt.sh` prints CLEAN: 0 errors in both rule checks,
 
 Environment variables, as used for the saved boards:
 
-| Board           | Seed | OFF, ground pads with a track instead of spokes | LOOSE | Prices                |
-| --------------- | ---- | ----------------------------------------------- | ----- | --------------------- |
-| `main`          | 65   | `SW8.2,SW4.2`                                   | 1     | `viac` 100            |
-| `node`          | 63   | `J1.2,J2.2`                                     |       | `viac` 100            |
-| `power`         | 71   |                                                 | 1     | `tidy` 0, `back` 1.5  |
-| `lid`           | 61   |                                                 |       | all tracks by hand    |
-| `knobs`         | 61   |                                                 |       | all tracks by hand    |
-| `sensor`        | 61   |                                                 |       | all tracks by hand    |
-| `haptic`        | 67   |                                                 | 1     | `tidy` 0.5, `viac` 60 |
-| `haptic-sensor` | 61   |                                                 | 1     | all tracks by hand    |
+| Board           | Seed         | OFF, ground pads with a track instead of spokes | LOOSE | Prices                |
+| --------------- | ------------ | ----------------------------------------------- | ----- | --------------------- |
+| `main`          | 65           | `SW8.2,SW4.2`                                   | 1     | `viac` 100            |
+| `node`          | 63           | `J1.2,J2.2`                                     |       | `viac` 100            |
+| `power`         | 71           |                                                 | 1     | `tidy` 0, `back` 1.5  |
+| `lid`           | 61           |                                                 |       | all tracks by hand    |
+| `knobs`         | 61           |                                                 |       | all tracks by hand    |
+| `sensor`        | 61           |                                                 |       | all tracks by hand    |
+| `haptic`        | 71, `KEEP=1` |                                                 | 1     | `tidy` 0.5, `viac` 60 |
+| `haptic-sensor` | 61           |                                                 | 1     | all tracks by hand    |
 
 A pad in OFF gets no spokes to the pour, so it needs a ground track drawn in `boards.py`. The prices stand in `boards.py`; `TIDY`, `VIAC` and `BACK` in the environment replace them for a trial.
 

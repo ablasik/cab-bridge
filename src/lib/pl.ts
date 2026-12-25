@@ -18,8 +18,8 @@ export const texts = {
     None: 'Brak',
     'The desk sends nothing. Unplug it and plug it in again, or choose another port.':
         'Pulpit nic nie wysyła. Odłącz go i podłącz ponownie albo wybierz inny port.',
-    'The motor of a lever does not work. The lever itself does.':
-        'Silnik jednej z dźwigni nie działa. Sama dźwignia działa.',
+    'The motor of a lever does not work. The lever does, but it may not spring back by itself.':
+        'Silnik jednej z dźwigni nie działa. Dźwignia działa, ale może sama nie wracać.',
     Show: 'Pokaż',
     'Try again': 'Spróbuj ponownie',
     'Full check': 'Pełny test',

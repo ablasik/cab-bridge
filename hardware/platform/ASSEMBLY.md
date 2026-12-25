@@ -2,13 +2,14 @@
 
 ## Safety
 
-- Unplug USB before you open the desk.
+- Unplug USB before you open the desk. The levers carry 20 V.
+- **A lever can move by itself.** Keep fingers out of the gap between grip and panel while the desk has power, most of all during the full check.
 - If the desk got wet, smells or gets hot: unplug it and look for the reason before you use it again.
 - Never leave a desk of black PETG in the sun behind a window. The panel gets to about 62 °C, with all lamps lit 68 °C, and PETG turns soft at 66 °C.
 
 ## Order of the whole desk
 
-The order matters: some screws can only be reached before other parts are in. Directions are seen from the driver: left, right, front (towards the driver), rear. Checked on the model, not yet tried on printed parts. The torques, the solid rotor, the limit of the spring adjuster and the warning about the sun are calculated, not measured: [prototypes/mechanics-check](../../prototypes/mechanics-check/README.md).
+The order matters: some screws can only be reached before other parts are in. Directions are seen from the driver: left, right, front (towards the driver), rear. Checked on the model, not yet tried on printed parts. The torques, the solid rotor and the warning about the sun are calculated, not measured: [prototypes/mechanics-check](../../prototypes/mechanics-check/README.md).
 
 1. Print the test pieces, then the parts, and melt in all inserts.
 2. Solder the boards, make the cables (`CABLES.md`), load the firmware and check the boards on the bench (`WIRING.md`).
@@ -18,13 +19,13 @@ The order matters: some screws can only be reached before other parts are in. Di
 
 ## Tools
 
-- Hex keys 1.5, 2, 2.5 and 6 mm, the 1.5 mm key also with a ball end. A small torque wrench for the 6 mm key helps with the grip screw (about 2 Nm)
-- Spanners or sockets: 5.5 mm (M3 nuts), 10 mm (encoder nuts), two of 13 mm (both ends of the axle), 19 mm (button nuts)
+- Hex keys 1.5, 2, 2.5, 4 and 6 mm, the 1.5 mm key also with a ball end. A small torque wrench for the 6 mm key helps with the grip screw (about 2 Nm)
+- Spanners or sockets: 5.5 mm (M3 nuts), 10 mm (encoder nuts, nut of the axle), 13 mm (M8 nuts), 19 mm (button nuts)
 - Bench vice (ribbon sockets), side cutters, flush cutters, wire stripper, knife, sharp scissors
 - Soldering iron, solder, flux, an insert tip of 5.8 mm or less
 - Isopropanol, magnifier, needle, multimeter
 - Heat gun or lighter for the heat-shrink tube
-- Crimping tool, only for way B of `CABLES.md`
+- Crimping tool for Molex Micro-Fit (20 V and motor cables), and for JST PH only with way B of `CABLES.md`
 - For the first power-up: an old USB-A charger with an A-to-C cable, then a USB-C charger with 20 V and 3 A (60 W or more). A USB-C power meter is useful
 
 ## Printing
@@ -41,41 +42,41 @@ The table comes from the test slicing of `cad/print_step.py`. It warns of parts 
 
 <!-- generated: printed -->
 
-| File in `print/`             | Pieces | g each | Time each | Settings                            |
-| ---------------------------- | ------ | ------ | --------- | ----------------------------------- |
-| `housing-x2.step`            | 2      | 334    | 7 h 59    | brim 4 mm                           |
-| `side-cover-x2.step`         | 2      | 63     | 1 h 34    | brim 4 mm                           |
-| `control-housing.step`       | 1      | 441    | 10 h 39   | brim 4 mm                           |
-| `control-side-cover.step`    | 1      | 66     | 1 h 36    | brim 4 mm                           |
-| `control-top.step`           | 1      | 97     | 3 h 09    | brim 4 mm, supports everywhere, 20° |
-| `end-cheek-r.step`           | 1      | 78     | 1 h 28    | brim 4 mm                           |
-| `end-cheek-l.step`           | 1      | 78     | 1 h 28    | brim 4 mm                           |
-| `frame-x2.step`              | 2      | 112    | 2 h 49    | -                                   |
-| `rotor-x2.step`              | 2      | 112    | 2 h 03    | infill 100 %                        |
-| `guide-x2.step`              | 2      | 9      | 0 h 15    | -                                   |
-| `detent-arm-x2.step`         | 2      | 5      | 0 h 17    | -                                   |
-| `pivot-sleeve-x2.step`       | 2      | 0.3    | 0 h 03    | -                                   |
-| `spring-cup-x2.step`         | 2      | 0.3    | 0 h 03    | -                                   |
-| `friction-pad-x2.step`       | 2      | 0.3    | 0 h 03    | -                                   |
-| `sensor-bracket-x2.step`     | 2      | 12     | 0 h 32    | -                                   |
-| `magnet-cap-x2.step`         | 2      | 4      | 0 h 10    | -                                   |
-| `spacer-x6.step`             | 6      | 0.7    | 0 h 03    | -                                   |
-| `stem-h60-x2.step`           | 2      | 13     | 1 h 06    | brim 5 mm                           |
-| `grip-g3-t.step`             | 1      | 38     | 1 h 05    | brim 4 mm, supports everywhere, 20° |
-| `grip-g3-cap.step`           | 1      | 1      | 0 h 05    | -                                   |
-| `grip-g2-ball.step`          | 1      | 24     | 0 h 44    | brim 4 mm                           |
-| `grip-g2-cap.step`           | 1      | 1      | 0 h 05    | -                                   |
-| `segment-s1.step`            | 1      | 6      | 0 h 12    | -                                   |
-| `segment-s10.step`           | 1      | 6      | 0 h 12    | -                                   |
-| `panel-n1-impuls-drive.step` | 1      | 34     | 0 h 58    | -                                   |
-| `panel-n7-train-brake.step`  | 1      | 34     | 0 h 58    | -                                   |
-| `panel-n8-control.step`      | 1      | 52     | 1 h 29    | -                                   |
-| `direction-plate.step`       | 1      | 12     | 0 h 28    | -                                   |
-| `start-plate.step`           | 1      | 12     | 0 h 28    | -                                   |
-| `display-plate.step`         | 1      | 26     | 0 h 53    | -                                   |
-| `display-holder-x4.step`     | 4      | 0.7    | 0 h 04    | -                                   |
+| File in `print/`               | Pieces | g each | Time each | Settings                            |
+| ------------------------------ | ------ | ------ | --------- | ----------------------------------- |
+| `housing-x2.step`              | 2      | 335    | 8 h 03    | brim 4 mm                           |
+| `side-cover-x2.step`           | 2      | 63     | 1 h 34    | brim 4 mm                           |
+| `control-housing.step`         | 1      | 441    | 10 h 39   | brim 4 mm                           |
+| `control-side-cover.step`      | 1      | 66     | 1 h 36    | brim 4 mm                           |
+| `control-top.step`             | 1      | 97     | 3 h 09    | brim 4 mm, supports everywhere, 20° |
+| `end-cheek-r.step`             | 1      | 78     | 1 h 28    | brim 4 mm                           |
+| `end-cheek-l.step`             | 1      | 78     | 1 h 28    | brim 4 mm                           |
+| `frame-x2.step`                | 2      | 135    | 3 h 24    | slicer warns: floating cantilever   |
+| `rotor-x2.step`                | 2      | 129    | 2 h 25    | infill 100 %                        |
+| `guide-x2.step`                | 2      | 9      | 0 h 15    | -                                   |
+| `lever-sensor-bracket-x2.step` | 2      | 16     | 0 h 32    | -                                   |
+| `motor-sensor-holder-x2.step`  | 2      | 6      | 0 h 27    | -                                   |
+| `motor-magnet-cap-x2.step`     | 2      | 0.6    | 0 h 04    | -                                   |
+| `friction-pad-x2.step`         | 2      | 0.3    | 0 h 03    | -                                   |
+| `sensor-bracket-x2.step`       | 2      | 11     | 0 h 28    | -                                   |
+| `magnet-cap-x2.step`           | 2      | 3      | 0 h 08    | -                                   |
+| `driver-collar-x2.step`        | 2      | 1      | 0 h 06    | -                                   |
+| `magnet-cap-nut-x2.step`       | 2      | 2      | 0 h 10    | -                                   |
+| `spacer-x6.step`               | 6      | 0.7    | 0 h 03    | -                                   |
+| `stem-h60-x2.step`             | 2      | 13     | 1 h 06    | brim 5 mm                           |
+| `grip-g3-t.step`               | 1      | 38     | 1 h 05    | brim 4 mm, supports everywhere, 20° |
+| `grip-g3-cap.step`             | 1      | 1      | 0 h 05    | -                                   |
+| `grip-g2-ball.step`            | 1      | 24     | 0 h 44    | brim 4 mm                           |
+| `grip-g2-cap.step`             | 1      | 1      | 0 h 05    | -                                   |
+| `panel-n1-impuls-drive.step`   | 1      | 34     | 0 h 58    | -                                   |
+| `panel-n7-train-brake.step`    | 1      | 34     | 0 h 58    | -                                   |
+| `panel-n8-control.step`        | 1      | 52     | 1 h 29    | -                                   |
+| `direction-plate.step`         | 1      | 12     | 0 h 28    | -                                   |
+| `start-plate.step`             | 1      | 12     | 0 h 28    | -                                   |
+| `display-plate.step`           | 1      | 26     | 0 h 53    | -                                   |
+| `display-holder-x4.step`       | 4      | 0.7    | 0 h 04    | -                                   |
 
-Together 2345 g and 60 h 19 for the desk of three modules, without the time for changing plates.
+Together 2451 g and 63 h 37 for the desk of three modules, without the time for changing plates.
 
 Test pieces and the optional ballast box:
 
@@ -95,58 +96,57 @@ M3 brass inserts, pressed into the plastic with a soldering iron at about 240 °
 
 **M3 screws in inserts: 0.2 Nm, no more.** 0.5 Nm can already pull an insert out. Without a torque driver: push with one finger at the end of the long arm of the key, 5 to 6 cm from the screw, no harder than a full 0.33 l can weighs (360 g). Try that push on a kitchen scale first.
 
-| Printed part       | Pieces | Inserts each | Used by                                                                  |
-| ------------------ | ------ | ------------ | ------------------------------------------------------------------------ |
-| Housing            | 2      | 4            | 2 left panel screws, 2 side cover screws                                 |
-| Side cover         | 2      | 8            | 4 module joint or cheek screws, 2 right panel screws, 2 floor screws     |
-| Control housing    | 1      | 6            | 2 left panel screws, 2 side cover screws, 2 screws of the display part   |
-| Control side cover | 1      | 8            | as Side cover                                                            |
-| Frame              | 2      | 11           | 4 floor screws, 4 panel lugs, 2 sensor bracket screws, 1 spring adjuster |
-| Rotor              | 2      | 2            | detent segment                                                           |
+| Printed part        | Pieces | Inserts each | Used by                                                                |
+| ------------------- | ------ | ------------ | ---------------------------------------------------------------------- |
+| Housing             | 2      | 4            | 2 left panel screws, 2 side cover screws                               |
+| Side cover          | 2      | 8            | 4 module joint or cheek screws, 2 right panel screws, 2 floor screws   |
+| Control housing     | 1      | 6            | 2 left panel screws, 2 side cover screws, 2 screws of the display part |
+| Control side cover  | 1      | 8            | as Side cover                                                          |
+| Frame               | 2      | 13           | 5 floor screws, 4 panel lugs, 2 for each sensor bracket                |
+| Motor sensor holder | 2      | 1            | belt tension                                                           |
 
-Together 64, and 8 more for the optional ballast box.
+Together 66, and 8 more for the optional ballast box.
 
 ## Left and right lever
 
-| Part           | Left module (drive lever)                                                                            | Right module (train brake)        |
-| -------------- | ---------------------------------------------------------------------------------------------------- | --------------------------------- |
-| Detent segment | S1, one dot                                                                                          | S10, ten dots                     |
-| Lever panel    | N1 Impuls drive                                                                                      | N7 train brake                    |
-| Grip and cap   | G3, the T grip                                                                                       | G2, the ball grip                 |
-| Detent springs | **one**, in the right seat, under the roller. Keep the second as a spare: two make it twice as heavy | two                               |
-| Button plate   | Direction plate: TYŁ, 0, PRZÓD                                                                       | Start plate: PANTO ▲, WS, PANTO ▼ |
-| End cheek      | left                                                                                                 | right                             |
+| Part         | Left module (drive lever)                    | Right module (train brake)        |
+| ------------ | -------------------------------------------- | --------------------------------- |
+| Feel         | S1, chosen by the firmware for a drive lever | S10, for a brake                  |
+| Lever panel  | N1 Impuls drive                              | N7 train brake                    |
+| Grip and cap | G3, the T grip                               | G2, the ball grip                 |
+| Button plate | Direction plate: TYŁ, 0, PRZÓD               | Start plate: PANTO ▲, WS, PANTO ▼ |
+| End cheek    | left                                         | right                             |
 
 ## Lever mechanism (twice)
 
+Both are the same, only the grip and the panel differ. Everything here happens on the bench.
+
 1. All inserts are in the bare parts.
 2. Press the two 608 bearings into the frame from outside, one from each side. **Leave each 0.5 mm proud**: pressed in fully, they leave no room for the rotor with its two spacers. The axle nut pulls them to their place later.
-3. From above into the frame: spacers left and right with their narrow collar towards the bearing, friction pad, spring cup, detent springs (table above). The friction pad cannot go in later.
-4. On the bench:
-    - Roller: 623 bearing into the detent arm, held by an M3×12 socket head screw.
-    - The other two 623 bearings and the pivot sleeve between them into the rear end of the arm.
+3. From above into the middle of the frame, then sideways into their seats: spacers left and right with their narrow collar towards the bearing, and the friction pad. The pad cannot go in later.
+4. Prepare the small parts:
     - M8 lock nut into the rotor, its M8 washer on top, both held with a little grease: they can slide out of line with the hole. M3 nut into the slot next to it.
-    - Detent segment onto the rotor with two M3×10 socket head screws, 0.2 Nm. The dots face the driver; their number is the number of the segment.
-    - Sensor board onto its bracket with four M2×6 and M2 washers, its chip towards the lever and the plug J1 down.
-    - A drop of cyanoacrylate gel into the pocket of the magnet cap, then the magnet.
-5. One M3 washer into each of the two round recesses inside the frame, held with a little grease: on the arm they would not pass. Then the detent arm from above. M3×45 pivot screw from the left through arm and washers, one more M3 washer outside each wall of the frame, M3 lock nut on the right. The arm cannot go in after the rotor.
-6. Rotor from above. Hold it down against the springs and push the axle, the M8×65 hex bolt, in from the right. On the left: the third spacer, its collar also towards the bearing, M8 washer, M8 lock nut. Tighten with two 13 mm spanners only until nothing rattles, then 30° more, half a flat of the nut, not more. Check it again after a week: the lock nut holds by itself, a hard pull crushes the plastic spacers. The rotor must turn freely and still move a little to the left and right. If it does not, a spacer is too thin: print the two inner ones again.
+    - Angle sensor board (`sensor`, AS5600) onto its bracket with four M2×6 and M2 washers, its chip towards the lever and the plug J1 down.
+    - One `haptic-sensor` board onto the lever sensor bracket, the other onto the motor sensor holder, two M2×6 with M2 washers each, the chip towards its magnet.
+    - A drop of cyanoacrylate gel into the pocket of each magnet cap, then the magnet: `magnet-cap` for the head of the axle, `magnet-cap-nut` for its nut, `motor-magnet-cap` for the motor.
+5. **Belt onto the wheel of the rotor first**, the wall behind the wheel is closed above it. Feed the free end of the belt down into the frame and to the rear through the opening in the right wall, then lower the rotor. The axle, the 8×50 shoulder screw, comes from the right (4 mm key). On the left: the third spacer, its collar also towards the bearing, M6 washer, M6 lock nut. Tighten only until nothing rattles: a hard pull crushes the plastic spacers. The rotor must turn freely and still move a little to the left and right. If it does not, a spacer is too thin: print the two inner ones again.
    Then the M3×10 set screw of the rotor from the rear, with the long arm of a 1.5 mm key.
-7. Push the magnet cap onto the head of the axle **up to its stop**, then tighten its M3×5 set screw. Sensor bracket from the right with two M3×12 and washers, 0.2 Nm.
-8. Black guide into the lever panel from below, panel onto the frame, four M3×12 socket head screws with washers through the lugs, 0.2 Nm.
-9. Stem with the wide key down, grip, M8 washer, two disc springs stacked the same way round with the wide edge down, M8×100 screw, colour cap. The nut is a lock nut and brakes the screw: feel how much it needs to turn, then tighten 2 Nm more than that: a push of 2 kg, 10 cm out on the key.
-   **Tighten this screw again after a week**: the plastic settles.
-10. M4×8 friction set screw, before the lever goes into its housing, later the wall is in the way. Drive lever (S1): turn it in until the lever just stays where you leave it, about 0.6 N at the grip; without it the lever creeps. Train brake (S10): leave it loose, or BR and REL no longer spring back.
-
-The spring adjuster, an M3×10 socket head screw with an M3 washer, goes in from below, through the hole in the floor, when the lever is in its housing. Turn it until it touches the cup. From there it makes the lever heavier, until its head stops
-after about 1.5 turns. Do not force it past the stop.
-**A segment with two springs (S10, the train brake): stop as soon as it touches.** Turned in further, the springs wear out sooner.
+6. Pulley onto the motor shaft, 6.4 mm between its hub and the face of the motor, one of its two set screws on the flat of the shaft. **Measure the pulley before you use it:** hub up to 17 mm across, flange up to 19 mm, from the middle of the teeth at most 4.75 mm to the front end and 15 mm to the hub end. When it is tight, glue the motor magnet cap onto its front flange; the end of the shaft centres it.
+7. **Motor sensor holder first**, with its board on, straight down from above: later the pulley is in its way. Then the motor from the left through frame and holder, belt over the pulley, three M3×14 with washers from the right. The fourth hole, behind the belt, stays empty. Leave the screws loose.
+8. **Tension the belt** with the M3×25 and its washer from the rear. Tighten the two motor screws that can be reached (upper rear, lower front), take the M3×25 out, tighten the third (lower rear), and put the M3×25 back until it touches.
+9. Push both magnet caps of the axle on **up to their stop** and tighten their M3×5 set screws, **the left one now, its bracket covers it later**. Angle sensor bracket from the right and lever sensor bracket from the left, two M3×12 with washers each, 0.2 Nm. Each magnet of a `haptic-sensor` stands 3 mm in front of its chip (2.5 to 4 mm) and within 0.5 mm of its middle.
+10. Black guide into the lever panel from below, panel onto the frame, four M3×12 socket head screws with washers through the lugs, 0.2 Nm.
+11. Stem with the wide key down, grip, M8 washer, two disc springs stacked the same way round with the wide edge down, M8×100 screw, colour cap. The nut is a lock nut and brakes the screw: feel how much it needs to turn, then tighten 2 Nm more than that: a push of 2 kg, 10 cm out on the key.
+    **Tighten this screw again after a week**: the plastic settles.
+12. M4×8 friction set screw, before the lever goes into its housing, later the wall is in the way. Turn it in until the lever just stays where you leave it, about 0.6 N at the grip. **Both levers need it:** without power nothing else holds the weight of the lever.
 
 ## Boards
 
 JLCPCB fits every part but the buttons, the encoders and the DIP switches. Solder the DIP switches now, the word ON on the side away from the dot. The buttons and encoders come last, in their panels (see below). Clean the flux off. Which part goes where and which way round: `WIRING.md`.
 
 Load the firmware into the Pico through its own USB socket, with the desk's USB-C cable unplugged, before it goes onto the board: [src-firmware/README.md](../../src-firmware/README.md).
+
+**Haptic boards:** each needs its first firmware through SERVICE, on the bench, with nothing else plugged in. Hold BOOT while you plug the USB cable in, then copy `dragonbridge-haptic.uf2`. Later updates come from the desk.
 
 ## Control panel
 
@@ -178,26 +178,26 @@ Side cover off. It is the leftmost module, so the cheek comes first.
 
 1. Left end cheek: four M3×16 countersunk screws from outside, lock nuts with M3 washers from inside. Later nobody reaches these nuts: a further module on the left side means taking the left side of the desk apart.
 2. Node board: both poles of the DIP switch off (one module per side). Four M2×6 into the posts of the rear wall. Do this before the lever mechanism goes in: then the screwdriver has a straight way.
-3. Ribbon into **J2, BUS OUT**, sensor cable into J5.
+3. Middle socket of the ribbon into **J2, BUS OUT**, sensor cable into J5. The short end runs along the right wall to the haptic board.
+   **Haptic board:** both poles of its switch MODULE NO off. Press the driver collar over its two sockets and push the driver module in: it goes in one way only. Plug in the short end of the ribbon (BUS, folded upwards, wire 1 at contact 1), the 20 V cable, MOTOR, MOTOR SENSOR and LEVER SENSOR. Then the board onto its four posts in front, SERVICE to the rear, four M2×6 with a long key. **Later the plugs are reached only with the lever unit out.**
 4. Direction plate into the window: two hooks behind the left edge, fold the plate down, two M2×6 from inside into its right edge. Its cable goes into **J3**, the upper of the two equal plugs J3 and J4,
    while the side is still open. Tie it to the bridge of the left wall and tie the sensor cable to the bridge of the side cover now, later there is no room for the hand. Leave the loops free.
-5. **Thread the free end of the ribbon through the small slot at the rear of the side cover**, then push the side cover into its seat until it stops: two M3×10 countersunk screws from the right, two from below, 0.2 Nm. Lay the cables so that
+5. **Thread the free end of the ribbon through the small slot at the rear of the side cover, and the free end of the 20 V cable through its large opening**, then push the side cover into its seat until it stops: two M3×10 countersunk screws from the right, two from below, 0.2 Nm. Lay the cables so that
    no wire sits on an edge.
 6. Six rubber feet.
-7. Lower the finished drive lever from above. Plug the sensor cable in while the lever still stands on the edge, then lower it fully. Four M3×10 countersunk screws from above through the panel, four from below through
+7. The finished drive lever from above, its front turned up, the motor end first. Plug in on the way down: motor and motor sensor while the unit is above the opening, angle sensor and lever sensor when it is about 53 mm above its place. Then lower it fully, the last 7 mm straight down. Four M3×10 countersunk screws from above through the panel, five from below through
    the floor into the frame, 0.2 Nm.
-8. Set the detent springs from below (see lever mechanism).
 
 ## Control module
 
 Side cover off.
 
-1. **Thread the free end of the left ribbon through the small slot at the rear of the left wall**, before the two modules touch.
+1. **Thread the free end of the left ribbon through the small slot at the rear of the left wall, and the left 20 V cable through the large opening**, before the two modules touch.
 2. Screw the control module to the left module: four M3×10 socket head screws with washers from inside, into the side cover of the left module, 0.2 Nm.
 3. Only if the desk slides: ballast box onto the floor, four M3×10 countersunk screws from below. Fill it with steel balls, lid on, four M3×10 countersunk screws, all 0.2 Nm.
-4. Power board: lower it about 11 mm in front of its place, a ledge of the rear wall is above it, then slide it back onto its four posts. Its two USB-C sockets stand just behind the openings POWER and DATA of the rear wall. Four M2×6 from above, the two rear ones with a ball-end key. Plug the power cable and the USB cable in.
+4. Power board: lower it about 11 mm in front of its place, a ledge of the rear wall is above it, then slide it back onto its four posts. Its two USB-C sockets stand just behind the openings POWER and DATA of the rear wall. Four M2×6 from above, the two rear ones with a ball-end key. Plug the power cable, the USB cable and the two 20 V cables in: LEVER 1 (J5) goes to the left lever, LEVER 2 (J6) to the right one. The firmware finds swapped cables and leaves both levers off.
 5. Tie the left ribbon, the power cable and the USB cable to the bridge of the left wall. Leave the loops free.
-6. Right ribbon: **thread the end for the node board through the small slot of the side cover.** Tie it to the side cover. Then push the side cover into its seat: two M3×10 countersunk screws from the right, two from below, 0.2 Nm.
+6. Right ribbon: **thread the end for the node board through the small slot of the side cover, and the free end of the right 20 V cable through its large opening.** Tie it to the side cover. Then push the side cover into its seat: two M3×10 countersunk screws from the right, two from below, 0.2 Nm.
    Six rubber feet.
 7. Display unit: hold it above its place, lead its two cables down into the module, and lower it: the two guides at its front corners slide down inside the side walls. Two M3×10 countersunk screws from the rear, 0.2 Nm.
 8. Set the button panel with its rear edge on the housing, front edge up, and plug in: left ribbon into **J1, BUS LEFT**, right ribbon into **J2, BUS RIGHT**, power into J4, display into J3, knobs into J5, USB into the Pico.
@@ -208,10 +208,10 @@ Side cover off.
 
 Side cover off.
 
-1. **Thread the free end of the right ribbon through the small slot at the rear of the left wall**, before the two modules touch.
+1. **Thread the free end of the right ribbon through the small slot at the rear of the left wall, and the right 20 V cable through the large opening**, before the two modules touch.
 2. Screw the module to the control module: four M3×10 socket head screws with washers from inside, 0.2 Nm. The lower rear screw cannot be reached past the node board, so the board must not be in yet.
 3. Node board with both DIP poles off. Ribbon into **J1, BUS IN**, sensor cable into J5.
-4. Start plate with its cable into J3, side cover, feet, brake lever: as the left module, steps 4 to 8. No ribbon goes through this side cover.
+4. Start plate with its cable into J3, side cover, feet, brake lever: as the left module, steps 4 to 7, with the haptic board as in step 3. No ribbon goes through this side cover.
 5. Right end cheek: four M3×10 countersunk screws from outside, 0.2 Nm.
 
 ## First use
@@ -219,22 +219,23 @@ Side cover off.
 1. Plug the USB-C charger (20 V, 3 A) into POWER. The screen lights up. Plug the cable from the computer into DATA, or use Wi-Fi with a Pico 2 W.
 2. Calibrate both levers on the screen (Settings). **Push the lever firmly against both stops**, past the ridge of the emergency brake: the places of full brake and emergency brake are counted from there. How a drive lever and a brake lever are calibrated: [src-firmware/README.md](../../src-firmware/README.md#web-configurator).
 3. Install DragonBridge, connect the desk and turn on External input in SimRail: [root README](../../README.md#get-started). The profile for this desk is `impuls2-desk`.
-4. Press every button once and check in the app that it does what its legend says.
+4. Start the **full check** of each lever in its settings, on the screen or in DragonBridge: hands off, the lever moves from stop to stop for 20 s and learns its motor. Then the lever has its clicks.
+5. Press every button once and check in the app that it does what its legend says.
 
 ## Service
 
-| Job                             | What has to come off                                                                                                                                                                         |
-| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Main board, Pico                | USB unplugged, four screws of the button panel, front edge up. The cables are long enough to open it by 70° and unplug them                                                                  |
-| Power board                     | the button panel and the display unit (two screws at the rear), then four screws                                                                                                             |
-| Display, knobs                  | the button panel first, then two screws at the rear, lift the display unit by up to 60 mm and unplug its two cables                                                                          |
-| Grip                            | colour cap and M8 screw                                                                                                                                                                      |
-| Spring force                    | nothing, a 2.5 mm key from below                                                                                                                                                             |
-| Lever, sensor                   | four panel screws, four floor screws, lift by up to 75 mm, unplug the sensor cable                                                                                                           |
-| Detent segment                  | lever out, adjuster back, sensor bracket off (two M3×12), lever at 0: two screws out through the holes in the frame, then lever tilted 25 to 40°, arm pushed down, segment out to the front  |
-| Side cover                      | everything to the right of this module (before a lever module on the right comes off, its button plate has to be out), then the two right panel screws, two side screws and two floor screws |
-| Node board, button plate        | the side cover of its module, as above. The button plate lifts by 50 mm before its cable has to come off                                                                                     |
-| A module off its left neighbour | its node board and its button plate out first: they stand in front of the two rear joint screws                                                                                              |
-| Bearing                         | lever out and taken apart                                                                                                                                                                    |
+| Job                             | What has to come off                                                                                                                                                                                                  |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Main board, Pico                | USB unplugged, four screws of the button panel, front edge up. The cables are long enough to open it by 70° and unplug them                                                                                           |
+| Power board                     | the button panel and the display unit (two screws at the rear), then four screws                                                                                                                                      |
+| Display, knobs                  | the button panel first, then two screws at the rear, lift the display unit by up to 60 mm and unplug its two cables                                                                                                   |
+| Grip                            | colour cap and M8 screw                                                                                                                                                                                               |
+| Lever unit                      | four panel screws, five floor screws. 7 mm straight up, then back and up with the front turned up by about 40°. Unplug the angle sensor and the lever sensor at about 53 mm, motor and motor sensor above the opening |
+| Driver module, haptic board     | the lever unit, and the 20 V off first                                                                                                                                                                                |
+| Belt                            | the lever unit, on the bench                                                                                                                                                                                          |
+| Side cover                      | everything to the right of this module (before a lever module on the right comes off, its button plate has to be out), then the two right panel screws, two side screws and two floor screws                          |
+| Node board, button plate        | the side cover of its module, as above. The button plate lifts by 50 mm before its cable has to come off                                                                                                              |
+| A module off its left neighbour | its node board and its button plate out first: they stand in front of the two rear joint screws                                                                                                                       |
+| Bearing                         | lever out and taken apart                                                                                                                                                                                             |
 
 A module in the middle cannot be pulled out alone. Take the desk apart from the right end; the levers can stay in.

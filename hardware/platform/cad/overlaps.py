@@ -113,18 +113,29 @@ if __name__ == '__main__':
         mov = lambda n: (
             'Lever arm' in n
             or 'Lever arm' in I(n)
-            or re.match('Grip|Segment|Stem', n)
-            or (re.search('Drive kit|Brake kit', I(n)) and re.match('.*(grip|segment)', n))
+            or re.match('Grip|Stem', n)
+            or (re.search('Drive kit|Brake kit', I(n)) and re.match('.*grip', n))
         )
         A = [n for n in M if mov(n)]
         S = [n for n in M if not mov(n)]
         J = []
+        pads = [n for n in S if n.startswith('Friction pad')]
+        assert len(pads) == 2, pads
+        backed = {n: [] for n in pads}  # share of the face of a friction pad that has rotor behind it
         turn = lambda d: trimesh.transformations.rotation_matrix(np.radians(d), [1, 0, 0], [0, -16, 0])
         ang = json.load(open(D + 'angle.json'))
         for a in A:
             M[a].apply_transform(turn(ang['Brake lever' if M[a].bounds[0][0] > 150 else 'Drive lever']))
         for t in range(-40, 41, 8):
             R = turn(t)
+            for n in pads:
+                lo, hi = M[n].bounds
+                c, r = (lo + hi) / 2, (hi[2] - lo[2]) / 2
+                g = np.arange(-r + 0.25, r, 0.5)
+                P = np.array([(hi[0] + 0.6, c[1] + y, c[2] + z) for y in g for z in g if y * y + z * z < r * r])
+                m = next(M[a] for a in A if a.startswith('Rotor') and abs(M[a].bounds[0][0] - hi[0]) < 1).copy()
+                m.apply_transform(R)
+                backed[n].append(round(float(m.contains(P).mean()), 2))
             for a in A:
                 m = M[a].copy()
                 m.apply_transform(R)
@@ -135,6 +146,8 @@ if __name__ == '__main__':
         [O[p.rsplit(' at ', 1)[0][:40], o[:40]].append((int(p.rsplit(' at ', 1)[1]), v)) for (p, o), v, _ in R]
         print(len(A), 'bodies move,', len(J), 'pairs, overlaps:', len(O))
         [print('  ', k, v[:6]) for k, v in O.items()]
+        for n, v in backed.items():
+            print('  ', n[:12], 'backed by the rotor from -40 to 40:', v, 'ok' if min(v) > 0.98 else 'NOT BACKED')
         G = [n for n in A if n.startswith('Grip')]
         for g in G:  # smallest distance of the pushed grip to what stands still
             m = M[g].copy()

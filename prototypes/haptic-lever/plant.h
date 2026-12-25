@@ -48,6 +48,7 @@ struct Faults {
   bool hang = false, noMonostable = false;               // the processor stops, the driver keeps the last voltages
   bool spiLost = false;                                  // a wire of the bus, or no module in the socket
   bool flipA = false, flipB = false, swapped = false, ahead = false, openA = false, openB = false, sensorTurned = false;
+  double magnet = 0;                                     // rad the magnet of the motor sensor has turned on its shaft
 };
 
 struct Sim {
@@ -107,7 +108,7 @@ struct Sim {
     if (fault.motorFrozen) m = frozen;
     else frozen = m;
     if (fault.sensorTurned) m = -m;
-    return {sensor(m * RATIO, motorMagnet), sensor(old(pastLever, p.sensorDelay + p.extraDelay), leverMagnet), !fault.motorDead, !fault.leverDead,
+    return {sensor(m * RATIO + fault.magnet, motorMagnet), sensor(old(pastLever, p.sensorDelay + p.extraDelay), leverMagnet), !fault.motorDead, !fault.leverDead,
             !fault.spiLost, (float)volts, amps(), link};
   }
 

@@ -1048,6 +1048,7 @@ TINY = {  # order numbers of the 0402 parts by footprint and value
     ('R_0402', '33'): 'UNI-ROYAL 0402WGF330JTCE',
     ('R_0402', '200'): 'UNI-ROYAL 0402WGF2000TCE',
     ('R_0402', '1k'): 'UNI-ROYAL 0402WGF1001TCE',
+    ('R_0402', '2k2'): 'UNI-ROYAL 0402WGF2201TCE',
     ('R_0402', '5k1'): 'UNI-ROYAL 0402WGF5101TCE',
     ('R_0402', '10k'): 'UNI-ROYAL 0402WGF1002TCE',
     ('R_0402', '47k'): 'UNI-ROYAL 0402WGF4702TCE',
@@ -1090,7 +1091,7 @@ def qfn(names, pitch, r, size):  # square chip, pin 1 at the top of the left sid
 
 
 RP = (
-    ['IOVDD +3V3', 'GP0 -', 'GP1 -', 'GP2 DRV_SCK', 'GP3 DRV_SDI', 'DVDD +1V1', 'GP4 DRV_SDO', 'GP5 DRV_CS', 'GP6 HB_BUS', 'GP7 HB_MOTOR', 'IOVDD +3V3', 'GP8 ADR0', 'GP9 ADR1', 'GP10 SEAT', 'GP11 -']
+    ['IOVDD +3V3', 'GP0 -', 'GP1 -', 'GP2 DRV_SCK', 'GP3 DRV_SDI', 'DVDD +1V1', 'GP4 DRV_SDO', 'GP5 DRV_CS', 'GP6 HB_BUS', 'GP7 HB_MOTOR', 'IOVDD +3V3', 'GP8 ADR0', 'GP9 ADR1', 'GP10 SEATED', 'GP11 -']
     + ['GP12 LEV_MISO', 'GP13 LEV_CS', 'GP14 LEV_SCK', 'GP15 LEV_SDI', 'IOVDD +3V3', 'XIN XIN', 'XOUT XOUT', 'DVDD +1V1', 'SWCLK -', 'SWDIO -', 'RUN RUN', 'GP16 MOT_MISO', 'GP17 MOT_CS', 'GP18 MOT_SCK', 'IOVDD +3V3']
     + ['GP19 MOT_SDI', 'GP20 SDA_H', 'GP21 SCL_H', 'GP22 -', 'GP23 -', 'GP24 -', 'GP25 LAMP', 'IOVDD +3V3', 'DVDD +1V1', 'GP26 VM_SENSE', 'GP27 I_SENSE', 'GP28 -', 'GP29 -', 'ADC_AVDD +3V3', 'IOVDD +3V3']
     + ['VREG_AVDD AVDD', 'VREG_PGND GND', 'VREG_LX LX', 'VREG_VIN +3V3', 'VREG_FB +1V1', 'USB_DM RP_DM', 'USB_DP RP_DP', 'USB_OTP_VDD +3V3', 'QSPI_IOVDD +3V3', 'SD3 QSPI_SD3', 'SCLK QSPI_CLK', 'SD0 QSPI_SD0', 'SD2 QSPI_SD2', 'SD1 QSPI_SD1', 'SS QSPI_SS']
@@ -1164,7 +1165,7 @@ spun(h, 'U3', 'TLV803S', 'SOT23', 23.4, 11.6, 0, S23(('GND', 'GND'), ('RESET', '
 small(h, 'R4', '10k', 23.4, 14.4, 'RUN', '+3V3', 0)
 small(h, 'S1', 'BOOT', 20.6, 19.6, 'BOOT', 'GND', 0, 'B3U', 'Omron B3U-1000P')
 small(h, 'S2', 'RESET', 20.6, 16.4, 'RUN', 'GND', 0, 'B3U', 'Omron B3U-1000P')
-small(h, 'D4', 'STATE', 17.2, 5.4, 'GND', 'LAMP_R', 0, 'LED_0603', 'Lite-On LTST-C191KGKT')
+small(h, 'D4', 'STATE', 17.1, 5.4, 'GND', 'LAMP_R', 0, 'LED_0603', 'Lite-On LTST-C191KGKT')
 small(h, 'R5', '1k', 17.2, 4.0, 'LAMP', 'LAMP_R', 0)
 # ---- bus: Q1 and Q2 join the board to the ribbon only while the second half of U6 hears the heartbeat. Drain at the ribbon: the diode inside then never lets a line that hangs low on this side, or a board without power, pull the ribbon down
 for q_, s_, y in (('Q1', 'SDA', -3.9), ('Q2', 'SCL', -0.6)):
@@ -1174,16 +1175,24 @@ small(h, 'R12', '10k', 18.0, 0.9, 'SCL_H', '+3V3', 90)
 small(h, 'R13', '100k', 20.2, 1.8, 'BUS_ON', 'GND', 0)
 # ---- socket of the driver module (Watterott SilentStepStick TMC5160 v1.5, board file of the maker): from above, EN and VM at the front, the logic row to the processor
 MX, MY = -7.65, -5.71
-LG = ['EN DRV_EN', 'SDI DRV_SDI', 'SCK DRV_SCK', 'CS DRV_CS', 'SDO DRV_SDO', 'DCO -', 'STEP GND', 'DIR GND']
+LG = ['EN EN_M', 'SDI SDI_M', 'SCK SCK_M', 'CS CS_M', 'SDO SDO_M', 'DCO -', 'STEP STEP_M', 'DIR STEP_M']
 PW_ = ['VM VM', 'GND DGND', 'M2B COIL_B-', 'M2A COIL_B+', 'M1A COIL_A-', 'M1B COIL_A+', 'VIO VIO', 'GND2 SEAT']  # in the order of the plug, so no track crosses. M2 is coil A of the chip, M1 its coil B: the motor turns the same way as with A on A, a quarter of an electrical turn ahead
 for r_, v_, x, L in (('J6', 'DRIVER', MX + 6.35, LG), ('J7', 'DRIVER VM', MX - 6.35, PW_)):
     pts = [(x, MY - 8.89 + 2.54 * i) for i in range(8)]
     row(h, r_, v_, 'SSW_108', 'F', pts, [(a.split()[0], None if a.split()[1] == '-' else a.split()[1]) for a in L], 'Samtec SSW-108-01-G-S', 1.02, 1.7, ('r', 2.54, 20.32))
-small(h, 'R14', '10k', 1.0, -14.6, 'DRV_EN', '+3V3', 0)  # off while nothing drives it
-small(h, 'R15', '10k', 1.0, -11.0, 'DRV_CS', '+3V3', 0)
+small(h, 'R14', '10k', 1.0, -14.6, 'EN_M', '+3V3', 0)  # off while nothing drives it
+small(h, 'R15', '10k', 1.0, -11.0, 'CS_M', '+3V3', 0)
+# 1 k in every logic line: without the 20 V D5 pulls VIO down below the lines, a module turned round shorts them, and with an open ground contact (J7.2) the module would find its ground through them. STEP and DIR too, or their diodes hold the module near ground and SEAT never sees the open contact
+small(h, 'R30', '1k', -3.7, -13.2, 'DRV_EN', 'EN_M', 0)
+small(h, 'R31', '1k', 0.95, -12.06, 'SDI_M', 'DRV_SDI', 0)
+small(h, 'R32', '1k', 0.95, -9.52, 'SCK_M', 'DRV_SCK', 0)
+small(h, 'R33', '1k', 1.2, -4.9, 'CS_M', 'DRV_CS', 0)
+small(h, 'R34', '1k', 1.0, -2.75, 'SDO_M', 'DRV_SDO', 0)
+small(h, 'R35', '1k', 1.0, 0.64, 'STEP_M', 'GND', 0)
 two(h, 'R16', '150', 'F', -10.9, -0.4, 'VIO', '+3V3')  # a module one place off shorts this pin: the 3.3 V stay up and the resistor stays cool
 small(h, 'D5', 'PMEG4010EH', -20.6, 3.4, 'VM', 'VIO', 0, 'SOD123F', 'Nexperia PMEG4010EH')  # asked for by the maker of the module: VIO never stands far above VM
 small(h, 'R17', '10k', -10.8, 3.18, 'SEAT', '+3V3', 0)
+small(h, 'R36', '2k2', -10.8, 2.0, 'SEAT', 'SEATED', 0)  # not more: the pull-up inside U1 and its leakage (erratum E9) lift the low level
 # ---- two monostables of 2.2 ms. First half: EN low only while GP7 beats. Second half: the bus only while GP6 beats. Both reset by RUN
 hc = ['1A GND', '1B HB_MOTOR', '1RD RUN', '1Q/ DRV_EN', '2Q BUS_ON', '2C GND', '2RC RC_BUS', 'GND GND', '2A GND', '2B HB_BUS', '2RD RUN', '2Q/ -', '1Q -', '1C GND', '1RC RC_MOTOR', 'VCC +3V3']
 spun(h, 'U6', '74HC123', 'SOIC16', MX, MY - 0.8, 180, [(str(i + 1), a.split()[0], None if a.split()[1] == '-' else a.split()[1], -2.475 if i < 8 else 2.475, 4.445 - 1.27 * i if i < 8 else -4.445 + 1.27 * (i - 8), ('s', 1.95, 0.6)) for i, a in enumerate(hc)], 'Nexperia 74HC123D', ('r', 3.9, 9.9))
@@ -1194,7 +1203,7 @@ small(h, 'R19', '100k', -6.4, 1.0, 'RC_BUS', '+3V3', 0)
 small(h, 'C22', '47n', -6.4, 2.2, 'RC_BUS', 'GND', 0, 'C_0402')
 # ---- number of the module: closed to ground, the pull-ups are those inside U1
 h.part('SW1', 'MODULE NO', 'OMRON_A6T_2', 'F', -20.2, 16.0, [(p, nm, t, -20.2 + x, 16.0 + y, T(0.9, 1.7)) for p, nm, t, x, y in (('1', '1', 'ADR0', 3.81, -1.27), ('2', '2', 'ADR1', 3.81, 1.27), ('3', 'ON2', 'GND', -3.81, 1.27), ('4', 'ON1', 'GND', -3.81, -1.27))], 'Omron A6T-2104', ('r', 6.2, 6.02))
-# ---- 20 V: Q4 closes only while Q3 finds the second ground pin of the module at ground and the 3.3 V are there. D3 takes what the hand puts in, C24 and the capacitor of the module are the whole store
+# ---- 20 V: Q4 closes only while Q3 finds the second ground pin of the module at ground and the 3.3 V are there. D3 takes what the hand puts in, through Q4 or the diode inside it. It stands before Q4, so a turned 20 V cable never pulls VM below ground. C24 and the capacitor of the module are the whole store
 def fit2(ref, val, x, y, nets, mpn, fp):  # upright Micro-Fit, pin 1 at the top, the latch at the left. x: line of the pins, y: middle
     n_ = len(nets)
     spun(h, ref, val, fp, x - 0.415, y, 270, [(str(i + 1), nm, t, 3 * (i - (n_ - 1) / 2), 0.415, T(1.02, 1.7)) for i, (nm, t) in enumerate(nets)], mpn, ('r', 3 * n_ + 3.65, 5.77))
@@ -1209,7 +1218,7 @@ small(h, 'R22', '47k', -27.6, -0.1, 'LEVER', 'SW_G', 0)
 small(h, 'C23', '10n', -27.6, 0.95, 'LEVER', 'SW_G', 0, 'C_0402')
 small(h, 'R23', '47k', -25.2, -0.9, 'SW_D', 'SW_G', 90)
 small(h, 'C25', '100n', -30.9, -0.9, 'GND', 'LEVER', 90, 'C_0402')
-spun(h, 'D3', 'SMBJ20A', 'SMB', -29.0, -9.0, 270, [('1', 'K', 'VM', -2.15, 0, ('s', 2.5, 2.3)), ('2', 'A', 'GND', 2.15, 0, ('s', 2.5, 2.3))], 'Littelfuse SMBJ20A', ('r', 4.5, 3.6))
+spun(h, 'D3', 'SMBJ20A', 'SMB', -29.0, -9.0, 270, [('1', 'K', 'LEVER', -2.15, 0, ('s', 2.5, 2.3)), ('2', 'A', 'GND', 2.15, 0, ('s', 2.5, 2.3))], 'Littelfuse SMBJ20A', ('r', 4.5, 3.6))
 spun(h, 'C24', '10u 50V', 'C_1210', -25.6, -8.3, 270, [('1', '1', 'VM', -1.5, 0, ('s', 1.25, 2.7)), ('2', '2', 'GND', 1.5, 0, ('s', 1.25, 2.7))], 'Murata GRM32ER71H106KA12L', ('r', 3.2, 2.5))
 small(h, 'R24', '0R33 1%', -16.6, -13.6, 'GND', 'DGND', 90, 'R_1206', 'Yageo RL1206FR-070R33L')
 small(h, 'R25', '1k', -8.6, -17.6, 'DGND', 'I_SENSE', 0)
@@ -1224,7 +1233,7 @@ for r_, v_, x, k_ in (('J3', 'LEVER SENSOR', 3.3, 'LEV'), ('J4', 'MOTOR SENSOR',
 small(h, 'R28', '200', 7.2, -13.0, 'LEV_MOSI', 'LEV_SDI', 90)
 small(h, 'C28', '10p', 6.69, -15.2, 'LEV_MOSI', 'GND', 180, 'C_0402')
 small(h, 'R29', '200', 15.5, -11.4, 'MOT_MOSI', 'MOT_SDI', 90)
-small(h, 'C29', '10p', 16.35, -13.7, 'MOT_MOSI', 'GND', 0, 'C_0402')
+small(h, 'C29', '10p', 16.15, -13.7, 'MOT_MOSI', 'GND', 0, 'C_0402')
 # ---- tracks of the processor drawn by hand. Above the chip 0.15 mm wide, all bent at 45 degrees, each 0.03 mm later than its left neighbour: that keeps 0.15 mm between them
 def fine(net, x, k, *pts, w=0.15):  # from the leg at x up, then through points seen from U1
     wire(h, net, 'F', w, U(x, LEG), U(x, 3.9 + 0.03 * k), *[U(*p) for p in pts])
@@ -1304,13 +1313,22 @@ side('+3V3', 1, 2.8, U(4.2, 2.8), U(4.7, 3.3), 'C17.1', w=0.2)
 side('+3V3', 1, 0.0, U(3.95, 0.0), U(4.85, -0.9), 'C14.1')
 side('VM_SENSE', 1, 0.8, U(4.2, 0.8), U(4.5, 1.1), 'C27.1')
 side('I_SENSE', 1, 1.2, U(4.1, 1.2), U(4.55, 1.65), U(6.85, 1.65), U(7.2, 2.0))
-side('DRV_SDO', -1, 0.4, U(-3.9, 0.4), U(-4.0, 0.3), (J('J6.5')[0] + (U(0, 0.3)[1] - J('J6.5')[1]), U(0, 0.3)[1]), 'J6.5')
-side('DRV_CS', -1, 0.0, (J('J6.4')[0] + (U(0, 0)[1] - J('J6.4')[1]), U(0, 0)[1]), 'J6.4')
+side('DRV_SDO', -1, 0.4, U(-3.9, 0.4), U(-4.0, 0.3), (1.95, U(0, 0.3)[1]), 'R34.2')
+wire(h, 'SDO_M', 'F', 0.2, 'R34.1', 'J6.5')
+side('DRV_CS', -1, 0.0, (3.11, U(0, 0)[1]), 'R33.2')
+wire(h, 'CS_M', 'F', 0.2, 'R33.1', 'J6.4')
 side('DRV_SCK', -1, 1.6, U(-3.9, 1.6), U(-4.4, 2.1), (3.6, U(0, 2.1)[1]))
 side('DRV_SDI', -1, 1.2, U(-3.97, 1.2), U(-4.32, 1.55), (4.3, U(0, 1.55)[1]))
-bent(h, 'DRV_SCK', 'B', 0.2, (3.6, U(0, 2.1)[1]), ('y', J('J6.3')[1]), 'J6.3', c=0.6)
-bent(h, 'DRV_SDI', 'B', 0.2, (4.3, U(0, 1.55)[1]), ('y', J('J6.2')[1]), 'J6.2', c=0.6)
-h.vias += [('DRV_SCK', 3.6, U(0, 2.1)[1]), ('DRV_SDI', 4.3, U(0, 1.55)[1])]
+bent(h, 'DRV_SCK', 'B', 0.2, (3.6, U(0, 2.1)[1]), ('y', J('J6.3')[1]), (2.25, J('J6.3')[1]), c=0.6)
+wire(h, 'DRV_SCK', 'F', 0.2, (2.25, J('J6.3')[1]), 'R32.2')
+wire(h, 'SCK_M', 'F', 0.2, 'R32.1', 'J6.3')
+bent(h, 'DRV_SDI', 'B', 0.2, (4.3, U(0, 1.55)[1]), ('y', J('J6.2')[1]), (2.25, J('J6.2')[1]), c=0.6)
+wire(h, 'DRV_SDI', 'F', 0.2, (2.25, J('J6.2')[1]), 'R31.2')
+wire(h, 'SDI_M', 'F', 0.2, 'R31.1', 'J6.2')
+wire(h, 'EN_M', 'F', 0.2, 'R14.1', 'J6.1')
+wire(h, 'STEP_M', 'F', 0.2, 'R35.1', 'J6.7')
+wire(h, 'STEP_M', 'F', 0.2, 'J6.7', 'J6.8')
+h.vias += [('DRV_SCK', 3.6, U(0, 2.1)[1]), ('DRV_SDI', 4.3, U(0, 1.55)[1]), ('DRV_SCK', 2.25, J('J6.3')[1]), ('DRV_SDI', 2.25, J('J6.2')[1])]
 side('LAMP', 1, -0.4, U(3.9, -0.4), U(5.1, -1.6), U(7.0, -1.6), U(7.2, -1.4))
 for p_, x, y in (('C8.2', -7.6, 0.9), ('C18.2', -2.65, -6.41)):  # no room for a hole beside these two
     wire(h, 'GND', 'F', 0.2, p_, U(x, y))
@@ -1385,13 +1403,14 @@ wire(h, 'V5', 'F', 0.5, (18.9, -12.1), 'U2.3')
 wire(h, 'V5', 'F', 0.5, (18.2, -12.1), 'D1.1')
 h.vias += [('LAMP', 18.9, 4.0), ('+3V3', 21.0, -8.2), ('+3V3', 21.0, 12.4), ('V5', 21.8, 6.6), ('V5', 18.9, -12.1)]
 wire(h, 'LEVER', 'F', 0.8, 'J2.1', (-29.2, 8.0), (-30.0, 7.2), (-30.0, 0.2), (-28.55, -1.25))
+wire(h, 'LEVER', 'F', 0.8, (-28.55, -1.25), (-29.3, -2.0), (-29.3, -5.6), 'D3.1')
 wire(h, 'LEVER', 'F', 0.4, (-29.4, -0.4), 'C25.2')
 wire(h, 'LEVER', 'F', 0.4, (-29.7, -0.1), 'R22.1')
 wire(h, 'LEVER', 'F', 0.3, 'R22.1', 'C23.1')
 wire(h, 'SW_G', 'F', 0.2, 'C23.2', 'R22.2', (-26.65, -0.54), 'Q4.1')
 wire(h, 'SW_G', 'F', 0.2, 'R23.2', (-26.0, -0.39), 'Q4.1')
-# ---- power of the motor: clamp and store beside the plug, one track round it to the socket. The current of the driver comes back through R24 alone
-h.zones = [('VM', 'F', -30.1, -8.0, -24.3, -5.9), ('VM', 'F', -28.3, -6.2, -26.9, -2.9)]
+# ---- power of the motor: store beside the plug, one track round it to the socket. The current of the driver comes back through R24 alone
+h.zones = [('VM', 'F', -27.4, -8.0, -24.3, -5.9), ('VM', 'F', -28.3, -6.2, -25.9, -2.9), ('LEVER', 'F', -31.2, -8.6, -28.6, -3.0)]  # LEVER: copper that cools D3
 wire(h, 'VM', 'F', 0.8, (-25.6, -6.4), (-24.0, -6.4), (-23.4, -7.0), (-23.4, -15.6), (-22.6, -16.4), (-14.8, -16.4), (-14.0, -15.6), 'J7.1')
 wire(h, 'VM', 'F', 0.2, 'R26.1', (-15.11, -16.4))
 wire(h, 'VM', 'F', 0.4, (-24.0, -6.4), (-23.2, -5.6), (-23.2, 2.2), 'D5.1')
@@ -1403,6 +1422,7 @@ wire(h, 'GND', 'F', 0.6, (-18.3, -15.0625), (-19.1, -15.0625))
 for x_, y_, p_ in ((-26.1, -11.3, 'C24.2'), (-25.1, -11.3, 'C24.2'), (-29.7, -13.1, 'D3.2'), (-28.3, -13.1, 'D3.2')):
     wire(h, 'GND', 'F', 0.6, (x_, J(p_)[1]), (x_, y_))
     h.vias.append(('GND', x_, y_))
+h.cuts = [('B', -3.4, -6.55)]
 h.names = [('F', 'LEVER SENSOR', -8.8, -19.4, 1.0), ('F', 'MOTOR SENSOR', 17.1, -15.062, 0.79), ('F', 'STATE', 16.2, 6.8, 0.8)]
 h.power = {'LEVER', 'VM', 'DGND', '+3V3', '+1V1', 'V5', 'V5_F', 'USB_5V', '+5V_PICO', 'COIL_A+', 'COIL_A-', 'COIL_B+', 'COIL_B-'}
 h.solid |= {('U1', '61'), ('J5', 'A1'), ('J5', 'B1'), ('U5', '2'), ('U2', '2'), ('C1', '2')}

@@ -18,7 +18,7 @@ constexpr HapticText HAPTIC_TEXTS[] = {
     {HapticLook::Busy, "krótki test", "short check", "Short check: the lever moves by about one degree. Let go of it.", ""},
     {HapticLook::Busy, "pełny test, puść ją", "full check, hands off", "Full check: the lever goes from stop to stop. Do not touch it.", ""},
     {HapticLook::Warn, "wymaga pełnego testu", "needs the full check", "The motor has not learned its lever yet.", "Put the lever in its middle, let go of it and start the full check. It takes 20 seconds."},
-    {HapticLook::Warn, "test po zakończeniu gry", "check after the game", "The motor has to check itself first. That waits until the game is closed, because the lever moves.", ""},
+    {HapticLook::Warn, "test, gdy nikt nie jedzie", "check when nobody drives", "The motor has to check itself first. The lever moves by itself then, so that waits until no game runs and nobody has touched the lever for three seconds.", ""},
     {HapticLook::Warn, "silnik chce 20 V 3 A", "motor needs 20 V 3 A", "The motor needs a USB-C charger with 20 V and 3 A (60 W or more). The lever works without its notches.", ""},
     {HapticLook::Bad, "brak 20 V w dźwigni", "no 20 V at the lever", "The 20 V do not arrive at the motor, or there is no driver module in its socket.", "Unplug the desk. Check the driver module and the cable from LEVER 1 or LEVER 2 of the power board."},
     {HapticLook::Bad, "płytka silnika milczy", "motor board is silent", "The board of the motor does not answer. The lever works without its notches.", "Unplug the desk. Check the ribbon at the haptic board and its number switch."},
@@ -42,7 +42,7 @@ constexpr HapticText HAPTIC_REASONS[] = {
     {HapticLook::Bad, "pasek lub czujnik", "belt or sensor", "The lever does not follow its motor.", "Unplug the desk. Check the belt, and that the plugs MOTOR SENSOR and LEVER SENSOR are not swapped."},
     {HapticLook::Bad, "ktoś trzyma dźwignię?", "somebody holds it?", "The motor could not move the lever.", "Let go of the lever and try again. If nobody held it, look for something that rubs, and loosen the friction screw a little."},
     {HapticLook::Bad, "zły zakres ruchu", "wrong travel", "The way between the two hard stops is not right.", "Start the full check with the lever in its middle, and do not touch it. If this stays, look for something between the lever and its stops."},
-    {HapticLook::Bad, "pasek przeskoczył", "belt has jumped", "The two sensors of the motor do not agree: the belt may have jumped a tooth.", "Tighten the belt, then run the full check."},
+    {HapticLook::Bad, "pasek lub magnes silnika", "belt or motor magnet", "The two sensors of the motor do not agree: the belt has jumped a tooth, or the magnet has turned on the shaft of the motor.", "Tighten the belt and the magnet of the motor, then run the full check."},
     {HapticLook::Bad, "restart płytki silnika", "motor board restarted", "The program of the haptic board hung and started again.", "If this comes back, note what you did before it."},
 };
 static_assert(sizeof(HAPTIC_REASONS) / sizeof(HapticText) == (int)HapticBus::Reason::Count, "one for each");
@@ -51,6 +51,11 @@ inline const HapticText& hapticText(const HapticView& v) {
   const int reason = (int)v.reason < (int)HapticBus::Reason::Count ? (int)v.reason : 0;
   return v.status == HapticStatus::Fault ? HAPTIC_REASONS[reason] : HAPTIC_TEXTS[(int)v.status];
 }
+/// On the screen as a warning of its own, 25 letters at most, and in full on the web page and in the app.
+constexpr const char *NO_SPRING_POLISH = "sama nie wraca", *NO_SPRING_ENGLISH = "no spring-back";
+constexpr const char* NO_SPRING = "Without its motor this lever does not spring back: a brake position brakes until you move the lever out of it.";
+inline bool lacksSpring(const LeverConfig& cfg, const HapticView& v) { return cfg.haptic() && hapticText(v).look >= HapticLook::Warn && FeelMap::springs(*cfg.haptic()); }
+
 /// What makes sense to ask the motor for: its firmware, another try, or the full check.
 inline bool offersUpdate(const HapticView& v) { return v.oldFirmware || v.status == HapticStatus::UpdateFailed || v.status == HapticStatus::WrongVersion; }
 inline bool offersAgain(const HapticView& v) { return v.status == HapticStatus::Fault || v.status == HapticStatus::Unlike || v.status == HapticStatus::Crossed; }

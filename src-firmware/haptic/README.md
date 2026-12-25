@@ -54,19 +54,23 @@ A lost ribbon or a pulled DATA cable needs no new check: the wiring was proved s
 
 ## Faults
 
-Off means no force: the lever has its friction and its stops. The desk then reads the AS5600 as before, takes a position that springs
-back as the rest position, and keeps an emergency brake applied until a working motor or a hand has moved the lever by 3° out of it.
+Off means no force: the lever has its friction and its stops. The desk then reads the AS5600 as before, and a hand can
+still brake: a position that should spring back counts as its rest position only where that means more brake or less power, otherwise the
+real angle counts. So REL of a train brake counts as 0 and T+ of a drive lever as its rest position, but BR brakes for as long as the
+lever stands there. The screen, the web page and DragonBridge say that the lever does not spring back. An emergency brake stays applied
+until a working motor or a hand has moved the lever by 3° out of it.
 
-| What happens                                           | What the desk does                                                                        |
-| ------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
-| no answer, or its life counter stands still for 0.25 s | 20 V of this side off, looks for it once a second                                         |
-| sensor, supply, driver, a restart of the board         | 20 V off for 0.6 s, then again, three times in a minute. After that it waits for the user |
-| the output of the power board switched itself off      | asks again after 0.6 s, three times in a minute                                           |
-| something held the lever during the short check        | tries again after 3 s                                                                     |
-| wrong wiring, a wrong travel, sensors that disagree    | waits for the user                                                                        |
-| its angle is 8° away from the AS5600 for half a second | off, waits for the user                                                                   |
-| 20 V arrive while its own output is off                | the cables LEVER 1 and LEVER 2 are swapped: both off                                      |
-| no 20 V contract, or V20_OK missing                    | both outputs off, goes on by itself when the charger is back                              |
+| What happens                                                                                                                          | What the desk does                                                                        |
+| ------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| no answer, or its life counter stands still for 0.25 s                                                                                | 20 V of this side off, looks for it once a second                                         |
+| sensor, supply, driver, a restart of the board                                                                                        | 20 V off for 0.6 s, then again, three times in a minute. After that it waits for the user |
+| the output of the power board switched itself off                                                                                     | asks again after 0.6 s, three times in a minute                                           |
+| something held the lever during the short check                                                                                       | tries again after 3 s                                                                     |
+| wrong wiring, a wrong travel, sensors that disagree                                                                                   | waits for the user                                                                        |
+| the magnet of the motor sensor turns on its shaft, or the belt jumps a tooth: both angles differ by 0.5° more than the belt gives way | off, waits for the user: tighten it, then the full check                                  |
+| its angle is 8° away from the AS5600 for half a second                                                                                | off, waits for the user                                                                   |
+| 20 V arrive while its own output is off                                                                                               | the cables LEVER 1 and LEVER 2 are swapped: both off                                      |
+| no 20 V contract, or V20_OK missing                                                                                                   | both outputs off, goes on by itself when the charger is back                              |
 
 The motor itself takes less when its supply falls: full power down to 14.5 V, nothing below 12.5 V, a pause below 12 V. The LM317 leaves
 about 15 V at its 0.23 A, so the output is not pulled down to where it switches itself off.

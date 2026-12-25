@@ -459,9 +459,40 @@ void safety() {
     s.fault = c.f;
     const double from = s.t;
     double off = 1e9;
-    s.run(0.2, [&] { if (s.lever.state == State::Fault && off > 1e8) off = (s.t - from) * 1000; });
+    s.run(0.2, [&] { if (s.rig.mode == Mode::Fault && off > 1e8) off = (s.t - from) * 1000; });
     check(off < c.limit, c.name, off, "ms");
     check(std::hypot(s.ia, s.ib) < 0.02, "  and no current is left", std::hypot(s.ia, s.ib), "A");
+  }
+  {
+    // The magnet of the motor sensor turns on its shaft, at once or within a second: from 1.8 degrees on the force has the wrong sign.
+    int found = 0, all = 0;
+    double late = 0, slow = 0, wrong = 0;
+    for (const double turn : {2.2, -2.2, 2.6, -2.6, 3.6, -3.6, 5., -5., 8., -8.}) {
+      for (const double seconds : {0., 1.}) {
+        for (const int hold : {0, 1, 2}) {  // in a click, held where it springs back, moved by a hand
+          Sim s = make(hold ? S10 : S1, hold == 2 ? -38 : hold ? -22 : -32);
+          if (hold) s.hand = FIRM;
+          if (hold) s.path = [=](double t) { return (hold == 1 ? -22 : -38 + 76 * std::fmin(1, std::fmax(0, t - 0.6) / 4)) * DEG; };
+          s.run(hold ? 1 : 0.02);
+          const double from = s.t;
+          double off = -1, against = 0;
+          s.run(4, [&] {
+            s.fault.magnet = turn * DEG * (seconds > 0 ? std::fmin(1, (s.t - from) / seconds) : 1);
+            if (off >= 0) return;
+            const double wants = s.lever.amps * KT * RATIO / GRIP, does = grip(s);
+            if (does * wants < -0.25) against += H;
+            if (s.rig.mode == Mode::Fault) off = s.t - from;
+          });
+          all++, found += off >= 0 && s.rig.why == Why::Lever;
+          (seconds > 0 ? slow : late) = std::fmax(seconds > 0 ? slow : late, off * 1000);
+          wrong = std::fmax(wrong, against * 1000);
+        }
+      }
+    }
+    check(found == all, "magnet of the motor sensor turns by 2.2 to 8 degrees: off, of 60", found, "");
+    check(late < 100, "  at once: found after (less than 100)", late, "ms");
+    check(slow < 2000, "  within a second: found after (less than 2000)", slow, "ms");
+    std::printf("      %-66s %8.3f ms\n", "  longest force against the wanted one", wrong);
   }
   {
     // The angle stands still while the lever moves: the motor holds like a stepper until the sensors disagree.
@@ -472,7 +503,7 @@ void safety() {
     s.fault.motorFrozen = true;
     double most = 0;
     s.run(0.5, [&] { most = std::fmax(most, std::fabs(s.handForce)); });
-    check(s.lever.state == State::Fault, "motor sensor freezes: found while the hand moves the lever", s.lever.state == State::Fault, "");
+    check(s.rig.mode == Mode::Fault, "motor sensor freezes: found while the hand moves the lever", s.rig.mode == Mode::Fault, "");
     check(most < 12, "  and the hand never needs more than (less than 12)", most, "N");
   }
   {

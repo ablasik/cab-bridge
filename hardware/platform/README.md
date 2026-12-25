@@ -5,7 +5,7 @@ A modular, 3D-printable control desk for SimRail: lever modules left and right, 
 ![The desk](review/desk-front.png)
 
 > [!WARNING]
-> **Nobody has built this desk yet.** It is checked on the computer only, see [Not tested yet](#not-tested-yet). Print the test pieces and one lever before you order boards and parts for the whole desk.
+> **Nobody has built this desk yet.** It is checked on the computer only, see [Not tested yet](#not-tested-yet). Print the test pieces and build the [test rig of the motor lever](../../prototypes/haptic-lever/RIG.md) before you order boards and parts for the whole desk.
 
 Drawings: [drawings/dragonbridge-desk.pdf](drawings/dragonbridge-desk.pdf).
 
@@ -14,16 +14,17 @@ Drawings: [drawings/dragonbridge-desk.pdf](drawings/dragonbridge-desk.pdf).
 1. **Print the test pieces** and buy the few parts to try them with: [print/README.md](print/README.md#print-the-test-pieces-first).
 2. **Print** the parts: [ASSEMBLY.md](ASSEMBLY.md#printing).
 3. **Buy** the parts and **order the boards**: [BOM.md](BOM.md).
-4. **Solder** the switches, the encoders and the power board (JLCPCB fits all the rest) and **make the cables**: [WIRING.md](WIRING.md#where-every-part-goes), [CABLES.md](CABLES.md).
+4. **Solder** the switches and the encoders (JLCPCB fits all the rest) and **make the cables**: [WIRING.md](WIRING.md#where-every-part-goes), [CABLES.md](CABLES.md).
 5. **First power-up** on the bench: [WIRING.md](WIRING.md#first-power-up).
 6. **Assemble**: [ASSEMBLY.md](ASSEMBLY.md#order-of-the-whole-desk).
 7. **First use**: [ASSEMBLY.md](ASSEMBLY.md#first-use).
 
-Why the desk is built this way: [DESIGN.md](DESIGN.md). Which lever copies which vehicle: [LEVERS.md](LEVERS.md).
+Why the desk is built this way: [DESIGN.md](DESIGN.md). Which lever copies which vehicle: [LEVERS.md](LEVERS.md). The motor levers: [HAPTIC.md](HAPTIC.md).
 
 ## Not tested yet
 
-- Fits, detents and forces of the levers, and whether the desk slides on a real table.
+- **How the motor levers feel and sound.** Only simulated.
+- Fits and forces of the levers, and whether the desk slides on a real table.
 - The power board with a real charger, and the currents and the heat of the lamps. Follow the order of the [first power-up](WIRING.md#first-power-up).
 - The picture of the display over about 200 mm of cable, at 15 MHz, the most its controller allows. If it flickers or shows wrong pixels, make the flat cable described in [the electronics report](../../prototypes/electronics-sim/README.md#the-display-cable).
 - Colours and direction of the display, range of the Wi-Fi in the closed housing, speed of the I2C bus with more than one module on a side.
@@ -31,9 +32,9 @@ Why the desk is built this way: [DESIGN.md](DESIGN.md). Which lever copies which
 
 Limits of this version:
 
-- The build guide describes the desk with three modules: drive lever, control, brake lever. Print files exist for these levers only (S1 and S10). The other levers are drawn in `part-files/other-levers.sc`.
+- The build guide describes the desk with three modules: drive lever, control, brake lever. The feels S1 to S10 are in the firmware, but plates and grips exist as print files for these levers only. The others are drawn in `part-files/other-levers.sc`.
 - A third or fourth lever module has no plate for its rear window yet.
-- Levers that are not drawn yet: train brake of the Dragon, local brake, cruise control of the Dragon, EN57.
+- Levers without a feel or a plate yet: train brake of the Dragon, local brake, cruise control of the Dragon, EN57.
 
 Did you build a part of it? Please tell how it went in an [issue](https://github.com/ablasik/dragon-bridge/issues).
 

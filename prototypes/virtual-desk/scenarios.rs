@@ -935,7 +935,10 @@ fn motors(desk: &mut Desk) -> Vec<u64> {
     let answer = desk.ask("/api/state", "");
     let state: serde_json::Value = serde_json::from_str(answer.split_once(' ').unwrap().1).unwrap();
     let levers = state["levers"].as_array().unwrap();
-    levers.iter().map(|l| l["motor"].as_u64().unwrap()).collect()
+    levers
+        .iter()
+        .map(|l| l["motor"].as_u64().unwrap())
+        .collect()
 }
 
 fn motor_is(desk: &mut Desk, lever: usize, wanted: u8, seconds: u64) {
@@ -978,9 +981,20 @@ fn haptic_world() -> World {
 /// The hand brings the brake lever to BR, which springs back to 0. Places as in desk.rs: 1 is the emergency brake.
 const BRAKING: f64 = 0.78;
 
+/// REL, on the other side of 0.
+const RELEASING: f64 = 0.34;
+
 /// The motors make the notches and the spring-back, and the game gets the angle of the AS5600.
 fn haptic_lever() -> String {
     let mut w = haptic_world();
+    assert!(
+        w.desk
+            .ask("/api/config", "")
+            .contains("\"brake\":1,\"feel\":10")
+    );
+    // An app that read the settings before the board was found stores a lever without a feel.
+    let form = "lever=1&zone=0&emergency=0&brake=1&feel=0";
+    assert_eq!(w.desk.ask("/api/lever", form), "200 OK");
     assert!(
         w.desk
             .ask("/api/config", "")
@@ -1014,15 +1028,21 @@ fn haptic_dead() -> String {
     w.game.expect(BRAKE, 4.0, 1000);
     sleep(300); // the hand arrives, or the lever would stay on its way
     w.desk.tell("haptic 1 off");
-    let rest = w.game.expect(BRAKE, 3.0, 2000);
     motor_is(&mut w.desk, 1, motor::SILENT, 3);
     shows(&mut w.desk, "motor board is silent");
+    shows(&mut w.desk, "no spring-back");
+    // The hand still brakes, for as long as the lever stands there.
+    w.game.stays(BRAKE, 4.0, 1500);
     // The rest position is for the game. A calibration needs what the sensor sees.
     let answer = w.desk.ask("/api/state", "");
     let state: serde_json::Value = serde_json::from_str(answer.split_once(' ').unwrap().1).unwrap();
     let raw = state["levers"][1]["raw"].as_i64().unwrap();
     // The hand gave way to the motor by up to a degree or two. The rest position is 200 counts away.
     assert!((raw - 3686).abs() < 25, "the sensor reads {raw}");
+    // A releasing position springs back towards more brake, so there the rest position counts.
+    w.desk.brake(RELEASING);
+    w.game.expect(BRAKE, 3.0, 1000);
+    w.game.stays(BRAKE, 3.0, 500);
     // The lever still works by hand, and its last position is still the emergency brake.
     w.desk.brake(1.0);
     w.game.expect(BRAKE, 5.0, 1000);
@@ -1036,7 +1056,7 @@ fn haptic_dead() -> String {
     w.desk.drive(0.0);
     w.game.expect(STOP, -1.0, 1000);
     w.full_power();
-    w.done(format!("spring-back counts as rest after {rest:.0?}"))
+    w.done(String::new())
 }
 
 /// The program of a board hangs in the middle of a transfer. The ribbon is free again after some milliseconds.
@@ -1047,7 +1067,10 @@ fn haptic_hangs() -> String {
     w.desk.tell("haptic 1 hang");
     motor_is(&mut w.desk, 1, motor::SILENT, 3);
     let since = w.game.since(start, HANDLE);
-    assert!(since.iter().all(|v| *v == 1.0), "the drive lever moved: {since:?}");
+    assert!(
+        since.iter().all(|v| *v == 1.0),
+        "the drive lever moved: {since:?}"
+    );
     w.desk.drive(-1.0);
     w.game.expect(HANDLE, -1.0, 1000);
     w.desk.press(8, true);
@@ -1080,8 +1103,8 @@ fn haptic_weak_charger() -> String {
     w.desk.brake(BRAKING);
     w.game.expect(BRAKE, 4.0, 1000);
     w.desk.tell("charger 0");
-    w.game.expect(BRAKE, 3.0, 1000);
     motor_is(&mut w.desk, 0, motor::NO_CHARGER, 2);
+    w.game.stays(BRAKE, 4.0, 500);
     shows(&mut w.desk, "Needs USB-C 20 V 3 A");
     w.full_power();
     w.desk.drive(-1.0);
@@ -1152,8 +1175,15 @@ fn haptic_setup() -> String {
     motor_is(&mut w.desk, 0, motor::SETTING_UP, 5);
     while motors(&mut w.desk)[0] == 4 {
         let state = w.app.state().controller_state.clone();
-        assert_eq!(state.axes[0], 8192, "the check moves the lever for the game");
-        assert_eq!(state.buttons >> 9 & 1, 0, "the check presses the emergency brake");
+        assert_eq!(
+            state.axes[0], 8192,
+            "the check moves the lever for the game"
+        );
+        assert_eq!(
+            state.buttons >> 9 & 1,
+            0,
+            "the check presses the emergency brake"
+        );
         assert!(start.elapsed() < Duration::from_secs(40));
         sleep(20);
     }
