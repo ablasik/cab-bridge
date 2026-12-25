@@ -19,6 +19,7 @@ fn file(name: &str) -> PathBuf {
 pub struct Desk {
     process: Child,
     panel: bool,
+    neutral: f64,
     lines: Arc<Mutex<Vec<String>>>,
     flash: PathBuf,
 }
@@ -78,6 +79,7 @@ impl Desk {
         let mut desk = Self {
             process: Self::start(&flash, clock, panel),
             panel,
+            neutral: TRAVEL.1,
             lines: Default::default(),
             flash,
         };
@@ -188,6 +190,13 @@ impl Desk {
         }
     }
 
+    /// The motor has its notch 0 in the middle of the travel, so the neutral position is stored there.
+    pub fn neutral_in_middle(&mut self) {
+        self.neutral = 0.5;
+        sleep(1200); // the sensors are asked for the first time a second after the start
+        self.set_up(0, &[("neutral", 0.5)]);
+    }
+
     /// Place of a lever, 0 to 1. The drive lever is in its emergency zone at 0.
     fn put(&mut self, lever: usize, place: f64) {
         let raw = TRAVEL.0 + TRAVEL.2 * place;
@@ -198,9 +207,9 @@ impl Desk {
     pub fn drive(&mut self, to: f64) {
         // Full service is reached 14.5 % before the end, plus the 1 % that is left at every end.
         let place = if to < 0.0 {
-            TRAVEL.1 + to * (TRAVEL.1 - 0.15)
+            self.neutral + to * (self.neutral - 0.15)
         } else {
-            TRAVEL.1 + to * (1.0 - TRAVEL.1)
+            self.neutral + to * (1.0 - self.neutral)
         };
         self.put(0, place);
     }

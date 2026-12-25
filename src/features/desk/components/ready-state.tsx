@@ -75,12 +75,20 @@ export function ReadyState() {
                     run: () => store.openLever(drive.index)
                 }
             }
-        if (typeof problem === 'object' && problem)
+        if (typeof problem === 'object' && problem && 'calibrate' in problem)
             return {
                 text: 'A lever is not calibrated yet.',
                 action: {
                     label: 'Calibrate',
                     run: () => store.openLever(problem.calibrate)
+                }
+            }
+        if (typeof problem === 'object' && problem)
+            return {
+                text: 'The motor of a lever does not work. The lever itself does.',
+                action: {
+                    label: 'Show',
+                    run: () => store.openLever(problem.motor)
                 }
             }
         if (store.bridgeMode === 'Disabled')

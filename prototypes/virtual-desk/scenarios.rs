@@ -42,6 +42,14 @@ pub const ALL: &[(&str, Scenario)] = &[
     ("emergency-in-a-gap", emergency_in_a_gap),
     ("button-panel", button_panel),
     ("checksum", checksum),
+    ("haptic-lever", haptic_lever),
+    ("haptic-dead", haptic_dead),
+    ("haptic-hangs", haptic_hangs),
+    ("haptic-supply", haptic_supply),
+    ("haptic-weak-charger", haptic_weak_charger),
+    ("haptic-version", haptic_version),
+    ("haptic-data-pulled", haptic_data_pulled),
+    ("haptic-setup", haptic_setup),
 ];
 
 pub const HANDLE: &str = "physics_input_impuls/drive_handle";
@@ -337,7 +345,7 @@ fn game_hangs() -> String {
     w.game.hang(true);
     let start = Instant::now();
     let mut n = 0;
-    while start.elapsed() < Duration::from_secs(8) {
+    while start.elapsed() < Duration::from_secs(20) {
         n += 1;
         w.desk.drive(if n % 2 == 0 { 1.0 } else { 0.3 });
         sleep(100);
@@ -910,6 +918,247 @@ fn button_panel() -> String {
     }
     desk.check();
     format!("power off after {off:.0?}")
+}
+
+/// HapticStatus in src-firmware/firmware/haptic_link.h.
+mod motor {
+    pub const RUNNING: u8 = 1;
+    pub const SETTING_UP: u8 = 4;
+    pub const NEEDS_SETUP: u8 = 5;
+    pub const PARKED: u8 = 6;
+    pub const NO_CHARGER: u8 = 7;
+    pub const SILENT: u8 = 9;
+    pub const WRONG_VERSION: u8 = 10;
+}
+
+fn motors(desk: &mut Desk) -> Vec<u64> {
+    let answer = desk.ask("/api/state", "");
+    let state: serde_json::Value = serde_json::from_str(answer.split_once(' ').unwrap().1).unwrap();
+    let levers = state["levers"].as_array().unwrap();
+    levers.iter().map(|l| l["motor"].as_u64().unwrap()).collect()
+}
+
+fn motor_is(desk: &mut Desk, lever: usize, wanted: u8, seconds: u64) {
+    let start = Instant::now();
+    loop {
+        let now = motors(desk)[lever];
+        if now == u64::from(wanted) {
+            return;
+        }
+        assert!(
+            start.elapsed() < Duration::from_secs(seconds),
+            "motor {lever} is at {now}, not {wanted}"
+        );
+        sleep(50);
+    }
+}
+
+/// Both levers have a motor that has checked itself, then the game starts. Power needs a moment at neutral.
+fn haptic_world() -> World {
+    let mut game = Game::new();
+    let app = App::new(game.port, "impuls2-desk");
+    let mut desk = Desk::new();
+    desk.neutral_in_middle();
+    desk.brake(0.0);
+    for lever in [0, 1] {
+        desk.tell(&format!("haptic {lever} on"));
+        desk.tell(&format!("letgo {lever}"));
+    }
+    motor_is(&mut desk, 0, motor::RUNNING, 30);
+    motor_is(&mut desk, 1, motor::RUNNING, 30);
+    game.start();
+    app.connect_usb(&desk);
+    app.wait_game();
+    desk.drive(0.0);
+    game.expect(HANDLE, 0.0, 2000);
+    sleep(300);
+    World { game, app, desk }
+}
+
+/// The hand brings the brake lever to BR, which springs back to 0. Places as in desk.rs: 1 is the emergency brake.
+const BRAKING: f64 = 0.78;
+
+/// The motors make the notches and the spring-back, and the game gets the angle of the AS5600.
+fn haptic_lever() -> String {
+    let mut w = haptic_world();
+    assert!(
+        w.desk
+            .ask("/api/config", "")
+            .contains("\"brake\":1,\"feel\":10")
+    );
+    w.full_power();
+    // Let go near the notch: it pulls the lever to 0.
+    w.desk.tell("angle 0 3907");
+    sleep(400);
+    w.desk.tell("letgo 0");
+    w.game.expect(HANDLE, 0.0, 1000);
+    // The brake springs back to its position 0, the third of six.
+    w.desk.brake(BRAKING);
+    w.game.expect(BRAKE, 4.0, 1000);
+    sleep(300); // the hand arrives and stops, or it would throw the lever
+    w.desk.tell("letgo 1");
+    let back = w.game.expect(BRAKE, 3.0, 1000);
+    w.game.stays(BRAKE, 3.0, 500);
+    w.desk.emergency();
+    w.game.expect(STOP, 1.0, 1000);
+    w.desk.drive(0.0);
+    w.game.expect(STOP, -1.0, 1500);
+    assert_eq!(motors(&mut w.desk)[..2], [1, 1]);
+    w.done(format!("back at 0 after {back:.0?}"))
+}
+
+/// A board that goes away while the lever is held at a position that springs back, and at the emergency brake.
+fn haptic_dead() -> String {
+    let mut w = haptic_world();
+    w.desk.brake(BRAKING);
+    w.game.expect(BRAKE, 4.0, 1000);
+    sleep(300); // the hand arrives, or the lever would stay on its way
+    w.desk.tell("haptic 1 off");
+    let rest = w.game.expect(BRAKE, 3.0, 2000);
+    motor_is(&mut w.desk, 1, motor::SILENT, 3);
+    shows(&mut w.desk, "motor board is silent");
+    // The rest position is for the game. A calibration needs what the sensor sees.
+    let answer = w.desk.ask("/api/state", "");
+    let state: serde_json::Value = serde_json::from_str(answer.split_once(' ').unwrap().1).unwrap();
+    let raw = state["levers"][1]["raw"].as_i64().unwrap();
+    // The hand gave way to the motor by up to a degree or two. The rest position is 200 counts away.
+    assert!((raw - 3686).abs() < 25, "the sensor reads {raw}");
+    // The lever still works by hand, and its last position is still the emergency brake.
+    w.desk.brake(1.0);
+    w.game.expect(BRAKE, 5.0, 1000);
+    w.desk.brake(0.0);
+    w.game.expect(BRAKE, 0.0, 1000);
+
+    w.desk.emergency();
+    w.game.expect(STOP, 1.0, 1000);
+    w.desk.tell("haptic 0 off");
+    w.game.stays(STOP, 1.0, 1500);
+    w.desk.drive(0.0);
+    w.game.expect(STOP, -1.0, 1000);
+    w.full_power();
+    w.done(format!("spring-back counts as rest after {rest:.0?}"))
+}
+
+/// The program of a board hangs in the middle of a transfer. The ribbon is free again after some milliseconds.
+fn haptic_hangs() -> String {
+    let mut w = haptic_world();
+    w.full_power();
+    let start = Instant::now();
+    w.desk.tell("haptic 1 hang");
+    motor_is(&mut w.desk, 1, motor::SILENT, 3);
+    let since = w.game.since(start, HANDLE);
+    assert!(since.iter().all(|v| *v == 1.0), "the drive lever moved: {since:?}");
+    w.desk.drive(-1.0);
+    w.game.expect(HANDLE, -1.0, 1000);
+    w.desk.press(8, true);
+    w.game.expect(HORN, 1.0, 500);
+    w.desk.press(8, false);
+    w.done(String::new())
+}
+
+/// The output of the power board switches itself off: the desk asks for it again.
+fn haptic_supply() -> String {
+    let mut w = haptic_world();
+    w.desk.drive(1.0);
+    w.game.expect(HANDLE, 1.0, 1000);
+    w.desk.tell("haptic 0 trip");
+    let start = Instant::now();
+    while motors(&mut w.desk)[0] == 1 {
+        assert!(start.elapsed() < Duration::from_secs(2), "nobody noticed");
+        sleep(10);
+    }
+    motor_is(&mut w.desk, 0, motor::RUNNING, 5);
+    let back = start.elapsed();
+    assert!(back > Duration::from_millis(500));
+    w.game.stays(HANDLE, 1.0, 100);
+    w.done(format!("works again after {back:.0?}"))
+}
+
+/// Another charger in the middle of a drive: no motor, no lamp, everything else works.
+fn haptic_weak_charger() -> String {
+    let mut w = haptic_world();
+    w.desk.brake(BRAKING);
+    w.game.expect(BRAKE, 4.0, 1000);
+    w.desk.tell("charger 0");
+    w.game.expect(BRAKE, 3.0, 1000);
+    motor_is(&mut w.desk, 0, motor::NO_CHARGER, 2);
+    shows(&mut w.desk, "Needs USB-C 20 V 3 A");
+    w.full_power();
+    w.desk.drive(-1.0);
+    w.game.expect(HANDLE, -1.0, 1000);
+    w.desk.tell("charger 1");
+    motor_is(&mut w.desk, 0, motor::RUNNING, 5);
+    w.done(String::new())
+}
+
+/// A board with a protocol of the future gets the firmware this desk has for it.
+fn haptic_version() -> String {
+    let mut desk = Desk::new();
+    desk.tell("haptic 0 newer");
+    motor_is(&mut desk, 0, motor::WRONG_VERSION, 10);
+    shows(&mut desk, "zaktualizuj silnik");
+    let start = Instant::now();
+    while !desk
+        .ask("/api/motor", "lever=0&order=update")
+        .starts_with("200")
+    {
+        assert!(start.elapsed() < Duration::from_secs(20));
+        sleep(200);
+    }
+    let start = Instant::now();
+    motor_is(&mut desk, 0, motor::RUNNING, 20);
+    desk.check();
+    format!("works {:.1?} after the order", start.elapsed())
+}
+
+/// The cable at DATA is pulled in the middle of a drive. POWER feeds the desk, so the notches stay, and nothing moves by itself.
+fn haptic_data_pulled() -> String {
+    let mut w = haptic_world();
+    w.full_power();
+    w.desk.forget_usb();
+    w.desk.tell("usb 0");
+    w.game.expect(HANDLE, 0.0, SILENCE_MS);
+    w.app.wait_lost(1500);
+    let start = Instant::now();
+    while start.elapsed() < Duration::from_secs(7) {
+        assert_eq!(motors(&mut w.desk)[..2], [1, 1]);
+        sleep(100);
+    }
+    w.desk.tell("usb 1");
+    w.app.connect_usb(&w.desk);
+    w.needs_neutral();
+    w.done(String::new())
+}
+
+/// A new board: the user starts the full check, but not while the game runs. The game gets nothing of the movement.
+fn haptic_setup() -> String {
+    let mut w = world();
+    w.desk.tell("haptic 0 new");
+    motor_is(&mut w.desk, 0, motor::NEEDS_SETUP, 8);
+    let refused = w.desk.ask("/api/motor", "lever=0&order=setup");
+    assert!(refused.starts_with("400 Close the game first"), "{refused}");
+    // A board that knows its lever waits with its short check as well.
+    w.desk.tell("haptic 1 on");
+    motor_is(&mut w.desk, 1, motor::PARKED, 8);
+    w.game.stop();
+    motor_is(&mut w.desk, 1, motor::RUNNING, 30);
+    w.desk.drive(0.0);
+    sleep(400);
+    w.desk.tell("letgo 0");
+    sleep(500); // the order waits until the hand was away for three seconds
+    let start = Instant::now();
+    let order = w.desk.ask("/api/motor", "lever=0&order=setup");
+    assert!(order.starts_with("200"), "{order}");
+    motor_is(&mut w.desk, 0, motor::SETTING_UP, 5);
+    while motors(&mut w.desk)[0] == 4 {
+        let state = w.app.state().controller_state.clone();
+        assert_eq!(state.axes[0], 8192, "the check moves the lever for the game");
+        assert_eq!(state.buttons >> 9 & 1, 0, "the check presses the emergency brake");
+        assert!(start.elapsed() < Duration::from_secs(40));
+        sleep(20);
+    }
+    motor_is(&mut w.desk, 0, motor::RUNNING, 5);
+    w.done(format!("full check took {:.0?}", start.elapsed()))
 }
 
 /// Damaged frames without a desk, many more than a cable brings.

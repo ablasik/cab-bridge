@@ -1,5 +1,5 @@
 import json, os, re, shutil, subprocess, sys
-from boards import B, LIMIT, RING
+from boards import B
 from mcp import S, CLI
 
 n, sd = sys.argv[1:3]
@@ -34,10 +34,10 @@ r = ex(
     'pcb.set_rules',
     board=re.search(r'"source_board":\s*"([0-9a-f-]+)"', s.call('execute', command='rules.export_set', params={}))[1],
     rules=dict(
-        clearance_nm=mm(LIMIT),
+        clearance_nm=mm(b.limit),
         edge_clearance_nm=mm(0.3),
-        min_track_width_nm=mm(LIMIT),
-        min_annular_ring_nm=mm(RING),
+        min_track_width_nm=mm(b.limit),
+        min_annular_ring_nm=mm(b.ring),
         min_via_diameter_nm=mm(b.via),
         max_via_diameter_nm=mm(1),
         min_via_drill_nm=mm(0.3),
@@ -52,7 +52,7 @@ r = ex(
         max_non_plated_slot_width_nm=mm(6),
         preferred_track_width_nm=mm(b.ws),
         preferred_via_diameter_nm=mm(b.via),
-        preferred_via_drill_nm=mm(0.4),
+        preferred_via_drill_nm=mm(b.drill),
     ),
     hole_spacing=dict(hole_to_hole_nm=mm(0.2), hole_to_copper_nm=mm(0.28)),
 )

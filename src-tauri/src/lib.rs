@@ -14,7 +14,7 @@ use std::sync::atomic::Ordering;
 use tauri::Manager;
 
 use commands::bridge::{get_bridge_mode, get_manipulator_presets, mqtt_status, set_bridge_mode};
-use commands::controller::{calibrate_lever, controller_config, controller_state, set_lever};
+use commands::controller::{calibrate_lever, controller_config, controller_state, order_motor, set_lever};
 use commands::profile::{
     delete_profile, duplicate_profile, export_profile, get_active_profile, get_last_profile,
     import_profile, list_profiles, load_profile, localize_profile, save_profile,
@@ -65,6 +65,7 @@ pub fn run() {
             controller_config,
             controller_state,
             set_lever,
+            order_motor,
             calibrate_lever,
             save_profile,
             delete_profile,

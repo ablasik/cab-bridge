@@ -39,8 +39,8 @@ def poly(p):
     return Polygon(pts).buffer(0)
 
 
-for f in ('Top', 'Bottom'):
-    g = GerberFile.open(f'{t}/desk-{n}-{f}.gbr')
+for f in ('-Top.gbr', '-Bottom.gbr', *(f'.{e}' for e in b.inner.values())):
+    g = GerberFile.open(f'{t}/desk-{n}{f}')
     cur = []
     res = None
     for o in g.objects:
@@ -58,7 +58,7 @@ for f in ('Top', 'Bottom'):
                 cur = []
     u = unary_union(([res] if res else []) + cur)
     L.append(list(u.geoms) if u.geom_type != 'Polygon' else [u])
-N = [(0, g) for g in L[0]] + [(1, g) for g in L[1]]
+N = [(l, g) for l, G_ in enumerate(L) for g in G_]
 par = list(range(len(N)))
 T = STRtree([g for _, g in N])
 
@@ -77,14 +77,16 @@ H = [
     ((o.x, o.y) if hasattr(o, 'x') else ((o.x1 + o.x2) / 2, (o.y1 + o.y2) / 2)) + (o.tool.diameter,) for o in ExcellonFile.open(f'{t}/desk-{n}-PTH.drl').objects
 ]
 for x, y, d in H:
-    q = at(x, y, 0, d / 2 + 0.05) + at(x, y, 1, d / 2 + 0.05)
+    q = [i for l in range(len(L)) for i in at(x, y, l, d / 2 + 0.05)]
     [par.__setitem__(fd(i), fd(q[0])) for i in q[1:]]
 # offset between board description and files from the drill pattern: holes and pads share their centre of extent
 P = [(p[2], q['ref'] + '.' + p[0], 100 + p[3] - x0, p[4], q['side'], p[5][:2] + (p[5][3][2],) if len(p[5]) > 3 else p[5]) for q in b.parts for p in q['pads']]
 tp = [p for p in P if p[5][0] == 't']
-big = max(p[5][1] for p in tp)
+big = max([p[5][1] for p in tp], default=0)
 a = [(p[2], p[3]) for p in tp if p[5][1] == big]
-h = [(x, y) for x, y, d in H if abs(d - big) < 0.02]
+if not tp:  # only the screw holes to go by
+    a = [(100 + x - x0, y) for x, y, _ in b.holes]
+h = [(x, y) for x, y, d in H if abs(d - big) < 0.02] or [(o.x, o.y) for o in ExcellonFile.open(f'{t}/desk-{n}-NPTH.drl').objects]
 dx, dy = min(x for x, _ in h) - min(x for x, _ in a), min(y for _, y in h) - min(y for _, y in a)
 G = {}
 miss = []

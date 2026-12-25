@@ -1,10 +1,16 @@
 import { useEffect, useState } from 'react'
 import { useController } from '@/hooks/use-controller'
-import { controllerApi, DESK_LAYOUT, LEVER_STATUS } from '@/lib/controller'
+import {
+    controllerApi,
+    DESK_LAYOUT,
+    LEVER_STATUS,
+    motorNeedsHelp
+} from '@/lib/controller'
 
 const CHECK_MS = 3000
 
-type DeskProblem = 'weakCharger' | 'powerBoard' | { calibrate: number }
+type DeskProblem =
+    'weakCharger' | 'powerBoard' | { calibrate: number } | { motor: number }
 
 /** What is wrong with the desk itself, or null. Checked rarely, it may run while driving. */
 export function useDeskProblem(connected: boolean) {
@@ -22,7 +28,11 @@ export function useDeskProblem(connected: boolean) {
                     )
                     if (!state.powerBoard) setProblem('powerBoard')
                     else if (!state.lampSupply) setProblem('weakCharger')
-                    else setProblem(lever < 0 ? null : { calibrate: lever })
+                    else if (lever >= 0) setProblem({ calibrate: lever })
+                    else {
+                        const motor = state.levers.findIndex(motorNeedsHelp)
+                        setProblem(motor < 0 ? null : { motor })
+                    }
                 },
                 () => setProblem(null)
             )

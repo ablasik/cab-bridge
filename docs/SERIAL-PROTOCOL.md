@@ -150,6 +150,11 @@ profile names the button of a lamp in `leds[].button`. The lamps go dark when no
 once a second, also without the game, and sends every name in the same language. The controller keeps
 it, so the screen stays in that language without DragonBridge.
 
+### Game
+
+`$S,1|C,<checksum>\n` says that DragonBridge is connected to the game. It comes once a second. Levers with a motor do not move by
+themselves while it does.
+
 ### Vehicle functions on the screen
 
 DragonBridge also sends the `screenControls` of the profile, up to 32, and keeps their values, because

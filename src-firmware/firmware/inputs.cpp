@@ -5,6 +5,7 @@
 #include <atomic>
 #include <initializer_list>
 #include <pico/mutex.h>
+#include "haptic_image.h"
 
 namespace {
 
@@ -21,7 +22,7 @@ constexpr uint8_t MCP23017 = 0x20, MCP_IODIRA = 0x00, MCP_IODIRB = 0x01, MCP_GPP
 constexpr uint8_t MAIN_BOARD = 0x27;  // expander with the button lamps and four buttons
 
 // USB-C controller, register names from ST's github.com/usb-c/STUSB4500
-constexpr uint8_t POWER_PINS = 0x38;  // TCA9534A beside it
+constexpr uint8_t POWER_PINS = 0x38, PINS_OUTPUT = 0x01, PINS_INPUTS = 0x03;  // TCA9534A beside it
 constexpr uint8_t STUSB4500 = 0x28, PD_STATUS = 0x0E, PD_RESET = 0x23, PD_POLICY = 0x29, PD_BUFFER = 0x53, PD_PROFILES = 0x70, PD_SECOND = 0x89, PD_REQUEST = 0x91, PD_PASSWORD = 0x95, PD_CTRL0 = 0x96, PD_CTRL1 = 0x97;
 constexpr uint8_t PD_ON = 0xC0, PD_GO = 0x10;  // PD_CTRL0: memory powered and out of reset, run the command in PD_CTRL1
 constexpr uint8_t PD_FIRST_SECTOR = 3, PD_SECTORS = 2;
@@ -37,6 +38,8 @@ uint64_t litButtons = 0;  // under the lock
 std::atomic<int> testCount{0};  // below 0: only the lamp of button -1 - testCount
 std::atomic<uint32_t> testMs{0};
 std::atomic<int> knobPositions{8};
+std::atomic<bool> driven{true};
+std::atomic<uint8_t> hapticOrders[LEVERS];
 
 void turnKnobs();
 
@@ -62,6 +65,14 @@ bool writeReg(TwoWire& bus, uint8_t addr, uint8_t reg, uint8_t value) {
   return result == 0;
 }
 
+bool writeRegs(TwoWire& bus, uint8_t addr, uint8_t reg, const uint8_t* data, int n) {
+  turnKnobs();
+  bus.beginTransmission(addr);
+  bus.write(reg);
+  bus.write(data, n);
+  return bus.endTransmission() == 0;
+}
+
 int readPot(int pin) {
   uint32_t sum = 0;
   for (int i = 0; i < 16; i++) sum += analogRead(pin);
@@ -75,6 +86,12 @@ struct LeverInput {
   uint32_t checkedMs = 0, sampledMs = 0;
   Source source = Source::Off;
   LeverWatch watch;
+  HapticGuard guard;
+  HapticGuard::Motor motor = HapticGuard::Motor::Off;
+  bool moving = false;  // the full check drives it from stop to stop
+  int seen = 0;         // the last reading of the sensor
+  uint32_t restMs = 0;  // since when it stands still
+  int restAt = 0;
 
   void update(const LeverConfig& cfg, uint32_t now, TwoWire& bus) {
     if (read(cfg, now, bus)) sampledMs = now;
@@ -117,7 +134,11 @@ struct LeverInput {
       status = LeverStatus::Ok;
     }
     if (!cfg.calibrated()) status = LeverStatus::NotCalibrated;
-    filter.update(cfg, sample, constrain((int)(now - sampledMs), 1, MAX_STEP_MS));
+    seen = sample;
+    if (abs(rawDelta(cfg.source, restAt, sample)) > rawRange(cfg.source) / 360) restAt = sample, restMs = now;
+    // What the check does is no order of the driver: no power until the lever was at neutral again, a brake stays as it was.
+    if (moving) filter.lose(cfg);
+    else filter.update(cfg, guard.apply(cfg, sample, motor), constrain((int)(now - sampledMs), 1, MAX_STEP_MS));
     watch.add(cfg.source, sample, now);
     return true;
   }
@@ -297,6 +318,9 @@ bool lightsKnown = false;  // nobody turned the headlight knob yet: a restart mu
 PortRegisters portRegisters;
 Settled lampSupply;
 bool dataSocketEmpty = false;  // only a power board that answers can say so
+uint8_t boardPins = 0;         // of the power board, 0 when it does not answer
+HapticDesk haptics;
+uint8_t motorsInUse = 0;       // bit per module with a haptic board, or whose lever needs one
 Encoder menuKnob, lightKnob;
 Debounce buttons, pushes;
 uint32_t lastTickUs = 0;
@@ -332,6 +356,13 @@ void turnKnobs() {
   lightClicks += lightKnob.update(digitalRead(PlatformPins::LIGHT_A), digitalRead(PlatformPins::LIGHT_B));
 }
 
+/// Clock of the ribbon of a module.
+void setRibbon(int module, uint32_t hz) {
+  static uint32_t clocks[2] = {};
+  uint32_t& now = clocks[module / MODULES_PER_SIDE];
+  if (hz != now) ribbon(module).setClock(now = hz);
+}
+
 /// Lever modules and their sensors. Every sensor has the same address, so the levers on one ribbon take
 /// turns, and a sensor is only connected after the others are off.
 void updateModules(const LeverConfig* cfg, uint64_t lit, uint32_t now) {
@@ -343,9 +374,8 @@ void updateModules(const LeverConfig* cfg, uint64_t lit, uint32_t now) {
   }
   modulesInUse = __builtin_popcount(used);
   for (int side = 0; side < MODULES; side += MODULES_PER_SIDE) {
-    static uint32_t clocks[2] = {};
-    const uint32_t hz = busHz(__builtin_popcount(used >> side & ((1 << MODULES_PER_SIDE) - 1)));
-    if (hz != clocks[side / MODULES_PER_SIDE]) ribbon(side).setClock(clocks[side / MODULES_PER_SIDE] = hz);
+    const uint8_t counted = used >> side & ((1 << MODULES_PER_SIDE) - 1);
+    setRibbon(side, busHz(__builtin_popcount(counted), motorsInUse >> side & ((1 << MODULES_PER_SIDE) - 1)));
     // A lever without its module does not take the turns of the others.
     int here[MODULES_PER_SIDE], n = 0;
     for (int i = 0; i < LEVERS; i++) {
@@ -442,8 +472,14 @@ void readController() {
     case PortRead::Profiles: ok = readRegs(Wire, STUSB4500, PD_PROFILES, &portRegisters.profiles, 1); break;
     case PortRead::Second: ok = readRegs(Wire, STUSB4500, PD_SECOND, portRegisters.second, 4); break;
     case PortRead::Board: {
+      static int misses = 0;
       uint8_t pins;
-      dataSocketEmpty = readRegs(Wire, POWER_PINS, 0x00, &pins, 1) && !(pins & BOARD_COMPUTER);
+      const bool answers = readRegs(Wire, POWER_PINS, 0x00, &pins, 1);
+      misses = answers ? 0 : misses + 1;
+      // One disturbed transfer must not take the notches away for a second.
+      if (answers) boardPins = pins;
+      else if (misses > 2) boardPins = 0;
+      dataSocketEmpty = answers && !(boardPins & BOARD_COMPUTER);
       break;
     }
     case PortRead::None: break;
@@ -459,6 +495,74 @@ int readPort(uint32_t now) {
   if (vbus > MAX_VBUS_MV) lampSupply.drop(now);
   digitalWrite(PlatformPins::LAMP_SUPPLY, lampSupply.update(fullPower(portRegisters, vbus), now));
   return vbus;
+}
+
+/// Registers of a haptic board, all within one call.
+struct HapticPort {
+  int module;
+  uint8_t address() const { return HapticBus::ADDRESS + module % MODULES_PER_SIDE; }
+  bool write(uint8_t reg, const void* data, int n) { return writeRegs(ribbon(module), address(), reg, (const uint8_t*)data, n); }
+  bool read(uint8_t reg, void* data, int n) { return readRegs(ribbon(module), address(), reg, (uint8_t*)data, n); }
+};
+
+/// The two outputs for haptic levers. Written again every second, as the chip forgets them with its supply.
+void switchLevers(uint8_t wanted, uint32_t now) {
+  static uint8_t on = 0xFF;
+  static uint32_t writtenMs = 0;
+  if (wanted == on && now - writtenMs < RETRY_MS) return;
+  writtenMs = now;
+  const bool ok = writeReg(Wire, POWER_PINS, PINS_OUTPUT, wanted) && writeReg(Wire, POWER_PINS, PINS_INPUTS, (uint8_t)~BOARD_LEVERS);
+  on = ok ? wanted : 0xFF;
+}
+
+/// The motors of the levers: their 20 V, and one transfer in a round, so that the angles do not wait for them.
+void updateHaptics(const LeverConfig* cfg, uint32_t now) {
+  HapticWorld w;
+  w.now = now;
+  w.charger = lampSupply.on;
+  w.allowed20V = boardPins & BOARD_20V;
+  w.outputs = boardPins >> BOARD_OUTPUTS & 3;
+  int leverOf[MODULES];
+  uint8_t withFeel = 0;
+  for (int& l : leverOf) l = -1;
+  for (int i = 0; i < LEVERS; i++) {
+    if (!isModule(cfg[i].source)) continue;
+    leverOf[moduleOf(cfg[i].source)] = i;
+    if (cfg[i].haptic()) withFeel |= 1u << moduleOf(cfg[i].source);
+  }
+  for (int i = 0; i < LEVERS; i++) {
+    const auto order = (Inputs::HapticOrder)hapticOrders[i].exchange(0);
+    if (order == Inputs::HapticOrder::None || !cfg[i].haptic()) continue;
+    const int m = moduleOf(cfg[i].source);
+    if (order == Inputs::HapticOrder::Again) haptics.again(m);
+    if (order == Inputs::HapticOrder::Setup) haptics.modules[m].setup(now);
+    if (order == Inputs::HapticOrder::Update) haptics.modules[m].update(hapticImage().data, hapticImage().size);
+  }
+  switchLevers(haptics.power(w, withFeel), now);
+
+  static int next = 0;
+  bool used = false;
+  for (int n = 0; n < MODULES; n++) {
+    const int m = (next + n) % MODULES, l = leverOf[m];
+    HapticModule& module = haptics.modules[m];
+    if (!(foundModules >> m & 1) && l < 0) continue;
+    const bool works = l >= 0 && (levers[l].status == LeverStatus::Ok || levers[l].status == LeverStatus::NotCalibrated);
+    // A lever that somebody moves is in use, whatever the game says.
+    w.game = driven;
+    w.driven = driven || (!module.moves(now) && l >= 0 && now - levers[l].restMs < 3000);
+    HapticPort port{m};
+    if (module.known || (l >= 0 && cfg[l].haptic())) motorsInUse |= 1u << m;
+    else motorsInUse &= ~(1u << m);
+    // Also the first question, when nobody knows yet that there is one. updateModules sets the clock back.
+    if (!used && modules[m].online && module.asks(now)) setRibbon(m, busHz(1, true));
+    if (!modules[m].online) module.lost(now);
+    else if (!used && module.turn(port, w, works ? cfg[l].haptic() : nullptr, haptics.powered(m))) used = true, next = (m + 1) % MODULES;
+    if (works && cfg[l].haptic() && cfg[l].calibrated()) module.compare(HapticGuard::angle(cfg[l], levers[l].seen), now);
+    module.look(w, haptics.powered(m), haptics.isCrossed(), l >= 0 && cfg[l].haptic());
+    if (l < 0) continue;
+    levers[l].motor = haptics.motor(m, now);
+    levers[l].moving = module.settingUp(now);
+  }
 }
 
 /// One address of each bus in every round, so the levers do not wait for it.
@@ -525,7 +629,7 @@ void report(const InputState& s) {
 bool Inputs::findDesk() {
   Wire.setSDA(SDA0);
   Wire.setSCL(SCL0);
-  Wire.setClock(busHz(MODULES_PER_SIDE));  // until the modules are counted
+  Wire.setClock(busHz(MODULES_PER_SIDE, false));  // until the modules are counted
   Wire.setTimeout(5, true);  // true frees a bus that a chip holds low, for example after a restart
   Wire.begin();
   strongPins(SDA0, SCL0);
@@ -541,7 +645,7 @@ uint8_t Inputs::scanModules() {
   delay(20);  // the angle sensors get their power together with the Pico
   Wire1.setSDA(PlatformPins::SDA1);
   Wire1.setSCL(PlatformPins::SCL1);
-  Wire1.setClock(busHz(MODULES_PER_SIDE));
+  Wire1.setClock(busHz(MODULES_PER_SIDE, false));
   Wire1.setTimeout(5, true);
   Wire1.begin();
   strongPins(PlatformPins::SDA1, PlatformPins::SCL1);
@@ -569,7 +673,7 @@ void Inputs::begin(const Config& cfg) {
 
   analogReadResolution(12);
   if (cfg.layout == Layout::Panel) {
-    Wire.setClock(busHz(1));
+    Wire.setClock(busHz(1, false));
     for (uint8_t pin : PanelPins::BUTTONS) pinMode(pin, INPUT_PULLUP);
     pinMode(PanelPins::CALIBRATE, INPUT_PULLUP);
   } else {
@@ -612,6 +716,7 @@ void Inputs::loop() {
     mainBoard.update(lampOutputs(lit), now);
     updateModules(cfg, lit, now);
     port = readPort(now);
+    updateHaptics(cfg, now);
     turnKnobs();
     const uint8_t pushed = pushes.update(readPushes(), passed);
     readMenuKnob(pushed & MENU, now);
@@ -639,9 +744,11 @@ void Inputs::loop() {
   InputState s = {};
   for (int i = 0; i < LEVERS; i++) {
     s.axes[i] = cfg[i].source != Source::Off && cfg[i].calibrated() && levers[i].filter.known ? levers[i].filter.out : NO_AXIS;
-    s.raw[i] = levers[i].filter.raw(levers[i].source);
+    // What the sensor sees, also while a motor that does not work lets another place count: calibration stores it.
+    s.raw[i] = cfg[i].haptic() ? levers[i].seen : levers[i].filter.raw(levers[i].source);
     s.status[i] = levers[i].status;
     s.agc[i] = levers[i].agc;
+    if (isModule(cfg[i].source)) s.haptic[i] = haptics.modules[moduleOf(cfg[i].source)].view;
   }
   const bool desk = config.layout == Layout::Platform;
   s.axes[KNOB_AXIS] = desk && lightsKnown ? knobValue(lightPosition, knobPositions) : NO_AXIS;
@@ -649,6 +756,7 @@ void Inputs::loop() {
   s.buttons = mask;
   s.expander = desk ? mainBoard.online : buttonModule.online;
   s.modules = foundModules;
+  for (int m = 0; m < MODULES; m++) s.hapticBoards |= haptics.modules[m].known << m;
   s.desk = onMainBoard;
   s.portMv = port;
   s.lampSupply = lampSupply.on;
@@ -688,6 +796,14 @@ void Inputs::setLever(int i, const LeverConfig& cfg) {
   mutex_enter_blocking(&lock);
   config.levers[i] = cfg;
   mutex_exit(&lock);
+}
+
+void Inputs::setDriven(bool now) { driven = now; }
+
+bool Inputs::orderHaptic(int lever, HapticOrder order) {
+  if (driven && order != HapticOrder::Again) return false;
+  hapticOrders[lever] = (uint8_t)order;
+  return true;
 }
 
 Inputs::KnobEvent Inputs::takeKnob() {

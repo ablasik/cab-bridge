@@ -1,13 +1,14 @@
 # Puts the parts on the boards of PCBCraft: every component gets a part record that joins its symbol, its footprint and a 3D model from ../models/ (cad/models.py). The models travel inside the file. Tracks, pads and nets stay as they are.
-# populate.py FILE.pc... : the name of the board is the last word of the file name
+# populate.py FILE.pc... : the name of the board stands behind desk- in the file name
 import hashlib, json, os, sys, zipfile
 
 sys.dont_write_bytecode = True
 from boards import B, turn
+from haptic_models import NEW
 
 LIB, OURS = 'dragonbridge', dict(license='CC-BY-NC-SA-4.0', source=dict(kind='original', reference='DragonBridge', locator='hardware/platform/cad/models.py'))
 for path in sys.argv[1:]:
-    b = B[os.path.basename(path)[:-3].split('-')[-1]]
+    b = B[os.path.basename(path)[5:-3]]
     Q = {q['ref']: q for q in b.parts}
     with zipfile.ZipFile(path) as z:
         F = {i.filename: z.read(i) for i in z.infolist()}
@@ -28,7 +29,8 @@ for path in sys.argv[1:]:
         data = open(f'../models/{q["fp"]}.step', 'rb').read()
         sha = hashlib.sha256(data).hexdigest()
         F[f'assets/{sha}.step'] = data
-        put(f'library/models/{LIB}/{fp}.r1.json', dict(format='pcbcraft-model/1', **{k: v for k, v in ref(fp).items()}, name=q['fp'], **OURS, redistribution='allowed', geometry=dict(kind='step', sha256=sha, size_bytes=len(data))))
+        own = dict(OURS, source=dict(OURS['source'], locator='hardware/platform/pcb/src/haptic_models.py')) if q['fp'] in NEW else OURS
+        put(f'library/models/{LIB}/{fp}.r1.json', dict(format='pcbcraft-model/1', **{k: v for k, v in ref(fp).items()}, name=q['fp'], **own, redistribution='allowed', geometry=dict(kind='step', sha256=sha, size_bytes=len(data))))
         pads = {k: v if isinstance(v, list) else [v] for k, v in f['mapping'].items()}
         model = dict(kind='library', definition=ref(fp))
         if turn(q):

@@ -55,7 +55,7 @@ bad += [
     (round(math.dist(a[1:], c[1:]), 2), f'via {a[1:]}', f'via {c[1:]} drills too close')
     for i, a in enumerate(V)
     for c in V[i + 1 :]
-    if 0.01 < math.dist(a[1:], c[1:]) < 0.6
+    if 0.01 < math.dist(a[1:], c[1:]) < b.drill + 0.2
 ]
 print(n, 'clearance faults', len(bad))
 [print('  ', x) for x in sorted(bad)[:12]]

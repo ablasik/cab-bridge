@@ -1,6 +1,6 @@
 # board description + routes -> KiCad project (schematic with global labels, board with tracks and ground pours)
 import json, math, sys, uuid, os
-from boards import B, LIMIT, body, down
+from boards import B, body, down
 
 U = lambda *k: str(uuid.uuid5(uuid.NAMESPACE_URL, 'dragon-desk/' + '/'.join(map(str, k))))
 f = lambda v: f'{v:.4f}'.rstrip('0').rstrip('.') or '0'
@@ -30,7 +30,7 @@ def export(n, sd, out):
     nets = [''] + sorted({p[2] for q in b.parts for p in q['pads'] if p[2]})
     ni = {k: i for i, k in enumerate(nets)}
     p = [
-        f'(kicad_pcb (version 20240108) (generator "pcbnew") (generator_version "8.0") (general (thickness 1.6) (legacy_teardrops no)) (paper "A4") (layers (0 "F.Cu" signal) (31 "B.Cu" signal) (34 "B.Paste" user) (35 "F.Paste" user) (36 "B.SilkS" user "B.Silkscreen") (37 "F.SilkS" user "F.Silkscreen") (38 "B.Mask" user) (39 "F.Mask" user) (44 "Edge.Cuts" user) (46 "B.CrtYd" user "B.Courtyard") (47 "F.CrtYd" user "F.Courtyard") (48 "B.Fab" user) (49 "F.Fab" user)) (setup (pad_to_mask_clearance 0.05))'
+        f'(kicad_pcb (version 20240108) (generator "pcbnew") (generator_version "8.0") (general (thickness 1.6) (legacy_teardrops no)) (paper "A4") (layers (0 "F.Cu" signal){"".join(f" ({i + 1} {chr(34)}{x}.Cu{chr(34)} signal)" for i, x in enumerate(b.inner))} (31 "B.Cu" signal) (34 "B.Paste" user) (35 "F.Paste" user) (36 "B.SilkS" user "B.Silkscreen") (37 "F.SilkS" user "F.Silkscreen") (38 "B.Mask" user) (39 "F.Mask" user) (44 "Edge.Cuts" user) (46 "B.CrtYd" user "B.Courtyard") (47 "F.CrtYd" user "F.Courtyard") (48 "B.Fab" user) (49 "F.Fab" user)) (setup (pad_to_mask_clearance {b.mask}))'
     ]
     p += [f'(net {i} "{k}")' for i, k in enumerate(nets)]
     ef = '(effects (font (size 1 1) (thickness 0.15))%s)'
@@ -122,17 +122,33 @@ def export(n, sd, out):
             for j in range(-60, 61):
                 u, v = c0[0] + i * 0.25, c0[1] + j * 0.25
                 d = home(u, v)
-                if d < 7:
+                if d < (3 if b.inner and t == ref else 7):  # on a full board a name far from its part misleads: such parts go without
                     C.append((d + 0.02 * math.hypot(i, j), u, v, d))
+        C.sort()
+        seen = {}  # places tried before: the same answer for a weaker limit
+        cover = [box(*body(c)) for c in b.parts if b.inner and t == ref and c['ref'] != ref and c['ref'][0] == 'J' and c['side'] == l]  # hidden once the plug is fitted
+        O = [o for o in OB[l] + cover if o.bounds[0] < c0[0] + 15 + w and o.bounds[2] > c0[0] - 15 - w and o.bounds[1] < c0[1] + 16 and o.bounds[3] > c0[1] - 16]
         for lim in (0.4, 0.1) + ((-0.4,) if last else ()) + ((-99,) if t == ref and last else ()):
-            for _, u, v, d in sorted(C):
+            for _, u, v, d in C:
+                if min([dist(k, u, v) for k in near] or [99]) < d + lim:
+                    continue
                 g = box(u - w / 2, v - 0.65 * z, u + w / 2, v + 0.65 * z)
-                if ok(l, g) and min([dist(k, u, v) for k in near] or [99]) >= d + lim:
+                if (u, v) not in seen:
+                    seen[u, v] = g.within(inside) and not any(g.intersects(o) for o in O)
+                if seen[u, v]:
                     OB[l].append(g.buffer(0.15))
                     return u, v
         if last:
             print(n, 'no clear place for', t, ref)
 
+    ST = [tuple(t) for t in b.names]  # names of plugs and lamps, plus poles
+    for l, t, u, v, z in ST:
+        w = (len(t) * 0.95 + 0.1) * z
+        g = box(u - w / 2, v - 0.65 * z, u + w / 2, v + 0.65 * z)
+        if any(g.intersects(o) for o in OB[l]):
+            print(n, 'no clear place for', t)
+        OB[l].append(g.buffer(0.15))
+    inside = box(x0 + 0.4, y0 + 0.4, x1 - 0.4, y1 - 0.4)
     ok = lambda l, g: g.within(box(x0 + 0.4, y0 + 0.4, x1 - 0.4, y1 - 0.4)) and not any(g.intersects(o) for o in OB[l])
     for q in sorted(b.parts, key=lambda q: len(q['pads'])):
         l = q['side']
@@ -155,8 +171,9 @@ def export(n, sd, out):
                 print(n, 'no place for the pin 1 dot', q['ref'])
         xs = [p_[3] for p_ in q['pads']]
         ys = [p_[4] for p_ in q['pads']]
-        TX[q['ref']] = label(q['ref'], l, q['ref'], ((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2), lambda u, v: dist(q['ref'], u, v)) or (q['x'], q['y'])
-    ST = []  # what a plug is for, the lamp's plus pole
+        if q['fp'] in ('B3U', 'LED_0603'):
+            continue  # its name is printed instead
+        TX[q['ref']] = label(q['ref'], l, q['ref'], ((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2), lambda u, v: dist(q['ref'], u, v))
 
     def beside(ref, l, t, c0, home):  # a name next to the plug, where the fitted plug does not hide it; only without such a place under it
         add = [box(*body(c)) for c in b.parts if c['side'] == l and body(c) and c['fp'] not in ('ONPOW_GQ16F', 'PICO_SOCKET')]
@@ -172,7 +189,9 @@ def export(n, sd, out):
         return label(ref, l, t, c0, home)
 
     for q in b.parts:
-        if q['ref'][0] == 'J' or q['val'] == 'MODULE NO':
+        if q['val'] in [t[1] for t in b.names]:
+            pass
+        elif q['ref'][0] == 'J' or q['val'] == 'MODULE NO' or q['fp'] in ('B3U', 'LED_0603'):
             c = beside(q['ref'], q['side'], q['val'], (q['x'], q['y']), lambda u, v: dist(q['ref'], u, v))
             c and ST.append((q['side'], q['val'], *c, SZ[q['ref'], q['side'], q['val']]))
         for a in q['pads']:
@@ -204,7 +223,7 @@ def export(n, sd, out):
         w, h = (o[1], o[2]) if o and o[0] == 'r' else (2 * o[1], 2 * o[1]) if o else (max(xs) - min(xs) + 2.4, max(ys) - min(ys) + 2.4)
         w, h = max(w, max(xs) - min(xs) + 1.6), max(h, max(ys) - min(ys) + 1.6)
         p.append(
-            f'(footprint "dragon:{q["fp"]}" (layer "{s}.Cu") (uuid "{U(n, q["ref"], "fp")}") (at {f(X)} {f(Y)}) (property "Reference" "{q["ref"]}" (at {f(TX[q["ref"]][0] - q["x"])} {f(q["y"] - TX[q["ref"]][1])} 0) (layer "{s}.SilkS") (uuid "{U(n, q["ref"], "r")}") {mir.replace("(size 1 1)", "(size %s %s)" % ((SZ.get((q["ref"], s, q["ref"]), 0.8),) * 2))}) (property "Value" "{q["val"]}" (at 0 {f(h / 2 + 1.1)} 0) (layer "{s}.Fab") (uuid "{U(n, q["ref"], "v")}") {mir}) (property "Footprint" "dragon:{q["fp"]}" (at 0 0 0) (layer "{s}.Fab") (uuid "{U(n, q["ref"], "f")}") {hid}) (path "/{U(n, q["ref"], "sym")}") (attr {"smd" if smd else "through_hole"})'
+            f'(footprint "dragon:{q["fp"]}" (layer "{s}.Cu") (uuid "{U(n, q["ref"], "fp")}") (at {f(X)} {f(Y)}) (property "Reference" "{q["ref"]}" (at {f((TX.get(q["ref"]) or (q["x"], 0))[0] - q["x"])} {f(q["y"] - (TX.get(q["ref"]) or (0, q["y"]))[1])} 0) (layer "{s}.{"SilkS" if TX.get(q["ref"]) else "Fab"}") (uuid "{U(n, q["ref"], "r")}") {mir.replace("(size 1 1)", "(size %s %s)" % ((SZ.get((q["ref"], s, q["ref"]), 0.8),) * 2))}) (property "Value" "{q["val"]}" (at 0 {f(h / 2 + 1.1)} 0) (layer "{s}.Fab") (uuid "{U(n, q["ref"], "v")}") {mir}) (property "Footprint" "dragon:{q["fp"]}" (at 0 0 0) (layer "{s}.Fab") (uuid "{U(n, q["ref"], "f")}") {hid}) (path "/{U(n, q["ref"], "sym")}") (attr {"smd" if smd else "through_hole"})'
         )
         p.append(
             f'(fp_rect (start {f(-w / 2)} {f(-h / 2)}) (end {f(w / 2)} {f(h / 2)}) (stroke (width 0.1) (type default)) (fill none) (layer "{s}.Fab") (uuid "{U(n, q["ref"], "o")}"))'
@@ -262,15 +281,15 @@ def export(n, sd, out):
                 )
             else:
                 A = K(a[1], a[2])
-                p.append(f'(via (at {f(A[0])} {f(A[1])}) (size {b.via}) (drill 0.4) (layers "F.Cu" "B.Cu") (net {ni[net]}) (uuid "{U(n, "t", k)}"))')
+                p.append(f'(via (at {f(A[0])} {f(A[1])}) (size {b.via}) (drill {b.drill}) (layers "F.Cu" "B.Cu") (net {ni[net]}) (uuid "{U(n, "t", k)}"))')
     m = 0.5
     c = b.cut - m * (2 - 2**0.5) if b.cut else 0  # the pour keeps the same distance to the cut corners
     z = [K(x0 + m, y0 + m), K(x1 - m, y0 + m), K(x1 - m, y1 - m - c), K(x1 - m - c, y1 - m), K(x0 + m + c, y1 - m), K(x0 + m, y1 - m - c)]
     z = z if c else z[:3] + z[4:5]
     pts = ' '.join(f'(xy {f(a)} {f(d)})' for a, d in z)
-    for l in 'FB':
+    for l in ['F', *b.inner, 'B']:
         p.append(
-            f'(zone (net {ni["GND"]}) (net_name "GND") (layer "{l}.Cu") (uuid "{U(n, "z", l)}") (name "GND_{l}") (hatch edge 0.5) (connect_pads (clearance {0.3})) (min_thickness {0.3}) (filled_areas_thickness no) (fill yes (thermal_gap 0.3) (thermal_bridge_width 0.4) (smoothing fillet) (radius 0.3)) (polygon (pts {pts})))'
+            f'(zone (net {ni["GND"]}) (net_name "GND") (layer "{l}.Cu") (uuid "{U(n, "z", l)}") (name "GND_{l}") (hatch edge 0.5) (connect_pads (clearance {b.pour})) (min_thickness {b.pour}) (filled_areas_thickness no) (fill yes (thermal_gap {b.pour}) (thermal_bridge_width 0.4) (smoothing fillet) (radius 0.3)) (polygon (pts {pts})))'
         )
     for i, (zn, zl, *a) in enumerate(b.zones):  # 0.25 mm and not the 0.3 mm of the ground pour: with the same gap PCBCraft 0.3.0 cannot fill the pour round these areas
         q = [K(a[0], a[1]), K(a[2], a[1]), K(a[2], a[3]), K(a[0], a[3])]
@@ -287,10 +306,10 @@ def export(n, sd, out):
             )
             for l in 'FB'
         ]
-    for i, (x, y, _) in enumerate(b.holes):
-        q = [K(x + b.head * math.cos(math.pi * j / 18), y + b.head * math.sin(math.pi * j / 18)) for j in range(36)]
+    for i, (x, y, _, r) in enumerate(b.bores() if b.pour < 0.3 else [(*h, b.head) for h in b.holes]):  # a narrow gap of the pour would also stand round the pegs
+        q = [K(x + r * math.cos(math.pi * j / 18), y + r * math.sin(math.pi * j / 18)) for j in range(36)]
         pts = ' '.join(f'(xy {f(u)} {f(v)})' for u, v in q)
-        for l in 'FB':
+        for l in ['F', *b.inner, 'B']:
             p.append(
                 f'(zone (net 0) (net_name "") (layer "{l}.Cu") (uuid "{U(n, "screw", i, l)}") (name "SCREW") (hatch edge 0.5) (connect_pads (clearance 0)) (min_thickness 0.25) (filled_areas_thickness no) (keepout (tracks not_allowed) (vias not_allowed) (pads allowed) (copperpour not_allowed) (footprints allowed)) (fill (thermal_gap 0.5) (thermal_bridge_width 0.5)) (polygon (pts {pts})))'
             )
@@ -362,8 +381,8 @@ def export(n, sd, out):
                 "board": {
                     "design_settings": {
                         "rules": {
-                            "min_clearance": LIMIT,
-                            "min_track_width": LIMIT,
+                            "min_clearance": b.limit,
+                            "min_track_width": b.limit,
                             "min_copper_edge_clearance": 0.3,
                             "min_via_diameter": 0.6,
                             "min_through_hole_diameter": 0.3,
@@ -371,7 +390,7 @@ def export(n, sd, out):
                     }
                 },
                 "net_settings": {
-                    "classes": [{"name": "Default", "clearance": b.clr, "track_width": b.ws, "via_diameter": b.via, "via_drill": 0.4}],
+                    "classes": [{"name": "Default", "clearance": b.clr, "track_width": b.ws, "via_diameter": b.via, "via_drill": b.drill}],
                     "meta": {"version": 3},
                 },
                 "sheets": [[root, ""]],

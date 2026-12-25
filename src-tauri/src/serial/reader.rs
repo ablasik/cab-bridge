@@ -321,6 +321,10 @@ impl<R: Runtime> SerialReader<R> {
                         .and_then(telemetry::knob_positions),
                 );
                 let mut positions = Vec::new();
+                // The motors of the levers must not move them by themselves while a game runs.
+                if s.mqtt_connected {
+                    lines.push("$S,1".into());
+                }
                 if let Some(profile) = s.active_profile.as_ref().filter(|_| s.mqtt_connected) {
                     lines.extend(telemetry::lines(profile, &s.simulator_state));
                     lines.extend(self.menu.lines(profile));

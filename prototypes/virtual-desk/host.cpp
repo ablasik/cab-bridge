@@ -2,6 +2,10 @@
 // standard input. Core 0 is the main thread, core 1 another one. Usage: virtual-desk <flash file> [<first millis()>]
 #include "host.h"
 #include "dhcp.h"
+#include "haptic_bus.h"
+#include "haptic_image.h"
+#include "lever.h"
+#include "motor.h"
 #include <arpa/inet.h>
 #include <atomic>
 #include <chrono>
@@ -104,7 +108,39 @@ struct PortController {
   }
 } port;
 
+/// TCA9534A on the power board: the outputs of the two haptic levers.
+struct PowerPins {
+  uint8_t output = 0xFF, inputs = 0xFF;
+  uint8_t levers() const { return output & ~inputs & 3; }
+} powerPins;
+
+/// A module with a motor.
+struct Haptic {
+  bool there = false;
+  double at = 0;  // degrees, to keep the lever over a restart of the Pico
+  std::unique_ptr<Motor> motor;
+  uint64_t doneUs = 0;  // when it starts again with its new firmware, which it is silent for
+  bool fresh = false;
+
+  void powerOn(bool learned, bool newer = false) {
+    there = fresh = true, doneUs = 0;
+    motor = std::make_unique<Motor>(at, learned, newer);
+  }
+  void run(double seconds, bool powered, bool asked) {
+    if (const std::string file = motor->takeUpdate(); !file.empty()) {
+      const HapticImage image = hapticImage();
+      if (file != std::string((const char*)image.data, image.size)) say("fault the haptic board got another file\n");
+      doneUs = now() + 400000;
+    }
+    if (doneUs && now() > doneUs) powerOn(true);
+    motor->run(seconds, powered, asked || fresh);
+    fresh = false;
+    at = motor->degrees();
+  }
+} haptics[8];
+
 bool busHangs = false;
+uint64_t hangUntil = 0;
 int vbusMv = 20000;
 int pots[3] = {2048, 2048, 2048};  // of the button panel, 12 bits
 
@@ -122,6 +158,18 @@ Chip find(const TwoWire* bus, uint8_t address) {
   };
   if (address >= 0x20 && address < 0x24) return expander(modules[side + address - 0x20]);
   if (!side && address == 0x27) return expander(mainBoard);
+  if (!side && address == 0x38) {
+    return {[](uint8_t at) -> uint8_t {
+              const bool v20 = vbusMv > 17200;
+              uint8_t in = 1 << 4 | v20 << 5 | powerPins.levers();
+              for (int i = 0; i < 2; i++) in |= (haptics[4 * i].there ? haptics[4 * i].motor->output() : v20 && powerPins.levers() >> i & 1) << (2 + i);
+              return at == 0 ? in : at == 1 ? powerPins.output : at == 3 ? powerPins.inputs : 0;
+            },
+            [](uint8_t at, uint8_t v) {
+              if (at == 1) powerPins.output = v;
+              if (at == 3) powerPins.inputs = v;
+            }};
+  }
   if (!side && address == 0x28) return {[](uint8_t at) { return port.reg[at]; }, [](uint8_t at, uint8_t v) { port.write(at, v); }};
   if (address != 0x36) return {};
   Chip found;
@@ -131,6 +179,41 @@ Chip find(const TwoWire* bus, uint8_t address) {
     found = {[m](uint8_t at) { return sensors[m].read(at); }, [](uint8_t, uint8_t) {}};
   }
   return found;
+}
+
+Haptic* hapticAt(const TwoWire* bus, uint8_t address) {
+  if (busHangs || address < HapticBus::ADDRESS || address >= HapticBus::ADDRESS + 4) return nullptr;
+  Haptic& h = haptics[(bus == &Wire ? 0 : 4) + address - HapticBus::ADDRESS];
+  return h.there && (!h.doneUs || now() + 300000 < h.doneUs) && h.motor->answers() ? &h : nullptr;
+}
+
+/// The raw angles of the AS5600 as desk.rs moves them: 300 at the end away from 0, falling by 910 over the travel.
+double degrees(int module, int raw) {
+  const double place = rawDelta(Source::Angle, raw, 300) / 910.;
+  return (module ? -1 : 1) * (place * 81 - 40.5);
+}
+int rawAngle(int module, double deg) { return (int)std::lround(300 - ((module ? -deg : deg) + 40.5) / 81 * 910) & 4095; }
+
+/// The world of the motors, beside both cores.
+void motors() {
+  uint8_t before = 0;
+  for (uint64_t last = now();;) {
+    {
+      Guard g(chips);
+      const uint8_t on = vbusMv > 17200 ? powerPins.levers() : 0;
+      // A busy Mac must not make the motors catch up while the cores wait for the lock.
+      const uint64_t to = now();
+      const double seconds = std::min<uint64_t>(to - last, 5000) / 1e6;
+      last = to;
+      for (int m = 0; m < 8; m++) {
+        if (!haptics[m].there) continue;
+        haptics[m].run(seconds, on >> m / 4 & 1, (on & ~before) >> m / 4 & 1);
+        sensors[m].raw = rawAngle(m, haptics[m].at);
+      }
+      before = on;
+    }
+    std::this_thread::sleep_for(std::chrono::microseconds(500));
+  }
 }
 
 // ---- USB cable
@@ -212,7 +295,11 @@ void world(bool store) {
   auto part = [&](auto& data) {
     if ((store ? fwrite(&data, sizeof(data), 1, f) : fread(&data, sizeof(data), 1, f)) != 1) abort();
   };
-  part(pins), part(mainBoard), part(modules), part(sensors), part(port), part(busHangs), part(vbusMv), part(pots), part(radio), part(gentle);
+  part(pins), part(mainBoard), part(modules), part(sensors), part(port), part(busHangs), part(vbusMv), part(pots), part(radio), part(gentle), part(powerPins);
+  for (Haptic& h : haptics) {
+    part(h.there), part(h.at);
+    if (!store && h.there) h.powerOn(true);
+  }
   fclose(f);
   if (!store) remove(file.c_str());
 }
@@ -256,7 +343,27 @@ void command(const std::string& line) {
   }
   if (what == "menu" || what == "lights" || what == "push") return say("hand\n");
   std::scoped_lock all(chips, links, glass);
-  if (what == "angle" && in >> a >> b) sensors[a].raw = b & 4095;
+  if (what == "angle" && in >> a >> b) {
+    if (Haptic& h = haptics[a]; h.there) {  // a hand takes the lever there
+      h.motor->hold(degrees(a, b & 4095));
+    } else sensors[a].raw = b & 4095;
+  } else if (what == "letgo" && in >> a) haptics[a].motor->letGo();
+  else if (what == "haptic" && in >> a >> text) {
+    Haptic& h = haptics[a];
+    if (text == "hang") {
+      // The 74HC123 takes it off the ribbon after 2.5 ms.
+      h.motor->hang();
+      hangUntil = now() + 2500;
+    } else if (text == "off") h.there = false;
+    else if (text == "trip") h.motor->trip();
+    else {
+      h.at = degrees(a, sensors[a].raw);
+      h.powerOn(text != "new", text == "newer");
+    }
+  } else if (what == "charger" && in >> a) {  // 1: 20 V and 3 A, 0: an old one with 5 V
+    vbusMv = a ? 20000 : 5000;
+    port.reg[0x29] = a ? 0x18 : 0;
+  }
   else if (what == "sensor" && in >> a >> b) sensors[a].there = b;
   else if (what == "magnet" && in >> a >> b) sensors[a].magnet = b;
   else if (what == "module" && in >> a >> b) {
@@ -329,6 +436,16 @@ __asm__(
 #endif
 );
 
+/// Not the real one, but as long as some sectors of the flash.
+HapticImage hapticImage() {
+  static const std::string file = [] {
+    std::string f(9001, 0);
+    for (size_t i = 0; i < f.size(); i++) f[i] = (char)(i * 7 + (i >> 8));
+    return f;
+  }();
+  return {(const uint8_t*)file.data(), (uint32_t)file.size()};
+}
+
 // ---- Arduino
 
 uint32_t micros() { return (uint32_t)now(); }
@@ -395,6 +512,9 @@ size_t UsbSerial::write(const void* data, size_t length) {
 
 // ---- I2C: nine clocks for each byte, the times are for 400 kHz
 
+/// A board that hangs in the middle of a transfer holds the clock low.
+bool hangs() { return busHangs || now() < hangUntil; }
+
 void TwoWire::beginTransmission(uint8_t a) {
   address = a;
   out.clear();
@@ -402,26 +522,31 @@ void TwoWire::beginTransmission(uint8_t a) {
 void TwoWire::write(uint8_t value) { out += (char)value; }
 void TwoWire::write(const uint8_t* data, size_t length) { out.append((const char*)data, length); }
 uint8_t TwoWire::endTransmission(bool) {
+  uint8_t result = 5;
   {
     Guard g(chips);
-    if (!busHangs) {
+    if (Haptic* h = hangs() ? nullptr : hapticAt(this, address)) {
+      h->motor->write(out);
+      result = 0;
+    } else if (!hangs()) {
       Chip chip = find(this, address);
       if (chip.write) {
         for (size_t i = 1; i < out.size(); i++) chip.write((uint8_t)(out[0] + i - 1), (uint8_t)out[i]);
       }
-      const uint8_t result = chip.write ? 0 : 2;
-      spin((result ? 25 : 25 + 23 * out.size()) * slower);
-      return result;
+      result = chip.write ? 0 : 2;
     }
   }
-  spin(5000);
-  return 5;
+  // Without the lock: the other core and the motors go on during a transfer.
+  spin(result == 5 ? 5000 : (result ? 25 : 25 + 23 * out.size()) * slower);
+  return result;
 }
 size_t TwoWire::requestFrom(uint8_t a, size_t length) {
   {
     Guard g(chips);
     in.clear();
-    Chip chip = busHangs ? Chip{} : find(this, a);
+    Haptic* h = hapticAt(this, a);
+    if (h) in = h->motor->read(length);
+    Chip chip = h || hangs() ? Chip{} : find(this, a);
     for (size_t i = 0; chip.read && i < length; i++) in += (char)chip.read((uint8_t)(out[0] + i));
   }
   spin((25 + 23 * in.size()) * slower);
@@ -631,6 +756,7 @@ int main(int argc, char** argv) {
   }
 
   std::thread(control).detach();
+  std::thread(motors).detach();
   std::thread([] {
     setup1();
     for (;;) {

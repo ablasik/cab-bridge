@@ -37,11 +37,26 @@ pub fn set_lever(
     zone: f64,
     emergency: f64,
     brake: bool,
+    feel: u8,
     state: State<'_, Mutex<AppState>>,
 ) -> Result<(), String> {
     let brake = u8::from(brake);
-    let form = format!("lever={lever}&zone={zone}&emergency={emergency}&brake={brake}");
+    let form = format!("lever={lever}&zone={zone}&emergency={emergency}&brake={brake}&feel={feel}");
     ask(&state, "/api/lever", Some(form)).map(drop)
+}
+
+/// "again" after a fault, "setup" for the full check that moves the lever, "update" for its firmware.
+#[tauri::command(async)]
+pub fn order_motor(
+    lever: u8,
+    order: String,
+    state: State<'_, Mutex<AppState>>,
+) -> Result<(), String> {
+    if !["again", "setup", "update"].contains(&order.as_str()) {
+        return Err(format!("Unknown order '{order}'"));
+    }
+    let form = format!("lever={lever}&order={order}");
+    ask(&state, "/api/motor", Some(form)).map(drop)
 }
 
 /// Store the current position as "low", "neutral" or "high".

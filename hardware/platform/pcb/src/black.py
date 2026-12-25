@@ -4,7 +4,7 @@ import base64, json, os, subprocess, sys, tempfile, time
 from mcp import S
 
 T = tempfile.mkdtemp()
-C, F = f'{T}/conn.json', [os.path.abspath(f'../desk-{n}.pc') for n in ('main', 'node', 'power', 'knobs', 'lid', 'sensor')]
+C, F = f'{T}/conn.json', [os.path.abspath(f'../desk-{n}.pc') for n in ('main', 'node', 'power', 'knobs', 'lid', 'sensor', 'haptic', 'haptic-sensor')]
 app = subprocess.Popen(['/Applications/PCBCraft.app/Contents/MacOS/PCBCraft', '--live-mcp-connection-file', C, F[0]], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 try:
     for _ in range(60):

@@ -13,8 +13,8 @@ Needs [Arduino IDE 2](https://www.arduino.cc/en/software) or `arduino-cli`. The 
 the toolchain.
 
 ```bash
-pnpm build:firmware   # build/firmware/dragonbridge-<board>.uf2
-pnpm test:firmware    # lever maths and settings, runs on the PC
+pnpm build:firmware   # build/firmware/dragonbridge-<board>.uf2, and the haptic board
+pnpm test:firmware    # lever maths, settings and haptic levers, runs on the PC
 ```
 
 Hold BOOTSEL while plugging the Pico in and copy the file for your board onto the drive that appears.
@@ -131,6 +131,10 @@ There can be as many levers as modules, eight at most. Levers on one ribbon take
 in total, and the filter allows for that. When a module or its sensor is lost for a second, a lever with a neutral
 position goes to zero power and gives power again only after it was at neutral. A braking lever stays where it was.
 
+A module can have a motor that makes its notches. The desk finds its haptic board by itself and takes the feel of S1 for a drive
+lever and of S10 for a brake. Choose another on the screen, the web page or in DragonBridge, and start the full check there once.
+What it does when something fails is in [haptic/README.md](haptic/README.md). Without a haptic board nothing changes.
+
 Up to 24 lamps are lit at once. Beyond that the ones with the highest bits go dark first.
 
 The first module on the right has three buttons on its contacts GPA0 to GPA2: pantographs down, main switch and
@@ -189,23 +193,24 @@ Off = fine, slow blink = a lever has no sensor, no magnet or no calibration, fas
 
 ## Files
 
-| File          | Content                                                    |
-| ------------- | ---------------------------------------------------------- |
-| `lever.h`     | calibration, filter and sweep, tested on the PC            |
-| `config.h`    | settings and the pin tables                                |
-| `settings.h`  | settings in flash that survive an update, tested on the PC |
-| `inputs.cpp`  | core 1: sensors, buttons, USB report at 125 Hz             |
-| `net.cpp`     | core 0: USB network, Wi-Fi, Wi-Fi stream                   |
-| `web.cpp`     | core 0: web server, answers of the page and for the app    |
-| `display.cpp` | core 0: screen and menu                                    |
-| `health.h`    | what both cores note for the diagnosis, tested on the PC   |
-| `diagnosis.h` | its verdicts and advice, tested on the PC                  |
-| `telemetry.h` | gauges and lamps from DragonBridge, tested on the PC       |
-| `polish.h`    | Polish letters for the screen, tested on the PC            |
-| `page.h`      | the configurator page as HTML, tested on the PC            |
-| `texts.h`     | its Polish texts, tested on the PC                         |
-| `head.html.h` | its styles                                                 |
-| `wifi.h`      | list of networks, tested on the PC                         |
-| `htmx.js.h`   | htmx 4.0.2, unchanged (Zero-Clause BSD)                    |
+| File          | Content                                                       |
+| ------------- | ------------------------------------------------------------- |
+| `lever.h`     | calibration, filter and sweep, tested on the PC               |
+| `config.h`    | settings and the pin tables                                   |
+| `settings.h`  | settings in flash that survive an update, tested on the PC    |
+| `inputs.cpp`  | core 1: sensors, buttons, USB report at 125 Hz                |
+| `net.cpp`     | core 0: USB network, Wi-Fi, Wi-Fi stream                      |
+| `web.cpp`     | core 0: web server, answers of the page and for the app       |
+| `display.cpp` | core 0: screen and menu                                       |
+| `haptic_*.h`  | levers with a motor, see `haptic/README.md`, tested on the PC |
+| `health.h`    | what both cores note for the diagnosis, tested on the PC      |
+| `diagnosis.h` | its verdicts and advice, tested on the PC                     |
+| `telemetry.h` | gauges and lamps from DragonBridge, tested on the PC          |
+| `polish.h`    | Polish letters for the screen, tested on the PC               |
+| `page.h`      | the configurator page as HTML, tested on the PC               |
+| `texts.h`     | its Polish texts, tested on the PC                            |
+| `head.html.h` | its styles                                                    |
+| `wifi.h`      | list of networks, tested on the PC                            |
+| `htmx.js.h`   | htmx 4.0.2, unchanged (Zero-Clause BSD)                       |
 
 The frame format is in `docs/SERIAL-PROTOCOL.md`.

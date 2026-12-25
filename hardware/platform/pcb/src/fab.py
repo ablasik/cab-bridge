@@ -1,5 +1,6 @@
 # Gerbers + drill from the checked project, then read back: do the files connect the same pads as the netlist?
 import json, sys, zipfile, io, base64, os
+from boards import B
 from mcp import S
 
 n = sys.argv[1]
@@ -31,5 +32,7 @@ print(n, 'files', [f['name'] for f in F] or t[:600])
 if F:
     print('   read back:', s.call('execute', command='pcb.check_fabrication_connectivity', params={'files': F})[:500])
     with zipfile.ZipFile(f'p/gerber-{n}.zip', 'w', zipfile.ZIP_DEFLATED) as z:
-        [z.writestr(f['name'], f['contents']) for f in F]
+        for f in F:
+            i = f['name'].partition('-Inner_')[2][:1]
+            z.writestr(f'desk-{n}.{[*B[n].inner.values()][int(i) - 1]}' if i else f['name'], f['contents'])
 s.close()

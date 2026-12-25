@@ -78,6 +78,17 @@ void panelButton() {
   if (!sweepActive && millis() - heldSinceMs >= HOLD_MS) App::startSweep();
 }
 
+/// Haptic boards that were not there before.
+void findMotors() {
+  static uint8_t seen = 0;
+  const uint8_t boards = Inputs::snapshot().hapticBoards;
+  if (boards == seen) return;
+  seen = boards;
+  if (!App::config.adoptMotors(boards)) return;
+  for (int i = 0; i < LEVERS; i++) Inputs::setLever(i, App::config.levers[i]);
+  App::save();
+}
+
 /// Off in use, fast blink while sweeping, slow blink when a lever needs attention.
 void statusLed() {
   const InputState s = Inputs::snapshot();
@@ -182,6 +193,7 @@ void loop() {
   feedWatchdog();
   if (sweepActive) sweepLoop();
   panelButton();
+  if (App::config.layout == Layout::Platform) findMotors();
   Net::loop();
   if (App::config.layout == Layout::Platform) {
     Display::loop();

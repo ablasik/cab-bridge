@@ -10,7 +10,7 @@ b = B[n]
 f = f'route_{n}_{sd}.json'
 d = json.load(open(f))
 x0, y0, x1, y1 = b.box
-C = 0.3 + 0.02  # the pour keeps 0.3 mm, also round the bare holes
+C = b.pour + 0.02  # the gap of the pour, also round the bare holes
 F = [[], []]
 I = []
 P = []
@@ -43,7 +43,7 @@ for net, sg in d['routes'].items():
 for zn, zl, *zb in b.zones:
     put('FB'.index(zl), zn, box(*zb))
 V = [Point(a[1], a[2]) for sg in d['routes'].values() for a in sg if a[0] == 'v']
-P += [v.buffer(0.66) for v in V]  # drills of two vias stay apart
+P += [v.buffer(b.drill + 0.26) for v in V]  # drills of two vias stay apart
 H = [Point(x, y).buffer(free + 0.3) for x, y, _, free in b.bores()] + [box(*a) for a in b.keep]
 isl = []
 for l in (0, 1):
@@ -62,6 +62,10 @@ def fd(x):
 for i in range(len(I) - 1):
     if len(I[i]) == 3 and len(I[i + 1]) == 3 and I[i][1].equals(I[i + 1][1]):
         par[fd(i)] = fd(i + 1)
+if b.inner:  # every hole of the ground meets the areas inside the board
+    j_ = [i for i in range(len(I)) if len(I[i]) == 3]
+    for i in j_[1:]:
+        par[fd(i)] = fd(j_[0])
 for i, j in itertools.combinations(range(len(N)), 2):  # two 0.2 mm tracks that meet end to end share 0.031 mm2
     if N[i][0] == N[j][0] and (N[i][1].intersection(N[j][1]).area > min(0.03, 0.25 * N[i][1].area, 0.25 * N[j][1].area)):
         par[fd(i)] = fd(j)
@@ -85,7 +89,7 @@ while True:
     x, y, i, j, _ = best
     new.append(['v', round(x, 2), round(y, 2)])
     par[fd(i)] = fd(j)
-    pads = pads.union(Point(x, y).buffer(0.66))
+    pads = pads.union(Point(x, y).buffer(b.drill + 0.26))
 ok = {fd(i) for i in range(len(I)) if any(I[i][1].covers(Point(p[3], p[4])) for q in b.parts for p in q['pads'] if p[2] == 'GND')}
 new = [
     v for v in new if any(l == 0 and g.covers(Point(v[1], v[2])) and fd(len(I) + k) in ok for k, (l, g) in enumerate(isl))

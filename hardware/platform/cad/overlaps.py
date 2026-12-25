@@ -25,7 +25,7 @@ if sys.argv[1] == 'export':
     if len(sys.argv) < 5:  # the export reads the file on disk: it must be what the window shows
         w = SC().cmd('document.list')
         w = json.loads(w[: w.rfind('}') + 1])['documents']
-        assert not [d for d in w if d['dirty'] and os.path.realpath(d['path']) == os.path.realpath(MODEL)], 'the open model is not saved: save it first'
+        assert not [d for d in w if d['dirty'] and os.path.realpath(d['path'] or '') == os.path.realpath(MODEL)], 'the open model is not saved: save it first'
     k, n = int(sys.argv[2]), int(sys.argv[3])
     s = SC(sys.argv[4] if len(sys.argv) > 4 else MODEL)
     b = s.bodies()
@@ -58,7 +58,6 @@ import numpy as np, collisions as Q
 
 Q.MEANT += [
     ('Rubber foot', 'Housing|Side cover|Control housing|Control side cover'),
-    ('Bolt M8x65', '608|Lock nut'),
     ('Screw M3x12 DIN912 lug', 'Insert'),
 ]  # pressed by 0.3 mm; threads
 _m = Q.meant

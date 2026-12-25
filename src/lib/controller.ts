@@ -8,6 +8,8 @@ const leverConfigSchema = z.object({
     zone: z.number(),
     emergency: z.number(),
     brake: z.number().transform((v) => v === 1),
+    /** What the motor of the lever imitates, S1 is 1. 0 are printed detents, also in older firmware. */
+    feel: z.number().default(0),
     low: z.number(),
     neutral: z.number(),
     high: z.number()
@@ -17,11 +19,24 @@ const configSchema = z.object({
     board: z.string(),
     version: z.string(),
     layout: z.number(),
-    levers: z.array(leverConfigSchema)
+    levers: z.array(leverConfigSchema),
+    feels: z.array(z.string()).default([])
+})
+
+const MOTOR_ORDERS = ['again', 'setup', 'update'] as const
+
+const leverLiveSchema = z.object({
+    raw: z.number(),
+    status: z.number(),
+    /** HapticLook in src-firmware/firmware/haptic_text.h, with its texts. */
+    motorLook: z.number().default(0),
+    motorText: z.string().default(''),
+    motorFix: z.string().default(''),
+    motorOrders: z.array(z.enum(MOTOR_ORDERS)).default([])
 })
 
 const stateSchema = z.object({
-    levers: z.array(z.object({ raw: z.number(), status: z.number() })),
+    levers: z.array(leverLiveSchema),
     /** The charger has 20 V and 3 A. Only the desk measures it. */
     lampSupply: z.boolean(),
     /** The USB-C controller of the desk answers and is set up. Firmware before 2.1.0 does not say. */
@@ -31,6 +46,8 @@ const stateSchema = z.object({
 export type LeverConfig = z.output<typeof leverConfigSchema>
 export type ControllerConfig = z.output<typeof configSchema>
 export type ControllerLive = z.output<typeof stateSchema>
+export type LeverLive = z.output<typeof leverLiveSchema>
+export type MotorOrder = (typeof MOTOR_ORDERS)[number]
 export type LeverPoint = 'low' | 'neutral' | 'high'
 
 /** Layout::Platform in src-firmware/firmware/config.h. */
@@ -45,13 +62,20 @@ export const LEVER_STATUS = {
     notCalibrated: 4
 } as const
 
+/** Warnings and faults. The lever works without its notches then. */
+export const motorNeedsHelp = (lever: LeverLive | undefined) =>
+    (lever?.motorLook ?? 0) >= 3
+
 export const controllerApi = {
     config: async () => configSchema.parse(await invoke('controller_config')),
     live: async () => stateSchema.parse(await invoke('controller_state')),
     setLever: (
         lever: number,
-        { zone, emergency, brake }: LeverConfig
-    ): Promise<void> => invoke('set_lever', { lever, zone, emergency, brake }),
+        { zone, emergency, brake, feel }: LeverConfig
+    ): Promise<void> =>
+        invoke('set_lever', { lever, zone, emergency, brake, feel }),
+    orderMotor: (lever: number, order: MotorOrder): Promise<void> =>
+        invoke('order_motor', { lever, order }),
     calibrate: (lever: number, point: LeverPoint): Promise<void> =>
         invoke('calibrate_lever', { lever, point })
 }

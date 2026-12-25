@@ -18,6 +18,18 @@ export const texts = {
     None: 'Brak',
     'The desk sends nothing. Unplug it and plug it in again, or choose another port.':
         'Pulpit nic nie wysyła. Odłącz go i podłącz ponownie albo wybierz inny port.',
+    'The motor of a lever does not work. The lever itself does.':
+        'Silnik jednej z dźwigni nie działa. Sama dźwignia działa.',
+    Show: 'Pokaż',
+    'Try again': 'Spróbuj ponownie',
+    'Full check': 'Pełny test',
+    'Update the motor': 'Zaktualizuj silnik',
+    'Motor of the lever': 'Silnik dźwigni',
+    'Feel of the motor': 'Odczucie silnika',
+    'The lever moves by itself for 20 seconds, from stop to stop. Is it in its middle, and are all hands away?':
+        'Dźwignia będzie się sama poruszać przez 20 sekund, od oporu do oporu. Czy stoi w środku i nikt jej nie dotyka?',
+    'Which real lever the motor imitates, as numbered in LEVERS.md. S1 is the drive lever of the Impuls, S10 its train brake.':
+        'Którą prawdziwą dźwignię naśladuje silnik, z numerami z LEVERS.md. S1 to nastawnik Impulsa, S10 jego hamulec.',
     'A lever is not calibrated yet.':
         'Jedna z dźwigni nie jest jeszcze skalibrowana.',
     'Brake, to the stop': 'Hamowanie, do oporu',
@@ -412,6 +424,10 @@ export const messages = {
     'Controller settings are not reachable: {error}':
         'Nie mogę odczytać ustawień kontrolera: {error}',
     'Controller not connected': 'Kontroler niepodłączony',
+    'Close the game first: the lever would move by itself.':
+        'Najpierw zamknij grę: dźwignia poruszałaby się sama.',
+    'The motor cannot do that now': 'Silnik nie może tego teraz zrobić',
+    'This lever has no motor': 'Ta dźwignia nie ma silnika',
     'A bundled profile cannot be deleted': 'Nie można usunąć profilu z zestawu',
     'The lever sensor does not answer': 'Czujnik dźwigni nie odpowiada',
     'The neutral zone is 0 to 15 %': 'Strefa neutralna musi mieć od 0 do 15 %',

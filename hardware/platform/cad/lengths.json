@@ -1,10 +1,17 @@
 {
     "display": 178,
     "knobs": 170,
-    "lid": 188,
+    "lever-20v-left": 315,
+    "lever-20v-right": 261,
+    "lever-sensor": 184,
+    "lid": 121,
+    "motor": 257,
+    "motor-sensor": 295,
     "power": 297,
     "ribbon": 224,
     "ribbon-right": 249,
-    "sensor": 202,
+    "sensor": 220,
+    "tail-left": 269,
+    "tail-right": 268,
     "usb": 283
 }

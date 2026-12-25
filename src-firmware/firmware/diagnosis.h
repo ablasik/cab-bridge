@@ -2,6 +2,7 @@
 #pragma once
 #include <string>
 #include <vector>
+#include "haptic_text.h"
 #include "inputs.h"
 #include "texts.h"
 
@@ -51,6 +52,7 @@ public:
     }
     for (int i = 0; i < LEVERS; i++) {
       if (c.levers[i].source != Source::Off) lever(i);
+      if (c.levers[i].haptic()) motor(i);
     }
     if (desk()) spareSensors();
     buttons();
@@ -149,7 +151,7 @@ private:
     }
     for (int side = 0; side < 2; side++) {
       for (int a = BusScan::FIRST; a <= BusScan::LAST; a++) {
-        const bool known = (a >= 0x20 && a <= 0x23) || (a >= 0x50 && a <= 0x53) || a == 0x36 || (side == 0 && (a == 0x27 || a == 0x28 || a == 0x38));
+        const bool known = (a >= 0x20 && a <= 0x23) || (a >= 0x30 && a <= 0x33) || (a >= 0x50 && a <= 0x53) || a == 0x36 || (side == 0 && (a == 0x27 || a == 0x28 || a == 0x38));
         if (!known && h.bus[side].has(a)) add(Part::Boards, Verdict::Warn, t(side ? "Right ribbon" : "Left ribbon"), hex(a), "No board of the desk has this address.",
                                                 a >= 0x50 && a <= 0x57 ? "It is the memory U3 of a node board: look for a solder bridge or a cold joint at its address pins 1 to 3."
                                                                        : "Look for a solder bridge or a cold joint at the address pins 15 to 17 of U1 on the boards of this ribbon.");
@@ -208,6 +210,14 @@ private:
     if (travel < range / 20) return say(Verdict::Try, value, "Move this lever from end to end.", "If nothing changes, the magnet does not turn with the axle, or the wiper of the potentiometer is not connected.");
     if (!l.calibrated()) return say(Verdict::Try, value, "Works. Store its range on the page Levers.");
     say(Verdict::Ok, value, "Works.");
+  }
+
+  void motor(int i) {
+    const HapticText& text = hapticText(s.haptic[i]);
+    if (!*text.text) return;
+    const Verdict v = text.look == HapticLook::Good ? Verdict::Ok : text.look == HapticLook::Busy ? Verdict::Try : text.look == HapticLook::Warn ? Verdict::Warn : Verdict::Bad;
+    std::string value = hex(HapticBus::ADDRESS + moduleOf(c.levers[i].source) % MODULES_PER_SIDE) + ", " + c.levers[i].haptic()->name;
+    add(Part::Levers, v, std::string(t("Motor")) + " " + std::to_string(i + 1), value, text.text, text.fix);
   }
 
   /// What the levers in the settings do not say about the sensors.

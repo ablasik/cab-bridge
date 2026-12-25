@@ -1,12 +1,12 @@
-// Compile the firmware for the Pico 2 and Pico 2 W into build/firmware/*.uf2.
+// Compile the firmware for the Pico 2, the Pico 2 W and the haptic board of a lever into build/firmware/*.uf2.
 import { execFile } from 'node:child_process'
-import { copyFileSync, existsSync, mkdirSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import path from 'node:path'
 import { promisify } from 'node:util'
 
 const run = promisify(execFile)
-const BOARDS = ['pico2', 'pico2w']
 const root = path.resolve(import.meta.dirname, '..')
 const out = path.join(root, 'build', 'firmware')
 const IDE = 'resources/app/lib/backend/resources/arduino-cli'
@@ -19,7 +19,10 @@ const cli = [
     path.join('C:/Program Files/Arduino IDE', `${IDE}.exe`)
 ].find((p) => p && existsSync(p))
 
-const sketch = path.join(root, 'src-firmware', 'firmware')
+// The haptic board takes the registers of the bus from the other firmware.
+const shared = path.join(root, 'src-firmware', 'firmware')
+// The desk carries the firmware of its levers.
+const images = path.join(root, 'build', 'firmware-work', 'haptic')
 // Where arduino-cli keeps the core and the libraries.
 const arduinoData = [
     process.env.ARDUINO_DIRECTORIES_DATA,
@@ -28,7 +31,8 @@ const arduinoData = [
     path.join(homedir(), 'AppData/Local/Arduino15')
 ].find((p) => p && existsSync(p))
 
-async function build(board) {
+async function build(name, board, define = '') {
+    const sketch = path.join(root, 'src-firmware', name)
     // Inside the checkout, so builds in two worktrees cannot mix.
     const dir = path.join(root, 'build', 'firmware-work', board)
     const args = ['compile', '--profile', board, '--warnings', 'default']
@@ -44,21 +48,28 @@ async function build(board) {
         .map(([from, to]) => `-ffile-prefix-map=${from}=${to}`)
         .join(' ')
     for (const flags of ['compiler.c.extra_flags', 'compiler.cpp.extra_flags'])
-        args.push('--build-property', `${flags}=${maps}`)
+        args.push('--build-property', `${flags}=${maps} ${define}`)
     await run(cli ?? 'arduino-cli', [...args, '--build-path', dir, sketch], {
         maxBuffer: 1 << 26
     })
     const file = path.join(out, `dragonbridge-${board}.uf2`)
-    copyFileSync(path.join(dir, 'firmware.ino.uf2'), file)
+    copyFileSync(path.join(dir, `${name}.ino.uf2`), file)
     console.log(path.relative(root, file))
 }
 
 mkdirSync(out, { recursive: true })
 try {
     // The first build downloads the toolchain and libraries, which must not run twice at once.
-    const [first, ...rest] = BOARDS
-    await build(first)
-    await Promise.all(rest.map(build))
+    await build('haptic', 'haptic', `"-I${shared}"`)
+    // The hash builds the desk again when only the image changed.
+    const hash = createHash('sha256')
+        .update(readFileSync(path.join(images, 'haptic.ino.bin')))
+        .digest('hex')
+        .slice(0, 16)
+    const desk = `"-Wa,-I${images}" -DHAPTIC_BUILD=${hash}`
+    await Promise.all(
+        ['pico2', 'pico2w'].map((board) => build('firmware', board, desk))
+    )
 } catch (e) {
     console.error(e.stderr || e.message)
     process.exit(1)

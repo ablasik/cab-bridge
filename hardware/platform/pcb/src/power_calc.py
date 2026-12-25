@@ -27,7 +27,7 @@ rise, fall = (on[0] * 1.2, on[1] * 1.26), (on[0] * 1.1, on[1] * 1.16)
 ok('12 V and levers start', rise, 15.8, 18.2)  # above a 15 V contract + 5 %, below 20 V - 5 % - the loss of a cable with 3 A
 print(f'they stop at {fall[0]:.1f} to {fall[1]:.1f} V')
 ok('VBUS_SENSE at 19 to 21 V', (span(lambda t, b: 19 * b / (t + b), 68e3, 10e3)[0], span(lambda t, b: 21 * b / (t + b), 68e3, 10e3)[1]), 0, 3.3)
-ok('LEV_OK with 14 to 21 V at the lever', (span(lambda t, b: 14 * b / (t + b), 39e3, 10e3)[0], span(lambda t, b: 21 * b / (t + b), 39e3, 10e3)[1]), 0.7 * 3.3, 5.5)
+ok('LEV_OK with 14 to 21 V at the lever', (span(lambda t, b: 14 * b / (t + b), 43e3, 10e3)[0], span(lambda t, b: 21 * b / (t + b), 43e3, 10e3)[1]), 0.7 * 3.3, 5.5)
 ok('USB_OK with 4.4 to 5.5 V from a computer', (span(lambda t, b: 4.4 * b / (t + b), 10e3, 22e3)[0], span(lambda t, b: 5.5 * b / (t + b), 10e3, 22e3)[1]), 0.7 * 3.3, 5.5)
 limit = (1.2 / (5.6 * 1.01), 1.3 / (5.6 * 0.99) + 100e-6)
 ok('limit of a lever', [i * 1000 for i in limit], 200, 250, 'mA')

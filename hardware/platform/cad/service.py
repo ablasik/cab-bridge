@@ -23,7 +23,7 @@ def route(g):
 
 
 cables.cable = cable
-BR = {'power': (63.3, 68, -29.8), 'usb': (62.6, 68, -24), 'sensor': (38.5, 68, -27), 'lid': (-38.3, 68, -27)}  # tie bridges
+BR = {'power': (63.3, 68, -29.8), 'usb': (62.6, 68, -24), 'sensor': (36.5, 68, -27)}  # tie bridges
 
 
 def hinge(p, deg, y0=44, z0=34):
@@ -32,6 +32,12 @@ def hinge(p, deg, y0=44, z0=34):
     return V((p.X, y0 + y * math.cos(a) + z * math.sin(a), z0 - y * math.sin(a) + z * math.cos(a)))  # the front edge goes up
 
 
+def unit(y0, z0, deg):  # a pose of the lever unit on its way out, the front end turned up about the middle of the module
+    a = math.radians(-deg)
+    return lambda p: V((p.X, p.Y * math.cos(a) - p.Z * math.sin(a) + y0, p.Y * math.sin(a) + p.Z * math.cos(a) + z0))
+
+
+HALF, OUT = unit(-2, 53, 40), unit(-54, 101, 42)  # both sensor plugs of the axle, then those of the motor stand above the opening
 up = lambda k, n=(0, 0, 1): lambda p: p + V(n) * k
 n41 = (0, -0.658, 0.753)
 JOBS = [  # what is done, cable, which plug moves (0 or 1), movement
@@ -42,12 +48,17 @@ JOBS = [  # what is done, cable, which plug moves (0 or 1), movement
     ('display unit 60 mm up, panel closed', 'display', 1, up(60)),
     ('display unit 60 mm up, panel closed', 'knobs', 1, up(60)),
     ('plate with three buttons 50 mm off its slope', 'lid', 1, up(50, n41)),
-    ('lever with its panel 75 mm up', 'sensor', 1, up(75)),
+    ('lever unit half out: unplug the axle', 'sensor', 1, HALF),
+    ('lever unit half out: unplug the axle', 'lever-sensor', 0, HALF),
+    ('lever unit out: unplug the motor', 'motor', 0, OUT),
+    ('lever unit out: unplug the motor', 'motor-sensor', 0, OUT),
 ]
 bad = 0
 for what, g, e, mv in JOBS:
     w, a, b = route(g)
     L = w.length
+    if g in ('motor', 'motor-sensor', 'sensor', 'lever-sensor'):
+        print('    ', g, 'plug on the unit then at', [round(v) for v in mv([a, b][e])])
     ends = [a, b]
     p = mv(ends[e])
     f = ends[1 - e]

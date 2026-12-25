@@ -41,6 +41,14 @@ struct Telemetry {
   /// Buttons with a lit lamp, 0 when nothing was heard for a while.
   uint64_t lamps(uint32_t now) const { return now - litMs < KEEP_MS ? lit : 0; }
 
+  /// Whether a game may run. DragonBridge says so every second. When it is silent, the last word counts for a minute, and
+  /// after the start of the desk it gets some time to come, as Wi-Fi needs it.
+  bool driven(uint32_t now) const {
+    if ((gameMs && now - gameMs < KEEP_MS) || known() || controlCount()) return true;
+    if (heardMs && now - heardMs < KEEP_MS) return false;
+    return gameMs ? now - gameMs < 60000 : now < 15000;
+  }
+
   /// Settings of the headlight knob in the active profile, or 0.
   int knobPositions = 0;
 
@@ -87,7 +95,7 @@ private:
   char line[128];
   int length = 0;
   uint64_t lit = 0;
-  uint32_t litMs = 0;
+  uint32_t litMs = 0, gameMs = 0, heardMs = 0;
   bool overflow = false;
 
   void parse(uint32_t now) {
@@ -97,6 +105,7 @@ private:
     snprintf(sum, sizeof(sum), "%04X", crc16(line, end - line));
     if (strcmp(end + 3, sum)) return;
     *end = 0;
+    heardMs = now ? now : 1;
 
     if (!strncmp(line, "$N,", 3)) {
       copyText(notice, sizeof(notice), line + 3);
@@ -106,6 +115,11 @@ private:
 
     if (!strcmp(line, "$T,pl") || !strcmp(line, "$T,en")) {
       language = line[3] == 'p' ? 0 : 1;
+      return;
+    }
+
+    if (!strcmp(line, "$S,1")) {
+      gameMs = now ? now : 1;
       return;
     }
 
