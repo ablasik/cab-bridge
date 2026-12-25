@@ -13,7 +13,7 @@ from shapely.strtree import STRtree
 
 n = sys.argv[1]
 b, z, bad = B[n], zipfile.ZipFile(f'../gerber/desk-{n}.zip'), []
-for side in ('-Top.gbr', '-Bottom.gbr', *(f'.{e}' for e in b.inner.values())):
+for side in ('.GTL', '.GBL', *(f'.{e}' for e in b.inner.values())):
     G, w = [], []
     for o in GerberFile.open(z.extract(f'desk-{n}{side}', tempfile.mkdtemp())).objects:
         if type(o).__name__ == 'Line':

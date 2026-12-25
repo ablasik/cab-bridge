@@ -44,7 +44,7 @@ for f in sys.argv[1:] or PLACE:
     zipfile.ZipFile(f'../pcb/gerber/desk-{n}.zip').extractall(d)
     r = do(
         'file.insert_gerber',
-        outline=f'{d}/desk-{n}-Outline.gbr',
+        outline=f'{d}/desk-{n}.GKO',
         drills=[p for p in (f'{d}/desk-{n}-PTH.drl', f'{d}/desk-{n}-NPTH.drl') if os.path.exists(p)],
         thickness=1.6,
         name=body,

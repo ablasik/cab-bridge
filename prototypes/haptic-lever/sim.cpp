@@ -806,7 +806,7 @@ void shortCheck() {
   std::printf("      %-66s %s\n", "a hand holds the lever fast", held.rig.mode == Mode::Fault ? REASONS[(int)held.rig.why] : "passes");
 }
 
-/// Every feel of the desk: the lever stays or returns as the printed segment makes it, quiet and without swinging.
+/// Every feel of the desk: the lever stays or returns as its table says, quiet and without swinging.
 void feels() {
   std::puts("\nAll feels, let go every 2 degrees");
   for (int f = 0; f < FEEL_COUNT; f++) {

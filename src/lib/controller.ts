@@ -16,6 +16,8 @@ const leverConfigSchema = z.object({
 })
 
 const configSchema = z.object({
+    /** Grows with every change of the settings. Older firmware does not say. */
+    revision: z.number().optional(),
     board: z.string(),
     version: z.string(),
     layout: z.number(),
@@ -24,6 +26,8 @@ const configSchema = z.object({
 })
 
 const MOTOR_ORDERS = ['again', 'setup', 'update'] as const
+const isMotorOrder = (order: string): order is MotorOrder =>
+    (MOTOR_ORDERS as readonly string[]).includes(order)
 
 const leverLiveSchema = z.object({
     raw: z.number(),
@@ -32,10 +36,15 @@ const leverLiveSchema = z.object({
     motorLook: z.number().default(0),
     motorText: z.string().default(''),
     motorFix: z.string().default(''),
-    motorOrders: z.array(z.enum(MOTOR_ORDERS)).default([])
+    /** A newer firmware may offer more. */
+    motorOrders: z
+        .array(z.string())
+        .transform((all) => all.filter(isMotorOrder))
+        .default([])
 })
 
 const stateSchema = z.object({
+    revision: z.number().optional(),
     levers: z.array(leverLiveSchema),
     /** The charger has 20 V and 3 A. Only the desk measures it. */
     lampSupply: z.boolean(),
@@ -69,11 +78,22 @@ export const motorNeedsHelp = (lever: LeverLive | undefined) =>
 export const controllerApi = {
     config: async () => configSchema.parse(await invoke('controller_config')),
     live: async () => stateSchema.parse(await invoke('controller_state')),
-    setLever: (
+    /** The desk takes the whole lever: change the one it has now, and it refuses when that is old again. */
+    setLever: async (
         lever: number,
-        { zone, emergency, brake, feel }: LeverConfig
-    ): Promise<void> =>
-        invoke('set_lever', { lever, zone, emergency, brake, feel }),
+        change: Partial<LeverConfig>
+    ): Promise<void> => {
+        const { levers, revision } = await controllerApi.config()
+        const { zone, emergency, brake, feel } = { ...levers[lever], ...change }
+        await invoke('set_lever', {
+            lever,
+            zone,
+            emergency,
+            brake,
+            feel,
+            revision
+        })
+    },
     orderMotor: (lever: number, order: MotorOrder): Promise<void> =>
         invoke('order_motor', { lever, order }),
     calibrate: (lever: number, point: LeverPoint): Promise<void> =>

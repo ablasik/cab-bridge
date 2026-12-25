@@ -25,7 +25,7 @@ constexpr int WIDTH = 480, HEIGHT = 320, TOP = 34, ROW = 24;
 constexpr int LINE = 38;  // characters across the screen
 
 enum Page { DRIVE, VEHICLE, STATUS, LEVER, INPUTS, SETTINGS, PAGES };
-constexpr const char* TITLES[][PAGES] = {{"Jazda", "Funkcje", "Stan", "Dźwignie", "Wejścia", "Opcje"},
+constexpr const char* TITLES[][PAGES] = {{"Jazda", "Funkcje", "Stan", "Dźwignie", "Przyciski", "Ustawienia"},
                                          {"Drive", "Controls", "Status", "Levers", "Buttons", "Settings"}};
 constexpr const char* STATUS_TEXT[][5] = {{"wył.", "ok", "czujnik?", "magnes?", "kalibruj"},
                                           {"off", "ok", "no sensor", "no magnet", "calibrate"}};
@@ -231,6 +231,13 @@ void drawTop(const InputState& s, bool again = false) {
     if (lacksSpring(App::config.levers[i], s.haptic[i])) warn(i, tr(NO_SPRING_POLISH, NO_SPRING_ENGLISH));
   }
   const char* warning = turns[millis() / SHOW_MS % count];
+  // The lever moves by itself, or will in a moment: that is all this line says now, and it blinks.
+  bool moves = false;
+  for (int i = 0; i < LEVERS && !moves; i++) {
+    if (s.haptic[i].status != HapticStatus::Announced && s.haptic[i].status != HapticStatus::SettingUp) continue;
+    moves = true;
+    snprintf(line, sizeof(line), "%s %d: %s", tr("Dźwignia", "Lever"), i + 1, motorText(s, i));
+  }
   if (telemetry.noticeNew) {
     telemetry.noticeNew = false;
     noticeMs = millis();
@@ -240,7 +247,13 @@ void drawTop(const InputState& s, bool again = false) {
   // SHP and CA are the first two lamps of every profile. The drive page has them in full size.
   const auto &shp = telemetry.warnings[0], &ca = telemetry.warnings[1];
   const bool first = shp.known && shp.on, second = ca.known && ca.on;
-  if (page != DRIVE && (first || second)) {
+  if (moves) {
+    char utf8[sizeof(line)];
+    strcpy(utf8, line);
+    copyText(line, sizeof(line), utf8);
+    back = millis() / 300 % 2 ? RED : AMBER;
+    color = back == AMBER ? BLACK : WHITE;
+  } else if (page != DRIVE && (first || second)) {
     snprintf(line, sizeof(line), "%s %s", first ? shp.name : "", second ? ca.name : "");
     back = RED;
   } else if (noticeMs) {
@@ -465,7 +478,7 @@ void drawButtons(const InputState& s) {
     tft.setCursor(x, y + 6);
     tft.printf("%2d", i);
   }
-  text(10, TOP + 7 * 34 + 8, LINE, WHITE, "%s", s.expander ? "" : tr("Płytka nie odpowiada", "Board does not answer"));
+  text(10, TOP + 7 * 34 + 8, LINE, WHITE, "%s", s.expander ? "" : tr("Płyta główna milczy, patrz strona WWW", "Main board is silent, see the web page"));
 }
 
 Source& moduleSetting(Line line) { return line.item == DIRECTION ? App::config.direction : App::config.levers[line.lever].source; }
@@ -507,7 +520,7 @@ void saveModule(Line line) {
 
 void drawSettings() {
   if (calLever >= 0) {
-    static constexpr const char* STEPS[][3] = {{"hamowanie, do samego oporu", "pozycję neutralną", "jazdę, do samego oporu"},
+    static constexpr const char* STEPS[][3] = {{"hamowanie, do samego oporu", "położenie neutralne", "jazdę, do samego oporu"},
                                                {"braking, right to the stop", "the neutral notch", "throttle, right to the stop"}};
     // The game counts the positions of a train brake from the released end to the emergency brake.
     static constexpr const char* ENDS[][2] = {{"koniec: hamulec luzuje", "koniec: hamowanie nagłe"}, {"end: brake released", "end: emergency brake"}};
@@ -542,14 +555,14 @@ void drawSettings() {
       case MODULE: text(10, y, LINE, color, tr("%c Dźwignia %d: %s", "%c Lever %d: %s"), mark, line.lever + 1, module().c_str()); break;
       case KIND: {
         const bool brake = editing && i == item ? choiceBrake : App::config.levers[line.lever].brake;
-        text(10, y, LINE, color, tr("%c Rodzaj %d: %s", "%c Type %d: %s"), mark, line.lever + 1, brake ? tr("hamulec", "brake") : tr("jazda", "drive"));
+        text(10, y, LINE, color, tr("%c Typ %d: %s", "%c Type %d: %s"), mark, line.lever + 1, brake ? tr("hamulec", "brake") : tr("jazda", "drive"));
         break;
       }
       case FEEL: text(10, y, LINE, color, tr("%c Odczucie %d: %s", "%c Feel %d: %s"), mark, line.lever + 1, FEELS[(editing && i == item ? choiceFeel : App::config.levers[line.lever].feel) - 1].name); break;
       case MOTOR: {
         const auto order = motorOrder(Inputs::snapshot().haptic[line.lever]);
         const char* what = order == Inputs::HapticOrder::Update ? tr("zaktualizuj", "update") : order == Inputs::HapticOrder::Again ? tr("spróbuj ponownie", "try again") : order == Inputs::HapticOrder::Setup ? tr("pełny test", "full check") : "-";
-        text(10, y, LINE, color, tr("%c Silnik %d: %s", "%c Motor %d: %s"), mark, line.lever + 1, editing && i == item ? tr("rusza sam! Pewne?", "it moves! Sure?") : what);
+        text(10, y, LINE, color, tr("%c Silnik %d: %s", "%c Motor %d: %s"), mark, line.lever + 1, editing && i == item ? tr("w środku, puść! Pewne?", "middle, let go! Sure?") : what);
         break;
       }
       case DIRECTION: text(10, y, LINE, color, tr("%c Kierunek: %s", "%c Direction: %s"), mark, module().c_str()); break;

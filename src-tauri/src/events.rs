@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use crate::models::{ControllerProfile, ControllerState, SimulatorState};
+use crate::models::{ControllerState, SimulatorState};
 
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -36,10 +36,4 @@ pub struct SerialConnectionPayload {
 #[serde(rename_all = "camelCase")]
 pub struct MqttConnectionPayload {
     pub connected: bool,
-}
-
-#[derive(Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ProfileChangedPayload {
-    pub profile: ControllerProfile,
 }

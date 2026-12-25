@@ -1,4 +1,4 @@
-# The RP2350A of the haptic board is wired like the one of a Pico 2: 12 MHz and 4 MB of flash. 512 KB of it are for files:
+# The RP2350A of the haptic board is wired like the one of a Pico 2: 12 MHz, and a flash with the same commands. It has 16 MB, 4 of them are used. 512 KB of those are for files:
 # what the full check learned, and a new firmware while it comes in.
 profiles:
     haptic:

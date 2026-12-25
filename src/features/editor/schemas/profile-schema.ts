@@ -191,5 +191,3 @@ export const profileSchema = z
             })
         }
     })
-
-export type ProfileSchemaInput = z.input<typeof profileSchema>

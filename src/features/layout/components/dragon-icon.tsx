@@ -5,7 +5,7 @@ interface DragonIconProps {
     size?: number
 }
 
-/** DragonBridge logo: a D from a pillar and an arch of a bridge. The same shapes are in icon.svg. */
+/** DragonBridge logo: a D from a pillar and an arch of a bridge. The same shapes are in public/favicon.svg. */
 export function DragonIcon({ className, size = 32 }: DragonIconProps) {
     return (
         <svg

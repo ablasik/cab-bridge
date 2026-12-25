@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes src-firmware/firmware/feels.h: the feel of the levers S1 to S10, calculated from the same cams as the printed segments.
+"""Writes src-firmware/firmware/feels.h: the feel of the levers S1 to S10, calculated from cams.
 
 The cams of S1 and S10 are in cams.json: their printed segments are no part of the desk any more. The others come from
 hardware/platform/part-files/other-levers.sc, spring and roller from ../missing-levers/detent.py.
@@ -15,7 +15,7 @@ import detent  # noqa: E402
 TARGET = ROOT / 'src-firmware' / 'firmware' / 'feels.h'
 GRIP = 105.0  # mm, as in control.h
 STEEPEST = 2.3  # N per degree a force may fall, 7 % below SLOPE_MAX of control.h
-SURE = 1.2  # N: what pulls the lever to a position overcomes twice the friction screw. The printed segments leave this to luck
+SURE = 1.2  # N: what pulls the lever to a position overcomes twice the friction screw
 RISE = 4.0  # N per degree a force may rise: an edge without width would chatter with the noise of the sensors
 STOP, STOP_AT = 5.7, 38.0  # N and degrees: soft stop in front of the hard one
 MOST = 40  # points, KNOTS_MAX of control.h
@@ -122,7 +122,7 @@ def feel(cam, notches, springs, preload):
 
 def text():
     preload, _, _ = detent.selftest()
-    out = """// Written by prototypes/haptic-lever/feels.py from the cams of the printed segments, do not edit.
+    out = """// Written by prototypes/haptic-lever/feels.py from cams.json and other-levers.sc, do not edit.
 // The feel of a lever as points: angle in 0.01 degrees, positive away from the driver, and force at the grip in 0.01 N,
 // positive towards larger angles, straight lines in between.
 #pragma once

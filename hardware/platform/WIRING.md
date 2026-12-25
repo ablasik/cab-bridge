@@ -27,7 +27,7 @@ flowchart LR
   H2 -- 2 × 6 wires --> F2[Two fast sensors]
 ```
 
-Rules: every cable between two boards has a keyed connector at both ends. Every cable is **1:1, pin 1 to pin 1**. A dot on the board marks pin 1, the function is printed next to the plug.
+Rules: every cable between two boards has a keyed connector at both ends. Every cable but those of the display and the motors is **1:1, pin 1 to pin 1**. A dot on the board marks pin 1, the function is printed next to the plug.
 No loose wire goes to a button, knob or sensor.
 
 ## Module bus
@@ -197,7 +197,7 @@ DIP switch SW1 (Omron A6T-2104), the number of the module on its side:
 One in every lever module. Its plugs, pins and what the hardware guarantees are in [HAPTIC.md](HAPTIC.md), its firmware in [src-firmware/haptic](../../src-firmware/haptic/README.md).
 
 - Its switch MODULE NO has the same setting as the switch of the node board beside it.
-- The driver module goes into the two sockets DRIVER VM and DRIVER, with the printed collar around them. Only a module with all its pins is safe there. Its solder jumper SPI_MODE must be closed towards VIO: look before you plug it in. A wrong jumper only keeps the lever off.
+- The driver module goes into the two sockets DRIVER VM and DRIVER, with the printed collar around them. Only a module with all its pins is safe there. Its solder jumpers SPI_MODE and SD_MODE must be closed, as they are delivered: look before you plug it in. A wrong jumper only keeps the lever off. Never run the board from a bench supply without the power board or a current limit.
 - SERVICE is for the bench: it feeds the 3.3 V of the board, never the motor and never the ribbon.
 
 ## Cable routes
@@ -395,9 +395,9 @@ The bar on the body of a diode is its cathode.
 | C7, C6, C9, C10                                               | 4u7          | Samsung CL05A475MQ5NRNC         | front | either way                                               |
 | R3                                                            | 33           | UNI-ROYAL 0402WGF330JTCE        | front | either way                                               |
 | C12, C13, C8, C15, C18, C16, C14, C11, C17, C2, C20, C25, C26 | 100n         | Samsung CL05B104KB54PNC         | front | either way                                               |
-| U4                                                            | W25Q32JV     | Winbond W25Q32JVSSIQ            | front | pin 1 mark of the chip (dot or notch) at the printed dot |
-| R1, R4, R11, R12, R14, R15, R17, R27                          | 10k          | UNI-ROYAL 0402WGF1002TCE        | front | either way                                               |
-| R6, R2, R5, R25                                               | 1k           | UNI-ROYAL 0402WGF1001TCE        | front | either way                                               |
+| U4                                                            | W25Q128JV    | Winbond W25Q128JVSIQ            | front | pin 1 mark of the chip (dot or notch) at the printed dot |
+| R1, R4, R11, R12, R14, R15, R27                               | 10k          | UNI-ROYAL 0402WGF1002TCE        | front | either way                                               |
+| R6, R2, R5, R30, R31, R32, R33, R34, R35, R25                 | 1k           | UNI-ROYAL 0402WGF1001TCE        | front | either way                                               |
 | Y1                                                            | 12 MHz       | Abracon ABM8-272-T3             | front | either way, turned by 180 degrees                        |
 | C3, C4                                                        | 15p          | Samsung CL05C150JB5NNNC         | front | either way                                               |
 | J5                                                            | SERVICE      | GCT USB4105-GF-A                | front | fits one way only                                        |
@@ -419,6 +419,8 @@ The bar on the body of a diode is its cathode.
 | J7                                                            | DRIVER VM    | Samtec SSW-108-01-G-S           | front | either way                                               |
 | R16                                                           | 150          | Yageo RC0805FR-07150RL          | front | either way                                               |
 | D5                                                            | PMEG4010EH   | Nexperia PMEG4010EH             | front | bar of the diode at the printed bar                      |
+| R17, R36                                                      | 2k2          | UNI-ROYAL 0402WGF2201TCE        | front | either way                                               |
+| D6                                                            | 1SMA5918B    | onsemi 1SMA5918BT3G             | front | bar of the diode at the printed bar                      |
 | U6                                                            | 74HC123      | Nexperia 74HC123D               | front | pin 1 mark of the chip (dot or notch) at the printed dot |
 | C21, C22                                                      | 47n          | Samsung CL05B473KO5NNNC         | front | either way                                               |
 | SW1                                                           | MODULE NO    | Omron A6T-2104                  | front | the word ON on the switch on the side away from the dot  |

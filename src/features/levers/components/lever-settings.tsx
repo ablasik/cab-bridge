@@ -27,9 +27,10 @@ import { TravelSettings } from './travel-settings'
 import { ZoneSettings } from './zone-settings'
 
 const PROBLEMS: Record<number, TextKey> = {
-    [LEVER_STATUS.noSensor]: 'The sensor of this lever does not answer.',
+    [LEVER_STATUS.noSensor]:
+        'The sensor of this lever does not answer. Unplug the desk and check the cable of the sensor.',
     [LEVER_STATUS.noMagnet]:
-        'The sensor does not see the magnet of this lever.',
+        'The sensor does not see the magnet of this lever. Check that the cap with the magnet sits on the axle up to its stop.',
     [LEVER_STATUS.notCalibrated]:
         'Store both ends of the travel to use this lever.'
 }
@@ -66,10 +67,8 @@ export function LeverSettings({
         }
         await reload()
     }
-    const set = async (next: Partial<LeverConfig>) => {
-        if (lever)
-            await send(controllerApi.setLever(index, { ...lever, ...next }))
-    }
+    const set = (next: Partial<LeverConfig>) =>
+        send(controllerApi.setLever(index, next))
     const store = (point: LeverPoint) =>
         send(controllerApi.calibrate(index, point))
 

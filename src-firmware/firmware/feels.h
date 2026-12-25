@@ -1,4 +1,4 @@
-// Written by prototypes/haptic-lever/feels.py from the cams of the printed segments, do not edit.
+// Written by prototypes/haptic-lever/feels.py from cams.json and other-levers.sc, do not edit.
 // The feel of a lever as points: angle in 0.01 degrees, positive away from the driver, and force at the grip in 0.01 N,
 // positive towards larger angles, straight lines in between.
 #pragma once

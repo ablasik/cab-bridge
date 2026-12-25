@@ -13,7 +13,7 @@ constexpr uint32_t TICK_US = 1000;
 constexpr uint32_t REPORT_MS = 8;  // 125 Hz
 constexpr int MAX_STEP_MS = 50;  // longest time a new sample of a lever stands for
 constexpr uint32_t LONG_PRESS_MS = 700;
-constexpr uint32_t RETRY_MS = 1000, LOST_ORDER_MS = 50;
+constexpr uint32_t RETRY_MS = 1000;
 constexpr uint32_t GRACE_MS = 100;  // a sensor may miss some readings, for example while the settings are saved
 constexpr uint32_t LAMP_TEST_MS = 120000;  // long enough to measure, then the game has its lamps back
 
@@ -505,15 +505,11 @@ struct HapticPort {
   bool read(uint8_t reg, void* data, int n) { return readRegs(ribbon(module), address(), reg, (uint8_t*)data, n); }
 };
 
-/// The two outputs for haptic levers. Written again every second, as the chip forgets them with its supply.
+/// The two outputs for haptic levers.
 void switchLevers(uint8_t wanted, uint32_t now) {
-  static uint8_t written = 0xFF;
-  static uint32_t writtenMs = 0;
-  static bool ok = false;
-  // A new order goes out at once, a lost one soon, but a silent board must not take the time of the levers.
-  if (wanted == written && now - writtenMs < (ok ? RETRY_MS : LOST_ORDER_MS)) return;
-  written = wanted, writtenMs = now;
-  ok = writeReg(Wire, POWER_PINS, PINS_OUTPUT, wanted) && writeReg(Wire, POWER_PINS, PINS_INPUTS, (uint8_t)~BOARD_LEVERS);
+  static OutputOrder order;
+  if (!order.due(wanted, now)) return;
+  order.wrote(wanted, now, writeReg(Wire, POWER_PINS, PINS_OUTPUT, wanted) && writeReg(Wire, POWER_PINS, PINS_INPUTS, (uint8_t)~BOARD_LEVERS));
 }
 
 /// The motors of the levers: their 20 V, and one transfer in a round, so that the angles do not wait for them.

@@ -30,7 +30,8 @@ pub fn controller_state(state: State<'_, Mutex<AppState>>) -> Result<Value, Stri
     ask_json(&state, "/api/state")
 }
 
-/// Zones are percentages of the travel. `brake` is a lever with two ends and no neutral position.
+/// Zones are percentages of the travel. `brake` is a lever with two ends and no neutral position. The controller refuses
+/// a lever that was read before its last change, its `revision`.
 #[tauri::command(async)]
 pub fn set_lever(
     lever: u8,
@@ -38,10 +39,15 @@ pub fn set_lever(
     emergency: f64,
     brake: bool,
     feel: u8,
+    revision: Option<u32>,
     state: State<'_, Mutex<AppState>>,
 ) -> Result<(), String> {
     let brake = u8::from(brake);
-    let form = format!("lever={lever}&zone={zone}&emergency={emergency}&brake={brake}&feel={feel}");
+    let mut form =
+        format!("lever={lever}&zone={zone}&emergency={emergency}&brake={brake}&feel={feel}");
+    if let Some(revision) = revision {
+        form += &format!("&revision={revision}");
+    }
     ask(&state, "/api/lever", Some(form)).map(drop)
 }
 

@@ -6,6 +6,9 @@ from gerbonara import ExcellonFile, GerberFile
 from gerbonara.utils import MM
 from PIL import Image, ImageDraw
 
+sys.path.insert(0, '../pcb/src')
+from gerber import ENDING
+
 FINE = 2  # drawn larger by this and then scaled down
 DARK, MASK, COVERED, TIN, BARE, WHITE = (6, 6, 8), (18, 19, 22), (33, 35, 40), (201, 204, 208), (112, 98, 62), (236, 236, 232)
 
@@ -33,7 +36,7 @@ def points(p):
 def board(name):
     with tempfile.TemporaryDirectory() as t:
         zipfile.ZipFile(f'../pcb/gerber/desk-{name}.zip').extractall(t)
-        read = lambda f: GerberFile.open(f'{t}/desk-{name}-{f}.gbr')
+        read = lambda f: GerberFile.open(f'{t}/desk-{name}.{ENDING[f]}')
         (x0, y0), (x1, y1) = [[v for v in p] for p in read('Outline').bounding_box(unit=MM)]
         w = read('Outline').objects[0].aperture.equivalent_width(MM)  # the line of the outline lies half outside
         x0, y0, x1, y1 = x0 + w / 2, y0 + w / 2, x1 - w / 2, y1 - w / 2

@@ -1,5 +1,5 @@
 # haptic board and its sensors: loads, bus, monostables, clamp, start and faults at the corners of the data sheets. Run it after a change of any value: python3 haptic_calc.py
-# RP2350 RP-008373, TLV755P SBVS320C, 74HC123 Nexperia, TMC5160A rev. 1.18, MA600A rev. 0.8, SMBJ Littelfuse, NX3020NAK, BSS138P, Bel 0ZCJ, LM317 LM317/D. Bus model: prototypes/electronics-sim/signals.py
+# RP2350 RP-008373, TLV755P SBVS320C, 74HC123 Nexperia, TMC5160A rev. 1.18, MA600A rev. 1.1, SMBJ Littelfuse, NX3020NAK, BSS138P, Bel 0ZCJ, LM317 LM317/D. Bus model: prototypes/electronics-sim/signals.py
 # Every line is asserted, so the script stops at the first limit that does not hold
 import math
 from boards import B
@@ -58,8 +58,9 @@ print('--- 20 V')
 D = (22.2, 24.5)  # SMBJ20A at 1 mA
 hot = D[1] * (1 + 9.5e-4 * 86) + 0.2  # its drift up to 111 degrees, see below, and the slope at the motor current
 ok('clamp starts', D[0] * (1 - 9.5e-4 * 5), 21.5, 25)
-ok('highest voltage at the driver', hot + 0.8, 0, 35 * 0.8)  # the 35 V capacitor of the module, SUPPLY_MAX of the firmware is 28 V. D3 stands before Q4: 0.8 V more for the diode inside Q4 while it is off
-ok('GP26 there', (hot + 0.8) * V('R27') / (V('R26') + V('R27')) * 1.02, 0, 3.3)
+ok('highest voltage at the driver while the motor works', hot + 0.3, 0, 28 / 1.033)  # Q4 at 0.25 A and 0.5 ohm when hot. The firmware lets go at 28 V (SUPPLY_MAX) after three steps in a row above it: no false alarm. It reads the voltage with 1.8 % from the resistors and 1.5 % from the 3.3 V
+ok('  and once with Q4 open, through the diode inside it', hot + 1.2, 0, 35 * 0.85)  # 1.2 V at 1 A, Vishay 68980 page 2. The motor is let go by then; 35 V is the capacitor of the module, 15 % kept free for a single event, 60 V the chip
+ok('GP26 there', (hot + 1.2) * V('R27') / (V('R26') + V('R27')) * 1.02, 0, 3.3)
 peak = 0.25 * V('R24') * 1.01  # the ground of the driver module stands this far above ours
 ok('GP27 at the limit of the supply', peak, 0, 3.3)
 ok('VIO of the driver over the ground of its module', 3.3 * 0.985 - peak - 0.3e-3 * V('R16'), 3.05, 5.25)  # it needs 3.0 V
@@ -95,13 +96,58 @@ ok('SCK high, less the edge', high - up, 1e3 / 11.5 + 10, 1e3, 'ns')  # one cloc
 pullup = 3.3 * 1.02
 ok('EN low at the module', 0.33 + (pullup - 0.33) * V('R30') / (V('R30') + V('R14')) + 10e-6 * V('R30'), 0, 0.3 * 3.05)  # output of the 74HC123 at 4 mA, pull-up, leakage. The module puts nothing else on EN (board file v1.5)
 ok('CS low at the module', 0.5 + (pullup - 0.5) * V('R33') / (V('R33') + V('R15')) + 10e-6 * V('R33'), 0, 0.3 * 3.05)
+ok('CS high at the module while U1 is held in reset, share of VIO', (V('R33') + 36e3) / (V('R33') + 36e3 + V('R15')), 0.7, 1, '')  # its pin pulls down with 36 k at least then
 ok('SDO low at GP4 with the pull-up in U1', peak + 0.2 + (pullup - 0.2) * V('R34') / (V('R34') + 32e3), 0, 0.8)
 ok('SEAT low at GP10 with the pull-up in U1 and its leakage', peak + (pullup / 32e3 + 120e-6) * V('R36'), 0, 0.8)  # RP2350-E9: the pin gives about 120 uA between low and high
 ok('20 V off: current into each logic pin with VIO at nothing', (pullup - 0.5) / V('R32') * 1e3, 0, 5, 'mA')  # the data sheet names 500 mA for a moment
 ok('module turned round: output of U6 into its ground', pullup / V('R30') * 1e3, 0, 4, 'mA')
 gone = 3.3 * 1.02 - 0.9  # SEAT here opens Q3 (BSS138P, lowest threshold), so Q4 opens and the 20 V go
 sink = (gone - 0.5) / V('R35') * 1e3 * 5 + 5e-1  # STEP with DIR, SDI, SCK, CS and EN, all low: more than ever happens
-ok('ground contact J7.2 open: what the module can lose through its logic pins before Q3 opens', sink, 0, 18, 'mA')  # less than the 18 mA it draws, so its ground rises and SEAT sees it. A chip in reset might draw less, but then the motor is off
+ok('  at rest: what the module can lose through its logic pins before Q3 opens', sink, 0, 18, 'mA')  # less than the 18 mA it draws, so its ground rises and SEAT sees it. A chip in reset might draw less, but then the motor is off
+leak = 70e-6  # A: D6 at 3.3 V typically 7 uA (its data sheet, figure 2, drawn on), ten times that when hot
+ok('SEAT without a module: gate over source of Q3', 3.3 * 1.02 - (3.3 * 1.02 - leak * V('R17')), 0, 0.9 * 0.5)  # lowest threshold of the BSS138P, half of it when hot
+
+
+def loose(amps, resets=True, store=5e-6, diode=True):
+    """Ground contact J7.2 opens while the motor carries current. The module hangs on its own capacitor (10 uF, 5 left at 20 V) and on SEAT. When its ground has risen by a volt, VCC_IO is too low and the chip
+    lets the coils go: their current then runs out of VM and wants back into the ground of the module. Returns the largest values: volts over the module, VCC_IO over its ground, SEAT; amps and mJ of D6 each way."""
+    dt, henry, ohm, c24 = 5e-8, 8.9e-3, 4.0, 6e-6
+    v, g, i, gate, low, on, duty = 20.0, 0.1, amps, 10.0, 0.0, True, amps * 4.0 / 20
+    o = dict(module=0, vio=0, seat=0, back=0, through=0, back_mJ=0, through_mJ=0)
+    for _ in range(int(3e-3 / dt)):
+        m = v - g
+        low = low + dt if 3.3 - g < 2.2 else 0
+        on = on and m > 4 and not (resets and low > 10e-6)
+        if on:
+            i += (duty * m - ohm * i) / henry * dt
+        elif i > 0:
+            i = max(0, i - (m + 1.5 + ohm * i) / henry * dt)  # two body diodes
+        take = duty * i + 0.024 if on else -i if i > 0 else 0.024 if m > 4 else 0
+        d6 = 0 if not diode else (g - 5.36) / 4 if g > 5.36 else (g + 1.11) / 0.45 if g < -1.11 else 0  # at most 1.2 V at 0.2 A, its data sheet page 2
+        pins = 5 * (g - math.copysign(0.6, g)) / V('R30') if abs(g) > 0.6 else 0
+        vio = (g - 3.9) / V('R16') if g > 3.9 else 0
+        home = d6 + pins + vio + (g - 3.3) / V('R17')
+        gate += ((10 - gate) / 235e-6 if g < 2.4 else -gate / 470e-6) * dt  # Q3 and Q4
+        top = hot if gate > 2 else hot + 1.2
+        v += ((0.25 if gate > 2 and v < 20 else 0) - (max(v - top, 0) / 0.5) - home) / c24 * dt
+        g = v - m - (home - take) / store * dt
+        o['module'], o['vio'], o['seat'] = max(o['module'], v - g), max(o['vio'], 3.3 * 1.02 - g), max(o['seat'], g)
+        o['back'], o['through'] = max(o['back'], -d6), max(o['through'], d6)
+        o['back_mJ' if d6 < 0 else 'through_mJ'] += d6 * g * dt * 1e3
+    return o
+
+
+print('ground contact J7.2 opens while the motor carries current, 0.83 A as the firmware allows in one phase, and 1.17 A, the sum of both, in one coil (more energy than two hold):')
+bare = loose(0.83, diode=False)
+print(f'  without D6: {bare["module"]:.0f} V over the module, VCC_IO {bare["vio"]:.0f} V over its ground')
+O = [loose(a, k, c) for a in (0.83, 1.17) for k in (True, False) for c in (3e-6, 5e-6)]  # also with a chip that does not reset
+top = {k: max(o[k] for o in O) for k in O[0]}
+ok('  with D6: over the module', top['module'], 0, 35 * 0.85)
+ok('  VCC_IO over its ground', top['vio'], 0, 5.25)
+ok('  SEAT', top['seat'], 0, 7)  # above 5.5 V only when the chip does not reset; R36 limits what GP10 then gets
+ok('  into GP10, which stands 5.5 V, through R36', max(0, top['seat'] - 5.5) / V('R36') * 1e3, 0, 1, 'mA')
+ok('  D6 backwards, forwards of the diode', top['back'], 0, 1.5, 'A')
+ok('  D6 in all', top['back_mJ'] + top['through_mJ'], 0, 10, 'mJ')  # its curve: 200 W for 1 ms, about 200 mJ, typical at 25 degrees
 print('  module turned round: its SDI stands on VIO of the socket and holds SEAT high through its own supply, so Q4 stays open')
 print('20 V turned round: with the ribbon plugged in the grounds are joined, LEVER stays near ground and the limit of the power board trips')
 print('  without the ribbon D3 conducts in front of Q4 and holds LEVER at about -0.8 V. Only leakage pulls VM along, through the diode inside Q4 (0.3 to 0.4 V): about -0.5 V, the limit of the TMC5160, and not the -0.8 V that D3 behind Q4 gave')

@@ -12,7 +12,7 @@ export const texts = {
     'Controller connection lost. Power is off. Reconnecting...':
         'Utracono połączenie z kontrolerem. Napęd wyłączony. Łączę ponownie...',
     'Move the drive lever to zero. After that it gives power.':
-        'Ustaw dźwignię jazdy na zero. Potem włączy napęd.',
+        'Ustaw dźwignię jazdy na zero. Dopiero wtedy napęd zadziała.',
     'Looking for the desk again.': 'Szukam pulpitu.',
     Stop: 'Przestań',
     None: 'Brak',
@@ -28,8 +28,8 @@ export const texts = {
     'Feel of the motor': 'Odczucie silnika',
     'The lever moves by itself for 20 seconds, from stop to stop. Is it in its middle, and are all hands away?':
         'Dźwignia będzie się sama poruszać przez 20 sekund, od oporu do oporu. Czy stoi w środku i nikt jej nie dotyka?',
-    'Which real lever the motor imitates, as numbered in LEVERS.md. S1 is the drive lever of the Impuls, S10 its train brake.':
-        'Którą prawdziwą dźwignię naśladuje silnik, z numerami z LEVERS.md. S1 to nastawnik Impulsa, S10 jego hamulec.',
+    'Which real lever the motor imitates. S1 is the drive lever of the Impuls, S10 its train brake.':
+        'Którą prawdziwą dźwignię naśladuje silnik. S1 to nastawnik Impulsa, S10 jego hamulec.',
     'A lever is not calibrated yet.':
         'Jedna z dźwigni nie jest jeszcze skalibrowana.',
     'Brake, to the stop': 'Hamowanie, do oporu',
@@ -46,7 +46,9 @@ export const texts = {
     'Made in Poland': 'Zrobione w Polsce',
     'Page not found': 'Nie znaleziono strony',
     'Go home': 'Wróć na start',
-    "We're fixing it": 'Coś się zepsuło',
+    'Something went wrong': 'Coś się zepsuło',
+    Loading: 'Wczytuję',
+    'firmware {version}': 'oprogramowanie {version}',
     'The app encountered an error and needs to be restarted.':
         'Wystąpił błąd i aplikacja wymaga ponownego uruchomienia.',
     'Relaunch app': 'Uruchom ponownie',
@@ -306,10 +308,10 @@ export const texts = {
     'Position {n} of {total}': 'Położenie {n} z {total}',
     'This vehicle has no levers. Add them in the profile editor, under Settings.':
         'Ten pojazd nie ma dźwigni. Dodasz je w edytorze profili, w Ustawieniach.',
-    'The sensor of this lever does not answer.':
-        'Czujnik tej dźwigni nie odpowiada.',
-    'The sensor does not see the magnet of this lever.':
-        'Czujnik nie widzi magnesu tej dźwigni.',
+    'The sensor of this lever does not answer. Unplug the desk and check the cable of the sensor.':
+        'Czujnik tej dźwigni nie odpowiada. Odłącz pulpit i sprawdź kabel czujnika.',
+    'The sensor does not see the magnet of this lever. Check that the cap with the magnet sits on the axle up to its stop.':
+        'Czujnik nie widzi magnesu tej dźwigni. Sprawdź, czy nasadka z magnesem jest wsunięta na oś do oporu.',
     'Store both ends of the travel to use this lever.':
         'Zapamiętaj oba końce ruchu, żeby używać tej dźwigni.',
     'Connect the desk to set its range and zones.':
@@ -334,7 +336,7 @@ export const texts = {
     stored: 'zapamiętane',
     'Neutral zone': 'Strefa neutralna',
     'As wide as the notch, so that power starts at its edge.':
-        'Tak szeroka jak zatrzask, żeby napęd zaczynał się na jego brzegu.',
+        'Tak szeroka jak zatrzask, żeby napęd zaczynał się na jego krawędzi.',
     'Emergency brake at the end': 'Hamulec nagły na końcu',
     'The desk has no other emergency brake button.':
         'Pulpit nie ma innego przycisku hamulca nagłego.',
@@ -349,7 +351,7 @@ export const texts = {
         'Położenia nie szły po kolei. Zacznij od nowa.',
     'Move the lever to: {name}': 'Ustaw dźwignię na: {name}',
     Store: 'Zapamiętaj',
-    'Store the positions': 'Ustaw położenia',
+    'Store the positions': 'Zapamiętaj położenia',
     'Even spacing': 'Równe odstępy',
     'Button {n}': 'Przycisk {n}',
     'Pressing a button selects it here too.':
@@ -426,6 +428,8 @@ export const messages = {
     'Controller not connected': 'Kontroler niepodłączony',
     'Close the game first: the lever would move by itself.':
         'Najpierw zamknij grę: dźwignia poruszałaby się sama.',
+    'The settings of the desk have just changed. Try again.':
+        'Ustawienia pulpitu właśnie się zmieniły. Spróbuj jeszcze raz.',
     'The motor cannot do that now': 'Silnik nie może tego teraz zrobić',
     'This lever has no motor': 'Ta dźwignia nie ma silnika',
     'A bundled profile cannot be deleted': 'Nie można usunąć profilu z zestawu',
@@ -434,7 +438,6 @@ export const messages = {
     'The emergency brake zone is 0 to 25 %':
         'Strefa hamowania nagłego musi mieć od 0 do 25 %',
     'Failed to save: {error}': 'Nie udało się zapisać: {error}',
-    'Failed to reset: {error}': 'Nie udało się zresetować: {error}',
     'Failed to delete: {error}': 'Nie udało się usunąć: {error}',
     'Failed to export: {error}': 'Nie udało się wyeksportować: {error}',
     'Failed to create settings dir: {error}':
@@ -448,6 +451,7 @@ export const messages = {
     'Failed to set DTR on {port}: {error}':
         'Nie udało się ustawić DTR na {port}: {error}',
     'No active profile': 'Brak aktywnego profilu',
+    'Controller not found on Wi-Fi': 'Nie znaleziono kontrolera w Wi-Fi',
     'Controller not found on Wi-Fi: {error}':
         'Nie znaleziono kontrolera w Wi-Fi: {error}',
     'Controller does not answer on Wi-Fi: {error}':
@@ -480,7 +484,7 @@ export const messages = {
     'Axis name required': 'Oś musi mieć nazwę',
     'Button name required': 'Przycisk musi mieć nazwę',
     "Axis '{name}' needs one stepValue for each label":
-        "Oś '{name}' wymaga jednej wartości stepValues na każdą etykietę",
+        'Oś „{name}” musi mieć jedną wartość na każdą nazwę pozycji',
     "Expected one of 'Momentary', 'Toggle', 'ThreePositionUp', 'ThreePositionDown', 'Set', 'Switch'":
         'Nieznany typ przycisku',
     'Group label required': 'Grupa musi mieć nazwę',

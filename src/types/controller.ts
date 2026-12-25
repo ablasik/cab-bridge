@@ -10,12 +10,6 @@ export interface ControllerState {
     timestamp: number
 }
 
-export const DEFAULT_CONTROLLER_STATE: ControllerState = {
-    axes: Array(MAX_AXES).fill(-1),
-    buttons: '0',
-    timestamp: 0
-}
-
 export function isButtonPressed(
     state: ControllerState,
     index: number

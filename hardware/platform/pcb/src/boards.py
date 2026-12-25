@@ -15,7 +15,7 @@ class Board:
         s.mask = 0.05  # window of the solder mask round a pad. 0 where legs stand close: JLCPCB opens 1:1 and wants 0.13 mm of black mask between two
         s.texts = []
         s.inner = {}  # copper layers between front and back, each one ground area without tracks: {'In1': 'G2L', 'In2': 'G3L'}, the Gerber endings JLCPCB names for them
-        s.names = []  # (side, text, x, y, size): names that must stand exactly there, printed before all others
+        s.names = []  # (side, text, x, y, width of the letters): names that must stand exactly there, 1 mm high, printed before all others
         s.cut = 0
         s.ties = []
         s.vias = []  # (net, x, y): fixed vias, beside the pads they serve
@@ -452,6 +452,7 @@ wire(k, 'MENU_B', 'B', 0.3, 'SW2.3', ('y', -12.6), ('d', 0.6, -0.6), ('x', 51.8)
 wire(k, 'MENU_SW', 'B', 0.3, 'SW2.4', ('y', -15.8), ('d', 1.9, 1.9), ('x', 52.4), ('d', 0.7, 0.7), ('y', -9.0), ('d', 0.7, 0.7), 'J1.6')
 # ------------------------------------------------------------------ node
 n = Board('node', -32, -46.2, 32, -9.2, 'Lever or button module, node board')
+n.names = [('F', 'BUTTONS 1', -15.5, -10.25, 1.0), ('F', 'ANGLE SENSOR', 5.0, -10.25, 1.0), ('F', 'BUS IN', 5.0, -38.7, 1.0)]
 n.viac = 100
 n.holes = [(x, y, 2.4) for x in (-28.5, 28.5) for y in (-42.9, -12.5)]  # four M2 screws into the posts of the rear wall
 
@@ -665,6 +666,8 @@ ground(e, 'U1.4', 'U1.8', 'C1.2', 'C2.2')
 # USB-C in: 20 V by Power Delivery, 5 V before the contract. All parts at VBUS stand 20 V. Lamps and levers work only with the 20 V contract: U3 starts above 17 V and reports it as V20_OK,
 # and the Pico switches the lamps on after it has read the contract over I2C and the voltage at VBUS_SENSE. Values: power_calc.py
 w = Board('power', -35, 37.5, 35, 107.5, 'Control module, power board with USB-C')
+w.mask = 0  # the legs of the USB-C sockets stand 0.2 mm apart, and that is the least web of mask JLCPCB makes on 2 oz copper
+w.names = [('F', 'TO PICO', 17.6, 44.35, 1.0)]
 w.near = 2.75  # pad 5 of Q2 stands closer to a screw than 3 mm, still 0.25 mm clear of the washer
 w.ws, w.wp, w.clr = 0.2, 0.5, 0.2  # the legs of the USB-C sockets and of U1 stand 0.5 mm apart
 w.tidy, w.viac, w.back = 0, 60, 1.5  # tracks on the front wherever they fit, the back stays ground
@@ -1124,7 +1127,7 @@ for r_, t, u, v, rot in (
 small(h, 'C10', '4u7', *U(0.95, -5.8), '+1V1', 'GND', 270, 'C_0402')
 # ---- program memory: its legs in the order of U1, three on each side, so nothing crosses
 FX, FY = U(-5.85, 9.79)
-spun(h, 'U4', 'W25Q32JV', 'SOIC8_208', FX, FY, 90, [(str(i + 1), nm, t, -3.5875 if i < 4 else 3.5875, 1.905 - 1.27 * i if i < 4 else -1.905 + 1.27 * (i - 4), ('s', 1.625, 0.6)) for i, (nm, t) in enumerate((a.split() for a in ('CS QSPI_SS', 'IO1 QSPI_SD1', 'IO2 QSPI_SD2', 'GND GND', 'IO0 QSPI_SD0', 'CLK QSPI_CLK', 'IO3 QSPI_SD3', 'VCC +3V3')))], 'Winbond W25Q32JVSSIQ', ('r', 5.3, 5.3))
+spun(h, 'U4', 'W25Q128JV', 'SOIC8_208', FX, FY, 90, [(str(i + 1), nm, t, -3.5875 if i < 4 else 3.5875, 1.905 - 1.27 * i if i < 4 else -1.905 + 1.27 * (i - 4), ('s', 1.625, 0.6)) for i, (nm, t) in enumerate((a.split() for a in ('CS QSPI_SS', 'IO1 QSPI_SD1', 'IO2 QSPI_SD2', 'GND GND', 'IO0 QSPI_SD0', 'CLK QSPI_CLK', 'IO3 QSPI_SD3', 'VCC +3V3')))], 'Winbond W25Q128JVSIQ', ('r', 5.3, 5.3))
 small(h, 'C2', '100n', 1.6, 10.6, 'GND', '+3V3', 90, 'C_0402')
 small(h, 'R1', '10k', 1.2, 2.6, 'QSPI_SS', '+3V3', 180)  # keeps the memory off until U1 drives the leg
 small(h, 'R6', '1k', 1.6, 6.6, 'QSPI_SS', 'BOOT', 90)
@@ -1191,7 +1194,13 @@ small(h, 'R34', '1k', 1.0, -2.75, 'SDO_M', 'DRV_SDO', 0)
 small(h, 'R35', '1k', 1.0, 0.64, 'STEP_M', 'GND', 0)
 two(h, 'R16', '150', 'F', -10.9, -0.4, 'VIO', '+3V3')  # a module one place off shorts this pin: the 3.3 V stay up and the resistor stays cool
 small(h, 'D5', 'PMEG4010EH', -20.6, 3.4, 'VM', 'VIO', 0, 'SOD123F', 'Nexperia PMEG4010EH')  # asked for by the maker of the module: VIO never stands far above VM
-small(h, 'R17', '10k', -10.8, 3.18, 'SEAT', '+3V3', 0)
+small(h, 'R17', '2k2', -10.8, 3.18, 'SEAT', '+3V3', 0)  # strong enough for the leakage of a warm D6
+# an open ground contact (J7.2) leaves the module only its second ground pin: D6 carries the current of the coils back through it (up to 0.9 A for less than a millisecond) and keeps SEAT under 7 V, haptic_calc.py
+spun(h, 'D6', '1SMA5918B', 'SMA', -16.4, 6.9, 180, [('1', 'K', 'SEAT', -2.0, 0, ('s', 2.5, 1.8)), ('2', 'A', 'GND', 2.0, 0, ('s', 2.5, 1.8))], 'onsemi 1SMA5918BT3G', ('r', 4.3, 2.6))
+wire(h, 'SEAT', 'F', 0.8, 'D6.1', (-14.0, 6.5), 'J7.8')
+for x_ in (-18.9, -17.9):
+    wire(h, 'GND', 'F', 0.6, (x_, 6.9), (x_, 8.3))
+    h.vias.append(('GND', x_, 8.3))
 small(h, 'R36', '2k2', -10.8, 2.0, 'SEAT', 'SEATED', 0)  # not more: the pull-up inside U1 and its leakage (erratum E9) lift the low level
 # ---- two monostables of 2.2 ms. First half: EN low only while GP7 beats. Second half: the bus only while GP6 beats. Both reset by RUN
 hc = ['1A GND', '1B HB_MOTOR', '1RD RUN', '1Q/ DRV_EN', '2Q BUS_ON', '2C GND', '2RC RC_BUS', 'GND GND', '2A GND', '2B HB_BUS', '2RD RUN', '2Q/ -', '1Q -', '1C GND', '1RC RC_MOTOR', 'VCC +3V3']
@@ -1423,7 +1432,7 @@ for x_, y_, p_ in ((-26.1, -11.3, 'C24.2'), (-25.1, -11.3, 'C24.2'), (-29.7, -13
     wire(h, 'GND', 'F', 0.6, (x_, J(p_)[1]), (x_, y_))
     h.vias.append(('GND', x_, y_))
 h.cuts = [('B', -3.4, -6.55)]
-h.names = [('F', 'LEVER SENSOR', -8.8, -19.4, 1.0), ('F', 'MOTOR SENSOR', 17.1, -15.062, 0.79), ('F', 'STATE', 16.2, 6.8, 0.8)]
+h.names = [('F', 'LEVER SENSOR', -8.8, -19.4, 1.0), ('F', 'MOTOR SENSOR', 17.8, -15.24, 0.71), ('F', 'STATE', 15.95, 6.95, 1.0), ('F', 'BUS', 29.9, 9.65, 1.0), ('F', 'DRIVER VM', -18.05, 4.95, 0.68)]
 h.power = {'LEVER', 'VM', 'DGND', '+3V3', '+1V1', 'V5', 'V5_F', 'USB_5V', '+5V_PICO', 'COIL_A+', 'COIL_A-', 'COIL_B+', 'COIL_B-'}
 h.solid |= {('U1', '61'), ('J5', 'A1'), ('J5', 'B1'), ('U5', '2'), ('U2', '2'), ('C1', '2')}
 h.tied |= {'C16.2', 'C27.2', 'C26.2', 'C17.2', 'C11.2', 'C14.2', 'C8.2', 'C18.2', 'U5.2', 'U1.61', 'U1.47', 'C6.2', 'C7.2'}
@@ -1432,7 +1441,7 @@ g = Board('haptic-sensor', -13, -13, 13, 13, 'Lever module, fast angle sensor')
 g.ws, g.wp, g.clr, g.via, g.drill, g.limit, g.ring, g.pour = 0.2, 0.4, 0.15, 0.6, 0.3, 0.15, 0.15, 0.2
 g.mask = 0
 g.holes = [(-9.5, 9.5, 2.4), (9.5, -9.5, 2.4)]
-# MA600A data sheet rev. 0.8: all parts at least 5 mm from the chip, the pad under it joined to nothing, no hole in the clock line. Its sensitive point is the middle of the case
+# MA600A data sheet rev. 1.1: all parts at least 5 mm from the chip, the pad under it joined to nothing, no hole in the clock line. Its sensitive point is the middle of the case
 MA = ['IO1 -', 'IO2 -', 'IO3 -', 'COPI MOSI', 'CS CS', 'IO4 -', 'CIPO MISO_S', 'GND GND', 'IO5 -', 'TEST GND', 'CK100 -', 'SCLK SCK_S', 'DVDD +3V3', 'AVDD +3V3', 'IO6 -', 'NC -']
 spun(g, 'U1', 'MA600A', 'QFN16_3x3', 0, 0, 0, qfn(MA, 0.5, 1.45, (0.7, 0.25)) + [('17', 'EP', None, 0, 0, ('s', 1.7, 1.7))], 'MPS MA600AGQE-0000-Z', ('r', 3, 3))
 spun(g, 'J1', 'TO HAPTIC', 'SM06B_GHS', 0, -10.275, 0, [(str(i + 1), nm, nt, -3.125 + 1.25 * i, 2.275, ('s', 0.6, 1.7)) for i, (nm, nt) in enumerate((('3V3', '+3V3'), ('GND', 'GND'), ('CS', 'CS'), ('SCK', 'SCK'), ('MISO', 'MISO'), ('MOSI', 'MOSI')))] + [(f'S{i + 1}', 'TAB', 'GND', sx * 4.975, -0.925, ('s', 1.0, 2.7)) for i, sx in enumerate((-1, 1))], 'JST SM06B-GHS-TB', ('r', 10.75, 4.05))

@@ -2,13 +2,13 @@
 import csv, json, math, os
 from boards import B
 
-# order number or footprint and value: number at jlcpcb.com/parts, name there
+# order number or footprint and value: number at jlcpcb.com/parts, name there. The name may be the same part on another reel or under the former name of its maker (AS5600: ams), where JLCPCB has that one in stock
 PART = {
     'Microchip MCP23017-E/SO': ('C47023', 'MCP23017-E/SO'),
     'Microchip MCP23017-E/SO, address 0x27': ('C47023', 'MCP23017-E/SO'),
     'Toshiba TBD62083AFWG': ('C165895', 'TBD62083AFWG,EL'),
-    'Infineon AS5600-ASOT-SOIC8, magnet 6 x 2.5 diametric': ('C55240803', 'AS5600-ASOT-SOIC8'),
-    'Microchip 24AA025E48-I/SN': ('C46840', '24AA025E48-I/SN'),
+    'Infineon AS5600-ASOT-SOIC8, magnet 6 x 2.5 diametric': ('C79815', 'AS5600-ASOM'),
+    'Microchip 24AA025E48-I/SN': ('C2060925', '24AA025E48T-I/SN'),
     'Nexperia NX3020NAK': ('C551603', 'NX3020NAK,215'),
     'Vishay SS24-E3/52T': ('C163209', 'SS24-E3/52T'),
     'Amphenol T821110A1S100CEU': ('C7500615', 'T821110A1S100CEU'),
@@ -47,7 +47,7 @@ PART = {
     'JST SM06B-GHS-TB': ('C133065', 'SM06B-GHS-TB(LF)(SN)'),
     'Samtec SSW-108-01-G-S': ('C6501387', 'SSW-108-01-G-S'),
     'Raspberry Pi RP2350A': ('C42411118', 'RP2350A'),
-    'Winbond W25Q32JVSSIQ': ('C179173', 'W25Q32JVSSIQ'),
+    'Winbond W25Q128JVSIQ': ('C97521', 'W25Q128JVSIQ'),
     'Abracon ABM8-272-T3': ('C20625731', 'ABM8-272-T3'),
     'Abracon AOTA-B201610S3R3-101-T': ('C42411119', 'AOTA-B201610S3R3-101-T'),
     'MPS MA600AGQE-0000-Z': ('C49240579', 'MA600AGQE-0000-Z'),
@@ -60,6 +60,7 @@ PART = {
     'Lite-On LTST-C191KGKT': ('C125098', 'LTST-C191KGKT'),
     'Yageo RL1206FR-070R33L': ('C22393', 'RL1206FR-070R33L'),
     'Nexperia PMEG4010EH': ('C282566', 'PMEG4010EH,115'),
+    'onsemi 1SMA5918BT3G': ('C59797', '1SMA5918BT3G'),
     'UNI-ROYAL 0402WGF270JTCE': ('C25100', '0402WGF270JTCE'),
     'UNI-ROYAL 0402WGF330JTCE': ('C25105', '0402WGF330JTCE'),
     'UNI-ROYAL 0402WGF2000TCE': ('C25087', '0402WGF2000TCE'),
@@ -115,8 +116,8 @@ EVEN = 'R_', 'C_', 'PTC_', 'SRP1265A', 'B3U'  # two equal ends, pin 1 at the lef
 ZERO = {
     'C47023': SO('1', '14', '15'),
     'C165895': SO('1', '9', '10'),
-    'C46840': SO('1', '4', '5'),
-    'C55240803': SO('1', '4', '5'),  # JLCPCB shows no footprint for it, taken as C46840
+    'C2060925': SO('1', '4', '5'),
+    'C79815': SO('1', '4', '5'),
     'C2678061': {'1': (-1.25, -2), '7': (2, -1.25), '13': (1.25, 2)},
     'C551603': SOT,
     'C163209': DIODE,
@@ -136,7 +137,7 @@ ZERO = {
     'C2969755': SO('1', '3', '4'),
     'C42411118': {'1': (-3.5, 2.8), '60': (-2.8, 3.5)},
     'C49240579': {'1': (-0.75, -1.4), '16': (-1.4, -0.75)},
-    'C179173': SO('1', '4', '5'),
+    'C97521': SO('1', '4', '5'),
     'C42411119': {'1': (1, 0), '2': (-1, 0)},  # its dot stands at their pad 2 and at our pad 1, the 1.1 V
     'C5597': SO('1', '8', '9'),
     'C6501387': ROW('8', -1),
@@ -155,6 +156,7 @@ ZERO = {
     'C47460': DIODE,
     'C426864': DIODE,
     'C282566': DIODE,
+    'C59797': DIODE,
     'C125098': DIODE,
     'C12848': {'1': (-2.54, -4.76), '3': (2.54, -4.76), '4': (0, 4.76)},
     'C192562': ROW('2', 1),

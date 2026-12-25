@@ -46,6 +46,7 @@ pub const ALL: &[(&str, Scenario)] = &[
     ("haptic-dead", haptic_dead),
     ("haptic-hangs", haptic_hangs),
     ("haptic-supply", haptic_supply),
+    ("haptic-power-silent", haptic_power_silent),
     ("haptic-weak-charger", haptic_weak_charger),
     ("haptic-version", haptic_version),
     ("haptic-data-pulled", haptic_data_pulled),
@@ -995,6 +996,9 @@ fn haptic_lever() -> String {
     // An app that read the settings before the board was found stores a lever without a feel.
     let form = "lever=1&zone=0&emergency=0&brake=1&feel=0";
     assert_eq!(w.desk.ask("/api/lever", form), "200 OK");
+    // An app that read the settings before this change must not undo it.
+    let old = w.desk.ask("/api/lever", &format!("{form}&revision=0"));
+    assert!(old.starts_with("409"), "{old}");
     assert!(
         w.desk
             .ask("/api/config", "")
@@ -1097,6 +1101,22 @@ fn haptic_supply() -> String {
     w.done(format!("works again after {back:.0?}"))
 }
 
+/// The power board is silent for a while and leaves its 20 V on: the desk counts on nothing it cannot see, and swaps no cables.
+fn haptic_power_silent() -> String {
+    let mut w = haptic_world();
+    w.desk.tell("power 0");
+    let start = Instant::now();
+    while motors(&mut w.desk)[0] == u64::from(motor::RUNNING) {
+        assert!(start.elapsed() < Duration::from_secs(2), "nobody noticed");
+        sleep(10);
+    }
+    sleep(2000);
+    w.desk.tell("power 1");
+    motor_is(&mut w.desk, 0, motor::RUNNING, 5);
+    motor_is(&mut w.desk, 1, motor::RUNNING, 5);
+    w.done(String::new())
+}
+
 /// Another charger in the middle of a drive: no motor, no lamp, everything else works.
 fn haptic_weak_charger() -> String {
     let mut w = haptic_world();
@@ -1172,7 +1192,9 @@ fn haptic_setup() -> String {
     let start = Instant::now();
     let order = w.desk.ask("/api/motor", "lever=0&order=setup");
     assert!(order.starts_with("200"), "{order}");
+    shows(&mut w.desk, "moves soon! let go");
     motor_is(&mut w.desk, 0, motor::SETTING_UP, 5);
+    assert!(start.elapsed() > Duration::from_millis(2500));
     while motors(&mut w.desk)[0] == 4 {
         let state = w.app.state().controller_state.clone();
         assert_eq!(

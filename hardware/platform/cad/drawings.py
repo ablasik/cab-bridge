@@ -1,12 +1,10 @@
 # Saved sections, saved views, exploded views and the drawing of the desk, made anew in the model that is open in SolidCraft, and ../drawings/dragonbridge-desk.pdf (plain python3).
 # drawings.py            everything; run it after the model changed. Pictures of the sheets go to build/sheetN.png
 import json, os, sys, time
-from solidcraft import SC, MODEL
+from solidcraft import SC
 
-F = MODEL
 s = SC()
 t0 = time.time()
-here = os.path.dirname(os.path.abspath(__file__))
 PX = 125.6
 RX = 251.2  # middle of the control module and of the right lever
 J = lambda t: json.loads(t[: t.rfind('}') + 1])
@@ -209,7 +207,6 @@ def note(sh, x, y, t, h=5):
     c('drawing.note.add', anchor=dict(sheet=sh), at=[x, y], content=t, cap_mm=h)
 
 
-import math
 
 BB = s.bodies()
 HOME = {k['name']: [b if isinstance(b, str) else b['name'] for b in k['bodies']] for k in C}
@@ -289,7 +286,6 @@ t = c('drawing.view.projected', parent=f['view'], side='below', place=dict(align
 i = view(SH[0], view='iso_front_right', scale='1:5', position_mm=[325, 110], hide=OTH)
 log('1')
 L_, R_ = path('End cheek left'), path('End cheek right')
-FA = lambda a, pa, b, pb, d: dict(faces=dict(a=dict(point=a, path=pa), b=dict(point=b, path=pb), direction=d))
 for v_, k_, o_ in (
     (t, dict(linear=dict(a=dict(point=corner('End cheek L', 0), path=L_), b=dict(point=corner('End cheek R', 1), path=R_), direction='horizontal')), 12),
     (r, dict(overall=dict(body='End cheek L', path=L_, direction='horizontal')), -12),

@@ -74,7 +74,7 @@ struct Config {
     bool changed = false;
     for (LeverConfig& l : levers) {
       if (l.feel || !isModule(l.source) || !(boards >> moduleOf(l.source) & 1)) continue;
-      l.feel = l.brake ? 10 : 1;
+      l.feel = l.usualFeel();
       changed = true;
     }
     return changed;

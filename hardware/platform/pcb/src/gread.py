@@ -39,7 +39,7 @@ def poly(p):
     return Polygon(pts).buffer(0)
 
 
-for f in ('-Top.gbr', '-Bottom.gbr', *(f'.{e}' for e in b.inner.values())):
+for f in ('.GTL', '.GBL', *(f'.{e}' for e in b.inner.values())):
     g = GerberFile.open(f'{t}/desk-{n}{f}')
     cur = []
     res = None

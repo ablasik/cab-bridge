@@ -104,7 +104,7 @@ public:
     std::string h;
     h.reserve(20000);
     h += "<h2>" + t("Diagnosis") + "</h2><p class=\"checks\" role=\"status\">";
-    const auto number = [&](Verdict v, int n, const char* text) { h += "<span class=\"" + std::string(LOOKS[(int)v]) + "\">" + icon(v) + "<b class=\"num\">" + std::to_string(n) + "</b> " + t(text) + "</span>"; };
+    const auto number = [&](Verdict v, int n, const char* text) { h += "<span class=\"" + std::string(LOOKS[(int)v]) + "\">" + icon(v) + t(text) + ": <b class=\"num\">" + std::to_string(n) + "</b></span>"; };
     number(Verdict::Bad, bad, "faults");
     number(Verdict::Warn, warn, "warnings");
     number(Verdict::Try, open, "to try");
@@ -310,7 +310,7 @@ private:
       const std::string n = std::to_string(i);
       h += "<label class=\"tab\"><input type=\"radio\" name=\"tab\" id=\"tab" + n + "\" value=\"" + n + "\"" + (i == info.tab ? " checked" : "") + "><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\">" + TABS[i][1] + "</svg>" + t(TABS[i][0]) + "</label>";
     }
-    return h + "</div><div class=\"state\">" + link() + "<span class=\"board\">" + info.board + "<br>firmware " + info.version + "</span></div></nav>";
+    return h + "</div><div class=\"state\">" + link() + "<span class=\"board\">" + info.board + "<br>" + t("firmware") + " " + info.version + "</span></div></nav>";
   }
 
   /// Start of a setting with its control on the right.
@@ -337,7 +337,7 @@ private:
     }
     if (used && l.haptic()) {
       h += "<div class=\"setting\"><h3>" + t("Motor of the lever") + "</h3>" + motor(i) + "</div>";
-      h += "<label class=\"setting\"><h3>" + t("Feel of the motor") + "</h3>" + hint("Which real lever the motor imitates, as numbered in LEVERS.md. S1 is the drive lever of the Impuls, S10 its train brake.") + select("feel" + n);
+      h += "<label class=\"setting\"><h3>" + t("Feel of the motor") + "</h3>" + hint("Which real lever the motor imitates. S1 is the drive lever of the Impuls, S10 its train brake.") + select("feel" + n);
       for (int f = 1; f <= FEEL_COUNT; f++) h += option(f, l.feel, FEELS[f - 1].name);
       h += "</select></label>";
     }
@@ -416,7 +416,7 @@ private:
 
   /// The same words as in the app: how much, and what that means.
   std::string value(int i, bool swap = false) const {
-    static constexpr const char* STATUS[][2] = {{"Choose a sensor to add this lever.", "hint"}, {"", ""}, {"Sensor not found", "bad"}, {"Magnet not found", "bad"}, {"Needs calibration", "warn"}};
+    static constexpr const char* STATUS[][2] = {{"Choose a sensor to add this lever.", "hint"}, {"", ""}, {"Sensor not found, see Diagnosis", "bad"}, {"Magnet not found, see Diagnosis", "bad"}, {"Needs calibration", "warn"}};
     const LeverConfig& l = saved.levers[i];
     std::string h = "<div" + id("value", i, swap) + " class=\"value\">";
     if (now(i) < 0) {

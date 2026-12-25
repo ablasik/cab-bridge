@@ -113,14 +113,16 @@ def export(n, sd, out):
     def dist(k, u, v):
         return math.hypot(max(BX[k][1] - u, 0, u - BX[k][3]), max(BX[k][2] - v, 0, v - BX[k][4]))
 
-    SZ = {}
+    SZ, left = {}, []
 
     def label(ref, l, t, c0, home):
-        for z in (1.0, 0.8):  # JLCPCB wants letters of 1 mm; smaller ones only where nothing else fits
-            g = label1(ref, l, t, c0, home, z, z == 0.8)
+        for last in (False,) if t == ref else (False, True):  # letters of 1 mm, the least JLCPCB prints readably. A part number without a clear place beside its own part is left out
+            g = label1(ref, l, t, c0, home, 1.0, last)
             if g:
-                SZ[ref, l, t] = z
+                SZ[ref, l, t] = 1.0
                 return g
+        if t == ref:
+            left.append(ref)
 
     def label1(ref, l, t, c0, home, z, last):  # as close to its own part as possible and never closer to another one
         w = (len(t) * 0.95 + 0.1) * z
@@ -136,7 +138,7 @@ def export(n, sd, out):
         seen = {}  # places tried before: the same answer for a weaker limit
         cover = [box(*body(c)) for c in b.parts if b.inner and t == ref and c['ref'] != ref and c['ref'][0] == 'J' and c['side'] == l]  # hidden once the plug is fitted
         O = [o for o in OB[l] + cover if o.bounds[0] < c0[0] + 15 + w and o.bounds[2] > c0[0] - 15 - w and o.bounds[1] < c0[1] + 16 and o.bounds[3] > c0[1] - 16]
-        for lim in (0.4, 0.1) + ((-0.4,) if last else ()) + ((-99,) if t == ref and last else ()):
+        for lim in (0.4, 0.1) + ((-0.4,) if last else ()) :
             for _, u, v, d in C:
                 if min([dist(k, u, v) for k in near] or [99]) < d + lim:
                     continue
@@ -152,12 +154,18 @@ def export(n, sd, out):
     ST = [tuple(t) for t in b.names]  # names of plugs and lamps, plus poles
     for l, t, u, v, z in ST:
         w = (len(t) * 0.95 + 0.1) * z
-        g = box(u - w / 2, v - 0.65 * z, u + w / 2, v + 0.65 * z)
+        g = box(u - w / 2, v - 0.65, u + w / 2, v + 0.65)
         if any(g.intersects(o) for o in OB[l]):
             print(n, 'no clear place for', t)
         OB[l].append(g.buffer(0.15))
     inside = box(x0 + 0.4, y0 + 0.4, x1 - 0.4, y1 - 0.4)
     ok = lambda l, g: g.within(box(x0 + 0.4, y0 + 0.4, x1 - 0.4, y1 - 0.4)) and not any(g.intersects(o) for o in OB[l])
+
+    def mine(q, u, v):  # beside pad 1 and no other pad of the part (round the corner of a square chip its last legs are as close), and not under it
+        k = body(q)
+        d = [math.hypot(max(abs(u - p[3]) - (p[5][1] if p[5][0] == 's' else p[5][2]) / 2, 0), max(abs(v - p[4]) - p[5][2] / 2, 0)) for p in q['pads']]
+        return (q['fp'][:3] == 'QFN' or d[0] <= min(d) + 1e-6) and not (k and q['pads'][0][5][0] == 's' and k[0] - 0.15 < u < k[2] + 0.15 and k[1] - 0.15 < v < k[3] + 0.15)
+
     for q in sorted(b.parts, key=lambda q: len(q['pads'])):
         l = q['side']
         a = q['pads'][0]
@@ -165,13 +173,13 @@ def export(n, sd, out):
             c = sorted(
                 (
                     (r, (a[3] - q['x']) * math.cos(t) + (a[4] - q['y']) * math.sin(t), a[3] + r * math.cos(t), a[4] + r * math.sin(t))
-                    for r in [max(a[5][1:] if a[5][0] == 's' else a[5][2:3]) / 2 + v for v in (0.7, 0.9, 1.1, 1.4, 1.8, 2.3)]
+                    for r in [max(a[5][1:] if a[5][0] == 's' else a[5][2:3]) / 2 + v for v in (0.7, 0.9, 1.1, 1.4, 1.8, 2.3, 2.8, 3.4)]
                     for t in [math.pi * i / 12 for i in range(24)]
                 ),
                 key=lambda v: (v[0], -v[1]),
             )
             for _, _, u, v in c:
-                if ok(l, Point(u, v).buffer(0.31)):
+                if ok(l, Point(u, v).buffer(0.31)) and mine(q, u, v):
                     DT[q['ref']] = (u, v)
                     OB[l].append(Point(u, v).buffer(0.45))
                     break
@@ -186,11 +194,9 @@ def export(n, sd, out):
     def beside(ref, l, t, c0, home):  # a name next to the plug, where the fitted plug does not hide it; only without such a place under it
         add = [box(*body(c)) for c in b.parts if c['side'] == l and body(c) and c['fp'] not in ('ONPOW_GQ16F', 'PICO_SOCKET')]
         OB[l] += add
-        for z in (1.0, 0.8):
-            g = label1(ref, l, t, c0, home, z, False)
-            if g:
-                SZ[ref, l, t] = z
-                break
+        g = label1(ref, l, t, c0, home, 1.0, False)
+        if g:
+            SZ[ref, l, t] = 1.0
         OB[l][:] = [o for o in OB[l] if not any(o is a for a in add)]
         if g:
             return g
@@ -219,6 +225,7 @@ def export(n, sd, out):
                 break
         else:
             print(n, 'no room for the text', t)
+    left and print(n, 'without a printed number:', *sorted(left))
     for q in b.parts:
         s = q['side']
         X, Y = K(q['x'], q['y'])
@@ -276,7 +283,7 @@ def export(n, sd, out):
     for i, (l, t, u, v, z) in enumerate(ST):
         X, Y = K(u, v)
         p.append(
-            f'(gr_text "{t}" (at {f(X)} {f(Y)} 0) (layer "{l}.SilkS") (uuid "{U(n, "text", i)}") (effects (font (size {z} {z}) (thickness 0.15)){" (justify mirror)" if l == "B" else ""}))'
+            f'(gr_text "{t}" (at {f(X)} {f(Y)} 0) (layer "{l}.SilkS") (uuid "{U(n, "text", i)}") (effects (font (size 1.0 {z}) (thickness 0.15)){" (justify mirror)" if l == "B" else ""}))'
         )
     k = 0
     for net, sg in R.items():

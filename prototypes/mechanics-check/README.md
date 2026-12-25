@@ -1,5 +1,7 @@
 # Does the printed lever survive?
 
+> Written for the desk with printed detents. Its levers have motors now, and the parts of the detents are gone from the model.
+
 A check by calculation of the lever mechanism in `hardware/platform`, before anybody prints it. **Nothing here is measured on a part.**
 
 ## Verdict

@@ -25,6 +25,7 @@ enum class HapticStatus : uint8_t {
   Crossed,       // the cables of LEVER 1 and LEVER 2 are swapped
   Updating,
   UpdateFailed,
+  Announced,     // the full check begins in a moment
   Count
 };
 
@@ -76,6 +77,7 @@ class HapticGuard {
   enum class Motor : uint8_t { Alive, Doubt, Off };
   static constexpr int END = 4050, TRAVEL = 2 * END;  // 0.01 degrees to a hard stop
   static constexpr int BY_HAND = 300;                 // so far a hand has to move it
+  static constexpr int HOME = 100;                    // as close to where it springs back counts as there
 
   /// 0.01 degrees, as the haptic board counts them: positive away from the driver.
   static int angle(const LeverConfig& cfg, int raw) {
@@ -89,17 +91,21 @@ class HapticGuard {
   }
 
   /// The reading that counts instead of `now`. A position that would spring back counts as where it springs to if that is more
-  /// brake or less power, so a hand can still brake. An emergency brake stays until a working motor or a hand has taken the lever
+  /// brake or less power, so a hand can still brake. That lasts until the motor, once it works again, has brought the lever home: on
+  /// its way there it would give power or release the brake. An emergency brake stays until a working motor or a hand has taken the lever
   /// out of it.
   int apply(const LeverConfig& cfg, int now, Motor motor) {
     const Feel* feel = cfg.haptic();
     if (!feel || !cfg.calibrated()) {
-      held = false;
+      held = away = false;
       return now;
     }
     const int lever = angle(cfg, now);
     // Towards the driver is more brake and less power, on both kinds of lever.
-    if (const int rest = motor == Motor::Alive ? lever : FeelMap::rest(*feel, lever); rest < lever) now = raw(cfg, rest);
+    const int rest = FeelMap::rest(*feel, lever);
+    if (motor != Motor::Alive) away = rest < lever;
+    else if (lever - rest <= HOME) away = false;
+    if (away) now = raw(cfg, rest);
     const int at = angle(cfg, now);
     if (emergency(cfg, *feel, now, at)) {
       held = true, loose = motor == Motor::Off, from = lever;
@@ -115,7 +121,7 @@ class HapticGuard {
   }
 
  private:
-  bool held = false, loose = false;
+  bool held = false, loose = false, away = false;
   int place = 0, from = 0;
 
   /// The last position of a brake, or the zone at the end of a drive lever.
@@ -141,7 +147,7 @@ class HapticModule {
   using State = HapticBus::State;
   using Reason = HapticBus::Reason;
 
-  static constexpr uint32_t PROBE_MS = 1000, POLL_MS = 20, LOST_MS = 250, SETUP_MS = 10000;
+  static constexpr uint32_t PROBE_MS = 1000, POLL_MS = 20, LOST_MS = 250, SETUP_MS = 10000, ANNOUNCE_MS = 3000;
   static constexpr int RETRIES = 3;
   static constexpr uint32_t RETRY_WINDOW_MS = 60000, AGAIN_MS = 3000;
 
@@ -184,7 +190,7 @@ class HapticModule {
     retries = 0;
     restart = true;
   }
-  /// Now, or not at all: the lever must not begin to move minutes later.
+  /// After a warning of three seconds, but soon or not at all: the lever must not begin to move minutes later.
   void setup(uint32_t now) {
     again();
     restart = false;
@@ -198,7 +204,6 @@ class HapticModule {
     offset = HapticBus::UPDATE_BEGIN;
     movedMs = 0;
   }
-  bool isUpdating() const { return updating; }
 
   /// Whether turn() would use the bus now, or may do so.
   bool asks(uint32_t now) const { return present || updating || first || now - probedMs >= PROBE_MS; }
@@ -236,6 +241,7 @@ class HapticModule {
     if (!fresh(w.now)) return say(starting ? HapticStatus::Starting : HapticStatus::Silent);
     if (crossed) return say(HapticStatus::Crossed);
     if (unlike) return say(HapticStatus::Unlike);
+    if (setupWanted && w.charger) return say(HapticStatus::Announced);
     if (gaveUp || status.state == State::Fault) {
       view.reason = gaveUp ? lastReason : status.reason;
       return say(HapticStatus::Fault);
@@ -343,7 +349,7 @@ class HapticModule {
     }
     if (status.sequence == sequence) {  // the last order was done, or is there to be forgotten
       if (clear) clear = false, order(HapticBus::Command::Clear);
-      else if (setupWanted && !w.driven && status.flags & HapticBus::SUPPLY) setupWanted = false, order(HapticBus::Command::Setup);
+      else if (setupWanted && !w.driven && w.now - setupMs >= ANNOUNCE_MS && status.flags & HapticBus::SUPPLY) setupWanted = false, order(HapticBus::Command::Setup);
       else command = HapticBus::Command::None;
     }
     HapticBus::Control c;
@@ -400,6 +406,20 @@ class HapticModule {
   }
 };
 
+/// When the order for both outputs goes to the power board: a new one at once, a lost one soon, but a silent board must not take the
+/// time of the levers. Again every second, as the chip forgets it with its supply.
+class OutputOrder {
+ public:
+  static constexpr uint32_t REPEAT_MS = 1000, LOST_MS = 50;
+  bool due(uint8_t wanted, uint32_t now) const { return wanted != written || now - writtenMs >= (ok ? REPEAT_MS : LOST_MS); }
+  void wrote(uint8_t wanted, uint32_t now, bool good) { written = wanted, writtenMs = now, ok = good; }
+
+ private:
+  uint8_t written = 0xFF;
+  uint32_t writtenMs = 0;
+  bool ok = false;
+};
+
 /// Both sides with their 20 V.
 class HapticDesk {
  public:
@@ -410,6 +430,7 @@ class HapticDesk {
   /// Outputs of the power board to switch on, bit 0 is LEVER 1 on the left side. `levers` has a bit per module whose lever has a feel.
   uint8_t power(const HapticWorld& w, uint8_t levers) {
     if (!begun) begun = true, sides[0].changedMs = sides[1].changedMs = w.now;  // the outputs may be on from before a restart
+    if (!w.allowed20V) deniedMs = w.now;
     for (int side = 0; side < 2; side++) {
       Side& s = sides[side];
       bool wanted = false, again = false;
@@ -419,7 +440,8 @@ class HapticDesk {
         wanted |= m.wantsPower(w.now);
         again |= m.wantsRestart();
         // Its 20 V come while its own output is off: from the other one.
-        if (!s.on && w.now - s.changedMs > OFF_MS && m.feelsSupply(w.now)) crossed = true;
+        // Not while the power board is silent or has just come back: its outputs may still be as they were.
+        if (!s.on && w.now - s.changedMs > OFF_MS && w.now - deniedMs > OFF_MS && m.feelsSupply(w.now)) crossed = true;
       }
       // The power board switches an output off that was pulled down, and waits until it is asked again.
       if (!s.on || w.now - s.changedMs < SETTLE_MS || w.outputs >> side & 1) s.goodMs = w.now;
@@ -459,6 +481,7 @@ class HapticDesk {
     uint32_t changedMs = 0, goodMs = 0;
   } sides[2];
   bool crossed = false, begun = false;
+  uint32_t deniedMs = 0;
 
   void restarted(int side) {
     for (int i = 0; i < MODULES_PER_SIDE; i++) {

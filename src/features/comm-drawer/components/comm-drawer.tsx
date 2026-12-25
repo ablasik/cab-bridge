@@ -78,6 +78,8 @@ export function CommDrawer() {
 
                     if (pausedRef.current) {
                         pausedBuffer.current.push(entry)
+                        if (pausedBuffer.current.length > MAX_ENTRIES)
+                            pausedBuffer.current.shift()
                     } else {
                         setEntries((prev) => {
                             const next = [...prev, entry]

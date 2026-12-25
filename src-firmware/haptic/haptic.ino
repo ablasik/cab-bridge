@@ -45,6 +45,7 @@ constexpr uint32_t SENSOR_HZ = 8000000;
 constexpr uint8_t SUPPLY_ADC = 0, SHUNT_ADC = 1;                 // GP26, GP27
 constexpr float VOLTS_PER_COUNT = 3.3f / 4096 * (82 + 10) / 10;  // 82k and 10k at VM
 constexpr float AMPS_PER_COUNT = 3.3f / 4096 / SHUNT;
+constexpr uint32_t FLASH_MS = 5000;                              // core 0 may work on the flash for so long, assumed: far more than a save takes
 constexpr int WATCHDOG_MS = 1000;                                // the 74HC123 is there after 2.5 ms, this one only starts again
 
 Board board;  // of core 1, but for the flags the other one may read
@@ -235,17 +236,24 @@ struct OffTheBus {
 // ---- The flash, on core 0, with the motor off
 
 constexpr const char *FILE_NAME = "/learned", *NEW_NAME = "/learned.new";
+bool notSaved = false;
 
-/// The new file takes the place of the old one in one step, so one of them is always complete.
+/// The new file takes the place of the old one in one step, so one of them is always complete. When it cannot be written the old
+/// one goes as well: the next start then asks for the full check, instead of trusting what is no longer true.
 void saveLearned() {
   static Stored stored;
   stored.learned = board.rig.learned();
   stored.seal();
   const OffTheBus off;
-  File f = LittleFS.open(NEW_NAME, "w");
-  const bool good = f && f.write((const uint8_t*)&stored, sizeof(stored)) == sizeof(stored);
-  if (f) f.close();
-  if (good) LittleFS.rename(NEW_NAME, FILE_NAME);
+  bool good = false;
+  for (int tries = 0; tries < 2 && !good; tries++) {
+    File f = LittleFS.open(NEW_NAME, "w");
+    good = f && f.write((const uint8_t*)&stored, sizeof(stored)) == sizeof(stored);
+    if (f) f.close();
+    good = good && LittleFS.rename(NEW_NAME, FILE_NAME);
+  }
+  if (!good) LittleFS.remove(FILE_NAME);
+  notSaved = !good;
 }
 
 bool loadLearned() {
@@ -350,6 +358,7 @@ void help() {
                 states[(int)s.state], reasons[(int)s.reason], s.millivolts / 1000.f, sensorsReady ? "answer" : "DO NOT ANSWER", (unsigned long)longestUs, (unsigned long)lateSteps, (unsigned long)lostRecords);
   Serial.printf("# Learned errors of the sensors: motor %.2f deg, lever %.2f deg. Coils %.2f ohm with the driver. Driver status %08lx\n", board.rig.motorBend.worst * (360 / COUNTS), board.rig.leverBend.worst * (360 / COUNTS), board.rig.ohm,
                 (unsigned long)driverStatus);
+  if (notSaved) Serial.println("# THE FLASH DID NOT TAKE what the full check learned: the next start asks for it again.");
   Serial.println(busHeard ? "# The desk is there, so this console only shows." : "# b bench: this computer in place of the desk | s full check, hands off | g go or clear a fault | x off | 1 to 9, 0 feel S1 to S10 | + to 20 deg | - to -20 deg | h hang");
   Serial.println("# l log on/off | c 0.8 s of raw angles | u restart as a USB drive | ? this");
 }
@@ -445,7 +454,9 @@ void setup1() {
   watchdog_enable(WATCHDOG_MS, true);
 }
 
-void __not_in_flash_func(loop1)() {
+/// In RAM with the whole calculation (flatten), so that core 0 cannot push it out of the cache of the flash. Only the floating point
+/// routines of the compiler stay there.
+__attribute__((flatten)) void __not_in_flash_func(loop1)() {
   static uint32_t next = time_us_32(), steps = 0;
   static Raw in = {};  // what the driver says comes from the step before
   while ((int32_t)(time_us_32() - next) < 0) tight_loop_contents();
@@ -478,7 +489,7 @@ void __not_in_flash_func(loop1)() {
   if (board.save && !saving) saving = saveWanted = true;
   else if (saving && !saveWanted) saving = board.save = false;  // only this core clears it, so the motor waits until the flash is done
   while (hangWanted) tight_loop_contents();  // a test: the 74HC123 must switch the driver off, then the watchdog starts again
-  if (millis() - loopMs < 500 || busRests) watchdog_update();  // both cores have to work
+  if (millis() - loopMs < (busRests ? FLASH_MS : 500)) watchdog_update();  // both cores have to work
   controlSteps = steps;
   if (steps % 25 == 0) {
     const HapticBus::Status s = board.status(seated);

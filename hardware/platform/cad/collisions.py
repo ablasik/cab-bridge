@@ -1,10 +1,9 @@
 # Overlaps that are meant, and reading and cutting of the exported meshes. Used by overlaps.py.
-import glob, json, os, re, sys
+import glob, json, re
 
 b = json.load(open('bodies.json'))
 import numpy as np, trimesh
 from collections import defaultdict
-from concurrent.futures import ProcessPoolExecutor
 
 # overlaps that are meant: (one body, the other one)
 MEANT = [
@@ -21,6 +20,7 @@ MEANT = [
     ('(Screw|Set screw) M2', 'Lever sensor bracket|Motor sensor holder|Housing'),  # threads cut into plastic
     ('Screw M3x1[04] DIN912 motor', 'Motor '),  # threads in the end bell
     ('Set screw M4', 'Pulley'),
+    ('Spring plunger M5', 'Frame'),
     ('Set screw M3', 'Motor magnet cap'),
     ('Belt', 'Rotor|Pulley'),  # teeth in their grooves
     ('Shoulder screw', '608|Lock nut|Washer|Magnet cap'),

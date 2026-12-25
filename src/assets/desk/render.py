@@ -30,7 +30,7 @@ def look_of(n):
     if re.match('GQ16|Button|Knob|Stem|Grip_G3_T|Grip_G2|Start_plate|Direction_plate|Display_plate',n) and 'cap' not in n[:12]: return black
     if n=='Grip_G3_cap': return gold
     if n=='Grip_G2_cap': return black
-    if re.match('End_cheek|Rotor|Guide|Segment|Rubber',n): return dark
+    if re.match('End_cheek|Rotor|Guide|Rubber',n): return dark
     if re.match('LCD',n): return glass
     if re.match('Housing|Side_cover|Control|Panel',n): return navy
     if re.match('Screw|Body|Washer|Lock|Encoder|Nut',n): return steel
@@ -42,7 +42,7 @@ def box(o): P=[o.matrix_world@Vector(b) for b in o.bound_box]; return [min(p[i] 
 BOX={o:box(o) for o in O}; mid=lambda o:Vector([(a+b)/2 for a,b in zip(*BOX[o])]); by=lambda n:next(o for o in O if NAME[o]==n)
 # nothing inside the closed housings is ever seen
 for o in O:
-    if re.match('W_|Main|Node|Power|PCB|Symbols|Insert|Disc|623|608|Pico|Detent|Frame|Knobs_J|Start_J|Direction_J|Ballast|USB',NAME[o]) or BOX[o][1][2]<-62.5: o.hide_render=True
+    if re.match('W_|Main|Node|Power|PCB|Symbols|Insert|Disc|608|Pico|Frame|Knobs_J|Start_J|Direction_J|Ballast|USB',NAME[o]) or BOX[o][1][2]<-62.5: o.hide_render=True
 PTS={}
 B=dict(zip((60,61,62,63,11,3,4,5,6,8,10,7),[(x,y) for y in(24,-12,-48) for x in(72,108,144,180)]))
 for k,(x,y) in B.items(): PTS[k]=(x,y,36)
@@ -57,7 +57,7 @@ gl=by('LCD_3_5_glass'); out=max((gl.matrix_world@v.co-front).dot(N) for v in gl.
 me=bpy.data.meshes.new('picture'); me.from_pydata([p+N*max(out,.15) for p in q],[],[(0,1,2,3)]); uv=me.uv_layers.new(); [setattr(uv.data[i],'uv',c) for i,c in enumerate(((0,0),(1,0),(1,1),(0,1)))]
 pic=bpy.data.objects.new('picture',me); bpy.context.collection.objects.link(pic); s_=mat('screen',(0,0,0),.25); t=s_.node_tree.nodes.new('ShaderNodeTexImage'); t.image=bpy.data.images.load(HERE+'/screen.png'); b=s_.node_tree.nodes['Principled BSDF']; s_.node_tree.links.new(t.outputs[0],b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value=1.1; me.materials.append(s_)
 PTS['screen']=tuple(sum(q,Vector())/4); PTS['drive']=(0,-17,140); PTS['brake']=(251,-17,130); PTS['panel']=(126,-90,30)
-moves=lambda o:(lambda h:'Lever arm' in h or re.search('Drive kit|Brake kit',h) and re.match('Grip|Segment',NAME[o]) or re.match('Grip|Segment|Rotor|Stem',NAME[o]) or 'Lever_arm' in NAME[o])(HOME.get(NAME[o],''))
+moves=lambda o:(lambda h:'Lever arm' in h or re.search('Drive kit|Brake kit',h) and re.match('Grip',NAME[o]) or re.match('Grip|Rotor|Stem',NAME[o]) or 'Lever_arm' in NAME[o])(HOME.get(NAME[o],''))
 ARM=[o for o in O if moves(o)]; BASE={o:o.matrix_world.copy() for o in ARM}
 def arm(right,a):
     for o in ARM:

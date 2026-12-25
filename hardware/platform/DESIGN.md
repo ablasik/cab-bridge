@@ -4,7 +4,7 @@ Read this before you change something. How to build the desk is in the other doc
 
 ## What it has to do
 
-- Use the same modules for a small and a wide desk: levers left and right, up to four lever modules per side, one control module in the middle.
+- Use the same modules for a small and a wide desk: levers left and right, up to four lever modules per side, one control module in the middle. The power board feeds one motor on each side, further modules work without one until it has more outputs.
 - Take every lever type in one mechanism: a motor makes the feel, so only the plate and the grip change.
 - Hold a push of 12 N at the grip without sliding or tipping, without a clamp.
 - Run from one USB-C charger, with a second USB-C cable to the computer or, without that cable, over Wi-Fi. With a Pico 2 or, for Wi-Fi, a Pico 2 W. The first Pico (RP2040) is not supported.

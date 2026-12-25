@@ -1,5 +1,7 @@
 # Missing levers: Dragon train brake, local brake, Dragon cruise control, EN57
 
+> Written for the desk with printed detents. Its levers have motors now, and the parts of the detents are gone from the model.
+
 Preparation for modelling the levers that are not drawn yet. Nothing here changes a `*.sc` file. The facts are in the tables below, each with its
 source; what no source gives is marked **GUESS**. "Away" is away from the driver; lever angle 0 is the middle, negative angles are away, positive
 towards the driver (as in `segment-s1.sc`).

@@ -6,9 +6,9 @@ MODEL = HW + '/platform/dragonbridge-desk.sc'
 
 
 class SC:
-    def __init__(s, file=None):  # file: work on it without the window of the app
-        s.doc = {} if file else {'document': MODEL}
-        x = ['--headless', '--in', os.path.abspath(file)] if file else []
+    def __init__(s, file=None, empty=False):  # file: work on it without the window of the app; empty: the same with a new design
+        s.doc = {} if file or empty else {'document': MODEL}
+        x = ['--headless', '--in', os.path.abspath(file)] if file else ['--headless'] if empty else []
         s.p = subprocess.Popen(
             ['/Applications/SolidCraft.app/Contents/MacOS/solidcraft-cli', 'mcp', '--allow-path', HW, *x],
             stdin=subprocess.PIPE,

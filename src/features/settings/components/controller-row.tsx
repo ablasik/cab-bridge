@@ -11,7 +11,9 @@ export function ControllerRow() {
     const t = useT()
     const { serialConnected, serialPort } = useBridgeStore()
     const { config } = useController(serialConnected)
-    const about = config && `${config.board}, firmware ${config.version}. `
+    const about =
+        config &&
+        `${config.board}, ${t('firmware {version}', { version: config.version })}. `
 
     return (
         <Row

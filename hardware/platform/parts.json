@@ -393,6 +393,12 @@
             null,
             "fitted by JLCPCB"
         ],
+        "onsemi 1SMA5918BT3G": [
+            "Zener diode 5.1 V, 1.5 W, SMA",
+            "JLCPCB",
+            null,
+            "fitted by JLCPCB"
+        ],
         "Nexperia PMEG4010EH": [
             "Schottky diode 1 A 40 V, SOD-123F",
             "JLCPCB",
@@ -501,8 +507,8 @@
             null,
             "fitted by JLCPCB"
         ],
-        "Winbond W25Q32JVSSIQ": [
-            "Program memory 4 MB, SOIC-8",
+        "Winbond W25Q128JVSIQ": [
+            "Program memory 16 MB, SOIC-8",
             "JLCPCB",
             null,
             "fitted by JLCPCB"
@@ -627,7 +633,7 @@
             "Shoulder screw ISO 7379, 8×50, M6, class 12.9"
         ],
         ["Screw M3x14 DIN912", "M3×14 DIN 912 socket head"],
-        ["Screw M3x25 DIN912", "M3×25 DIN 912 socket head"],
+        ["Screw M3x30 DIN912", "M3×30 DIN 912 socket head"],
         ["Set screw M4x5", "M4×5 DIN 913 set screw"],
         ["Washer M6 ", "M6 DIN 125 washer"],
         ["Lock nut M6 ", "M6 DIN 985 lock nut"],
@@ -787,7 +793,7 @@
             "1 roll",
             "TME",
             63.68,
-            "both ribbons and the display cable, 0.75 m used"
+            "both ribbons and the display cable, about 1.3 m used"
         ],
         [
             "Heat-shrink tube Cellpack CR4.8/2.4-BK, 4.8 mm black, per 1 m",
@@ -910,7 +916,7 @@
         ],
         [
             "Crimp contact Molex 43030-0010, 26 to 30 AWG",
-            "8, buy 12",
+            "12, 8 of them needed",
             "TME",
             0.75,
             "motor leads"
@@ -921,6 +927,41 @@
             "open",
             null,
             "both 20 V cables"
+        ],
+        [
+            "Wire 26 AWG in ten colours, 5 m each, instead of the ready wires",
+            "1 set",
+            "open",
+            null,
+            "cables, way B only"
+        ],
+        [
+            "Filament PETG, black, 1 kg",
+            "3",
+            "open",
+            null,
+            "all printed parts, about 2.5 kg and the test pieces"
+        ],
+        [
+            "Filament PETG, a little white, red and yellow",
+            "1 each",
+            "open",
+            null,
+            "letters and one cap"
+        ],
+        [
+            "Solder, flux, isopropanol",
+            "1 each",
+            "open",
+            null,
+            "switches and encoders"
+        ],
+        [
+            "Steel balls, 1.2 kg",
+            "1",
+            "open",
+            null,
+            "only for the optional ballast box"
         ]
     ],
     "loop": {},
@@ -1055,7 +1096,6 @@
             1
         ],
         "M3×14 DIN 912 socket head": ["M3X14/D912-A2", "TME", 0.068, 100],
-        "M3×25 DIN 912 socket head": ["M3X25/D912-A4", "TME", 0.174, 100],
         "M4×5 DIN 913 set screw": [
             "B4X5/BN24, supplied with most pulleys",
             "TME",
@@ -1063,7 +1103,8 @@
             100
         ],
         "M6 DIN 125 washer": ["any brand, A2", "screw shop", null, 25],
-        "M6 DIN 985 lock nut": ["M6/D985-A2", "TME", 0.094, 100]
+        "M6 DIN 985 lock nut": ["M6/D985-A2", "TME", 0.094, 100],
+        "M3×30 DIN 912 socket head": ["M3X30/D912-A2", "TME", 0.129, 100]
     },
     "button colours": {
         "CZUWAK/SHP": "Y",

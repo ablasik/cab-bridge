@@ -10,6 +10,7 @@
     },
     "ignorePatterns": ["**/components/ui", "**/src-tauri", "**/dist"],
     "rules": {
+        "no-alert": "error",
         "no-array-constructor": "error",
         "no-case-declarations": "error",
         "no-empty": "error",

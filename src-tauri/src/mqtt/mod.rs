@@ -204,13 +204,8 @@ pub fn publish(s: &mut AppState, controls: &ControllerState) {
     let (Some(profile), Some(client)) = (&s.active_profile, &s.mqtt_client) else {
         return;
     };
-    if s.resend_levers.is_some_and(|at| Instant::now() >= at) {
-        s.resend_levers = None;
-        for axis in &profile.axes {
-            s.mqtt_sent.remove(&axis.mqtt_topic);
-        }
-    }
-    // A drive lever that disappeared (its type was changed, or it was reset) gives no power any more.
+    // A drive lever that disappeared (its type was changed, or it was reset) gives no power any more. Before the resend, which
+    // forgets what the game has.
     for axis in &profile.axes {
         let there = controls
             .axes
@@ -219,6 +214,12 @@ pub fn publish(s: &mut AppState, controls: &ControllerState) {
         let sent = s.mqtt_sent.get(&axis.mqtt_topic);
         if !there && sent.is_some_and(|v| axis.has_power(*v)) {
             s.drive_held.insert(axis.mqtt_topic.clone());
+        }
+    }
+    if s.resend_levers.is_some_and(|at| Instant::now() >= at) {
+        s.resend_levers = None;
+        for axis in &profile.axes {
+            s.mqtt_sent.remove(&axis.mqtt_topic);
         }
     }
     for axis in &profile.axes {
@@ -682,6 +683,21 @@ mod tests {
             assert!(!drive.has_power(sent(&s)), "{}", profile.name);
             publish(&mut s, &frame(16383, 0));
             assert!(drive.has_power(sent(&s)), "{}", profile.name);
+        }
+    }
+
+    #[test]
+    fn a_lever_lost_in_the_frame_of_the_resend_loses_its_power() {
+        for profile in desks() {
+            let (mut s, _connection) = playing(&profile.name);
+            let drive = &profile.axes[0];
+            publish(&mut s, &frame(16383, 0));
+            assert!(drive.has_power(s.mqtt_sent[&drive.mqtt_topic]));
+            s.resend_levers = Some(Instant::now());
+            publish(&mut s, &frame(-1, 0));
+            let off = drive.power_off().unwrap() as f32;
+            let sent = s.mqtt_sent.get(&drive.mqtt_topic);
+            assert_eq!(sent, Some(&off), "{}", profile.name);
         }
     }
 

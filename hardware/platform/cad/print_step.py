@@ -95,8 +95,8 @@ def desk(n):
     from solidcraft import SC
 
     B, d, turn, brim = DESK[n]
-    s = empty()
-    r = s.cmd('file.insert_step', path=os.path.abspath(f'{RAW}{n}.step'), flatten=True, link=False)
+    s = SC(empty=True)
+    s.cmd('file.insert_step', path=os.path.abspath(f'{RAW}{n}.step'), flatten=True, link=False)
     b = s.bodies()
     L = list(b)
     assert all(any(x == y or x.startswith(y + ' (') for y in B) for x in L), (n, L)  # every letter is a solid of its own
@@ -129,26 +129,6 @@ def desk(n):
         len(re.findall('TRIANGULATED|TESSELLATED', t)),
         flush=True,
     )
-
-
-def empty():
-    from solidcraft import SC, HW
-    import subprocess
-
-    s = SC.__new__(SC)
-    s.doc = {}
-    s.p = subprocess.Popen(
-        ['/Applications/SolidCraft.app/Contents/MacOS/solidcraft-cli', 'mcp', '--allow-path', HW, '--headless'],
-        stdin=subprocess.PIPE,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.DEVNULL,
-        text=True,
-    )
-    s.i = 0
-    s.rq('initialize', protocolVersion='2024-11-05', capabilities={}, clientInfo={'name': 'print', 'version': '1'})
-    s.p.stdin.write(json.dumps({'jsonrpc': '2.0', 'method': 'notifications/initialized'}) + '\n')
-    s.p.stdin.flush()
-    return s
 
 
 def export():

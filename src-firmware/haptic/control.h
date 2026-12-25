@@ -36,7 +36,7 @@ constexpr float MISMATCH_S = 0.005f, LOST_S = 0.001f;
 constexpr float ZETA = 0.4f, DAMPING_MIN = 0.01f, FILTER = 600;  // -, Nm s/rad, rad/s
 constexpr float FOLLOW_FORCE = 1.5f, FOLLOW_STIFF = 8, FOLLOW_SPEED = 60 * RAD, GIVE_WAY = 6 * RAD;
 
-/// A lever feel is a list of points, like the cams of the printed segments: force at the grip over the
+/// A lever feel is a list of points, like the points of a cam: force at the grip over the
 /// angle, straight lines in between. A positive force pushes to larger angles.
 struct Knot {
   float deg, newton;

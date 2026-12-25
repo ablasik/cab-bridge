@@ -9,7 +9,6 @@ platform/pcb/src/route_*_[0-9]*.json
 platform/parts/local/
 # the working model holds those files; cad/publish.py makes dragonbridge-desk-public.sc, which belongs in git
 platform/dragonbridge-desk.sc
-platform/pcb/src/err.log
 platform/part-files/*.bak
 .~*.lock
 *.sc.bak

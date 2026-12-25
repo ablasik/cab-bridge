@@ -2,7 +2,6 @@ import { Button } from '@/components/ui/button'
 import {
     ErrorView,
     ErrorHeader,
-    ErrorDescription,
     ErrorActions
 } from '@/features/errors/error-base'
 import { useNavigate } from 'react-router'
@@ -14,9 +13,6 @@ export default function NotFoundErrorPage() {
     return (
         <ErrorView>
             <ErrorHeader>{t('Page not found')}</ErrorHeader>
-            <ErrorDescription>
-                Sorry, we couldn&apos;t find the page you&apos;re looking for.
-            </ErrorDescription>
             <ErrorActions>
                 <Button size="lg" onClick={() => navigate('/')}>
                     {t('Go home')}

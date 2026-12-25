@@ -51,7 +51,7 @@ class Board {
     needDriver = false;
     driver = good;
     if (!good) rig.halt(Why::Driver);
-    else if (setupAfter) rig.startSetup();
+    else if (setupAfter && !save) rig.startSetup();  // not while the other core reads what the last one learned
     setupAfter = false;
   }
 

@@ -103,6 +103,14 @@ void sendState() {
 /// A percentage from the form in tenths. What does not fit becomes 255 and is refused.
 uint8_t tenths(const String& name) { return constrain(lroundf(server.arg(name).toFloat() * 10), 0, 255); }
 
+/// The type and the feel of a lever. With another type the form still has the feel of the old one: only a new choice counts.
+void setKind(LeverConfig& l, bool brake, int feel) {
+  const int old = l.feel;
+  if (brake != l.brake) l.setBrake(brake);
+  // An app that read the settings before the haptic board was found still says 0.
+  if (l.feel && feel && feel != old) l.feel = constrain(feel, 1, 255);
+}
+
 /// Zones and type of one lever, applied at once. Everything else needs a restart, see save.
 void saveLever() {
   if (!fromConfigurator()) return;
@@ -111,14 +119,16 @@ void saveLever() {
     server.send(400, "text/plain", "Unknown lever");
     return;
   }
+  // The form has the whole lever, so an old one would undo what was changed since. An older app does not say which it read.
+  if (server.hasArg("revision") && server.arg("revision") != String(App::revision)) {
+    server.send(409, "text/plain", "The settings of the desk have just changed. Try again.");
+    return;
+  }
   Config next = App::config;
   LeverConfig& l = next.levers[lever];
   l.zone = tenths("zone");
   l.emergency = next.layout == Layout::Platform ? tenths("emergency") : 0;
-  // An app that read the settings before the haptic board was found still says 0.
-  if (const int feel = server.arg("feel").toInt(); l.feel && feel) l.feel = constrain(feel, 1, 255);
-  const bool brake = server.arg("brake") == "1";
-  if (brake != l.brake) l.setBrake(brake);
+  setKind(l, server.arg("brake") == "1", server.arg("feel").toInt());
   if (const char* problem = next.problem()) {
     server.send(400, "text/plain", problem);
     return;
@@ -246,9 +256,7 @@ Config fromForm() {
     const Source source = rewired ? fresh.levers[i].source : (Source)constrain(server.arg("source" + n).toInt(), 0, 255);
     if (source != l.source) l.reset(source);
     if (!server.hasArg("source" + n)) continue;
-    const bool brake = server.arg("brake" + n) == "1";
-    if (brake != l.brake) l.setBrake(brake);
-    if (l.feel && server.hasArg("feel" + n)) l.feel = constrain(server.arg("feel" + n).toInt(), 1, 255);
+    setKind(l, server.arg("brake" + n) == "1", server.arg("feel" + n).toInt());
     l.zone = tenths("zone" + n);
     l.emergency = tenths("emergency" + n);
   }

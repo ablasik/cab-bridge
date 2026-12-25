@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useController } from '@/hooks/use-controller'
+import { MISSES, useController } from '@/hooks/use-controller'
 import {
     controllerApi,
     DESK_LAYOUT,
@@ -20,9 +20,11 @@ export function useDeskProblem(connected: boolean) {
 
     useEffect(() => {
         if (!isDesk) return
+        let missed = 0
         const check = () =>
             controllerApi.live().then(
                 (state) => {
+                    missed = 0
                     const lever = state.levers.findIndex(
                         (l) => l.status === LEVER_STATUS.notCalibrated
                     )
@@ -34,7 +36,9 @@ export function useDeskProblem(connected: boolean) {
                         setProblem(motor < 0 ? null : { motor })
                     }
                 },
-                () => setProblem(null)
+                () => {
+                    if (++missed >= MISSES) setProblem(null)
+                }
             )
         check()
         const timer = setInterval(check, CHECK_MS)

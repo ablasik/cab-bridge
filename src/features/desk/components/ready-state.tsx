@@ -83,14 +83,6 @@ export function ReadyState() {
                     run: () => store.openLever(problem.calibrate)
                 }
             }
-        if (typeof problem === 'object' && problem)
-            return {
-                text: 'The motor of a lever does not work. The lever does, but it may not spring back by itself.',
-                action: {
-                    label: 'Show',
-                    run: () => store.openLever(problem.motor)
-                }
-            }
         if (store.bridgeMode === 'Disabled')
             return {
                 text: 'Nothing is sent to the game.',
@@ -102,6 +94,14 @@ export function ReadyState() {
         if (!store.mqttConnected)
             return {
                 text: 'Start SimRail and turn on External input in its control options. Turned on during a ride, it works from the next session.'
+            }
+        if (typeof problem === 'object' && problem)
+            return {
+                text: 'The motor of a lever does not work. The lever does, but it may not spring back by itself.',
+                action: {
+                    label: 'Show',
+                    run: () => store.openLever(problem.motor)
+                }
             }
         return { text: 'All set. You can drive.' }
     }

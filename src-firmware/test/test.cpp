@@ -501,7 +501,11 @@ int main() {
   // A brake has two ends and no neutral: a lost sensor must not release it, also right after a change of type.
   LeverConfig brake = wrap;
   brake.setBrake(true);
-  assert(brake.points == 0);
+  assert(brake.points == 0 && brake.feel == 0);
+  LeverConfig motor = wrap;
+  motor.feel = 1;
+  motor.setBrake(true);
+  assert(motor.feel == 10);
   brake.set(CAL_LOW, 300);
   brake.set(CAL_HIGH, 3485);
   checkMonotonic(brake);

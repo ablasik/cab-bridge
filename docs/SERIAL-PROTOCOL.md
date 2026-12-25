@@ -1,6 +1,6 @@
 # DragonBridge Controller Protocol
 
-Version: 2.0 | 2026-12-24
+Version: 2.0
 
 ## Overview
 

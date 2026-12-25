@@ -1,12 +1,10 @@
 # Slices a mesh with Bambu Studio for the Bambu Lab P1S and reads weight, time and warnings. Used by print_step.py check.
 import glob, json, os, re, subprocess, zipfile
 from xml.sax.saxutils import quoteattr
-import numpy as np, trimesh
 
 APP = '/Applications/BambuStudio.app/Contents/'
 VER = '02.09.02.65'
 BLACK = '#161616'
-COLOUR = dict(white='#E9ECF0', red='#C8352B', blue='#1D4F9C', yellow='#B8A000')
 
 
 def flat(kind, name):  # a system profile with everything it inherits

@@ -1,6 +1,6 @@
 # Belt drive of the haptic levers, from the makers' drawings: motor MOONS' MS17HD2P4100, pulley LDO-2GT-20T-ID5-H16, belt Gates 252-2MGT3-6, in the axes of a lever module.
 # The teeth of belt, pulley and wheel lie in one another. Writes build/haptic-NAME.step and checks the length of the belt
-import math, os, sys
+import math, os
 from build123d import *
 
 AXLE, SHAFT, BELT_X = (-16.0, 0.0), (61.51, -35.0), 13.65

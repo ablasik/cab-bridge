@@ -12,11 +12,9 @@ export default function AppErrorPage() {
     const t = useT()
     return (
         <ErrorView>
-            <ErrorHeader>{t("We're fixing it")}</ErrorHeader>
+            <ErrorHeader>{t('Something went wrong')}</ErrorHeader>
             <ErrorDescription>
                 {t('The app encountered an error and needs to be restarted.')}
-                <br />
-                We know about it and we&apos;re working to fix it.
             </ErrorDescription>
             <ErrorActions>
                 <Button size="lg" onClick={relaunch}>

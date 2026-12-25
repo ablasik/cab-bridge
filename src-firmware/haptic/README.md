@@ -6,18 +6,18 @@ is as it is, and its simulation, is in [prototypes/haptic-lever](../../prototype
 
 **Status:** it compiles, and its logic runs in the simulation, in the tests and in the virtual desk. Nothing has run on hardware.
 
-| File                        | Content                                                                                        |
-| --------------------------- | ---------------------------------------------------------------------------------------------- |
-| `control.h`                 | the control law: feel, damping, belt, rest, following                                          |
-| `rig.h`                     | supply, coils, both checks, faults                                                             |
-| `driver.h`                  | the settings of the TMC5160 and how it has to answer                                           |
-| `board.h`                   | what the desk may ask for and what it is told, the learned values                              |
-| `haptic.ino`                | the hardware: sensors, driver, ribbon, heartbeats, flash, service socket                       |
-| `../firmware/haptic_bus.h`  | the registers, shared with the desk                                                            |
-| `../firmware/haptic_link.h` | the side of the desk: finding boards, switching 20 V, retries, what counts for a dead lever    |
-| `../firmware/feels.h`       | S1 to S10, written by `prototypes/haptic-lever/feels.py` from the cams of the printed segments |
+| File                        | Content                                                                                         |
+| --------------------------- | ----------------------------------------------------------------------------------------------- |
+| `control.h`                 | the control law: feel, damping, belt, rest, following                                           |
+| `rig.h`                     | supply, coils, both checks, faults                                                              |
+| `driver.h`                  | the settings of the TMC5160 and how it has to answer                                            |
+| `board.h`                   | what the desk may ask for and what it is told, the learned values                               |
+| `haptic.ino`                | the hardware: sensors, driver, ribbon, heartbeats, flash, service socket                        |
+| `../firmware/haptic_bus.h`  | the registers, shared with the desk                                                             |
+| `../firmware/haptic_link.h` | the side of the desk: finding boards, switching 20 V, retries, what counts for a dead lever     |
+| `../firmware/feels.h`       | S1 to S10, written by `prototypes/haptic-lever/feels.py` from `cams.json` and `other-levers.sc` |
 
-`pnpm build:firmware` builds it first and puts it into the firmware of the desk. The build takes a flash of 4 MB.
+`pnpm build:firmware` builds it first and puts it into the firmware of the desk. The build uses 4 MB of the flash.
 
 ## On the ribbon
 
@@ -46,7 +46,8 @@ Neither runs while DragonBridge has a connection to the game, or within three se
 its permission to move only then, and a game that starts takes it away in the middle of a check. During the full check the desk sends
 neutral, and power comes back only after the lever was at neutral. A brake stays as it was.
 
-An order for the full check that cannot begin within ten seconds is forgotten, so the lever never starts to sweep later. When
+An order for the full check is announced for three seconds, blinking on the screen, before the lever moves. One that cannot begin
+within ten seconds is forgotten, so the lever never starts to sweep later. When
 DragonBridge falls silent in a game, the game counts as running for another minute. A desk used as a USB gamepad without DragonBridge
 knows no game: there the short check can run while somebody plays, but not within three seconds after a movement.
 
@@ -58,7 +59,9 @@ Off means no force: the lever has its friction and its stops. The desk then read
 still brake: a position that should spring back counts as its rest position only where that means more brake or less power, otherwise the
 real angle counts. So REL of a train brake counts as 0 and T+ of a drive lever as its rest position, but BR brakes for as long as the
 lever stands there. The screen, the web page and DragonBridge say that the lever does not spring back. An emergency brake stays applied
-until a working motor or a hand has moved the lever by 3° out of it.
+until a working motor or a hand has moved the lever by 3° out of it. When the motor works again, the position it springs back to counts
+until the lever has been there once. So its way home gives no power and releases no brake, and a hand that holds it against the spring
+has to let it go once. More brake counts at once.
 
 | What happens                                                                                                                          | What the desk does                                                                        |
 | ------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
@@ -70,6 +73,7 @@ until a working motor or a hand has moved the lever by 3° out of it.
 | the magnet of the motor sensor turns on its shaft, or the belt jumps a tooth: both angles differ by 0.5° more than the belt gives way | off, waits for the user: tighten it, then the full check                                  |
 | its angle is 8° away from the AS5600 for half a second                                                                                | off, waits for the user                                                                   |
 | 20 V arrive while its own output is off                                                                                               | the cables LEVER 1 and LEVER 2 are swapped: both off                                      |
+| the power board does not answer                                                                                                       | counts as no 20 V. For 0.6 s after it is back no cable is taken for a swapped one         |
 | no 20 V contract, or V20_OK missing                                                                                                   | both outputs off, goes on by itself when the charger is back                              |
 
 The motor itself takes less when its supply falls: full power down to 14.5 V, nothing below 12.5 V, a pause below 12 V. The LM317 leaves

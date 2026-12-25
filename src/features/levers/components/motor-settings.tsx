@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react'
+import { ask } from '@tauri-apps/plugin-dialog'
 import { Setting } from '@/components/stage'
 import { Button } from '@/components/ui/button'
 import {
@@ -38,18 +40,36 @@ export function MotorSettings({
     onOrder: (order: MotorOrder) => void
 }) {
     const t = useT()
-    const order = (what: MotorOrder) => {
+    const orders = live?.motorOrders ?? []
+    const status = useRef<HTMLParagraphElement>(null)
+    const focused = useRef<MotorOrder | null>(null)
+    // A button that goes away would take the focus of the keyboard with it.
+    useEffect(() => {
+        if (!focused.current || orders.includes(focused.current)) return
+        focused.current = null
+        status.current?.focus()
+    })
+
+    const order = async (what: MotorOrder) => {
         const question = t(
             'The lever moves by itself for 20 seconds, from stop to stop. Is it in its middle, and are all hands away?'
         )
-        if (what !== 'setup' || window.confirm(question)) onOrder(what)
+        const sure =
+            what !== 'setup' ||
+            (await ask(question, { title: t('Full check'), kind: 'warning' }))
+        if (sure) onOrder(what)
     }
     return (
         <>
             <Setting title={t('Motor of the lever')}>
                 <p
+                    ref={status}
                     role="status"
-                    className={cn(motorNeedsHelp(live) && 'text-destructive')}
+                    tabIndex={-1}
+                    className={cn(
+                        'rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                        motorNeedsHelp(live) && 'text-destructive'
+                    )}
                 >
                     {live?.motorText}
                 </p>
@@ -59,10 +79,12 @@ export function MotorSettings({
                     </p>
                 )}
                 <div className="mt-3 flex flex-wrap gap-2">
-                    {live?.motorOrders.map((what) => (
+                    {orders.map((what) => (
                         <Button
                             key={what}
                             variant="outline"
+                            onFocus={() => (focused.current = what)}
+                            onBlur={() => (focused.current = null)}
                             onClick={() => order(what)}
                         >
                             {t(ORDERS[what])}
@@ -73,7 +95,7 @@ export function MotorSettings({
             <Setting
                 title={t('Feel of the motor')}
                 hint={t(
-                    'Which real lever the motor imitates, as numbered in LEVERS.md. S1 is the drive lever of the Impuls, S10 its train brake.'
+                    'Which real lever the motor imitates. S1 is the drive lever of the Impuls, S10 its train brake.'
                 )}
             >
                 <Select

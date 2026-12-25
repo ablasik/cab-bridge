@@ -1,5 +1,4 @@
 import type { ControllerState } from './controller'
-import type { ControllerProfile } from './profile'
 
 export interface SimulatorState {
     gauges: Record<string, number>
@@ -36,8 +35,4 @@ export interface SerialConnectionPayload {
 
 export interface MqttConnectionPayload {
     connected: boolean
-}
-
-export interface ProfileChangedPayload {
-    profile: ControllerProfile
 }

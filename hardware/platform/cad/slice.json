@@ -1,7 +1,7 @@
 {
 "housing-x2": {
 "g": 334.6,
-"min": 483,
+"min": 481,
 "warn": [],
 "brim": 4,
 "support": false,
@@ -72,8 +72,8 @@
 "solid": true
 },
 "test-t2-stem-sockets": {
-"g": 11.4,
-"min": 28,
+"g": 19.2,
+"min": 38,
 "warn": [],
 "brim": 0,
 "support": false,
@@ -90,8 +90,8 @@
 "solid": true
 },
 "test-t4-belt-and-fits": {
-"g": 30.5,
-"min": 62,
+"g": 29.9,
+"min": 58,
 "warn": [],
 "brim": 0,
 "support": false,
@@ -99,8 +99,8 @@
 "solid": true
 },
 "frame-x2": {
-"g": 136.5,
-"min": 208,
+"g": 136.4,
+"min": 209,
 "warn": [],
 "brim": 0,
 "support": false,
@@ -108,7 +108,7 @@
 "solid": true
 },
 "rotor-x2": {
-"g": 129.3,
+"g": 129.6,
 "min": 145,
 "warn": [],
 "brim": 0,
@@ -136,7 +136,7 @@
 "solid": true
 },
 "motor-sensor-holder-x2": {
-"g": 6.1,
+"g": 6.2,
 "min": 27,
 "warn": [],
 "brim": 0,

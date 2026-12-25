@@ -13,7 +13,6 @@ ZTH = [(0.01, 1.1), (0.1, 3.3), (1, 7.3), (10, 14), (100, 20), (1000, 55)]
 # Bel 0ZCG0110BF2B, average time to trip read from curve H of its data sheet
 TRIP = [(1.6, 100), (2.2, 10), (3.9, 1), (7.9, 0.1), (20, 0.01)]
 SLOW = 5  # its table allows 0.5 s at 8 A, the average curve shows 0.1 s
-HOLD50 = 0.77  # 0ZCG: hold and trip current at 50 C
 
 
 def line(points, x):

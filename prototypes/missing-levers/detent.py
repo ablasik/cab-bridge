@@ -237,23 +237,6 @@ LEVERS = {
 }
 
 
-def analyse(name, x0, err=0.15, mu=MU_JAM, rest_n=0.6):
-    """Rows (position, holds?, result) for one lever in the worst case: print error and a jammed roller."""
-    make, n, L, positions = LEVERS[name]
-    ideal, worst = Lever(make(0.0), n, x0, L, rest_n), Lever(make(err), n, x0, L, rest_n, mu)
-    rows = []
-    for pos, a, hold in positions:
-        if isinstance(hold, int):
-            out = [worst.barrier(a, a + d * 8, 0.2) for d in (-1, 1)]
-            rows.append((pos, a, 'holds', min(out), None))
-        else:
-            # spring-back: from here to the nearest resting place on the maintain side must stay pulled by the cam
-            tgt = min((p for p in positions if p[2]), key=lambda p: abs(p[1] - a))[1]
-            rows.append((pos, a, 'springs', None, worst.return_margin(a, tgt, 0.2)))
-    return rows, ideal
-
-
-
 def calibrate(target=2.5):
     """DESIGN.md: 2.5 N at the grip to leave zero on S1. Find the preload x0 that gives it."""
     lo, hi = 0.5, 9.0

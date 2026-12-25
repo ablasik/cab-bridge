@@ -22,7 +22,7 @@ if sys.argv[1] == 'export':
     sys.path.insert(0, '.')
     from solidcraft import SC, MODEL
 
-    if len(sys.argv) < 5:  # the export reads the file on disk: it must be what the window shows
+    if len(sys.argv) < 5 and sys.argv[2] == '0':  # the export reads the file on disk: it must be what the window shows. Asked once, the app takes 16 connections
         w = SC().cmd('document.list')
         w = json.loads(w[: w.rfind('}') + 1])['documents']
         assert not [d for d in w if d['dirty'] and os.path.realpath(d['path'] or '') == os.path.realpath(MODEL)], 'the open model is not saved: save it first'

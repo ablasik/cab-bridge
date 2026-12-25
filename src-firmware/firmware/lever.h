@@ -77,9 +77,13 @@ struct LeverConfig {
     }
   }
 
-  /// The ends of a brake mean something else, so it has to be calibrated again.
+  /// The levers of the Impuls, until the user chooses another feel.
+  uint8_t usualFeel() const { return brake ? 10 : 1; }
+
+  /// The ends of a brake mean something else, so it has to be calibrated again. Its motor imitates a lever of the new kind.
   void setBrake(bool b) {
     brake = b;
+    if (feel) feel = usualFeel();
     reset(source);
   }
 

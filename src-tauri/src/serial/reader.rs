@@ -262,8 +262,7 @@ impl<R: Runtime> SerialReader<R> {
                 return;
             }
 
-            // Apply stored stops and the inversion of the profile.
-            // Inversion: if axis.inverted, flips so physical top → 16383.
+            // Apply stored stops or the inversion of the profile (physical top → 16383).
             let mut corrected = state.clone();
             if let Some(profile) = &s.active_profile {
                 // Collect axis info + calibration ahead of time to avoid borrow conflicts.
@@ -294,8 +293,8 @@ impl<R: Runtime> SerialReader<R> {
                             let (_, step_idx) = cal.normalize_stepped(*val, last);
                             s.stepped_last_step.insert(*index, step_idx);
                             *val = (axis.place_of(step_idx) * 16383.0).round() as i32;
-                        }
-                        if *inverted {
+                        } else if *inverted {
+                            // Stored stops belong to their labels already, whichever way the lever turns.
                             *val = 16383 - *val;
                         }
                     }
@@ -460,6 +459,43 @@ mod tests {
         };
         assert_eq!(horn(0), 0);
         assert_eq!(horn(1 << 8), 0);
+    }
+
+    /// The stops are stored in the order of the labels, so they turn an inverted lever round by themselves.
+    #[test]
+    fn stored_stops_and_an_inverted_lever_do_not_turn_it_twice() {
+        let json = include_str!("../../../profiles/impuls2-desk.json");
+        let mut profile: ControllerProfile = serde_json::from_str(json).unwrap();
+        let place = |a: &crate::models::AxisMapping| a.step_labels.len() > 1 && a.neutral.is_none();
+        let at = profile.axes.iter().position(place).unwrap();
+        profile.axes[at].inverted = true;
+        let (index, name) = (profile.axes[at].index, profile.name.clone());
+        let last = profile.axes[at].step_labels.len() as i32 - 1;
+        let stop = |step: i32| 16383 - step * 16383 / last;
+        for stored in [false, true] {
+            for step in [0, last] {
+                let mut state = AppState {
+                    active_profile: Some(profile.clone()),
+                    ..Default::default()
+                };
+                if stored {
+                    let cal = crate::models::AxisCalibration {
+                        step_thresholds: (0..=last).map(stop).collect(),
+                        ..Default::default()
+                    };
+                    state.user_settings.set_calibration(&name, index, cal);
+                }
+                let (mut reader, app) = reader(state);
+                let mut axes = vec!["0".to_string(); 9];
+                axes[index as usize] = stop(step).to_string();
+                let frame = format!("$A,{}|B,{:016X}", axes.join(","), 0);
+                reader.process_bytes(protocol::with_checksum(&frame).as_bytes(), false);
+                let state = app.state::<Mutex<AppState>>();
+                let raw = state.lock().unwrap().controller_state.axes[index as usize];
+                let label = profile.axes[at].compute_display_output(f64::from(raw) / 16383.0);
+                assert_eq!(label, profile.axes[at].step_labels[step as usize]);
+            }
+        }
     }
 
     thread_local! {

@@ -112,6 +112,7 @@ struct PortController {
 struct PowerPins {
   uint8_t output = 0xFF, inputs = 0xFF;
   uint8_t levers() const { return output & ~inputs & 3; }
+  bool silent = false;  // its outputs stay as they are
 } powerPins;
 
 /// A module with a motor.
@@ -158,7 +159,7 @@ Chip find(const TwoWire* bus, uint8_t address) {
   };
   if (address >= 0x20 && address < 0x24) return expander(modules[side + address - 0x20]);
   if (!side && address == 0x27) return expander(mainBoard);
-  if (!side && address == 0x38) {
+  if (!side && address == 0x38 && !powerPins.silent) {
     return {[](uint8_t at) -> uint8_t {
               const bool v20 = vbusMv > 17200;
               uint8_t in = 1 << 4 | v20 << 5 | powerPins.levers();
@@ -364,6 +365,7 @@ void command(const std::string& line) {
     vbusMv = a ? 20000 : 5000;
     port.reg[0x29] = a ? 0x18 : 0;
   }
+  else if (what == "power" && in >> a) powerPins.silent = !a;
   else if (what == "sensor" && in >> a >> b) sensors[a].there = b;
   else if (what == "magnet" && in >> a >> b) sensors[a].magnet = b;
   else if (what == "module" && in >> a >> b) {

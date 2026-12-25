@@ -202,7 +202,7 @@ def bom_boards():
     n, fit, jlc = {}, {}, {}  # jlc: (board, part) -> number at JLCPCB, from the files for its assembly
     for b in B:
         for r in csv.DictReader(open(f'{H}/pcb/assembly/desk-{b}-parts.csv')):
-            jlc |= {(b, d): r['JLCPCB Part #'] for d in r['Designator'].split(',')}
+            jlc |= {(b, d): (r['JLCPCB Part #'], r['Comment']) for d in r['Designator'].split(',')}
     for b in B.values():
         for p in b.parts:
             m = order_no(p)
@@ -210,7 +210,7 @@ def bom_boards():
                 faults.append(f"{b.name} {p['ref']}: {p['val']} has no order number")
                 continue
             n.setdefault(m, Counter())[MODULE[b.name]] += EACH.get(b.name, 1) * (1 + (p['fp'] == 'PICO_SOCKET'))
-            fit.setdefault(m, set()).add(jlc.get((b.name, p['ref'] + 'A' * (p['fp'] == 'PICO_SOCKET')), 'by hand'))
+            fit.setdefault(m, set()).add(jlc.get((b.name, p['ref'] + 'A' * (p['fp'] == 'PICO_SOCKET')), ('by hand', '')))
     H_ = PARTS['housings']
     for name, b1, j1, b2, j2, col in CABLES:
         w = MODULE[b1]
@@ -230,13 +230,19 @@ def bom_boards():
         d, shop, price, life = T.get(m, ['resistor or capacitor', 'TME', None, ''])
         c, l = (n[m][k] for k in ('control', 'lever'))
         desk = c + 2 * l
-        if price:
+        f = sorted(fit.get(m, ''))
+        fitted = f and all(k != 'by hand' for k, _ in f)  # its price is in the offer of JLCPCB
+        if fitted:
+            shop, price, life = 'JLCPCB', None, ''
+        elif price and m != PARTS['contact'][0]:  # the contacts are only for way B
             tot['desk'] += desk * price
-        rows.append([d, m, c or '', l or '', desk, ', '.join(sorted(fit.get(m, ''), reverse=True)).replace('by hand', 'by hand' if len(fit.get(m, '')) == 1 else 'on `power` by hand'), shop, 'open' if price is None else f'{price:.2f}', life])
-    s = table(['Part', 'Order number', 'Control module', 'Lever module, each', 'Desk', 'Fitted by JLCPCB as', 'Shop for the rest', 'PLN net', 'Life cycle'], rows)
+        plain = lambda x: re.sub(r'[^A-Z0-9]', '', x.upper())
+        name = lambda k, c: k if k == 'by hand' or plain(c)[:8] in plain(m) or plain(m.split()[-1])[:8] in plain(c) else f'{k}, {c}'
+        rows.append([d, m, c or '', l or '', desk, '; '.join(name(*x) for x in f), shop, '' if fitted else 'open' if price is None else f'{price:.2f}', life])
+    s = table(['Part', 'Order number', 'Control module', 'Lever module, each', 'Desk', 'Fitted by JLCPCB as', 'Shop', 'PLN net', 'Life cycle'], rows)
     return (
         s
-        + f"\n\nPriced so far: {tot['desk']:.2f} PLN net for a desk of three modules (drive lever with direction buttons, control, brake lever with start buttons). Rows marked open are not in the sum."
+        + f"\n\nTogether {tot['desk']:.2f} PLN net for the parts you buy and solder or plug in yourself. What JLCPCB fits is in its own offer. Rows marked open are not in the sum, nor are the crimp contacts, which only way B of `CABLES.md` needs."
     )
 
 
@@ -284,6 +290,8 @@ TWICE = ('lid', 'sensor')  # one cable in each of the two lever modules
 
 
 def small():
+    n = lambda k: sum(len(c[5].split()) * (1 + (c[0] in TWICE)) for c in CABLES) if k == 'wires' else int(m[0]) if (m := re.match(r'\d+', str(k))) else 1
+    cost = sum(n(k) * p for _, k, shop, p, _ in PARTS['small'] if p)
     return table(
         ['Part', 'Desk', 'Shop', 'PLN net', 'For'],
         [
@@ -296,7 +304,7 @@ def small():
             ]
             for a, k, shop, p, use in PARTS['small']
         ],
-    )
+    ) + f'\n\nTogether {cost:.2f} PLN net. Rows marked open are not in the sum.'
 
 
 def cuts():
@@ -322,15 +330,12 @@ def cuts():
     return table(['Cable', 'From', 'To', 'Wires', 'Housings', 'Cables', 'Route in the model mm', 'Cut to mm'], rows)
 
 
-ACCEPTED = {'frame-x2': 'floating cantilever'}  # the slots of the motor screws: bridges of 5 to 6 mm, no layer hangs free
-
-
 def printed():  # one row per print file, from the test slicing of cad/print_step.py
     S, rows, opt, tot = load('cad/slice.json'), [], [], [0, 0]
     hm = lambda m: f'{m // 60} h {m % 60:02d}'
     for n, v in S.items():
         test = n.startswith('test-')  # a test piece may show a warning, it stands in the table
-        if v['g'] is None or v['warn'] and not test and not any(ACCEPTED.get(n, '-') in w for w in v['warn']) or not v['solid']:
+        if v['g'] is None or v['warn'] and not test or not v['solid']:
             faults.append(f"slicing {n}: {v['warn'] or 'failed'}")
             continue
         k = int(m[1]) if (m := re.search(r'-x(\d+)$', n)) else 1

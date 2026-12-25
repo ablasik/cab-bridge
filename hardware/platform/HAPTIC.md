@@ -9,7 +9,7 @@ Both lever modules of the desk carry a motor in place of the printed detents. Th
 | motor                 | MOONS' MS17HD2P4100, NEMA 17, 39.8 mm long                                                                     |
 | belt                  | Gates 2GT, 6 mm, pulley 20 teeth on the motor, 60 teeth on the rotor (3:1)                                     |
 | driver                | Watterott SilentStepStick TMC5160 in a socket, StealthChop, changed by hand                                    |
-| haptic board          | RP2350A with 4 MB of flash, one per module                                                                     |
+| haptic board          | RP2350A with 16 MB of flash, one per module                                                                    |
 | fast sensors          | two equal `haptic-sensor` boards with an MA600A: one at the motor shaft, one at the left end of the lever axle |
 | node board and AS5600 | unchanged. **The main processor reads the angle for the game from the AS5600, never through the haptic board** |
 
@@ -20,7 +20,7 @@ Both lever modules of the desk carry a motor in place of the printed detents. Th
 
 ## Space
 
-Axes of a lever module: x to the right, y to the rear, z up, zero in the middle at the height of the axle, which lies at y = -16. The belt (Gates 252-2MGT3-6, closed) runs beside the disc of the rotor, at x 13.5.
+Axes of a lever module: x to the right, y to the rear, z up, zero in the middle at the height of the axle, which lies at y = -16. The belt (Gates 252-2MGT3-6, closed) runs beside the disc of the rotor, at x 13.65.
 
 | Part                                                                                      | x           | y            | z                                                   |
 | ----------------------------------------------------------------------------------------- | ----------- | ------------ | --------------------------------------------------- |
@@ -57,7 +57,7 @@ Axes of a lever module: x to the right, y to the rear, z up, zero in the middle 
 | GP6                    | heartbeat of the bus                                                                                               |
 | GP7                    | heartbeat of the motor                                                                                             |
 | GP8, GP9               | module number, poles 1 and 2, closed to ground                                                                     |
-| GP10                   | the driver module is seated (its second ground pin)                                                                |
+| GP10                   | the driver module is seated (its second ground pin), through 2.2 kΩ                                                |
 | GP12, GP13, GP14, GP15 | lever sensor MISO, CS, SCK, MOSI                                                                                   |
 | GP16, GP17, GP18, GP19 | motor sensor MISO, CS, SCK, MOSI                                                                                   |
 | GP20, GP21             | SDA, SCL                                                                                                           |
@@ -68,7 +68,9 @@ Axes of a lever module: x to the right, y to the rear, z up, zero in the middle 
 ## Safety without software
 
 - One half of a 74HC123 holds EN of the driver low only while GP7 keeps toggling, the other half keeps the board on the I2C bus only while GP6 keeps toggling, with a rising edge at least every 0.8 ms. A hung processor loses the motor and leaves the bus free.
-- The 20 V reach the driver only while it is seated.
+- The 20 V reach the driver only while it is seated. The clamp stands in front of the switch.
+- 1 kΩ in EN, SDI, SCK, CS and SDO protect the driver while it has 3.3 V and no 20 V, and both sides when it is put in the wrong way round.
+- The motor switches off when both fast sensors differ by 0.5° of the lever more than the stretch of the belt explains: a magnet that turned on its shaft would turn the force round.
 - After power-up motor and bus are off.
 
 ## Bus

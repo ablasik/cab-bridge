@@ -185,7 +185,7 @@ The display comes with a cable whose plug fits its back. **Go by the names print
 ## Haptic lever
 
 - **Motor sensor and lever sensor:** JST GH, six wires, 1:1. Buy the leads with a contact pressed on by JST at both ends and push them into two housings GHR-06V-S. **All wires are black: count the contacts**, and test with the beeper. Never cut or lengthen them. The lead of the motor sensor has only 10 mm to spare.
-- **Motor:** the lead of the motor maker has the plug for the motor. Its other end is bare: AWG 26, black 1, green 3, red 4, blue 6. Crimp the contacts Molex **43030-0010** (26 to 30 AWG) and push them into the housing 43645-0400 by the table. Contacts 2 and 5 of the motor socket are empty. A swapped pair is found by the full check, the lever then stays off.
+- **Motor:** the lead of the motor maker has the plug for the motor. Its other end is bare: AWG 26, black 1, green 3, red 4, blue 6. Crimp the contacts Molex **43030-0010** (26 to 30 AWG), bare end 2.5 to 2.9 mm, pull at every one: its insulation may be at the limit of the contact (1.27 mm), measure it first. Then push them into the housing 43645-0400 by the table. Contacts 2 and 5 of the motor socket are empty. A swapped pair is found by the full check, the lever then stays off.
 - **20 V:** two wires, 22 AWG, Molex Micro-Fit 43645-0200 with contacts 43030-0007 (20 to 24 AWG) at both ends, 1:1. Pin 1 is +20 V. Measure this cable before it is plugged in: a crossed one puts 20 V the wrong way round on the haptic board.
 - **Ribbon at the haptic board:** the short end is folded upwards, so that wire 1 comes to contact 1.
 

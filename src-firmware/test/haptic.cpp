@@ -117,6 +117,7 @@ struct World {
   HapticGuard guard[2];
   int out[2] = {};
   bool swapped = false, second = false, noCable = false, shorted = false;
+  bool mute = false;  // the power board does not answer and keeps its outputs as they are
   int switchedOn = 0;
   int slipped = 0;  // 0.01 degrees the magnet of the AS5600 turned on its axle
   uint32_t offAt = 0, offFor = 0;
@@ -134,17 +135,18 @@ struct World {
   void run(double seconds) {
     for (int ms = 0; ms < seconds * 1000; ms++) {
       w.now++;
+      if (mute) w.allowed20V = false, w.outputs = 0;
       const uint8_t want = desk.power(w, second ? 1 | 1 << MODULES_PER_SIDE : 1);
       if (!(want & 1) && outputs & 1) offAt = w.now;
       if (want & 1 && !(outputs & 1)) offFor = w.now - offAt;
-      for (int i = 0; i < 2; i++) {  // the power board: asked again, an output that tripped comes back
+      for (int i = 0; i < 2 && !mute; i++) {  // the power board: asked again, an output that tripped comes back
         Rigged& r = swapped == (i == 0) ? b : a;
         if (!(want >> i & 1) || !w.charger || !w.allowed20V) r.sim.output = false;
         else if (!(outputs >> i & 1)) r.sim.output = !noCable, switchedOn++;
         if (shorted) r.sim.output = false;
       }
-      outputs = want;
-      w.outputs = (outputs & 1 && (noCable || (swapped ? b : a).sim.output) ? 1 : 0) | (outputs & 2 && (swapped ? a : b).sim.output ? 2 : 0);
+      if (!mute) outputs = want;
+      if (!mute) w.outputs = (outputs & 1 && (noCable || (swapped ? b : a).sim.output) ? 1 : 0) | (outputs & 2 && (swapped ? a : b).sim.output ? 2 : 0);
       for (int i = 0; i < (second ? 2 : 1); i++) {
         const int m = i * MODULES_PER_SIDE;
         desk.modules[m].turn(i ? b : a, w, cfg[i].haptic(), desk.powered(m));
@@ -298,7 +300,10 @@ static void checks() {
   w.run(3);
   IS(w, Running);
   w.desk.modules[0].setup(w.w.now);
-  w.run(3);
+  w.run(2.8);
+  IS(w, Announced);
+  assert(w.a.board.rig.mode != Mode::Setup);
+  w.run(2);
   IS(w, SettingUp);
   w.drive(true);
   w.run(0.1);
@@ -315,7 +320,7 @@ static void checks() {
   IS(w, NeedsSetup);
   w.a.sim.place(3);
   w.desk.modules[0].setup(w.w.now);
-  w.run(24);
+  w.run(27);
   IS(w, Running);
   assert(w.a.saves == 1);
 }
@@ -480,6 +485,64 @@ static void position() {
   for (int raw = 0; raw < 4096; raw += 7) assert(g.apply(printed, raw, Motor::Off) == raw);
 }
 
+/// The motor works again while the lever stands where it springs back from: the way home is not for the game.
+static void home() {
+  using Motor = HapticGuard::Motor;
+  for (const bool brake : {false, true}) {
+    for (int feel = 1; feel <= FEEL_COUNT; feel++) {
+      for (const bool turned : {false, true}) {  // calibrated the other way round as well
+        LeverConfig c = leverOf((uint8_t)feel, brake);
+        if (turned) std::swap(c.low, c.high);
+        const auto raw = [&](int angle) { return HapticGuard::raw(c, angle); };
+        const Feel& f = FEELS[feel - 1];
+        for (const Motor off : {Motor::Off, Motor::Doubt}) {
+          for (int from = -3800; from <= 3800; from += 200) {
+            HapticGuard g;
+            const int rest = FeelMap::rest(f, HapticGuard::angle(c, raw(from)));
+            const bool emergency = HapticGuard::angle(c, g.apply(c, raw(from), off)) < -3000;
+            for (int at = from, way = rest < from ? -50 : 50, n = abs(rest - from) / 50; n >= 0; n--, at += way) {
+              const int got = HapticGuard::angle(c, g.apply(c, raw(at), Motor::Alive));
+              if (rest < from && !emergency) assert(got <= rest + HapticGuard::HOME + 50);  // no power and no release on the way, but where friction holds it
+              assert(got <= at + 20);
+            }
+          }
+        }
+        // Whatever a hand and the motor do: never less brake or more power than the lever says.
+        HapticGuard g;
+        std::mt19937 dice(feel);
+        int at = 0;
+        for (int i = 0; i < 20000; i++) {
+          at = std::clamp(at + (int)(dice() % 401) - 200, -4000, 4000);
+          const Motor m = (Motor)(i / 37 * 7 % 3);
+          assert(HapticGuard::angle(c, g.apply(c, raw(at), m)) <= at + 20);
+          if (c.atEmergency(raw(at), false)) assert(c.atEmergency(g.apply(c, raw(at), m), false));
+        }
+      }
+    }
+  }
+  // With the real spring: the charger falls back to 5 V and comes back, and nobody touches the lever.
+  World w(0);
+  w.cfg[0] = leverOf(10, true);
+  w.run(4);
+  IS(w, Running);
+  w.hold(13);
+  w.run(1);
+  const int released = w.out[0];
+  w.w.charger = w.w.allowed20V = false;
+  w.run(1);
+  w.letGo();
+  w.a.sim.hand = NONE;
+  const int resting = HapticGuard::angle(w.cfg[0], w.out[0]);
+  assert(w.at() > 8 && resting < 0 && released != w.out[0]);
+  w.w.charger = w.w.allowed20V = true;
+  for (int i = 0; i < 3000; i++) {
+    w.run(0.001);
+    assert(HapticGuard::angle(w.cfg[0], w.out[0]) <= resting + HapticGuard::HOME + 150);
+  }
+  IS(w, Running);
+  assert(w.at() < -3 && w.out[0] == w.raw(0));  // and the lever counts again
+}
+
 /// Found by a review: each of these was wrong once.
 static void reviewed() {
   using HapticBus::Reason;
@@ -511,8 +574,8 @@ static void reviewed() {
     w.run(4);
     w.w.driven = true;
     w.desk.modules[0].setup(w.w.now);
-    w.run(2);
-    IS(w, Running);
+    w.run(4);
+    IS(w, Announced);
     w.w.driven = false;
     w.run(2);
     IS(w, SettingUp);
@@ -552,6 +615,18 @@ static void reviewed() {
     IS(w, Fault);
     assert(w.why() == Reason::Restarted && !w.desk.powered(0));
   }
+  for (const double seconds : {0.3, 0.8, 5.}) {  // the power board does not answer for a while and leaves its outputs on: no cable is swapped
+    World w(20);
+    w.run(4);
+    w.mute = true;
+    w.run(0.1);
+    assert(!w.desk.powered(0) && !w.force());
+    w.run(seconds);
+    assert(!w.desk.isCrossed());
+    w.mute = false, w.w.allowed20V = true;
+    w.run(3);
+    IS(w, Running);
+  }
   {  // the ribbon is off: no 20 V for a side where nobody answers
     World w;
     w.run(4);
@@ -567,6 +642,7 @@ struct Alone {
   Rigged r;
   HapticBus::Control order;
   uint32_t ms = 0;
+  bool worked = false;  // since somebody cleared this
   Alone() {
     r.learn();
     r.sim.volts = 18, r.sim.output = true;
@@ -587,7 +663,7 @@ struct Alone {
     for (int i = 0; i < seconds * 1000; i++, ms++) {
       const HapticBus::Control c = HapticBus::sealed(HapticBus::CONTROL, order);
       if (allow && ms % 20 == 0) r.write(HapticBus::CONTROL, &c, sizeof(c));
-      for (int n = 0; n < 100; n++) r.sim.tick();
+      for (int n = 0; n < 100; n++) r.sim.tick(), worked |= runs();
     }
   }
   bool runs() const { return r.board.rig.mode == Mode::Run; }
@@ -649,6 +725,153 @@ static void limits() {
     assert(w.why() == HapticBus::Reason::Disagree && !w.force() && !w.desk.powered(0));
     w.run(10);
     IS(w, Fault);  // only the user can end it
+  }
+  {  // the magnet turns while the motor is off, for a moment or for longer: no force afterwards
+    Alone a;
+    a.r.sim.output = false, a.r.sim.volts = 11;  // the supply sinks
+    while (a.r.board.rig.mode == Mode::Run) a.run(0.001, true);
+    assert(a.r.board.rig.mode == Mode::Pause);
+    a.r.sim.fault.magnet = 5 * DEG;
+    a.r.sim.output = true;
+    a.worked = false;
+    a.run(0.3, true);
+    assert(!a.worked && a.r.board.rig.mode == Mode::Fault && a.r.board.rig.why == Why::Lever);
+
+    Alone b;  // the wiring is proved, so no short check comes in between
+    b.order.permission = HapticBus::Permission::None;
+    b.run(0.1, true);
+    assert(!b.runs() && b.r.board.rig.ready);
+    b.r.sim.fault.magnet = 5 * DEG;
+    b.run(0.05, true);
+    b.order.permission = HapticBus::Permission::Run;
+    b.worked = false;
+    b.run(0.1, true);
+    assert(!b.worked && b.r.board.rig.mode == Mode::Fault && !b.r.sim.coils.on);
+    // The fault asks for a new proof, and the check finds the magnet before it moves anything. Without the fault it passes.
+    assert(!b.r.board.rig.ready);
+    b.order.permission = HapticBus::Permission::Move, b.order.command = HapticBus::Command::Clear, b.order.sequence++;
+    b.run(0.1, true);
+    assert(b.r.board.rig.mode == Mode::Fault && b.r.board.rig.why == Why::Lever);
+    b.r.sim.fault.magnet = 0;
+    b.order.sequence++;
+    b.run(0.2, true);
+    assert(b.r.board.rig.mode == Mode::Check);
+    b.run(3, true);
+    assert(b.runs());
+  }
+  {  // a turned magnet that is found while the motor works is forgotten when it is right again
+    Alone a;
+    a.r.sim.fault.magnet = 8 * DEG;
+    a.run(0.1, true);
+    assert(!a.runs());
+    a.r.sim.fault.magnet = 0;
+    a.order.command = HapticBus::Command::Clear, a.order.sequence++;
+    a.run(3, true);
+    assert(a.runs());
+  }
+  for (const double belt : {70., 600.}) {  // the softest and the stiffest belt that are allowed, under all the force there is: no false alarm
+    Sim s;
+    s.p.beltStiff = belt;
+    s.place(5);
+    s.rig.startSetup();
+    s.run(30);
+    s.hand = FIRM;
+    const double from = s.th;
+    s.path = [=](double) { return from; };
+    for (const float force : {8.f, -8.f}) {
+      const Knot flat[] = {{-40, force}, {40, force}};
+      s.rig.stop();
+      assert(s.rig.known && s.lever.setFeel(flat, 2) && s.rig.startRun());
+      s.run(2, [&] { assert(s.rig.mode == Mode::Run); });
+    }
+  }
+  {  // three steps in a row above 28 V let the motor go, two do not
+    Rig r;
+    Rigged known;
+    known.learn();
+    r.remember(known.board.rig.learned());
+    Raw in = {};
+    in.motorOk = in.leverOk = in.driverOk = in.link = true, in.volts = 17;
+    r.startSetup();
+    assert(r.step(in).on);
+    in.volts = 28.1f;
+    assert(r.step(in).on && r.step(in).on);
+    in.volts = 17;
+    assert(r.step(in).on);
+    in.volts = 28.1f;
+    assert(r.step(in).on && r.step(in).on && !r.step(in).on && r.why == Why::Supply);
+  }
+  {  // the full check only with the permission to move, and what was learned stays
+    Alone a;
+    a.order.permission = HapticBus::Permission::Run, a.order.command = HapticBus::Command::Setup, a.order.sequence++;
+    a.run(0.2, true);
+    assert(a.r.board.rig.known && a.r.board.rig.mode != Mode::Setup);
+  }
+  {  // one order is one full check, however often the desk repeats it
+    Alone a;
+    a.r.sim.place(3);
+    a.order.command = HapticBus::Command::Setup, a.order.sequence++;
+    a.run(30, true);
+    assert(a.runs() && a.r.saves == 1);
+  }
+  {  // no new full check while the other core writes what the last one learned
+    Alone a;
+    a.r.board.save = true;
+    a.r.sim.brain = [&a](const Raw& in) {
+      const Coils c = a.r.board.step(in, true, a.r.boardMs = (uint32_t)(a.r.sim.t * 1000));
+      if (a.r.board.needDriver) a.r.board.driverIs(true);
+      return c;
+    };
+    a.order.command = HapticBus::Command::Setup, a.order.sequence++;
+    a.run(0.2, true);
+    assert(a.r.board.rig.known && a.r.board.save);
+  }
+  {  // a motor counts as working only when its board says so and nobody has stopped it
+    World w(20);
+    w.run(4);
+    w.a.sim.fault.leverDead = true;
+    for (int i = 0; i < 300; i++) {
+      w.run(0.001);
+      assert(w.desk.modules[0].status.state == HapticBus::State::Running || !w.desk.modules[0].alive(w.w.now));
+    }
+    World x(20);
+    x.run(4);
+    x.slipped = 1200;
+    while (x.is() != HapticStatus::Unlike) x.run(0.001);
+    assert(!x.desk.modules[0].alive(x.w.now));
+  }
+  {  // a game that begins ends an announced full check for good
+    World w(3);
+    w.run(4);
+    w.desk.modules[0].setup(w.w.now);
+    w.run(1);
+    IS(w, Announced);
+    w.drive(true);
+    w.run(0.1);
+    w.drive(false);
+    w.run(5);
+    IS(w, Running);
+    assert(w.a.board.rig.known);
+  }
+  {  // the order for the outputs: a lost one again after 50 ms, one that arrived every second
+    OutputOrder o;
+    assert(o.due(0, 0));
+    o.wrote(0, 1000, true);
+    assert(!o.due(0, 1999) && o.due(0, 2000) && o.due(1, 1001));
+    o.wrote(1, 1001, false);
+    assert(!o.due(1, 1050) && o.due(1, 1051));
+  }
+  {  // no permission for a side without its 20 V
+    Rigged r;
+    HapticModule m;
+    HapticWorld w;
+    w.charger = w.allowed20V = true, w.game = w.driven = false;
+    for (int i = 0; i < 1500; i++) {
+      w.now++;
+      m.turn(r, w, &FEELS[0], false);
+      for (int n = 0; n < 100; n++) r.sim.tick();
+    }
+    assert(m.fresh(w.now) && r.controls > 10 && r.last.permission == HapticBus::Permission::None);
   }
   {  // no permission for a board whose loop stands still, also when its side has its 20 V for another one
     Rigged r;
@@ -760,6 +983,7 @@ int main() {
   bus();
   feels();
   position();
+  home();
   flash();
   driver();
   normal();

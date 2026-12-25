@@ -1,5 +1,5 @@
 # Writes ../dragonbridge-desk-public.sc, the model that may be passed on (plain python3): simple shapes of our own instead of the makers' Pico and encoders, no log with names and addresses.
-import json, math, os, re, sys, zipfile
+import json, os, re, sys, zipfile
 from solidcraft import SC, MODEL
 
 OUT = MODEL.replace('.sc', '-public.sc')

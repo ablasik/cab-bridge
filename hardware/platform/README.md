@@ -33,7 +33,7 @@ Why the desk is built this way: [DESIGN.md](DESIGN.md). Which lever copies which
 Limits of this version:
 
 - The build guide describes the desk with three modules: drive lever, control, brake lever. The feels S1 to S10 are in the firmware, but plates and grips exist as print files for these levers only. The others are drawn in `part-files/other-levers.sc`.
-- A third or fourth lever module has no plate for its rear window yet.
+- A second module on the same side has no 20 V for its motor: the power board feeds one lever on each side. It also has no plate for its rear window yet.
 - Levers without a feel or a plate yet: train brake of the Dragon, local brake, cruise control of the Dragon, EN57.
 
 Did you build a part of it? Please tell how it went in an [issue](https://github.com/ablasik/dragon-bridge/issues).
