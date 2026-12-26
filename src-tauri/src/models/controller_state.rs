@@ -5,6 +5,12 @@ pub const MAX_AXES: usize = 9;
 /// Buttons in a frame.
 pub const MAX_BUTTONS: usize = 64;
 
+/// Milliseconds since 1970.
+pub fn now_ms() -> i64 {
+    let since = std::time::UNIX_EPOCH.elapsed().unwrap_or_default();
+    since.as_millis() as i64
+}
+
 /// Raw state received from Pico over serial.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -23,7 +29,7 @@ impl Default for ControllerState {
         Self {
             axes: vec![-1; MAX_AXES],
             buttons: 0,
-            timestamp: chrono::Utc::now().timestamp_millis(),
+            timestamp: now_ms(),
         }
     }
 }

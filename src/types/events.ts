@@ -24,7 +24,6 @@ export interface SimulatorStatePayload {
 }
 
 export interface SerialRawPayload {
-    direction: string
     message: string
 }
 

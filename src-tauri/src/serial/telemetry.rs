@@ -3,7 +3,6 @@
 use std::time::{Duration, Instant};
 
 use super::protocol::with_checksum;
-use crate::helpers::gauge_zones;
 use crate::models::{ControllerProfile, MAX_AXES, SimulatorState};
 
 /// What fits on the screen (src-firmware/firmware/telemetry.h).
@@ -57,9 +56,10 @@ pub fn lines(profile: &ControllerProfile, state: &SimulatorState) -> Vec<String>
     let gauges = gauges.filter_map(|(i, g)| {
         let value = *state.gauges.get(&g.mqtt_topic)?;
         let part = ((value - g.min) / (g.max - g.min)).clamp(0.0, 1.0);
-        let severity = match gauge_zones::resolve(value, &g.zones) {
-            "destructive" => 2,
-            "warning" => 1,
+        let zone = g.zones.iter().find(|z| value <= z.hi).or(g.zones.last());
+        let severity = match zone.map(|z| z.severity.as_str()) {
+            Some("critical") => 2,
+            Some("warning") => 1,
             _ => 0,
         };
         let text = format!("{value:.*} {}", usize::from(g.decimals), g.unit);

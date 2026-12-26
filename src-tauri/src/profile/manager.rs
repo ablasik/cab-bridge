@@ -65,12 +65,9 @@ pub fn list_profiles(dirs: &ProfileDirs, language: &str) -> Vec<ProfileSummary> 
         }
         let p = profile.clone().localized(language);
         summaries.push(ProfileSummary {
-            axis_display_types: p.axes.iter().map(|a| a.display_type.clone()).collect(),
-            axis_manipulator_types: p.axes.iter().map(|a| a.manipulator_type.clone()).collect(),
             changed: has(&own, &p.name) && has(&bundled, &p.name),
             name: p.name,
             locomotive: p.locomotive,
-            simulator: p.simulator,
             description: p.description,
         });
     }

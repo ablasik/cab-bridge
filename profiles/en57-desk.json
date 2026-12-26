@@ -2,7 +2,6 @@
     "name": "en57-desk",
     "language": "en",
     "version": "1.0",
-    "simulator": "SimRail",
     "description": "EN57/EN71 on the modular desk; old-vehicle functions on the screen",
     "locomotive": "EN57/EN71",
     "axes": [
@@ -13,10 +12,8 @@
             "outputMin": 0,
             "outputMax": 6,
             "steps": 6,
-            "curve": "Linear",
             "inverted": false,
             "stepLabels": [],
-            "displayType": "kombihebel",
             "manipulatorType": "kombihebel",
             "neutral": 0
         },
@@ -27,7 +24,6 @@
             "outputMin": 0,
             "outputMax": 6,
             "steps": 8,
-            "curve": "Linear",
             "inverted": false,
             "stepLabels": [
                 "Release EP",
@@ -39,7 +35,6 @@
                 "Brake PN",
                 "Emergency brake"
             ],
-            "displayType": "stepped",
             "manipulatorType": "stepped",
             "stepValues": [0, 1, 2, 3, 4, 5, 5.6, 6]
         }
@@ -229,7 +224,6 @@
             "min": 0,
             "max": 6,
             "decimals": 1,
-            "tier": 1,
             "zones": []
         },
         {
@@ -239,7 +233,6 @@
             "min": 0,
             "max": 4,
             "decimals": 1,
-            "tier": 2,
             "zones": []
         },
         {
@@ -249,7 +242,6 @@
             "min": 0,
             "max": 10,
             "decimals": 1,
-            "tier": 3,
             "zones": []
         },
         {
@@ -259,7 +251,6 @@
             "min": 0,
             "max": 4000,
             "decimals": 0,
-            "tier": 3,
             "zones": []
         },
         {
@@ -269,7 +260,6 @@
             "min": 0,
             "max": 1600,
             "decimals": 0,
-            "tier": 2,
             "zones": []
         }
     ],
@@ -771,38 +761,6 @@
             "confirm": false
         }
     ],
-    "buttonGroups": [
-        {
-            "label": "Direction",
-            "buttonIndices": [0, 1, 2]
-        },
-        {
-            "label": "Doors",
-            "buttonIndices": [3, 4, 5]
-        },
-        {
-            "label": "Safety",
-            "buttonIndices": [6, 9]
-        },
-        {
-            "label": "Train",
-            "buttonIndices": [36, 37, 38]
-        },
-        {
-            "label": "Signal",
-            "buttonIndices": [8]
-        }
-    ],
-    "drivingState": {
-        "pipePressureThreshold": 4.7,
-        "cylinderPressureThreshold": 0.3,
-        "edMotorCurrentThreshold": 50,
-        "edSpeedThreshold": 15,
-        "emergencyBrakeNorm": 0.95,
-        "tractionThrottleNorm": 0.05,
-        "tractionMotorThreshold": 40,
-        "energyFlow": []
-    },
     "translations": {
         "pl": {
             "EN57/EN71 on the modular desk; old-vehicle functions on the screen": "EN57/EN71 na pulpicie modułowym; funkcje starego pojazdu na ekranie",
@@ -842,10 +800,6 @@
             "Supply HV": "Napięcie sieci",
             "Current": "Prąd",
             "Direction": "Kierunek",
-            "Doors": "Drzwi",
-            "Safety": "Bezpieczeństwo",
-            "Train": "Pojazd",
-            "Signal": "Sygnały",
             "Cab active": "Kabina aktywna",
             "Off": "Wył.",
             "On": "Wł.",

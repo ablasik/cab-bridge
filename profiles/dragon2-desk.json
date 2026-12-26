@@ -2,7 +2,6 @@
     "name": "dragon2-desk",
     "language": "en",
     "version": "1.0",
-    "simulator": "SimRail",
     "description": "Dragon 2 (ET25) on the modular desk",
     "locomotive": "ET25 Dragon 2 (E6ACTa)",
     "axes": [
@@ -13,10 +12,8 @@
             "outputMin": -1,
             "outputMax": 1,
             "steps": 0,
-            "curve": "Linear",
             "inverted": false,
             "stepLabels": [],
-            "displayType": "kombihebel",
             "manipulatorType": "kombihebel"
         },
         {
@@ -26,7 +23,6 @@
             "outputMin": 0,
             "outputMax": 4,
             "steps": 5,
-            "curve": "Linear",
             "inverted": false,
             "stepLabels": [
                 "Fast charge",
@@ -35,7 +31,6 @@
                 "Apply",
                 "Emergency brake"
             ],
-            "displayType": "stepped",
             "manipulatorType": "stepped"
         },
         {
@@ -45,11 +40,9 @@
             "outputMin": -1,
             "outputMax": 120,
             "steps": 0,
-            "curve": "Linear",
             "inverted": false,
             "stepLabels": [],
             "offBelow": 0,
-            "displayType": "linear",
             "manipulatorType": "universal"
         },
         {
@@ -59,7 +52,6 @@
             "outputMin": 0,
             "outputMax": 8,
             "steps": 9,
-            "curve": "Linear",
             "inverted": false,
             "stepLabels": [
                 "Lights off",
@@ -72,7 +64,6 @@
                 "LCZ",
                 "A1"
             ],
-            "displayType": "stepped",
             "manipulatorType": "stepped",
             "stepValues": [4, 5, 7, 2, 3, 6, 8, 1, 0]
         }
@@ -227,7 +218,6 @@
             "min": 0,
             "max": 6,
             "decimals": 1,
-            "tier": 1,
             "zones": [
                 {
                     "hi": 4.0,
@@ -250,7 +240,6 @@
             "min": 0,
             "max": 4,
             "decimals": 1,
-            "tier": 2,
             "zones": [
                 {
                     "hi": 0.3,
@@ -273,7 +262,6 @@
             "min": 0,
             "max": 10,
             "decimals": 1,
-            "tier": 3,
             "zones": []
         },
         {
@@ -283,7 +271,6 @@
             "min": 0,
             "max": 10,
             "decimals": 1,
-            "tier": 3,
             "zones": []
         }
     ],
@@ -617,59 +604,6 @@
             "confirm": true
         }
     ],
-    "buttonGroups": [
-        {
-            "label": "Direction",
-            "buttonIndices": [0, 1, 2]
-        },
-        {
-            "label": "Safety",
-            "buttonIndices": [6, 9, 11]
-        },
-        {
-            "label": "Train",
-            "buttonIndices": [36, 37, 38]
-        },
-        {
-            "label": "Brakes",
-            "buttonIndices": [60, 61]
-        },
-        {
-            "label": "Signal",
-            "buttonIndices": [8, 10, 7]
-        }
-    ],
-    "drivingState": {
-        "pipePressureThreshold": 4.7,
-        "cylinderPressureThreshold": 0.3,
-        "edMotorCurrentThreshold": 50,
-        "edSpeedThreshold": 15,
-        "emergencyBrakeNorm": 0.95,
-        "tractionThrottleNorm": 0.05,
-        "tractionMotorThreshold": 40,
-        "energyFlow": [
-            {
-                "label": "Panto",
-                "x": 30
-            },
-            {
-                "label": "Breaker",
-                "x": 115
-            },
-            {
-                "label": "Inverter",
-                "x": 200
-            },
-            {
-                "label": "Motors",
-                "x": 285
-            },
-            {
-                "label": "Wheels",
-                "x": 370
-            }
-        ]
-    },
     "translations": {
         "pl": {
             "Dragon 2 (ET25) on the modular desk": "Dragon 2 (ET25) na pulpicie modułowym",
@@ -710,16 +644,6 @@
             "Brake Cyl": "Cylinder ham.",
             "Main Tank": "Zbiornik gł.",
             "Spring cyl": "Cyl. spręż.",
-            "Direction": "Kierunek",
-            "Safety": "Bezpieczeństwo",
-            "Train": "Pojazd",
-            "Brakes": "Hamulce",
-            "Signal": "Sygnały",
-            "Panto": "Pantograf",
-            "Breaker": "Wyłącznik",
-            "Inverter": "Falownik",
-            "Motors": "Silniki",
-            "Wheels": "Koła",
             "Cab activation": "Aktyw. kabiny",
             "Off": "Wył.",
             "Cab A": "Kab. A",

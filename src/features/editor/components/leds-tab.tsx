@@ -14,6 +14,9 @@ import type { ProfileEditorState } from '../hooks/use-profile-editor'
 import { MAX_BUTTONS } from '@/types/controller'
 import { useT } from '@/lib/i18n'
 
+/** MAX_LEDS in src-tauri/src/profile/validator.rs. */
+const MAX_LEDS = 24
+
 const LED_COLORS = [
     'red',
     'orange',
@@ -37,7 +40,7 @@ export function LedsTab({ editor }: { editor: ProfileEditorState }) {
     const leds = editor.draft.leds
 
     const addLed = () => {
-        if (leds.length >= 16) return
+        if (leds.length >= MAX_LEDS) return
         const nextIndex =
             leds.length > 0 ? Math.max(...leds.map((l) => l.index)) + 1 : 0
         editor.updateDraft((d) => ({
@@ -65,14 +68,14 @@ export function LedsTab({ editor }: { editor: ProfileEditorState }) {
             {/* Header */}
             <div className="flex items-center justify-between">
                 <span className="text-xs text-muted-foreground">
-                    {t('{n}/16 LEDs', { n: leds.length })}
+                    {t('{n}/{max} LEDs', { n: leds.length, max: MAX_LEDS })}
                 </span>
                 <Button
                     variant="outline"
                     size="sm"
                     className="h-7 gap-1 text-xs"
                     onClick={addLed}
-                    disabled={leds.length >= 16}
+                    disabled={leds.length >= MAX_LEDS}
                 >
                     <PlusIcon className="size-3" />
                     {t('Add LED')}

@@ -1,5 +1,5 @@
 import { MAX_AXES } from '@/types/controller'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import {
     ChevronDownIcon,
     ChevronRightIcon,
@@ -19,11 +19,11 @@ import {
 } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { MANIPULATOR_TYPES, manipulatorLabel } from '@/lib/colors'
-import { api } from '@/lib/tauri'
 import { freeIndex } from '@/lib/utils'
-import type { AxisMapping, ManipulatorPreset } from '@/types/profile'
+import type { AxisMapping } from '@/types/profile'
 import type { ProfileEditorState } from '../hooks/use-profile-editor'
-import { tText, useT } from '@/lib/i18n'
+import { useT } from '@/lib/i18n'
+import { PRESETS } from '../presets'
 
 const DEFAULT_AXIS: AxisMapping = {
     index: 0,
@@ -32,31 +32,14 @@ const DEFAULT_AXIS: AxisMapping = {
     outputMin: 0,
     outputMax: 43,
     steps: 43,
-    curve: 'linear',
     inverted: false,
     stepLabels: [],
-    displayType: 'linear',
-    manipulatorType: 'universal',
-    calibration: {
-        top: 16383,
-        bottom: 0,
-        center: 8192,
-        deadzone: 0.02,
-        stepThresholds: [],
-        hysteresis: 0
-    }
+    manipulatorType: 'universal'
 }
 
 export function AxesTab({ editor }: { editor: ProfileEditorState }) {
     const t = useT()
     const [expandedIndex, setExpandedIndex] = useState<number | null>(null)
-    const [presets, setPresets] = useState<ManipulatorPreset[]>([])
-
-    useEffect(() => {
-        api.getManipulatorPresets()
-            .then(setPresets)
-            .catch(() => {})
-    }, [])
 
     if (!editor.draft) return null
     const axes = editor.draft.axes
@@ -85,25 +68,23 @@ export function AxesTab({ editor }: { editor: ProfileEditorState }) {
         }))
     }
 
-    const applyPreset = (idx: number, preset: ManipulatorPreset) => {
+    const applyPreset = (idx: number, preset: (typeof PRESETS)[number]) => {
         updateAxis(idx, {
-            name: tText(preset.name),
-            displayType: preset.displayType,
+            name: t(preset.name),
             manipulatorType: preset.manipulatorType,
             outputMin: preset.outputMin,
             outputMax: preset.outputMax,
             steps: preset.steps,
-            stepLabels: preset.stepLabels.map(tText),
+            stepLabels: preset.stepLabels.map((label) => t(label)),
             // They belong to the old range.
             neutral: undefined,
             offBelow: undefined,
-            stepValues: undefined,
-            curve: 'linear'
+            stepValues: undefined
         })
     }
 
     const presetsForType = (type: string) =>
-        presets.filter((p) => p.manipulatorType === type)
+        PRESETS.filter((p) => p.manipulatorType === type)
 
     return (
         <div className="flex flex-col gap-2">
@@ -192,19 +173,9 @@ export function AxesTab({ editor }: { editor: ProfileEditorState }) {
                                 </Label>
                                 <Select
                                     value={axis.manipulatorType ?? 'universal'}
-                                    onValueChange={(v) => {
-                                        // Auto-derive displayType from manipulatorType
-                                        const displayType =
-                                            v === 'kombihebel'
-                                                ? 'kombihebel'
-                                                : v === 'stepped'
-                                                  ? 'stepped'
-                                                  : 'linear'
-                                        updateAxis(idx, {
-                                            manipulatorType: v,
-                                            displayType
-                                        })
-                                    }}
+                                    onValueChange={(v) =>
+                                        updateAxis(idx, { manipulatorType: v })
+                                    }
                                 >
                                     <SelectTrigger className="h-7 text-xs">
                                         <SelectValue />
@@ -231,7 +202,7 @@ export function AxesTab({ editor }: { editor: ProfileEditorState }) {
                                 <Select
                                     value=""
                                     onValueChange={(label) => {
-                                        const preset = presets.find(
+                                        const preset = PRESETS.find(
                                             (p) => p.label === label
                                         )
                                         if (preset) applyPreset(idx, preset)
@@ -251,7 +222,7 @@ export function AxesTab({ editor }: { editor: ProfileEditorState }) {
                                                 value={p.label}
                                                 className="text-xs"
                                             >
-                                                {tText(p.label)}
+                                                {t(p.label)}
                                             </SelectItem>
                                         ))}
                                         {presetsForType(
@@ -298,64 +269,6 @@ export function AxesTab({ editor }: { editor: ProfileEditorState }) {
                                     }
                                     className="h-7 w-20 text-xs"
                                 />
-                            </div>
-                            <div className="grid gap-1">
-                                <Label className="font-caption">
-                                    {t('Display Type')}
-                                </Label>
-                                <Select
-                                    value={axis.displayType}
-                                    onValueChange={(v) =>
-                                        updateAxis(idx, { displayType: v })
-                                    }
-                                >
-                                    <SelectTrigger className="h-7 text-xs">
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem
-                                            value="linear"
-                                            className="text-xs"
-                                        >
-                                            {t('Linear')}
-                                        </SelectItem>
-                                        <SelectItem
-                                            value="stepped"
-                                            className="text-xs"
-                                        >
-                                            {t('Stepped')}
-                                        </SelectItem>
-                                        <SelectItem
-                                            value="kombihebel"
-                                            className="text-xs"
-                                        >
-                                            {t('Kombihebel')}
-                                        </SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <div className="grid gap-1">
-                                <Label className="font-caption">
-                                    {t('Curve')}
-                                </Label>
-                                <Select
-                                    value={axis.curve}
-                                    onValueChange={(v) =>
-                                        updateAxis(idx, { curve: v })
-                                    }
-                                >
-                                    <SelectTrigger className="h-7 text-xs">
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem
-                                            value="linear"
-                                            className="text-xs"
-                                        >
-                                            {t('Linear')}
-                                        </SelectItem>
-                                    </SelectContent>
-                                </Select>
                             </div>
                             <div className="grid gap-1">
                                 <Label className="font-caption">

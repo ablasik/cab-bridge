@@ -251,7 +251,6 @@ for (const file of readdirSync('profiles')) {
             labels.add(c.label)
             for (const o of c.options) labels.add(o.label)
         }
-        for (const g of profile.buttonGroups ?? []) labels.add(g.label)
         const missing = [...labels].filter((l) => l && !(l in pl))
         assert.deepEqual(missing, [])
     })

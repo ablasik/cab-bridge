@@ -1,12 +1,12 @@
 import './global.css'
 
-import AppRouter from '@/app/router'
+import { LayoutRoute } from '@/app/routes/layout'
 import AppProvider from '@/app/provider'
 
 export default function App() {
     return (
         <AppProvider>
-            <AppRouter />
+            <LayoutRoute />
         </AppProvider>
     )
 }

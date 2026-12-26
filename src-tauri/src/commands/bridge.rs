@@ -2,7 +2,6 @@ use std::sync::Mutex;
 
 use tauri::{AppHandle, Runtime, State};
 
-use crate::models::presets::{self, ManipulatorPreset};
 use crate::mqtt;
 use crate::state::AppState;
 
@@ -40,9 +39,4 @@ pub fn mqtt_status(state: State<'_, Mutex<AppState>>) -> bool {
         .lock()
         .unwrap_or_else(|e| e.into_inner())
         .mqtt_connected
-}
-
-#[tauri::command]
-pub fn get_manipulator_presets() -> Vec<ManipulatorPreset> {
-    presets::all_presets()
 }

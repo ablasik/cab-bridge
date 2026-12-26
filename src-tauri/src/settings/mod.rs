@@ -21,7 +21,7 @@ pub struct UserSettings {
     /// What the desk asks for on Wi-Fi. It tells it over the cable.
     #[serde(default)]
     pub desk_key: Option<String>,
-    /// Per-profile axis calibrations: `{ "eu07-basic": { "0": { top, bottom, center } } }`
+    /// Stored stops of the levers: `{ "eu07-basic": { "0": { stepThresholds, hysteresis } } }`
     #[serde(default)]
     pub calibrations: HashMap<String, HashMap<String, AxisCalibration>>,
 }
@@ -34,7 +34,7 @@ pub struct SerialConfig {
 }
 
 impl UserSettings {
-    /// Get calibration for a specific profile + axis, falling back to identity.
+    /// Get calibration for a specific profile + axis, without stops when there is none.
     pub fn calibration_for(&self, profile: &str, axis_index: u8) -> AxisCalibration {
         self.calibrations
             .get(profile)
@@ -86,6 +86,15 @@ pub fn save(dir: &Path, settings: &UserSettings) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Settings of an older version keep their stops: a file that does not load starts over.
+    #[test]
+    fn stops_of_an_older_version_are_kept() {
+        let old = r#"{"calibrations": {"x": {"0": {"top": 16383, "bottom": 0, "center": 8192, "deadzone": 0.0,
+            "stepThresholds": [0, 900], "hysteresis": 300}}}}"#;
+        let settings: UserSettings = serde_json::from_str(old).unwrap();
+        assert_eq!(settings.calibration_for("x", 0).step_thresholds, [0, 900]);
+    }
 
     #[test]
     fn damaged_settings_are_kept_as_a_copy() {

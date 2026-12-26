@@ -2,8 +2,8 @@
     "name": "my-profile",
     "language": "en",
     "version": "1.0",
-    "simulator": "SimRail",
     "description": "Template: rename and fill in values",
+    "locomotive": "My vehicle",
     "axes": [
         {
             "index": 0,
@@ -12,7 +12,6 @@
             "outputMin": 0,
             "outputMax": 43,
             "steps": 0,
-            "curve": "Linear",
             "inverted": false
         }
     ],

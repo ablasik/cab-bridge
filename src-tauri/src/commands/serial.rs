@@ -198,16 +198,12 @@ pub fn get_last_serial(state: State<'_, Mutex<AppState>>) -> Option<LastSerialCo
         })
 }
 
+/// Store the stops of a stepped lever, or none for even spacing.
 #[tauri::command]
-#[allow(clippy::too_many_arguments)] // flat args are the IPC contract
 pub fn save_calibration(
     axis_index: u8,
-    top: i32,
-    bottom: i32,
-    center: i32,
-    deadzone: f64,
-    step_thresholds: Option<Vec<i32>>,
-    hysteresis: Option<i32>,
+    step_thresholds: Vec<i32>,
+    hysteresis: i32,
     state: State<'_, Mutex<AppState>>,
 ) -> Result<(), String> {
     let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
@@ -218,12 +214,8 @@ pub fn save_calibration(
         .ok_or_else(|| "No active profile".to_string())?;
 
     let cal = AxisCalibration {
-        top,
-        bottom,
-        center,
-        deadzone: deadzone.clamp(0.0, 0.10),
-        step_thresholds: step_thresholds.unwrap_or_default(),
-        hysteresis: hysteresis.unwrap_or(0),
+        step_thresholds,
+        hysteresis,
     };
     // Reset stepped state for this axis when calibration changes.
     s.stepped_last_step.remove(&axis_index);

@@ -1,23 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ask } from '@tauri-apps/plugin-dialog'
 import { toast } from 'sonner'
-import { config, locales } from 'zod'
 import { api } from '@/lib/tauri'
 import { useBridgeStore } from '@/hooks/use-bridge-store'
 import type { ControllerProfile, ValidationResult } from '@/types/profile'
-import { profileSchema } from '../schemas/profile-schema'
 import { getLanguage, tMessage, useLanguage, t } from '@/lib/i18n'
 
 export type EditorSubTab =
-    | 'general'
-    | 'controller'
-    | 'axes'
-    | 'buttons'
-    | 'groups'
-    | 'leds'
-    | 'gauges'
-    | 'screen'
-    | 'drivingState'
+    'general' | 'axes' | 'buttons' | 'leds' | 'gauges' | 'screen'
 
 export interface ProfileEditorState {
     selectedName: string | null
@@ -41,35 +31,13 @@ const DEFAULT_PROFILE: ControllerProfile = {
     name: '',
     language: 'en',
     version: '1.0',
-    simulator: 'SimRail',
     description: '',
     locomotive: '',
     axes: [],
     buttons: [],
     leds: [],
     gauges: [],
-    screenControls: [],
-    buttonGroups: [],
-    drivingState: {
-        pipePressureThreshold: 4.7,
-        cylinderPressureThreshold: 0.3,
-        edMotorCurrentThreshold: 50,
-        edSpeedThreshold: 15,
-        emergencyBrakeNorm: 0.95,
-        tractionThrottleNorm: 0.05,
-        tractionMotorThreshold: 40,
-        energyFlow: []
-    }
-}
-
-function schemaErrors(profile: ControllerProfile): string[] {
-    config(getLanguage() === 'pl' ? locales.pl() : locales.en())
-    const parsed = profileSchema.safeParse(profile)
-    if (parsed.success) return []
-    return parsed.error.issues.map((i) => {
-        const path = i.path.join('.')
-        return path ? `${path}: ${i.message}` : i.message
-    })
+    screenControls: []
 }
 
 export function useProfileEditor(): ProfileEditorState {
@@ -112,21 +80,12 @@ export function useProfileEditor(): ProfileEditorState {
     }, [guardPage, mayDiscard])
 
     const runValidation = useCallback(async (profile: ControllerProfile) => {
-        const zodErrors = schemaErrors(profile)
-
-        // Backend validation (always runs, catches things Zod doesn't)
         try {
-            const result = await api.validateProfile(profile)
-            const errors = [...zodErrors, ...result.errors]
+            setValidationResult(await api.validateProfile(profile))
+        } catch (err) {
             setValidationResult({
-                isValid: errors.length === 0,
-                errors,
-                warnings: result.warnings
-            })
-        } catch {
-            setValidationResult({
-                isValid: zodErrors.length === 0,
-                errors: zodErrors,
+                isValid: false,
+                errors: [String(err)],
                 warnings: []
             })
         }
@@ -193,8 +152,6 @@ export function useProfileEditor(): ProfileEditorState {
 
     const save = useCallback(async () => {
         if (!draft) return
-        const [error] = schemaErrors(draft)
-        if (error) return void toast.error(error)
         try {
             await api.saveProfile(draft, selectedName)
             setSelectedName(draft.name)
@@ -213,8 +170,6 @@ export function useProfileEditor(): ProfileEditorState {
         async (newName: string) => {
             if (!draft) return
             const copy = { ...structuredClone(draft), name: newName }
-            const [error] = schemaErrors(copy)
-            if (error) return void toast.error(error)
             try {
                 await api.saveProfile(copy, null)
                 setDraft(copy)

@@ -2,7 +2,6 @@
     "name": "br285-desk",
     "language": "en",
     "version": "1.0",
-    "simulator": "SimRail",
     "description": "BR 285 (Traxx DE) on the modular desk",
     "locomotive": "BR 285 (Traxx DE)",
     "axes": [
@@ -13,7 +12,6 @@
             "outputMin": 0,
             "outputMax": 7,
             "steps": 8,
-            "curve": "Linear",
             "inverted": false,
             "stepLabels": [
                 "ED brake +",
@@ -25,7 +23,6 @@
                 "Power +",
                 "Max power"
             ],
-            "displayType": "kombihebel",
             "manipulatorType": "kombihebel",
             "neutral": 3
         },
@@ -36,7 +33,6 @@
             "outputMin": 0,
             "outputMax": 5,
             "steps": 6,
-            "curve": "Linear",
             "inverted": false,
             "stepLabels": [
                 "Fast charge",
@@ -46,7 +42,6 @@
                 "Apply",
                 "Emergency brake"
             ],
-            "displayType": "stepped",
             "manipulatorType": "stepped"
         },
         {
@@ -56,7 +51,6 @@
             "outputMin": 0,
             "outputMax": 11,
             "steps": 12,
-            "curve": "Linear",
             "inverted": false,
             "stepLabels": [
                 "Train drive",
@@ -72,7 +66,6 @@
                 "Shunting",
                 "Shunt stop CH"
             ],
-            "displayType": "stepped",
             "manipulatorType": "stepped"
         }
     ],
@@ -233,7 +226,6 @@
             "min": 0,
             "max": 6,
             "decimals": 1,
-            "tier": 1,
             "zones": [
                 {
                     "hi": 4.0,
@@ -256,7 +248,6 @@
             "min": 0,
             "max": 4,
             "decimals": 1,
-            "tier": 2,
             "zones": [
                 {
                     "hi": 0.3,
@@ -279,7 +270,6 @@
             "min": 0,
             "max": 120,
             "decimals": 0,
-            "tier": 3,
             "zones": []
         }
     ],
@@ -585,59 +575,6 @@
             "confirm": true
         }
     ],
-    "buttonGroups": [
-        {
-            "label": "Direction",
-            "buttonIndices": [0, 1, 2]
-        },
-        {
-            "label": "Safety",
-            "buttonIndices": [6, 9]
-        },
-        {
-            "label": "Train",
-            "buttonIndices": [36, 37, 38]
-        },
-        {
-            "label": "Brakes",
-            "buttonIndices": [60, 61]
-        },
-        {
-            "label": "Signal",
-            "buttonIndices": [8, 10, 7]
-        }
-    ],
-    "drivingState": {
-        "pipePressureThreshold": 4.7,
-        "cylinderPressureThreshold": 0.3,
-        "edMotorCurrentThreshold": 50,
-        "edSpeedThreshold": 15,
-        "emergencyBrakeNorm": 0.95,
-        "tractionThrottleNorm": 0.05,
-        "tractionMotorThreshold": 40,
-        "energyFlow": [
-            {
-                "label": "Panto",
-                "x": 30
-            },
-            {
-                "label": "Breaker",
-                "x": 115
-            },
-            {
-                "label": "Inverter",
-                "x": 200
-            },
-            {
-                "label": "Motors",
-                "x": 285
-            },
-            {
-                "label": "Wheels",
-                "x": 370
-            }
-        ]
-    },
     "translations": {
         "pl": {
             "BR 285 (Traxx DE) on the modular desk": "BR 285 (Traxx DE) na pulpicie modułowym",
@@ -690,16 +627,6 @@
             "Brake Pipe": "Przewód główny",
             "Brake Cyl": "Cylinder ham.",
             "Battery": "Bateria",
-            "Direction": "Kierunek",
-            "Safety": "Bezpieczeństwo",
-            "Train": "Pojazd",
-            "Brakes": "Hamulce",
-            "Signal": "Sygnały",
-            "Panto": "Pantograf",
-            "Breaker": "Wyłącznik",
-            "Inverter": "Falownik",
-            "Motors": "Silniki",
-            "Wheels": "Koła",
             "Cab activation": "Aktyw. kabiny",
             "Off": "Wył.",
             "Inactive": "Nieakt.",

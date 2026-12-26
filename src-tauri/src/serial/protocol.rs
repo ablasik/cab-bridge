@@ -1,5 +1,5 @@
 use super::menu::ScreenAction;
-use crate::models::{ControllerState, MAX_AXES};
+use crate::models::{ControllerState, MAX_AXES, now_ms};
 
 /// Values in a frame of the button panel. The desk sends `MAX_AXES`.
 const PANEL_AXES: usize = 3;
@@ -27,7 +27,7 @@ pub fn parse(line: &str) -> Option<ControllerState> {
     Some(ControllerState {
         axes,
         buttons,
-        timestamp: chrono::Utc::now().timestamp_millis(),
+        timestamp: now_ms(),
     })
 }
 

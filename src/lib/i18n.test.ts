@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { applyLanguage, t, tMessage, tText } from './i18n.ts'
+import { applyLanguage, t, tMessage } from './i18n.ts'
 import { messages, texts } from './pl.ts'
 
 Object.assign(globalThis, { document: { documentElement: {} } })
@@ -17,16 +17,14 @@ test('UI texts follow the language', () => {
     assert.equal(t('Saved "{name}"', { name: 'x' }), 'Saved "x"')
     applyLanguage('pl')
     assert.equal(t('Saved "{name}"', { name: 'x' }), 'Zapisano „x”')
-    assert.equal(tText('Train Brake'), 'Hamulec zespolony')
-    assert.equal(tText('My own lever'), 'My own lever')
 })
 
 test('backend messages are translated with their details', () => {
     applyLanguage('pl')
     assert.equal(tMessage('Port COM3 not found'), 'Nie znaleziono portu COM3')
     assert.equal(
-        tMessage('axes.0.name: Axis name required'),
-        'axes.0.name: Oś musi mieć nazwę'
+        tMessage('Axis 0 needs a name; Locomotive required'),
+        'Oś 0 musi mieć nazwę; Podaj pojazd'
     )
     assert.equal(tMessage('os error 5'), 'os error 5')
     applyLanguage('en')

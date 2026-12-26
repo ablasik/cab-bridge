@@ -1,12 +1,3 @@
-export interface AxisCalibration {
-    top: number
-    bottom: number
-    center: number
-    deadzone: number
-    stepThresholds: number[]
-    hysteresis: number
-}
-
 export interface AxisMapping {
     index: number
     name: string
@@ -14,7 +5,6 @@ export interface AxisMapping {
     outputMin: number
     outputMax: number
     steps: number
-    curve: string
     inverted: boolean
     stepLabels: string[]
     /** Value of each label when they are not counted up from outputMin. */
@@ -23,9 +13,7 @@ export interface AxisMapping {
     neutral?: number
     /** Cruise control: value at its neutral notch; below it the lever sends outputMin. */
     offBelow?: number
-    displayType: string
     manipulatorType: string
-    calibration: AxisCalibration
 }
 
 export interface ButtonMapping {
@@ -47,11 +35,6 @@ export interface ButtonMapping {
 
 /** What a button can do in the game, without a button. */
 export type ButtonFunction = Omit<ButtonMapping, 'index'>
-
-export interface ButtonGroup {
-    label: string
-    buttonIndices: number[]
-}
 
 export interface LedMapping {
     index: number
@@ -91,24 +74,7 @@ export interface DashboardGauge {
     min: number
     max: number
     decimals: number
-    tier: number
     zones: GaugeZone[]
-}
-
-export interface EnergyFlowNode {
-    label: string
-    x: number
-}
-
-export interface DrivingStateConfig {
-    pipePressureThreshold: number
-    cylinderPressureThreshold: number
-    edMotorCurrentThreshold: number
-    edSpeedThreshold: number
-    emergencyBrakeNorm: number
-    tractionThrottleNorm: number
-    tractionMotorThreshold: number
-    energyFlow: EnergyFlowNode[]
 }
 
 export interface ControllerProfile {
@@ -116,7 +82,6 @@ export interface ControllerProfile {
     /** Language of the names below, "en" or "pl". */
     language: string
     version: string
-    simulator: string
     description: string
     locomotive: string
     axes: AxisMapping[]
@@ -126,8 +91,6 @@ export interface ControllerProfile {
     leds: LedMapping[]
     gauges: DashboardGauge[]
     screenControls: ScreenControl[]
-    buttonGroups: ButtonGroup[]
-    drivingState: DrivingStateConfig
     /** Names in other languages, kept by the backend. */
     translations?: Record<string, Record<string, string>>
 }
@@ -135,10 +98,7 @@ export interface ControllerProfile {
 export interface ProfileSummary {
     name: string
     locomotive: string
-    simulator: string
     description: string
-    axisDisplayTypes: string[]
-    axisManipulatorTypes: string[]
     /** The user's copy of a bundled profile. Updates of the app do not reach it. */
     changed: boolean
 }
@@ -147,16 +107,4 @@ export interface ValidationResult {
     isValid: boolean
     errors: string[]
     warnings: string[]
-}
-
-export interface ManipulatorPreset {
-    manipulatorType: string
-    label: string
-    name: string
-    displayType: string
-    outputMin: number
-    outputMax: number
-    steps: number
-    stepLabels: string[]
-    defaultDeadzone: number
 }

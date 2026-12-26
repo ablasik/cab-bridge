@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readdirSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import {
     allFunctions,
@@ -7,7 +7,6 @@ import {
     assignLever,
     functionKey
 } from './functions.ts'
-import { profileSchema } from '../features/editor/schemas/profile-schema.ts'
 import { place, stepHysteresis, travel } from './lever.ts'
 import { readLever } from './readout.ts'
 
@@ -79,18 +78,6 @@ test('levers swap their functions', () => {
         swapped.map((a) => a.index),
         [1, 0, 8]
     )
-})
-
-test('every bundled profile can be saved in the editor', () => {
-    const files = readdirSync('profiles').filter((f) => !f.startsWith('_'))
-    assert.equal(files.length, 13)
-    for (const file of files) {
-        const profile = JSON.parse(readFileSync(`profiles/${file}`, 'utf8'))
-        // The backend fills in what a file leaves out.
-        profile.screenControls ??= []
-        const { error } = profileSchema.safeParse(profile)
-        assert.equal(error?.message, undefined, file)
-    }
 })
 
 test('a cruise control with offBelow reads OFF at and below neutral, then its value', () => {

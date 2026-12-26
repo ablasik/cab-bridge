@@ -107,7 +107,7 @@ export function ProfileSidebar({ editor }: { editor: ProfileEditorState }) {
                             )}
                         </span>
                         <span className="font-caption text-muted-foreground">
-                            {p.locomotive} · {p.simulator}
+                            {p.locomotive}
                         </span>
                         {p.changed && (
                             <span className="mt-0.5 font-caption text-muted-foreground">
@@ -140,14 +140,11 @@ export function ProfileSidebar({ editor }: { editor: ProfileEditorState }) {
 
 const SECTIONS: { id: EditorSubTab; label: TextKey }[] = [
     { id: 'general', label: 'General' },
-    { id: 'controller', label: 'Controller' },
     { id: 'axes', label: 'Axes' },
     { id: 'buttons', label: 'Buttons' },
-    { id: 'groups', label: 'Groups' },
     { id: 'leds', label: 'LEDs' },
     { id: 'gauges', label: 'Gauges' },
-    { id: 'screen', label: 'Screen' },
-    { id: 'drivingState', label: 'Driving state' }
+    { id: 'screen', label: 'Screen' }
 ]
 
 function SectionNav({ editor }: { editor: ProfileEditorState }) {
@@ -156,7 +153,6 @@ function SectionNav({ editor }: { editor: ProfileEditorState }) {
     const counts: Partial<Record<EditorSubTab, number>> = {
         axes: d?.axes.length,
         buttons: d?.buttons.length,
-        groups: d?.buttonGroups.length,
         leds: d?.leds.length,
         gauges: d?.gauges.length,
         screen: d?.screenControls.length

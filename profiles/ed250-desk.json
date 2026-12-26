@@ -2,7 +2,6 @@
     "name": "ed250-desk",
     "language": "en",
     "version": "1.0",
-    "simulator": "SimRail",
     "description": "ED250 Pendolino on the modular desk: drive lever, brake lever, headlight knob, control module",
     "locomotive": "ED250 Pendolino",
     "axes": [
@@ -13,10 +12,8 @@
             "outputMin": 0,
             "outputMax": 1,
             "steps": 0,
-            "curve": "Linear",
             "inverted": false,
             "stepLabels": [],
-            "displayType": "kombihebel",
             "manipulatorType": "kombihebel",
             "neutral": 0
         },
@@ -27,7 +24,6 @@
             "outputMin": 0,
             "outputMax": 7,
             "steps": 8,
-            "curve": "Linear",
             "inverted": false,
             "stepLabels": [
                 "Disabled",
@@ -39,7 +35,6 @@
                 "Full brake",
                 "Emergency brake"
             ],
-            "displayType": "stepped",
             "manipulatorType": "stepped"
         },
         {
@@ -49,7 +44,6 @@
             "outputMin": 0,
             "outputMax": 7,
             "steps": 8,
-            "curve": "Linear",
             "inverted": false,
             "stepLabels": [
                 "Pc5 AUT",
@@ -61,7 +55,6 @@
                 "Tb1b",
                 "Pc5"
             ],
-            "displayType": "stepped",
             "manipulatorType": "stepped"
         }
     ],
@@ -280,7 +273,6 @@
             "min": 0,
             "max": 6,
             "decimals": 1,
-            "tier": 1,
             "zones": [
                 {
                     "hi": 4.0,
@@ -303,7 +295,6 @@
             "min": 0,
             "max": 4,
             "decimals": 1,
-            "tier": 2,
             "zones": [
                 {
                     "hi": 0.3,
@@ -326,7 +317,6 @@
             "min": 0,
             "max": 10,
             "decimals": 1,
-            "tier": 3,
             "zones": []
         }
     ],
@@ -780,63 +770,6 @@
             "confirm": true
         }
     ],
-    "buttonGroups": [
-        {
-            "label": "Direction",
-            "buttonIndices": [0, 1, 2]
-        },
-        {
-            "label": "Doors",
-            "buttonIndices": [3, 4, 5]
-        },
-        {
-            "label": "Safety",
-            "buttonIndices": [6, 9]
-        },
-        {
-            "label": "Train",
-            "buttonIndices": [36, 37, 38]
-        },
-        {
-            "label": "Brakes",
-            "buttonIndices": [60, 61]
-        },
-        {
-            "label": "Signal",
-            "buttonIndices": [8, 10, 7]
-        }
-    ],
-    "drivingState": {
-        "pipePressureThreshold": 4.7,
-        "cylinderPressureThreshold": 0.3,
-        "edMotorCurrentThreshold": 50,
-        "edSpeedThreshold": 15,
-        "emergencyBrakeNorm": 0.95,
-        "tractionThrottleNorm": 0.05,
-        "tractionMotorThreshold": 40,
-        "energyFlow": [
-            {
-                "label": "Panto",
-                "x": 30
-            },
-            {
-                "label": "Breaker",
-                "x": 115
-            },
-            {
-                "label": "Inverter",
-                "x": 200
-            },
-            {
-                "label": "Motors",
-                "x": 285
-            },
-            {
-                "label": "Wheels",
-                "x": 370
-            }
-        ]
-    },
     "translations": {
         "pl": {
             "ED250 Pendolino on the modular desk: drive lever, brake lever, headlight knob, control module": "ED250 Pendolino na pulpicie modułowym: nastawnik jazdy, dźwignia hamulca, gałka świateł, moduł sterujący",
@@ -885,16 +818,6 @@
             "Brake Pipe": "Przewód główny",
             "Brake Cyl": "Cylinder ham.",
             "Main Tank": "Zbiornik gł.",
-            "Direction": "Kierunek",
-            "Doors": "Drzwi",
-            "Safety": "Bezpieczeństwo",
-            "Train": "Pojazd",
-            "Brakes": "Hamulce",
-            "Signal": "Sygnały",
-            "Panto": "Pantograf",
-            "Inverter": "Falownik",
-            "Motors": "Silniki",
-            "Wheels": "Koła",
             "Battery on": "Bateria wł.",
             "Released": "Zwoln.",
             "Pressed": "Wciśn.",

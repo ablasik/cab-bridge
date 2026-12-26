@@ -200,7 +200,6 @@ impl<R: Runtime> SerialReader<R> {
                 let _ = self.app.emit(
                     "serial-raw",
                     SerialRawPayload {
-                        direction: "in".to_string(),
                         message: line.to_string(),
                     },
                 );
@@ -309,7 +308,7 @@ impl<R: Runtime> SerialReader<R> {
                             && cal.step_thresholds.len() == axis.step_labels.len()
                         {
                             let last = s.stepped_last_step.get(index).copied();
-                            let (_, step_idx) = cal.normalize_stepped(*val, last);
+                            let step_idx = cal.step_at(*val, last);
                             s.stepped_last_step.insert(*index, step_idx);
                             *val = (axis.place_of(step_idx) * 16383.0).round() as i32;
                         } else if *inverted {

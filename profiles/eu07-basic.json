@@ -2,7 +2,6 @@
     "name": "eu07-basic",
     "language": "en",
     "version": "1.0",
-    "simulator": "SimRail",
     "description": "EU07 locomotive for SimRail: combined lever on axis 0, 16 buttons, 8 LEDs, 8 gauges",
     "locomotive": "EU07",
     "axes": [
@@ -13,10 +12,8 @@
             "outputMin": 0,
             "outputMax": 43,
             "steps": 43,
-            "curve": "Linear",
             "inverted": false,
             "stepLabels": [],
-            "displayType": "kombihebel",
             "manipulatorType": "kombihebel",
             "neutral": 0
         }
@@ -217,7 +214,6 @@
             "min": 0,
             "max": 160,
             "decimals": 0,
-            "tier": 1,
             "zones": [
                 {
                     "hi": 120,
@@ -240,7 +236,6 @@
             "min": 0,
             "max": 800,
             "decimals": 0,
-            "tier": 2,
             "zones": [
                 {
                     "hi": 500,
@@ -263,7 +258,6 @@
             "min": 0,
             "max": 800,
             "decimals": 0,
-            "tier": 2,
             "zones": [
                 {
                     "hi": 500,
@@ -286,7 +280,6 @@
             "min": 0,
             "max": 6,
             "decimals": 1,
-            "tier": 2,
             "zones": [
                 {
                     "hi": 4.0,
@@ -309,7 +302,6 @@
             "min": 0,
             "max": 4,
             "decimals": 1,
-            "tier": 2,
             "zones": [
                 {
                     "hi": 0.3,
@@ -332,7 +324,6 @@
             "min": 0,
             "max": 10,
             "decimals": 1,
-            "tier": 3,
             "zones": [
                 {
                     "hi": 6.0,
@@ -355,7 +346,6 @@
             "min": 0,
             "max": 4000,
             "decimals": 0,
-            "tier": 3,
             "zones": [
                 {
                     "hi": 2400,
@@ -378,7 +368,6 @@
             "min": 0,
             "max": 120,
             "decimals": 0,
-            "tier": 3,
             "zones": [
                 {
                     "hi": 90,
@@ -395,59 +384,6 @@
             ]
         }
     ],
-    "buttonGroups": [
-        {
-            "label": "Drive",
-            "buttonIndices": [0, 1, 2, 3, 4]
-        },
-        {
-            "label": "Direction",
-            "buttonIndices": [5, 6]
-        },
-        {
-            "label": "Signal",
-            "buttonIndices": [7, 8, 9]
-        },
-        {
-            "label": "Safety",
-            "buttonIndices": [10, 11]
-        },
-        {
-            "label": "EU07",
-            "buttonIndices": [12, 13, 14, 15]
-        }
-    ],
-    "drivingState": {
-        "pipePressureThreshold": 4.7,
-        "cylinderPressureThreshold": 0.3,
-        "edMotorCurrentThreshold": 50,
-        "edSpeedThreshold": 15,
-        "emergencyBrakeNorm": 0.95,
-        "tractionThrottleNorm": 0.05,
-        "tractionMotorThreshold": 40,
-        "energyFlow": [
-            {
-                "label": "Panto",
-                "x": 30
-            },
-            {
-                "label": "Breaker",
-                "x": 115
-            },
-            {
-                "label": "Inverter",
-                "x": 200
-            },
-            {
-                "label": "Motors",
-                "x": 285
-            },
-            {
-                "label": "Wheels",
-                "x": 370
-            }
-        ]
-    },
     "translations": {
         "pl": {
             "EU07 locomotive for SimRail: combined lever on axis 0, 16 buttons, 8 LEDs, 8 gauges": "Lokomotywa EU07 dla SimRail: nastawnik zespolony na osi 0, 16 przycisków, 8 lampek, 8 wskaźników",
@@ -482,17 +418,7 @@
             "Brake Cyl": "Cylinder ham.",
             "Main Tank": "Zbiornik gł.",
             "Supply HV": "Napięcie sieci",
-            "Battery": "Bateria",
-            "Drive": "Jazda",
-            "Direction": "Kierunek",
-            "Signal": "Sygnały",
-            "Safety": "Bezpieczeństwo",
-            "EU07": "EU07",
-            "Panto": "Pantograf",
-            "Breaker": "Wyłącznik",
-            "Inverter": "Falownik",
-            "Motors": "Silniki",
-            "Wheels": "Koła"
+            "Battery": "Bateria"
         }
     }
 }

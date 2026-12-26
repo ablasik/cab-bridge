@@ -4,11 +4,8 @@ import type {
 } from '../hooks/use-profile-editor'
 import { AxesTab } from './axes-tab'
 import { ButtonsTab } from './buttons-tab'
-import { ControllerTab } from './controller-tab'
-import { DrivingStateTab } from './driving-state-tab'
 import { GaugesTab } from './gauges-tab'
 import { GeneralTab } from './general-tab'
-import { GroupsTab } from './groups-tab'
 import { LedsTab } from './leds-tab'
 import { ScreenTab } from './screen-tab'
 import { TabErrorBoundary } from './tab-error-boundary'
@@ -18,14 +15,11 @@ const SECTIONS: Record<
     React.ComponentType<{ editor: ProfileEditorState }>
 > = {
     general: GeneralTab,
-    controller: ControllerTab,
     axes: AxesTab,
     buttons: ButtonsTab,
-    groups: GroupsTab,
     leds: LedsTab,
     gauges: GaugesTab,
-    screen: ScreenTab,
-    drivingState: DrivingStateTab
+    screen: ScreenTab
 }
 
 export function EditorForm({ editor }: { editor: ProfileEditorState }) {

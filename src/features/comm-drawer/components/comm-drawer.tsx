@@ -1,23 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { listen } from '@tauri-apps/api/event'
-import {
-    ArrowDownIcon,
-    ArrowUpIcon,
-    PauseIcon,
-    PlayIcon,
-    Trash2Icon
-} from 'lucide-react'
+import { PauseIcon, PlayIcon, Trash2Icon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { useBridgeStore } from '@/hooks/use-bridge-store'
-import { cn } from '@/lib/utils'
 import type { SerialRawPayload } from '@/types/events'
 import { useT } from '@/lib/i18n'
 
 interface LogEntry {
     id: number
-    direction: 'in' | 'out'
     message: string
-    isError: boolean
     time: number
 }
 
@@ -30,19 +20,16 @@ function formatTime(ts: number): string {
     return `${h}:${m}:${s}.${ms}`
 }
 
-type Filter = 'all' | 'rx' | 'tx'
-
 const MAX_ENTRIES = 400
 const DEFAULT_HEIGHT_REM = 13
 const MIN_HEIGHT_REM = 5
 
 let entryIdCounter = 0
 
+/** What the desk sends, from the moment the log is opened. */
 export function CommDrawer() {
     const t = useT()
-    const { commDrawerOpen } = useBridgeStore()
     const [entries, setEntries] = useState<LogEntry[]>([])
-    const [filter, setFilter] = useState<Filter>('all')
     const [paused, setPaused] = useState(false)
     const pausedRef = useRef(false)
     const [height, setHeight] = useState(DEFAULT_HEIGHT_REM)
@@ -68,11 +55,7 @@ export function CommDrawer() {
                     if (cancelled) return
                     const entry: LogEntry = {
                         id: entryIdCounter++,
-                        direction: e.payload.direction as 'in' | 'out',
                         message: e.payload.message,
-                        isError:
-                            e.payload.message.includes('[PARSE ERR]') ||
-                            e.payload.message.includes('[CHECKSUM ERR]'),
                         time: Date.now()
                     }
 
@@ -164,18 +147,6 @@ export function CommDrawer() {
         setHeight(DEFAULT_HEIGHT_REM)
     }, [])
 
-    if (!commDrawerOpen) return null
-
-    const filtered =
-        filter === 'all'
-            ? entries
-            : entries.filter((e) =>
-                  filter === 'rx' ? e.direction === 'in' : e.direction === 'out'
-              )
-
-    const rxCount = entries.filter((e) => e.direction === 'in').length
-    const txCount = entries.filter((e) => e.direction === 'out').length
-
     return (
         <div
             className="flex shrink-0 flex-col border-t bg-sidebar"
@@ -222,28 +193,6 @@ export function CommDrawer() {
 
             {/* Header row */}
             <div className="flex h-7 shrink-0 items-center gap-2 border-b border-border px-3">
-                {/* Filter buttons */}
-                <div className="flex items-center gap-0.5">
-                    {(['all', 'rx', 'tx'] as const).map((f) => (
-                        <button
-                            key={f}
-                            onClick={() => setFilter(f)}
-                            className={cn(
-                                'rounded px-1.5 py-0.5 font-caption font-medium uppercase transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
-                                filter === f
-                                    ? 'bg-primary/10 text-primary'
-                                    : 'text-muted-foreground hover:text-foreground'
-                            )}
-                        >
-                            {f === 'all' ? t('all') : f}
-                        </button>
-                    ))}
-                </div>
-
-                <span className="font-caption text-muted-foreground">
-                    RX:{rxCount} TX:{txCount}
-                </span>
-
                 <div className="flex-1" />
 
                 {paused && (
@@ -284,28 +233,15 @@ export function CommDrawer() {
                 ref={scrollRef}
                 className="flex-1 overflow-auto px-3 py-1 font-mono text-xs leading-relaxed"
             >
-                {filtered.length === 0 ? (
+                {entries.length === 0 ? (
                     <div className="flex h-full items-center justify-center text-muted-foreground">
                         {t('No serial data')}
                     </div>
                 ) : (
-                    filtered.map((entry) => (
-                        <div
-                            key={entry.id}
-                            className={cn(
-                                'flex gap-2',
-                                entry.isError && 'text-destructive'
-                            )}
-                        >
+                    entries.map((entry) => (
+                        <div key={entry.id} className="flex gap-2">
                             <span className="shrink-0 font-data text-muted-foreground">
                                 {formatTime(entry.time)}
-                            </span>
-                            <span className="shrink-0 text-muted-foreground">
-                                {entry.direction === 'in' ? (
-                                    <ArrowDownIcon className="inline size-3" />
-                                ) : (
-                                    <ArrowUpIcon className="inline size-3" />
-                                )}
                             </span>
                             <span className="break-all">{entry.message}</span>
                         </div>

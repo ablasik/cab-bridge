@@ -26,16 +26,7 @@ export function StepSettings({
 
     const save = async (thresholds: number[], hysteresis: number) => {
         try {
-            // Everything but the stops stays as the controller sends it.
-            await api.saveCalibration(
-                axis.index,
-                16383,
-                0,
-                8192,
-                0,
-                thresholds,
-                hysteresis
-            )
+            await api.saveCalibration(axis.index, thresholds, hysteresis)
             toast.success(t('Positions stored'))
         } catch (error) {
             toast.error(tMessage(String(error)))

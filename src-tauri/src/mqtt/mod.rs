@@ -7,7 +7,9 @@ use rumqttc::{Client, Event, MqttOptions, Packet, QoS, SubscribeFilter};
 use tauri::{AppHandle, Emitter, Manager, Runtime};
 
 use crate::events::{MqttConnectionPayload, SimulatorStatePayload};
-use crate::models::{ButtonMapping, ControllerProfile, ControllerState, SimulatorState};
+use crate::models::{
+    ButtonMapping, ButtonType, ControllerProfile, ControllerState, SimulatorState, now_ms,
+};
 use crate::state::AppState;
 
 // shortcut: the game must run on this PC, add a host setting when someone uses two machines
@@ -130,7 +132,7 @@ fn run<R: Runtime>(
                     s.simulator_state.lamps.insert(message.topic.clone(), lit);
                 }
                 s.simulator_state.gauges.insert(message.topic, value);
-                s.simulator_state.timestamp = chrono::Utc::now().timestamp_millis();
+                s.simulator_state.timestamp = now_ms();
                 emit_state(&app, &s.simulator_state);
             }
             Ok(_) => {}
@@ -157,7 +159,9 @@ fn connected(s: &mut AppState) {
     let buttons = profile.map(|p| &p.buttons[..]).unwrap_or_default();
     // A button held when the connection broke: publish() lets go of it, unless it is still held.
     s.mqtt_sent.retain(|topic, sent| {
-        let mut momentary = buttons.iter().filter(|b| b.button_type == "Momentary");
+        let mut momentary = buttons
+            .iter()
+            .filter(|b| b.button_type == ButtonType::Momentary);
         momentary.any(|b| b.topics().any(|t| t == topic) && b.value_on as f32 == *sent)
     });
     let axes = profile.map(|p| &p.axes[..]).unwrap_or_default();
@@ -336,7 +340,7 @@ pub fn link_lost(s: &mut AppState) {
         }
     }
     for button in &profile.buttons {
-        if button.button_type == "Momentary" {
+        if button.button_type == ButtonType::Momentary {
             for topic in button.topics().filter(|t| !brakes(profile, button, t)) {
                 if s.mqtt_sent.get(topic) == Some(&(button.value_on as f32)) {
                     changes.push((topic.clone(), button.value_off));
@@ -373,7 +377,7 @@ fn press_buttons(s: &mut AppState, now: &ControllerState) {
             continue;
         }
         let topic = &b.mqtt_topic;
-        let on = if b.button_type == "Set" {
+        let on = if b.button_type == ButtonType::Set {
             true
         } else if !pressed {
             s.switched_on.contains(topic)

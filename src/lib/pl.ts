@@ -32,16 +32,12 @@ export const texts = {
     'Serial: {port}': 'Port: {port}',
     Uptime: 'Czas pracy',
     'Made in Poland': 'Zrobione w Polsce',
-    'Page not found': 'Nie znaleziono strony',
-    'Go home': 'Wróć na start',
     'Something went wrong': 'Coś się zepsuło',
-    Loading: 'Wczytuję',
     'firmware {version}': 'oprogramowanie {version}',
     'The app encountered an error and needs to be restarted.':
         'Wystąpił błąd i aplikacja wymaga ponownego uruchomienia.',
     'Relaunch app': 'Uruchom ponownie',
     Error: 'Błąd',
-    all: 'wszystko',
     'Resize serial log panel': 'Zmień wysokość dziennika',
     Paused: 'Wstrzymano',
     'Resume serial log': 'Wznów dziennik',
@@ -72,11 +68,9 @@ export const texts = {
     General: 'Ogólne',
     Axes: 'Osie',
     Buttons: 'Przyciski',
-    Groups: 'Grupy',
     LEDs: 'Lampki',
     Gauges: 'Wskaźniki',
     Screen: 'Ekran',
-    'Driving state': 'Stan jazdy',
     'Profile sections': 'Sekcje profilu',
     Duplicate: 'Duplikuj',
     'Duplicate Profile': 'Duplikuj profil',
@@ -120,15 +114,6 @@ export const texts = {
     Version: 'Wersja',
     'e.g. EU07 Basic': 'np. EU07 Basic',
     'e.g. EU07': 'np. EU07',
-    'Serial Baud Rate': 'Prędkość portu',
-    'Analog Axes': 'Osie analogowe',
-    'GPIO26-28. Add or remove axes in the Axes tab.':
-        'GPIO26-28. Osie dodasz i usuniesz w zakładce Osie.',
-    'Digital Buttons': 'Przyciski cyfrowe',
-    'GPIO2-19. Add or remove buttons in the Buttons tab.':
-        'GPIO2-19. Przyciski dodasz i usuniesz w zakładce Przyciski.',
-    'Managed in LEDs tab.': 'Zmienisz je w zakładce Lampki.',
-    'Update Rate': 'Częstotliwość',
     '{n}/{max} axes': '{n}/{max} osi',
     'Add Axis': 'Dodaj oś',
     Unnamed: 'Bez nazwy',
@@ -137,9 +122,6 @@ export const texts = {
     'Apply preset': 'Wybierz',
     'No presets for this type': 'Brak gotowych dla tego typu',
     Index: 'Indeks',
-    'Display Type': 'Wygląd',
-    Linear: 'Liniowy',
-    Curve: 'Krzywa',
     'Output Min': 'Wartość min.',
     'Output Max': 'Wartość maks.',
     Steps: 'Pozycje',
@@ -152,14 +134,7 @@ export const texts = {
     'State topic': 'Temat ze stanem z gry',
     'Value On': 'Wartość wł.',
     'No buttons configured': 'Brak przycisków',
-    'Groups: {n}': 'Grupy: {n}',
-    'Add Group': 'Dodaj grupę',
-    'Group Label': 'Nazwa grupy',
-    'e.g. Pantographs': 'np. Pantografy',
-    'Add buttons in the Buttons tab first':
-        'Najpierw dodaj przyciski w zakładce Przyciski',
-    'No button groups configured': 'Brak grup przycisków',
-    '{n}/16 LEDs': '{n}/16 lampek',
+    '{n}/{max} LEDs': '{n}/{max} lampek',
     'Add LED': 'Dodaj lampkę',
     Idx: 'Nr',
     Threshold: 'Próg',
@@ -179,7 +154,6 @@ export const texts = {
     Decimals: 'Miejsca po przecinku',
     Min: 'Min.',
     Max: 'Maks.',
-    Tier: 'Ważność',
     Zones: 'Strefy',
     'Add Zone': 'Dodaj strefę',
     'No gauges configured': 'Brak wskaźników',
@@ -204,13 +178,6 @@ export const texts = {
     'Value {n}': 'Wartość {n}',
     'Remove value {name}': 'Usuń wartość {name}',
     'Add value': 'Dodaj wartość',
-    'Pipe Pressure Threshold': 'Próg ciśnienia w przewodzie',
-    'Cylinder Pressure Threshold': 'Próg ciśnienia w cylindrze',
-    'ED Motor Current Threshold': 'Próg prądu hamowania ED',
-    'ED Speed Threshold': 'Próg prędkości hamowania ED',
-    'Emergency Brake Norm': 'Położenie hamowania nagłego',
-    'Traction Throttle Norm': 'Położenie jazdy',
-    'Traction Motor Threshold': 'Próg prądu jazdy',
     'e.g. {topic}': 'np. {topic}',
     'Throttle EU07 (0–43)': 'Nastawnik EU07 (0–43)',
     'Shunt Regulator (0–6)': 'Bocznik (0–6)',
@@ -327,7 +294,6 @@ export const texts = {
     'Train brake or other, two ends': 'Hamulec lub inna, dwa końce',
     'Function in the game': 'Funkcja w grze',
     'Not used': 'Nieużywane',
-    'Full brake': 'Pełne hamowanie',
     'Full throttle': 'Pełna jazda',
     'Brake released': 'Hamulec luzuje',
     'Emergency brake': 'Hamulec nagły',
@@ -424,7 +390,7 @@ export const texts = {
     'Firmware of the desk': 'Oprogramowanie pulpitu'
 } as const
 
-/** Errors and warnings from the backend and the profile check. {x} matches anything. */
+/** Errors and warnings from the backend. {x} matches anything. */
 export const messages = {
     'Controller settings are not reachable: {error}':
         'Nie mogę odczytać ustawień kontrolera: {error}',
@@ -468,7 +434,7 @@ export const messages = {
     'Max {max} axes allowed, found {n}': 'Dozwolonych osi: {max}, jest {n}',
     'Max {max} buttons allowed, found {n}':
         'Dozwolonych przycisków: {max}, jest {n}',
-    'Max 24 LEDs allowed, found {n}': 'Dozwolone są 24 lampki, jest {n}',
+    'Max {max} LEDs allowed, found {n}': 'Dozwolonych lampek: {max}, jest {n}',
     "A profile named '{name}' already exists":
         'Profil o nazwie „{name}” już istnieje',
     "Axis '{name}' needs an index below {max}":
@@ -489,24 +455,27 @@ export const messages = {
     "'{name}' has no MQTT topic": '„{name}” nie ma tematu MQTT',
     "'{name}' needs a full MQTT topic (category/field), found '{topic}'":
         '„{name}” wymaga pełnego tematu MQTT (kategoria/pole), jest „{topic}”',
-    'Axis name required': 'Oś musi mieć nazwę',
-    'Button name required': 'Przycisk musi mieć nazwę',
     "Axis '{name}' needs one stepValue for each label":
         'Oś „{name}” musi mieć jedną wartość na każdą nazwę pozycji',
-    "Expected one of 'Momentary', 'Toggle', 'ThreePositionUp', 'ThreePositionDown', 'Set', 'Switch'":
-        'Nieznany typ przycisku',
-    'Group label required': 'Grupa musi mieć nazwę',
-    'LED name required': 'Lampka musi mieć nazwę',
-    'Function label required': 'Funkcja musi mieć nazwę',
-    'Only a choice can have more than two values':
-        'Tylko wybór może mieć więcej niż dwie wartości',
-    'Gauge name required': 'Wskaźnik musi mieć nazwę',
-    'Profile name required': 'Profil musi mieć nazwę',
-    'Simulator required': 'Podaj symulator',
     'Locomotive required': 'Podaj pojazd',
-    'Axis indices must be unique': 'Indeksy osi nie mogą się powtarzać',
-    'Button indices must be unique':
-        'Indeksy przycisków nie mogą się powtarzać',
     'Profile must have at least 1 axis or button':
-        'Profil musi mieć co najmniej jedną oś lub przycisk'
+        'Profil musi mieć co najmniej jedną oś lub przycisk',
+    'Duplicate button index: {n}': 'Powtórzony indeks przycisku: {n}',
+    'Axis {n} needs a name': 'Oś {n} musi mieć nazwę',
+    'Button {n} needs a name': 'Przycisk {n} musi mieć nazwę',
+    'LED {n} needs a name': 'Lampka {n} musi mieć nazwę',
+    "LED '{name}' needs an index below {max}":
+        'Lampka „{name}” musi mieć indeks mniejszy niż {max}',
+    "LED '{name}' needs a threshold from 0 to 1":
+        'Lampka „{name}” musi mieć próg od 0 do 1',
+    "LED '{name}' is in a button that does not exist":
+        'Lampka „{name}” jest w przycisku, którego nie ma',
+    'Gauge {n} needs a name': 'Wskaźnik {n} musi mieć nazwę',
+    "Gauge '{name}' can have 4 decimals at most":
+        'Wskaźnik „{name}” może mieć najwyżej 4 miejsca po przecinku',
+    "Gauge '{name}' has an unknown zone '{severity}'":
+        'Wskaźnik „{name}” ma nieznaną strefę „{severity}”',
+    'Screen control {n} needs a name': 'Funkcja ekranu {n} musi mieć nazwę',
+    "The name '{name}' is longer than {max} letters":
+        'Nazwa „{name}” ma więcej niż {max} znaków'
 }

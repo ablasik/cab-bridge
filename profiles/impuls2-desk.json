@@ -2,7 +2,6 @@
     "name": "impuls2-desk",
     "language": "en",
     "version": "1.0",
-    "simulator": "SimRail",
     "description": "36WEd Impuls 2 on the modular desk: combined lever, optional brake lever, headlight knob, control module with lit buttons",
     "locomotive": "36WEd Impuls 2",
     "axes": [
@@ -13,10 +12,8 @@
             "outputMin": -1,
             "outputMax": 1,
             "steps": 0,
-            "curve": "Linear",
             "inverted": false,
             "stepLabels": [],
-            "displayType": "kombihebel",
             "manipulatorType": "kombihebel"
         },
         {
@@ -26,7 +23,6 @@
             "outputMin": 0,
             "outputMax": 5,
             "steps": 6,
-            "curve": "Linear",
             "inverted": false,
             "stepLabels": [
                 "Fast charge",
@@ -36,7 +32,6 @@
                 "Apply",
                 "Emergency brake"
             ],
-            "displayType": "stepped",
             "manipulatorType": "stepped"
         },
         {
@@ -46,7 +41,6 @@
             "outputMin": 0,
             "outputMax": 7,
             "steps": 8,
-            "curve": "Linear",
             "inverted": false,
             "stepLabels": [
                 "Lights off",
@@ -58,7 +52,6 @@
                 "Emergency",
                 "Train end"
             ],
-            "displayType": "stepped",
             "manipulatorType": "stepped"
         }
     ],
@@ -318,7 +311,6 @@
             "min": 0,
             "max": 6,
             "decimals": 1,
-            "tier": 1,
             "zones": [
                 {
                     "hi": 4.0,
@@ -341,7 +333,6 @@
             "min": 0,
             "max": 4,
             "decimals": 1,
-            "tier": 2,
             "zones": [
                 {
                     "hi": 0.3,
@@ -364,7 +355,6 @@
             "min": 0,
             "max": 10,
             "decimals": 1,
-            "tier": 3,
             "zones": []
         }
     ],
@@ -734,63 +724,6 @@
             "confirm": true
         }
     ],
-    "buttonGroups": [
-        {
-            "label": "Direction",
-            "buttonIndices": [0, 1, 2]
-        },
-        {
-            "label": "Doors",
-            "buttonIndices": [3, 4, 5]
-        },
-        {
-            "label": "Safety",
-            "buttonIndices": [6, 9, 11]
-        },
-        {
-            "label": "Train",
-            "buttonIndices": [36, 37, 38, 63]
-        },
-        {
-            "label": "Brakes",
-            "buttonIndices": [60, 61, 62]
-        },
-        {
-            "label": "Signal",
-            "buttonIndices": [8, 10, 7]
-        }
-    ],
-    "drivingState": {
-        "pipePressureThreshold": 4.7,
-        "cylinderPressureThreshold": 0.3,
-        "edMotorCurrentThreshold": 50,
-        "edSpeedThreshold": 15,
-        "emergencyBrakeNorm": 0.95,
-        "tractionThrottleNorm": 0.05,
-        "tractionMotorThreshold": 40,
-        "energyFlow": [
-            {
-                "label": "Panto",
-                "x": 30
-            },
-            {
-                "label": "Breaker",
-                "x": 115
-            },
-            {
-                "label": "Inverter",
-                "x": 200
-            },
-            {
-                "label": "Motors",
-                "x": 285
-            },
-            {
-                "label": "Wheels",
-                "x": 370
-            }
-        ]
-    },
     "translations": {
         "pl": {
             "36WEd Impuls 2 on the modular desk: combined lever, optional brake lever, headlight knob, control module with lit buttons": "36WEd Impuls 2 na pulpicie modułowym: nastawnik zespolony, opcjonalna dźwignia hamulca, gałka świateł, moduł sterujący z podświetlanymi przyciskami",
@@ -837,17 +770,6 @@
             "Brake Pipe": "Przewód główny",
             "Brake Cyl": "Cylinder ham.",
             "Main Tank": "Zbiornik gł.",
-            "Direction": "Kierunek",
-            "Doors": "Drzwi",
-            "Safety": "Bezpieczeństwo",
-            "Train": "Pojazd",
-            "Brakes": "Hamulce",
-            "Signal": "Sygnały",
-            "Panto": "Pantograf",
-            "Breaker": "Wyłącznik",
-            "Inverter": "Falownik",
-            "Motors": "Silniki",
-            "Wheels": "Koła",
             "Battery on": "Bateria wł.",
             "Released": "Zwoln.",
             "Pressed": "Wciśn.",

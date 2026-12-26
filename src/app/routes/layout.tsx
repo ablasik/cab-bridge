@@ -28,7 +28,7 @@ function suppressBrowserMenu(e: MouseEvent) {
 }
 
 export function LayoutRoute() {
-    const { page } = useBridgeStore()
+    const { page, commDrawerOpen } = useBridgeStore()
     useFirstRunTracker()
     const Current = PAGES[page]
 
@@ -43,10 +43,8 @@ export function LayoutRoute() {
                     <Current />
                 </main>
                 <SaveBar />
-                <CommDrawer />
+                {commDrawerOpen && <CommDrawer />}
             </div>
         </div>
     )
 }
-
-export const Component = LayoutRoute

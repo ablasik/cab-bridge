@@ -29,7 +29,6 @@ const DEFAULT_GAUGE: DashboardGauge = {
     min: 0,
     max: 100,
     decimals: 0,
-    tier: 1,
     zones: []
 }
 
@@ -271,22 +270,6 @@ export function GaugesTab({ editor }: { editor: ProfileEditorState }) {
                                             })
                                         }
                                         className="h-7 w-24 text-xs"
-                                    />
-                                </div>
-                                <div className="grid gap-1">
-                                    <Label className="font-caption">
-                                        {t('Tier')}
-                                    </Label>
-                                    <NumberInput
-                                        min={1}
-                                        max={3}
-                                        value={gauge.tier}
-                                        onChange={(e) =>
-                                            updateGauge(idx, {
-                                                tier: Number(e.target.value)
-                                            })
-                                        }
-                                        className="h-7 w-20 text-xs"
                                     />
                                 </div>
                             </div>

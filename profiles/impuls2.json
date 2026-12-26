@@ -2,7 +2,6 @@
     "name": "impuls2",
     "language": "en",
     "version": "1.0",
-    "simulator": "SimRail",
     "description": "36WEd Impuls 2 for SimRail over MQTT: combined lever on axis 0, 16 buttons",
     "locomotive": "36WEd Impuls 2 (panel)",
     "axes": [
@@ -13,10 +12,8 @@
             "outputMin": -1,
             "outputMax": 1,
             "steps": 0,
-            "curve": "Linear",
             "inverted": false,
             "stepLabels": [],
-            "displayType": "kombihebel",
             "manipulatorType": "kombihebel"
         }
     ],
@@ -209,7 +206,6 @@
             "min": 0,
             "max": 6,
             "decimals": 1,
-            "tier": 1,
             "zones": [
                 {
                     "hi": 4.0,
@@ -232,7 +228,6 @@
             "min": 0,
             "max": 4,
             "decimals": 1,
-            "tier": 2,
             "zones": [
                 {
                     "hi": 0.3,
@@ -255,59 +250,9 @@
             "min": 0,
             "max": 10,
             "decimals": 1,
-            "tier": 3,
             "zones": []
         }
     ],
-    "buttonGroups": [
-        {
-            "label": "Safety",
-            "buttonIndices": [0, 1, 2, 6]
-        },
-        {
-            "label": "Drive",
-            "buttonIndices": [9, 10, 5]
-        },
-        {
-            "label": "Signal",
-            "buttonIndices": [3, 4, 11, 12]
-        },
-        {
-            "label": "Train",
-            "buttonIndices": [7, 8, 13, 14, 15]
-        }
-    ],
-    "drivingState": {
-        "pipePressureThreshold": 4.7,
-        "cylinderPressureThreshold": 0.3,
-        "edMotorCurrentThreshold": 50,
-        "edSpeedThreshold": 15,
-        "emergencyBrakeNorm": 0.95,
-        "tractionThrottleNorm": 0.05,
-        "tractionMotorThreshold": 40,
-        "energyFlow": [
-            {
-                "label": "Panto",
-                "x": 30
-            },
-            {
-                "label": "Breaker",
-                "x": 115
-            },
-            {
-                "label": "Inverter",
-                "x": 200
-            },
-            {
-                "label": "Motors",
-                "x": 285
-            },
-            {
-                "label": "Wheels",
-                "x": 370
-            }
-        ]
-    },
     "translations": {
         "pl": {
             "36WEd Impuls 2 for SimRail over MQTT: combined lever on axis 0, 16 buttons": "36WEd Impuls 2 dla SimRail przez MQTT: nastawnik zespolony na osi 0, 16 przycisków",
@@ -336,16 +281,7 @@
             "ETCS Ack": "ETCS potw.",
             "Brake Pipe": "Przewód główny",
             "Brake Cyl": "Cylinder ham.",
-            "Main Tank": "Zbiornik gł.",
-            "Safety": "Bezpieczeństwo",
-            "Drive": "Jazda",
-            "Signal": "Sygnały",
-            "Train": "Pojazd",
-            "Panto": "Pantograf",
-            "Breaker": "Wyłącznik",
-            "Inverter": "Falownik",
-            "Motors": "Silniki",
-            "Wheels": "Koła"
+            "Main Tank": "Zbiornik gł."
         }
     }
 }

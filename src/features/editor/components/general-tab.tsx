@@ -96,28 +96,6 @@ export function GeneralTab({ editor }: { editor: ProfileEditorState }) {
             </div>
 
             <div className="grid gap-1.5">
-                <Label htmlFor="simulator" className="text-xs">
-                    {t('Simulator')}
-                </Label>
-                <Select
-                    value={d.simulator}
-                    onValueChange={(v) => update('simulator', v)}
-                >
-                    <SelectTrigger className="h-8 w-40 text-xs">
-                        <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="SimRail" className="text-xs">
-                            SimRail
-                        </SelectItem>
-                        <SelectItem value="MaSzyna" className="text-xs">
-                            MaSzyna
-                        </SelectItem>
-                    </SelectContent>
-                </Select>
-            </div>
-
-            <div className="grid gap-1.5">
                 <Label className="text-xs">{t('Version')}</Label>
                 <span className="text-sm text-muted-foreground">
                     {d.version}

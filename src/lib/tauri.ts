@@ -1,7 +1,6 @@
 import { invoke } from '@tauri-apps/api/core'
 import type {
     ControllerProfile,
-    ManipulatorPreset,
     ProfileSummary,
     ValidationResult
 } from '@/types/profile'
@@ -57,23 +56,16 @@ export const api = {
             'get_last_serial'
         ),
 
+    /** Stops of a stepped lever, or none for even spacing. */
     saveCalibration: (
         axisIndex: number,
-        top: number,
-        bottom: number,
-        center: number,
-        deadzone: number,
-        stepThresholds?: number[],
-        hysteresis?: number
+        stepThresholds: number[],
+        hysteresis: number
     ) =>
         invoke<void>('save_calibration', {
             axisIndex,
-            top,
-            bottom,
-            center,
-            deadzone,
-            stepThresholds: stepThresholds ?? null,
-            hysteresis: hysteresis ?? null
+            stepThresholds,
+            hysteresis
         }),
 
     /** `originalName` is the name it was loaded with, null for a new profile. */
@@ -94,8 +86,5 @@ export const api = {
         invoke<ControllerProfile>('import_profile', { path }),
 
     exportProfile: (name: string, path: string) =>
-        invoke<void>('export_profile', { name, path }),
-
-    getManipulatorPresets: () =>
-        invoke<ManipulatorPreset[]>('get_manipulator_presets')
+        invoke<void>('export_profile', { name, path })
 }

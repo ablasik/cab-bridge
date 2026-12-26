@@ -3,8 +3,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use super::{
-    AxisMapping, ButtonFunction, ButtonGroup, ButtonMapping, DashboardGauge, DrivingStateConfig,
-    LedMapping, ScreenControl,
+    AxisMapping, ButtonFunction, ButtonMapping, DashboardGauge, LedMapping, ScreenControl,
 };
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -16,8 +15,6 @@ pub struct ControllerProfile {
     pub language: String,
     #[serde(default = "default_version")]
     pub version: String,
-    #[serde(default = "default_simulator")]
-    pub simulator: String,
     #[serde(default)]
     pub description: String,
     #[serde(default)]
@@ -36,10 +33,6 @@ pub struct ControllerProfile {
     /// Rarely used functions, operated from the controller's screen.
     #[serde(default)]
     pub screen_controls: Vec<ScreenControl>,
-    #[serde(default)]
-    pub button_groups: Vec<ButtonGroup>,
-    #[serde(default)]
-    pub driving_state: DrivingStateConfig,
     /// Other languages: language -> name in this profile -> translation.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub translations: BTreeMap<String, BTreeMap<String, String>>,
@@ -92,9 +85,6 @@ impl ControllerProfile {
         labels.extend(self.functions.iter_mut().map(|f| &mut f.name));
         labels.extend(self.leds.iter_mut().map(|l| &mut l.name));
         labels.extend(self.gauges.iter_mut().map(|g| &mut g.name));
-        labels.extend(self.button_groups.iter_mut().map(|g| &mut g.label));
-        let flow = &mut self.driving_state.energy_flow;
-        labels.extend(flow.iter_mut().map(|n| &mut n.label));
         for control in &mut self.screen_controls {
             labels.push(&mut control.label);
             labels.extend(control.options.iter_mut().map(|o| &mut o.label));
@@ -110,9 +100,6 @@ fn default_language() -> String {
 fn default_version() -> String {
     "1.0".to_string()
 }
-fn default_simulator() -> String {
-    "SimRail".to_string()
-}
 
 /// Lightweight summary for profile list commands.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -120,13 +107,7 @@ fn default_simulator() -> String {
 pub struct ProfileSummary {
     pub name: String,
     pub locomotive: String,
-    pub simulator: String,
     pub description: String,
-    /// Display types of each axis (e.g. ["kombihebel", "stepped", "linear"]).
-    pub axis_display_types: Vec<String>,
-    /// Manipulator types of each axis (e.g. ["universal", "kombihebel", "stepped"]).
-    #[serde(default)]
-    pub axis_manipulator_types: Vec<String>,
     /// The user's copy of a bundled profile. Updates of the app do not reach it.
     #[serde(default)]
     pub changed: bool,

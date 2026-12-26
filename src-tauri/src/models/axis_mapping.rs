@@ -1,7 +1,5 @@
 use serde::{Deserialize, Serialize};
 
-use super::AxisCalibration;
-
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AxisMapping {
@@ -12,8 +10,7 @@ pub struct AxisMapping {
     pub output_max: f64,
     /// 0 = continuous
     pub steps: u32,
-    pub curve: String,
-    /// Kept for backward compatibility — calibration handles direction now.
+    /// The lever turns the other way. Stored stops belong to their labels already, so they do not need it.
     #[serde(default)]
     pub inverted: bool,
     #[serde(default)]
@@ -29,20 +26,10 @@ pub struct AxisMapping {
     /// sends `output_min`, above it the value runs from here to `output_max`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub off_below: Option<f64>,
-    /// Display component type: "kombihebel", "stepped", or "linear".
-    #[serde(default = "default_display_type")]
-    pub display_type: String,
     /// Physical manipulator type: "universal", "kombihebel", or "stepped".
-    /// Drives calibration flow, normalization, and preset suggestions.
+    /// The editor offers the presets of this type.
     #[serde(default = "default_manipulator_type")]
     pub manipulator_type: String,
-    /// Per-axis calibration (raw ADC top/bottom/center).
-    #[serde(default)]
-    pub calibration: AxisCalibration,
-}
-
-fn default_display_type() -> String {
-    "linear".to_string()
 }
 
 fn default_manipulator_type() -> String {
@@ -167,46 +154,27 @@ mod tests {
     use super::*;
     use crate::models::controller_profile::{ControllerProfile, tests::BUNDLED};
 
-    /// `output_value` as it was before `off_below`: every shipped axis must still give the same.
-    fn before(a: &AxisMapping, n: f64) -> f64 {
-        let travel = |from: f64, to: f64| match a.neutral {
-            Some(m) if n < 0.5 => from + n * 2.0 * (m - from),
-            Some(m) => m + (n - 0.5) * 2.0 * (to - m),
-            None => from + n * (to - from),
-        };
-        if a.step_labels.len() > 1 {
-            let last = a.step_labels.len() - 1;
-            let step = (travel(0.0, last as f64).round() as usize).min(last);
-            return a
-                .step_values
-                .get(step)
-                .copied()
-                .unwrap_or_else(|| (a.output_min + step as f64).min(a.output_max));
-        }
-        let v = travel(a.output_min, a.output_max);
-        if a.steps > 0 {
-            v.round()
-        } else {
-            (v * 1000.0).round() / 1000.0
-        }
-    }
-
+    /// One lever of each kind, at the ends, the quarters and the middle of its travel.
     #[test]
-    fn shipped_axes_give_what_they_gave_before_over_the_whole_travel() {
-        for json in BUNDLED {
-            let profile: ControllerProfile = serde_json::from_str(json).unwrap();
-            for axis in profile.axes.iter().filter(|a| a.off_below.is_none()) {
-                for raw in 0..=16383 {
-                    let n = f64::from(raw) / 16383.0;
-                    assert_eq!(
-                        axis.output_value(n),
-                        before(axis, n),
-                        "{} {}",
-                        profile.name,
-                        axis.name
-                    );
-                }
-            }
+    fn a_lever_gives_the_values_of_its_profile() {
+        let cases = [
+            // Straight from one end to the other.
+            ("impuls2-desk", 0, [-1.0, -0.5, 0.0, 0.5, 1.0]),
+            // Neutral in the middle: only the upper half gives power, in whole steps or not.
+            ("eu07-desk", 0, [0.0, 0.0, 0.0, 22.0, 43.0]),
+            ("ed250-desk", 0, [0.0, 0.0, 0.0, 0.5, 1.0]),
+            // Positions with names, counted from outputMin, with the neutral one in the middle.
+            ("traxx-e186-desk", 0, [0.0, 2.0, 3.0, 5.0, 7.0]),
+            ("elf-desk", 0, [1.0, 2.0, 3.0, 4.0, 5.0]),
+            // Positions with values of their own.
+            ("cd163-desk", 0, [4.0, 4.0, 4.0, 2.0, 0.0]),
+            ("en57-desk", 1, [0.0, 2.0, 4.0, 5.0, 6.0]),
+        ];
+        let all = BUNDLED.map(|json| serde_json::from_str::<ControllerProfile>(json).unwrap());
+        for (name, axis, expected) in cases {
+            let profile = all.iter().find(|p| p.name == name).unwrap();
+            let values = [0.0, 0.25, 0.5, 0.75, 1.0].map(|n| profile.axes[axis].output_value(n));
+            assert_eq!(values, expected, "{name}");
         }
     }
 

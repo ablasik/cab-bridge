@@ -1,6 +1,5 @@
 pub mod commands;
 pub mod events;
-pub mod helpers;
 pub mod models;
 pub mod mqtt;
 pub mod profile;
@@ -13,7 +12,7 @@ use std::sync::atomic::Ordering;
 
 use tauri::Manager;
 
-use commands::bridge::{get_bridge_mode, get_manipulator_presets, mqtt_status, set_bridge_mode};
+use commands::bridge::{get_bridge_mode, mqtt_status, set_bridge_mode};
 use commands::controller::{calibrate_lever, controller_config, controller_state, set_lever};
 use commands::profile::{
     delete_profile, duplicate_profile, export_profile, get_active_profile, get_last_profile,
@@ -60,7 +59,6 @@ pub fn run() {
             get_bridge_mode,
             set_bridge_mode,
             mqtt_status,
-            get_manipulator_presets,
             save_calibration,
             controller_config,
             controller_state,

@@ -18,15 +18,32 @@ pub struct ButtonExtra {
     pub rest: Option<f64>,
 }
 
-/// Types: "Momentary" and the switches send one value while pressed and another while not. "Set" sends
-/// only when it is pressed. "Switch" turns a function on and off by turns.
+/// `Momentary` and the switches send one value while pressed and another while not.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub enum ButtonType {
+    #[serde(alias = "momentary")]
+    Momentary,
+    #[serde(alias = "toggle")]
+    Toggle,
+    #[serde(alias = "threepositionup")]
+    ThreePositionUp,
+    #[serde(alias = "threepositiondown")]
+    ThreePositionDown,
+    /// Sends only when it is pressed.
+    #[serde(alias = "set")]
+    Set,
+    /// Turns a function on and off by turns.
+    #[serde(alias = "switch")]
+    Switch,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ButtonMapping {
     pub index: u8,
     pub name: String,
     #[serde(rename = "type")]
-    pub button_type: String,
+    pub button_type: ButtonType,
     pub mqtt_topic: String,
     pub value_off: f64,
     pub value_on: f64,
@@ -40,7 +57,7 @@ pub struct ButtonMapping {
 pub struct ButtonFunction {
     pub name: String,
     #[serde(rename = "type")]
-    pub button_type: String,
+    pub button_type: ButtonType,
     pub mqtt_topic: String,
     pub value_off: f64,
     pub value_on: f64,
@@ -51,7 +68,7 @@ pub struct ButtonFunction {
 impl ButtonMapping {
     /// Acts when it is pressed, not for as long as it is held.
     pub fn acts_once(&self) -> bool {
-        matches!(self.button_type.as_str(), "Set" | "Switch")
+        matches!(self.button_type, ButtonType::Set | ButtonType::Switch)
     }
 
     pub fn topics(&self) -> impl Iterator<Item = &String> {

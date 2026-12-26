@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use serde::{Deserialize, Serialize};
 
 use crate::models::{ControllerProfile, MAX_AXES, MAX_BUTTONS};
@@ -11,12 +13,24 @@ pub struct ValidationResult {
     pub warnings: Vec<String>,
 }
 
+/// A desk has room for this many lamps.
+const MAX_LEDS: usize = 24;
+/// What the screen of the desk shows (src-firmware/firmware/telemetry.h).
+const MAX_LABEL: usize = 16;
+const MAX_VALUE: usize = 8;
+
 pub fn validate(profile: &ControllerProfile) -> ValidationResult {
     let mut errors = Vec::new();
     let mut warnings = Vec::new();
 
     if profile.name.is_empty() {
         errors.push("Profile name is required".to_string());
+    }
+    if profile.locomotive.is_empty() {
+        errors.push("Locomotive required".to_string());
+    }
+    if profile.axes.is_empty() && profile.buttons.is_empty() {
+        errors.push("Profile must have at least 1 axis or button".to_string());
     }
 
     let axes_len = profile.axes.len();
@@ -32,21 +46,19 @@ pub fn validate(profile: &ControllerProfile) -> ValidationResult {
     }
 
     let leds_len = profile.leds.len();
-    if leds_len > 24 {
-        errors.push(format!("Max 24 LEDs allowed, found {leds_len}"));
+    if leds_len > MAX_LEDS {
+        errors.push(format!("Max {MAX_LEDS} LEDs allowed, found {leds_len}"));
     }
 
-    // Check for duplicate axis indices
-    let mut seen_axes = std::collections::HashSet::new();
+    let mut seen = HashSet::new();
     for axis in &profile.axes {
-        if !seen_axes.insert(axis.index) {
-            let idx = axis.index;
+        let (name, idx) = (&axis.name, axis.index);
+        if !seen.insert(idx) {
             errors.push(format!("Duplicate axis index: {idx}"));
         }
-    }
-
-    for axis in &profile.axes {
-        let name = &axis.name;
+        if name.is_empty() {
+            errors.push(format!("Axis {idx} needs a name"));
+        }
         if usize::from(axis.index) >= MAX_AXES {
             errors.push(format!("Axis '{name}' needs an index below {MAX_AXES}"));
         }
@@ -61,12 +73,50 @@ pub fn validate(profile: &ControllerProfile) -> ValidationResult {
             ));
         }
     }
+    let mut seen = HashSet::new();
     for button in &profile.buttons {
-        if usize::from(button.index) >= MAX_BUTTONS {
-            let name = &button.name;
+        let (name, idx) = (&button.name, button.index);
+        if !seen.insert(idx) {
+            errors.push(format!("Duplicate button index: {idx}"));
+        }
+        if name.is_empty() {
+            errors.push(format!("Button {idx} needs a name"));
+        }
+        if usize::from(idx) >= MAX_BUTTONS {
             errors.push(format!(
                 "Button '{name}' needs an index below {MAX_BUTTONS}"
             ));
+        }
+    }
+
+    for led in &profile.leds {
+        let (name, idx) = (&led.name, led.index);
+        if name.is_empty() {
+            errors.push(format!("LED {idx} needs a name"));
+        }
+        if usize::from(idx) >= MAX_LEDS {
+            errors.push(format!("LED '{name}' needs an index below {MAX_LEDS}"));
+        }
+        if !(0.0..=1.0).contains(&led.threshold) {
+            errors.push(format!("LED '{name}' needs a threshold from 0 to 1"));
+        }
+        if led.button.is_some_and(|b| usize::from(b) >= MAX_BUTTONS) {
+            errors.push(format!("LED '{name}' is in a button that does not exist"));
+        }
+    }
+    for (i, gauge) in profile.gauges.iter().enumerate() {
+        let name = &gauge.name;
+        if name.is_empty() {
+            errors.push(format!("Gauge {} needs a name", i + 1));
+        }
+        if gauge.decimals > 4 {
+            errors.push(format!("Gauge '{name}' can have 4 decimals at most"));
+        }
+        for zone in &gauge.zones {
+            let severity = &zone.severity;
+            if !["normal", "warning", "critical"].contains(&severity.as_str()) {
+                errors.push(format!("Gauge '{name}' has an unknown zone '{severity}'"));
+            }
         }
     }
 
@@ -97,8 +147,24 @@ pub fn validate(profile: &ControllerProfile) -> ValidationResult {
             "Max {MAX_CONTROLS} screen controls allowed, found {controls}"
         ));
     }
-    for control in &profile.screen_controls {
-        let options = control.options.len();
+    for (i, control) in profile.screen_controls.iter().enumerate() {
+        let (label, options) = (&control.label, control.options.len());
+        if label.is_empty() {
+            errors.push(format!("Screen control {} needs a name", i + 1));
+        }
+        if label.chars().count() > MAX_LABEL {
+            errors.push(format!(
+                "The name '{label}' is longer than {MAX_LABEL} letters"
+            ));
+        }
+        for option in &control.options {
+            let value = &option.label;
+            if value.chars().count() > MAX_VALUE {
+                errors.push(format!(
+                    "The name '{value}' is longer than {MAX_VALUE} letters"
+                ));
+            }
+        }
         let fits = match control.control_type.as_str() {
             "toggle" | "momentary" => options == 2,
             "choice" => options >= 2,
@@ -137,5 +203,72 @@ pub fn validate(profile: &ControllerProfile) -> ValidationResult {
         is_valid: errors.is_empty(),
         errors,
         warnings,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::models::controller_profile::tests::BUNDLED;
+
+    #[test]
+    fn every_bundled_profile_can_be_saved() {
+        for json in BUNDLED {
+            let profile: ControllerProfile = serde_json::from_str(json).unwrap();
+            let errors = validate(&profile).errors;
+            assert!(errors.is_empty(), "{}: {errors:?}", profile.name);
+        }
+    }
+
+    #[test]
+    fn each_fault_is_found() {
+        type Break = fn(&mut ControllerProfile);
+        let faults: [(&str, Break); 14] = [
+            ("Locomotive required", |p| p.locomotive.clear()),
+            ("Profile must have", |p| {
+                p.axes.clear();
+                p.buttons.clear();
+            }),
+            ("Axis 0 needs", |p| p.axes[0].name.clear()),
+            ("Button 0 needs", |p| p.buttons[0].name.clear()),
+            ("Duplicate axis", |p| p.axes[1].index = p.axes[0].index),
+            ("Duplicate button", |p| {
+                p.buttons[1].index = p.buttons[0].index
+            }),
+            ("LED 0 needs", |p| p.leds[0].name.clear()),
+            ("needs an index below 24", |p| p.leds[0].index = 24),
+            ("threshold", |p| p.leds[0].threshold = 1.5),
+            ("does not exist", |p| p.leds[0].button = Some(64)),
+            ("4 decimals", |p| p.gauges[0].decimals = 5),
+            ("unknown zone", |p| {
+                p.gauges[0].zones[0].severity = "red".into()
+            }),
+            ("longer than 16", |p| {
+                p.screen_controls[0].label = "x".repeat(17)
+            }),
+            ("longer than 8", |p| {
+                p.screen_controls[0].options[0].label = "x".repeat(9)
+            }),
+        ];
+        for (message, fault) in faults {
+            let json = include_str!("../../../profiles/impuls2-desk.json");
+            let mut profile: ControllerProfile = serde_json::from_str(json).unwrap();
+            fault(&mut profile);
+            let errors = validate(&profile).errors;
+            assert!(
+                errors.iter().any(|e| e.contains(message)),
+                "{message}: {errors:?}"
+            );
+        }
+    }
+
+    /// The spelling the editor took before. An unknown type does not load.
+    #[test]
+    fn a_button_type_is_known() {
+        use crate::models::ButtonType;
+        let read = |text: &str| serde_json::from_value::<ButtonType>(text.into()).ok();
+        assert_eq!(read("Momentary"), Some(ButtonType::Momentary));
+        assert_eq!(read("momentary"), Some(ButtonType::Momentary));
+        assert_eq!(read("Foo"), None);
     }
 }

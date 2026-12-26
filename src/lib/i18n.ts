@@ -48,10 +48,6 @@ export function useLanguage(): Language {
 
 export const useT = () => (useLanguage() === 'pl' ? polish : english)
 
-/** Text that comes as data, such as a preset: translated when it is known. */
-export const tText = (text: string) =>
-    language === 'pl' && text in texts ? texts[text as TextKey] : text
-
 /** Backend messages as patterns: "Port {port} not found" matches any port. */
 const patterns = Object.entries(messages).map(([source, target]) => {
     const names: string[] = []
@@ -63,9 +59,13 @@ const patterns = Object.entries(messages).map(([source, target]) => {
     return { regex: new RegExp(`^${pattern}$`), names, target }
 })
 
-/** An error or warning from the backend or from the profile check. */
+/** An error or warning from the backend. It joins several faults of a profile with "; ". */
 export function tMessage(message: string): string {
     if (language !== 'pl') return message
+    return message.split('; ').map(translated).join('; ')
+}
+
+function translated(message: string): string {
     for (const { regex, names, target } of patterns) {
         const match = regex.exec(message)
         if (!match) continue
@@ -74,7 +74,5 @@ export function tMessage(message: string): string {
             Object.fromEntries(names.map((n, i) => [n, match[i + 1]]))
         )
     }
-    // "axes.0.name: Axis name required"
-    const [, path, rest] = /^([\w.]+): ([\s\S]+)$/.exec(message) ?? []
-    return rest ? `${path}: ${tMessage(rest)}` : message
+    return message
 }

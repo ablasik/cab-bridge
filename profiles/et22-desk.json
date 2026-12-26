@@ -2,7 +2,6 @@
     "name": "et22-desk",
     "language": "en",
     "version": "1.0",
-    "simulator": "SimRail",
     "description": "ET22 on the modular desk; old-vehicle functions on the screen",
     "locomotive": "ET22",
     "axes": [
@@ -13,10 +12,8 @@
             "outputMin": 0,
             "outputMax": 48,
             "steps": 48,
-            "curve": "Linear",
             "inverted": false,
             "stepLabels": [],
-            "displayType": "kombihebel",
             "manipulatorType": "kombihebel",
             "neutral": 0
         },
@@ -27,7 +24,6 @@
             "outputMin": 0,
             "outputMax": 8,
             "steps": 9,
-            "curve": "Linear",
             "inverted": false,
             "stepLabels": [
                 "Off",
@@ -40,7 +36,6 @@
                 "Re-apply",
                 "Emergency brake"
             ],
-            "displayType": "stepped",
             "manipulatorType": "stepped"
         }
     ],
@@ -233,7 +228,6 @@
             "min": 0,
             "max": 6,
             "decimals": 1,
-            "tier": 1,
             "zones": []
         },
         {
@@ -243,7 +237,6 @@
             "min": 0,
             "max": 4,
             "decimals": 1,
-            "tier": 2,
             "zones": []
         },
         {
@@ -253,7 +246,6 @@
             "min": 0,
             "max": 10,
             "decimals": 1,
-            "tier": 3,
             "zones": []
         },
         {
@@ -263,7 +255,6 @@
             "min": 0,
             "max": 800,
             "decimals": 0,
-            "tier": 2,
             "zones": []
         },
         {
@@ -273,7 +264,6 @@
             "min": 0,
             "max": 800,
             "decimals": 0,
-            "tier": 2,
             "zones": []
         },
         {
@@ -283,7 +273,6 @@
             "min": 0,
             "max": 800,
             "decimals": 0,
-            "tier": 2,
             "zones": []
         },
         {
@@ -293,7 +282,6 @@
             "min": 0,
             "max": 4000,
             "decimals": 0,
-            "tier": 3,
             "zones": []
         },
         {
@@ -303,7 +291,6 @@
             "min": 0,
             "max": 120,
             "decimals": 0,
-            "tier": 3,
             "zones": []
         }
     ],
@@ -845,38 +832,6 @@
             "confirm": false
         }
     ],
-    "buttonGroups": [
-        {
-            "label": "Direction",
-            "buttonIndices": [0, 1, 2]
-        },
-        {
-            "label": "Safety",
-            "buttonIndices": [6, 9]
-        },
-        {
-            "label": "Train",
-            "buttonIndices": [36, 37, 38]
-        },
-        {
-            "label": "Brakes",
-            "buttonIndices": [61]
-        },
-        {
-            "label": "Signal",
-            "buttonIndices": [8, 10, 7]
-        }
-    ],
-    "drivingState": {
-        "pipePressureThreshold": 4.7,
-        "cylinderPressureThreshold": 0.3,
-        "edMotorCurrentThreshold": 50,
-        "edSpeedThreshold": 15,
-        "emergencyBrakeNorm": 0.95,
-        "tractionThrottleNorm": 0.05,
-        "tractionMotorThreshold": 40,
-        "energyFlow": []
-    },
     "translations": {
         "pl": {
             "ET22 on the modular desk; old-vehicle functions on the screen": "ET22 na pulpicie modułowym; funkcje starego pojazdu na ekranie",
@@ -923,10 +878,6 @@
             "Supply HV": "Napięcie sieci",
             "Battery": "Bateria",
             "Direction": "Kierunek",
-            "Safety": "Bezpieczeństwo",
-            "Train": "Pojazd",
-            "Brakes": "Hamulce",
-            "Signal": "Sygnały",
             "On": "Wł.",
             "Cab active": "Kabina aktywna",
             "Reverse": "Tył",

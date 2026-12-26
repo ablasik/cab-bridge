@@ -21,7 +21,6 @@ pub struct SimulatorStatePayload {
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SerialRawPayload {
-    pub direction: String,
     pub message: String,
 }
 
