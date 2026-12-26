@@ -67,17 +67,17 @@ Modular desk wiring:
 | ----- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
 | 0–2   | GPA0–GPA2 of the module with the direction buttons                        | direction forward, neutral, reverse                                               |
 | 3     | GP18                                                                      | doors left                                                                        |
-| 4     | GP9                                                                       | doors close                                                                       |
-| 5     | GP8                                                                       | doors right                                                                       |
+| 4     | GPB0 of the expander on the main board                                    | doors close                                                                       |
+| 5     | GPB6 of the expander on the main board                                    | doors right                                                                       |
 | 6     | GP16                                                                      | SHP/CA acknowledge                                                                |
-| 7     | GP10                                                                      | sanding                                                                           |
+| 7     | GP14                                                                      | sanding                                                                           |
 | 8     | GP17                                                                      | horn 1                                                                            |
 | 9     | end of a lever                                                            | emergency brake                                                                   |
-| 10    | GP11                                                                      | horn 2                                                                            |
-| 11    | GP13                                                                      | ETCS acknowledge                                                                  |
+| 10    | GP15                                                                      | horn 2                                                                            |
+| 11    | GP19                                                                      | ETCS acknowledge                                                                  |
 | 12–17 | GPA0–GPA5 of the first module on the left                                 | free                                                                              |
 | 18–59 | the same six contacts of the next modules, left 2 to 4, then right 1 to 4 | first module on the right: 36 pantographs down, 37 main switch, 38 pantographs up |
-| 60–63 | GPA0–GPA3 of the expander on the main board                               | spring brake, unlock brake pipe, cruise control, shunting mode                    |
+| 60–63 | GP26, GP27, then GPB4 and GPB5 of the expander on the main board          | spring brake, unlock brake pipe, cruise control, shunting mode                    |
 
 A lever with an emergency brake zone sets bit 9 while it is pushed into that zone. The desk has no button for it.
 

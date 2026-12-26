@@ -1,6 +1,6 @@
 # router output -> exact ends: a stub from the grid point to the pad centre, tracks split at branches
 import json, math, sys
-from boards import B
+from boards import B, LIMIT
 
 n, sd = sys.argv[1], sys.argv[2]
 b = B[n]
@@ -9,6 +9,16 @@ d = json.load(open(f))
 k = lambda x, y: (round(x, 3), round(y, 3))
 st = 0
 for net, sg in d['routes'].items():
+    for q in b.parts:  # a via closer than LIMIT to a through pad of its own net moves away until the gap can be made
+        for p in q['pads']:
+            for v in [a for a in sg if a[0] == 'v' and p[2] == net and p[5][0] == 't']:
+                at, L, need = v[1:3], math.dist(v[1:3], p[3:5]), b.via / 2 + p[5][2] / 2
+                if 0 < L - need < LIMIT:
+                    to = [round(p[i + 3] + (at[i] - p[i + 3]) * (need + LIMIT + 0.015) / L, 3) for i in (0, 1)]
+                    for a in sg:
+                        for i in (1,) if a[0] == 'v' else (2, 4):
+                            if a[i : i + 2] == at:
+                                a[i : i + 2] = to
     S = {(int(a[1]), *sorted((k(a[2], a[3]), k(a[4], a[5])))): a[6] for a in sg if a[0] == 's' and k(a[2], a[3]) != k(a[4], a[5])}
     V = [k(a[1], a[2]) for a in sg if a[0] == 'v']
     for q in b.parts:

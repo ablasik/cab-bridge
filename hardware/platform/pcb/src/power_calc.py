@@ -1,4 +1,4 @@
-# power board: 12 V for the lamps, 5 V for the Pico and the display. Limits at the corners, from the data sheets (LMR33630 SNVSAN3F, TPS1H200A, LM317 LM317/D, TCA9534A). Run it after a change of any value
+# power board: 12 V for the lamps, 5 V for the Pico and the display. Limits at the corners, from the data sheets (LMR33630 SNVSAN3F, TPS1H200A, TCA9534A). Run it after a change of any value
 # Every line is asserted, so the script stops at the first limit that does not hold
 import itertools
 

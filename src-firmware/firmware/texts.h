@@ -182,9 +182,6 @@ constexpr const char* POLISH[][2] = {
     {"Check the solder joints of U1, R13 and R14 on the main board, and 3.3 V at U1.", "Sprawdź luty U1, R13 i R14 na płycie głównej oraz 3,3 V na U1."},
     {"It did not answer at the start, so it is not used.", "Nie odpowiedział przy starcie, więc nie jest używany."},
     {"Restart the desk.", "Uruchom pulpit ponownie."},
-    {"Works, but its memory does not answer. The firmware does not need it yet.", "Działa, ale jego pamięć nie odpowiada. Oprogramowanie jeszcze jej nie potrzebuje."},
-    {"Check the solder joints of U3 on the node board.", "Sprawdź luty U3 na płytce modułu."},
-    {"Its memory answers, its expander does not. So the ribbon and the DIP switch are right.", "Pamięć odpowiada, ekspander nie. Taśma i przełącznik DIP są więc dobre."},
     {"Check the solder joints of U1 on the node board.", "Sprawdź luty U1 na płytce modułu."},
     {"Does not answer.", "Nie odpowiada."},
     {"Check the ribbon, with its red wire on pin 1, and the DIP switch of the node board: first module off, off, second on, off.", "Sprawdź taśmę, z czerwonym przewodem na pinie 1, i przełącznik DIP płytki modułu: pierwszy moduł off, off, drugi on, off."},
@@ -269,7 +266,6 @@ constexpr const char* POLISH[][2] = {
     {"If this comes back, a contact is loose: check the plugs of the ribbon and the solder joints of J1 on the node board.", "Jeśli to wróci, któryś styk jest luźny: sprawdź wtyczki taśmy i luty J1 na płytce modułu."},
     {"The first module of this side does not answer. That is right only if you built none here.", "Pierwszy moduł po tej stronie nie odpowiada. Tak ma być tylko wtedy, gdy go tu nie ma."},
     {"Close the game first: this changes what the lever does.", "Najpierw zamknij grę: to zmienia działanie dźwigni."},
-    {"It is the memory U3 of a node board: look for a solder bridge or a cold joint at its address pins 1 to 3.", "To pamięć U3 płytki modułu: poszukaj mostka cyny lub zimnego lutu przy jej pinach adresu 1 do 3."},
 };
 
 inline const char* polish(const char* english) {

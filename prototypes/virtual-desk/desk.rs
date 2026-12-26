@@ -213,14 +213,15 @@ impl Desk {
     }
     /// Button by its bit in the protocol, for those the scenarios use.
     pub fn press(&mut self, bit: u8, on: bool) {
-        let on = u8::from(!matches!(bit, 6..=8) == on);
+        let on = u8::from(!matches!(bit, 6..=8 | 60..=61) == on);
         let line = match bit {
             0..=2 => format!("contact 0 {bit} {on}"),
             6 => format!("gpio 16 {on}"),
-            7 => format!("gpio 10 {on}"),
+            7 => format!("gpio 14 {on}"),
             8 => format!("gpio 17 {on}"),
             36..=41 => format!("contact 4 {} {on}", bit - 36),
-            60..=63 => format!("panel {} {on}", bit - 60),
+            60..=61 => format!("gpio {} {on}", bit - 60 + 26),
+            62..=63 => format!("panel {} {on}", bit - 62 + 4),
             _ => panic!("no such button"),
         };
         self.tell(&line);
@@ -231,7 +232,7 @@ impl Desk {
     }
     /// Push the menu knob for a moment.
     pub fn push(&mut self) {
-        self.answer("push 15", "hand");
+        self.answer("push 13", "hand");
     }
 
     /// Memory of the process in KB.

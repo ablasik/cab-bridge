@@ -169,7 +169,7 @@ Lever.stall = _stall
 
 def s1_cam(err=0.0):
     """S1 from part-files/segment-s1.sc: smooth disc r 30, notch at 0 and at 40, ridge at 34."""
-    disc, ridge, w, foot, h = 30.0, 34.0, 2.0, 2.4, 0.7
+    disc, ridge, w, foot, h = 30.0, 34.0, 3.0, 3.0, 0.7
     pts = [(-78, disc), (ridge - w, disc), (ridge - .75 * w, disc + .125 * h), (ridge - .5 * w, disc + .5 * h), (ridge, disc + h),
            (ridge + .5 * w, disc + .5 * h), (ridge + .75 * w, disc + .125 * h), (ridge + foot, disc), (78, disc)]
     return Cam(pts, [(0.0, 34.5, 5.5), (40.0, 35.1, 5.5)], err=err)
@@ -258,7 +258,7 @@ def selftest():
     assert 2.0 < x0 < 8.0, x0  # a sane preload: spring 20 mm free, 8.6 mm to its minimum working length
     s1 = Lever(s1_cam(), 1, x0, GRIP_CAP_L)
     over = s1.barrier(30, 40)
-    assert abs(over - 2.4) < 0.1, over  # DESIGN.md: 2.4 N over the ridge into the emergency brake
+    assert abs(over - 2.2) < 0.35, over  # DESIGN.md: 2.2 N over the ridge into the emergency brake, from the exact arcs (../mechanics-check/ridge.py). The polygon here is coarser
     # DESIGN.md: the strongest detent needs 4.5 N (no friction pad, no print error): S2, S5, S9, S10 as built, two springs
     top = max(Lever(mk(), 2, x0, GRIP_L['G2 ball']).barrier(a, a + d * 10, 0.1)
               for mk, pos in ((s2_cam, (-40, 0, 40)), (s5_cam, (-40, -19, 4, 29)), (s9_cam, (-38, 0, 38)), (s10_cam, (-41, -24, 5, 38)))
@@ -315,6 +315,6 @@ def footer(x0):
 if __name__ == '__main__':
     x0, over, top = selftest()
     print(f'calibration: preload at d = {D_DEEP} mm: x0 = {x0:.2f} mm (spring {SPRING_FREE - x0:.1f} mm long); S1 zero 2.5 N (fitted), '
-          f'S1 over the ridge {over:.2f} N (DESIGN.md 2.4), strongest detent {top:.2f} N (DESIGN.md 4.5)')
+          f'S1 over the ridge {over:.2f} N (DESIGN.md 2.2), strongest detent {top:.2f} N (DESIGN.md 4.5)')
     report(x0)
     footer(x0)

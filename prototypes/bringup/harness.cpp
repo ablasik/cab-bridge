@@ -37,8 +37,8 @@ struct Desk {
     config.defaults(Layout::Platform);
     config.assignModules(1 << 0 | 1 << 4);
     state.modules = 1 << 0 | 1 << 4, state.expander = state.desk = state.lampSupply = state.powerBoard = true, state.portMv = 20010;
-    for (int a : {0x20, 0x50, 0x36, 0x27, 0x28}) health.bus[0].set(a);
-    for (int a : {0x20, 0x50}) health.bus[1].set(a);
+    for (int a : {0x20, 0x36, 0x27, 0x28}) health.bus[0].set(a);
+    health.bus[1].set(0x20);
     health.scanned = true, health.sensors = state.modules;
     for (int i = 0; i < 2; i++) {
       LeverConfig& l = config.levers[i];

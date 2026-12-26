@@ -60,7 +60,7 @@ The table comes from the test slicing of `cad/print_step.py`. It warns of parts 
 | `segment-s10.step`           | 1      | 6      | 0 h 12    | -                                   |
 | `friction-pad-x2.step`       | 2      | 0.3    | 0 h 03    | -                                   |
 | `sensor-bracket-x2.step`     | 2      | 12     | 0 h 32    | -                                   |
-| `magnet-cap-x2.step`         | 2      | 4      | 0 h 10    | -                                   |
+| `magnet-cap-x2.step`         | 2      | 4      | 0 h 11    | -                                   |
 | `spacer-x6.step`             | 6      | 0.7    | 0 h 03    | -                                   |
 | `stem-h60-x2.step`           | 2      | 13     | 1 h 06    | brim 5 mm                           |
 | `grip-g3-t.step`             | 1      | 38     | 1 h 05    | brim 4 mm, supports everywhere, 20° |
@@ -75,7 +75,7 @@ The table comes from the test slicing of `cad/print_step.py`. It warns of parts 
 | `display-plate.step`         | 1      | 26     | 0 h 53    | -                                   |
 | `display-holder-x4.step`     | 4      | 0.7    | 0 h 04    | -                                   |
 
-Together 2345 g and 60 h 17 for the desk of three modules, without the time for changing plates.
+Together 2345 g and 60 h 19 for the desk of three modules, without the time for changing plates.
 
 Test pieces and the optional ballast box:
 
@@ -83,7 +83,7 @@ Test pieces and the optional ballast box:
 | ------------------------------- | ------ | ------ | --------- | -------- |
 | `test-t1-bearing-seats.step`    | 1      | 26     | 0 h 51    | -        |
 | `test-t2-stem-sockets.step`     | 1      | 19     | 0 h 38    | -        |
-| `test-t3-nuts-and-inserts.step` | 1      | 19     | 0 h 36    | -        |
+| `test-t3-nuts-and-inserts.step` | 1      | 19     | 0 h 37    | -        |
 | `optional-ballast-box.step`     | 1      | 72     | 1 h 52    | -        |
 | `optional-ballast-lid.step`     | 1      | 32     | 0 h 39    | -        |
 
@@ -110,7 +110,7 @@ Together 64, and 8 more for the optional ballast box.
 
 | Part           | Left module (drive lever)                                                                            | Right module (train brake)        |
 | -------------- | ---------------------------------------------------------------------------------------------------- | --------------------------------- |
-| Detent segment | S1, one dot                                                                                          | S10, ten dots                     |
+| Detent segment | engraved S1                                                                                          | engraved S10                      |
 | Lever panel    | N1 Impuls drive                                                                                      | N7 train brake                    |
 | Grip and cap   | G3, the T grip                                                                                       | G2, the ball grip                 |
 | Detent springs | **one**, in the right seat, under the roller. Keep the second as a spare: two make it twice as heavy | two                               |
@@ -126,7 +126,7 @@ Together 64, and 8 more for the optional ballast box.
     - Roller: 623 bearing into the detent arm, held by an M3×12 socket head screw.
     - The other two 623 bearings and the pivot sleeve between them into the rear end of the arm.
     - M8 lock nut into the rotor, its M8 washer on top, both held with a little grease: they can slide out of line with the hole. M3 nut into the slot next to it.
-    - Detent segment onto the rotor with two M3×10 socket head screws, 0.2 Nm. The dots face the driver; their number is the number of the segment.
+    - Detent segment onto the rotor with two M3×10 socket head screws, 0.2 Nm. The engraved side with the recesses for the screw heads faces outwards: in the frame it is on the right, towards the sensor.
     - Sensor board onto its bracket with four M2×6 and M2 washers, its chip towards the lever and the plug J1 down.
     - A drop of cyanoacrylate gel into the pocket of the magnet cap, then the magnet.
 5. One M3 washer into each of the two round recesses inside the frame, held with a little grease: on the arm they would not pass. Then the detent arm from above. M3×45 pivot screw from the left through arm and washers, one more M3 washer outside each wall of the frame, M3 lock nut on the right. The arm cannot go in after the rotor.
@@ -136,7 +136,7 @@ Together 64, and 8 more for the optional ballast box.
 8. Black guide into the lever panel from below, panel onto the frame, four M3×12 socket head screws with washers through the lugs, 0.2 Nm.
 9. Stem with the wide key down, grip, M8 washer, two disc springs stacked the same way round with the wide edge down, M8×100 screw, colour cap. The nut is a lock nut and brakes the screw: feel how much it needs to turn, then tighten 2 Nm more than that: a push of 2 kg, 10 cm out on the key.
    **Tighten this screw again after a week**: the plastic settles.
-10. M4×8 friction set screw, before the lever goes into its housing, later the wall is in the way. Drive lever (S1): turn it in until the lever just stays where you leave it, about 0.6 N at the grip; without it the lever creeps. Train brake (S10): leave it loose, or BR and REL no longer spring back.
+10. M4×8 friction set screw (it cuts its own thread in the plastic: turn it in straight and slowly), before the lever goes into its housing, later the wall is in the way. Drive lever (S1): turn it in until the lever just stays where you leave it, about 0.6 N at the grip; without it the lever creeps. Train brake (S10): leave it loose, or BR and REL no longer spring back.
 
 The spring adjuster, an M3×10 socket head screw with an M3 washer, goes in from below, through the hole in the floor, when the lever is in its housing. Turn it until it touches the cup. From there it makes the lever heavier, until its head stops
 after about 1.5 turns. Do not force it past the stop.
@@ -179,7 +179,7 @@ Side cover off. It is the leftmost module, so the cheek comes first.
 1. Left end cheek: four M3×16 countersunk screws from outside, lock nuts with M3 washers from inside. Later nobody reaches these nuts: a further module on the left side means taking the left side of the desk apart.
 2. Node board: both poles of the DIP switch off (one module per side). Four M2×6 into the posts of the rear wall. Do this before the lever mechanism goes in: then the screwdriver has a straight way.
 3. Ribbon into **J2, BUS OUT**, sensor cable into J5.
-4. Direction plate into the window: two hooks behind the left edge, fold the plate down, two M2×6 from inside into its right edge. Its cable goes into **J3**, the upper of the two equal plugs J3 and J4,
+4. Direction plate into the window: two hooks behind the left edge, fold the plate down, two M2×6 from inside into its right edge. Its cable goes into **J3**,
    while the side is still open. Tie it to the bridge of the left wall and tie the sensor cable to the bridge of the side cover now, later there is no room for the hand. Leave the loops free.
 5. **Thread the free end of the ribbon through the small slot at the rear of the side cover**, then push the side cover into its seat until it stops: two M3×10 countersunk screws from the right, two from below, 0.2 Nm. Lay the cables so that
    no wire sits on an edge.

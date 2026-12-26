@@ -6,13 +6,13 @@ G = 0.1
 _b = B[sys.argv[1]] if len(sys.argv) > 1 else B['main']
 CLR, WS, WP, VIA = _b.clr + 0.01, _b.ws, _b.wp, (_b.via, _b.drill)
 POWER = {'+12V', '+5V_PICO', 'VBUS_IN', 'VBUS', 'VMAIN', 'SW12', 'BOOST12', 'SW5'} | _b.power
-VIAC, TIDY, BACK, LINE = (float(os.environ.get(k, v)) for k, v in (('VIAC', _b.viac), ('TIDY', _b.tidy), ('BACK', _b.back), ('LINE', 0.15)))  # prices in steps of 0.1 mm: a via, a step across the direction of the layer, a step on the back, a step beside the common lines
+VIAC, TIDY, BACK, LINE = (float(os.environ.get(k, v)) for k, v in (('VIAC', _b.viac), ('TIDY', _b.tidy), ('BACK', _b.back), ('LINE', 0.15)))  # prices in steps of 0.1 mm: a via, a step across the direction of the layer, a step on the back (below 0: on the front), a step beside the common lines
 
 
 @njit(cache=True)
 def dij(hard, soft, hist, hard2, soft2, src, tgt, NX, NY, P, viac, off, tidy, back, tx, ty, D, F, done, hk, hv, seen):
     # cheapest way from the cells src to a cell of tgt, as a list of cells. hard, soft: blocked cells and the price of foreign copper for this track width, hard2, soft2: the same for a via.
-    # off: how far a cell lies beside the common lines of its layer. tidy: price of a step against the direction of the layer. back: price of a step on the back. tx, ty: the targets, to search towards them first.
+    # off: how far a cell lies beside the common lines of its layer. tidy: price of a step against the direction of the layer. back: price of a step on the back, or below 0 of a step on the front. tx, ty: the targets, to search towards them first.
     # D, F, done, hk, hv, seen are work arrays; only the cells a search touched are cleared after it
     N = NX * NY
     m = 0
@@ -88,7 +88,7 @@ def dij(hard, soft, hist, hard2, soft2, src, tgt, NX, NY, P, viac, off, tidy, ba
                 if hard[v] > 0 and not tgt[v]:
                     continue
                 along = a < 2 if l == 0 else a in (2, 3)  # front side: left and right, back side: up and down
-                c = (1.0 if along else 1.0 + tidy if a < 4 else 1.4142 + 2.0 * tidy + 2.0) + l * back + off[v] + P * (soft[v] + hist[v])
+                c = (1.0 if along else 1.0 + tidy if a < 4 else 1.4142 + 2.0 * tidy + 2.0) + (l * back if back > 0 else (l - 1) * back) + off[v] + P * (soft[v] + hist[v])
                 f = F[u]
                 if f >= 0 and f // N == l:
                     q = f - l * N

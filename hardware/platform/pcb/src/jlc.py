@@ -8,7 +8,6 @@ PART = {
     'Microchip MCP23017-E/SO, address 0x27': ('C47023', 'MCP23017-E/SO'),
     'Toshiba TBD62083AFWG': ('C165895', 'TBD62083AFWG,EL'),
     'ams AS5600-ASOM, magnet 6 x 2.5 diametric': ('C79815', 'AS5600-ASOM'),
-    'Microchip 24AA025E48T-I/SN': ('C2060925', '24AA025E48T-I/SN'),
     'Nexperia NX3020NAK': ('C551603', 'NX3020NAK,215'),
     'Vishay SS24-E3/52T': ('C163209', 'SS24-E3/52T'),
     'Amphenol T821110A1S100CEU': ('C7500615', 'T821110A1S100CEU'),
@@ -17,6 +16,7 @@ PART = {
     'JST B7B-PH-K-S': ('C157981', 'B7B-PH-K-S(LF)(SN)'),
     'JST B4B-PH-K-S': ('C131334', 'B4B-PH-K-S(LF)(SN)'),
     'JST S8B-PH-K-S': ('C157915', 'S8B-PH-K-S(LF)(SN)'),
+    'JST S9B-PH-K-S': ('C157912', 'S9B-PH-K-S(LF)(SN)'),
     'JST S7B-PH-K-S': ('C157917', 'S7B-PH-K-S(LF)(SN)'),
     'JST S4B-PH-K-S': ('C157926', 'S4B-PH-K-S(LF)(SN)'),
     '2 x socket 1x20 2.54': ('C7509519', 'DS1023-1x20SF11'),
@@ -61,7 +61,7 @@ PART = {
     'C_0805 10u 25V': ('C15850', 'CL21A106KAYNNNE'),
 }
 # Pins of the footprint that JLCPCB places at 0 degrees, as directions from its middle, y up, seen from the side of the part. Read from the footprint viewer of the part pages
-# (jlcpcb.com/user-center/lcsvg/svg.html?code=NUMBER&detail=1), so the key is the order number: JLCPCB turns two parts of one package differently, S8B one way and S7B and S4B the other
+# (jlcpcb.com/user-center/lcsvg/svg.html?code=NUMBER&detail=1), so the key is the order number: JLCPCB turns two parts of one package differently, S8B one way and S7B, S9B and S4B the other
 SO = lambda a, b, c: {a: (-1, -1), b: (1, -1), c: (1, 1)}  # pin 1 lower left, last pin of the row lower right
 ROW = lambda n, side: {'1': (side, 0), n: (-side, 0)}
 SOT = {'1': (1, -1), '2': (1, 1), '3': (-1, 0)}
@@ -70,7 +70,6 @@ EVEN = 'R_', 'C_', 'PTC_', 'SRP1265A'  # two equal ends, pin 1 at the left
 ZERO = {
     'C47023': SO('1', '14', '15'),
     'C165895': SO('1', '9', '10'),
-    'C2060925': SO('1', '4', '5'),
     'C79815': SO('1', '4', '5'),
     'C2678061': {'1': (-1.25, -2), '7': (2, -1.25), '13': (1.25, 2)},
     'C551603': SOT,
@@ -80,6 +79,7 @@ ZERO = {
     'C157981': ROW('7', 1),
     'C131334': ROW('4', 1),
     'C157915': ROW('8', 1),
+    'C157912': ROW('9', -1),
     'C157917': ROW('7', -1),
     'C157926': ROW('4', -1),
     'C7509519': ROW('20', -1),
@@ -129,7 +129,7 @@ for n, b in B.items():
             for x, y, w, h in H:
                 d = min(w, h)
                 gap = math.hypot(max(abs(x - p[3]) - (p[5][1] + w - d) / 2, 0), max(abs(y - p[4]) - (p[5][2] + h - d) / 2, 0)) - d / 2
-                assert p[5][0] == 't' or gap > 0.2, f'{n}: hole at {x:.2f}, {y:.2f} in or beside {q["ref"]}.{p[0]}'
+                assert p[5][0] == 't' or gap > 0.2 or (p[1] == 'EP' and (round(x, 3), round(y, 3)) in b.heat), f'{n}: hole at {x:.2f}, {y:.2f} in or beside {q["ref"]}.{p[0]}'
         c, name = PART[q['mpn'] or f'{q["fp"]} {q["val"]}']
         two = q['fp'] == 'PICO_SOCKET'  # two sockets of 20 pins
         for ref, pads in ((q['ref'] + 'A', q['pads'][:20]), (q['ref'] + 'B', q['pads'][20:])) if two else ((q['ref'], q['pads']),):

@@ -50,7 +50,7 @@ if __name__ == '__main__':
                 z_dir=-front.z_dir if under else front.z_dir,
             )
             shapes = model(q['fp'])
-            if q['fp'].startswith('JST_') and (n, q['ref']) != ('node', 'J4'):  # J4 of the node board stays free
+            if q['fp'].startswith('JST_'):
                 shapes = shapes + jst(q['fp'], canon(q['fp']), plug=True)
             for name, c, s in shapes:
                 s = (own.location * Rot(0, 0, turn(q)) * s).solids()[0]

@@ -19,8 +19,8 @@ def line_matrices(places, r=0.24e-3, er=2.0):
 
 
 # wires in the order they lie side by side. GND2 is a second ground wire, joined to GND at both ends
-PLUG = ['VCC', 'GND', 'DIN', 'CLK', 'CS', 'DC']  # J3
-FLAT = ['VCC', 'GND', 'CLK', 'GND2', 'DIN', 'CS', 'DC']  # proposed flat cable
+PLUG = ['VCC', 'GND', 'DIN', 'CLK', 'CS', 'DC']  # J3 with eight contacts, up to revision 2 of the main board
+FLAT = ['VCC', 'GND', 'CLK', 'GND2', 'DIN', 'DC', 'CS']  # flat cable, and J3 with nine contacts from revision 3 on
 QUIET = 50.0  # ohm of a pin at 4 mA that holds its wire still
 
 
@@ -166,7 +166,7 @@ NX3020NAK = 20.0 + 2.6, 440 / 4.5 + 2.6
 def i2c(modules, side='left', switch=BSS138P, ribbon=0.24, between=0.15):
     """Capacitance of a line and its rise time 30 to 70 %. The sensor of one module is connected."""
     cable = 50.0  # pF/m of loose PH wires, assumed
-    c = CHIP + 15.9 * TRACK if side == 'left' else CHIP + 7.8 * TRACK
+    c = CHIP + 21.2 * TRACK if side == 'left' else CHIP + 11.5 * TRACK
     if side == 'left':  # expander of the main board, power cable, STUSB4500
         c += CHIP + 0.31 * cable + 3.6 * TRACK + CHIP
     # expander, memory, switch and track of every node board

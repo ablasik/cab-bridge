@@ -4,7 +4,7 @@ A check by calculation of the lever mechanism in `hardware/platform`, before any
 
 ## Verdict
 
-**Nothing breaks at 100 N, so the first lever can be printed.** The M8 screw inside the stem carries a hard pull even when the plastic round it gives way. What fails is less dramatic: the plastic settles and the lever gets loose, an M3 screw tightened too hard pulls its insert out, the sharp ridge of S1 gets rounder, and black plastic in the sun gets soft.
+**Nothing breaks at 100 N, so the first lever can be printed.** The M8 screw inside the stem carries a hard pull even when the plastic round it gives way. What fails is less dramatic: the plastic settles and the lever gets loose, an M3 screw tightened too hard pulls its insert out, and black plastic in the sun gets soft.
 
 - **12 N as in the documents:** every part of the lever holds. The desk itself slides earlier when it is small or the table is smooth, as DESIGN.md already says.
 - **60 to 100 N:** a desk that stands free slides at 15 N and tips at 16.5 N. Such a pull only reaches the lever when somebody holds the desk. The weakest place is then the rotor at the mouth of the stem socket, pushed sideways: margin 1.23 at 100 N with 25 % infill, 1.98 printed solid.
@@ -12,7 +12,7 @@ A check by calculation of the lever mechanism in `hardware/platform`, before any
 
 ## Changes, most useful first
 
-The changes of the print settings and of `ASSEMBLY.md` are made. The two of the model, magnet cap and ridge, are not: the owner models them, the steps are in [MODELLING.md](MODELLING.md).
+All of them are in the model, the print settings and `ASSEMBLY.md`. The rows marked "pocket 2.0 mm" show the magnet cap before.
 
 | Weak place                       | File                                                                                                              | From                      | To                                                                       | Effect                                                                                                                                                                                                                                                                       |
 | -------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------- | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -45,7 +45,7 @@ Margin = limit / load. Below 1 means the last column happens. "For ever" compare
 | Stem under the grip screw                   | 3 Nm, for ever                                  | 13.1 MPa        | 9.5   | 0.73   | creeps                                              |
 | Disc springs opposed, 2 Nm                  | oiled thread, friction 0.15                     | 1.00 of flat    | 0.75  | 0.75   | no travel left, 0.75 is the usual limit of DIN 2093 |
 | Field at the chip, pocket 2.5 mm            | farthest gap, worst stack                       | 30.0 mT         | 22.6  | 0.75   | too weak                                            |
-| Ridge of S1 before EB                       | roller 22 N                                     | 88.4 MPa        | 69.3  | 0.78   | flattens, radius 0.57 mm                            |
+| Ridge of S1 before EB                       | roller 22 N                                     | 67.9 MPa        | 69.3  | 1.02   | flattens, radius 1.06 mm                            |
 | Disc springs the same way round, 3 Nm       | oiled thread, friction 0.15                     | 0.94 of flat    | 0.75  | 0.80   | no travel left, 0.75 is the usual limit of DIN 2093 |
 | Gap, pocket 2.5 mm                          | worst stack                                     | 0.50 mm         | 0.40  | 0.80   | too near                                            |
 | Grip joint, new                             | 100 N                                           | 100 N           | 81    | 0.81   | gapes                                               |
@@ -105,7 +105,7 @@ Margin = limit / load. Below 1 means the last column happens. "For ever" compare
 How to read some rows:
 
 - **Grip joint gapes:** the plastic joint opens by a hair and the grip moves a little. The M8 screw holds on, margin 2.5. With the joint loose, the stem can tilt in its socket (16.4 on 15.9 mm) by about 1.3°, that is 1.5 mm at the grip. Tighten it again after a week as ASSEMBLY.md says, then every few months.
-- **Ridge of S1:** it settles by up to 0.1 mm of its 0.7 mm, then the pressure is low enough. The step into the emergency brake gets softer, it does not vanish.
+- **Ridge of S1:** 68 MPa of 69 with the adjuster fully in. If the plastic is softer than its data sheet, the ridge settles a little and the step into the emergency brake gets softer, it does not vanish.
 - **Spring, endless life:** a margin of 1 is for a million full strokes and more. No document gives a number of cycles. Assumed here: 100 000 passes, 1000 hours of driving with 100 moves an hour.
 - **Magnet beside the chip:** more than 0.25 mm makes the angle a little uneven, the lever still works after calibration.
 

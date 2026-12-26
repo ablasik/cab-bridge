@@ -34,10 +34,10 @@ struct DeskButton {
   uint8_t bit;
   const char *name, *place;
 };
-constexpr DeskButton PANEL[] = {{ACKNOWLEDGE, "SHP and CA", "SW1, GP16"}, {HORN_1, "Horn 1", "SW2, GP17"},        {HORN_2, "Horn 2", "SW3, GP11"},
-                                {SANDING, "Sand", "SW4, GP10"},           {ETCS, "ETCS", "SW5, GP13"},            {DOORS_LEFT, "Doors left", "SW6, GP18"},
-                                {DOORS_CLOSE, "Close doors", "SW7, GP9"}, {DOORS_RIGHT, "Doors right", "SW8, GP8"}, {SPRING_BRAKE, "Spring brake", "SW9, GPA0"},
-                                {RELEASE_BRAKE, "Release the brake", "SW10, GPA1"}, {CRUISE, "Cruise control", "SW11, GPA2"}, {SHUNTING, "Shunting mode", "SW12, GPA3"}};
+constexpr DeskButton PANEL[] = {{ACKNOWLEDGE, "SHP and CA", "SW1, GP16"}, {HORN_1, "Horn 1", "SW2, GP17"},        {HORN_2, "Horn 2", "SW3, GP15"},
+                                {SANDING, "Sand", "SW4, GP14"},           {ETCS, "ETCS", "SW5, GP19"},            {DOORS_LEFT, "Doors left", "SW6, GP18"},
+                                {DOORS_CLOSE, "Close doors", "SW7, GPB0"}, {DOORS_RIGHT, "Doors right", "SW8, GPB6"}, {SPRING_BRAKE, "Spring brake", "SW9, GP26"},
+                                {RELEASE_BRAKE, "Release the brake", "SW10, GP27"}, {CRUISE, "Cruise control", "SW11, GPB4"}, {SHUNTING, "Shunting mode", "SW12, GPB5"}};
 
 class Diagnosis {
 public:
@@ -102,7 +102,6 @@ private:
   }
   static int sideOf(int m) { return m / MODULES_PER_SIDE; }
   bool answers(int m) const { return h.bus[sideOf(m)].has(0x20 + m % MODULES_PER_SIDE); }
-  bool remembers(int m) const { return h.bus[sideOf(m)].has(0x50 + m % MODULES_PER_SIDE); }
   static bool held(const BusScan& bus) { return bus.sdaLow || bus.sclLow; }
   /// Modules the settings use. The firmware keeps asking for them, so they work again when they answer late.
   uint8_t wanted() const {
@@ -135,10 +134,7 @@ private:
       if (answers(m)) {
         if (!(used >> m & 1)) add(Part::Boards, Verdict::Warn, moduleName(m), where, "It did not answer at the start, so it is not used.", "Restart the desk.");
         else if (!(s.modules >> m & 1)) add(Part::Boards, Verdict::Warn, moduleName(m), where, "It did not answer at the start, but it works now.", "If this comes back, a contact is loose: check the plugs of the ribbon and the solder joints of J1 on the node board.");
-        else if (!remembers(m)) add(Part::Boards, Verdict::Warn, moduleName(m), "U3, " + hex(0x50 + m % MODULES_PER_SIDE), "Works, but its memory does not answer. The firmware does not need it yet.", "Check the solder joints of U3 on the node board.");
         else add(Part::Boards, Verdict::Ok, moduleName(m), where, "Answers.");
-      } else if (remembers(m)) {
-        add(Part::Boards, Verdict::Bad, moduleName(m), "U1, " + where, "Its memory answers, its expander does not. So the ribbon and the DIP switch are right.", "Check the solder joints of U1 on the node board.");
       } else if (used >> m & 1) {
         add(Part::Boards, Verdict::Bad, moduleName(m), where, "Does not answer.", "Check the ribbon, with its red wire on pin 1, and the DIP switch of the node board: first module off, off, second on, off.");
       } else if (m % MODULES_PER_SIDE == 0) {
@@ -149,10 +145,9 @@ private:
     }
     for (int side = 0; side < 2; side++) {
       for (int a = BusScan::FIRST; a <= BusScan::LAST; a++) {
-        const bool known = (a >= 0x20 && a <= 0x23) || (a >= 0x50 && a <= 0x53) || a == 0x36 || (side == 0 && (a == 0x27 || a == 0x28 || a == 0x38));
+        const bool known = (a >= 0x20 && a <= 0x23) || a == 0x36 || (side == 0 && (a == 0x27 || a == 0x28 || a == 0x38));
         if (!known && h.bus[side].has(a)) add(Part::Boards, Verdict::Warn, t(side ? "Right ribbon" : "Left ribbon"), hex(a), "No board of the desk has this address.",
-                                                a >= 0x50 && a <= 0x57 ? "It is the memory U3 of a node board: look for a solder bridge or a cold joint at its address pins 1 to 3."
-                                                                       : "Look for a solder bridge or a cold joint at the address pins 15 to 17 of U1 on the boards of this ribbon.");
+                                                "Look for a solder bridge or a cold joint at the address pins 15 to 17 of U1 on the boards of this ribbon.");
       }
     }
   }
@@ -173,7 +168,7 @@ private:
     if (vbus < 4000 || (vbus > 5700 && vbus < MIN_VBUS_MV)) return bad("This is neither 5 V nor 20 V.", "Measure the voltage at C15 of the power board. If it is right there, check R3 and R4. If not, try another charger.");
     if (!fullPower(h.port, vbus)) add(Part::Power, Verdict::Warn, name, value, "The lamps stay dark with this charger.", "Use a USB-C charger with 20 V and 3 A (60 W or more) and a cable with USB-C at both ends, in the socket POWER.");
     else add(Part::Power, Verdict::Ok, name, value, "Enough for all lamps.");
-    if (s.lampSupply) add(Part::Power, Verdict::Try, t("12 V for the lamps"), "GP12", "Switched on. The desk cannot measure it, so light a lamp below.", "All dark: measure pin 4 of J2 on the power board. Without 12 V check wire 9, then U4 and U3 there.");
+    if (s.lampSupply) add(Part::Power, Verdict::Try, t("12 V for the lamps"), "GP22", "Switched on. The desk cannot measure it, so light a lamp below.", "All dark: measure pin 4 of J2 on the power board. Without 12 V check wire 9, then U4 and U3 there.");
   }
 
   void panel() {
@@ -247,10 +242,10 @@ private:
         contact(direction && i < 3 ? t(DIRECTION[i]) : moduleName(m), (i < 3 ? "SW" + std::to_string(3 - i) + ", " : std::string("J4, ")) + "GPA" + std::to_string(i), h.buttons, 1ull << bit, bit);
       }
     }
-    contact(t("Menu knob, turn"), "GP22, GP19", h.knobs, 1u << KNOB_MENU_A | 1u << KNOB_MENU_B, -1, "Turn it.");
-    contact(t("Menu knob, push"), "GP15", h.knobs, 1u << KNOB_MENU_SW);
-    contact(t("Headlight knob, turn"), "GP27, GP26", h.knobs, 1u << KNOB_LIGHT_A | 1u << KNOB_LIGHT_B, -1, "Turn it.");
-    contact(t("Headlight knob, push"), "GP14", h.knobs, 1u << KNOB_LIGHT_SW);
+    contact(t("Menu knob, turn"), "GP11, GP12", h.knobs, 1u << KNOB_MENU_A | 1u << KNOB_MENU_B, -1, "Turn it.");
+    contact(t("Menu knob, push"), "GP13", h.knobs, 1u << KNOB_MENU_SW);
+    contact(t("Headlight knob, turn"), "GP8, GP9", h.knobs, 1u << KNOB_LIGHT_A | 1u << KNOB_LIGHT_B, -1, "Turn it.");
+    contact(t("Headlight knob, push"), "GP10", h.knobs, 1u << KNOB_LIGHT_SW);
   }
 
   void controller() {

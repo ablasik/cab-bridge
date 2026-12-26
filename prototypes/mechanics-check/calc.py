@@ -288,7 +288,7 @@ def check():
     near = abs(a['lever']) < 8
     assert abs(a['grip'][near].max() - 2.5) < 0.25, 'DESIGN.md: 2.5 N to leave zero on S1'
     ridge = (a['lever'] > 28) & (a['lever'] < 34)
-    assert abs(a['grip'][ridge].max() - 2.4) < 0.4, a['grip'][ridge].max()  # DESIGN.md: 2.4 N over the ridge
+    assert abs(a['grip'][ridge].max() - 2.2) < 0.2, a['grip'][ridge].max()  # DESIGN.md: 2.2 N over the ridge
     b = cam.sweep('segment-s10', 2)
     assert abs(abs(b['grip']).max() - 4.5) < 0.4, 'DESIGN.md: 4.5 N for the strongest detent'
     b = FEM['beam check']

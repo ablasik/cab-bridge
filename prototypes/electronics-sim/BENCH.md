@@ -12,18 +12,19 @@ Do this before the main board is ordered. It decides R37 and R38, the clock and 
 
 ## Wiring
 
-Unplug USB before every change. Solder the display end as in `hardware/platform/CABLES.md`: wire 4 joined to wire 2, at most 12 mm separated, every joint insulated. At the other end solder the wires to the pin strip instead of the PHR-8. Later cut the strip off and crimp the PHR-8 on.
+Unplug USB before every change. Solder the display end as in `hardware/platform/CABLES.md`: wire 4 joined to wire 2, at most 12 mm separated, every joint insulated. At the other end solder the wires to the pin strip instead of the PHR-9. Later cut the strip off and crimp the PHR-9 on.
 
 | Pin of the strip | Signal | Wire of the ribbon | Name on the display board        | Pico 2                           |
 | ---------------- | ------ | ------------------ | -------------------------------- | -------------------------------- |
 | 1                | VCC    | 1, red edge        | VCC, **not** 3V3 right beside it | pin 36, 3V3(OUT)                 |
-| 2                | GND    | 2 and 4            | GND                              | pin 3, GND                       |
-| 3                | DIN    | 5                  | MOSI                             | **resistor**, then pin 5 (GP3)   |
-| 4                | CLK    | 3                  | SCLK                             | **resistor**, then pin 4 (GP2)   |
-| 5                | CS     | 6                  | LCD_CS                           | pin 7 (GP5)                      |
-| 6                | DC     | 7                  | LCD_DC                           | pin 6 (GP4)                      |
-| 7                | RST    | 8                  | LCD_RST                          | pin 2 (GP1)                      |
-| 8                | BL     | 9                  | LCD_BL                           | pin 1 (GP0)                      |
+| 2                | GND    | 2                  | GND                              | pin 3, GND                       |
+| 3                | CLK    | 3                  | SCLK                             | **resistor**, then pin 4 (GP2)   |
+| 4                | GND    | 4                  | joined to wire 2                 | pin 8, GND                       |
+| 5                | DIN    | 5                  | MOSI                             | **resistor**, then pin 5 (GP3)   |
+| 6                | DC     | 6                  | LCD_DC                           | pin 6 (GP4)                      |
+| 7                | CS     | 7                  | LCD_CS                           | pin 7 (GP5)                      |
+| 8                | RST    | 8                  | LCD_RST                          | pin 2 (GP1)                      |
+| 9                | BL     | 9                  | LCD_BL                           | pin 1 (GP0)                      |
 | none             | MISO   | a loose wire       | MISO                             | pin 21 (GP16), only for the test |
 
 - **Changing the value:** the two resistors plug straight into the rows of pins 4 and 5 of the Pico, with their other ends in two free rows. Short jumpers go from there to the strip. Swap both together; 0 ohm is a wire bridge.
@@ -91,7 +92,4 @@ Take the first line that fits.
 | 150 ohm passes A to D at 15 MHz                                        | **Order as it is.**                                                                                                |
 | 150 ohm fails, another value passes A to D at 15 MHz                   | **Other resistors:** the largest value that passes, in the parts list of R37 and R38. The pads stay.               |
 | no value passes at 15 MHz, but one passes A to D of the desk at 10 MHz | **10 MHz:** that value, `SPI_HZ` in `display.cpp` to 10000000. A whole picture then takes 0.26 s instead of 0.16 s |
-| D fails with every value, also at 10 MHz                               | **9 pin plug**, after the test below                                                                               |
-| the test below fails too, or a result fits no line                     | **Do not order.** Keep the lines of the monitor for a new design                                                   |
-
-**Test of the 9 pin plug:** solder the strip again in the order of the ribbon, VCC, GND, CLK, GND, DIN, CS, DC, RST, BL, both grounds to GND of the Pico, and repeat the four runs. Only if they pass, change J3 and the housing. TME had no PHR-9 in stock when we looked.
+| D fails with every value, also at 10 MHz, or a result fits no line     | **Do not order.** Keep the lines of the monitor for a new design                                                   |

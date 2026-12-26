@@ -81,8 +81,8 @@
 "solid": true
 },
 "test-t3-nuts-and-inserts": {
-"g": 19.0,
-"min": 36,
+"g": 19.1,
+"min": 37,
 "warn": [],
 "brim": 0,
 "support": false,
@@ -181,8 +181,8 @@
 "solid": true
 },
 "magnet-cap-x2": {
-"g": 3.8,
-"min": 10,
+"g": 3.9,
+"min": 11,
 "warn": [],
 "brim": 0,
 "support": false,

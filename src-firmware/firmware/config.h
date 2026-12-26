@@ -19,12 +19,12 @@ constexpr uint8_t CALIBRATE = 17;
 
 /// Main board of the modular desk, hardware/platform/WIRING.md. The button order is in protocol.h.
 namespace PlatformPins {
-constexpr uint8_t BUTTONS[] = {18, 9, 8, 16, 10, 17, 11, 13};
-constexpr uint8_t MENU_A = 22, MENU_B = 19, LIGHT_A = 27, LIGHT_B = 26;
-constexpr uint8_t MENU_SW = 15, LIGHT_SW = 14;
+constexpr uint8_t BUTTONS[] = {18, 16, 14, 17, 15, 19, 26, 27};
+constexpr uint8_t MENU_A = 11, MENU_B = 12, LIGHT_A = 8, LIGHT_B = 9;
+constexpr uint8_t MENU_SW = 13, LIGHT_SW = 10;
 constexpr uint8_t TFT_BL = 0, TFT_RST = 1, TFT_SCK = 2, TFT_MOSI = 3, TFT_DC = 4, TFT_CS = 5;
 constexpr uint8_t SDA1 = 6, SCL1 = 7;
-constexpr uint8_t LAMP_SUPPLY = 12;  // high = 12 V on
+constexpr uint8_t LAMP_SUPPLY = 22;  // high = 12 V on
 constexpr uint8_t VBUS_SENSE = 28;   // voltage at the USB-C socket through 68k and 10k
 }
 

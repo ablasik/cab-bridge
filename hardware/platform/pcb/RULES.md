@@ -1,0 +1,147 @@
+# Rules for the boards
+
+This is the only place for them. What the desk does and why stands in [DESIGN.md](../DESIGN.md), how the scripts work in [src/README.md](src/README.md), how to order in [BOM.md](../BOM.md#boards).
+
+**How to use it.** Go through every rule for every board, with a picture of both sides open: parts 1 to 3 after the placement and **before any track is drawn**, all of it before an order. Clean rule checks only prove that a board keeps the rules of the program. A board is released when every rule is kept, or the reason why not stands under "Exceptions" at the end.
+
+A rule with a link comes from that source. **Own** is a rule of this project.
+
+## 1. Purpose and size
+
+1. Every part, plug and square centimetre has a purpose **in this version**. When something is dropped from the desk, look for what was only there for it: parts, area, plugs, holes, wires. Own.
+2. The outline follows from the fixed things (plugs, screws, buttons, housing) and the parts, never from the version before. When the parts fill less than about 40 %, say why. Own.
+3. Plain rectangles, under 100 × 100 mm where possible: there the price jumps. Own.
+4. Board, screws and heights are checked in the model of the housing. [azonenberg][azon]
+5. No processor and no module on a board but the Pico. Own.
+6. The size and the number of layers are chosen after a trial placement, not before. Own.
+
+## 2. Placement
+
+1. Order: what the housing fixes (plugs, screws, buttons, display), then the main chips and the power chips, then the capacitors and resistors of each chip, then the rest. [JLCPCB][place]
+2. Parts of one function stand together. Power, digital and sensitive parts have areas of their own. [JLCPCB][place]
+3. Current and signals run one way, from input to output. A plug sits at the edge where its cable comes from. [JLCPCB][place]
+4. Noisy (converters, coils, clocks) stays away from sensitive (sensors, feedback, reset). [JLCPCB][place]
+5. A supply capacitor stands at the supply pin, with a short wide way to the pin and to ground. Beyond about 3 mm look for a better place. [Bogatin][seven]; the 3 mm are our own.
+6. Hot parts have copper round them and stand away from parts that mind heat. [42 checks][forty]
+7. Ceramic capacitors and sensors keep away from screws and board edges, where the board bends. [JLCPCB][place], [azonenberg][azon]
+8. Room for a finger at every plug, for its cable, for a screwdriver at every screw, and for the iron at every joint soldered by hand: at least 2 mm to plastic. [azonenberg][azon]; the 2 mm are our own.
+9. No part under or in another one. Parts stand in rows and columns. Own.
+10. The antenna of the Pico 2 W: no copper under and beside it, on both sides. [42 checks][forty]
+11. **The placement is shown to the owner before routing.** Own.
+12. **No part within 3 mm of the board edge while there is room further in.** Only plugs, sockets and what the housing fixes stand at the edge. The free area is shared out between the groups, not left in one piece beside a crowded corner. Own.
+
+## 3. Cables and plugs
+
+1. No cable lies across a coil or a converter. Own, from [Analog Devices][coil]: a coil couples into what lies near it.
+2. A plug has as close to one ground contact per fast line as it allows, with the ground next to the clock. [Bogatin][seven]
+3. Every plug between boards is keyed and has pin 1 at the printed dot. Plugs that must not be swapped have different numbers of contacts. Own.
+4. Cables run along the walls and are tied, with enough length to open the desk. [Passive Components][emc], own.
+5. A plug, cable and contact carry their current with room to spare: 1 A for JST PH and the ribbon as we use them. Own.
+
+## 4. Ground
+
+1. Two layers: **parts, signals and supply on one side, ground on the other.** Where buttons need both sides, the side with fewer parts is the ground. [Bogatin][seven]
+2. A track on the ground side is a short bridge. A long one gets a ground strap across it on the other side. [Bogatin][seven]
+3. No fast line (display, USB) crosses a gap in the ground under it. [42 checks][forty], [Passive Components][emc]
+4. Where a fast line changes sides, a ground via stands beside it. [Passive Components][emc]
+5. Ground poured between the tracks does not count as the ground side. Loose islands of it are removed or tied down. [Bogatin][seven]
+6. One ground for everything, not cut into parts. Own.
+7. When this cannot be done on two layers, ask for the price of four instead of cutting the ground. Own, after [Texas Instruments][ti] and [Analog Devices][an139].
+
+## 5. Tracks
+
+1. Critical lines are drawn by hand before the router runs: converters, USB, display, supply. [JLCPCB][guide]
+2. Tracks and gaps at least 0.2 mm, rings round holes at least 0.254 mm, so that every board can be made with 1 or 2 oz copper. No board needs more. Drawn wider where there is room. Own, limits of JLCPCB.
+3. The width fits the current, with room to spare: signals 0.2 to 0.3 mm, **a supply that feeds something 1.0 mm or more**, branches that only measure or pull up 0.5 mm. Narrower only for the last millimetres at a narrow pin. By IPC-2221 a track of 1.0 mm warms by 10 °C at 2.4 A (1 oz, outer side), and no supply track carries more than 1 A; more than that runs in copper areas. Own, [Bogatin][seven]
+4. Signals keep apart where there is room, that lowers what one puts into the next. [Bogatin][seven]
+5. Corners at 45 degrees, few of them, tracks side by side on common lines. Own.
+6. No copper within 3 mm of the middle of a screw, on both sides. Own.
+7. Copper keeps at least 0.3 mm from the board edge. Own, checked by `fin.py`.
+
+## 6. Converters
+
+1. The loop of input capacitor, VIN and GND is the smallest on the board: the capacitor right at the two pins, on the same side, ground whole beneath. [Texas Instruments][ti], [Analog Devices][an139]
+2. The capacitor of VCC and the one of BOOT stand at their pins, with short wide tracks. [Texas Instruments][ti]
+3. The divider of FB stands at the FB pin. Its line to the output keeps away from SW and the coil. [Texas Instruments][ti]
+4. The copper of SW is as small as the current allows. VIN, output and ground are wide. [Texas Instruments][ti]
+5. No signal under or beside a coil, on either side. The ground beneath stays whole. [Analog Devices][coil]
+6. Under the pad of the chip: vias for the heat. Texas Instruments asks for at least 4 × 3 of 0.25 mm, JLCPCB names 0.2 to 0.3 mm, 1.0 to 1.2 mm apart, and paste on 50 to 75 % of the pad. [Texas Instruments][ti], [JLCPCB][heat]
+7. Two equal converters have the same layout. Own.
+
+## 7. USB, static charge, buttons
+
+1. D+ and D- side by side, equally long, over whole ground. 90 Ω: Raspberry Pi uses 0.8 mm lines 0.15 mm apart on a 1 mm board. Thicker boards do not reach it, there the slow USB of the Pico is forgiving. [Raspberry Pi][rp]
+2. The protection chip stands at the plug, under 10 mm away. The line runs **through its pad**, no branch, no via before it. [JLCPCB][tvs], [Texas Instruments][esd]
+3. Its ground pin has a short wide way and its own via to ground. [JLCPCB][tvs]
+4. No unprotected line runs beside the piece between plug and protection. [Texas Instruments][esd]
+5. Everything a hand touches has protection: each contact has a series resistor and a capacitor to ground. Own.
+
+## 8. Making and soldering
+
+1. The files keep the limits of JLCPCB, with room to spare. [azonenberg][azon]
+2. Economic assembly: machine-soldered parts on one side only. Own, from the order page.
+3. At least 0.2 mm between pads of different parts, so that a web of mask stays. Own.
+4. No open hole within 0.2 mm of a machine-soldered pad, the paste runs into it. **Only exception: heat vias under a chip**, small as in 6.6. Own.
+5. Ground pads soldered by hand hang on spokes, or they do not get hot. [azonenberg][azon], [42 checks][forty]
+6. Parts are genuine, in production and in the catalogue of JLCPCB. Stock is checked before the order. Own.
+7. Black solder mask. Own.
+
+## 9. Print
+
+1. Every part has a number, 1 mm high, closer to it than to any other part and not on a pad. Without room for it, the placement is too tight. [azonenberg][azon], own.
+2. Pin 1 and the bar of a diode are visible with the part fitted. [42 checks][forty]
+3. Every plug has its name beside it, readable with the plug in. Own.
+4. Name and revision of the board are printed, and go up with every change that is ordered. [azonenberg][azon]
+
+## 10. Testing and repair
+
+1. Every supply voltage and a ground next to it can be measured with the board in its place. [42 checks][forty], [Bogatin][seven]
+2. A lamp on each supply voltage helps, where there is room. [Bogatin][seven]
+3. Chips have room round them for tweezers and an iron. [JLCPCB][place]
+
+## 11. Last look
+
+1. The Gerber files opened in a viewer: both sides, every layer, holes, outline, print. [42 checks][forty], [azonenberg][azon]
+2. Board, order files, desk model and the file open in PCBCraft show the same revision. Own.
+3. The placement preview of JLCPCB: side, angle and pin 1 of every part. [42 checks][forty]
+4. Findings are ranked: the board does not work, it needs a new one later, it is only untidy. Nothing of the first two kinds may be open. [42 checks][forty]
+
+## Not taken over
+
+- **The sources disagree about poured ground.** [JLCPCB][pour] recommends it on both sides, Bogatin wants none on the side of the parts. We pour it on both: it carries heat away from the converters. Rule 4.5 keeps it from being mistaken for a ground.
+- Marks for the assembly machine (fiducials): JLCPCB does not need them for Economic assembly. [JLCPCB][cap]
+- Bogatin and azonenberg print and test for large series. Rails for panels, layer marks and impedance strips have no use here.
+
+## Exceptions
+
+What says "Stays" is meant.
+
+| Board    | Rule     | What is wrong                                                                                                                 |
+| -------- | -------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `power`  | 1.2      | parts fill 34 %: the sockets in the rear wall and the screws set the width, the two converters the height. Stays              |
+| `power`  | 4.3      | the 20 V of U2 cross once below D+ and D-, 12 mm on the ground side: the pair divides the board from edge to edge. Stays      |
+| `power`  | 7.1      | D+ and D- are 0.3 mm wide and 0.2 mm apart: 90 Ω needs more than a 1.6 mm board has room for. Stays                           |
+| `power`  | 5.3      | the 20 V of the 5 V converter run 0.5 mm wide from the main switch Q2 to U2: 0.2 A, a track of that width stands 1.4 A. Stays |
+| `main`   | 1.2, 1.3 | 130 mm wide and 28 % filled: twelve buttons 36 mm apart set the size. Stays                                                   |
+| `main`   | 2.8      | plastic beside joints soldered by hand: J3 1.7 mm from SW10 and SW11, the sockets of the Pico 1.3 mm from SW6. Stays          |
+| `main`   | 2.9      | C16 lies under the Pico, which stands 8 mm above it on its sockets. Stays                                                     |
+| `main`   | 4.2      | 0.4 m of short bridges on the ground side, the longest 10 mm, none under clock and data of the display. Stays                 |
+| `node`   | 2.12     | R8 2.9 mm from the edge, in one row with R7 and the switch. Stays                                                             |
+| `lid`    | 1.2      | three buttons 27 mm apart set the size. J1 stands 1.2 mm over the edge, so that the iron reaches SW2. Stays                   |
+| `sensor` | 1.2      | 15 % filled: the four screws and the place of the magnet set the size. Stays                                                  |
+
+[place]: https://jlcpcb.com/blog/pcb-component-placement-guide-2026
+[guide]: https://jlcpcb.com/blog/pcb-layout-process-guide-2026-mastering-pcb-design
+[pour]: https://jlcpcb.com/blog/complete-pcb-layout-guide
+[cap]: https://jlcpcb.com/capabilities/pcb-assembly-capabilities
+[seven]: https://www.signalintegrityjournal.com/blogs/12-fundamentals/post/1207-seven-habits-of-successful-2-layer-board-designers
+[azon]: https://github.com/azonenberg/pcb-checklist/blob/master/layout-checklist.md
+[forty]: https://github.com/badboyrio/pcb-design-review-checklist
+[ti]: https://www.ti.com/document-viewer/LMR33630/datasheet
+[an139]: https://www.analog.com/en/resources/app-notes/an-139.html
+[coil]: https://www.analog.com/en/resources/analog-dialogue/raqs/raq-issue-164.html
+[heat]: https://jlcpcb.com/blog/pcb-thermal-pad-design
+[emc]: https://passive-components.eu/emc-compliant-pcb-and-connector-design-guidelines/
+[rp]: https://pip.raspberrypi.com/documents/RP-008280-DS-hardware-design-with-rp2350.pdf
+[esd]: https://www.ti.com/document-viewer/lit/html/SLVA680
+[tvs]: https://jlcpcb.com/blog/tvs-diode-placement

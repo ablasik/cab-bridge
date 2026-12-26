@@ -18,20 +18,22 @@ A board is saved only when `hunt.sh` prints CLEAN: 0 errors in both rule checks,
 
 **Print:** letters are 1 mm high, the least JLCPCB prints readably. A part number without a clear place beside its own part is left out, `kicad.py` lists them.
 
-**Copper up to 2 oz:** JLCPCB makes it from 0.16 mm tracks and gaps and 0.254 mm rings round plated holes. All six boards keep one rule: tracks and gaps at least 0.2 mm, rings at least 0.254 mm (`LIMIT`, `RING` in `boards.py`); `fin.py` sets it as the design rule and `copper.py` measures it in the Gerber files. A board is drawn wider where it has room (`ws`, `wp`, `clr`, `via` in `boards.py`): 0.3 mm tracks and gaps, 0.6 mm for power, vias of 1.0 mm with a 0.4 mm hole. No copper lies within 3 mm of the middle of a screw (`head`). Pads stand at least 0.2 mm apart, the web of mask 2 oz needs: `power` therefore has windows as large as its pads (`mask`). `cuts` takes the ground pour away where it would leave a finer gap between two of its own pieces.
+**Copper up to 2 oz:** JLCPCB makes it from 0.16 mm tracks and gaps and 0.254 mm rings round plated holes. All six boards keep one rule: tracks and gaps at least 0.2 mm, rings at least 0.254 mm (`LIMIT`, `RING` in `boards.py`); `fin.py` sets it as the design rule and `copper.py` measures it in the Gerber files. A board is drawn wider where it has room (`ws`, `wp`, `clr`, `via` in `boards.py`): 0.3 mm tracks and gaps, 1.0 mm (`main`) or 0.6 mm for power, vias of 1.0 mm with a 0.4 mm hole. `power` has vias of 0.82 mm with a 0.3 mm hole, because some stand in the soldered pads of its chips and carry their heat away (`heat`). No copper lies within 3 mm of the middle of a screw (`head`). Pads stand at least 0.2 mm apart, the web of mask 2 oz needs: `power` therefore has windows as large as its pads (`mask`). `cuts` takes the ground pour away where it would leave a finer gap between two of its own pieces.
 
-**Order in the tracks:** small boards are drawn by hand (`wire` in `boards.py`), the router joins only what is left. On the others it lays long tracks left-right on the front and up-down on the back, on common lines, and cuts the corners at 45 degrees (`tidy`, `viac`, `back`). Copper areas (`zones`) join their pads without tracks.
+**USB data (D+ and D-, `power`):** the only pair of the desk. Both lines are drawn by hand side by side, 0.3 mm wide and 0.2 mm apart, through U5 and not past it, on the front over the ground of the back. Raspberry Pi asks for 90 Ω, which needs much wider lines (see [RULES.md](../RULES.md)): these are too thin for it. At 12 Mbit/s USB forgives that.
+
+**Order in the tracks:** `knobs` and `sensor` are drawn by hand (`wire` in `boards.py`), on the others the router joins what is left. One side belongs to the ground: `back` is the price of a step on the back, below 0 of a step on the front, `viac` that of a via, `tidy` that of a step against the direction of the layer. Corners are cut at 45 degrees. Copper areas (`zones`) join their pads without tracks.
 
 Environment variables, as used for the saved boards:
 
-| Board    | Seed         | OFF, ground pads with a track instead of spokes | LOOSE | Prices               |
-| -------- | ------------ | ----------------------------------------------- | ----- | -------------------- |
-| `main`   | 65           | `SW8.2,SW4.2`                                   | 1     | `viac` 100           |
-| `node`   | 63           | `J1.2,J2.2`                                     |       | `viac` 100           |
-| `power`  | 72, `KEEP=1` |                                                 | 1     | `tidy` 0, `back` 1.5 |
-| `lid`    | 61           |                                                 |       | all tracks by hand   |
-| `knobs`  | 61           |                                                 |       | all tracks by hand   |
-| `sensor` | 61           |                                                 |       | all tracks by hand   |
+| Board    | Seed | OFF, ground pads with a track instead of spokes | LOOSE | Prices                         |
+| -------- | ---- | ----------------------------------------------- | ----- | ------------------------------ |
+| `main`   | 29   |                                                 | 1     | `tidy` 0, `viac` 50, `back` -9 |
+| `node`   | 77   |                                                 | 1     | `tidy` 0, `viac` 50, `back` 9  |
+| `power`  | 94   |                                                 | 1     | `tidy` 0, `back` 4             |
+| `lid`    | 72   |                                                 | 1     | `tidy` 0, `viac` 50, `back` -9 |
+| `knobs`  | 61   |                                                 |       | all tracks by hand             |
+| `sensor` | 61   |                                                 |       | all tracks by hand             |
 
 A pad in OFF gets no spokes to the pour, so it needs a ground track drawn in `boards.py`. The prices stand in `boards.py`; `TIDY`, `VIAC` and `BACK` in the environment replace them for a trial.
 

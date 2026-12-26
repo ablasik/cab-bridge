@@ -67,13 +67,13 @@ between ADC_VREF (pin 35) and AGND (pin 33), never 5 V.
 | ---------------- | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | Potentiometers   | GP26, GP27, GP28                                        | none, those pins have other jobs                                                                      |
 | Right ribbon     |                                                         | GP6 (SDA), GP7 (SCL)                                                                                  |
-| Direct buttons   | GP2 to GP14, GP16, GP18, GP19                           | GP8 to GP11, GP13, GP16 to GP18, see the protocol                                                     |
+| Direct buttons   | GP2 to GP14, GP16, GP18, GP19                           | GP14 to GP19, GP26, GP27, see the protocol                                                            |
 | Expander         | MCP23017 at 0x20 on GP20 and GP21: 14 more buttons      | MCP23017 at 0x27: four buttons and the button lamps                                                   |
 | Calibrate levers | GP17, hold 3 s, then move every lever end to end in 5 s | on the screen                                                                                         |
-| Menu knob        |                                                         | A GP22, B GP19, push GP15                                                                             |
-| Headlight knob   |                                                         | A GP27, B GP26, push GP14, an axis of its own                                                         |
+| Menu knob        |                                                         | A GP11, B GP12, push GP13                                                                             |
+| Headlight knob   |                                                         | A GP8, B GP9, push GP10, an axis of its own                                                           |
 | Screen (ST7796S) |                                                         | SCK GP2, MOSI GP3, CS GP5, DC GP4, RST GP1, BL GP0                                                    |
-| Lamp supply      |                                                         | GP12 switches 12 V on, GP28 reads the voltage at the USB-C socket, STUSB4500 at 0x28 on GP20 and GP21 |
+| Lamp supply      |                                                         | GP22 switches 12 V on, GP28 reads the voltage at the USB-C socket, STUSB4500 at 0x28 on GP20 and GP21 |
 
 The desk pins are those of the main board in `hardware/platform/WIRING.md`. The two layouts use the same pins
 in opposite directions, so the firmware looks for the expander at 0x27 at every start and then takes the desk
@@ -117,11 +117,11 @@ line on top of the screen appears every other two seconds as long as a lever wit
 Up to four lever modules sit on each side of the control module, counted from it: the left ribbon is GP20 and GP21,
 the right one GP6 and GP7. Each has an MCP23017 at 0x20 plus its number on the DIP switch (0 to 3):
 
-| Pins         | Use                                                                                   |
-| ------------ | ------------------------------------------------------------------------------------- |
-| GPA0 to GPA5 | six contacts, bits 12 to 17 on the first module on the left, the next six on the next |
-| GPB0         | connects the AS5600, because every AS5600 has the same address                        |
-| GPB1 to GPB6 | lamps of the six contacts                                                             |
+| Pins         | Use                                                                                                                                                 |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GPA0 to GPA5 | contacts, bits 12 to 17 on the first module on the left, the next six on the next. The node board has a plug for GPA0 to GPA2, the others stay open |
+| GPB0         | connects the AS5600, because every AS5600 has the same address                                                                                      |
+| GPB1 to GPB6 | lamps of the contacts                                                                                                                               |
 
 One module has the direction buttons. Its GPA0 to GPA2 are forward, neutral and reverse and always use bits 0 to 2.
 

@@ -43,18 +43,29 @@ inline uint32_t moduleInputs(uint16_t pressed) { return (pressed & 0x7F) | ((pre
 enum DeskBit : uint8_t { DOORS_LEFT = 3, DOORS_CLOSE, DOORS_RIGHT, ACKNOWLEDGE, SANDING, HORN_1, EMERGENCY, HORN_2, ETCS, SPRING_BRAKE = 60, RELEASE_BRAKE, CRUISE, SHUNTING };
 
 /// Buttons on PlatformPins::BUTTONS, in the same order.
-constexpr uint8_t DESK_BUTTONS[] = {DOORS_LEFT, DOORS_CLOSE, DOORS_RIGHT, ACKNOWLEDGE, SANDING, HORN_1, HORN_2, ETCS};
+constexpr uint8_t DESK_BUTTONS[] = {DOORS_LEFT, ACKNOWLEDGE, SANDING, HORN_1, HORN_2, ETCS, SPRING_BRAKE, RELEASE_BRAKE};
 
-/// Four buttons are on GPA0 to GPA3 of the expander on the main board, in the order of their bits.
-inline uint64_t panelButtons(uint8_t pressed) { return (uint64_t)(pressed & 0x0F) << SPRING_BRAKE; }
+/// What is on each pin of the expander on the main board, GPA0 to GPA7 and then GPB0 to GPB7: the contacts of four
+/// buttons on port B, a lamp on every other pin.
+constexpr uint8_t PANEL_CONTACTS = 0b01110001;
+constexpr uint8_t PANEL_PINS[] = {DOORS_RIGHT, SANDING, HORN_2, HORN_1, ACKNOWLEDGE, ETCS, DOORS_LEFT, DOORS_CLOSE,
+                                  DOORS_CLOSE, SPRING_BRAKE, RELEASE_BRAKE, CRUISE, CRUISE, SHUNTING, DOORS_RIGHT, SHUNTING};
+constexpr bool isContact(int pin) { return pin >= 8 && PANEL_CONTACTS >> (pin - 8) & 1; }
 
-/// Lamp in each button, GPA4 to GPA7 and then GPB0 to GPB7 of the expander on the main board.
+/// Pressed contacts on port B of the expander as bits of the protocol.
+inline uint64_t panelButtons(uint8_t pressed) {
+  uint64_t out = 0;
+  for (int i = 0; i < 8; i++) out |= (uint64_t)(pressed & PANEL_CONTACTS & 1 << i ? 1 : 0) << PANEL_PINS[i + 8];
+  return out;
+}
+
+/// The twelve lamps in the order of the lamp test.
 constexpr uint8_t DESK_LAMPS[] = {SPRING_BRAKE, RELEASE_BRAKE, CRUISE, SHUNTING, DOORS_LEFT, HORN_1, ACKNOWLEDGE, HORN_2, DOORS_CLOSE, ETCS, SANDING, DOORS_RIGHT};
 
 /// Lit buttons to the outputs of the expander, port A in the low byte.
 inline uint16_t lampOutputs(uint64_t lit) {
   uint16_t out = 0;
-  for (int i = 0; i < 12; i++) out |= (lit >> DESK_LAMPS[i] & 1) << (i + 4);
+  for (int i = 0; i < 16; i++) out |= (isContact(i) ? 0 : lit >> PANEL_PINS[i] & 1) << i;
   return out;
 }
 

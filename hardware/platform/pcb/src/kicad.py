@@ -102,7 +102,7 @@ def export(n, sd, out):
     BX = {
         q['ref']: (
             q['side'],
-            min(a[3] - a[5][-1] / 2 if a[5][0] == 's' else a[3] - a[5][2] / 2 for a in q['pads']),
+            min(a[3] - (a[5][1] if a[5][0] == 's' else a[5][2]) / 2 for a in q['pads']),
             min(a[4] - a[5][2] / 2 for a in q['pads']),
             max(a[3] + (a[5][1] if a[5][0] == 's' else a[5][2]) / 2 for a in q['pads']),
             max(a[4] + a[5][2] / 2 for a in q['pads']),
@@ -126,7 +126,8 @@ def export(n, sd, out):
 
     def label1(ref, l, t, c0, home, z, last):  # as close to its own part as possible and never closer to another one
         w = (len(t) * 0.95 + 0.1) * z
-        near = [k for k in BX if k != ref and BX[k][0] == l]
+        at0 = BX[ref]  # the Pico stands on sockets above its neighbours: what lies between its legs may be named there
+        near = [k for k in BX if k != ref and BX[k][0] == l and not (BX[k][1] < at0[1] and BX[k][2] < at0[2] and BX[k][3] > at0[3] and BX[k][4] > at0[4])]
         C = []
         for i in range(-60, 61):
             for j in range(-60, 61):
@@ -186,7 +187,7 @@ def export(n, sd, out):
                 print(n, 'no place for the pin 1 dot', q['ref'])
         xs = [p_[3] for p_ in q['pads']]
         ys = [p_[4] for p_ in q['pads']]
-        TX[q['ref']] = label(q['ref'], l, q['ref'], ((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2), lambda u, v: dist(q['ref'], u, v))
+        TX[q['ref']] = None if q['ref'] in [t[1] for t in b.names] else label(q['ref'], l, q['ref'], ((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2), lambda u, v: dist(q['ref'], u, v))
 
     def beside(ref, l, t, c0, home):  # a name next to the plug, where the fitted plug does not hide it; only without such a place under it
         add = [box(*body(c)) for c in b.parts if c['side'] == l and body(c) and c['fp'] not in ('ONPOW_GQ16F', 'PICO_SOCKET')]
@@ -254,7 +255,7 @@ def export(n, sd, out):
                     f'(pad "{a[0]}" thru_hole circle {at} (size {a[5][2]} {a[5][2]}) (drill {a[5][1]}) (layers "*.Cu" "*.Mask") (remove_unused_layers no){net}{TH(n, q["ref"], a)}{u})'
                 )
             else:
-                p.append(f'(pad "{a[0]}" smd rect {at} (size {a[5][1]} {a[5][2]}) (layers "{s}.Cu" "{s}.Paste" "{s}.Mask"){net}{SM(b, q["ref"], a)}{" (solder_paste_margin -0.25)" if q["fp"] == "QFN24_4x4" and a[1] == "EP" else ""}{u})')
+                p.append(f'(pad "{a[0]}" smd rect {at} (size {a[5][1]} {a[5][2]}) (layers "{s}.Cu" "{s}.Paste" "{s}.Mask"){net}{SM(b, q["ref"], a)}{f" (solder_paste_margin {-0.2 if q['fp'] == 'HVSSOP8' else -0.25})" if a[1] == "EP" else ""}{u})')
         for i, (rf, l, c) in enumerate(LN):
             if rf == q['ref']:
                 p += [

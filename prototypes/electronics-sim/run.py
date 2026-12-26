@@ -202,7 +202,7 @@ check('I2C: low level of the Pico at U1, 12 mA pins', 0.35, 0.5 / 12e-3 * sink +
 check('I2C: low level of an MCP23017 at the Pico', 0.8, 0.8 / 3e-3 * sink, 'V', 'MCP23017 D080; RP2350 VIL', 'calc')
 
 # ---------------------------------------------------------------- start of the Pico, discharge, back-feeding
-check('GP12 floats with the E9 leakage: gate of Q1', 0.9, 120e-6 * 4700, 'V', 'RP2350-E9; BSS138P threshold', 'calc')
+check('GP22 floats with the E9 leakage: gate of Q1', 0.9, 120e-6 * 4700, 'V', 'RP2350-E9; BSS138P threshold', 'calc')
 check('lamp driver input while the expander resets', 0.6, 1e-6 * 33e3, 'V', 'TBD62083A: 33 kohm inside; MCP23017 1 µA', 'calc')
 v_esd = 8000 * 150e-12 / (100e-9 * 0.8)
 check('8 kV on a contact: voltage across its 100 nF', 50, v_esd, 'V', 'IEC 61000-4-2, 150 pF; capacitor 50 V', 'calc')

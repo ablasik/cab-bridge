@@ -123,9 +123,9 @@ fn drive() -> String {
     w.game.expect(HORN, 0.0, 500);
     w.desk.tell("lights 2");
     w.game.expect(LIGHTS, 2.0, 1000);
-    w.desk.tell("gpio 14 0");
+    w.desk.tell("gpio 10 0");
     w.game.expect(LIGHTS, 0.0, 1000);
-    w.desk.tell("gpio 14 1");
+    w.desk.tell("gpio 10 1");
     w.done(format!("lever to its end {lever:.0?}, button {button:.0?}"))
 }
 
@@ -152,13 +152,13 @@ fn screen() -> String {
     w.game.report("physics_output_impuls/shp", 1.0);
     shows(&mut w.desk, "5.0 bar");
     shows(&mut w.desk, "SHP");
-    // The lamp in the acknowledge button is the seventh output of the main board.
+    // The lamp in the acknowledge button is GPA4 of the expander on the main board.
     wait("lit button", Duration::from_secs(2), || {
-        w.desk.lamps().starts_with("1 040")
+        w.desk.lamps().starts_with("1 0010")
     });
     w.game.report("physics_output_impuls/shp", 0.0);
     wait("dark button", Duration::from_secs(2), || {
-        w.desk.lamps().starts_with("1 000")
+        w.desk.lamps().starts_with("1 0000")
     });
 
     w.desk.turn(1);
@@ -172,11 +172,11 @@ fn screen() -> String {
     // Without the game nothing old may stay on the screen or in the buttons.
     w.game.report("physics_output_impuls/shp", 1.0);
     wait("lit button", Duration::from_secs(2), || {
-        w.desk.lamps().starts_with("1 040")
+        w.desk.lamps().starts_with("1 0010")
     });
     w.game.stop();
     let dark = wait("dark button", Duration::from_secs(4), || {
-        w.desk.lamps().starts_with("1 000")
+        w.desk.lamps().starts_with("1 0000")
     });
     shows(&mut w.desk, "Waiting for SimRail");
     w.done(format!("lamps dark {dark:.1?} after the end of the game"))
@@ -1088,7 +1088,7 @@ fn long_run() -> String {
         w.desk.drive(0.0);
         w.game.expect(HANDLE, 0.0, 1000);
         w.desk.turn(if round % 2 == 0 { 1 } else { -1 });
-        let lit = if round % 2 == 0 { "1 000" } else { "1 040" };
+        let lit = if round % 2 == 0 { "1 0000" } else { "1 0010" };
         wait("lamp", Duration::from_secs(2), || {
             w.desk.lamps().starts_with(lit)
         });

@@ -32,15 +32,15 @@ radius of 5 mm, the arm turns about a pivot 24 mm from the roller and the spring
 The torque on the lever is the derivative of the spring energy by the lever angle; the force at the grip is that torque divided by the distance
 of the grip from the axis (106.8 mm for G2, 103.6 mm for G3 T, from `cad/bodies.json`).
 
-| Quantity                    | Value                                                     | Kind                                                                                            |
-| --------------------------- | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Spring RS PRO 821-368       | 1.67 N/mm, 20 mm free, 14.3 N at minimum length           | measured: [RS datasheet page](https://uk.rs-online.com/web/p/compression-springs/0821368)       |
-| Cams of S1, S2, S3, S4, S10 | the parameters of the part files                          | measured (read from the `*.sc` files, nothing changed)                                          |
-| Spring preload              | 4.56 mm at roller distance 34.0 mm (spring 15.4 mm long)  | calculated: chosen so that S1 needs 2.5 N to leave zero, as DESIGN.md says                      |
-| Check                       | S1 over the ridge into EB: 2.4 N; strongest click 4.6 N   | calculated; DESIGN.md says 2.4 N and 4.5 N (`python3 -B detent.py` asserts both, ±0.1 and ±0.2) |
-| Lever weight                | about 0.05 N·m per radian of tilt                         | calculated from `cad/slice.json` and `cad/bodies.json` masses                                   |
-| Friction                    | friction pad 0.6 N at the grip; roller 0.05 (jammed: 0.3) | **assumed** (the pad: 0.6 N at the grip on S1, `ASSEMBLY.md`)                                   |
-| Print error                 | 0.15 mm of cam too high                                   | DESIGN.md (0.15 mm cam too high)                                                                |
+| Quantity                    | Value                                                     | Kind                                                                                                                   |
+| --------------------------- | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Spring RS PRO 821-368       | 1.67 N/mm, 20 mm free, 14.3 N at minimum length           | measured: [RS datasheet page](https://uk.rs-online.com/web/p/compression-springs/0821368)                              |
+| Cams of S1, S2, S3, S4, S10 | the parameters of the part files                          | measured (read from the `*.sc` files, nothing changed)                                                                 |
+| Spring preload              | 4.56 mm at roller distance 34.0 mm (spring 15.4 mm long)  | calculated: chosen so that S1 needs 2.5 N to leave zero, as DESIGN.md says                                             |
+| Check                       | S1 over the ridge into EB: 1.9 N; strongest click 4.6 N   | calculated; DESIGN.md says 2.2 N, from the exact arcs, and 4.5 N (`python3 -B detent.py` asserts both, ±0.35 and ±0.2) |
+| Lever weight                | about 0.05 N·m per radian of tilt                         | calculated from `cad/slice.json` and `cad/bodies.json` masses                                                          |
+| Friction                    | friction pad 0.6 N at the grip; roller 0.05 (jammed: 0.3) | **assumed** (the pad: 0.6 N at the grip on S1, `ASSEMBLY.md`)                                                          |
+| Print error                 | 0.15 mm of cam too high                                   | DESIGN.md (0.15 mm cam too high)                                                                                       |
 
 The preload fits the model: `cad/bodies.json` draws the spring body 16.0 mm tall (the roller at 33.4 mm), the calibration gives 15.4 mm. The spring may be compressed by at most 8.6 mm
 (20 mm minus the minimum length 11.4 mm); every segment here stays below 7.8 mm (`travel_ok`), S12 with its ramp and S10 are the highest.
@@ -59,7 +59,7 @@ that slides with 0.3; DESIGN.md: strongest click 4.5 N, S1 zero 2.5 N):
 | S4                         | OFF notch                 | 3.1 N                   | 4.2 N                   |
 | S4                         | 0 km/h edge / the wedge   | 0.4 N / 0.3 N           | 1.8 N / 1.7 N           |
 
-These come from `python3 -B detent.py`, which also asserts the three DESIGN.md figures (S1 zero 2.5 N fitted, S1 over the ridge 2.4 N, strongest click 4.5 N) and that every spring-back returns with a free roller.
+These come from `python3 -B detent.py`, which also asserts the three DESIGN.md figures (S1 zero 2.5 N fitted, S1 over the ridge 2.2 N, strongest click 4.5 N) and that every spring-back returns with a free roller.
 
 Spring-back (S2, S11): from every spring-back position the lever returns all the way to maintain with a free roller (friction 0.05) and print
 error. It stalls only when the roller friction passes **0.21 for S2, 0.11 for S11 and 0.09 for the S12 ramp** (a rolling 623 bearing is about 0.01 to 0.02 (assumed);

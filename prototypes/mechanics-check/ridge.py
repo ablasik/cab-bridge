@@ -1,6 +1,6 @@
 """The ridge of S1 from the parameters of segment-s1.sc: which values make it round enough, and what the lever feels then.
 
-python ridge.py          table for MODELLING.md
+python ridge.py          table: other widths of the ridge
 python ridge.py --check  only the check against the STEP file of today
 """
 import sys
@@ -73,12 +73,12 @@ def feel(c, adjust=0.0):
 
 
 def check():
-    have, own = feel(cam_step()), feel(shape(2.0, 0.7, 2.4))
+    have, own = feel(cam_step()), feel(shape(3.0, 0.7, 3.0))
     for k, tol in dict(into=0.1, out=0.1, up=0.15, top=0.1, r=0.02).items():
         assert abs(have[k] - own[k]) < tol, (k, have[k], own[k])
     assert abs(have['s']['grip'] - own['s']['grip']).max() < 0.25
-    new = feel(shape(3, 0.7, 3), 0.8)
-    assert new['p'] < DENT and new['into'] > 2 and corner(3, 0.7, 3) < corner(2, 0.7, 2.4)
+    hard = feel(shape(3, 0.7, 3), 0.8)
+    assert hard['p'] < DENT and hard['into'] > 2 and corner(3, 0.7, 3) < corner(2, 0.7, 2.4)
     print('the parameters give the same cam as segment-s1.step')
 
 

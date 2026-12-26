@@ -89,10 +89,9 @@ def node():
     u = {p[2]: p[1] for p in pads('node', 'U1') if p[2]}
     d = {p[2]: p[1] for p in pads('node', 'U2') if p[2]}
     rows = []
-    for j in ('J3', 'J4'):
-        for p in pads('node', j)[:6]:
-            sig = p[2] if p[1].startswith('IN') else 'L' + p[2][3:]
-            rows.append([j, p[0], 'contact' if p[1].startswith('IN') else 'lamp', u.get(sig) or u['N' + sig[2:]]])
+    for p in pads('node', 'J3')[:6]:
+        sig = p[2] if p[1].startswith('IN') else 'L' + p[2][3:]
+        rows.append(['J3', p[0], 'contact' if p[1].startswith('IN') else 'lamp', u.get(sig) or u['N' + sig[2:]]])
     rows.append(['J5', '', 'angle sensor on, high', u['SENS_EN']])
     return table(['Plug', 'Pin', 'Function', 'MCP23017'], rows)
 
@@ -181,7 +180,7 @@ def bom_boards():
     T = dict(PARTS['boards'])
     T[PARTS['contact'][0]] = ['Crimp contact for the PH housings', 'TME', *PARTS['contact'][1:], 'in the TME catalogue']
     for v in H_.values():
-        T[v[0]] = ['PH housing for the cable', 'TME', v[1], '']
+        T[v[0]] = ['PH housing for the cable', *([v[2], v[1], v[3]] if v[2:] else ['TME', v[1], ''])]
     T[PARTS['ribbon socket'][0]] = ['Ribbon socket, 10 pins', 'TME', *PARTS['ribbon socket'][1:], 'in the TME catalogue']
     rows = []
     tot = Counter()

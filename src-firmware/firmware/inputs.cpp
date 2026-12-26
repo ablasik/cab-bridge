@@ -17,7 +17,7 @@ constexpr uint32_t GRACE_MS = 100;  // a sensor may miss some readings, for exam
 constexpr uint32_t LAMP_TEST_MS = 120000;  // long enough to measure, then the game has its lamps back
 
 constexpr uint8_t AS5600 = 0x36, AS_STATUS = 0x0B /* the raw angle follows */, AS_AGC = 0x1A, AS_MAGNET = 0x20;
-constexpr uint8_t MCP23017 = 0x20, MCP_IODIRA = 0x00, MCP_IODIRB = 0x01, MCP_GPPUA = 0x0C, MCP_GPIOA = 0x12, MCP_OLATA = 0x14, MCP_OLATB = 0x15;
+constexpr uint8_t MCP23017 = 0x20, MCP_IODIRA = 0x00, MCP_IODIRB = 0x01, MCP_GPPUA = 0x0C, MCP_GPPUB = 0x0D, MCP_GPIOA = 0x12, MCP_GPIOB = 0x13, MCP_OLATA = 0x14, MCP_OLATB = 0x15;
 constexpr uint8_t MAIN_BOARD = 0x27;  // expander with the button lamps and four buttons
 
 // USB-C controller, register names from ST's github.com/usb-c/STUSB4500
@@ -146,7 +146,7 @@ struct ButtonModule {
   }
 };
 
-/// Expander on the main board of the desk: GPA0 to GPA3 are buttons, all other pins are lamps.
+/// Expander on the main board of the desk: four buttons on port B, all other pins are lamps.
 struct MainBoard {
   bool online = false;
   uint32_t writtenMs = 0;
@@ -160,19 +160,19 @@ struct MainBoard {
     bool ok = true;
     if (due || wanted != lamps) {
       writtenMs = now;
-      ok = writeReg(Wire, MAIN_BOARD, MCP_OLATA, wanted) && writeReg(Wire, MAIN_BOARD, MCP_OLATB, wanted >> 8) && writeReg(Wire, MAIN_BOARD, MCP_IODIRA, 0x0F) &&
-           writeReg(Wire, MAIN_BOARD, MCP_IODIRB, 0) && writeReg(Wire, MAIN_BOARD, MCP_GPPUA, 0x0F);
+      ok = writeReg(Wire, MAIN_BOARD, MCP_OLATA, wanted) && writeReg(Wire, MAIN_BOARD, MCP_OLATB, wanted >> 8) && writeReg(Wire, MAIN_BOARD, MCP_IODIRA, 0) &&
+           writeReg(Wire, MAIN_BOARD, MCP_IODIRB, PANEL_CONTACTS) && writeReg(Wire, MAIN_BOARD, MCP_GPPUB, PANEL_CONTACTS);
       if (ok) {
         lamps = wanted;
         online = true;
       }
     }
     // Every fourth pass is enough for the debounce and leaves the ribbon to the levers.
-    uint8_t a;
+    uint8_t b;
     if (ok && ++turn % 4 == 0) {
-      ok = readRegs(Wire, MAIN_BOARD, MCP_GPIOA, &a, 1);
+      ok = readRegs(Wire, MAIN_BOARD, MCP_GPIOB, &b, 1);
       if (ok) {
-        pressed = ~a;
+        pressed = ~b;
         misses = 0;
       }
     }
@@ -240,9 +240,9 @@ void strongPins(uint8_t sda, uint8_t scl) {
 
 TwoWire& ribbon(int module) { return module < MODULES_PER_SIDE ? Wire : Wire1; }
 
-/// GPA0 to GPA5 have the contacts. GPA7 may only be an output, and GPA6 is free: neither may float.
+/// GPA0 to GPA2 have the contacts, with resistors on the board. GPA3 to GPA6 are free and held high by the chip, GPA7 may only be an output: none may float.
 bool setPorts(TwoWire& bus, uint8_t addr) {
-  return writeReg(bus, addr, MCP_IODIRB, 0) && writeReg(bus, addr, MCP_IODIRA, 0x7F) && writeReg(bus, addr, MCP_GPPUA, 0x40);
+  return writeReg(bus, addr, MCP_IODIRB, 0) && writeReg(bus, addr, MCP_IODIRA, 0x7F) && writeReg(bus, addr, MCP_GPPUA, 0x78);
 }
 
 /// Expander in a lever module: contacts on port A, lamps and the switch of the angle sensor on port B.

@@ -57,10 +57,9 @@ std::atomic<uint32_t> reads[32];  // how often the firmware looked at each pin
 /// MCP23017 with BANK = 0: register A and B by turns, the address counts up.
 struct Expander {
   bool there = false;
-  uint8_t reg[22] = {0xFF, 0xFF}, pressed = 0;  // all pins are inputs after power on
+  uint8_t reg[22] = {0xFF, 0xFF}, pressed[2] = {};  // all pins are inputs after power on
   uint8_t read(uint8_t at) const {
-    if (at == 0x12) return (~pressed & reg[0]) | output(0);
-    if (at == 0x13) return reg[1] | output(1);  // open inputs are pulled up
+    if (at == 0x12 || at == 0x13) return (~pressed[at & 1] & reg[at & 1]) | output(at & 1);  // open inputs are pulled up
     return at < 22 ? reg[at] : 0;
   }
   uint8_t output(int port) const { return reg[0x14 + port] & ~reg[port]; }
@@ -243,8 +242,8 @@ void command(const std::string& line) {
   int a = 0, b = 0, c = 0;
   in >> what;
   if (what == "restart") rp2040.reboot();
-  if (what == "menu" && in >> a) turnKnob(22, 19, a);
-  if (what == "lights" && in >> a) turnKnob(27, 26, a);
+  if (what == "menu" && in >> a) turnKnob(11, 12, a);
+  if (what == "lights" && in >> a) turnKnob(8, 9, a);
   if (what == "push" && in >> a) {
     for (int level : {0, 1}) {
       {
@@ -262,8 +261,8 @@ void command(const std::string& line) {
   else if (what == "module" && in >> a >> b) {
     if (b && !modules[a].there) modules[a].powerOn();
     modules[a].there = b;
-  } else if (what == "contact" && in >> a >> b >> c) modules[a].pressed = (modules[a].pressed & ~(1 << b)) | c << b;
-  else if (what == "panel" && in >> a >> b) mainBoard.pressed = (mainBoard.pressed & ~(1 << a)) | b << a;
+  } else if (what == "contact" && in >> a >> b >> c) modules[a].pressed[0] = (modules[a].pressed[0] & ~(1 << b)) | c << b;
+  else if (what == "panel" && in >> a >> b) mainBoard.pressed[1] = (mainBoard.pressed[1] & ~(1 << a)) | b << a;
   else if (what == "gpio" && in >> a >> b) pins[a] = b;
   else if (what == "pot" && in >> a >> b) pots[a] = b;
   else if (what == "vbus" && in >> a) vbusMv = a;
@@ -283,7 +282,7 @@ void command(const std::string& line) {
     std::string rest;
     char part[8];
     for (const Expander& m : modules) snprintf(part, sizeof(part), " %02x", m.there ? m.output(1) >> 1 & 0x3F : 0), rest += part;
-    say("lamps %d %03x%s\n", pins[12], (mainBoard.output(0) | mainBoard.output(1) << 8) >> 4, rest.c_str());
+    say("lamps %d %04x%s\n", pins[22], mainBoard.output(0) | mainBoard.output(1) << 8, rest.c_str());
   } else if (what == "screen") {
     std::string text;
     int y = -1;

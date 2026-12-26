@@ -98,21 +98,21 @@ JST PH, 10 contacts, power board J2 to main board J4. A later power board must k
 
 <!-- generated: pins -->
 
-| Pin  | Net        | Pin  | Net        |
-| ---- | ---------- | ---- | ---------- |
-| GP0  | TFT_BL     | GP13 | BTN_ETCS   |
-| GP1  | TFT_RST    | GP14 | LIGHT_SW   |
-| GP2  | PICO_CLK   | GP15 | MENU_SW    |
-| GP3  | PICO_DIN   | GP16 | BTN_ACK    |
-| GP4  | TFT_DC     | GP17 | BTN_HORN1  |
-| GP5  | TFT_CS     | GP18 | BTN_DOOR_L |
-| GP6  | SDA1       | GP19 | MENU_B     |
-| GP7  | SCL1       | GP20 | SDA0       |
-| GP8  | BTN_DOOR_R | GP21 | SCL0       |
-| GP9  | BTN_DOOR_C | GP22 | MENU_A     |
-| GP10 | BTN_SAND   | GP26 | LIGHT_B    |
-| GP11 | BTN_HORN2  | GP27 | LIGHT_A    |
-| GP12 | LAMP_EN    | GP28 | VBUS_SENSE |
+| Pin  | Net      | Pin  | Net         |
+| ---- | -------- | ---- | ----------- |
+| GP0  | TFT_BL   | GP13 | MENU_SW     |
+| GP1  | TFT_RST  | GP14 | BTN_SAND    |
+| GP2  | PICO_CLK | GP15 | BTN_HORN2   |
+| GP3  | PICO_DIN | GP16 | BTN_ACK     |
+| GP4  | TFT_DC   | GP17 | BTN_HORN1   |
+| GP5  | TFT_CS   | GP18 | BTN_DOOR_L  |
+| GP6  | SDA1     | GP19 | BTN_ETCS    |
+| GP7  | SCL1     | GP20 | SDA0        |
+| GP8  | LIGHT_A  | GP21 | SCL0        |
+| GP9  | LIGHT_B  | GP22 | LAMP_EN     |
+| GP10 | LIGHT_SW | GP26 | BTN_SPRING  |
+| GP11 | MENU_A   | GP27 | BTN_RELEASE |
+| GP12 | MENU_B   | GP28 | VBUS_SENSE  |
 
 <!-- end: pins -->
 
@@ -121,8 +121,8 @@ of the encoders have 10 kΩ on the board.
 
 ## Lamp expander of the main board
 
-MCP23017 at 0x27. The firmware recognises this board by it, so it must always be fitted. It drives the twelve lamps through two TBD62083 (U2 and U3) and reads the four contacts of the back row:
-GPA0 spring brake, GPA1 brake releaser, GPA2 cruise control, GPA3 shunting.
+MCP23017 at 0x27. The firmware recognises this board by it, so it must always be fitted. It drives the twelve lamps through two TBD62083 (U2 and U3) and reads four contacts:
+GPB0 close doors, GPB4 cruise control, GPB5 shunting, GPB6 doors right. The other eight contacts go to the Pico.
 
 **Lamps:**
 
@@ -130,18 +130,18 @@ GPA0 spring brake, GPA1 brake releaser, GPA2 cruise control, GPA3 shunting.
 
 | MCP23017 | Lamp    |
 | -------- | ------- |
-| GPB0     | DOOR_L  |
-| GPB1     | HORN1   |
-| GPB2     | ACK     |
-| GPB3     | HORN2   |
-| GPB4     | DOOR_C  |
-| GPB5     | ETCS    |
-| GPB6     | SAND    |
-| GPB7     | DOOR_R  |
-| GPA4     | SPRING  |
-| GPA5     | RELEASE |
-| GPA6     | CRUISE  |
-| GPA7     | SHUNT   |
+| GPB1     | SPRING  |
+| GPB2     | RELEASE |
+| GPB3     | CRUISE  |
+| GPB7     | SHUNT   |
+| GPA0     | DOOR_R  |
+| GPA1     | SAND    |
+| GPA2     | HORN2   |
+| GPA3     | HORN1   |
+| GPA4     | ACK     |
+| GPA5     | ETCS    |
+| GPA6     | DOOR_L  |
+| GPA7     | DOOR_C  |
 
 <!-- end: mainlamps -->
 
@@ -159,12 +159,6 @@ The same board in every lever module: an MCP23017, a TBD62083 for the lamps and 
 | J3   | 4   | lamp                  | GPB1     |
 | J3   | 5   | lamp                  | GPB2     |
 | J3   | 6   | lamp                  | GPB3     |
-| J4   | 1   | contact               | GPA3     |
-| J4   | 2   | contact               | GPA4     |
-| J4   | 3   | contact               | GPA5     |
-| J4   | 4   | lamp                  | GPB4     |
-| J4   | 5   | lamp                  | GPB5     |
-| J4   | 6   | lamp                  | GPB6     |
 | J5   |     | angle sensor on, high | GPB0     |
 
 <!-- end: node -->
@@ -178,30 +172,29 @@ DIP switch SW1 (Omron A6T-2104), the number of the module on its side:
 | third                                   | off    | on     | 0x22    |
 | fourth                                  | on     | on     | 0x23    |
 
-- U3, a 24AA025E48 at 0x50 plus the number of the module, holds a serial number from the factory and 128 free bytes. The firmware does not use it.
 - The angle sensor is off after power-up. Only one sensor per side may be connected at a time.
 - Contacts close to ground, 3.3 kΩ to 3.3 V on the board. A high pin of the expander lights its lamp.
 
 ## Cable routes
 
 The ribbons run along the side walls, pass through the slots between the modules and hang in one loop before they come up to the main board. The cables of the power board, the button plates and the sensors are tied to bridges in the side walls; the display cable and the knob cable hang free. Every cable has
-the spare length that a panel or a lever needs to come out, see `CABLES.md`. The node board is screwed to four posts. The display has eight contacts and the knobs seven, so these two cannot be swapped. **The lid cables have eight contacts too: never plug one into the display plug J3 of the main board, and never plug the display into a node board.** Their pin 8 carries 12 V when the lamps are on. Mark the display cable. The plugs J3 and J4 of a node board are equal: the button plate belongs into J3.
+the spare length that a panel or a lever needs to come out, see `CABLES.md`. The node board is screwed to four posts. The display has nine contacts, the knobs seven, the power cable ten and the lid cables eight, so none of them fits the plug of another.
 
 ## Boards
 
-Two layers, black, 1.6 mm. `main` is 136 × 86 mm, the others are under 100 mm. All are plain rectangles, except the `lid` board with its two cut upper corners. Order the ZIP files in `pcb/gerber/`: two `lid` and two `node` boards are used, one `main`,
+Two layers, black, 1.6 mm. `main` is 130 × 86 mm, the others are under 100 mm. All are plain rectangles, except the `lid` board with its two cut upper corners. Order the ZIP files in `pcb/gerber/`: two `lid` and two `node` boards are used, one `main`,
 one `knobs`, one `power` and two `sensor` boards.
 
 <!-- generated: boards -->
 
 | Board    | Size mm      | Module  | Title                                              |
 | -------- | ------------ | ------- | -------------------------------------------------- |
-| `main`   | 136.0 × 86.0 | control | Control module, main board with all twelve buttons |
+| `main`   | 130.0 × 86.0 | control | Control module, main board with all twelve buttons |
 | `knobs`  | 25.3 × 57.2  | control | Control module, knob board                         |
-| `node`   | 64.0 × 37.0  | lever   | Lever or button module, node board                 |
+| `node`   | 64.0 × 37.0  | lever   | Lever module, node board                           |
 | `lid`    | 77.0 × 20.9  | lever   | Lever module, three buttons on the slope           |
 | `sensor` | 23.0 × 34.5  | lever   | Lever angle sensor                                 |
-| `power`  | 70.0 × 70.0  | control | Control module, power board with USB-C             |
+| `power`  | 70.0 × 52.0  | control | Control module, power board with USB-C             |
 
 <!-- end: boards -->
 
@@ -218,7 +211,6 @@ error. The Gerber files were read back and compared with the net list: no open n
 | 0x28         | power board (STUSB4500)               | free                   |
 | 0x38         | power board (TCA9534A)                | free                   |
 | 0x36         | angle sensor, one connected at a time | the same               |
-| 0x50 to 0x53 | memory of the modules 0 to 3          | the same               |
 
 ## Where every part goes
 
@@ -252,7 +244,7 @@ The bar on the body of a diode is its cathode.
 | A1                                                                 | Pico 2        | Harwin M20-7822046        | back  | two strips of 20; the USB socket of the Pico at the printed USB          |
 | J1                                                                 | BUS LEFT      | Amphenol T821110A1S100CEU | back  | slot of the box at the gap in the printed outline                        |
 | J2                                                                 | BUS RIGHT     | Amphenol T821110A1S100CEU | back  | slot of the box at the gap in the printed outline                        |
-| J3                                                                 | DISPLAY       | JST S8B-PH-K-S            | back  | pin 1 at the printed dot, the opening at the double line                 |
+| J3                                                                 | DISPLAY       | JST S9B-PH-K-S            | back  | pin 1 at the printed dot, the opening at the double line                 |
 | J4                                                                 | POWER         | JST B10B-PH-K-S           | back  | pin 1 at the printed dot, the deeper side of the plug at the double line |
 | J5                                                                 | KNOBS         | JST S7B-PH-K-S            | back  | pin 1 at the printed dot, the opening at the double line                 |
 | U1                                                                 | MCP23017-E/SO | Microchip MCP23017-E/SO   | back  | pin 1 mark of the chip (dot or notch) at the printed dot                 |
@@ -277,26 +269,24 @@ The bar on the body of a diode is its cathode.
 
 **node**
 
-| Ref                             | Value         | Order number               | Side  | Which way round                                                          |
-| ------------------------------- | ------------- | -------------------------- | ----- | ------------------------------------------------------------------------ |
-| J1                              | BUS IN        | Amphenol T821110A1S100CEU  | front | slot of the box at the gap in the printed outline                        |
-| J2                              | BUS OUT       | Amphenol T821110A1S100CEU  | front | slot of the box at the gap in the printed outline                        |
-| J3                              | BUTTONS 1     | JST B8B-PH-K-S             | front | pin 1 at the printed dot, the deeper side of the plug at the double line |
-| J4                              | BUTTONS 2     | JST B8B-PH-K-S             | front | pin 1 at the printed dot, the deeper side of the plug at the double line |
-| J5                              | ANGLE SENSOR  | JST B4B-PH-K-S             | front | pin 1 at the printed dot, the deeper side of the plug at the double line |
-| U1                              | MCP23017-E/SO | Microchip MCP23017-E/SO    | front | pin 1 mark of the chip (dot or notch) at the printed dot                 |
-| U2                              | TBD62083AFWG  | Toshiba TBD62083AFWG       | front | pin 1 mark of the chip (dot or notch) at the printed dot                 |
-| R1, R2, R3, R4, R5, R6          | 3k3           | Yageo RC0805FR-073K3L      | front | either way                                                               |
-| R13, R14, R15, R16, R17, R18    | 330           | Yageo RC0805FR-07330RL     | front | either way                                                               |
-| C5, C6, C7, C8, C9, C10, C1, C4 | 100n          | Yageo CC0805KRX7R9BB104    | front | either way                                                               |
-| SW1                             | MODULE NO     | Omron A6T-2104             | front | the word ON on the switch on the side away from the dot                  |
-| R7, R8                          | 10k           | Yageo RC0805FR-0710KL      | front | either way                                                               |
-| U3                              | 24AA025E48    | Microchip 24AA025E48T-I/SN | front | pin 1 mark of the chip (dot or notch) at the printed dot                 |
-| Q1, Q2                          | NX3020NAK     | Nexperia NX3020NAK         | front | fits one way only                                                        |
-| R10, R11                        | 4k7           | Yageo RC0805FR-074K7L      | front | either way                                                               |
-| R12                             | 100k          | Yageo RC0805FR-07100KL     | front | either way                                                               |
-| C2                              | 10u           | Samsung CL21A106KAYNNNE    | front | either way                                                               |
-| C3                              | 10u 25V       | Samsung CL21A106KAYNNNE    | front | either way                                                               |
+| Ref            | Value         | Order number              | Side  | Which way round                                                          |
+| -------------- | ------------- | ------------------------- | ----- | ------------------------------------------------------------------------ |
+| J1             | BUS IN        | Amphenol T821110A1S100CEU | front | slot of the box at the gap in the printed outline                        |
+| J2             | BUS OUT       | Amphenol T821110A1S100CEU | front | slot of the box at the gap in the printed outline                        |
+| J3             | BUTTONS       | JST B8B-PH-K-S            | front | pin 1 at the printed dot, the deeper side of the plug at the double line |
+| J5             | ANGLE SENSOR  | JST B4B-PH-K-S            | front | pin 1 at the printed dot, the deeper side of the plug at the double line |
+| U1             | MCP23017-E/SO | Microchip MCP23017-E/SO   | front | pin 1 mark of the chip (dot or notch) at the printed dot                 |
+| U2             | TBD62083AFWG  | Toshiba TBD62083AFWG      | front | pin 1 mark of the chip (dot or notch) at the printed dot                 |
+| C5, C6, C7, C1 | 100n          | Yageo CC0805KRX7R9BB104   | front | either way                                                               |
+| R1, R2, R3     | 3k3           | Yageo RC0805FR-073K3L     | front | either way                                                               |
+| R13, R14, R15  | 330           | Yageo RC0805FR-07330RL    | front | either way                                                               |
+| SW1            | MODULE NO     | Omron A6T-2104            | front | the word ON on the switch on the side away from the dot                  |
+| R7, R8         | 10k           | Yageo RC0805FR-0710KL     | front | either way                                                               |
+| Q1, Q2         | NX3020NAK     | Nexperia NX3020NAK        | front | fits one way only                                                        |
+| R10, R11       | 4k7           | Yageo RC0805FR-074K7L     | front | either way                                                               |
+| R12            | 100k          | Yageo RC0805FR-07100KL    | front | either way                                                               |
+| C2             | 10u           | Samsung CL21A106KAYNNNE   | front | either way                                                               |
+| C3             | 10u 25V       | Samsung CL21A106KAYNNNE   | front | either way                                                               |
 
 **lid**
 
@@ -339,7 +329,7 @@ The bar on the body of a diode is its cathode.
 | R2                                    | 1k        | Yageo RC0805FR-071KL               | front | either way                                                               |
 | R3                                    | 68k 1%    | UNI-ROYAL 0805W8F6802T5E           | front | either way                                                               |
 | R4, R8, R16, R33                      | 10k 1%    | Yageo RC0805FR-0710KL              | front | either way                                                               |
-| R5, R15, R35                          | 100k      | Yageo RC0805FR-07100KL             | front | either way                                                               |
+| R5, R35, R15                          | 100k      | Yageo RC0805FR-07100KL             | front | either way                                                               |
 | R6, R34                               | 22k       | UNI-ROYAL 0805W8F2202T5E           | front | either way                                                               |
 | R7                                    | 130k 1%   | Yageo RC0805FR-07130KL             | front | either way                                                               |
 | R9, R12                               | 100k 1%   | Yageo RC0805FR-07100KL             | front | either way                                                               |

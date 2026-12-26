@@ -112,8 +112,8 @@ def model(fp):  # [(name behind the reference, colour, solid)]
         return [*out, (' stub', 'tin', bx(e, -0.6, 2.4, g, 0.6, 2.85))]
     if fp == 'HVSSOP8':
         return chip(P, 3.0, 3.0, 1.05, 0.3, 4.9, dot=0.2)
-    if fp == 'SOT23-6':
-        return chip(P, 1.6, 2.9, 1.05, 0.4, 2.8, dot=0.15)
+    if fp == 'SOT23-6':  # legs up and down: turned
+        return turned(chip([(p[0], -p[2], p[1]) for p in P], 1.6, 2.9, 1.05, 0.4, 2.8, dot=0.15), -90)
     if fp == 'SOT23':  # legs up and down: turned as well
         Q = [(p[0], -p[2], p[1]) for p in P]
         return turned([x if x[0] else ('', 'blk', soft(bx(-0.65, -1.45, 0.08, 0.65, 1.45, 1.0), 0.1)) for x in chip(Q, 1.3, 2.9, 1.0, 0.42, 2.4, dot=0.1)], -90)

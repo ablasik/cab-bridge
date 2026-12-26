@@ -191,8 +191,8 @@ struct Desk {
     config.assignModules(1 << 0 | 1 << 4);
     config.language = Language::English;
     state.modules = 1 << 0 | 1 << 4, state.expander = state.desk = state.lampSupply = state.powerBoard = true, state.portMv = 20010;
-    for (int a : {0x20, 0x50, 0x36, 0x27, 0x28}) health.bus[0].set(a);
-    for (int a : {0x20, 0x50}) health.bus[1].set(a);
+    for (int a : {0x20, 0x36, 0x27, 0x28}) health.bus[0].set(a);
+    health.bus[1].set(0x20);
     health.scanned = true, health.sensors = state.modules;
     for (int i = 0; i < 2; i++) {
       LeverConfig& l = config.levers[i];
@@ -238,9 +238,7 @@ static void checkDiagnosis() {
     assert(has(c.name, name) && has(c.value, value) && has(c.fix, fix));
   };
   fault(Verdict::Bad, "Main board", "0x27", "U1, R13 and R14", [](Desk& d) { remove(d.health.bus[0], 0x27); });
-  fault(Verdict::Bad, "Right side, module 1", "0x20", "solder joints of U1", [](Desk& d) { remove(d.health.bus[1], 0x20); });
   fault(Verdict::Bad, "Right side, module 1", "0x20", "ribbon", [](Desk& d) { d.health.bus[1] = {}; });
-  fault(Verdict::Warn, "Left side, module 1", "0x50", "U3", [](Desk& d) { remove(d.health.bus[0], 0x50); });
   fault(Verdict::Warn, "Right side, module 2", "0x21", "Restart", [](Desk& d) { d.health.bus[1].set(0x21); });
   // Nothing saved yet: the settings come from the modules that answered, here only the left one.
   fault(Verdict::Warn, "Right side, module 1", "0x20", "ribbon", [](Desk& d) {
@@ -250,7 +248,6 @@ static void checkDiagnosis() {
   });
   // In the settings, but silent at the start: the firmware asks again, so it works as soon as it answers.
   fault(Verdict::Warn, "Right side, module 1", "0x20", "loose", [](Desk& d) { d.state.modules = 1 << 0; });
-  fault(Verdict::Warn, "Right ribbon", "0x54", "U3", [](Desk& d) { d.health.bus[1].set(0x54); });
   fault(Verdict::Warn, "Right ribbon", "0x26", "address pins", [](Desk& d) { d.health.bus[1].set(0x26); });
   // A line at 0 V makes every address answer: only the line is named, not the boards behind it.
   fault(Verdict::Bad, "Right ribbon", "SDA, GP6", "one board", [](Desk& d) { memset(d.health.bus[1].answers, 0xFF, 16), d.health.bus[1].sdaLow = true; });
@@ -275,14 +272,14 @@ static void checkDiagnosis() {
   fault(Verdict::Warn, "Lever 1", "", "loose", [](Desk& d) { d.health.levers[0].lost = 200; });
 
   fault(Verdict::Bad, "Doors left", "SW6, GP18", "solder bridge", [](Desk& d) { d.health.buttons.stuck = 1ull << DOORS_LEFT; });
-  fault(Verdict::Bad, "Menu knob, turn", "GP22", "knob board", [](Desk& d) { d.health.knobs.worked &= ~(1ull << KNOB_MENU_B); });
+  fault(Verdict::Bad, "Menu knob, turn", "GP11", "knob board", [](Desk& d) { d.health.knobs.worked &= ~(1ull << KNOB_MENU_B); });
   fault(Verdict::Warn, "Core of the controls", "700/s", "Repair", [](Desk& d) { d.health.loop.rate = 700; });
   fault(Verdict::Warn, "Free memory", "39 / 415 KB", "Restart", [](Desk& d) { d.system.freeMemory = 40000; });
   fault(Verdict::Bad, "Last start", "", "Note", [](Desk& d) { d.system.restart = Restart::Watchdog; });
 
   // Several modules on a side make the rounds longer, that is no fault.
   Desk wide;
-  wide.state.modules |= 1 << 1, wide.health.sensors |= 1 << 1, wide.health.bus[0].set(0x21), wide.health.bus[0].set(0x51), wide.health.loop.rate = 300;
+  wide.state.modules |= 1 << 1, wide.health.sensors |= 1 << 1, wide.health.bus[0].set(0x21), wide.health.loop.rate = 300;
   assert(!wide.look().count(Verdict::Bad) && !wide.look().count(Verdict::Warn));
   wide.health.loop.rate = 150;
   assert(has(wide.only(Verdict::Warn).name, "Core of the controls"));
@@ -330,8 +327,8 @@ static void checkDiagnosis() {
   for (unsigned i = 0; i < sizeof(PlatformPins::BUTTONS); i++) {
     for (const DeskButton& b : PANEL) assert(b.bit != DESK_BUTTONS[i] || has(b.place, (", GP" + std::to_string(PlatformPins::BUTTONS[i])).c_str()));
   }
-  for (int i = 0; i < 4; i++) {
-    for (const DeskButton& b : PANEL) assert(1ull << b.bit != panelButtons(1 << i) || has(b.place, ("GPA" + std::to_string(i)).c_str()));
+  for (int i = 0; i < 8; i++) {
+    for (const DeskButton& b : PANEL) assert(1ull << b.bit != panelButtons(1 << i) || has(b.place, ("GPB" + std::to_string(i)).c_str()));
   }
 
   // Noise is the quietest second, so a hand on the lever does no harm. The way goes across 4095/0.
@@ -671,12 +668,13 @@ int main() {
   // Every button of the desk has one pin, one bit and one lamp, and none is the emergency brake.
   static_assert(sizeof(DESK_BUTTONS) == sizeof(PlatformPins::BUTTONS), "a pin for every button");
   uint64_t wired = panelButtons(0xFF);
-  assert(wired == 0xFull << 60 && panelButtons(1) == 1ull << SPRING_BRAKE && panelButtons(8) == 1ull << SHUNTING);
+  assert(__builtin_popcountll(wired) == 4 && panelButtons(1) == 1ull << DOORS_CLOSE && panelButtons(0x10) == 1ull << CRUISE && panelButtons(0x20) == 1ull << SHUNTING);
+  assert(panelButtons(0x40) == 1ull << DOORS_RIGHT && !isContact(7) && !isContact(15));  // GPA7 and GPB7 are outputs only
   for (uint8_t bit : DESK_BUTTONS) wired |= 1ull << bit;
   assert(__builtin_popcountll(wired) == 12 && !(wired & 1u << EMERGENCY) && ETCS == 11);
-  assert(lampOutputs(wired) == 0xFFF0 && lampOutputs(~wired) == 0);
-  assert(lampOutputs(1u << DOORS_LEFT) == 0x100 && lampOutputs(1u << DOORS_RIGHT) == 0x8000 && lampOutputs(1u << ACKNOWLEDGE) == 0x400);
-  assert(lampOutputs(1ull << SPRING_BRAKE) == 0x10 && lampOutputs(1ull << SHUNTING) == 0x80);
+  assert(lampOutputs(wired) == 0x8EFF && lampOutputs(~wired) == 0);
+  assert(lampOutputs(1u << DOORS_LEFT) == 0x40 && lampOutputs(1u << DOORS_RIGHT) == 1 && lampOutputs(1u << ACKNOWLEDGE) == 0x10);
+  assert(lampOutputs(1ull << SPRING_BRAKE) == 0x200 && lampOutputs(1ull << SHUNTING) == 0x8000);
 
   // Direction has fixed bits on any module, every other contact its own. The lamps go the same way back.
   assert(moduleButtons(0b111, 4, false) == 7ull << 36);  // three buttons on the first module on the right
