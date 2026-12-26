@@ -59,11 +59,9 @@ void sendConfig() {
   for (int i = 0; i < LEVERS; i++) {
     const LeverConfig& l = c.levers[i];
     if (i) j += ',';
-    j += "{\"source\":" + String((int)l.source) + ",\"points\":" + String(l.points) + ",\"zone\":" + String(l.zone / 10.0f, 1) + ",\"emergency\":" + String(l.emergency / 10.0f, 1) + ",\"brake\":" + String((int)l.brake) + ",\"feel\":" + String((int)l.feel);
+    j += "{\"source\":" + String((int)l.source) + ",\"points\":" + String(l.points) + ",\"zone\":" + String(l.zone / 10.0f, 1) + ",\"emergency\":" + String(l.emergency / 10.0f, 1) + ",\"brake\":" + String((int)l.brake);
     j += ",\"low\":" + String(l.low) + ",\"neutral\":" + String(l.neutral) + ",\"high\":" + String(l.high) + "}";
   }
-  j += "],\"feels\":[";
-  for (const Feel& f : FEELS) j += (&f == FEELS ? "" : ",") + jsonText(f.name);
   server.send(200, "application/json", j + "]}");
 }
 
@@ -73,23 +71,7 @@ void sendState() {
   for (int i = 0; i < LEVERS; i++) {
     if (i) j += ',';
     j += "{\"value\":" + String(s.axes[i] == NO_AXIS ? OUT_CENTER : s.axes[i]) + ",\"raw\":" + String(s.raw[i]);
-    j += ",\"status\":" + String((int)s.status[i]) + ",\"agc\":" + String(s.agc[i]);
-    const HapticView& v = s.haptic[i];
-    j += ",\"motor\":" + String((int)v.status) + ",\"motorReason\":" + String((int)v.reason) + ",\"motorProgress\":" + String((int)v.progress);
-    if (App::config.levers[i].haptic()) {
-      const HapticText& text = hapticText(v);
-      const bool polish = App::config.language == Language::Polish;
-      String orders;
-      if (offersAgain(v)) orders += ",\"again\"";
-      if (offersSetup(v)) orders += ",\"setup\"";
-      if (offersUpdate(v)) orders += ",\"update\"";
-      String now = Texts::text(text.text, polish);
-      if (lacksSpring(App::config.levers[i], v)) now += String(" ") + Texts::text(NO_SPRING, polish);
-      if (v.unsaved) now += String(" ") + Texts::text(UNSAVED, polish);
-      j += ",\"motorLook\":" + String((int)text.look) + ",\"motorText\":" + jsonText(now.c_str()) + ",\"motorFix\":" + jsonText(Texts::text(text.fix, polish));
-      j += ",\"motorOrders\":[" + orders.substring(1) + "]";
-    }
-    j += "}";
+    j += ",\"status\":" + String((int)s.status[i]) + ",\"agc\":" + String(s.agc[i]) + "}";
   }
   char buttons[17];
   hexButtons(buttons, sizeof(buttons), s.buttons);
@@ -103,14 +85,6 @@ void sendState() {
 
 /// A percentage from the form in tenths. What does not fit becomes 255 and is refused.
 uint8_t tenths(const String& name) { return constrain(lroundf(server.arg(name).toFloat() * 10), 0, 255); }
-
-/// The type and the feel of a lever. With another type the form still has the feel of the old one: only a new choice counts.
-void setKind(LeverConfig& l, bool brake, int feel) {
-  const int old = l.feel;
-  if (brake != l.brake) l.setBrake(brake);
-  // An app that read the settings before the haptic board was found still says 0.
-  if (l.feel && feel && feel != old) l.feel = constrain(feel, 1, 255);
-}
 
 constexpr const char* PLAYING = "Close the game first: this changes what the lever does.";
 
@@ -131,7 +105,8 @@ void saveLever() {
   LeverConfig& l = next.levers[lever];
   l.zone = tenths("zone");
   l.emergency = next.layout == Layout::Platform ? tenths("emergency") : 0;
-  setKind(l, server.arg("brake") == "1", server.arg("feel").toInt());
+  const bool brake = server.arg("brake") == "1";
+  if (brake != l.brake) l.setBrake(brake);
   // Another type starts without a calibration, and without its zone a lever has no emergency brake.
   const LeverConfig& before = App::config.levers[lever];
   if (Display::gameRuns() && (l.brake != before.brake || !l.emergency != !before.emergency)) {
@@ -161,19 +136,6 @@ const char* calibrate() {
   const CalPoint p = point == "low" ? CAL_LOW : point == "high" ? CAL_HIGH : CAL_NEUTRAL;
   const bool ok = (p != CAL_NEUTRAL || point == "neutral") && App::calibrate(lever, p);
   return ok ? nullptr : "The lever sensor does not answer";
-}
-
-/// Asks the motor of a lever for something. Returns the problem, or nullptr.
-const char* orderMotor() {
-  const int lever = server.arg("lever").toInt();
-  const String what = server.arg("order");
-  if (lever < 0 || lever >= LEVERS) return "Unknown lever";
-  if (!App::config.levers[lever].feel) return "This lever has no motor";
-  const auto order = what == "setup" ? Inputs::HapticOrder::Setup : what == "update" ? Inputs::HapticOrder::Update : Inputs::HapticOrder::Again;
-  const HapticView v = Inputs::snapshot().haptic[lever];
-  if (order == Inputs::HapticOrder::Setup && !offersSetup(v)) return "The motor cannot do that now";
-  if (Inputs::orderHaptic(lever, order)) return nullptr;
-  return order == Inputs::HapticOrder::Update ? "Close the game first: the motor is off during its update." : "Close the game first: the lever would move by itself.";
 }
 
 // ---- The page. htmx asks for parts of it and swaps them in.
@@ -267,7 +229,8 @@ Config fromForm() {
     const Source source = rewired ? fresh.levers[i].source : (Source)constrain(server.arg("source" + n).toInt(), 0, 255);
     if (source != l.source) l.reset(source);
     if (!server.hasArg("source" + n)) continue;
-    setKind(l, server.arg("brake" + n) == "1", server.arg("feel" + n).toInt());
+    const bool brake = server.arg("brake" + n) == "1";
+    if (brake != l.brake) l.setBrake(brake);
     l.zone = tenths("zone" + n);
     l.emergency = tenths("emergency" + n);
   }
@@ -374,11 +337,6 @@ void Web::begin() {
     else Inputs::startLampTest(constrain(server.arg("count").toInt(), 0, MAX_LAMPS));
     answer("", "");
   });
-  on("/motor", HTTP_POST, [] {
-    if (!fromConfigurator()) return;
-    const char* problem = orderMotor();
-    answer(problem ? problem : "", problem ? "bad" : "");
-  });
   on("/diagnosis", HTTP_GET, sendDiagnosis);
   on("/picture", HTTP_POST, [] {
     if (!fromConfigurator()) return;
@@ -400,11 +358,6 @@ void Web::begin() {
   on("/api/calibrate", HTTP_POST, [] {
     if (!fromConfigurator()) return;
     const char* problem = calibrate();
-    server.send(problem ? 400 : 200, "text/plain", problem ? problem : "OK");
-  });
-  on("/api/motor", HTTP_POST, [] {
-    if (!fromConfigurator()) return;
-    const char* problem = orderMotor();
     server.send(problem ? 400 : 200, "text/plain", problem ? problem : "OK");
   });
   server.collectHeaders("X-DragonBridge", "X-DragonBridge-Key");

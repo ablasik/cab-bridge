@@ -2,7 +2,6 @@
 #pragma once
 #include <string>
 #include "diagnosis.h"
-#include "haptic_text.h"
 #include "inputs.h"
 #include "texts.h"
 #include "wifi.h"
@@ -71,7 +70,7 @@ public:
     }
     h += item("USB gamepad", "For MaSzyna. Leave it off in SimRail: DragonBridge already controls the train there, and the game would get every input twice.") +
          "<input type=\"checkbox\" class=\"switch\" name=\"gamepad\" value=\"1\"" + std::string(c.gamepad ? " checked" : "") + "></label>";
-    h += "<div class=\"item\"><div><h3>" + t("Firmware update") + "</h3>" + hint("The Pico restarts as a USB drive. Copy the new file onto it: dragonbridge-pico2w.uf2 for a Pico 2 W, dragonbridge-pico2.uf2 for a Pico 2, never dragonbridge-haptic.uf2. This needs a USB cable to a computer. To cancel, unplug the desk. If the desk stays dead because copying broke off: unplug it, open it, hold BOOTSEL on the Pico while you plug in the USB cable, and copy the file again.") + "</div>";
+    h += "<div class=\"item\"><div><h3>" + t("Firmware update") + "</h3>" + hint("The Pico restarts as a USB drive. Copy the new file onto it: dragonbridge-pico2w.uf2 for a Pico 2 W, dragonbridge-pico2.uf2 for a Pico 2. This needs a USB cable to a computer. To cancel, unplug the desk. If the desk stays dead because copying broke off: unplug it, open it, hold BOOTSEL on the Pico while you plug in the USB cable, and copy the file again.") + "</div>";
     h += "<button type=\"button\" hx-post=\"/boot\" hx-swap=\"none\" hx-confirm=\"" + t("Restart as a USB drive? The controls stop until the new firmware is copied.") + "\">" + t("Restart") + "</button></div></div>";
 
     h += "<div class=\"savebar\"><span>" + t("Unsaved changes") + "</span><button type=\"button\" hx-get=\"/page\" hx-target=\"#page\" hx-swap=\"outerHTML\">" + t("Undo") + "</button><button class=\"main\">" + t("Save and restart") + "</button></div></form>";
@@ -88,10 +87,7 @@ public:
     h += link(true) + buttons(true) + modules(true);
     if (info.wifi.possible) h += wifiState(true);
     for (int i = 0; i < LEVERS; i++) {
-      if (saved.levers[i].source != Source::Off) {
-        h += picture(i, true) + value(i, true) + track(i, true);
-        if (saved.levers[i].haptic()) h += motor(i, true);
-      }
+      if (saved.levers[i].source != Source::Off) h += picture(i, true) + value(i, true) + track(i, true);
     }
     return h;
   }
@@ -342,12 +338,6 @@ private:
     } else if (l.source != Source::Off) {
       h += "<div class=\"setting\">" + points(i) + "</div>";
     }
-    if (used && l.haptic()) {
-      h += "<div class=\"setting\"><h3>" + t("Motor of the lever") + "</h3>" + motor(i) + "</div>";
-      h += "<label class=\"setting\"><h3>" + t("Feel of the motor") + "</h3>" + hint("Which real lever the motor imitates. S1 is the drive lever of the Impuls, S10 its train brake.") + select("feel" + n);
-      for (int f = 1; f <= FEEL_COUNT; f++) h += option(f, l.feel, FEELS[f - 1].name);
-      h += "</select></label>";
-    }
     // Only a stored neutral position has a zone around it. The other values stay in the form, or saving would lose them.
     const char* zones = l.has(CAL_NEUTRAL) ? "" : " hidden";
     h += setting("Neutral zone", "As wide as the notch, so that power starts at its edge.", l.zone, zones) + slider("zone" + n, l.zone, 0, MAX_ZONE) + "</label>";
@@ -362,29 +352,6 @@ private:
     h += "</select></label>";
     if (used) h += "<div class=\"setting\">" + point(i, "reset", t("Clear the range"), false) + "</div>";
     return h + "</aside></div>";
-  }
-
-  /// What the motor does, and what can be asked of it.
-  std::string motor(int i, bool swap = false) const {
-    static constexpr const char* LOOK[] = {"hint", "ok", "hint", "warn", "bad"};
-    const HapticView& v = s.haptic[i];
-    const HapticText& text = hapticText(v);
-    std::string h = "<div" + id("motor", i, swap) + "><p class=\"" + LOOK[(int)text.look] + "\">" + (*text.text ? t(text.text) : "");
-    if (v.status == HapticStatus::Updating) h += " " + std::to_string(v.progress) + " %";
-    if (lacksSpring(saved.levers[i], v)) h += std::string(" ") + t(NO_SPRING);
-    if (v.unsaved) h += std::string(" ") + t(UNSAVED);
-    h += "</p>" + (*text.fix ? hint(text.fix) : "") + "<div class=\"row\">";
-    const auto button = [&](const char* order, const char* name, const char* ask = nullptr) {
-      h += "<button type=\"button\" hx-post=\"/motor\" hx-swap=\"none\" hx-vals='{\"lever\":" + std::to_string(i) + ",\"order\":\"" + order + "\"}'" + (ask ? " hx-confirm=\"" + t(ask) + "\"" : "") + ">" + t(name) + "</button>";
-    };
-    if (offersAgain(v)) button("again", "Try again");
-    if (offersSetup(v)) {
-      button("setup", "Full check", "The lever moves by itself for 20 seconds, from stop to stop. Is it in its middle, and are all hands away?");
-    }
-    if (offersUpdate(v)) button("update", "Update the motor");
-    h += "</div>";
-    if (v.oldFirmware && v.status == HapticStatus::Running) h += hint("This desk has another firmware for the motor.");
-    return h + "</div>";
   }
 
   /// Start of a setting with a slider below, in tenths of a percent.

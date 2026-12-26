@@ -7,8 +7,7 @@ sys.path.insert(0, '../pcb/src')
 sys.dont_write_bytecode = True
 from boards import B, canon, turn
 from build123d import *
-from jst import bx
-from models import COLOURS, jst, model, soft
+from models import COLOURS, jst, model
 
 # parts that are files of their own in the desk
 OWN = ('ONPOW_GQ16F', 'PICO_SOCKET', 'IDC_2x05', 'SOIC28', 'SOIC18', 'BOURNS_PEC11R_4')
@@ -33,30 +32,7 @@ PLACE = {
         *slope(L),
     ),
     'power-board': ('power', 'Power', 'PCB power', (X, 2.3, -50.9), (1, 0, 0), (0, 0, 1)),  # on four posts of the floor, the USB-C socket just behind the rear wall
-    'haptic-board': ('haptic', 'HB', 'PCB haptic', (0, -93, -52), (1, 0, 0), (0, 0, 1)),
-    'haptic-sensor-lever': ('haptic-sensor', 'HS', 'PCB haptic sensor', (-40.8, -16, 0), (0, 1, 0), (1, 0, 0)),
-    'haptic-sensor-motor': ('haptic-sensor', 'HS', 'PCB haptic sensor', (27.9, 61.51, -35), (0, 1, 0), (-1, 0, 0)),
 }
-
-
-def plugged(n):  # what stands in the sockets of the haptic boards: (name, colour, solid) on the front face of the board
-    if n == 'haptic-sensor':
-        return [('J1 plug', 'ivory', bx(-4.35, -14.5, 0.8, 4.35, -9.2, 3.3))]
-    if n != 'haptic':
-        return []
-    out = [(f'{r} plug', 'ivory', bx(x - 4.35, -19.65, 1.4, x + 4.35, -17.2, 6)) for r, x in (('J3', 3.3), ('J4', 17.8))]
-    for r, x, y, k in ('J2', -27.5, 6.5, 2), ('J8', -20.5, -5.71, 4):  # Molex 43645
-        w = 1.5 * k + 0.7
-        out.append((f'{r} plug', 'blk', soft(bx(x - 1.6, y - w, 2.6, x + 1.6, y + w, 14), 0.3)))
-    x, y = -7.65, -5.71  # Watterott SilentStepStick TMC5160
-    out += [
-        ('driver module', 'blk', bx(x - 7.62, y - 10.16, 11, x + 7.62, y + 10.16, 12.6)),
-        ('driver chip', 'blk', soft(bx(x - 3, y - 3, 12.6, x + 3, y + 3, 15), 0.2)),
-    ]
-    for r, x in ('J6', -1.3), ('J7', -14):
-        out.append((f'driver header {r}', 'blk', bx(x - 1.27, y - 10.16, 8.5, x + 1.27, y + 10.16, 11)))
-        out += [(f'driver pin {r}', 'gold', bx(x - 0.32, y - 8.89 + 2.54 * i - 0.32, 5.2, x + 0.32, y - 8.89 + 2.54 * i + 0.32, 8.5)) for i in range(8)]
-    return out
 
 
 if __name__ == '__main__':
@@ -65,7 +41,7 @@ if __name__ == '__main__':
         front = Plane(origin=at, x_dir=xd, z_dir=zd)
         out, look = [], {}
         for q in B[n].parts:
-            if q['fp'] in OWN and n != 'haptic':
+            if q['fp'] in OWN:
                 continue
             under = q['side'] == 'B'
             own = Plane(
@@ -81,11 +57,6 @@ if __name__ == '__main__':
                 s.label, s.color = f'{pre} {q["ref"]}{name}', Color(*COLOURS[c])
                 look[s.label] = c
                 out.append(s)
-        for name, c, s in plugged(n):
-            s = (front.location * s).solids()[0]
-            s.label, s.color = f'{pre} {name}', Color(*COLOURS[c])
-            look[s.label] = c
-            out.append(s)
         export_step(Compound(children=out, label=f), f'build/{f}.step')
         json.dump(look, open(f'build/{f}.json', 'w'))
         print(f, len(out), all(s.is_valid for s in out))

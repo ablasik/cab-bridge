@@ -142,51 +142,9 @@ def ribbon(name, x_in, m):  # m: x mirrored about the middle of the control modu
     return out, round(a.length + lead.length + b.length - 18 + 20)
 
 
-
-# the rest of the module bus: from the node board along the right wall to the haptic board in front. On edge like the ribbon, one 45 degree fold downwards, then flat over the BUS plug.
-# left module: it leaves the socket J2 backwards over its strain relief; right module: straight on out of J1
-def tail(name, dx, right):
-    T = [1.27 * i - 5.715 for i in range(10)]
-    ZC, XF, TH, YM, ZT = -25.3, 42.3, 1.2, HB[1] - 1.5, HB[2] + 12.5
-    XB = 40.3  # past the tie bridge; further on it lies closer to the wall, clear of the board of the angle sensor
-    dn = XF + TH + 0.05
-
-    def shape(ix, pl):
-        s = [Pos(T[i], 0) * Circle(0.58) for i in ix] + [Pos((T[i] + T[i + 1]) / 2, 0) * Rectangle(1.27, 0.45) for i in ix[:-1]] + ([Pos(T[1] - 0.88, 0) * Rectangle(0.76, 0.45)] if 0 not in ix else [])
-        q = s[0]
-        for k in s[1:]:
-            q = q + k
-        return pl * q
-
-    a = line([(9.2, 88.2, ZC), (XB, 88.2, ZC), (XB, 50, ZC), (XF, 40, ZC), (XF, YM - 9, ZC)] if right else [(23.4, 88.4, ZC), (15.0, 88.4, ZC), (15.0, 84.9, ZC), (XB, 84.9, ZC), (XB, 50, ZC), (XF, 40, ZC), (XF, YM - 9, ZC)], [4, 20, 20] if right else [1.6, 1.6, 4, 20, 20])
-    lead = Wire([Line((dn, YM, ZC - 9), (dn, YM, ZC + 7)).edge()])
-    xi, top = dn - 3.0, ZC + 10.5
-    b = line([(dn, YM, ZC + 7), (dn, YM, top), (xi, YM, top), (xi, YM, ZT), (22.6, YM, ZT)], [1.49, 1.49, 3.4])
-    cutp = Plane((0, YM, ZC), x_dir=(1, 0, 0), z_dir=(0, 1, 1))
-    out = {}
-    for lab, ix in (('red', [0]), ('grey', list(range(1, 10)))):
-        s = split(sweep(shape(ix, Plane(a @ 0, x_dir=(0, 0, 1), z_dir=a % 0)), path=a, transition=Transition.ROUND), bisect_by=cutp, keep=Keep.TOP).solids()[0]
-        s2 = sweep(shape(ix, Plane(lead @ 0, x_dir=(0, -1, 0), z_dir=lead % 0)), path=lead)
-        s += split(s2, bisect_by=cutp, keep=Keep.TOP).solids()[0] + sweep(shape(ix, Plane(b @ 0, x_dir=(0, -1, 0), z_dir=b % 0)), path=b)
-        t0, t1 = (T[0] - 0.58, T[0] + 0.58) if ix == [0] else (T[1] - 1.25, T[-1] + 0.58)
-        k = Plane(V(((XF + dn) / 2, YM - t0, ZC + t0)), x_dir=(1, 0, 0), z_dir=(0, -1, 1))
-        ro = (dn - XF) / 2 + 0.45
-        ring = extrude(k * (Circle(ro) - Circle(ro - 0.9)), amount=(t1 - t0) * math.sqrt(2)).solids()[0]
-        for e in split(ring, bisect_by=cutp, keep=Keep.BOTTOM).solids():
-            s += e
-        S = sorted(s.solids(), key=lambda q: -q.volume)
-        assert len(S) == 1 or S[1].volume < 0.5, (name, lab, [round(q.volume, 2) for q in S])
-        out[f'{name} {lab}'] = S[0].moved(Location((dx, 0, 0)))
-    return out, round(a.length + lead.length + b.length - 16)
-
-
 e57 = (0, 0.839, -0.545)
 s41 = (0, -0.753, -0.658)
 go = lambda p, d, k: tuple(p[i] + d[i] * k for i in range(3))
-
-
-SHAFT, HB = (61.51, -35.0), (0.0, -93.0, -52.0)  # motor shaft (y, z); middle of the haptic board on its upper face
-SPI = 'red black yellow green blue white'.split()  # 3.3 V, ground, CS, SCK, MISO, MOSI
 
 
 def make(G):
@@ -240,6 +198,7 @@ def make(G):
         r['usb plug'] = b.moved(Location((107.6, 31.2, 1.25))).solids()[0]
         return [(r, l + 18)]
     if G == 'display':
+        q = next(q for q in B['main'].parts if q['ref'] == 'J3')
         c_ = (150.5, 92.62, 63.21)
         return [
             cable(
@@ -271,16 +230,17 @@ def make(G):
     if G == 'lid':
         P = [
             (-15.5, 94.1, -11.3),
-            (-15.5, 84.6, -11.3),
-            (-41.5, 84.6, -8),
-            (-41.5, 84.6, 20),
-            (-3, 84.0, 20),
+            (-15.5, 82.5, -11.3),
+            (-38.3, 79, -27),
+            (-38.3, 40, -27),
+            (-38.3, 40, 8),
+            (-16, 78, 10),
             go((0, 92.9, 29), s41, 9),
             (0, 93.3, 29.4),
-        ]  # loop above the motor, close to the rear wall: the lever unit swings past it
+        ]
         a = [(x, 94.1, z + 1.65) for x, z in pads('node', 'J3')]
         b = [(x, 93.3, 29.4) for x, _ in pads('lid', 'J1')]
-        return [cable('lid', P, [5, 6, 6, 6, 4], 4.4, (a, (0, -1, 0)), (b, s41), cols, (8, 8))]
+        return [cable('lid', P, [5.5, 8, 8, 8, 9, 7, 4], 4.4, (a, (0, -1, 0)), (b, s41), cols, (8, 8))]
     if G == 'sensor':
         return [
             cable(
@@ -289,87 +249,22 @@ def make(G):
                     (5, 94.1, -11.3),
                     (5, 81, -11.3),
                     (18, 80, -12),
-                    (36.5, 77, -27),
-                    (36.5, 32, -27),
-                    (36.5, 34, -55),
-                    (36.5, -31, -55),
-                    (36.5, -31, -41),
-                    (36.7, -16, -36),
-                    (36.7, -16, -23.5),
+                    (38.5, 77, -27),
+                    (38.5, 32, -27),
+                    (38.5, 34, -55),
+                    (38.5, -16, -55),
+                    (38.5, -16, -34),
+                    (31.4, -16, -31),
+                    (31.4, -16, -23.5),
                 ],
-                [6, 8, 8, 7, 7, 6, 5, 4],
+                [6, 8, 8, 7, 7, 6, 3.5, 3],
                 3.4,
                 ([(x, 94.1, z + 1.65) for x, z in pads('node', 'J5')], (0, -1, 0)),
-                ([(36.7, -16 - u, -23.5) for u, _ in pads('sensor', 'J1')], (0, 0, -1)),
+                ([(31.4, -16 - u, -23.5) for u, _ in pads('sensor', 'J1')], (0, 0, -1)),
                 cols,
                 (8, 7),
             )
         ]
-    if G == 'motor':  # lead of the motor; its loop in front of the frame lets the lever unit come up
-        y, z = SHAFT
-        return [
-            cable(
-                'motor',
-                [(-38.3, y, z + 28.5), (-38.3, y, 4), (-33, 31, 4), (-33, 31, -27), (-33, -50, -27), (-36, -112, -27), (-20.5, -112, -21), (-20.5, HB[1] - 5.71, -21), (-20.5, HB[1] - 5.71, HB[2] + 12)],
-                [6, 6, 6, 14, 7, 6, 6],
-                4.0,
-                ([(-38.3, y - 5 + 2 * i, z + 28.5) for i in (0, 2, 3, 5)], (0, 0, 1)),
-                ([(-20.5, HB[1] - 5.71 - 3 * i, HB[2] + 12) for i in (-1.5, -0.5, 0.5, 1.5)], (0, 0, 1)),
-                'black green red blue'.split(),
-                (8, 8),
-            )
-        ]
-    if G == 'motor-sensor':
-        y, z = SHAFT
-        return [
-            cable(
-                'motor-sensor',
-                [(25.9, y, z + 14), (25.9, y, -5), (-27, 65, -5), (-27, 31, -3), (-27, 31, -24.5), (-27, -62, -24.5), (17.8, HB[1] - 14, -26), (17.8, HB[1] - 18.2, -31), (17.8, HB[1] - 18.2, HB[2] + 5)],
-                [5, 6, 6, 6, 14, 6, 3],
-                3.2,
-                ([(25.9, y + 1.25 * (i - 2.5), z + 14) for i in range(6)], (0, 0, 1)),
-                ([(17.8 + 1.25 * (i - 2.5), HB[1] - 18.2, HB[2] + 5) for i in range(6)], (0, 0, 1)),
-                SPI,
-                (6, 6),
-                dw=0.9,
-            )
-        ]
-    if G == 'lever-sensor':
-        return [
-            cable(
-                'lever-sensor',
-                [(-38.8, -16, -14), (-38.8, -16, -47), (-38.8, -62, -47), (-38.8, HB[1] - 18.2, -33), (3.3, HB[1] - 18.2, -33), (3.3, HB[1] - 18.2, HB[2] + 5)],
-                [6, 10, 8, 5],
-                3.2,
-                ([(-38.8, -16 + 1.25 * (i - 2.5), -14) for i in range(6)], (0, 0, -1)),
-                ([(3.3 + 1.25 * (i - 2.5), HB[1] - 18.2, HB[2] + 5) for i in range(6)], (0, 0, 1)),
-                SPI,
-                (6, 6),
-                dw=0.9,
-            )
-        ]
-    if G in ('lever-20v-left', 'lever-20v-right'):  # low along the floor, up beside the wall and through the large opening of both side walls
-        k, s = (0, 1) if G.endswith('left') else (D, -1)
-        m = lambda x: x if s > 0 else 2 * X - x  # the control module is passed as its own mirror image
-        lane = 31 if s > 0 else D - 42
-        y = HB[1] + 6.5
-        return [
-            cable(
-                G,
-                [(m(88.6), 59.3, -48), (m(70), 59.3, -48), (m(57), 45, -48), (m(57), 18.5, -46), (m(57), 18.5, -12), (lane, 18.5, -12), (lane, 18.5, -34), (lane, -62, -34), (k - 27.5, -62, -30), (k - 27.5, y, -19), (k - 27.5, y, HB[2] + 12)],
-                [8, 8, 7, 7, 6, 7, 8, 5, 6],
-                3.5,
-                ([(m(88.6), v, -48) for v in ((57.8, 60.8) if s > 0 else (60.8, 57.8))], (-s, 0, 0)),
-                ([(k - 27.5, y + v, HB[2] + 12) for v in (1.5, -1.5)], (0, 0, 1)),
-                ['red', 'black'],
-                (8, 8),
-                dw=1.5,
-            )
-        ]
-    if G == 'tail-left':
-        return [tail('tail left', 0, False)]
-    if G == 'tail-right':
-        return [tail('tail right', D, True)]
     if G == 'ribbon':
         return [ribbon('ribbon', 23.2, False)]
     if G == 'ribbon-right':
@@ -377,7 +272,7 @@ def make(G):
 
 
 if __name__ == '__main__':
-    for G in sys.argv[1:] or ['power', 'usb', 'display', 'knobs', 'lid', 'sensor', 'motor', 'motor-sensor', 'lever-sensor', 'lever-20v-left', 'lever-20v-right', 'ribbon', 'ribbon-right', 'tail-left', 'tail-right']:
+    for G in sys.argv[1:] or ['power', 'usb', 'display', 'knobs', 'lid', 'sensor', 'ribbon', 'ribbon-right']:
         ((out, L),) = make(G)
         ch = []
         for k, v in out.items():

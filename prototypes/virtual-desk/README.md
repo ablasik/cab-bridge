@@ -52,13 +52,6 @@ write that would block count as failures too.
 | `emergency-in-a-gap`                        | the emergency brake is pulled and released while the app hangs                                          |
 | `calibrate-without-bus`                     | a new lever is set up while its ribbon hangs                                                            |
 | `knob-order`                                | the menu knob is pushed and then turned while core 0 is busy                                            |
-| `haptic-lever`                              | the motor makes notches and spring-back, the game gets the angle of the AS5600                          |
-| `haptic-dead`, `haptic-hangs`               | a haptic board goes away in a sprung position and in the emergency brake, hangs in a transfer           |
-| `haptic-supply`, `haptic-weak-charger`      | the 20 V output switches itself off, the charger falls back to 5 V                                      |
-| `haptic-power-silent`                       | the power board does not answer for two seconds and leaves its 20 V on                                  |
-| `haptic-version`                            | a board with another protocol gets its update over the ribbon                                           |
-| `haptic-data-pulled`                        | the cable at DATA is pulled in power, the desk stays on at POWER                                        |
-| `haptic-setup`                              | the checks that move a lever wait for the end of the game, and send nothing to it                       |
 | `button-panel`                              | the panel without a desk: buttons, key switch, calibration, lost power                                  |
 | `long-run`                                  | a driver who never rests, across the wrap of the 32-bit clock after 49.7 days                           |
 

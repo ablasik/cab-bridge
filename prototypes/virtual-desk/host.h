@@ -48,7 +48,7 @@ struct String : std::string {
     assign(text);
   }
   int indexOf(char c) const { return find(c) == npos ? -1 : (int)find(c); }
-  String substring(int from, int to = 1 << 30) const { return from < (int)size() ? substr(from, to - from) : ""; }
+  String substring(int from, int to) const { return substr(from, to - from); }
   bool equalsIgnoreCase(const String& other) const { return !strcasecmp(c_str(), other.c_str()); }
   long toInt() const { return atol(c_str()); }
   float toFloat() const { return (float)atof(c_str()); }

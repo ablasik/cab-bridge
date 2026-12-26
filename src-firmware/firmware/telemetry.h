@@ -41,16 +41,12 @@ struct Telemetry {
   /// Buttons with a lit lamp, 0 when nothing was heard for a while.
   uint64_t lamps(uint32_t now) const { return now - litMs < KEEP_MS ? lit : 0; }
 
-  /// Whether a game may run. DragonBridge says so every second. When it is silent, the last word counts for a minute, and
-  /// after the start of the desk it gets some time to come, as Wi-Fi needs it.
-  bool driven(uint32_t now) const {
+  /// Whether a game runs. DragonBridge says so every second. When it is silent, the last word counts for a minute.
+  bool playing(uint32_t now) const {
     if ((gameMs && now - gameMs < KEEP_MS) || known() || controlCount()) return true;
     if (heardMs && now - heardMs < KEEP_MS) return false;
-    return gameMs ? now - gameMs < 60000 : now < 15000;
+    return gameMs && now - gameMs < 60000;
   }
-
-  /// Whether a game was heard of. Right after the start of the desk nobody knows yet, but its user may calibrate a lever.
-  bool playing(uint32_t now) const { return driven(now) && (gameMs || known() || controlCount()); }
 
   /// Settings of the headlight knob in the active profile, or 0.
   int knobPositions = 0;

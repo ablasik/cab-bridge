@@ -339,7 +339,7 @@ impl<R: Runtime> SerialReader<R> {
                         .and_then(telemetry::knob_positions),
                 );
                 let mut positions = Vec::new();
-                // The motors of the levers must not move them by themselves while a game runs.
+                // While a game runs the desk refuses to change what a lever does.
                 if s.mqtt_connected {
                     lines.push("$S,1".into());
                 }
@@ -499,7 +499,7 @@ mod tests {
         std::fs::remove_dir_all(&root).ok();
     }
 
-    /// The motors of the levers move by themselves only while the desk does not hear of a game.
+    /// The desk protects the levers only while it hears of a game.
     #[test]
     fn the_desk_hears_of_a_game_exactly_while_it_runs() {
         for playing in [false, true] {

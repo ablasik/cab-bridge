@@ -3,7 +3,6 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
-#include "feels.h"
 
 constexpr int OUT_MAX = 16383;   // protocol range, 14 bits
 constexpr int OUT_CENTER = 8192;
@@ -53,37 +52,28 @@ struct LeverConfig {
   uint8_t zone = 15;   // neutral zone on each side, 0.1 % of the travel: as wide as the detent
   uint8_t emergency = 0;  // travel past full service, 0.1 %, with the emergency brake at its end, 0 = none
   bool brake = false;  // train brake or another lever with two ends and no neutral position
-  uint8_t feel = 0;    // what the motor of the lever imitates, S1 is 1, 0 = printed detents
 
   bool has(CalPoint p) const { return points & p; }
   bool calibrated() const { return has(CAL_LOW) && has(CAL_HIGH); }
-  /// The feel of its motor, or nullptr.
-  const Feel* haptic() const { return feel && feel <= FEEL_COUNT && isModule(source) ? &FEELS[feel - 1] : nullptr; }
 
   /// A potentiometer works without calibration, a magnet does not.
   void reset(Source s) {
     const uint8_t width = zone, last = emergency;
     const bool ends = brake;
-    const uint8_t kept = s == source ? feel : 0;
     *this = LeverConfig();
     source = s;
     zone = width;
     emergency = last;
     brake = ends;
-    feel = kept;
     if (isPot(s)) {
       high = 16383;
       points = CAL_LOW | CAL_HIGH;
     }
   }
 
-  /// The levers of the Impuls, until the user chooses another feel.
-  uint8_t usualFeel() const { return brake ? 10 : 1; }
-
-  /// The ends of a brake mean something else, so it has to be calibrated again. Its motor imitates a lever of the new kind.
+  /// The ends of a brake mean something else, so it has to be calibrated again.
   void setBrake(bool b) {
     brake = b;
-    if (feel) feel = usualFeel();
     reset(source);
   }
 
@@ -106,8 +96,8 @@ struct LeverConfig {
     }
     if (span < rawRange(source) / 50) return OUT_CENTER;
 
-    // Leave 1% at both ends so noise cannot keep a lever off its stop. A motor stops it 2 degrees earlier.
-    const int margin = span * (feel ? 35 : 10) / 1000;
+    // Leave 1% at both ends so noise cannot keep a lever off its stop.
+    const int margin = span / 100;
     // With an emergency zone, full service is reached just before it.
     const int lo = margin + emergencyEnd(span), hi = span - margin;
     if (p <= lo) return 0;

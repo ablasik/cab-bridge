@@ -17,17 +17,9 @@ flowchart LR
   N1 -- 4 wires --> S1[Angle sensor board]
   N2 -- 8 wires --> B2[Start button board]
   N2 -- 4 wires --> S2[Angle sensor board]
-  N1 == same ribbon ==> H1[Haptic board, left module]
-  N2 == same ribbon ==> H2[Haptic board, right module]
-  C -- 20 V --> H1
-  C -- 20 V --> H2
-  H1 -- 4 wires --> Mo1[Motor]
-  H2 -- 4 wires --> Mo2[Motor]
-  H1 -- 2 × 6 wires --> F1[Two fast sensors]
-  H2 -- 2 × 6 wires --> F2[Two fast sensors]
 ```
 
-Rules: every cable between two boards has a keyed connector at both ends. Every cable but those of the display and the motors is **1:1, pin 1 to pin 1**. A dot on the board marks pin 1, the function is printed next to the plug.
+Rules: every cable between two boards has a keyed connector at both ends. Every cable is **1:1, pin 1 to pin 1**. A dot on the board marks pin 1, the function is printed next to the plug.
 No loose wire goes to a button, knob or sensor.
 
 ## Module bus
@@ -52,21 +44,21 @@ One 10-wire ribbon, 1.27 mm pitch, red wire on pin 1. The same pinout on every b
 <!-- end: ribbon -->
 
 - Main board to node board: the two sockets sit on **opposite** faces of the ribbon. Lengths are in `CABLES.md`.
-- Node board to haptic board: the same ribbon goes on, with a third socket. Node board to node board: both sockets sit on the **same** face.
+- Node board to node board: both sockets sit on the **same** face.
 - Left ribbon (main J1): bus 0, GP20 and GP21, together with the lamp expander of the main board at 0x27. Right ribbon (main J2): bus 1, GP6 and GP7.
-- Pin 9 (+5 V) feeds the haptic boards, which make their own 3.3 V from it. The Pico, the display and all modules get their 5 V from U2 on the power board.
+- Pin 9 is a reserve for later modules, no board uses it yet. The Pico, the display and all modules get their 5 V from U2 on the power board.
 - One module per side needs no setting. For more modules in a row on one side, see the DIP switch below.
 
 ## Power, USB-C with Power Delivery
 
 The rear wall has two sockets: **POWER** for the charger and **DATA** for the computer. The desk needs a charger with 20 V and 3 A (60 W or more), for example IKEA SJÖSS 65 W.
 
-U1 on the power board (STUSB4500) talks to the charger. It needs no Pico for that and carries its own CC resistors. The Pico switches lamps and levers on only after two answers agree:
+U1 on the power board (STUSB4500) talks to the charger. It needs no Pico for that and carries its own CC resistors. The Pico switches the lamps on only after two answers agree:
 
 1. the contract with the charger, read from U1 over I2C (0x28 on the left bus)
 2. the voltage at the input, read on GP28 through R3 and R4 (68 kΩ and 10 kΩ)
 
-| Supply                        | On GP28 | Lamps and haptic levers                                  |
+| Supply                        | On GP28 | Lamps                                                    |
 | ----------------------------- | ------- | -------------------------------------------------------- |
 | charger with 20 V 3 A         | 2.56 V  | on                                                       |
 | weaker charger, or a computer | 0.64 V  | off, the screen names the charger. Everything else works |
@@ -75,8 +67,7 @@ U1 on the power board (STUSB4500) talks to the charger. It needs no Pico for tha
 - **5 V** for the Pico and the display comes from the step-down converter U2. From a 5 V port it stays fully on and passes a little less.
 - **12 V** for the lamps comes from U3, the same circuit. R7 and R8 let it start only between 16.5 and 18 V, so there is no 12 V from a weaker supply. Its output V20_OK reports it.
 - **A short of the 12 V** ends at U4 (TPS1H200A): it limits the current to 0.68 to 0.94 A, then switches off and tries again about every second. Lamps that stay dark or blink about once a second mean a short or too much load on the 12 V. The display and the modules keep running. R14 and R16 set the limit.
-- **20 V for two haptic levers** (J5 and J6, Molex Micro-Fit, pin 1 is +20 V): U6 and U7 with R23 and R24 let at most 0.23 A through, D5 and D6 let nothing back. The outputs open only when the Pico asks for it through U8 and V20_OK agrees. An output pulled below about 8 V, by a short circuit for example, switches itself off after about 0.1 s (Q8, Q9) and stays off until the Pico asks again.
-- **U8** (TCA9534A, 0x38 on the left bus) carries the signals that have no wire to the main board: the switches of the two levers, their voltage, V20_OK and "a computer is at DATA".
+- **U8** (TCA9534A, 0x38 on the left bus) carries the signals that have no wire to the main board: V20_OK and "a computer is at DATA".
 - **DATA** (J4) carries only the two data lines, through the protection chip U5, over J3 to the Pico. Its 5 V feed nothing.
 - `pcb/src/power_calc.py` calculates all limits, nothing is measured yet.
 - D1 on the main board keeps 5 V from a cable in the socket of the Pico away from the power board.
@@ -191,14 +182,6 @@ DIP switch SW1 (Omron A6T-2104), the number of the module on its side:
 - The angle sensor is off after power-up. Only one sensor per side may be connected at a time.
 - Contacts close to ground, 3.3 kΩ to 3.3 V on the board. A high pin of the expander lights its lamp.
 
-## Haptic board
-
-One in every lever module. Its plugs, pins and what the hardware guarantees are in [HAPTIC.md](HAPTIC.md), its firmware in [src-firmware/haptic](../../src-firmware/haptic/README.md).
-
-- Its switch MODULE NO has the same setting as the switch of the node board beside it.
-- The driver module goes into the two sockets DRIVER VM and DRIVER, with the printed collar around them. Only a module with all its pins is safe there. Its solder jumpers SPI_MODE and SD_MODE must be closed, as they are delivered: look before you plug it in. A wrong jumper only keeps the lever off. Never run the board from a bench supply without the power board or a current limit.
-- SERVICE is for the bench: it feeds the 3.3 V of the board, never the motor and never the ribbon.
-
 ## Cable routes
 
 The ribbons run along the side walls, pass through the slots between the modules and hang in one loop before they come up to the main board. The cables of the power board, the button plates and the sensors are tied to bridges in the side walls; the display cable and the knob cable hang free. Every cable has
@@ -206,20 +189,19 @@ the spare length that a panel or a lever needs to come out, see `CABLES.md`. The
 
 ## Boards
 
-Black, 1.6 mm, two layers, `haptic` four. `main` is 136 × 86 mm, the others are under 100 mm. All are plain rectangles, except the `lid` board with its two cut upper corners. Order the ZIP files in `pcb/gerber/`: two `lid`, two `node`, two `sensor` and two `haptic` boards are used, four `haptic-sensor`, one `main`, one `knobs` and one `power`.
+Two layers, black, 1.6 mm. `main` is 136 × 86 mm, the others are under 100 mm. All are plain rectangles, except the `lid` board with its two cut upper corners. Order the ZIP files in `pcb/gerber/`: two `lid` and two `node` boards are used, one `main`,
+one `knobs`, one `power` and two `sensor` boards.
 
 <!-- generated: boards -->
 
-| Board           | Size mm      | Module  | Title                                              |
-| --------------- | ------------ | ------- | -------------------------------------------------- |
-| `main`          | 136.0 × 86.0 | control | Control module, main board with all twelve buttons |
-| `knobs`         | 25.3 × 57.2  | control | Control module, knob board                         |
-| `node`          | 64.0 × 37.0  | lever   | Lever or button module, node board                 |
-| `lid`           | 77.0 × 20.9  | lever   | Lever module, three buttons on the slope           |
-| `sensor`        | 23.0 × 34.5  | lever   | Lever angle sensor                                 |
-| `power`         | 70.0 × 70.0  | control | Control module, power board with USB-C             |
-| `haptic`        | 64.0 × 44.0  | lever   | Lever module, haptic board                         |
-| `haptic-sensor` | 26.0 × 26.0  | lever   | Lever module, fast angle sensor                    |
+| Board    | Size mm      | Module  | Title                                              |
+| -------- | ------------ | ------- | -------------------------------------------------- |
+| `main`   | 136.0 × 86.0 | control | Control module, main board with all twelve buttons |
+| `knobs`  | 25.3 × 57.2  | control | Control module, knob board                         |
+| `node`   | 64.0 × 37.0  | lever   | Lever or button module, node board                 |
+| `lid`    | 77.0 × 20.9  | lever   | Lever module, three buttons on the slope           |
+| `sensor` | 23.0 × 34.5  | lever   | Lever angle sensor                                 |
+| `power`  | 70.0 × 70.0  | control | Control module, power board with USB-C             |
 
 <!-- end: boards -->
 
@@ -234,7 +216,7 @@ error. The Gerber files were read back and compared with the net list: no open n
 | 0x24 to 0x26 | free for later modules                | free for later modules |
 | 0x27         | main board                            | free                   |
 | 0x28         | power board (STUSB4500)               | free                   |
-| 0x30 to 0x33 | haptic boards of the modules 0 to 3   | the same               |
+| 0x38         | power board (TCA9534A)                | free                   |
 | 0x36         | angle sensor, one connected at a time | the same               |
 | 0x50 to 0x53 | memory of the modules 0 to 3          | the same               |
 
@@ -336,119 +318,44 @@ The bar on the body of a diode is its cathode.
 
 **power**
 
-| Ref                                           | Value     | Order number                       | Side  | Which way round                                                          |
-| --------------------------------------------- | --------- | ---------------------------------- | ----- | ------------------------------------------------------------------------ |
-| J1                                            | POWER     | GCT USB4105-GF-A                   | front | fits one way only                                                        |
-| F1                                            | 3A 24V    | Bel Fuse 0ZCF0300BF2C              | front | either way                                                               |
-| D3                                            | SMBJ20A   | Littelfuse SMBJ20A                 | front | bar of the diode at the printed bar                                      |
-| D4                                            | ESDA25L   | STMicroelectronics ESDA25L         | front | fits one way only                                                        |
-| U1                                            | STUSB4500 | STMicroelectronics STUSB4500QTR    | front | pin 1 mark of the chip at the printed dot                                |
-| Q2                                            | SI4435DDY | Vishay SI4435DDY-T1-GE3            | front | pin 1 mark of the chip (dot or notch) at the printed dot                 |
-| U3, U2                                        | LMR33630A | Texas Instruments LMR33630ADDAR    | front | pin 1 mark of the chip at the printed dot                                |
-| C4, C3                                        | 10u 50V   | Murata GRM32ER71H106KA12L          | front | either way                                                               |
-| L2                                            | 15u 9A    | Bourns SRP1265A-150M               | front | either way                                                               |
-| C7, C8, C25, C26, C10, C11, C22, C23          | 22u 25V   | Murata GRM32ER71E226KE15L          | front | either way                                                               |
-| L1                                            | 10u 10A   | Bourns SRP1265A-100M               | front | either way                                                               |
-| U4                                            | TPS1H200A | Texas Instruments TPS1H200AQDGNRQ1 | front | pin 1 mark of the chip at the printed dot                                |
-| U6, U7                                        | LM317     | onsemi LM317D2TR4G                 | front | fits one way only                                                        |
-| R23, R24                                      | 5R6 1% 1W | UNI-ROYAL 25121WF560KT4E           | front | either way                                                               |
-| Q3, Q4                                        | SI2309CDS | Vishay SI2309CDS-T1-GE3            | front | fits one way only                                                        |
-| Q5, Q8, Q6, Q9, Q7                            | BSS138P   | Nexperia BSS138P                   | front | fits one way only                                                        |
-| R37, R38, R5, R15, R35                        | 100k      | Yageo RC0805FR-07100KL             | front | either way                                                               |
-| C34, C35, C1, C2, C15, C20, C6, C21, C27, C29 | 1u 50V    | Samsung CL21B105KBFNNNE            | front | either way                                                               |
-| D5, D6                                        | SS14      | Vishay SS14-E3/61T                 | front | bar of the diode at the printed bar                                      |
-| D7, D8                                        | SMBJ24A   | Littelfuse SMBJ24A                 | front | bar of the diode at the printed bar                                      |
-| J5                                            | LEVER 1   | Molex 43650-0200                   | front | fits one way only, the opening at the edge of the board                  |
-| J6                                            | LEVER 2   | Molex 43650-0200                   | front | fits one way only, the opening at the edge of the board                  |
-| U8                                            | TCA9534A  | Texas Instruments TCA9534APWR      | front | pin 1 mark of the chip at the printed dot                                |
-| J4                                            | DATA      | GCT USB4105-GF-A                   | front | fits one way only                                                        |
-| U5                                            | USBLC6-2  | STMicroelectronics USBLC6-2SC6Y    | front | pin 1 mark of the chip at the printed dot                                |
-| R1                                            | 470       | Yageo RC0805FR-07470RL             | front | either way                                                               |
-| R2                                            | 1k        | Yageo RC0805FR-071KL               | front | either way                                                               |
-| R3                                            | 68k 1%    | UNI-ROYAL 0805W8F6802T5E           | front | either way                                                               |
-| R4, R8, R16, R26, R30, R33                    | 10k 1%    | Yageo RC0805FR-0710KL              | front | either way                                                               |
-| R6, R20, R28, R34                             | 22k       | UNI-ROYAL 0805W8F2202T5E           | front | either way                                                               |
-| R7                                            | 130k 1%   | Yageo RC0805FR-07130KL             | front | either way                                                               |
-| R9, R12                                       | 100k 1%   | Yageo RC0805FR-07100KL             | front | either way                                                               |
-| R10                                           | 9k09 1%   | UNI-ROYAL 0805W8F9091T5E           | front | either way                                                               |
-| R13                                           | 24k9 1%   | UNI-ROYAL 0805W8F2492T5E           | front | either way                                                               |
-| R14                                           | 3k3       | Yageo RC0805FR-073K3L              | front | either way                                                               |
-| R17, R19, R27                                 | 47k 1%    | UNI-ROYAL 0805W8F4702T5E           | front | either way                                                               |
-| R36, R18                                      | 4k7       | Yageo RC0805FR-074K7L              | front | either way                                                               |
-| R21, R22                                      | 10k       | Yageo RC0805FR-0710KL              | front | either way                                                               |
-| R25, R29                                      | 43k 1%    | UNI-ROYAL 0805W8F4302T5E           | front | either way                                                               |
-| R31, R32                                      | 5k1 1%    | UNI-ROYAL 0805W8F5101T5E           | front | either way                                                               |
-| C14, C18, C16, C9, C12, C17, C31, C30         | 100n      | Yageo CC0805KRX7R9BB104            | front | either way                                                               |
-| C19, C32, C33, C36                            | 10n       | Yageo CC0805KRX7R9BB103            | front | either way                                                               |
-| C5, C24                                       | 220n      | Samsung CL21B224KBFNNNE            | front | either way                                                               |
-| C28                                           | 2u2 25V   | Samsung CL21B225KAFNNNE            | front | either way                                                               |
-| J2                                            | TO MAIN   | JST B10B-PH-K-S                    | front | pin 1 at the printed dot, the deeper side of the plug at the double line |
-| J3                                            | TO PICO   | JST B4B-PH-K-S                     | front | pin 1 at the printed dot, the deeper side of the plug at the double line |
-
-**haptic**
-
-| Ref                                                           | Value        | Order number                    | Side  | Which way round                                          |
-| ------------------------------------------------------------- | ------------ | ------------------------------- | ----- | -------------------------------------------------------- |
-| U1                                                            | RP2350A      | Raspberry Pi RP2350A            | front | pin 1 mark of the chip at the printed dot                |
-| L1                                                            | 3u3          | Abracon AOTA-B201610S3R3-101-T  | front | dot of the coil at the printed dot                       |
-| C7, C6, C9, C10                                               | 4u7          | Samsung CL05A475MQ5NRNC         | front | either way                                               |
-| R3                                                            | 33           | UNI-ROYAL 0402WGF330JTCE        | front | either way                                               |
-| C12, C13, C8, C15, C18, C16, C14, C11, C17, C2, C20, C25, C26 | 100n         | Samsung CL05B104KB54PNC         | front | either way                                               |
-| U4                                                            | W25Q128JV    | Winbond W25Q128JVSIQ            | front | pin 1 mark of the chip (dot or notch) at the printed dot |
-| R1, R4, R11, R12, R14, R15, R27                               | 10k          | UNI-ROYAL 0402WGF1002TCE        | front | either way                                               |
-| R6, R2, R5, R30, R31, R32, R33, R34, R35, R25                 | 1k           | UNI-ROYAL 0402WGF1001TCE        | front | either way                                               |
-| Y1                                                            | 12 MHz       | Abracon ABM8-272-T3             | front | either way, turned by 180 degrees                        |
-| C3, C4                                                        | 15p          | Samsung CL05C150JB5NNNC         | front | either way                                               |
-| J5                                                            | SERVICE      | GCT USB4105-GF-A                | front | fits one way only                                        |
-| U5                                                            | USBLC6-2     | STMicroelectronics USBLC6-2SC6Y | front | pin 1 mark of the chip at the printed dot                |
-| R7, R8                                                        | 27           | UNI-ROYAL 0402WGF270JTCE        | front | either way                                               |
-| R9, R10                                                       | 5k1          | UNI-ROYAL 0402WGF5101TCE        | front | either way                                               |
-| J1                                                            | BUS          | Amphenol T821110A1S100CEU       | front | slot of the box at the gap in the printed outline        |
-| F1                                                            | 350mA        | Bel Fuse 0ZCJ0035AF2E           | front | either way                                               |
-| D1, D2                                                        | PMEG3010EH   | Nexperia PMEG3010EH             | front | bar of the diode at the printed bar                      |
-| C1, C5                                                        | 10u 25V      | Samsung CL21A106KAYNNNE         | front | either way                                               |
-| U2                                                            | TLV75533     | Texas Instruments TLV75533PDBVR | front | fits one way only                                        |
-| U3                                                            | TLV803S      | Texas Instruments TLV803SDBZR   | front | fits one way only                                        |
-| S1                                                            | BOOT         | Omron B3U-1000P                 | front | either way                                               |
-| S2                                                            | RESET        | Omron B3U-1000P                 | front | either way                                               |
-| D4                                                            | STATE        | Lite-On LTST-C191KGKT           | front | cathode mark at the printed bar                          |
-| Q1, Q2                                                        | NX3020NAK    | Nexperia NX3020NAK              | front | fits one way only                                        |
-| R13, R18, R19                                                 | 100k         | UNI-ROYAL 0402WGF1003TCE        | front | either way                                               |
-| J6                                                            | DRIVER       | Samtec SSW-108-01-G-S           | front | either way                                               |
-| J7                                                            | DRIVER VM    | Samtec SSW-108-01-G-S           | front | either way                                               |
-| R16                                                           | 150          | Yageo RC0805FR-07150RL          | front | either way                                               |
-| D5                                                            | PMEG4010EH   | Nexperia PMEG4010EH             | front | bar of the diode at the printed bar                      |
-| R17, R36                                                      | 2k2          | UNI-ROYAL 0402WGF2201TCE        | front | either way                                               |
-| D6                                                            | 1SMA5918B    | onsemi 1SMA5918BT3G             | front | bar of the diode at the printed bar                      |
-| U6                                                            | 74HC123      | Nexperia 74HC123D               | front | pin 1 mark of the chip (dot or notch) at the printed dot |
-| C21, C22                                                      | 47n          | Samsung CL05B473KO5NNNC         | front | either way                                               |
-| SW1                                                           | MODULE NO    | Omron A6T-2104                  | front | the word ON on the switch on the side away from the dot  |
-| J2                                                            | 20 V         | Molex 43650-0215                | front | fits one way only, upright, pin 1 at the printed dot     |
-| J8                                                            | MOTOR        | Molex 43650-0415                | front | fits one way only, upright, pin 1 at the printed dot     |
-| Q4                                                            | SI2309CDS    | Vishay SI2309CDS-T1-GE3         | front | fits one way only                                        |
-| Q3                                                            | BSS138P      | Nexperia BSS138P                | front | fits one way only                                        |
-| R22, R23                                                      | 47k          | UNI-ROYAL 0402WGF4702TCE        | front | either way                                               |
-| C23                                                           | 10n          | Murata GRM155R71H103KA88D       | front | either way                                               |
-| D3                                                            | SMBJ20A      | Littelfuse SMBJ20A              | front | bar of the diode at the printed bar                      |
-| C24                                                           | 10u 50V      | Murata GRM32ER71H106KA12L       | front | either way                                               |
-| R24                                                           | 0R33 1%      | Yageo RL1206FR-070R33L          | front | either way                                               |
-| R26                                                           | 82k          | UNI-ROYAL 0402WGF8202TCE        | front | either way                                               |
-| C27                                                           | 1n           | Murata GRM155R71H102KA01D       | front | either way                                               |
-| J3                                                            | LEVER SENSOR | JST BM06B-GHS-TBT               | front | fits one way only, pin 1 at the printed dot              |
-| J4                                                            | MOTOR SENSOR | JST BM06B-GHS-TBT               | front | fits one way only, pin 1 at the printed dot              |
-| R28, R29                                                      | 200          | UNI-ROYAL 0402WGF2000TCE        | front | either way                                               |
-| C28, C29                                                      | 10p          | Samsung CL05C100JB5NNNC         | front | either way                                               |
-
-**haptic-sensor**
-
-| Ref    | Value     | Order number             | Side  | Which way round                                         |
-| ------ | --------- | ------------------------ | ----- | ------------------------------------------------------- |
-| U1     | MA600A    | MPS MA600AGQE-0000-Z     | front | pin 1 mark of the chip at the printed dot               |
-| J1     | TO HAPTIC | JST SM06B-GHS-TB         | front | fits one way only, the opening at the edge of the board |
-| C1     | 1u        | Samsung CL05A105KA5NQNC  | front | either way                                              |
-| C2     | 100n      | Samsung CL05B104KB54PNC  | front | either way                                              |
-| R1, R2 | 200       | UNI-ROYAL 0402WGF2000TCE | front | either way                                              |
-| C3, C4 | 10p       | Samsung CL05C100JB5NNNC  | front | either way                                              |
+| Ref                                   | Value     | Order number                       | Side  | Which way round                                                          |
+| ------------------------------------- | --------- | ---------------------------------- | ----- | ------------------------------------------------------------------------ |
+| J1                                    | POWER     | GCT USB4105-GF-A                   | front | fits one way only                                                        |
+| F1                                    | 3A 24V    | Bel Fuse 0ZCF0300BF2C              | front | either way                                                               |
+| D3                                    | SMBJ20A   | Littelfuse SMBJ20A                 | front | bar of the diode at the printed bar                                      |
+| D4                                    | ESDA25L   | STMicroelectronics ESDA25L         | front | fits one way only                                                        |
+| U1                                    | STUSB4500 | STMicroelectronics STUSB4500QTR    | front | pin 1 mark of the chip at the printed dot                                |
+| Q2                                    | SI4435DDY | Vishay SI4435DDY-T1-GE3            | front | pin 1 mark of the chip (dot or notch) at the printed dot                 |
+| U3, U2                                | LMR33630A | Texas Instruments LMR33630ADDAR    | front | pin 1 mark of the chip at the printed dot                                |
+| C4, C3                                | 10u 50V   | Murata GRM32ER71H106KA12L          | front | either way                                                               |
+| L2                                    | 15u 9A    | Bourns SRP1265A-150M               | front | either way                                                               |
+| C7, C8, C25, C26, C10, C11, C22, C23  | 22u 25V   | Murata GRM32ER71E226KE15L          | front | either way                                                               |
+| L1                                    | 10u 10A   | Bourns SRP1265A-100M               | front | either way                                                               |
+| U4                                    | TPS1H200A | Texas Instruments TPS1H200AQDGNRQ1 | front | pin 1 mark of the chip at the printed dot                                |
+| U8                                    | TCA9534A  | Texas Instruments TCA9534APWR      | front | pin 1 mark of the chip at the printed dot                                |
+| J4                                    | DATA      | GCT USB4105-GF-A                   | front | fits one way only                                                        |
+| U5                                    | USBLC6-2  | STMicroelectronics USBLC6-2SC6Y    | front | pin 1 mark of the chip at the printed dot                                |
+| R1                                    | 470       | Yageo RC0805FR-07470RL             | front | either way                                                               |
+| R2                                    | 1k        | Yageo RC0805FR-071KL               | front | either way                                                               |
+| R3                                    | 68k 1%    | UNI-ROYAL 0805W8F6802T5E           | front | either way                                                               |
+| R4, R8, R16, R33                      | 10k 1%    | Yageo RC0805FR-0710KL              | front | either way                                                               |
+| R5, R15, R35                          | 100k      | Yageo RC0805FR-07100KL             | front | either way                                                               |
+| R6, R34                               | 22k       | UNI-ROYAL 0805W8F2202T5E           | front | either way                                                               |
+| R7                                    | 130k 1%   | Yageo RC0805FR-07130KL             | front | either way                                                               |
+| R9, R12                               | 100k 1%   | Yageo RC0805FR-07100KL             | front | either way                                                               |
+| R10                                   | 9k09 1%   | UNI-ROYAL 0805W8F9091T5E           | front | either way                                                               |
+| R13                                   | 24k9 1%   | UNI-ROYAL 0805W8F2492T5E           | front | either way                                                               |
+| R14                                   | 3k3       | Yageo RC0805FR-073K3L              | front | either way                                                               |
+| R17                                   | 47k 1%    | UNI-ROYAL 0805W8F4702T5E           | front | either way                                                               |
+| R36, R18                              | 4k7       | Yageo RC0805FR-074K7L              | front | either way                                                               |
+| R31, R32                              | 5k1 1%    | UNI-ROYAL 0805W8F5101T5E           | front | either way                                                               |
+| C1, C2, C15, C20, C6, C21             | 1u 50V    | Samsung CL21B105KBFNNNE            | front | either way                                                               |
+| C14, C18, C16, C9, C12, C17, C31, C30 | 100n      | Yageo CC0805KRX7R9BB104            | front | either way                                                               |
+| C19, C36                              | 10n       | Yageo CC0805KRX7R9BB103            | front | either way                                                               |
+| C5, C24                               | 220n      | Samsung CL21B224KBFNNNE            | front | either way                                                               |
+| C28                                   | 2u2 25V   | Samsung CL21B225KAFNNNE            | front | either way                                                               |
+| J2                                    | TO MAIN   | JST B10B-PH-K-S                    | front | pin 1 at the printed dot, the deeper side of the plug at the double line |
+| J3                                    | TO PICO   | JST B4B-PH-K-S                     | front | pin 1 at the printed dot, the deeper side of the plug at the double line |
 
 <!-- end: placement -->
 
@@ -456,8 +363,6 @@ The bar on the body of a diode is its cathode.
 
 - Unplug the USB-C cable before you flash the Pico through its own socket.
 - **Leave wire 9 (LAMP_EN) out of the power cable until step 7 of the first power-up is passed.** It needs firmware 2.2.0 or newer, the version is on the page of the web configurator.
-- **J5 and J6 carry 20 V.** Nothing but a haptic lever goes there. J5 (LEVER 1) belongs to the left ribbon, J6 (LEVER 2) to the right one.
-- **Take the 20 V away before you pull or push the driver module, or unplug the motor.** An unplugged coil can destroy the driver.
 
 ## First power-up
 
@@ -465,16 +370,15 @@ JLCPCB fits everything but the switches. Solder those, make the cables (`CABLES.
 
 Test points: **J2** is the 10-pin plug of the power board (table above): pin 1 is +5 V, 3 and 5 are GND, 4 is +12 V behind U4, 9 is LAMP_EN, 10 is VBUS_SENSE.
 
-1. **Power board alone.** Measure with no supply: no short between +5 V, +12 V and GND on J2, none between the two pins of J5 and of J6. Then the diode test of the multimeter, red probe on the right pad of C15 (the input behind the fuse), black probe on GND: a beep means a solder bridge, about 0.6 V means that D3 is the wrong way round. Do not plug in then.
-2. **First with an old USB-A charger and an A-to-C cable** at POWER, which can only give 5 V. Pin 1 of J2 shows 4.5 to 5.2 V, pin 10 about 0.64 V, pin 4 no 12 V, J5 and J6 nothing.
-3. **Now the USB-C charger with 20 V.** Pin 1 of J2 must stay between 4.85 and 5.2 V, pin 10 shows about 2.56 V. The right pad of R15 shows 11.6 to 12.4 V, pin 4 of J2 still nothing. J5 and J6 show nothing. Do not go on with other values. A new U1 may choose 15 V with some chargers: then pin 10 shows 1.92 V and there is no 12 V, until step 6 has written its memory.
+1. **Power board alone.** Measure with no supply: no short between +5 V, +12 V and GND on J2. Then the diode test of the multimeter, red probe on the right pad of C15 (the input behind the fuse), black probe on GND: a beep means a solder bridge, about 0.6 V means that D3 is the wrong way round. Do not plug in then.
+2. **First with an old USB-A charger and an A-to-C cable** at POWER, which can only give 5 V. Pin 1 of J2 shows 4.5 to 5.2 V, pin 10 about 0.64 V, pin 4 no 12 V.
+3. **Now the USB-C charger with 20 V.** Pin 1 of J2 must stay between 4.85 and 5.2 V, pin 10 shows about 2.56 V. The right pad of R15 shows 11.6 to 12.4 V, pin 4 of J2 still nothing. Do not go on with other values. A new U1 may choose 15 V with some chargers: then pin 10 shows 1.92 V and there is no 12 V, until step 6 has written its memory.
 4. Still with this charger, join pin 9 of J2 to pin 1 through 1 kΩ: pin 4 shows 11.6 to 12.4 V. If it shows nothing, look at the joints of U4. Unplug and remove the resistor.
 5. Unplug. **Main board without the Pico:** power and USB cables plugged in. Plug in: 4.85 to 5.2 V between pins 1 and 3 of J4, no 12 V. J4 sits on the back with the cable in it: touch its solder joints on the front. Unplug.
 6. Pico in, firmware already loaded, plug in: 3.3 V on pins 6 and 10 of a ribbon header. At this first start the Pico writes the memory of U1 and resets it. The charger takes the voltage away for a moment then, so the desk restarts once. After that pin 10 of J2 shows about 2.56 V.
 7. **The cable to the computer** into DATA: DragonBridge finds the desk. Pull it: the desk goes on.
 8. Display, knob board, then one node board after the other, unplugged while you connect. The page "Diagnosis" of the web configurator names every board that does not answer and what to check. The angle sensor of a module answers only after the firmware
    has switched it on.
-   **Then the haptic boards, one side at a time.** First without the 20 V cable and without the driver module: the lamp STATE lights and the desk finds the board. Unplug, push the driver module in, plug in motor, both fast sensors and the 20 V cable. The lever moves by about 1.3° in its short check. Then start the full check, hands off.
 9. **After the panels are built:** plug in the control panel and the button plates and press every button. The page "Diagnosis" ticks off each one that works.
 10. **Lamps last.** Web configurator, section "Buttons": "One lamp" lights HAM. SPR., then "All lamps". "End the test", or it ends by itself after two minutes. A USB-C power meter shows about 0.45 A at 20 V with all 24 lamps on.
 11. **Short of the 12 V, on purpose:** unplug and clip a wire between the solder joints of pins 4 (+12 V) and 5 (GND) of J4 on the main board. Plug in and start "All lamps". The lamps stay dark, the display stays on and nothing gets hot. Unplug and remove the wire.

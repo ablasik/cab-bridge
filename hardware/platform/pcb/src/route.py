@@ -5,7 +5,7 @@ from boards import B
 G = 0.1
 _b = B[sys.argv[1]] if len(sys.argv) > 1 else B['main']
 CLR, WS, WP, VIA = _b.clr + 0.01, _b.ws, _b.wp, (_b.via, _b.drill)
-POWER = {'+12V', '+5V', '+5V_PICO', 'VBUS_IN', 'VBUS', 'VMAIN', 'SW12', 'BOOST12', 'SW5', 'LV1', 'LV2', 'LO1', 'LO2', 'LA1', 'LA2', 'LEVER1', 'LEVER2'} | _b.power
+POWER = {'+12V', '+5V_PICO', 'VBUS_IN', 'VBUS', 'VMAIN', 'SW12', 'BOOST12', 'SW5'} | _b.power
 VIAC, TIDY, BACK, LINE = (float(os.environ.get(k, v)) for k, v in (('VIAC', _b.viac), ('TIDY', _b.tidy), ('BACK', _b.back), ('LINE', 0.15)))  # prices in steps of 0.1 mm: a via, a step across the direction of the layer, a step on the back, a step beside the common lines
 
 

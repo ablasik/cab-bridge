@@ -18,18 +18,6 @@ export const texts = {
     None: 'Brak',
     'The desk sends nothing. Unplug it and plug it in again, or choose another port.':
         'Pulpit nic nie wysyła. Odłącz go i podłącz ponownie albo wybierz inny port.',
-    'The motor of a lever does not work. The lever does, but it may not spring back by itself.':
-        'Silnik jednej z dźwigni nie działa. Dźwignia działa, ale może sama nie wracać.',
-    Show: 'Pokaż',
-    'Try again': 'Spróbuj ponownie',
-    'Full check': 'Pełny test',
-    'Update the motor': 'Zaktualizuj silnik',
-    'Motor of the lever': 'Silnik dźwigni',
-    'Feel of the motor': 'Odczucie silnika',
-    'The lever moves by itself for 20 seconds, from stop to stop. Is it in its middle, and are all hands away?':
-        'Dźwignia będzie się sama poruszać przez 20 sekund, od oporu do oporu. Czy stoi w środku i nikt jej nie dotyka?',
-    'Which real lever the motor imitates. S1 is the drive lever of the Impuls, S10 its train brake.':
-        'Którą prawdziwą dźwignię naśladuje silnik. S1 to nastawnik Impulsa, S10 jego hamulec.',
     'A lever is not calibrated yet.':
         'Jedna z dźwigni nie jest jeszcze skalibrowana.',
     'Brake, to the stop': 'Hamowanie, do oporu',
@@ -290,8 +278,6 @@ export const texts = {
         'Możesz jechać, ale pulpit nie może tu zgłosić swoich usterek. Windows 10 nie ma sterownika jego sieci USB: połącz się przez Wi-Fi, żeby je widzieć.',
     'The power board of the desk does not answer. Unplug the USB-C cable and plug it in again.':
         'Płytka zasilania pulpitu nie odpowiada. Odłącz kabel USB-C i podłącz go znowu.',
-    'The motors of the levers need a USB-C charger with 20 V and 3 A (60 W or more), and so do the button lamps. Without its motor a lever may not spring back: it brakes or drives until you move it.':
-        'Silniki dźwigni i lampki przycisków potrzebują ładowarki USB-C z 20 V i 3 A (60 W lub więcej). Bez silnika dźwignia może sama nie wracać: hamuje albo napędza, dopóki jej nie przestawisz.',
     'The button lamps need a USB-C charger with 20 V and 3 A (60 W or more).':
         'Lampki przycisków potrzebują ładowarki USB-C z 20 V i 3 A (60 W lub więcej).',
     'All set. You can drive.': 'Wszystko gotowe. Możesz jechać.',
@@ -449,16 +435,10 @@ export const messages = {
         'Z pulpitem połączony jest inny komputer.',
     'The desk has an older firmware than this DragonBridge. Connect it with the DATA cable and update it.':
         'Pulpit ma starsze oprogramowanie niż ten DragonBridge. Podłącz go kablem DATA i zaktualizuj.',
-    'Close the game first: the motor is off during its update.':
-        'Najpierw zamknij grę: podczas aktualizacji silnik jest wyłączony.',
     'Close the game first: this changes what the lever does.':
         'Najpierw zamknij grę: to zmienia działanie dźwigni.',
-    'Close the game first: the lever would move by itself.':
-        'Najpierw zamknij grę: dźwignia poruszałaby się sama.',
     'The settings of the desk have just changed. Try again.':
         'Ustawienia pulpitu właśnie się zmieniły. Spróbuj jeszcze raz.',
-    'The motor cannot do that now': 'Silnik nie może tego teraz zrobić',
-    'This lever has no motor': 'Ta dźwignia nie ma silnika',
     'A bundled profile cannot be deleted': 'Nie można usunąć profilu z zestawu',
     'The lever sensor does not answer': 'Czujnik dźwigni nie odpowiada',
     'The neutral zone is 0 to 15 %': 'Strefa neutralna musi mieć od 0 do 15 %',

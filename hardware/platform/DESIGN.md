@@ -4,8 +4,8 @@ Read this before you change something. How to build the desk is in the other doc
 
 ## What it has to do
 
-- Use the same modules for a small and a wide desk: levers left and right, up to four lever modules per side, one control module in the middle. The power board feeds one motor on each side, further modules work without one until it has more outputs.
-- Take every lever type in one mechanism: a motor makes the feel, so only the plate and the grip change.
+- Use the same modules for a small and a wide desk: levers left and right, up to four lever modules per side, one control module in the middle.
+- Take every lever type in one mechanism: only the detent segment, the plate and the grip change.
 - Hold a push of 12 N at the grip without sliding or tipping, without a clamp.
 - Run from one USB-C charger, with a second USB-C cable to the computer or, without that cable, over Wi-Fi. With a Pico 2 or, for Wi-Fi, a Pico 2 W. The first Pico (RP2040) is not supported.
 - Be printable on a 256 mm bed and solderable by a normal person.
@@ -13,7 +13,7 @@ Read this before you change something. How to build the desk is in the other doc
 
 ## Rules for changes
 
-- **No module on a board, nothing loose in a cable.** The one exception is the motor driver: a module in a socket, changed without soldering, with a printed collar that lets it in one way only. Chips sit on our own boards, boards join with keyed plugs, every board is held by screws in posts.
+- **No module on a board, nothing loose in a cable.** Chips sit on our own boards, boards join with keyed plugs, every board is held by screws in posts.
 - **What a hand turns or pushes is held by the panel**, with a nut or screws, never by solder joints.
 - **Every screw must be reachable** with a hand and a tool in the order of assembly. Sub-assemblies are built on the bench.
 - **No sharp inner corners** in printed parts, except in seats that a bought part fills to the corner. A sharp corner weakens the print.
@@ -36,29 +36,24 @@ Read this before you change something. How to build the desk is in the other doc
 
 Calculated from the sliced weights by `cad/stability.py`, push at the middle of the grip, about 175 mm above the table:
 
-| Desk                                           | Weight  | Tips at | Slides at, friction 0.5 |
-| ---------------------------------------------- | ------- | ------- | ----------------------- |
-| three modules                                  | 3.95 kg | 19.9 N  | 19.4 N                  |
-| one lever and the control module               | 2.56 kg | 12.9 N  | 12.5 N                  |
-| the same with the ballast box, 1.2 kg of balls | 3.86 kg | 22.8 N  | 18.9 N                  |
+| Desk                                           | Weight | Tips at | Slides at, friction 0.5 |
+| ---------------------------------------------- | ------ | ------- | ----------------------- |
+| three modules                                  | 3.2 kg | 17.0 N  | 15.5 N                  |
+| one lever and the control module               | 2.2 kg | 11.2 N  | 10.7 N                  |
+| the same with the ballast box, 1.2 kg of balls | 3.5 kg | 19.9 N  | 17.0 N                  |
 
-On a very smooth table (friction 0.27) the large desk slides at 10.5 N. The strongest click needs 4.5 N, the motor is held to 8 N by software. The ballast box with steel balls is an optional print for a desk that moves.
+On a very smooth table (friction 0.27) the large desk already slides at 8.4 N. The strongest detent needs 4.5 N. The ballast box with steel balls is an optional print for a desk that moves.
 
 ## Levers
 
-- **Every lever has a motor in place of printed detents.** It makes the clicks, the spring-back and a soft stop, and the feel is a table in the firmware. What the parts must agree on: [HAPTIC.md](HAPTIC.md). Why it is built this way: [prototypes/haptic-lever](../../prototypes/haptic-lever/README.md).
-- **What must work without power is mechanical:** the hard stops, and the friction pad that holds the weight of the lever.
-- **Friction comes from a spring, never from the position of a screw:** wear, creep and heat of a few hundredths of a millimetre must not change the feel.
-- **A motor never gets more than the desk stands:** 8 N at the grip by software, and the parts hold a wrong program to 11.2 N for a moment and 10.0 N lasting. The desk stands 12 N.
-- The motor drives the rotor through a closed belt, 3:1. Frame, rotor, motor and belt are one unit, built and tensioned on the bench. Left and right are the same unit.
-- The motor stays at 2 W on average: about 24 K above the room, PETG turns soft at 66 °C.
-- The plugs of motor and fast sensors differ from all other plugs of the desk, so a mix-up cannot put 20 V on a chip.
 - The lever comes out upwards as one unit. Its frame stands on the floor of the housing, so a push goes straight into the desk.
-- Travel ±40° with a hard stop just behind it. The axle is an 8×50 shoulder screw (ISO 7379) in two 608 bearings.
-- S1 to S10 are the names of the feels, each a line through a few points (angle, force). The value for the game comes from the angle sensor.
+- Travel ±40° with a hard stop just behind it. The axle is an M8×65 bolt in two 608 bearings, the detent arm turns on two 623 bearings.
+- Every detent segment is a cam of a few named points (angle, radius). A 10 mm roller limits only how close two clicks can be, about 10°. The value for the game comes from the angle sensor.
+- Segments with positions that spring back (S2, S8, S9, S10) were calculated with a jammed roller, 0.15 mm of print error and the weight of the lever. S2 has almost no reserve there: its roller must turn freely.
+- One spring (RS PRO 821-368) for S1, S3, S4, S6, S7 and S8, two for S2, S5, S9 and S10. The spring adjuster goes in by 0.8 mm at most, its head stops it, and with two springs only until it touches. It is reached from below.
 - The rotor is printed solid: it is the weakest part when the lever is pushed sideways.
-- Force at the grip on S1: 2.5 N to leave zero, 2.4 N over its ridge into the emergency brake.
-- The left lever is the drive lever with a T grip, the right one the train brake with a ball grip, as in the Impuls cab. Which real lever each feel copies: [LEVERS.md](LEVERS.md).
+- Calculated force at the grip: 2.5 N to leave zero on S1, 2.4 N over its ridge into the emergency brake.
+- The left lever is the drive lever with a T grip, the right one the train brake with a ball grip, as in the Impuls cab. Which real lever each segment copies: [LEVERS.md](LEVERS.md).
 - The emergency brake is the last position of a lever, there is no mushroom button. A desk with only the Dragon lever S6 has none and needs a brake lever as well.
 
 ## Controls
@@ -72,15 +67,14 @@ On a very smooth table (friction 0.27) the large desk slides at 10.5 N. The stro
 
 ## Electronics
 
-- **The Pico in the control module does everything the game depends on.** It reads the lever angle itself, from the AS5600. The processor of a haptic board only drives its motor, because the ribbon is far too slow for that loop. When it fails, the lever loses its clicks and keeps its value.
+- The Pico in the control module does everything, the other modules have no processor.
 - Left and right ribbon are two separate I2C buses, so the same node board works on both sides. A DIP switch numbers further modules on one side. All angle sensors have the same address, so the Pico switches them on one after the other.
 - What a module does is chosen on the display, not with solder jumpers.
 - **Power Delivery with 20 V and 3 A, nothing else.** The IKEA SJÖSS 65 W is the reference, an ordinary cable carries these 60 W. The chip never asks for 9, 12 or 15 V.
 - **A weak or old port is no reason to make a function weaker:** there the function stays off, and the display names the charger it needs. At 5 V the Pico, the display and the buttons work.
-- **Below 20 V lamps and levers are off by hardware**, without any software: U3 makes the 12 V only above 17.2 V, and its signal V20_OK opens the outputs of the levers. After that the Pico switches both on, and only when the power chip and the measured voltage agree.
+- **Below 20 V the lamps are off by hardware**, without any software: U3 makes the 12 V only above 17.2 V, and reports it with V20_OK. After that the Pico switches them on, and only when the power chip and the measured voltage agree.
 - Everything on the power board that sees the input stands well over 20 V. The two converters are the same circuit twice.
 - The lamp supply is planned for 24 lamps at 20 mA. A switch with a current limit (U4) stands between the converter and the plug: 0.68 to 0.94 A, because the plugs and ribbons behind it stand 1 A and the converter gives 3 A.
-- **A haptic lever gets 20 V behind a limit that nobody can program:** an LM317 with 5.6 Ω gives at most 0.23 A, a diode lets nothing back. A short circuit switches the output off by itself, without software: otherwise 4 W would heat the limiter beside PETG until its own thermal protection acts. What stands behind the plug must bear 21.5 V, and it gets about 15 V at the full limit.
 - **Two USB-C sockets: POWER and DATA.** The charger occupies the first one. The 5 V of the computer feed nothing, they only tell the desk that a computer is there. A mix-up is harmless.
 - R1, C20 and R2 on the power board let short dips of the input voltage pass, as in the circuit of the maker. The diode of that circuit is left out: it only speeds up the rise.
 - The desk feeds the Pico at VSYS through a Schottky diode, VBUS stays open. A computer at the socket of the Pico cannot feed the desk.
@@ -93,15 +87,13 @@ On a very smooth table (friction 0.27) the large desk slides at 10.5 N. The stro
 - **JLCPCB fits everything but the switches and encoders**, so parts come from its catalogue, genuine and in stock, and no solder joint of a machine part has an open hole closer than 0.2 mm. `pcb/src/jlc.py` writes its files and checks this.
 - **No board needs more than 2 oz copper,** and every board can be ordered with 1 or 2 oz: tracks and gaps are at least 0.2 mm, rings at least 0.254 mm. `pcb/src/copper.py` measures it in the Gerber files.
 - **No copper within 3 mm of the middle of a screw,** on both sides: no track, no via, no ground. A head or washer wears the solder mask off.
-- **The haptic boards are the exception from the copper rules:** 1 oz only, tracks and gaps from 0.15 mm, because the legs of their chips stand 0.4 and 0.5 mm apart. `haptic` has two inner layers of whole ground. They are never ordered in one panel with the others.
 - **Boards look orderly:** parts in rows and columns, the front leads tracks left and right, the back up and down, side by side on common lines, with few corners. A board that only passes the checks is not finished.
 
 ## Accepted
 
 - A module in the middle cannot be pulled out alone, the desk comes apart from the right end.
-- The driver module, the plugs of the haptic board and the belt are reached only with the lever unit out.
 - A sideways push at the knob tips a small desk at 9 to 11 N. The lever does not move that way.
 - M2 screws have 3 mm of thread in the plates, the plates are too thin for more.
 - The seat of the side covers has a sharp inner corner. It is a stop of 1 mm and carries nothing.
-- The housing has no vents: the estimate stays below 25 K above the room with all lamps lit, and the motor adds its own heat in the lever modules.
+- The housing has no vents: the estimate stays below 25 K above the room with all lamps lit.
 - A fall from 0.5 m breaks the joint of the grip or an edge of the display part.

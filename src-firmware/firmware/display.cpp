@@ -2,7 +2,6 @@
 #include <Adafruit_ST7796S.h>
 #include <SPI.h>
 #include "app.h"
-#include "haptic_text.h"
 #include "inputs.h"
 #include "net.h"
 #include "picture.h"
@@ -99,7 +98,6 @@ LeverConfig beforeCal;           // the lever as it was, for cancelling
 bool editing = false;  // the knob changes the value of the item
 Source choice = Source::Off;  // module being chosen
 bool choiceBrake = false;     // kind of lever being chosen
-int choiceFeel = 1;           // feel being chosen
 bool showSetup = false;  // how to enter the home network from a phone
 int control = 0;  // selected on the controls page
 bool choosing = false, confirming = false;
@@ -112,8 +110,8 @@ uint32_t languageMs = 0;  // when DragonBridge last changed the language in the 
 bool pictureWanted = false;
 const char* notice = "";
 
-/// A line of the settings. The first five exist once per lever.
-enum Item : uint8_t { CALIBRATE, MODULE, KIND, FEEL, MOTOR, DIRECTION, LANGUAGE, BRIGHTNESS, GAMEPAD, WIFI, RESTART };
+/// A line of the settings. The first three exist once per lever.
+enum Item : uint8_t { CALIBRATE, MODULE, KIND, DIRECTION, LANGUAGE, BRIGHTNESS, GAMEPAD, WIFI, RESTART };
 struct Line {
   Item item;
   int lever;
@@ -132,15 +130,10 @@ int settingsLines(Line* out) {
   for (int i = 0; i < LEVERS; i++) {
     if (App::config.levers[i].source != Source::Off) out[n++] = {KIND, i};
   }
-  for (Item item : {FEEL, MOTOR}) {
-    for (int i = 0; i < LEVERS; i++) {
-      if (App::config.levers[i].haptic()) out[n++] = {item, i};
-    }
-  }
   for (Item item : {DIRECTION, LANGUAGE, BRIGHTNESS, GAMEPAD, WIFI, RESTART}) out[n++] = {item, 0};
   return n;
 }
-constexpr int MAX_LINES = 5 * LEVERS + 6;
+constexpr int MAX_LINES = 3 * LEVERS + 6;
 
 
 int language() { return (int)App::config.language; }
@@ -194,26 +187,6 @@ const char* weakChargerHelp(const InputState& s) {
   return s.powerBoard ? tr("Potrzeba USB-C 20 V 3 A", "Needs USB-C 20 V 3 A") : tr("Odłącz USB-C i podłącz znowu", "Unplug USB-C, then plug it in");
 }
 
-const char* motorText(const InputState& s, int lever) {
-  const HapticText& text = hapticText(s.haptic[lever]);
-  return tr(text.polish, text.english);
-}
-
-/// What the line of the motor in the settings does when it is pressed.
-Inputs::HapticOrder motorOrder(const HapticView& v) {
-  if (offersUpdate(v)) return Inputs::HapticOrder::Update;
-  if (offersAgain(v) && !needsSetup(v)) return Inputs::HapticOrder::Again;
-  return offersSetup(v) ? Inputs::HapticOrder::Setup : Inputs::HapticOrder::None;
-}
-
-/// Number of the lever that makes its full check now or in a moment, or 0.
-int leverMoves(const InputState& s) {
-  for (int i = 0; i < LEVERS; i++) {
-    if (s.haptic[i].status == HapticStatus::Announced || s.haptic[i].status == HapticStatus::SettingUp) return i + 1;
-  }
-  return 0;
-}
-
 /// The line on top: the page, or what is more important now. The rest of the screen stays live.
 void drawTop(const InputState& s, bool again = false) {
   constexpr uint32_t SHOW_MS = 2000;
@@ -222,29 +195,14 @@ void drawTop(const InputState& s, bool again = false) {
   char line[LINE + 2] = "";
   uint16_t back = NAVY, color = WHITE;
   // Each warning takes its turn with the title of the page.
-  const char* turns[4 + 2 * LEVERS] = {nullptr};
-  static char motors[2 * LEVERS][LINE + 8];
+  const char* turns[4] = {nullptr};
   int count = 1;
   if (emergencyLost(s)) turns[count++] = tr("Brak hamulca nagłego!", "No emergency brake!");
   if (weakCharger(s)) {
     turns[count++] = weakChargerText(s);
     turns[count++] = weakChargerHelp(s);
   }
-  int lines = 0;
-  const auto warn = [&](int lever, const char* what) {
-    snprintf(motors[lines], sizeof(motors[lines]), "%s %d: %s", tr("Dźwignia", "Lever"), lever + 1, what);
-    turns[count++] = motors[lines++];
-  };
-  for (int i = 0; i < LEVERS; i++) {
-    // A weak charger was named already.
-    if ((!hapticFine(s.haptic[i]) && s.haptic[i].status != HapticStatus::NoCharger) || s.haptic[i].status == HapticStatus::Updating) warn(i, motorText(s, i));
-    if (lacksSpring(App::config.levers[i], s.haptic[i])) warn(i, tr(NO_SPRING_POLISH, NO_SPRING_ENGLISH));
-  }
   const char* warning = turns[millis() / SHOW_MS % count];
-  // The lever moves by itself, or will in a moment: that is all this line says now, and it blinks.
-  const int moving = leverMoves(s);
-  const bool moves = moving > 0;
-  if (moves) snprintf(line, sizeof(line), "%s %d: %s", tr("Dźwignia", "Lever"), moving, motorText(s, moving - 1));
   if (telemetry.noticeNew) {
     telemetry.noticeNew = false;
     noticeMs = millis();
@@ -254,13 +212,7 @@ void drawTop(const InputState& s, bool again = false) {
   // SHP and CA are the first two lamps of every profile. The drive page has them in full size.
   const auto &shp = telemetry.warnings[0], &ca = telemetry.warnings[1];
   const bool first = shp.known && shp.on, second = ca.known && ca.on;
-  if (moves) {
-    char utf8[sizeof(line)];
-    strcpy(utf8, line);
-    copyText(line, sizeof(line), utf8);
-    back = millis() / 300 % 2 ? RED : AMBER;
-    color = back == AMBER ? BLACK : WHITE;
-  } else if (page != DRIVE && (first || second)) {
+  if (page != DRIVE && (first || second)) {
     snprintf(line, sizeof(line), "%s %s", first ? shp.name : "", second ? ca.name : "");
     back = RED;
   } else if (noticeMs) {
@@ -473,8 +425,7 @@ void drawLevers(const InputState& s) {
     leverLine(s, i, y);
     y += ROW;
     if (!details) continue;
-    if (App::config.levers[i].haptic()) text(10, y - 4, LINE, hapticFine(s.haptic[i]) ? GREEN : AMBER, "%s: %s", App::config.levers[i].haptic()->name, motorText(s, i));
-    else text(10, y - 4, LINE, WHITE, tr("surowe %4d magnes %3d", "raw %4d  magnet %3d"), s.raw[i], s.agc[i]);
+    text(10, y - 4, LINE, WHITE, tr("surowe %4d magnes %3d", "raw %4d  magnet %3d"), s.raw[i], s.agc[i]);
     y += 36;
   }
   if (y == TOP) text(10, y, LINE, AMBER, tr("Brak dźwigni", "No levers"));
@@ -569,13 +520,6 @@ void drawSettings() {
         text(10, y, LINE, color, tr("%c Typ %d: %s", "%c Type %d: %s"), mark, line.lever + 1, brake ? tr("hamulec", "brake") : tr("jazda", "drive"));
         break;
       }
-      case FEEL: text(10, y, LINE, color, tr("%c Odczucie %d: %s", "%c Feel %d: %s"), mark, line.lever + 1, FEELS[(editing && i == item ? choiceFeel : App::config.levers[line.lever].feel) - 1].name); break;
-      case MOTOR: {
-        const auto order = motorOrder(Inputs::snapshot().haptic[line.lever]);
-        const char* what = order == Inputs::HapticOrder::Update ? tr("zaktualizuj", "update") : order == Inputs::HapticOrder::Again ? tr("spróbuj ponownie", "try again") : order == Inputs::HapticOrder::Setup ? tr("pełny test", "full check") : "-";
-        text(10, y, LINE, color, tr("%c Silnik %d: %s", "%c Motor %d: %s"), mark, line.lever + 1, editing && i == item ? tr("w środku, puść! Pewne?", "middle, let go! Sure?") : what);
-        break;
-      }
       case DIRECTION: text(10, y, LINE, color, tr("%c Kierunek: %s", "%c Direction: %s"), mark, module().c_str()); break;
       case LANGUAGE: text(10, y, LINE, color, "%c Język / Language: %s", mark, tr("polski", "English")); break;  // found in both languages
       case BRIGHTNESS: text(10, y, LINE, color, tr("%c Jasność %d%%", "%c Brightness %d%%"), mark, App::config.brightness); break;
@@ -647,25 +591,6 @@ void push() {
       Inputs::setLever(line.lever, cfg);
       App::save();
     }
-  } else if (line.item == FEEL) {
-    LeverConfig& cfg = App::config.levers[line.lever];
-    editing = !editing;
-    if (editing) {
-      choiceFeel = cfg.feel;
-    } else if (choiceFeel != cfg.feel) {
-      cfg.feel = choiceFeel;
-      Inputs::setLever(line.lever, cfg);
-      App::save();
-    }
-  } else if (line.item == MOTOR) {
-    const auto order = motorOrder(Inputs::snapshot().haptic[line.lever]);
-    // Before the full check the lever has to stand in its middle, and nobody may hold it.
-    if (order == Inputs::HapticOrder::Setup && !editing) {
-      editing = true;
-      return;
-    }
-    editing = false;
-    if (order != Inputs::HapticOrder::None && !Inputs::orderHaptic(line.lever, order)) notice = tr("Najpierw zamknij grę", "Close the game first");
   } else if (line.item == LANGUAGE) {
     App::config.language = App::config.language == Language::Polish ? Language::English : Language::Polish;
     App::save();
@@ -772,10 +697,6 @@ void handleInput() {
         backlight();
       } else if (line.item == KIND) {
         choiceBrake = !choiceBrake;
-      } else if (line.item == FEEL) {
-        choiceFeel = constrain(choiceFeel + steps, 1, FEEL_COUNT);
-      } else if (line.item == MOTOR) {
-        editing = false;  // turned away
       } else {
         choice = stepModule(choice, steps, moduleSetting(line));
       }
@@ -808,7 +729,6 @@ void Display::loop() {
   for (int c; (c = Net::streamRead()) >= 0;) telemetry.feed(c, millis());
   telemetry.expire(millis());
   Inputs::setLamps(telemetry.lamps(millis()));
-  Inputs::setDriven(telemetry.driven(millis()));
   if (telemetry.knobPositions) Inputs::setKnobPositions(telemetry.knobPositions);
   // The picture must not change while it is on its way: everything that draws comes after this line.
   if (!tft.getBuffer() || !flush()) return;
@@ -831,8 +751,8 @@ void Display::loop() {
     return;
   }
   if (pictureMs) {
-    // The first use of a knob only ends the picture, and so does a lever that is about to move: the line on top has to say it.
-    if (millis() - pictureMs < 60000 && !leverMoves(Inputs::snapshot()) && !knobUsed()) return;
+    // The first use of a knob only ends the picture.
+    if (millis() - pictureMs < 60000 && !knobUsed()) return;
     pictureMs = 0;
     frame();
   }

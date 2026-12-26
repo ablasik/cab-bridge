@@ -7,8 +7,6 @@ MOVE = re.compile(r'G00(X\S+Y\S+)\nM15\nG01(X\S+Y\S+)\nM1[67]\nG05\n')
 
 def named(b, name):  # PCBCraft's name of a file -> ours. Holes keep theirs: PTH.drl, NPTH.drl
     part = name.rsplit('.', 1)[0].removeprefix(f'desk-{b.name}-')
-    if part.startswith('Inner_'):
-        return f'desk-{b.name}.{[*b.inner.values()][int(part[6]) - 1]}'
     return f'desk-{b.name}.{ENDING[part]}' if part in ENDING else name
 
 

@@ -22,7 +22,6 @@ PARTS = {
     'test-t1-bearing-seats': (COUPON, None, 'T1 bearing seats', '-z', 0, 0, 0),
     'test-t2-stem-sockets': (COUPON, None, 'T2 stem sockets', '-z', 0, 0, 0),
     'test-t3-nuts-and-inserts': (COUPON, None, 'T3 nuts and inserts', '-z', 0, 0, 0),
-    'test-t4-belt-and-fits': (COUPON, None, 'T4 belt and fits', '-z', 0, 0, 0),
 }
 # parts of the desk itself: bodies (the first is the part, the others are its letters), direction that lies on the bed, turn, brim
 S = lambda deg: [0, -math.sin(math.radians(deg)), math.cos(math.radians(deg))]
@@ -31,14 +30,14 @@ DESK = {
     'frame-x2': (['Frame'], [0, 0, -1], 0, 0),
     'rotor-x2': (['Rotor'], [-1, 0, 0], 0, 0),
     'guide-x2': (['Guide'], [0, 0, -1], 0, 0),
-    'lever-sensor-bracket-x2': (['Lever sensor bracket'], [-1, 0, 0], 0, 0),
-    'motor-sensor-holder-x2': (['Motor sensor holder'], [-1, 0, 0], 0, 0),
-    'motor-magnet-cap-x2': (['Motor magnet cap'], [-1, 0, 0], 0, 0),
+    'detent-arm-x2': (['Detent arm'], [0, math.sin(math.atan(2.5 / 44)), -math.cos(math.atan(2.5 / 44))], 0, 0),
+    'pivot-sleeve-x2': (['Pivot sleeve'], [1, 0, 0], 0, 0),
+    'spring-cup-x2': (['Spring cup'], [0, 0, -1], 0, 0),
+    'segment-s1': (['Segment S1 drive and brake'], [-1, 0, 0], 0, 0),
+    'segment-s10': (['Segment S10 train brake'], [-1, 0, 0], 0, 0),
     'friction-pad-x2': (['Friction pad'], [1, 0, 0], 0, 0),
     'sensor-bracket-x2': (['Sensor bracket'], [1, 0, 0], 0, 0),
     'magnet-cap-x2': (['Magnet cap'], [1, 0, 0], 0, 0),
-    'driver-collar-x2': (['Driver collar'], [0, 0, -1], 0, 0),
-    'magnet-cap-nut-x2': (['Magnet cap nut'], [1, 0, 0], 0, 0),
     'spacer-x6': (['Spacer left'], [1, 0, 0], 0, 0),
     'stem-h60-x2': (['Stem H60'], [0, 0, -1], 0, 5),
     'grip-g3-t': (['Grip G3 T'], [0, 0, -1], 0, 4),

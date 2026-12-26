@@ -62,10 +62,6 @@ def fd(x):
 for i in range(len(I) - 1):
     if len(I[i]) == 3 and len(I[i + 1]) == 3 and I[i][1].equals(I[i + 1][1]):
         par[fd(i)] = fd(i + 1)
-if b.inner:  # every hole of the ground meets the areas inside the board
-    j_ = [i for i in range(len(I)) if len(I[i]) == 3]
-    for i in j_[1:]:
-        par[fd(i)] = fd(j_[0])
 for i, j in itertools.combinations(range(len(N)), 2):  # two 0.2 mm tracks that meet end to end share 0.031 mm2
     if N[i][0] == N[j][0] and (N[i][1].intersection(N[j][1]).area > min(0.03, 0.25 * N[i][1].area, 0.25 * N[j][1].area)):
         par[fd(i)] = fd(j)

@@ -1,4 +1,4 @@
-# power board: 12 V for the lamps, 5 V for the Pico and the display, 20 V for two haptic levers. Limits at the corners, from the data sheets (LMR33630 SNVSAN3F, TPS1H200A, LM317 LM317/D, TCA9534A). Run it after a change of any value
+# power board: 12 V for the lamps, 5 V for the Pico and the display. Limits at the corners, from the data sheets (LMR33630 SNVSAN3F, TPS1H200A, LM317 LM317/D, TCA9534A). Run it after a change of any value
 # Every line is asserted, so the script stops at the first limit that does not hold
 import itertools
 
@@ -21,16 +21,15 @@ for name, vout, top, bottom, L, io, lo, hi in (('12 V', 12, 100e3, 9.09e3, 15e-6
     assert L * 0.8 >= 0.28e-6 * vout / (FSW / 1e6), 'coil too small for the control loop'  # formula 5: microhenry, volt, megahertz
     ripple = vout * (1 - vout / 21) / (L * 0.8 * FSW)
     print(f'{name} coil: ripple {ripple:.2f} A, peak {io + ripple / 2:.2f} A at {io} A, saturates above 9 A, the chip limits at about 4.5 A')
-# start of the 12 V and with it of the levers: 1.2 to 1.26 V at EN rising, 0.1 V less falling
+# start of the 12 V: 1.2 to 1.26 V at EN rising, 0.1 V less falling
 on = span(lambda t, b: 1 + t / b, 130e3, 10e3)
 rise, fall = (on[0] * 1.2, on[1] * 1.26), (on[0] * 1.1, on[1] * 1.16)
-ok('12 V and levers start', rise, 15.8, 18.2)  # above a 15 V contract + 5 %, below 20 V - 5 % - the loss of a cable with 3 A
-print(f'they stop at {fall[0]:.1f} to {fall[1]:.1f} V')
+ok('12 V starts', rise, 15.8, 18.2)  # above a 15 V contract + 5 %, below 20 V - 5 % - the loss of a cable with 3 A
+print(f'it stops at {fall[0]:.1f} to {fall[1]:.1f} V')
 ok('VBUS_SENSE at 19 to 21 V', (span(lambda t, b: 19 * b / (t + b), 68e3, 10e3)[0], span(lambda t, b: 21 * b / (t + b), 68e3, 10e3)[1]), 0, 3.3)
-ok('LEV_OK with 14 to 21 V at the lever', (span(lambda t, b: 14 * b / (t + b), 43e3, 10e3)[0], span(lambda t, b: 21 * b / (t + b), 43e3, 10e3)[1]), 0.7 * 3.3, 5.5)
 ok('USB_OK with 4.4 to 5.5 V from a computer', (span(lambda t, b: 4.4 * b / (t + b), 10e3, 22e3)[0], span(lambda t, b: 5.5 * b / (t + b), 10e3, 22e3)[1]), 0.7 * 3.3, 5.5)
-limit = (1.2 / (5.6 * 1.01), 1.3 / (5.6 * 0.99) + 100e-6)
-ok('limit of a lever', [i * 1000 for i in limit], 200, 250, 'mA')
-ok('gate of Q3 and Q4 at 21.5 V', (0, 21.5 * 47 / 69 * 1.01), 0, 20)
 ok('gate of Q2 at 21.5 V, R5 and R6 with 5 %', (0, 21.5 * 105 / (105 + 20.9)), 0, 20)
-print(f'power of U6 or U7: {2.5 * limit[1] * 0.8:.1f} W at work, {20.5 * limit[1]:.1f} W in a short circuit. U8 reports it, the Pico switches the lever off')
+# 1 oz copper: a track of 0.5 mm, 35 um thick, warms by 10 degrees at this current (IPC-2221, outer layer)
+track = 0.048 * 10**0.44 * (0.5 / 0.0254 * 35 / 25.4) ** 0.725
+ok('current at 20 V with everything on', (0, (12 * 0.75 + 5 * 0.5) / 0.85 / 19), 0, round(track, 2), 'A')
+ok('current of the lamps', (0, 0.75), 0, round(track, 2), 'A')

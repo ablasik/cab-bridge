@@ -6,7 +6,7 @@
 
 `src/jlc.py` compares our pads with the footprint that JLCPCB places at 0° and stops when they do not meet at one angle. A part on the back is counted as seen from the back. The footprints are read from the part viewer of JLCPCB, one by one, also for the upright plugs, the sockets of the Pico and every diode: `ZERO` names them by order number, because JLCPCB turns two parts of one package differently. Diodes go by the names K and A. A part with two unlike ends and without an entry stops the script.
 
-**One part has no footprint there: the ribbon header C7500615** (J1 and J2 of `main` and `node`, J1 of `haptic`). Its angle is taken as in the KiCad library. In the preview pin 1 must lie at the printed dot, and the slot of its box at the gap in the printed line. If not, turn it by 180°.
+**One part has no footprint there: the ribbon header C7500615** (J1 and J2 of `main` and `node`). Its angle is taken as in the KiCad library. In the preview pin 1 must lie at the printed dot, and the slot of its box at the gap in the printed line. If not, turn it by 180°.
 
 A new kind of part needs a line in `ZERO`, a new order number one in `PART`.
 

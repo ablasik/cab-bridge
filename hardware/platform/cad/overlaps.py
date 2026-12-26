@@ -58,6 +58,7 @@ import numpy as np, collisions as Q
 
 Q.MEANT += [
     ('Rubber foot', 'Housing|Side cover|Control housing|Control side cover'),
+    ('Bolt M8x65', '608|Lock nut'),
     ('Screw M3x12 DIN912 lug', 'Insert'),
 ]  # pressed by 0.3 mm; threads
 _m = Q.meant
@@ -113,8 +114,8 @@ if __name__ == '__main__':
         mov = lambda n: (
             'Lever arm' in n
             or 'Lever arm' in I(n)
-            or re.match('Grip|Stem', n)
-            or (re.search('Drive kit|Brake kit', I(n)) and re.match('.*grip', n))
+            or re.match('Grip|Segment|Stem', n)
+            or (re.search('Drive kit|Brake kit', I(n)) and re.match('.*(grip|segment)', n))
         )
         A = [n for n in M if mov(n)]
         S = [n for n in M if not mov(n)]

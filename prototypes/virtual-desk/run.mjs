@@ -29,14 +29,6 @@ const sources = [
     'prototypes/virtual-desk/host.cpp'
 ]
 try {
-    // The motors of the levers need the speed more than the checks.
-    const motor = path.join(out, 'motor.o')
-    execFileSync(
-        process.env.CXX ?? 'c++',
-        // prettier-ignore
-        ['-std=c++17', '-O2', '-Wall', '-Wextra', `-I${firmware}`, '-c', '-o', motor, 'prototypes/virtual-desk/motor.cpp'],
-        options
-    )
     execFileSync(
         process.env.CXX ?? 'c++',
         // prettier-ignore
@@ -44,7 +36,7 @@ try {
             '-std=c++17', '-O1', '-g', '-Wall', '-Wextra', '-pthread',
             '-fsanitize=address,undefined', '-fno-sanitize-recover=undefined',
             `-I${include}`, '-Iprototypes/virtual-desk', `-I${firmware}`,
-            '-o', path.join(out, 'firmware'), motor, '-x', 'c++', ...sources
+            '-o', path.join(out, 'firmware'), '-x', 'c++', ...sources
         ],
         options
     )

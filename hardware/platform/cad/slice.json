@@ -1,7 +1,7 @@
 {
 "housing-x2": {
-"g": 334.6,
-"min": 481,
+"g": 334.3,
+"min": 479,
 "warn": [],
 "brim": 4,
 "support": false,
@@ -89,18 +89,9 @@
 "part": "T3 nuts and inserts",
 "solid": true
 },
-"test-t4-belt-and-fits": {
-"g": 31.7,
-"min": 63,
-"warn": [],
-"brim": 0,
-"support": false,
-"part": "T4 belt and fits",
-"solid": true
-},
 "frame-x2": {
-"g": 136.4,
-"min": 209,
+"g": 112.3,
+"min": 169,
 "warn": [],
 "brim": 0,
 "support": false,
@@ -108,8 +99,8 @@
 "solid": true
 },
 "rotor-x2": {
-"g": 129.6,
-"min": 145,
+"g": 111.5,
+"min": 122,
 "warn": [],
 "brim": 0,
 "support": false,
@@ -126,31 +117,49 @@
 "part": "Guide",
 "solid": true
 },
-"lever-sensor-bracket-x2": {
-"g": 19.0,
-"min": 36,
+"detent-arm-x2": {
+"g": 5.2,
+"min": 17,
 "warn": [],
 "brim": 0,
 "support": false,
-"part": "Lever sensor bracket",
+"part": "Detent arm",
 "solid": true
 },
-"motor-sensor-holder-x2": {
-"g": 6.1,
-"min": 27,
+"pivot-sleeve-x2": {
+"g": 0.3,
+"min": 3,
 "warn": [],
 "brim": 0,
 "support": false,
-"part": "Motor sensor holder",
+"part": "Pivot sleeve",
 "solid": true
 },
-"motor-magnet-cap-x2": {
-"g": 0.6,
-"min": 4,
+"spring-cup-x2": {
+"g": 0.3,
+"min": 3,
 "warn": [],
 "brim": 0,
 "support": false,
-"part": "Motor magnet cap",
+"part": "Spring cup",
+"solid": true
+},
+"segment-s1": {
+"g": 6.2,
+"min": 12,
+"warn": [],
+"brim": 0,
+"support": false,
+"part": "Segment S1 drive and brake",
+"solid": true
+},
+"segment-s10": {
+"g": 6.0,
+"min": 12,
+"warn": [],
+"brim": 0,
+"support": false,
+"part": "Segment S10 train brake",
 "solid": true
 },
 "friction-pad-x2": {
@@ -163,8 +172,8 @@
 "solid": true
 },
 "sensor-bracket-x2": {
-"g": 11.0,
-"min": 28,
+"g": 12.2,
+"min": 32,
 "warn": [],
 "brim": 0,
 "support": false,
@@ -172,30 +181,12 @@
 "solid": true
 },
 "magnet-cap-x2": {
-"g": 3.2,
-"min": 8,
-"warn": [],
-"brim": 0,
-"support": false,
-"part": "Magnet cap",
-"solid": true
-},
-"driver-collar-x2": {
-"g": 1.2,
-"min": 6,
-"warn": [],
-"brim": 0,
-"support": false,
-"part": "Driver collar",
-"solid": true
-},
-"magnet-cap-nut-x2": {
-"g": 2.1,
+"g": 3.8,
 "min": 10,
 "warn": [],
 "brim": 0,
 "support": false,
-"part": "Magnet cap nut",
+"part": "Magnet cap",
 "solid": true
 },
 "spacer-x6": {

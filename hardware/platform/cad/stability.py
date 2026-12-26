@@ -1,4 +1,4 @@
-# Weight of the desk and the push at the grip that tips or slides it: the table "Stability" in ../DESIGN.md. Printed parts count with their sliced weight (slice.json), all others with volume x density, the motor with 280 g.
+# Weight of the desk and the push at the grip that tips or slides it: the table "Stability" in ../DESIGN.md. Printed parts count with their sliced weight (slice.json), all others with volume x density.
 # overlaps.py all, then: uv run --no-project --with trimesh --with manifold3d --with scipy --with networkx --with numpy --with rtree python stability.py
 import json, re, sys
 
@@ -9,7 +9,6 @@ import glob
 
 D = 'build/colobj/'
 HEIGHT = 175  # mm, middle of the grip above the table
-MOTOR = 280  # g, data sheet
 BALLS = (1300, (125, -35, -45))  # g and place of the ballast box with 1.2 kg of steel balls
 find = glob.glob
 Q.glob.glob = lambda p: find(D + '*.obj')
@@ -23,11 +22,11 @@ PRINTED.update({'Housing': SLICED['housing-x2']['g'], 'Control housing': SLICED[
 PRINTED.update({'Side cover': SLICED['side-cover-x2']['g'], 'Control side cover': SLICED['control-side-cover']['g']})
 PRINTED.update({'End cheek L': SLICED['end-cheek-l']['g'], 'End cheek R': SLICED['end-cheek-r']['g']})
 DENSITY = (  # g/cm3, the first that fits
-    ('Rubber|Belt|Foot', 1.2),
+    ('Rubber|Foot', 1.2),
     ('^W ', 3.0),
     ('PCB', 1.9),
-    ('Screw|Washer|[Nn]ut |Insert|608|Shoulder|Magnet 6|Pulley|DIN|plunger', 7.8),
-    ('LCD|Encoder|Pico|H[BS] |CON|Main|Node|Power|Button', 1.6),
+    ('Screw|Washer|[Nn]ut |Insert|608|623|Bolt|spring|Magnet 6|DIN', 7.8),
+    ('LCD|Encoder|Pico|CON|Main|Node|Power|Button', 1.6),
     ('', 1.2),
 )
 
@@ -37,22 +36,14 @@ def grams(n):
     if a in PRINTED:
         return PRINTED[a]
     s = where(n).split('/')
-    return abs(M[n].volume) / 1000 * next(d for p, d in DENSITY if re.search(p, n if p in ('^W ', 'PCB', 'Rubber|Belt|Foot') else s[-2] + n))
+    return abs(M[n].volume) / 1000 * next(d for p, d in DENSITY if re.search(p, n if p in ('^W ', 'PCB', 'Rubber|Foot') else s[-2] + n))
 
 
 def masses():
-    out, motors = [], {}
+    out = []
     for n, m in M.items():
-        if 'allast' in where(n):
-            continue
-        c = m.center_mass if m.is_watertight else m.centroid
-        if re.search('Motor (end|stack|shaft)', n):
-            motors.setdefault(m.bounds[0][0] > 60, []).append((abs(m.volume), c))
-        else:
-            out.append((grams(n), c, n))
-    for parts in motors.values():
-        v = sum(a for a, _ in parts)
-        out += [(MOTOR * a / v, c, 'motor') for a, c in parts]
+        if 'allast' not in where(n):
+            out.append((grams(n), m.center_mass if m.is_watertight else m.centroid, n))
     return out
 
 

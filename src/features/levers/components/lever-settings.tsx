@@ -21,7 +21,6 @@ import {
 import { assignLever } from '@/lib/functions'
 import { tMessage, useT, type TextKey } from '@/lib/i18n'
 import type { AxisMapping } from '@/types/profile'
-import { MotorSettings } from './motor-settings'
 import { StepSettings } from './step-settings'
 import { TravelSettings } from './travel-settings'
 import { ZoneSettings } from './zone-settings'
@@ -111,17 +110,6 @@ export function LeverSettings({
                             lever={lever}
                             desk={config.layout === 1}
                             onChange={set}
-                        />
-                    )}
-                    {lever.feel > 0 && (
-                        <MotorSettings
-                            lever={lever}
-                            live={live}
-                            feels={config.feels}
-                            onFeel={(feel) => set({ feel })}
-                            onOrder={(order) =>
-                                send(controllerApi.orderMotor(index, order))
-                            }
                         />
                     )}
                 </>

@@ -1,9 +1,0 @@
-# The RP2350A of the haptic board is wired like the one of a Pico 2: 12 MHz, and a flash with the same commands. It has 16 MB, 4 of them are used. 512 KB of those are for files:
-# what the full check learned, and a new firmware while it comes in.
-profiles:
-    haptic:
-        fqbn: rp2040:rp2040:rpipico2:arch=riscv,flash=4194304_524288,opt=Optimize3
-        platforms:
-            - platform: rp2040:rp2040 (6.5.0)
-              platform_index_url: https://github.com/earlephilhower/arduino-pico/releases/download/global/package_rp2040_index.json
-default_profile: haptic

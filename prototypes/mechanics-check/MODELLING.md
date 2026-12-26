@@ -1,7 +1,5 @@
 # Modelling steps: magnet cap and ridge of S1
 
-> Written for the desk with printed detents. Its levers have motors now, and the parts of the detents are gone from the model.
-
 For the owner, in the open model. Nothing here is drawn yet: the `.sc` files were only read. The numbers are calculated, not measured. Why: [README.md](README.md), the ridge: [ridge.py](ridge.py).
 
 The two changes do not depend on each other. Each is made in the part file; the desk links it.

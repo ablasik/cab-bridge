@@ -102,10 +102,6 @@ export function ReadyState() {
             return {
                 text: 'The button lamps need a USB-C charger with 20 V and 3 A (60 W or more).'
             }
-        if (problem === 'weakChargerMotors')
-            return {
-                text: 'The motors of the levers need a USB-C charger with 20 V and 3 A (60 W or more), and so do the button lamps. Without its motor a lever may not spring back: it brakes or drives until you move it.'
-            }
         if (store.driveHeld)
             return {
                 text: 'Move the drive lever to zero. After that it gives power.'
@@ -119,7 +115,7 @@ export function ReadyState() {
                     run: () => store.openLever(drive.index)
                 }
             }
-        if (typeof problem === 'object' && problem && 'calibrate' in problem)
+        if (typeof problem === 'object' && problem)
             return {
                 text: 'A lever is not calibrated yet.',
                 action: {
@@ -138,14 +134,6 @@ export function ReadyState() {
         if (!store.mqttConnected)
             return {
                 text: 'Start SimRail and turn on External input in its control options. It connects once you sit in the cab. Turned on during a ride, it works from the next session.'
-            }
-        if (typeof problem === 'object' && problem)
-            return {
-                text: 'The motor of a lever does not work. The lever does, but it may not spring back by itself.',
-                action: {
-                    label: 'Show',
-                    run: () => store.openLever(problem.motor)
-                }
             }
         const { gauges, leds } = store.activeProfile
         if (!store.simulatorState.timestamp && gauges.length + leds.length)

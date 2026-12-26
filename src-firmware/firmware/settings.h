@@ -3,6 +3,7 @@
 // Each record is an id, a length and data. Never change what an id means and never reorder the fields of
 // a lever: only add ids, or fields at the end. An older record then leaves the new fields at their
 // defaults, and an unknown one is skipped.
+// Some stored levers have a 12th byte, which is not read: a new field of a lever starts at the 13th.
 #pragma once
 #include <cstring>
 #include "config.h"
@@ -42,7 +43,7 @@ inline int write(const Config& c, uint8_t* out, uint32_t count = 0) {
   for (int i = 0; i < LEVERS; i++) {
     const LeverConfig& l = c.levers[i];
     const uint8_t fields[] = {(uint8_t)l.source, l.points,        (uint8_t)l.low,  (uint8_t)(l.low >> 8), (uint8_t)l.neutral, (uint8_t)(l.neutral >> 8),
-                              (uint8_t)l.high,   (uint8_t)(l.high >> 8), l.zone, l.emergency, l.brake, l.feel};
+                              (uint8_t)l.high,   (uint8_t)(l.high >> 8), l.zone, l.emergency, l.brake};
     record(LEVER + i, fields, sizeof(fields));
   }
   const int length = n - HEADER;
@@ -93,7 +94,6 @@ inline bool read(Config& c, const uint8_t* in) {
       if (n > 8) l.zone = d[8];
       if (n > 9) l.emergency = d[9];
       if (n > 10) l.brake = d[10];
-      if (n > 11 && d[11] <= FEEL_COUNT) l.feel = d[11];
     } else if (n > 0) {
       if (id == LAYOUT) c.layout = (Layout)d[0];
       if (id == GAMEPAD) c.gamepad = d[0];

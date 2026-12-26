@@ -4,7 +4,6 @@ import hashlib, json, os, sys, zipfile
 
 sys.dont_write_bytecode = True
 from boards import B, turn
-from haptic_models import NEW
 
 LIB, OURS = 'dragonbridge', dict(license='CC-BY-NC-SA-4.0', source=dict(kind='original', reference='DragonBridge', locator='hardware/platform/cad/models.py'))
 for path in sys.argv[1:]:
@@ -29,8 +28,7 @@ for path in sys.argv[1:]:
         data = open(f'../models/{q["fp"]}.step', 'rb').read()
         sha = hashlib.sha256(data).hexdigest()
         F[f'assets/{sha}.step'] = data
-        own = dict(OURS, source=dict(OURS['source'], locator='hardware/platform/pcb/src/haptic_models.py')) if q['fp'] in NEW else OURS
-        put(f'library/models/{LIB}/{fp}.r1.json', dict(format='pcbcraft-model/1', **{k: v for k, v in ref(fp).items()}, name=q['fp'], **own, redistribution='allowed', geometry=dict(kind='step', sha256=sha, size_bytes=len(data))))
+        put(f'library/models/{LIB}/{fp}.r1.json', dict(format='pcbcraft-model/1', **{k: v for k, v in ref(fp).items()}, name=q['fp'], **OURS, redistribution='allowed', geometry=dict(kind='step', sha256=sha, size_bytes=len(data))))
         pads = {k: v if isinstance(v, list) else [v] for k, v in f['mapping'].items()}
         model = dict(kind='library', definition=ref(fp))
         if turn(q):

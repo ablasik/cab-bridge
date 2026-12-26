@@ -130,12 +130,8 @@ struct PortRegisters {
   int milliamps() const { return contract() ? pdField(request) * 10 : 0; }
 };
 
-/// Pins of the TCA9534A on the power board. The first two switch the 20 V of the haptic levers. They are inputs until the
-/// firmware needs them, so the levers are off.
-constexpr uint8_t BOARD_LEVERS = 1 << 0 | 1 << 1;  // LEV_EN1, the left side, and LEV_EN2
-constexpr int BOARD_OUTPUTS = 2;                   // LEV_OK1 and LEV_OK2 begin here
-constexpr uint8_t BOARD_COMPUTER = 1 << 4;         // 5 V at the socket DATA
-constexpr uint8_t BOARD_20V = 1 << 5;              // V20_OK
+/// Input pins of the TCA9534A on the power board. All its pins stay inputs.
+constexpr uint8_t BOARD_COMPUTER = 1 << 4;  // 5 V at the socket DATA
 
 /// Which registers of the power board a pass of the loop reads, one group at a time so that no pass gets long. What the port
 /// offers comes twice in a round.
@@ -175,9 +171,8 @@ struct Settled {
 };
 
 /// Clock of a ribbon with this many modules. The closed sensor switch of every node board loads the wires, so more than one
-/// module needs the slow mode of I2C, which allows edges of 1000 ns instead of 300 ns. A haptic board is one more load: with one
-/// module its edges take 298 ns.
-inline uint32_t busHz(int modules, bool haptic) { return modules > 1 || haptic ? 100000 : 400000; }
+/// module needs the slow mode of I2C, which allows edges of 1000 ns instead of 300 ns.
+inline uint32_t busHz(int modules) { return modules > 1 ? 100000 : 400000; }
 
 /// A fixed rhythm: a late call does not move the next ones.
 struct Rhythm {

@@ -69,18 +69,6 @@ struct Config {
     }
   }
 
-  /// A lever whose haptic board was seen for the first time: it imitates the levers of the Impuls until the user chooses. From
-  /// then on the desk knows that its notches need the motor. `boards` has a bit per module. True when something changed.
-  bool adoptMotors(uint8_t boards) {
-    bool changed = false;
-    for (LeverConfig& l : levers) {
-      if (l.feel || !isModule(l.source) || !(boards >> moduleOf(l.source) & 1)) continue;
-      l.feel = l.usualFeel();
-      changed = true;
-    }
-    return changed;
-  }
-
   /// Defaults, but with what has nothing to do with the levers: a value this firmware does not know, or another
   /// wiring, must not cost the user the network.
   void repair(Layout wiring) {
@@ -108,7 +96,6 @@ struct Config {
     for (int i = 0; i < LEVERS; i++) {
       if (levers[i].zone > MAX_ZONE) return "The neutral zone is 0 to 15 %";
       if (levers[i].emergency > MAX_EMERGENCY) return "The emergency brake zone is 0 to 25 %";
-      if (levers[i].feel > FEEL_COUNT) return "No such feel";
       if (!sourceAllowed(layout, levers[i].source)) return "That lever sensor's pins are taken in this layout";
       if (layout == Layout::Panel && i >= PANEL_LEVERS && levers[i].source != Source::Off) return "The button panel has three levers";
       for (int j = 0; j < i; j++) {

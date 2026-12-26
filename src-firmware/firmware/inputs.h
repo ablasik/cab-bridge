@@ -1,7 +1,6 @@
 // Levers, buttons and the USB report. Runs on core 1, so web traffic cannot delay the controls.
 #pragma once
 #include "config.h"
-#include "haptic_link.h"
 #include "health.h"
 #include "protocol.h"
 
@@ -14,8 +13,6 @@ struct InputState {
   uint16_t raw[LEVERS];
   LeverStatus status[LEVERS];
   uint8_t agc[LEVERS];  // AS5600 gain, mid range is best
-  HapticView haptic[LEVERS];  // the motor of each lever
-  uint8_t hapticBoards;       // bit per lever module whose haptic board answered since the start
   uint64_t buttons;
   int lights;           // position of the headlight knob
   bool expander;        // the MCP23017 of this layout answers
@@ -42,11 +39,6 @@ const Health& health();
 /// Ask every address of the I2C buses. The answers are in health() a quarter of a second later.
 void scanBuses();
 void setLever(int i, const LeverConfig& cfg);
-/// Whether the game runs. Then no lever may move by itself.
-void setDriven(bool driven);
-/// What the user can ask the motor of a lever for. Setup moves it from stop to stop. False while somebody drives.
-enum class HapticOrder : uint8_t { None, Again, Setup, Update };
-bool orderHaptic(int lever, HapticOrder order);
 enum Press : uint8_t { NONE, SHORT, LONG };
 /// The menu knob was turned by `steps`, or pressed.
 struct KnobEvent {

@@ -171,8 +171,8 @@ record its traffic.
 
 ### Game
 
-`$S,1|C,<checksum>\n` says that DragonBridge is connected to the game. It comes once a second. Levers with a motor do not move by
-themselves while it does.
+`$S,1|C,<checksum>\n` says that DragonBridge is connected to the game. It comes once a second. While it does, the desk refuses to
+calibrate a lever, to change its type and to switch its emergency brake zone on or off, from a browser or from DragonBridge.
 
 ### Vehicle functions on the screen
 

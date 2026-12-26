@@ -13,7 +13,7 @@ from shapely.strtree import STRtree
 
 n = sys.argv[1]
 b, z, bad = B[n], zipfile.ZipFile(f'../gerber/desk-{n}.zip'), []
-for side in ('.GTL', '.GBL', *(f'.{e}' for e in b.inner.values())):
+for side in ('.GTL', '.GBL'):
     G, w = [], []
     for o in GerberFile.open(z.extract(f'desk-{n}{side}', tempfile.mkdtemp())).objects:
         if type(o).__name__ == 'Line':
@@ -33,6 +33,4 @@ for side in ('.GTL', '.GBL', *(f'.{e}' for e in b.inner.values())):
     print(f'  copper to the middle of a screw hole {screw:.3f}')
     if screw < b.near - 0.02:  # arcs are drawn as chords
         bad.append(f'{side} copper at a screw')
-    if side[1:] in b.inner.values() and (w or sum(g.area > 10 for g in P) != 1):
-        bad.append(f'{side} is not one whole area')
 sys.exit(f'{n}: {bad}' if bad else 0)

@@ -88,7 +88,7 @@ static void checkPage() {
 
   // Every sentence the page can show has a translation.
   const std::regex text("\"([A-Z][a-zA-Z0-9]+[^\"<>=\\\\]*)\"");
-  for (const char* file : {"page.h", "web.cpp", "config.h", "diagnosis.h", "haptic_text.h"}) {
+  for (const char* file : {"page.h", "web.cpp", "config.h", "diagnosis.h"}) {
     std::ifstream in(std::string("src-firmware/firmware/") + file);
     const std::string source((std::istreambuf_iterator<char>(in)), {});
     assert(!source.empty());
@@ -529,11 +529,7 @@ int main() {
   // A brake has two ends and no neutral: a lost sensor must not release it, also right after a change of type.
   LeverConfig brake = wrap;
   brake.setBrake(true);
-  assert(brake.points == 0 && brake.feel == 0);
-  LeverConfig motor = wrap;
-  motor.feel = 1;
-  motor.setBrake(true);
-  assert(motor.feel == 10);
+  assert(brake.points == 0);
   brake.set(CAL_LOW, 300);
   brake.set(CAL_HIGH, 3485);
   checkMonotonic(brake);
@@ -768,19 +764,17 @@ int main() {
   // Time of one pass, from the bits on the wires: a start, nine bits per byte, a stop. The ribbons are used one after the other.
   auto writes = [](int n) { return n * (3 * 9 + 2); };
   auto reads = [](int bytes) { return (3 + bytes) * 9 + 3; };
-  auto pass = [&](int left, int right, bool haptic = false) {
-    const auto hz = [&](int n) { return busHz(n, haptic); };
+  auto pass = [&](int left, int right) {
     double us = 200;  // for everything else
     for (int n : {left, right}) {
-      if (n) us += (writes(n > 1 ? 2 : 0) + reads(3)) * 1e6 / hz(n);  // one sensor off, the next one on, its angle
+      if (n) us += (writes(n > 1 ? 2 : 0) + reads(3)) * 1e6 / busHz(n);  // one sensor off, the next one on, its angle
     }
-    const double contacts = reads(1) * 1e6 / hz(left > right ? left : right);
+    const double contacts = reads(1) * 1e6 / busHz(left > right ? left : right);
     const double panel = reads(1) / 4.0, port = (5 * reads(4) + 2 * reads(1)) / 10.0;
-    us += contacts + (panel + port) * 1e6 / hz(left);
+    us += contacts + (panel + port) * 1e6 / busHz(left);
     return us < 1000 ? 1.0 : us / 1000;
   };
-  assert(busHz(0, false) == 400000 && busHz(1, false) == 400000 && busHz(2, false) == 100000 && busHz(4, false) == 100000);
-  assert(busHz(1, true) == 100000 && busHz(4, true) == 100000);
+  assert(busHz(0) == 400000 && busHz(1) == 400000 && busHz(2) == 100000 && busHz(4) == 100000);
   assert(pass(1, 1) == 1.0);
   const double four = pass(4, 0), eight = pass(4, 4);
   printf("levers: every %.1f ms with four modules on one side, every %.1f ms with four on both; buttons of a module every %.1f ms\n", 4 * four, 4 * eight, 8 * eight);
@@ -789,16 +783,6 @@ int main() {
   // are checked, the main board repeats its own.
   const double longest = eight + (writes(8 + 3) + 4 * reads(1) + writes(5)) / 100.0;
   assert(longest < 11 && 8 * REPEAT_GAP_MS < 1000);
-  // Haptic boards add one transfer to a pass. Each is asked in turn, so its permission comes every second time.
-  const auto bits = [](int bytes) { return (2 + bytes) * 9 + 2; };  // address, register, data
-  const double status = (bits(0) + 1 + 9 * (1 + (int)sizeof(HapticBus::Status))) / 100.0, control = bits(sizeof(HapticBus::Control)) / 100.0;
-  const double feel = bits(sizeof(HapticBus::FeelPart)) / 100.0, update = bits(sizeof(HapticBus::UpdatePart)) / 100.0;
-  assert(feel < 4.5 && update < 4.5);  // the timeout of a whole transfer is 5 ms
-  const double pair = pass(1, 1, true), many = pass(4, 4, true);
-  printf("with haptic boards: levers every %.1f ms with one module on each side, every %.1f ms with eight; permission every %.0f and %.0f ms\n", pair + status, 4 * (many + status), std::fmax(20, 4 * pair + 2 * (status + control)), 16 * many + 8 * (status + control));
-  assert(pair + status < 5 && 4 * (many + status) < 25 && 16 * many + 8 * (status + control) < HapticBus::PERMISSION_MS / 2);
-  assert(longest + feel < 15);
-
   // 125 reports a second all the same, and none made up for after a stop.
   Rhythm reports(8);
   int count = 0;
@@ -856,6 +840,19 @@ int main() {
   assert(spin(1, 0.9) == 24 && spin(3, 0.9) == 24 && spin(8, 0.9) == 24);
   assert(spin(3, 7) < 24);  // a knob read once in the longest pass would lose clicks
   assert(knobValue(0, 8) == 0 && knobValue(7, 8) == OUT_MAX);
+
+  // A game counts as running for a minute after DragonBridge fell silent, but not once it says there is none.
+  Telemetry game;
+  assert(!game.playing(1000));
+  auto say = [&game](const char* data, uint32_t now) {
+    char line[32];
+    snprintf(line, sizeof(line), "%s|C,%04X\n", data, crc16(data, strlen(data)));
+    for (const char* p = line; *p; p++) game.feed(*p, now);
+  };
+  say("$S,1", 1000);
+  assert(game.playing(2000) && game.playing(50000) && !game.playing(70000));
+  say("$B,0000000000000000", 10000);
+  assert(!game.playing(10500));
 
   // Same lines as the test in src-tauri/src/serial/telemetry.rs.
   Telemetry tele;

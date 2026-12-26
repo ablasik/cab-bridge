@@ -1,7 +1,5 @@
 # Modelling steps for the missing levers
 
-> Written for the desk with printed detents. Its levers have motors now, and the parts of the detents are gone from the model.
-
 For the owner, who watches every step. Nothing here was drawn: no model was opened or changed. Names are the real ones from `hardware/platform/part-files/*.sc`
 (read from `document.json`, read-only) and `hardware/platform/cad/README.md`. **GUESS** marks a value the owner should decide before drawing; the numbers of
 the cams come from [detent.py](detent.py) and are checked there, the angles are guesses everywhere (see [README.md](README.md)).
