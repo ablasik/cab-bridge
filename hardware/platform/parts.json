@@ -38,11 +38,11 @@
             5.14,
             "in the TME catalogue"
         ],
-        "STMicroelectronics USBLC6-2SC6Y": [
+        "ProTek SRV05-4-P-T7": [
             "ESD protection of the USB lines",
-            "TME",
-            2.18,
-            "in the TME catalogue"
+            "JLCPCB",
+            null,
+            "fitted by JLCPCB"
         ],
         "Nexperia NX3020NAK": [
             "N-MOSFET of low capacitance, switches the angle sensor (TME NX3020NAK.215)",
@@ -92,11 +92,11 @@
             null,
             "fitted by JLCPCB"
         ],
-        "Vishay SS24-E3/52T": [
-            "Schottky diode 2 A, SMB",
-            "TME",
-            3.07,
-            "in the TME catalogue"
+        "hongjiacheng SS34B": [
+            "Schottky diode 3 A, SMB",
+            "JLCPCB",
+            null,
+            "fitted by JLCPCB"
         ],
         "JST B7B-PH-K-S": [
             "PH header, 7 pins, upright",
@@ -200,12 +200,6 @@
             1.35,
             "in the TME catalogue"
         ],
-        "Bourns SRP1265A-100M": [
-            "Coil 10 µH, 10 A",
-            "TME",
-            3.81,
-            "in the TME catalogue"
-        ],
         "Bel Fuse 0ZCF0300BF2C": [
             "Resettable fuse 3 A, 24 V",
             "TME",
@@ -248,11 +242,23 @@
             0.34,
             "in the TME catalogue"
         ],
-        "Yageo RC0805FR-07130KL": [
-            "Resistor 0805, 1 %, 130 kΩ",
-            "TME",
-            0.13,
-            "in the TME catalogue"
+        "UNI-ROYAL 0805W8F5602T5E": [
+            "Resistor 0805, 1 %, 56 kΩ",
+            "JLCPCB",
+            null,
+            "fitted by JLCPCB"
+        ],
+        "UNI-ROYAL 0805W8F4301T5E": [
+            "Resistor 0805, 1 %, 4.3 kΩ",
+            "JLCPCB",
+            null,
+            "fitted by JLCPCB"
+        ],
+        "UNI-ROYAL 0805W8F3002T5E": [
+            "Resistor 0805, 1 %, 30 kΩ",
+            "JLCPCB",
+            null,
+            "fitted by JLCPCB"
         ],
         "Yageo CC0805KRX7R9BB103": [
             "Capacitor 0805, 10 nF 50 V",
@@ -266,8 +272,8 @@
             null,
             "fitted by JLCPCB"
         ],
-        "UNI-ROYAL 0805W8F9091T5E": [
-            "Resistor 0805, 1 %, 9.09 kΩ",
+        "UNI-ROYAL 0805W8F9101T5E": [
+            "Resistor 0805, 1 %, 9.1 kΩ",
             "JLCPCB",
             null,
             "fitted by JLCPCB"
@@ -278,8 +284,8 @@
             null,
             "fitted by JLCPCB"
         ],
-        "UNI-ROYAL 0805W8F2492T5E": [
-            "Resistor 0805, 1 %, 24.9 kΩ",
+        "UNI-ROYAL 0805W8F7501T5E": [
+            "Resistor 0805, 1 %, 7.5 kΩ",
             "JLCPCB",
             null,
             "fitted by JLCPCB"
@@ -302,13 +308,13 @@
             null,
             "fitted by JLCPCB"
         ],
-        "Samsung CL21B225KAFNNNE": [
-            "Capacitor 0805, 2.2 µF 25 V",
+        "Samsung CL21A225KBQNNNE": [
+            "Capacitor 0805, 2.2 µF 50 V",
             "JLCPCB",
             null,
             "fitted by JLCPCB"
         ],
-        "GCT USB4105-GF-A": [
+        "GCT USB4105-GF-A-060": [
             "USB-C socket",
             "JLCPCB",
             null,
@@ -632,16 +638,18 @@
         "470": "Yageo RC0805FR-07470RL",
         "150": "Yageo RC0805FR-07150RL",
         "330": "Yageo RC0805FR-07330RL",
-        "130k": "Yageo RC0805FR-07130KL",
+        "4k3": "UNI-ROYAL 0805W8F4301T5E",
+        "30k": "UNI-ROYAL 0805W8F3002T5E",
+        "56k": "UNI-ROYAL 0805W8F5602T5E",
         "10n": "Yageo CC0805KRX7R9BB103",
         "5k1": "UNI-ROYAL 0805W8F5101T5E",
-        "9k09": "UNI-ROYAL 0805W8F9091T5E",
+        "9k1": "UNI-ROYAL 0805W8F9101T5E",
         "22k": "UNI-ROYAL 0805W8F2202T5E",
-        "24k9": "UNI-ROYAL 0805W8F2492T5E",
+        "7k5": "UNI-ROYAL 0805W8F7501T5E",
         "47k": "UNI-ROYAL 0805W8F4702T5E",
         "68k": "UNI-ROYAL 0805W8F6802T5E",
         "220n": "Samsung CL21B224KBFNNNE",
-        "2u2": "Samsung CL21B225KAFNNNE"
+        "2u2": "Samsung CL21A225KBQNNNE"
     },
     "mech": {
         "M3×10 DIN 912 socket head": ["M3X10/D912-A2", "TME", 0.0604, 100],

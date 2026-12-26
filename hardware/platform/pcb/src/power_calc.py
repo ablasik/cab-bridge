@@ -15,14 +15,14 @@ def span(f, *r):  # corners of resistors with 1 %
     return min(v), max(v)
 
 
-for name, vout, top, bottom, L, io, lo, hi in (('12 V', 12, 100e3, 9.09e3, 15e-6, 0.75, 11.4, 12.6), ('5 V', 5, 100e3, 24.9e3, 10e-6, 0.5, 4.75, 5.25)):
+for name, vout, top, bottom, L, io, lo, hi in (('12 V', 12, 100e3, 9.1e3, 15e-6, 0.75, 11.4, 12.6), ('5 V', 5, 30e3, 7.5e3, 15e-6, 0.5, 4.75, 5.25)):
     a, z = span(lambda t, b: 1 + t / b, top, bottom)
     ok(f'{name} rail', (a * VREF[0], z * VREF[2]), lo, hi)
     assert L * 0.8 >= 0.28e-6 * vout / (FSW / 1e6), 'coil too small for the control loop'  # formula 5: microhenry, volt, megahertz
     ripple = vout * (1 - vout / 21) / (L * 0.8 * FSW)
     print(f'{name} coil: ripple {ripple:.2f} A, peak {io + ripple / 2:.2f} A at {io} A, saturates above 9 A, the chip limits at about 4.5 A')
 # start of the 12 V: 1.2 to 1.26 V at EN rising, 0.1 V less falling
-on = span(lambda t, b: 1 + t / b, 130e3, 10e3)
+on = span(lambda t, b: 1 + t / b, 56e3, 4.3e3)
 rise, fall = (on[0] * 1.2, on[1] * 1.26), (on[0] * 1.1, on[1] * 1.16)
 ok('12 V starts', rise, 15.8, 18.2)  # above a 15 V contract + 5 %, below 20 V - 5 % - the loss of a cable with 3 A
 print(f'it stops at {fall[0]:.1f} to {fall[1]:.1f} V')

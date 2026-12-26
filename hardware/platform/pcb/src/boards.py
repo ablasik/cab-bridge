@@ -394,13 +394,13 @@ for c_ in [
     two(m, c_[0], c_[1], 'B', c_[4], c_[5], c_[2], c_[3], c_[6], 'C_0805')
 m.part(
     'D1',
-    'SS24',
+    'SS34',
     'SMB',
     'B',
     -34.5,
     16.9,
     [('1', 'K', 'VSYS', -32.35, 16.9, ('s', 2.1, 2.3)), ('2', 'A', '+5V_PICO', -36.65, 16.9, ('s', 2.1, 2.3))],
-    'Vishay SS24-E3/52T',
+    'hongjiacheng SS34B',
     ('r', 4.5, 3.6),
 )
 m.holes = [(x, y, 2.4) for x in (-36, 0, 36) for y in (-30.2, 5.8)]
@@ -619,7 +619,7 @@ def usbc(ref, val, xc, nets):  # xc ends in 0.05, so that the legs meet the 0.1 
         (f'S{i + 1}', 'SHELL', 'GND', xc + sx * 4.32, yc + y, SL(0.6, h, 1.2, h + 0.6))
         for i, (sx, y, h) in enumerate([(1, -3.105, 1.7), (-1, -3.105, 1.7), (1, 1.075, 1.4), (-1, 1.075, 1.4)])
     ]
-    w.part(ref, val, 'GCT_USB4105', 'F', xc, yc, pads, 'GCT USB4105-GF-A', ('r', 8.94, 7.35))
+    w.part(ref, val, 'GCT_USB4105', 'F', xc, yc, pads, 'GCT USB4105-GF-A-060', ('r', 8.94, 7.35))
     w.pegs += [(xc + s * 2.89, yc - 2.605, 0.65) for s in (-1, 1)]
 
 
@@ -758,12 +758,12 @@ w.part(
     ('r', 3.9, 5.0),
 )
 # ---- 12 V for the lamps and 5 V for the Pico and the display: the same circuit twice, values of the data sheet SNVSAN3F, table 9-2.
-# R7 and R8 let the 12 V start only above 17.2 V (16.5 to 18 V) and stop at 15.1 to 16.5 V: with less than a 20 V contract the lamps stay off without any software
+# R7 and R8 let the 12 V start only above 17.2 V (16.5 to 18 V) and stop at 15.1 to 16.6 V: with less than a 20 V contract the lamps stay off without any software
 buck('U3', -19.5, 84, ('GND', 'VMAIN', 'EN12', 'V20_OK', 'FB12', 'VCC12', 'BOOT12', 'SW12'))
 buck('U2', 24, 84, ('GND', 'VMAIN', 'VMAIN', None, 'FB5', 'VCC5', 'BOOT5', 'SW5'))
 for dx, vin, coil_, val, mpn, sw, out, cs in (
     (2.5, 'C4', 'L2', '15u 9A', 'Bourns SRP1265A-150M', 'SW12', 'BOOST12', ('C7', 'C8', 'C25', 'C26')),
-    (46, 'C3', 'L1', '10u 10A', 'Bourns SRP1265A-100M', 'SW5', '+5V_PICO', ('C10', 'C11', 'C22', 'C23')),
+    (46, 'C3', 'L1', '15u 9A', 'Bourns SRP1265A-150M', 'SW5', '+5V_PICO', ('C10', 'C11', 'C22', 'C23')),
 ):
     c1210(vin, '10u 50V', dx - 20.73, 91.6, 'VMAIN', 'GND', 'Murata GRM32ER71H106KA12L', up=False)
     coil(coil_, val, dx - 20.5, 69.4, out, sw, mpn)
@@ -815,7 +815,7 @@ w.part(
 usbc('J4', 'DATA', 20.95, {'GND': 'GND', 'VBUS': 'USB_5V', 'CC1': 'USB_CC1', 'CC2': 'USB_CC2', 'D+': 'D+', 'D-': 'D-'})
 w.part(
     'U5',
-    'USBLC6-2',
+    'SRV05-4',
     'SOT23-6',
     'F',
     21.45,
@@ -826,12 +826,12 @@ w.part(
             ('1', 'IO1', 'D-', 0.95, 1.25),
             ('2', 'GND', 'GND', 0, 1.25),
             ('3', 'IO2', 'D+', -0.95, 1.25),
-            ('4', 'IO2', 'D+', -0.95, -1.25),
+            ('4', 'IO3', 'D+', -0.95, -1.25),
             ('5', 'VBUS', 'USB_CLAMP', 0, -1.25),  # its clamp on a capacitor of its own, not on the 5 V of the computer
-            ('6', 'IO1', 'D-', 0.95, -1.25),
+            ('6', 'IO4', 'D-', 0.95, -1.25),
         )
     ],
-    'STMicroelectronics USBLC6-2SC6Y',
+    'ProTek SRV05-4-P-T7',
 )
 for a in [
     ('R1', '470', 'VBUS', 'VS_RC', 8.0, 90.2),
@@ -840,12 +840,12 @@ for a in [
     ('R4', '10k 1%', 'VBUS_SENSE', 'GND', 7.6, 66.5),
     ('R5', '100k', 'PWR_G', 'VBUS', -19.4, 101.5),
     ('R6', '22k', 'PWR_EN', 'PWR_G', -24.6, 101.5),
-    ('R7', '130k 1%', 'VMAIN', 'EN12', -24.8, 90.7),
-    ('R8', '10k 1%', 'GND', 'EN12', -24.8, 88.6),
+    ('R7', '56k 1%', 'VMAIN', 'EN12', -24.8, 90.7),
+    ('R8', '4k3 1%', 'GND', 'EN12', -24.8, 88.6),
     ('R9', '100k 1%', 'BOOST12', 'FB12', -24.8, 81.2),
-    ('R10', '9k09 1%', 'GND', 'FB12', -24.8, 79.1),
-    ('R12', '100k 1%', '+5V_PICO', 'FB5', 18.7, 81.2),
-    ('R13', '24k9 1%', 'GND', 'FB5', 18.7, 79.1),
+    ('R10', '9k1 1%', 'GND', 'FB12', -24.8, 79.1),
+    ('R12', '30k 1%', '+5V_PICO', 'FB5', 18.7, 81.2),
+    ('R13', '7k5 1%', 'GND', 'FB5', 18.7, 79.1),
     ('R14', '3k3', 'GND', 'CL12', -8.6, 66.5),
     ('R16', '10k 1%', 'GND', 'CL12', -8.6, 62.7),
     ('R17', '47k 1%', 'VCC12', 'V20_OK', -24.8, 84.4),
@@ -874,7 +874,7 @@ for a in [
     ('C9', '100n', 'BOOT12', 'SW12', -17.85, 78.5, 0),
     ('C12', '100n', 'BOOT5', 'SW5', 25.65, 78.5, 0),
     ('C17', '100n', 'BOOST12', 'GND', -1.6, 72.4, 0),
-    ('C28', '2u2 25V', 'GND', 'USB_5V', 28.1, 95.3, 0),
+    ('C28', '2u2 50V', 'GND', 'USB_5V', 28.1, 95.3, 0),
     ('C31', '100n', 'USB_CLAMP', 'GND', 24.6, 95.15, 90),
     ('C36', '10n', 'GND', 'EN12', -24.8, 86.5, 0),
     ('C30', '100n', '+3V3', 'GND', 5.4, 83.1, 0),

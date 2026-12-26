@@ -22,6 +22,8 @@ A board is saved only when `hunt.sh` prints CLEAN: 0 errors in both rule checks,
 
 **USB data (D+ and D-, `power`):** the only pair of the desk. Both lines are drawn by hand side by side, 0.3 mm wide and 0.2 mm apart, through U5 and not past it, on the front over the ground of the back. Raspberry Pi asks for 90 Ω, which needs much wider lines (see [RULES.md](../RULES.md)): these are too thin for it. At 12 Mbit/s USB forgives that.
 
+**Choosing a part:** `python3 parts.py 0805 22uF 25V` searches the parts catalogue of JLCPCB on this computer, those without the feeder fee first. Without words it goes through the order files of all boards and names every part that costs the fee, and a free one of the same value if there is one; `save.sh` does that by itself. The catalogue (0.5 GB) is fetched at the first use and renewed after a week. It leaves some parts out and its stock numbers are not exact: whether a part is in stock shows on its page.
+
 **Order in the tracks:** `knobs` and `sensor` are drawn by hand (`wire` in `boards.py`), on the others the router joins what is left. One side belongs to the ground: `back` is the price of a step on the back, below 0 of a step on the front, `viac` that of a via, `tidy` that of a step against the direction of the layer. Corners are cut at 45 degrees. Copper areas (`zones`) join their pads without tracks.
 
 Environment variables, as used for the saved boards:

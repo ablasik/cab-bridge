@@ -85,6 +85,8 @@ A rule with a link comes from that source. **Own** is a rule of this project.
 5. Ground pads soldered by hand hang on spokes, or they do not get hot. [azonenberg][azon], [42 checks][forty]
 6. Parts are genuine, in production and in the catalogue of JLCPCB. Stock is checked before the order. Own.
 7. Black solder mask. Own.
+8. **Every kind of part outside the [list without feeder fee][basic] costs 3.09 USD more per board type, whatever the piece costs.** Resistors, capacitors, diodes and small protection chips come from that list, and equal parts take one value. Converters, supply control, fuse, main switch, surge protection and power capacitors are chosen by quality, fee or not. Own, [JLCPCB][basic]
+9. JLCPCB solders everything but the switches and encoders, so every other part must lie in its warehouse. Own.
 
 ## 9. Print
 
@@ -130,6 +132,7 @@ What says "Stays" is meant.
 | `lid`    | 1.2      | three buttons 27 mm apart set the size. J1 stands 1.2 mm over the edge, so that the iron reaches SW2. Stays                   |
 | `sensor` | 1.2      | 15 % filled: the four screws and the place of the magnet set the size. Stays                                                  |
 
+[basic]: https://jlcpcb.com/parts/basic_parts
 [place]: https://jlcpcb.com/blog/pcb-component-placement-guide-2026
 [guide]: https://jlcpcb.com/blog/pcb-layout-process-guide-2026-mastering-pcb-design
 [pour]: https://jlcpcb.com/blog/complete-pcb-layout-guide

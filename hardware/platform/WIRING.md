@@ -257,7 +257,7 @@ The bar on the body of a diode is its cathode.
 | R37, R38                                                           | 150           | Yageo RC0805FR-07150RL    | back  | either way                                                               |
 | C4                                                                 | 10u           | Samsung CL21A106KAYNNNE   | back  | either way                                                               |
 | C6, C7, C8                                                         | 10u 25V       | Samsung CL21A106KAYNNNE   | back  | either way                                                               |
-| D1                                                                 | SS24          | Vishay SS24-E3/52T        | back  | bar of the diode at the printed bar                                      |
+| D1                                                                 | SS34          | hongjiacheng SS34B        | back  | bar of the diode at the printed bar                                      |
 
 **knobs**
 
@@ -310,7 +310,7 @@ The bar on the body of a diode is its cathode.
 
 | Ref                                   | Value     | Order number                       | Side  | Which way round                                                          |
 | ------------------------------------- | --------- | ---------------------------------- | ----- | ------------------------------------------------------------------------ |
-| J1                                    | POWER     | GCT USB4105-GF-A                   | front | fits one way only                                                        |
+| J1                                    | POWER     | GCT USB4105-GF-A-060               | front | fits one way only                                                        |
 | F1                                    | 3A 24V    | Bel Fuse 0ZCF0300BF2C              | front | either way                                                               |
 | D3                                    | SMBJ20A   | Littelfuse SMBJ20A                 | front | bar of the diode at the printed bar                                      |
 | D4                                    | ESDA25L   | STMicroelectronics ESDA25L         | front | fits one way only                                                        |
@@ -318,23 +318,24 @@ The bar on the body of a diode is its cathode.
 | Q2                                    | SI4435DDY | Vishay SI4435DDY-T1-GE3            | front | pin 1 mark of the chip (dot or notch) at the printed dot                 |
 | U3, U2                                | LMR33630A | Texas Instruments LMR33630ADDAR    | front | pin 1 mark of the chip at the printed dot                                |
 | C4, C3                                | 10u 50V   | Murata GRM32ER71H106KA12L          | front | either way                                                               |
-| L2                                    | 15u 9A    | Bourns SRP1265A-150M               | front | either way                                                               |
+| L2, L1                                | 15u 9A    | Bourns SRP1265A-150M               | front | either way                                                               |
 | C7, C8, C25, C26, C10, C11, C22, C23  | 22u 25V   | Murata GRM32ER71E226KE15L          | front | either way                                                               |
-| L1                                    | 10u 10A   | Bourns SRP1265A-100M               | front | either way                                                               |
 | U4                                    | TPS1H200A | Texas Instruments TPS1H200AQDGNRQ1 | front | pin 1 mark of the chip at the printed dot                                |
 | U8                                    | TCA9534A  | Texas Instruments TCA9534APWR      | front | pin 1 mark of the chip at the printed dot                                |
-| J4                                    | DATA      | GCT USB4105-GF-A                   | front | fits one way only                                                        |
-| U5                                    | USBLC6-2  | STMicroelectronics USBLC6-2SC6Y    | front | pin 1 mark of the chip at the printed dot                                |
+| J4                                    | DATA      | GCT USB4105-GF-A-060               | front | fits one way only                                                        |
+| U5                                    | SRV05-4   | ProTek SRV05-4-P-T7                | front | pin 1 mark of the chip at the printed dot                                |
 | R1                                    | 470       | Yageo RC0805FR-07470RL             | front | either way                                                               |
 | R2                                    | 1k        | Yageo RC0805FR-071KL               | front | either way                                                               |
 | R3                                    | 68k 1%    | UNI-ROYAL 0805W8F6802T5E           | front | either way                                                               |
-| R4, R8, R16, R33                      | 10k 1%    | Yageo RC0805FR-0710KL              | front | either way                                                               |
+| R4, R16, R33                          | 10k 1%    | Yageo RC0805FR-0710KL              | front | either way                                                               |
 | R5, R35, R15                          | 100k      | Yageo RC0805FR-07100KL             | front | either way                                                               |
 | R6, R34                               | 22k       | UNI-ROYAL 0805W8F2202T5E           | front | either way                                                               |
-| R7                                    | 130k 1%   | Yageo RC0805FR-07130KL             | front | either way                                                               |
-| R9, R12                               | 100k 1%   | Yageo RC0805FR-07100KL             | front | either way                                                               |
-| R10                                   | 9k09 1%   | UNI-ROYAL 0805W8F9091T5E           | front | either way                                                               |
-| R13                                   | 24k9 1%   | UNI-ROYAL 0805W8F2492T5E           | front | either way                                                               |
+| R7                                    | 56k 1%    | UNI-ROYAL 0805W8F5602T5E           | front | either way                                                               |
+| R8                                    | 4k3 1%    | UNI-ROYAL 0805W8F4301T5E           | front | either way                                                               |
+| R9                                    | 100k 1%   | Yageo RC0805FR-07100KL             | front | either way                                                               |
+| R10                                   | 9k1 1%    | UNI-ROYAL 0805W8F9101T5E           | front | either way                                                               |
+| R12                                   | 30k 1%    | UNI-ROYAL 0805W8F3002T5E           | front | either way                                                               |
+| R13                                   | 7k5 1%    | UNI-ROYAL 0805W8F7501T5E           | front | either way                                                               |
 | R14                                   | 3k3       | Yageo RC0805FR-073K3L              | front | either way                                                               |
 | R17                                   | 47k 1%    | UNI-ROYAL 0805W8F4702T5E           | front | either way                                                               |
 | R36, R18                              | 4k7       | Yageo RC0805FR-074K7L              | front | either way                                                               |
@@ -343,7 +344,7 @@ The bar on the body of a diode is its cathode.
 | C14, C18, C16, C9, C12, C17, C31, C30 | 100n      | Yageo CC0805KRX7R9BB104            | front | either way                                                               |
 | C19, C36                              | 10n       | Yageo CC0805KRX7R9BB103            | front | either way                                                               |
 | C5, C24                               | 220n      | Samsung CL21B224KBFNNNE            | front | either way                                                               |
-| C28                                   | 2u2 25V   | Samsung CL21B225KAFNNNE            | front | either way                                                               |
+| C28                                   | 2u2 50V   | Samsung CL21A225KBQNNNE            | front | either way                                                               |
 | J2                                    | TO MAIN   | JST B10B-PH-K-S                    | front | pin 1 at the printed dot, the deeper side of the plug at the double line |
 | J3                                    | TO PICO   | JST B4B-PH-K-S                     | front | pin 1 at the printed dot, the deeper side of the plug at the double line |
 
