@@ -137,7 +137,7 @@
 },
 "spring-cup-x2": {
 "g": 0.3,
-"min": 3,
+"min": 2,
 "warn": [],
 "brim": 0,
 "support": false,
@@ -163,8 +163,8 @@
 "solid": true
 },
 "friction-pad-x2": {
-"g": 0.3,
-"min": 3,
+"g": 0.2,
+"min": 1,
 "warn": [],
 "brim": 0,
 "support": false,
@@ -306,8 +306,17 @@
 "part": "Ballast lid",
 "solid": true
 },
+"alerter-ring": {
+"g": 0.4,
+"min": 3,
+"warn": [],
+"brim": 0,
+"support": false,
+"part": "Alerter ring",
+"solid": true
+},
 "display-plate": {
-"g": 25.7,
+"g": 25.2,
 "min": 53,
 "warn": [],
 "brim": 0,

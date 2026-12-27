@@ -29,10 +29,40 @@ PART = {
     'Vishay SI4435DDY-T1-GE3': ('C10491', 'SI4435DDY-T1-GE3'),
     'Texas Instruments LMR33630ADDAR': ('C841384', 'LMR33630ADDAR'),
     'Texas Instruments TPS1H200AQDGNRQ1': ('C2653785', 'TPS1H200AQDGNRQ1'),
+    'Texas Instruments TPS2553DBVR': ('C55266', 'TPS2553DBVR'),
+    'Jiangsu Changjing 2N7002': ('C8545', '2N7002'),
     'Texas Instruments TCA9534APWR': ('C206010', 'TCA9534APWR'),
     'Bourns SRP1265A-150M': ('C189912', 'SRP1265A-150M'),
     'Murata GRM32ER71H106KA12L': ('C77102', 'GRM32ER71H106KA12L'),
     'Murata GRM32ER71E226KE15L': ('C21397', 'GRM32ER71E226KE15L'),
+    'Amphenol T821116A1S100CEU': ('C7500633', 'T821116A1S100CEU'),
+    'JST B9B-PH-K-S': ('C157968', 'B9B-PH-K-S(LF)(SN)'),
+    'JST B8B-XH-A': ('C157972', 'B8B-XH-A(LF)(SN)'),
+    'JST B4B-XH-A': ('C144395', 'B4B-XH-A(LF)(SN)'),
+    'Xinyangze YZP0662-20138-01': ('C7471742', 'YZP0662-20138-01'),
+    'Texas Instruments TLC59108FIPWR': ('C2678527', 'TLC59108FIPWR'),
+    'Texas Instruments SN74LVC2G17DBVR': ('C10429', 'SN74LVC2G17DBVR'),
+    'Texas Instruments SN65HVD75DR': ('C57928', 'SN65HVD75DR'),
+    'Texas Instruments AM26LV32EIPWR': ('C404024', 'AM26LV32EIPWR'),
+    'Texas Instruments TPS26625DRCR': ('C2862873', 'TPS26625DRCR'),
+    'Analog Devices TMC9660ATB+T': ('C46628628', 'TMC9660ATB+T'),
+    'Alpha Omega AO4882': ('C477943', 'AO4882'),
+    'AMS AMS1117-3.3': ('C6186', 'AMS1117-3.3'),
+    'Bourns SRN6045TA-330M': ('C2044311', 'SRN6045TA-330M'),
+    'TA-I RLM12FTCMR050': ('C912768', 'RLM12FTCMR050'),
+    'KNSCHA RVE100UF35V67RV0072': ('C2836437', 'RVE100UF35V67RV0072'),
+    'Littelfuse 1812L075/33DR': ('C151170', '1812L075/33DR'),
+    'Kento KT-0805G': ('C2297', 'KT-0805G'),
+    'NationStar NCD0805R1': ('C84256', 'NCD0805R1'),
+    'Kento KT-0805Y': ('C2296', 'KT-0805Y'),
+    'R_0805 120': ('C17437', '0805W8F1200T5E'),
+    'R_0603 47': ('C23182', '0603WAF470JT5E'),
+    'R_0603 10k 1%': ('C25804', '0603WAF1002T5E'),
+    'R_0603 13k 1%': ('C22797', '0603WAF1302T5E'),
+    'R_0603 130k 1%': ('C22795', '0603WAF1303T5E'),
+    'C_0603 100n': ('C14663', 'CC0603KRX7R9BB104'),
+    'C_0603 1u': ('C15849', 'CL10A105KB8NNNC'),
+    'C_0603 4u7': ('C19666', 'CL10A475KO8NNNC'),
     'R_0805 150': ('C17471', '0805W8F1500T5E'),
     'R_0805 330': ('C17630', '0805W8F3300T5E'),
     'R_0805 1k5': ('C4310', '0805W8F1501T5E'),
@@ -51,6 +81,8 @@ PART = {
     'R_0805 68k 1%': ('C17801', '0805W8F6802T5E'),
     'R_0805 100k 1%': ('C149504', '0805W8F1003T5E'),
     'R_0805 4k3 1%': ('C17667', '0805W8F4301T5E'),
+    'R_0805 16k 1%': ('C17490', '0805W8F1602T5E'),
+    'R_0805 150k': ('C17470', '0805W8F1503T5E'),
     'R_0805 30k 1%': ('C17621', '0805W8F3002T5E'),
     'R_0805 56k 1%': ('C17756', '0805W8F5602T5E'),
     'C_0805 10n': ('C1710', 'CL21B103KBANNNC'),
@@ -90,6 +122,8 @@ ZERO = {
     'C2653785': SO('1', '4', '5'),
     'C206010': SO('1', '8', '9'),
     'C85364': {'1': (1, -1), '3': (1, 1), '4': (-1, 1)},  # a quarter turn from the other SOT23-6
+    'C55266': {'1': (1, -1), '3': (1, 1), '4': (-1, 1)},
+    'C8545': SOT,
     'C95343': SOT,
     'C151257': DIODE,
     'C3025063': {'A1': (-3.35, 2.37), 'B1': (3.05, 2.37), 'S3': (-4.32, -2.37), 'S4': (4.32, -2.37)},
@@ -117,31 +151,32 @@ def middle(pads):
     return tuple((min(p[i] for p in pads) + max(p[i] for p in pads)) / 2 for i in (3, 4))
 
 
-os.makedirs('../assembly', exist_ok=True)
-total = {}
-for n, b in B.items():
-    fit = [q for q in b.parts if not q['ref'].startswith('SW')]
-    # paste of a machine-soldered pad would run into an open hole: none closer than 0.2 mm to its pads
-    H = [(p[3], p[4], *(p[5][3][:2] if len(p[5]) > 3 else p[5][1:2] * 2)) for q in b.parts for p in q['pads'] if p[5][0] == 't']  # slots: width, length
-    H += [(*a[1:], b.drill, b.drill) for sg in json.load(open(f'route_{n}.json'))['routes'].values() for a in sg if a[0] == 'v']
-    bom, cpl = {}, []
-    for q in fit:
-        for p in q['pads']:
-            for x, y, w, h in H:
-                d = min(w, h)
-                gap = math.hypot(max(abs(x - p[3]) - (p[5][1] + w - d) / 2, 0), max(abs(y - p[4]) - (p[5][2] + h - d) / 2, 0)) - d / 2
-                assert p[5][0] == 't' or gap > 0.2 or (p[1] == 'EP' and (round(x, 3), round(y, 3)) in b.heat), f'{n}: hole at {x:.2f}, {y:.2f} in or beside {q["ref"]}.{p[0]}'
-        c, name = PART[q['mpn'] or f'{q["fp"]} {q["val"]}']
-        two = q['fp'] == 'PICO_SOCKET'  # two sockets of 20 pins
-        for ref, pads in ((q['ref'] + 'A', q['pads'][:20]), (q['ref'] + 'B', q['pads'][20:])) if two else ((q['ref'], q['pads']),):
-            r = turn(q, pads, c)
-            x, y = middle(pads)
-            bom.setdefault((name, q['fp'], c), []).append(ref)
-            cpl.append((ref, f'{100 + x - b.box[0]:.2f}mm', f'{y - b.box[3] - 100:.2f}mm', {'F': 'Top', 'B': 'Bottom'}[q['side']], r))
+if __name__ == '__main__':
+    os.makedirs('../assembly', exist_ok=True)
+    total = {}
+    for n, b in B.items():
+        fit = [q for q in b.parts if not q['ref'].startswith('SW')]
+        # paste of a machine-soldered pad would run into an open hole: none closer than 0.2 mm to its pads
+        H = [(p[3], p[4], *(p[5][3][:2] if len(p[5]) > 3 else p[5][1:2] * 2)) for q in b.parts for p in q['pads'] if p[5][0] == 't']  # slots: width, length
+        H += [(*a[1:], b.drill, b.drill) for sg in json.load(open(f'route_{n}.json'))['routes'].values() for a in sg if a[0] == 'v']
+        bom, cpl = {}, []
+        for q in fit:
+            for p in q['pads']:
+                for x, y, w, h in H:
+                    d = min(w, h)
+                    gap = math.hypot(max(abs(x - p[3]) - (p[5][1] + w - d) / 2, 0), max(abs(y - p[4]) - (p[5][2] + h - d) / 2, 0)) - d / 2
+                    assert p[5][0] == 't' or gap > 0.2 or (p[1] == 'EP' and (round(x, 3), round(y, 3)) in b.heat), f'{n}: hole at {x:.2f}, {y:.2f} in or beside {q["ref"]}.{p[0]}'
+            c, name = PART[q['mpn'] or f'{q["fp"]} {q["val"]}']
+            two = q['fp'] == 'PICO_SOCKET'  # two sockets of 20 pins
+            for ref, pads in ((q['ref'] + 'A', q['pads'][:20]), (q['ref'] + 'B', q['pads'][20:])) if two else ((q['ref'], q['pads']),):
+                r = turn(q, pads, c)
+                x, y = middle(pads)
+                bom.setdefault((name, q['fp'], c), []).append(ref)
+                cpl.append((ref, f'{100 + x - b.box[0]:.2f}mm', f'{y - b.box[3] - 100:.2f}mm', {'F': 'Top', 'B': 'Bottom'}[q['side']], r))
 
-    def put(k, rows):
-        csv.writer(open(f'../assembly/desk-{n}-{k}.csv', 'w', newline=''), lineterminator='\n').writerows(rows)
+        def put(k, rows):
+            csv.writer(open(f'../assembly/desk-{n}-{k}.csv', 'w', newline=''), lineterminator='\n').writerows(rows)
 
-    put('parts', [('Comment', 'Designator', 'Footprint', 'JLCPCB Part #')] + [(m, ','.join(r), f, c) for (m, f, c), r in bom.items()])
-    put('placement', [('Designator', 'Mid X', 'Mid Y', 'Layer', 'Rotation'), *cpl])
-    print(n, len(cpl), 'parts of', len(bom), 'kinds; by hand:', ' '.join(q['ref'] for q in b.parts if q not in fit))
+        put('parts', [('Comment', 'Designator', 'Footprint', 'JLCPCB Part #')] + [(m, ','.join(r), f, c) for (m, f, c), r in bom.items()])
+        put('placement', [('Designator', 'Mid X', 'Mid Y', 'Layer', 'Rotation'), *cpl])
+        print(n, len(cpl), 'parts of', len(bom), 'kinds; by hand:', ' '.join(q['ref'] for q in b.parts if q not in fit))

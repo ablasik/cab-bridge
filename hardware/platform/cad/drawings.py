@@ -134,6 +134,7 @@ explode(
         ('Spring cup', [0, 110, 0]),
         ('Spring cup and springs', [0, 110, 25]),
         ('Friction pad', [-55, 0, 20]),
+        ('Friction dome', [-70, 0, 20]),
         ('Screw M3x45 DIN912 pivot', [-95, 0, 0]),
     ],
 )

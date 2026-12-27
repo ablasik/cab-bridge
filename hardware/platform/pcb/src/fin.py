@@ -65,5 +65,5 @@ if 0:
     ex('pcb.tidy_footprint_references', footprints=fp, include_moved=True)
 print('  ', s.call('execute', command='file.save_as', params={'path': f'{W}/p/fin-{n}.pc', 'format': 'archive'})[:200])
 s.close()
-r = subprocess.run([CLI, 'check', f'p/fin-{n}.pc', '--json', f'p/{n}.json'], capture_output=True, text=True)
+r = subprocess.run([CLI, 'check', f'p/fin-{n}.pc', '--json', f'p/{n}.json'], capture_output=True, text=True, timeout=90)  # PCBCraft 0.3.0 never ends on some shapes of copper: take another seed
 print(r.stdout[-1500:], r.stderr[-300:])

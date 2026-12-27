@@ -7,7 +7,7 @@ sys.path.insert(0, '../pcb/src')
 sys.dont_write_bytecode = True
 from boards import canon
 from build123d import *
-from jst import bx, ph_side, ph_top
+from jst import bx, ph_side, ph_top, xh_top
 
 COLOURS = dict(
     blk=(0.11, 0.115, 0.125),
@@ -49,6 +49,12 @@ def turned(parts, a):
     return [(n, c, Rot(0, 0, a) * s) for n, c, s in parts]
 
 
+def dual(P, *a, **k):  # chip() with its legs on the two sides where the pads lie
+    if len({round(abs(p[1]), 2) for p in P if p[0] != 'EP'}) == 1:
+        return chip(P, *a, **k)
+    return turned(chip([(p[0], -p[2], p[1]) for p in P], *a, **k), -90)
+
+
 def two(P, L, W, H, e, col, top=None):  # two caps on a small block, along x
     out = [('', col, bx(-L / 2 + e, -W / 2 + 0.02, 0.03, L / 2 - e, W / 2 - 0.02, H - 0.03))]
     if top:
@@ -70,13 +76,60 @@ def diode(P, L, W, H, w, band):  # moulded, its legs bent under it; band: name o
 
 
 def jst(fp, P, plug=False):  # header of JST, or the plug in it: pin 1 at x -, the opening or the deeper half to y -
-    h, pins, p = (ph_side if fp[4] == 'S' else ph_top)(len(P))
+    kind = 'XH' if '_XH' in fp else 'PH'
+    h, pins, p = (xh_top if kind == 'XH' else ph_side if fp[4] == 'S' else ph_top)(len(P))
     x, y = (round((P[-1][i] - P[0][i]) / 2 / (len(P) - 1)) for i in (1, 2))
-    return turned([(' PH plug', 'ivory', p)] if plug else [(' PH', 'ivory', h)] + [(f' PH pin {i + 1}', 'gold', g) for i, g in enumerate(pins)], {(1, 0): 0, (-1, 0): 180, (0, 1): 90, (0, -1): -90}[x, y])
+    return turned([(f' {kind} plug', 'ivory', p)] if plug else [(f' {kind}', 'ivory', h)] + [(f' {kind} pin {i + 1}', 'gold', g) for i, g in enumerate(pins)], {(1, 0): 0, (-1, 0): 180, (0, 1): 90, (0, -1): -90}[x, y])
+
+
+def flat(P, r, h, w, d=0.4):  # leads under the edge of a square body: r half its side, h height, w half a lead, d its length
+    k = [1 if v > 0 else -1 for v in P[0][1:3]]
+    body = soft(bx(-r, -r, 0.02, r, r, h), 0.05) - Pos(k[0] * (r - 0.6), k[1] * (r - 0.6), h) * Cylinder(0.22, 0.12)
+    pads = []
+    for n, x, y, _, size in P:
+        if n != 'EP':
+            X = size[1] > size[2]  # a lead points along its longer side
+            s = 1 if (x if X else y) > 0 else -1
+            a, b = sorted((s * (r - d), s * (r + 0.01)))
+            pads.append(bx(a, y - w, 0, b, y + w, 0.2) if X else bx(x - w, a, 0, x + w, b, 0.2))
+    return [('', 'blk', body - pads)] + [(' lead', 'tin', s) for s in pads]
+
+
+SMALL = {  # length, width, height, end, colour, colour of the top
+    'R_0603': (1.6, 0.8, 0.45, 0.3, None, 'blk'),
+    'C_0603': (1.6, 0.8, 0.8, 0.35, 'cer'),
+    'R_1206': (3.2, 1.6, 0.6, 0.5, None, 'blk'),
+    'LED_0805': (2.0, 1.25, 0.85, 0.4, 'white'),
+    'PTC_1812': (4.55, 3.24, 1.0, 0.65, 'ptc'),
+}
 
 
 def model(fp):  # [(name behind the reference, colour, solid)]
     P = canon(fp)
+    if fp in SMALL:
+        return two(P, *SMALL[fp])
+    if fp == 'SOIC8_485':
+        return chip(P, 3.9, 4.9, 1.6, 0.42, 6.0)
+    if fp == 'TSSOP20':
+        return chip(P, 4.4, 6.5, 1.1, 0.25, 6.4)
+    if fp in ('QFN16_3x3', 'QFN64_9x9', 'VSON10_3x3'):
+        return flat(P, 4.5 if '9x9' in fp else 1.5, 0.75 if '9x9' in fp else 0.95, 0.125)
+    if fp == 'SRN6045':  # wound on a core between two square plates, its ends below
+        ends = [(' end', 'tin', bx(min(k * 1.1, k * 3.0), -2.4, 0, max(k * 1.1, k * 3.0), 2.4, 0.4)) for k in (-1, 1)]
+        core = soft(bx(-3, -3, 0.1, 3, 3, 1.2), 0.3) + bx(-2.4, -2.4, 1.0, 2.4, 2.4, 3.2) + soft(bx(-3, -3, 3.0, 3, 3, 4.2), 0.3)
+        return [('', 'coil', core - [s for *_, s in ends])] + ends
+    if fp == 'SOT223':  # three legs on one long side, the tab on the other
+        k = 1 if P[1][2] > 0 else -1
+        out = [('', 'blk', soft(bx(-3.25, -1.75, 0.08, 3.25, 1.75, 1.65), 0.15))]
+        turn90 = lambda y, x, w: Rot(0, 0, 90) * leg(1.75 * y, 3.5 * y, -x, w, 0.9, 0.28)
+        return out + [(' lead', 'tin', turn90(k, p[1], 0.74)) for p in P[:3]] + [(' tab', 'tin', turn90(-k, 0, 3.05))]
+    if fp == 'CP_6.3x7.7':  # aluminium can on a square foot with two corners cut, the black half marks the minus
+        k = 1 if P[0][1] > 0 else -1  # side of the plus
+        foot = chamfer(bx(-3.3, -3.3, 0.1, 3.3, 3.3, 1.2).edges().filter_by(Axis.Z).filter_by(lambda e: e.center().X * k > 0), 1.2)
+        can = Pos(0, 0, 4.45) * Cylinder(3.15, 6.5)
+        mark = (Pos(0, 0, 7.7) * Cylinder(2.9, 0.06)) & bx(min(-k * 1.2, -k * 3.2), -3.2, 7.6, max(-k * 1.2, -k * 3.2), 3.2, 7.8)
+        ends = [(' end', 'tin', bx(min(q * 1.6, q * 3.9), -0.4, 0, max(q * 1.6, q * 3.9), 0.4, 0.1)) for q in (-1, 1)]
+        return [('', 'blk', foot), (' can', 'tin', can), (' mark', 'blk', mark)] + ends
     if fp == 'R_0805':
         return two(P, 2.0, 1.25, 0.55, 0.4, None, 'blk')
     if fp == 'C_0805':
@@ -93,14 +146,13 @@ def model(fp):  # [(name behind the reference, colour, solid)]
         return two(P, 6.35, 3.2, 0.6, 0.6, None, 'blk')
     if fp == 'SRP1265A':
         caps = [(' end', 'tin', bx(min(k * 6.78, k * 4.4), -2.35, 0, max(k * 6.78, k * 4.4), 2.35, 2.4)) for k in (-1, 1)]
-        return [('', 'coil', soft(bx(-6.75, -6.25, 0.1, 6.75, 6.25, 6.2), 0.5) - [s for _, _, s in caps])] + caps
+        return turned([('', 'coil', soft(bx(-6.75, -6.25, 0.1, 6.75, 6.25, 6.2), 0.5) - [s for _, _, s in caps])] + caps, 90 if abs(P[0][2]) > abs(P[0][1]) else 0)
     if fp == 'SOIC8':
         return chip(P, 3.9, 4.9, 1.6, 0.4, 6.0)
-    if fp in ('SOIC28', 'SOIC18'):  # long side across: draw it upright and turn it
-        Q = [(p[0], -p[2], p[1]) for p in P]
-        return turned(chip(Q, 7.5, 17.9 if fp == 'SOIC28' else 11.6, 2.5, 0.42, 10.3, 0.25, 0.5), -90)
-    if fp == 'HSOP8':  # legs up and down: turned
-        return turned(chip([(p[0], -p[2], p[1]) for p in P], 3.9, 4.9, 1.6, 0.4, 6.0), -90)
+    if fp in ('SOIC28', 'SOIC18'):
+        return dual(P, 7.5, 17.9 if fp == 'SOIC28' else 11.6, 2.5, 0.42, 10.3, 0.25, 0.5)
+    if fp == 'HSOP8':
+        return dual(P, 3.9, 4.9, 1.6, 0.4, 6.0)
     if fp == 'TSSOP16':
         return chip(P, 4.4, 5.0, 1.1, 0.25, 6.4)
     if fp == 'D2PAK3':  # tab at the wide pad, legs at the other side, the one in the middle cut off
@@ -112,8 +164,8 @@ def model(fp):  # [(name behind the reference, colour, solid)]
         return [*out, (' stub', 'tin', bx(e, -0.6, 2.4, g, 0.6, 2.85))]
     if fp == 'HVSSOP8':
         return chip(P, 3.0, 3.0, 1.05, 0.3, 4.9, dot=0.2)
-    if fp == 'SOT23-6':  # legs up and down: turned
-        return turned(chip([(p[0], -p[2], p[1]) for p in P], 1.6, 2.9, 1.05, 0.4, 2.8, dot=0.15), -90)
+    if fp == 'SOT23-6':
+        return dual(P, 1.6, 2.9, 1.05, 0.4, 2.8, dot=0.15)
     if fp == 'SOT23':  # legs up and down: turned as well
         Q = [(p[0], -p[2], p[1]) for p in P]
         return turned([x if x[0] else ('', 'blk', soft(bx(-0.65, -1.45, 0.08, 0.65, 1.45, 1.0), 0.1)) for x in chip(Q, 1.3, 2.9, 1.0, 0.42, 2.4, dot=0.1)], -90)
@@ -139,10 +191,14 @@ def model(fp):  # [(name behind the reference, colour, solid)]
         return [('', 'blk', box + peg)] + pins
     if fp.startswith('JST_'):
         return jst(fp, P)
-    if fp == 'IDC_2x05':
+    if fp in ('IDC_2x05', 'IDC_2x08'):
         k = 1 if P[0][1] > 0 else -1
-        box = bx(-4.5, -10.2, 0, 4.5, 10.2, 9) - bx(-3.3, -9, 2.4, 3.3, 9, 9) - bx(min(k * 3, k * 5), -2.2, 2.4, max(k * 3, k * 5), 2.2, 9)
-        return [('', 'blk', box)] + [(' pin', 'gold', bx(x - 0.32, y - 0.32, -3.0, x + 0.32, y + 0.32, 7.6)) for _, x, y, *_ in P]
+        n = max(p[2] for p in P)
+        box = bx(-4.5, -n - 5.12, 0, 4.5, n + 5.12, 9) - bx(-3.3, -n - 3.92, 2.4, 3.3, n + 3.92, 9) - bx(min(k * 3, k * 5), -2.2, 2.4, max(k * 3, k * 5), 2.2, 9)
+        pins = [(' pin', 'gold', bx(x - 0.32, y - 0.32, -3.0, x + 0.32, y + 0.32, 7.6)) for _, x, y, *_ in P]
+        for *_, q in pins:
+            box -= q
+        return [('', 'blk', box)] + pins
     if fp == 'OMRON_A6T_2':  # 6.02 long, 6.2 wide, 3.6 high, legs on a 7.62 x 2.54 grid
         out = [('', 'blk', bx(-3.1, -3.01, 0.1, 3.1, 3.01, 3.6))]
         out += [(' lever', 'white', bx(-1.5, y - 0.5, 3.6, -0.5, y + 0.5, 4.3)) for y in (1.27, -1.27)]
@@ -150,7 +206,12 @@ def model(fp):  # [(name behind the reference, colour, solid)]
             s = 1 if x > 0 else -1
             out += [(' pin', 'tin', bx(x - 0.15, y - 0.3, -2.6, x + 0.15, y + 0.3, 2.6)), (' arm', 'tin', bx(min(s * 3.1, s * 3.66), y - 0.3, 2.3, max(s * 3.1, s * 3.66), y + 0.3, 2.6))]
         return out
+    if fp == 'POGO_11':  # spring contact pressed to its working height of 11 mm, from the drawing YZP0662-20138-01
+        z = lambda r, a, b: Pos(0, 0, (a + b) / 2) * Cylinder(r, b - a)
+        return [('', 'gold', z(1.0, 0, 0.5) + z(0.75, 0.5, 10.5) + z(0.45, 10.5, 11.0) + z(0.35, -1.8, 0))]
     if fp == 'PICO_SOCKET':  # Pico 2 W on two rows of sockets, USB at the end of pin 1
+        lying = abs(P[0][1]) > abs(P[0][2])  # rows along x: drawn upright and turned
+        P = [(p[0], p[2], -p[1]) for p in P] if lying else P
         out = []
         for x in (-8.89, 8.89):
             out += [(' socket', 'blk', bx(x - 1.27, -25.4, 0, x + 1.27, 25.4, 8.5)), (' header', 'blk', bx(x - 1.27, -25.4, 8.5, x + 1.27, 25.4, 11.0))]
@@ -162,7 +223,7 @@ def model(fp):  # [(name behind the reference, colour, solid)]
             (' chip', 'blk', bx(-3.5, min(-e * 2, e * 5), 12.0, 3.5, max(-e * 2, e * 5), 12.9)),
             (' USB', 'tin', bx(-4, min(e * 20.7, e * 26.8), 12.0, 4, max(e * 20.7, e * 26.8), 14.6)),
         ]
-        return out
+        return turned(out, 90) if lying else out
     if fp == 'ONPOW_GQ16F':  # the board hangs on the legs of the button
         top = 18.9
         body = Pos(0, 0, 10) * Cylinder(7.9, 16) + Pos(0, 0, top - 0.75) * Cylinder(9, 1.5)

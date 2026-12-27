@@ -1,5 +1,5 @@
 {
-    "seen": "2026-12-23",
+    "seen": "2026-12-27",
     "boards": {
         "ONPOW GQ16F-10E/J/W/12V/A": [
             "Button 16 mm, black aluminium, white lit ring, 12 V (TME V16-10R-12W-A, 22.08 from 5 pieces, 23.24 below)",
@@ -31,7 +31,6 @@
             5.59,
             "in production"
         ],
-        "Toshiba TBD62083AFWG": ["Lamp driver", "TME", 8.06, "active"],
         "Omron A6T-2104": [
             "DIP switch, 2 poles",
             "TME",
@@ -45,7 +44,7 @@
             "fitted by JLCPCB"
         ],
         "Nexperia NX3020NAK": [
-            "N-MOSFET of low capacitance, switches the angle sensor (TME NX3020NAK.215)",
+            "N-MOSFET of low capacitance, switches a lamp",
             "TME",
             0.68,
             "in production, hard to get at TME"
@@ -56,28 +55,10 @@
             2.62,
             "in the TME catalogue"
         ],
-        "JST B4B-PH-K-S": [
-            "PH header, 4 pins, upright",
-            "TME",
-            0.67,
-            "in the TME catalogue"
-        ],
         "JST B8B-PH-K-S": [
             "PH header, 8 pins, upright",
             "TME",
             1.11,
-            "in the TME catalogue"
-        ],
-        "JST B10B-PH-K-S": [
-            "PH header, 10 pins, upright, sold from 5",
-            "TME",
-            0.62,
-            "in the TME catalogue"
-        ],
-        "JST S4B-PH-K-S": [
-            "PH header, 4 pins, side entry",
-            "TME",
-            0.55,
             "in the TME catalogue"
         ],
         "JST S8B-PH-K-S": [
@@ -86,32 +67,8 @@
             1.56,
             "in the TME catalogue"
         ],
-        "JST S9B-PH-K-S": [
-            "PH header, 9 pins, side entry",
-            "JLCPCB",
-            null,
-            "fitted by JLCPCB"
-        ],
         "hongjiacheng SS34B": [
             "Schottky diode 3 A, SMB",
-            "JLCPCB",
-            null,
-            "fitted by JLCPCB"
-        ],
-        "JST B7B-PH-K-S": [
-            "PH header, 7 pins, upright",
-            "TME",
-            1.23,
-            "in the TME catalogue"
-        ],
-        "JST S7B-PH-K-S": [
-            "PH header, 7 pins, side entry",
-            "TME",
-            0.73,
-            "in the TME catalogue"
-        ],
-        "ams AS5600-ASOM": [
-            "Angle sensor chip",
             "JLCPCB",
             null,
             "fitted by JLCPCB"
@@ -126,54 +83,6 @@
             "Pin sockets for the Pico, 20 contacts, two per desk",
             "TME",
             8.25,
-            "in the TME catalogue"
-        ],
-        "Yageo RC0805FR-07100KL": [
-            "Resistor 0805, 1 %, 100 kΩ",
-            "TME",
-            0.1,
-            "in the TME catalogue"
-        ],
-        "Yageo RC0805FR-0710KL": [
-            "Resistor 0805, 1 %, 10 kΩ",
-            "TME",
-            0.1,
-            "in the TME catalogue"
-        ],
-        "Yageo RC0805FR-071KL": [
-            "Resistor 0805, 1 %, 1 kΩ",
-            "TME",
-            0.25,
-            "in the TME catalogue"
-        ],
-        "Yageo RC0805FR-071K5L": [
-            "Resistor 0805, 1 %, 1.5 kΩ",
-            "TME",
-            0.1,
-            "in the TME catalogue"
-        ],
-        "Yageo RC0805FR-073K3L": [
-            "Resistor 0805, 1 %, 3.3 kΩ",
-            "TME",
-            0.1,
-            "in the TME catalogue"
-        ],
-        "Yageo RC0805FR-074K7L": [
-            "Resistor 0805, 1 %, 4.7 kΩ",
-            "TME",
-            0.1,
-            "in the TME catalogue"
-        ],
-        "Yageo CC0805KRX7R9BB104": [
-            "Capacitor 0805, 100 nF 50 V",
-            "TME",
-            0.09,
-            "in the TME catalogue"
-        ],
-        "Samsung CL21A106KAYNNNE": [
-            "Capacitor 0805, 10 µF 25 V",
-            "TME",
-            0.3,
             "in the TME catalogue"
         ],
         "STMicroelectronics STUSB4500QTR": [
@@ -218,102 +127,6 @@
             7.64,
             "in the TME catalogue"
         ],
-        "Samsung CL21B105KBFNNNE": [
-            "Capacitor 0805, 1 µF 50 V",
-            "TME",
-            1.2,
-            "in the TME catalogue"
-        ],
-        "Yageo RC0805FR-07470RL": [
-            "Resistor 0805, 1 %, 470 Ω",
-            "TME",
-            0.23,
-            "in the TME catalogue"
-        ],
-        "Yageo RC0805FR-07150RL": [
-            "Resistor 0805, 1 %, 150 Ω",
-            "TME",
-            0.1,
-            "in the TME catalogue"
-        ],
-        "Yageo RC0805FR-07330RL": [
-            "Resistor 0805, 1 %, 330 Ω",
-            "TME",
-            0.34,
-            "in the TME catalogue"
-        ],
-        "UNI-ROYAL 0805W8F5602T5E": [
-            "Resistor 0805, 1 %, 56 kΩ",
-            "JLCPCB",
-            null,
-            "fitted by JLCPCB"
-        ],
-        "UNI-ROYAL 0805W8F4301T5E": [
-            "Resistor 0805, 1 %, 4.3 kΩ",
-            "JLCPCB",
-            null,
-            "fitted by JLCPCB"
-        ],
-        "UNI-ROYAL 0805W8F3002T5E": [
-            "Resistor 0805, 1 %, 30 kΩ",
-            "JLCPCB",
-            null,
-            "fitted by JLCPCB"
-        ],
-        "Yageo CC0805KRX7R9BB103": [
-            "Capacitor 0805, 10 nF 50 V",
-            "TME",
-            0.35,
-            "in the TME catalogue"
-        ],
-        "UNI-ROYAL 0805W8F5101T5E": [
-            "Resistor 0805, 1 %, 5.1 kΩ",
-            "JLCPCB",
-            null,
-            "fitted by JLCPCB"
-        ],
-        "UNI-ROYAL 0805W8F9101T5E": [
-            "Resistor 0805, 1 %, 9.1 kΩ",
-            "JLCPCB",
-            null,
-            "fitted by JLCPCB"
-        ],
-        "UNI-ROYAL 0805W8F2202T5E": [
-            "Resistor 0805, 1 %, 22 kΩ",
-            "JLCPCB",
-            null,
-            "fitted by JLCPCB"
-        ],
-        "UNI-ROYAL 0805W8F7501T5E": [
-            "Resistor 0805, 1 %, 7.5 kΩ",
-            "JLCPCB",
-            null,
-            "fitted by JLCPCB"
-        ],
-        "UNI-ROYAL 0805W8F4702T5E": [
-            "Resistor 0805, 1 %, 47 kΩ",
-            "JLCPCB",
-            null,
-            "fitted by JLCPCB"
-        ],
-        "UNI-ROYAL 0805W8F6802T5E": [
-            "Resistor 0805, 1 %, 68 kΩ",
-            "JLCPCB",
-            null,
-            "fitted by JLCPCB"
-        ],
-        "Samsung CL21B224KBFNNNE": [
-            "Capacitor 0805, 220 nF 50 V",
-            "JLCPCB",
-            null,
-            "fitted by JLCPCB"
-        ],
-        "Samsung CL21A225KBQNNNE": [
-            "Capacitor 0805, 2.2 µF 50 V",
-            "JLCPCB",
-            null,
-            "fitted by JLCPCB"
-        ],
         "GCT USB4105-GF-A-060": [
             "USB-C socket",
             "JLCPCB",
@@ -343,51 +156,164 @@
             "JLCPCB",
             null,
             "fitted by JLCPCB"
-        ]
+        ],
+        "Amphenol T821116A1S100CEU": [
+            "Ribbon header, 16 pins",
+            "JLCPCB",
+            null,
+            "fitted by JLCPCB"
+        ],
+        "JST B9B-PH-K-S": [
+            "PH header, 9 pins, upright",
+            "JLCPCB",
+            null,
+            "fitted by JLCPCB"
+        ],
+        "JST B8B-XH-A": [
+            "XH header, 8 pins, upright",
+            "JLCPCB",
+            null,
+            "fitted by JLCPCB"
+        ],
+        "JST B4B-XH-A": [
+            "XH header, 4 pins, upright",
+            "JLCPCB",
+            null,
+            "fitted by JLCPCB"
+        ],
+        "Xinyangze YZP0662-20138-01": [
+            "Spring contact, 11 mm working height, USB of the Pico",
+            "JLCPCB",
+            null,
+            "fitted by JLCPCB"
+        ],
+        "Texas Instruments TLC59108FIPWR": [
+            "Lamp driver, 8 outputs, I²C",
+            "JLCPCB",
+            null,
+            "fitted by JLCPCB"
+        ],
+        "Texas Instruments SN74LVC2G17DBVR": [
+            "Buffer with wide threshold, clock and data of the display",
+            "JLCPCB",
+            null,
+            "fitted by JLCPCB"
+        ],
+        "Texas Instruments SN65HVD75DR": [
+            "RS-485 transceiver, 3.3 V",
+            "JLCPCB",
+            null,
+            "fitted by JLCPCB"
+        ],
+        "Texas Instruments AM26LV32EIPWR": [
+            "Line receiver for the encoder",
+            "JLCPCB",
+            null,
+            "fitted by JLCPCB"
+        ],
+        "Texas Instruments TPS26625DRCR": [
+            "Electronic fuse of one motor",
+            "JLCPCB",
+            null,
+            "fitted by JLCPCB"
+        ],
+        "Analog Devices TMC9660ATB+T": [
+            "Motor controller and gate driver",
+            "JLCPCB",
+            null,
+            "fitted by JLCPCB"
+        ],
+        "Alpha Omega AO4882": [
+            "Two N-MOSFET, 40 V, half bridge of the motor",
+            "JLCPCB",
+            null,
+            "fitted by JLCPCB"
+        ],
+        "AMS AMS1117-3.3": [
+            "Linear regulator 3.3 V",
+            "JLCPCB",
+            null,
+            "fitted by JLCPCB"
+        ],
+        "Bourns SRN6045TA-330M": [
+            "Coil 33 µH, 1.8 A",
+            "JLCPCB",
+            null,
+            "fitted by JLCPCB"
+        ],
+        "TA-I RLM12FTCMR050": [
+            "Current shunt 50 mΩ",
+            "JLCPCB",
+            null,
+            "fitted by JLCPCB"
+        ],
+        "KNSCHA RVE100UF35V67RV0072": [
+            "Electrolytic capacitor 100 µF, 35 V",
+            "JLCPCB",
+            null,
+            "fitted by JLCPCB"
+        ],
+        "Littelfuse 1812L075/33DR": [
+            "Resettable fuse 0.75 A, 33 V",
+            "JLCPCB",
+            null,
+            "fitted by JLCPCB"
+        ],
+        "Kento KT-0805G": ["LED green", "JLCPCB", null, "fitted by JLCPCB"],
+        "NationStar NCD0805R1": ["LED red", "JLCPCB", null, "fitted by JLCPCB"],
+        "Kento KT-0805Y": ["LED yellow", "JLCPCB", null, "fitted by JLCPCB"]
     },
     "housings": {
-        "4": ["JST PHR-4", 0.26],
         "8": ["JST PHR-8", 0.3],
-        "9": ["JST PHR-9", 0.14, "LCSC", "C157949, sold from 20"],
-        "10": ["JST PHR-10", 0.42],
-        "7": ["JST PHR-7", 0.31]
+        "9": ["JST PHR-9", 0.14, "LCSC", "C157949, sold from 20"]
     },
-    "ribbon socket": ["Amphenol T812110A101CEU", 2.94],
     "bodies": [
         ["Screw M3x10 ballast", "M3×10 DIN 7991 countersunk"],
         ["Rubber foot outer", "Rubber foot 3M SJ5306, 9.5×3.8"],
         ["LCD 3.5 PCB", "Display Waveshare 29318, 3.5 inch, 480 × 320"],
         ["Screw M3x10 DIN912", "M3×10 DIN 912 socket head"],
         ["Screw M3x12 DIN912", "M3×12 DIN 912 socket head"],
-        ["Screw M3x45 DIN912", "M3×45 DIN 912 socket head"],
         ["Screw M8x100 DIN912", "M8×100 DIN 912, class 8.8"],
-        ["Bolt M8x65 DIN931", "M8×65 DIN 931 hex bolt"],
         ["Screw M3x10 DIN7991", "M3×10 DIN 7991 countersunk"],
         ["Screw M3x16 DIN7991", "M3×16 DIN 7991 countersunk"],
         ["Screw M2x6", "M2×6 DIN 912 socket head"],
-        ["Set screw M3x5", "M3×5 DIN 913 set screw"],
         ["Set screw M3x10", "M3×10 DIN 914 set screw, cone point"],
-        ["Set screw M4x8", "M4×8 DIN 913 set screw"],
         ["Washer M2 ", "M2 DIN 125 washer"],
         ["Washer M3 ", "M3 DIN 125 washer"],
         ["Washer M8 ", "M8 DIN 125 washer"],
         ["Nut M3 ", "M3 DIN 934 nut"],
         ["Lock nut M3 ", "M3 DIN 985 lock nut"],
-        ["Lock nut M8 ", "M8 DIN 985 lock nut"],
         ["Insert M3 ", "Heat-set insert M3×5.7, hole 4.0"],
         ["608-2RS bearing", "Bearing 608-2RS"],
-        ["623-2RS outer", "Bearing 623-2Z"],
         ["Disc spring", "Disc spring DIN 2093, 16×8.2×0.9"],
-        ["Detent spring", "Detent spring RS PRO 821-368, 4.63×20"],
-        ["Magnet 6x2.5", "Magnet 6×2.5, diametric, N35H"],
         [
             "Knob (menu|lights)",
             "Knob Cliff KM15B, 15 mm, for a knurled 6 mm shaft"
         ],
-        ["W usb plug", "Micro-B plug with cable, cut (Botland IMP-18217)"]
+        ["Screw M3x14 DIN912", "M3×14 DIN 912 socket head"],
+        ["Screw M3x40 DIN912", "M3×40 DIN 912 socket head"],
+        ["Set screw M4x5", "M4×5 DIN 913 set screw"],
+        ["Washer M6 ", "M6 DIN 125 washer"],
+        ["Lock nut M6 ", "M6 DIN 985 lock nut"],
+        [
+            "Shoulder screw 8x50",
+            "Shoulder screw ISO 7379, 8×50, M6, class 12.9"
+        ],
+        ["Spring plunger M5", "Spring plunger M5×18, steel, hexagon 1.5 mm"],
+        [
+            "Belt 252-2MGT3-6",
+            "Belt Gates PowerGrip GT3 252-2MGT3-6, closed, 126 teeth"
+        ],
+        ["Pulley 2GT 20", "Pulley 2GT, 20 teeth, 6 mm belt, 5 mm bore"],
+        [
+            "Motor stack",
+            "Stepper motor with encoder StepperOnline 17HS15-1504-ME1K"
+        ],
+        ["Lock nut M8 ", "M8 DIN 985 lock nut"],
+        ["Lock nut collar core", "M8 DIN 985 lock nut"]
     ],
     "contact": ["JST SPH-002T-P0.5S", 0.12],
-    "helpers": "Lock nut (collar|nylon)",
+    "helpers": "Lock nut nylon",
     "print": {
         "Housing": {
             "down": [-1, 0, 0],
@@ -413,31 +339,9 @@
             "brim": 4,
             "how": "flat, turned by 53°, 4 mm brim"
         },
-        "Frame": {
-            "down": [0, 0, -1],
-            "how": "upright"
-        },
-        "Rotor": {
-            "down": [-1, 0, 0],
-            "how": "flat"
-        },
-        "Guide": {
-            "down": [0, 0, -1],
-            "how": "flat"
-        },
-        "Detent arm": {
-            "down": [0, 0, -1],
-            "how": "flat"
-        },
-        "Sensor bracket": {
-            "down": [1, 0, 0],
-            "bridge": 1,
-            "how": "flat, bridge counterbore holes partially"
-        },
-        "Magnet cap": {
-            "down": [1, 0, 0],
-            "how": "flat"
-        },
+        "Frame": { "down": [0, 0, -1], "how": "upright" },
+        "Rotor": { "down": [-1, 0, 0], "how": "flat" },
+        "Guide": { "down": [0, 0, -1], "how": "flat" },
         "Spacer left": {
             "down": [1, 0, 0],
             "how": "flat, the 0.5 mm collar up"
@@ -446,65 +350,34 @@
             "down": [-1, 0, 0],
             "how": "flat, the 0.5 mm collar up"
         },
-        "Friction pad": {
-            "down": [1, 0, 0],
-            "how": "flat"
-        },
-        "Stem H\\d+": {
-            "down": [0, 0, -1],
-            "brim": 5,
-            "how": "upright, brim"
-        },
+        "Friction pad": { "down": [1, 0, 0], "how": "flat" },
+        "Stem H\\d+": { "down": [0, 0, -1], "brim": 5, "how": "upright, brim" },
         "Grip G\\d (?!cap).*": {
             "down": [0, 0, -1],
             "bridge": 1,
             "how": "on its underside, bridge counterbore holes partially"
         },
-        "Grip G[12] cap": {
-            "down": [0, 0, -1],
-            "how": "on its underside"
-        },
-        "Grip G[34] cap": {
-            "down": [0, 0, 1],
-            "how": "face down"
-        },
-        "Segment .*": {
-            "down": [1, 0, 0],
-            "bridge": 1,
-            "how": "flat, bridge counterbore holes partially"
-        },
+        "Grip G[12] cap": { "down": [0, 0, -1], "how": "on its underside" },
+        "Grip G[34] cap": { "down": [0, 0, 1], "how": "face down" },
         "Panel N\\d (?!legend).*": {
             "down": [0, 0, 1],
             "thin": 1,
             "how": "face down, Arachne walls"
         },
-        "Spring cup": {
-            "down": [0, 0, -1],
-            "how": "flat"
-        },
-        "Direction plate|Start plate": {
-            "how": "face down"
-        },
-        "Control top": {
-            "how": "on its side, supports from the bed"
-        },
-        "Display plate": {
-            "how": "face down"
-        },
-        "Display holder .*": {
-            "how": "flat"
-        },
-        "Pivot sleeve": {
-            "how": "upright"
-        },
+        "Alerter ring": { "down": [0, 0, -1], "how": "flat, yellow" },
+        "Direction plate|Start plate": { "how": "face down" },
+        "Control top": { "how": "on its side, supports from the bed" },
+        "Display plate": { "how": "face down" },
+        "Display holder .*": { "how": "flat" },
         "Ballast (box|lid)": {
             "how": "flat, only if the desk needs more weight"
-        }
+        },
+        "Belt tensioner": { "how": "flat" }
     },
-    "elsewhere": "(CON |IC |Main|Node|Power|Knobs|Direction|Sensor board|PCB|Pico|IC AS5600|AS5600|Button|GQ16|Encoder|Print strip|W |2INCH|HP2_0|623-2RS (inner|seals)|(Panel N\\d|Direction|Start) legend|Symbols|Shapes|LCD 3.5 (glass|image|panel|plug|standoff)|Knob board outline)",
+    "elsewhere": "(CON |Main|Knobs|Lever board|Panel [A-Z]+\\d|Direction|PCB|Pico|Button|GQ16|Encoder|Print strip|W |HP2_0|Motor (?!stack)|(Panel N\\d|Direction|Start|Display) legend|Symbols|Shapes|LCD 3.5 (glass|image|panel|plug|standoff))",
     "small": [
         [
-            "Finished cables, made to order: all eight kinds of `drawings/cable-order.pdf`, see `CABLES.md`",
+            "Finished cables, made to order: all kinds of `drawings/cable-order.pdf`, see `CABLES.md`",
             "1 set",
             "LCSC",
             null,
@@ -515,7 +388,14 @@
             "1 roll",
             "TME",
             63.68,
-            "both ribbons and the display cable, 0.75 m used, only for way B"
+            "both ribbons to the levers, 0.3 m used, only for way B"
+        ],
+        [
+            "Flat ribbon cable Connfly DS1057-16A282R, 16 wires, 1.27 mm, 28 AWG, roll of 30.5 m",
+            "1 roll",
+            "TME",
+            102.73,
+            "ribbon to the display and the knobs, 0.25 m used, only for way B"
         ],
         [
             "Heat-shrink tube Cellpack CR4.8/2.4-BK, 4.8 mm black, per 1 m",
@@ -529,7 +409,7 @@
             "1 m",
             "TME",
             1.54,
-            "single joints: display cable, USB data cable"
+            "joints of the display cable, and of the motor leads in way A"
         ],
         [
             "Closed-cell foam tape, 0.5 mm thick, 4 to 5 mm wide, 0.3 m",
@@ -543,14 +423,7 @@
             "1 pack",
             "TME",
             9.1,
-            "cables, on the bridges of the side walls"
-        ],
-        [
-            "Cyanoacrylate gel BONDICX-GEL/3G (or Loctite 454, LOC-454-3, 25.40)",
-            "1",
-            "TME",
-            8.96,
-            "the two magnets"
+            "ribbons and button cables on the bridges of the side walls, the loops of the motor leads"
         ],
         [
             "Grease, a little, for example silicone or lithium grease",
@@ -581,7 +454,7 @@
             "legs of the Pico"
         ],
         [
-            "USB-C charger with Power Delivery, 20 V 3 A (60 W or more), for example IKEA SJÖSS 65 W",
+            "USB-C charger with Power Delivery, 20 V and 1.5 A or more (the 20 V must stand in its list of outputs), for example IKEA SJÖSS 65 W",
             "1",
             "open",
             null,
@@ -606,7 +479,14 @@
             "1 each",
             "open",
             null,
-            "letters and one cap"
+            "letters, the cap of the T grip and the ring round CZUWAK"
+        ],
+        [
+            "Label 70 × 40 mm, polyester film for laser printers, print `drawings/label.pdf` at 100 %",
+            "1",
+            "open",
+            null,
+            "underside of the control module"
         ],
         [
             "Solder, flux, isopropanol",
@@ -625,36 +505,11 @@
     ],
     "loop": {},
     "values": {
-        "100k": "Yageo RC0805FR-07100KL",
-        "10k": "Yageo RC0805FR-0710KL",
-        "1k": "Yageo RC0805FR-071KL",
-        "1k5": "Yageo RC0805FR-071K5L",
-        "3k3": "Yageo RC0805FR-073K3L",
-        "4k7": "Yageo RC0805FR-074K7L",
-        "100n": "Yageo CC0805KRX7R9BB104",
-        "10u": "Samsung CL21A106KAYNNNE",
-        "1u": "Samsung CL21B105KBFNNNE",
-        "2 x socket 1x20 2.54": "Harwin M20-7822046",
-        "470": "Yageo RC0805FR-07470RL",
-        "150": "Yageo RC0805FR-07150RL",
-        "330": "Yageo RC0805FR-07330RL",
-        "4k3": "UNI-ROYAL 0805W8F4301T5E",
-        "30k": "UNI-ROYAL 0805W8F3002T5E",
-        "56k": "UNI-ROYAL 0805W8F5602T5E",
-        "10n": "Yageo CC0805KRX7R9BB103",
-        "5k1": "UNI-ROYAL 0805W8F5101T5E",
-        "9k1": "UNI-ROYAL 0805W8F9101T5E",
-        "22k": "UNI-ROYAL 0805W8F2202T5E",
-        "7k5": "UNI-ROYAL 0805W8F7501T5E",
-        "47k": "UNI-ROYAL 0805W8F4702T5E",
-        "68k": "UNI-ROYAL 0805W8F6802T5E",
-        "220n": "Samsung CL21B224KBFNNNE",
-        "2u2": "Samsung CL21A225KBQNNNE"
+        "2 x socket 1x20 2.54": "Harwin M20-7822046"
     },
     "mech": {
         "M3×10 DIN 912 socket head": ["M3X10/D912-A2", "TME", 0.0604, 100],
         "M3×12 DIN 912 socket head": ["M3X12/D912-A4", "TME", 0.1021, 100],
-        "M3×45 DIN 912 socket head": ["M3X45/D912-A2", "TME", 0.1742, 100],
         "M8×100 DIN 912, class 8.8": [
             "any brand, 8.8 zinc",
             "screw shop",
@@ -674,14 +529,12 @@
             200
         ],
         "M2×6 DIN 912 socket head": ["B2X6/BN610", "TME", 0.1737, 100],
-        "M3×5 DIN 913 set screw": ["B3X5/BN4723", "TME", 0.1737, 100],
         "M3×10 DIN 914 set screw, cone point": [
             "B3X10/BN618 Bossard, DIN 914 cone point, A2",
             "TME",
             0.2109,
             10
         ],
-        "M4×8 DIN 913 set screw": ["B4X8/BN617", "TME", 0.0603, 100],
         "M2 DIN 125 washer": ["any brand, A2", "screw shop", 0.0165, 200],
         "M3 DIN 125 washer": ["any brand, A2", "screw shop", 0.017, 100],
         "M8 DIN 125 washer": ["any brand, A2", "screw shop", 0.073, 25],
@@ -695,24 +548,11 @@
             100
         ],
         "Bearing 608-2RS": ["SKF608-2RSH", "TME", 17.9, 1],
-        "Bearing 623-2Z": [
-            "SKF623-2Z (metal covers, same size)",
-            "TME",
-            18.49,
-            1
-        ],
         "Disc spring DIN 2093, 16×8.2×0.9": [
             "any brand",
             "screw shop",
             0.374,
             5
-        ],
-        "Detent spring RS PRO 821-368, 4.63×20": ["821-368", "RS", 2.218, 10],
-        "Magnet 6×2.5, diametric, N35H": [
-            "Enes MW 6A X 2,5 / N35H",
-            "Enes",
-            1.87,
-            1
         ],
         "Rubber foot 3M SJ5306, 9.5×3.8": ["SJ5306/CL", "TME", 0.43, 96],
         "Knob Cliff KM15B, 15 mm, for a knurled 6 mm shaft": [
@@ -721,22 +561,50 @@
             8.72,
             1
         ],
-        "Micro-B plug with cable, cut (Botland IMP-18217)": [
-            "IMP-18217",
-            "Botland",
-            3.17,
-            1
-        ],
         "Display Waveshare 29318, 3.5 inch, 480 × 320": [
             "29318, 3.5inch Capacitive Touch LCD",
             "Kamami",
             94.17,
             1
         ],
-        "M8×65 DIN 931 hex bolt": [
-            "any brand, 8.8 or 10.9 zinc; not DIN 933, the set screw of the rotor needs the plain shank",
-            "Geobolt, 931002008065",
-            0.9,
+        "M3×14 DIN 912 socket head": ["M3X14/D912-A2", "TME", 0.068, 100],
+        "M3×40 DIN 912 socket head": ["any brand, A2", "screw shop", null, 1],
+        "M4×5 DIN 913 set screw": [
+            "B4X5/BN24, supplied with most pulleys",
+            "TME",
+            0.124,
+            100
+        ],
+        "M6 DIN 125 washer": ["any brand, A2", "screw shop", null, 25],
+        "M6 DIN 985 lock nut": ["M6/D985-A2", "TME", 0.094, 100],
+        "Shoulder screw ISO 7379, 8×50, M6, class 12.9": [
+            "06050737912",
+            "Brymorex",
+            3.54,
+            1
+        ],
+        "Spring plunger M5×18, steel, hexagon 1.5 mm": [
+            "KIPP K0317.05",
+            "acc24.pl or kipp.pl",
+            9.26,
+            1
+        ],
+        "Belt Gates PowerGrip GT3 252-2MGT3-6, closed, 126 teeth": [
+            "9400-42179 (Rubix 1160129)",
+            "Rubix",
+            31.05,
+            1
+        ],
+        "Pulley 2GT, 20 teeth, 6 mm belt, 5 mm bore": [
+            "AMS-18926",
+            "Botland",
+            6.42,
+            1
+        ],
+        "Stepper motor with encoder StepperOnline 17HS15-1504-ME1K": [
+            "17HS15-1504-ME1K, warehouse Germany",
+            "stepperonline.pl",
+            70.9,
             1
         ]
     },
@@ -744,5 +612,14 @@
         "CZUWAK/SHP": "Y",
         "ETCS": "B",
         "ZAMKNIJ": "R"
+    },
+    "xh": {
+        "4": ["JST XHP-4", 0.26],
+        "8": ["JST XHP-8", 0.41],
+        "contact": ["JST SXH-001T-P0.6", 0.21]
+    },
+    "ribbon sockets": {
+        "10": ["Amphenol T812110A101CEU", 2.94],
+        "16": ["Amphenol T812116A101CEU", 1.92]
     }
 }

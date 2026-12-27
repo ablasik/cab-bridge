@@ -1,4 +1,4 @@
-# JST PH headers with their plugs, from the maker's drawing ePH.pdf: (header, pins, plug), pin 1 at x -, seat on z 0
+# JST PH and XH headers with their plugs, from the maker's drawings ePH.pdf and eXH.pdf: (header, pins, plug), pin 1 at x -, seat on z 0
 from build123d import *
 
 
@@ -14,6 +14,13 @@ def ph_top(n):  # JST B*B-PH-K-S: pin 1 at x -, deeper half to y -
         [bx(-(n - 1) + 2 * i - 0.25, -0.25, -3.4, -(n - 1) + 2 * i + 0.25, 0.25, 5) for i in range(n)],
         bx(-(n - 1) - 1, -2.15, 1.05, (n - 1) + 1, 1.05, 8),
     )
+
+
+def xh_top(n):  # JST B*B-XH-A, 2.5 mm pitch: pin 1 at x -, deeper half to y -, 9.8 mm high with its plug
+    p = [2.5 * (i - (n - 1) / 2) for i in range(n)]
+    w = (n - 1) * 2.5 + 4.9
+    h = bx(-w / 2, -3.4, 0, w / 2, 2.35, 7) - bx(-w / 2 + 0.8, -2.6, 1.2, w / 2 - 0.8, 1.55, 7)
+    return h, [bx(x - 0.32, -0.32, -3.4, x + 0.32, 0.32, 6) for x in p], bx(p[0] - 1.6, -2.55, 1.25, p[-1] + 1.6, 1.5, 9.8)
 
 
 def ph_side(n):  # S*B-PH-K-S: opening to y -

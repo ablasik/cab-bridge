@@ -147,7 +147,7 @@ def dij(hard, soft, hist, hard2, soft2, src, tgt, NX, NY, P, viac, off, tidy, ba
 
 class R:
     def __init__(s, b):
-        s.b = b
+        s.b, s.viac = b, VIAC
         x0, y0, x1, y1 = b.box
         s.x0, s.y0 = x0, y0
         s.NX = int(round((x1 - x0) / G)) + 1
@@ -200,6 +200,10 @@ class R:
             c = s.cells(p['x'], p['y'], p['x'], p['y'], 0.15 + VIA[0] / 2, p['k'][1:] if p['k'][0] == 's' else None, p['k'][2] / 2 if p['k'][0] == 't' else 0)
             for l in p['l']:
                 s.hard[2][c + l * s.N] += 1
+        for _, t, x, y, k in b.names:  # no via under a printed name
+            c = s.cells(x, y, x, y, VIA[0] / 2 + 0.2, (len(t) * 0.95 * k, 1.3))
+            s.hard[2][c] += 1
+            s.hard[2][c + s.N] += 1
         s.soft = [np.zeros(2 * s.N, np.float64) for _ in s.H]
         s.hist = np.zeros(2 * s.N)
         s.tgt = np.zeros(2 * s.N, np.uint8)
@@ -321,7 +325,7 @@ class R:
                     own_t = {c: j for j in wide for c in gr[j][0]}
                 tc = np.array(list(own_t), np.int64)
                 s.tgt[tc] = 1
-                path = dij(s.hard[i], s.soft[i], s.hist, s.hard[2], s.soft[2], np.array(tree, np.int64), s.tgt, s.NX, s.NY, P, VIAC, s.off, TIDY, BACK, tc % s.N % s.NX, tc % s.N // s.NX, *s.work)
+                path = dij(s.hard[i], s.soft[i], s.hist, s.hard[2], s.soft[2], np.array(tree, np.int64), s.tgt, s.NX, s.NY, P, s.viac, s.off, TIDY, BACK, tc % s.N % s.NX, tc % s.N // s.NX, *s.work)
                 s.tgt[tc] = 0
                 if len(path):
                     break
@@ -374,6 +378,26 @@ class R:
             h0 = s.hard[0] > 0
             s.lift('GND', 1)
             best = None
+            # a small pad shares the hole of a ground leg or via close by, joined by one straight track or one with a corner: fewer holes
+            G_ = [(q['x'], q['y'], 5.0) for q in s.nets['GND'] if q['k'][0] == 't'] + [(*v[1:], 2.6) for v in s.fans if v[0] == 'v'] + [(x, y, 2.6) for n, x, y in s.b.vias if n == 'GND']
+            for d, gx, gy in sorted((math.dist((p['x'], p['y']), g[:2]), *g[:2]) for g in G_ if math.dist((p['x'], p['y']), g[:2]) < g[2]) if p['k'][1] * p['k'][2] < 2 and not s.b.inner else []:  # with ground inside the board the own hole is the shortest way
+                for mid in ((gx, p['y']), (p['x'], gy)):
+                    legs = [(a, z) for a, z in (((p['x'], p['y']), mid), (mid, (gx, gy))) if math.dist(a, z) > 0.01]
+                    if not any(h0[s.cells(*a, *z, 0.06) + l * s.N].any() for a, z in legs):
+                        best = [('s', l, *a, *z, WS) for a, z in legs]
+                        break
+                if best:
+                    break
+            if best:
+                s.idx.pop('_f', None)
+                s.add('_f', best)
+                s.fans += best
+                p['done'] = 1
+                for i in range(len(s.H)):
+                    e = np.unique(np.concatenate(s.idx['_f'][i]))
+                    s.hard[i][e] += 1
+                    s.netpad.setdefault(('GND', i), []).append(e)
+                continue
             c = s.cells(p['x'], p['y'], p['x'], p['y'], 3.5)
             c = c[~hv[c]]
             X, Y = s.gx[c % s.NX], s.gy[c // s.NX]
@@ -482,15 +506,17 @@ class R:
                 q.append(o)
         if not q:  # clean-up: every net once more, all others fixed, without the history
             s.hist[:] = 0
-            for _ in range(3):
-                for n in sorted((n for n in s.routes if n not in kept), key=lambda n: -sum(x[0] == 'v' for x in s.routes[n])):
+            s.viac = VIAC * 4  # now that every net has its way, a detour is cheaper than a hole
+            again = os.environ.get('AGAIN')  # AGAIN=1 with KEEP=1: the kept nets are laid anew as well, one by one, as long as that saves vias or length
+            for _ in range(12 if again else 3):
+                for n in sorted((n for n in s.routes if again or n not in kept), key=lambda n: -sum(x[0] == 'v' for x in s.routes[n])):
                     if time.time() - t > limit + 12:
                         break
                     old = s.routes[n]
                     s.commit(n, -1)
                     s.idx.pop(n)
                     sg, _b = s.route(n, 2000.0)
-                    L = lambda r: sum(VIAC if x[0] == 'v' else 4 + abs(x[4] - x[2]) / G * (1 + TIDY * x[1]) + abs(x[5] - x[3]) / G * (1 + TIDY * (1 - x[1])) + (4 * min(abs(x[4] - x[2]), abs(x[5] - x[3])) / G) for x in r)
+                    L = lambda r: sum(s.viac if x[0] == 'v' else 4 + abs(x[4] - x[2]) / G * (1 + TIDY * x[1]) + abs(x[5] - x[3]) / G * (1 + TIDY * (1 - x[1])) + (4 * min(abs(x[4] - x[2]), abs(x[5] - x[3])) / G) for x in r)
                     s.routes[n] = sg if sg and L(sg) < L(old) and not any(s.conflict2(sg, s.routes[o]) for o in s.routes if o != n) else old
                     s.add(n, s.routes[n])
                     s.commit(n, 1)
@@ -567,7 +593,7 @@ class R:
                     continue
                 pa = p[2:6] if p[0] == 's' else (p[1], p[2], p[1], p[2])
                 qa = q[2:6] if q[0] == 's' else (q[1], q[2], q[1], q[2])
-                d = (p[6] if p[0] == 's' else VIA[0]) / 2 + (q[6] if q[0] == 's' else VIA[0]) / 2 + CLR - 0.015  # hand-drawn tracks may lie exactly at the gap
+                d = (p[6] if p[0] == 's' else VIA[0]) / 2 + (q[6] if q[0] == 's' else VIA[0]) / 2 + CLR - 0.0105  # hand-drawn tracks may lie exactly at the gap
                 if (
                     max(pa[0], pa[2]) + d < min(qa[0], qa[2])
                     or max(qa[0], qa[2]) + d < min(pa[0], pa[2])

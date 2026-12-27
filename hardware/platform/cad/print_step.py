@@ -51,7 +51,8 @@ DESK = {
     'start-plate': (['Start plate', 'Start legend'], S(SL), 0, 0),
     'optional-ballast-box': (['Ballast box'], [0, 0, -1], 0, 0),
     'optional-ballast-lid': (['Ballast lid'], [0, 0, -1], 0, 0),
-    'display-plate': (['Display plate'], S(57), 0, 0),
+    'alerter-ring': (['Alerter ring'], [0, 0, -1], 0, 0),
+    'display-plate': (['Display plate', 'Display legend'], S(57), 0, 0),
     'display-holder-x4': (['Display holder left low'], [-v for v in S(57)], 0, 0),
 }
 PARTS.update({n: (None, None, *v, 0) for n, v in DESK.items()})
@@ -197,7 +198,7 @@ def check():
             brim_type='outer_only' if br else 'no_brim',
             brim_width=str(br),
             **(SUPPORT if n in SUP else {}),
-            **(dict(wall_generator='arachne') if re.match('panel|direction|start', n) else {}),
+            **(dict(wall_generator='arachne') if re.match('panel|direction|start|display-plate', n) else {}),
             **SOLID.get(n, {}),
         )
         r = slice3mf(f, n, w)

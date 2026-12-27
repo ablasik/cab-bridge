@@ -9,7 +9,7 @@ import glob
 
 D = 'build/colobj/'
 HEIGHT = 175  # mm, middle of the grip above the table
-BALLS = (1300, (125, -35, -45))  # g and place of the ballast box with 1.2 kg of steel balls
+BALLS = (1300, (125, -53, -45))  # g and place of the ballast box with 1.2 kg of steel balls
 find = glob.glob
 Q.glob.glob = lambda p: find(D + '*.obj')
 M = Q.load()

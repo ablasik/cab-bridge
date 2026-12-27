@@ -12,7 +12,7 @@ OFF = {
 
 
 def TH(n, ref, a):
-    return '' if a[2] != 'GND' else ' (zone_connect 0)' if (ref, a[0]) in OFF else ' (thermal_bridge_angle 45)'
+    return '' if a[2] != 'GND' else ' (zone_connect 0)' if (ref, a[0]) in OFF else ' (zone_connect 2)' if (ref, a[0]) in B[n].solid else ' (thermal_bridge_angle 45)'
 
 
 def SM(b, ref, a):
@@ -30,7 +30,7 @@ def export(n, sd, out):
     nets = [''] + sorted({p[2] for q in b.parts for p in q['pads'] if p[2]})
     ni = {k: i for i, k in enumerate(nets)}
     p = [
-        f'(kicad_pcb (version 20240108) (generator "pcbnew") (generator_version "8.0") (general (thickness 1.6) (legacy_teardrops no)) (paper "A4") (layers (0 "F.Cu" signal) (31 "B.Cu" signal) (34 "B.Paste" user) (35 "F.Paste" user) (36 "B.SilkS" user "B.Silkscreen") (37 "F.SilkS" user "F.Silkscreen") (38 "B.Mask" user) (39 "F.Mask" user) (44 "Edge.Cuts" user) (46 "B.CrtYd" user "B.Courtyard") (47 "F.CrtYd" user "F.Courtyard") (48 "B.Fab" user) (49 "F.Fab" user)) (setup (pad_to_mask_clearance {b.mask}))'
+        f'(kicad_pcb (version 20240108) (generator "pcbnew") (generator_version "8.0") (general (thickness 1.6) (legacy_teardrops no)) (paper "A4") (layers (0 "F.Cu" signal){"".join(f" ({i + 1} {chr(34)}{x}.Cu{chr(34)} signal)" for i, x in enumerate(b.inner))} (31 "B.Cu" signal) (34 "B.Paste" user) (35 "F.Paste" user) (36 "B.SilkS" user "B.Silkscreen") (37 "F.SilkS" user "F.Silkscreen") (38 "B.Mask" user) (39 "F.Mask" user) (44 "Edge.Cuts" user) (46 "B.CrtYd" user "B.Courtyard") (47 "F.CrtYd" user "F.Courtyard") (48 "B.Fab" user) (49 "F.Fab" user)) (setup (pad_to_mask_clearance {b.mask}))'
     ]
     p += [f'(net {i} "{k}")' for i, k in enumerate(nets)]
     ef = '(effects (font (size 1 1) (thickness 0.15))%s)'
@@ -64,7 +64,7 @@ def export(n, sd, out):
             a, o = ends['K'], ends['A']
             i = 3 if abs(a[3] - o[3]) > 0.1 else 4  # axis of the diode
             way, big = 1 if a[i] > o[i] else -1, q['fp'][:2] == 'SM'
-            half, at0 = (1.3, 0.55) if big else (0.65, 0.33)
+            half, at0 = (1.3, 0.55) if big else (0.65, 0.38)
             was = len(LN)
             for u in (0, 0.25):
                 v = a[i] + way * (a[5][i - 2] / 2 + at0 - 0.25 * big + u)
@@ -300,13 +300,18 @@ def export(n, sd, out):
     z = [K(x0 + m, y0 + m), K(x1 - m, y0 + m), K(x1 - m, y1 - m - c), K(x1 - m - c, y1 - m), K(x0 + m + c, y1 - m), K(x0 + m, y1 - m - c)]
     z = z if c else z[:3] + z[4:5]
     pts = ' '.join(f'(xy {f(a)} {f(d)})' for a, d in z)
-    for l in 'FB':
+    for l in ['F', *b.inner, 'B']:
         p.append(
             f'(zone (net {ni["GND"]}) (net_name "GND") (layer "{l}.Cu") (uuid "{U(n, "z", l)}") (name "GND_{l}") (hatch edge 0.5) (connect_pads (clearance {b.pour})) (min_thickness {b.pour}) (filled_areas_thickness no) (fill yes (thermal_gap {b.pour}) (thermal_bridge_width 0.4) (smoothing fillet) (radius 0.3)) (polygon (pts {pts})))'
         )
-    for i, (zn, zl, *a) in enumerate(b.zones):  # 0.25 mm and not the 0.3 mm of the ground pour: with the same gap PCBCraft 0.3.0 cannot fill the pour round these areas
-        q = [K(a[0], a[1]), K(a[2], a[1]), K(a[2], a[3]), K(a[0], a[3])]
-        pts = ' '.join(f'(xy {f(u)} {f(v)})' for u, v in q)
+    from shapely.ops import unary_union
+
+    areas = []  # the boxes of one net that touch are one area: PCBCraft 0.3.0 never ends when it fills round overlapping ones
+    for zn, zl in dict.fromkeys(z[:2] for z in b.zones):
+        u = unary_union([box(*z[2:]) for z in b.zones if z[:2] == (zn, zl)]).simplify(0)
+        areas += [(zn, zl, list(g.exterior.coords)[:-1]) for g in getattr(u, 'geoms', [u])]
+    for i, (zn, zl, q) in enumerate(areas):  # 0.25 mm and not the 0.3 mm of the ground pour: with the same gap PCBCraft 0.3.0 cannot fill the pour round these areas
+        pts = ' '.join(f'(xy {f(u)} {f(v)})' for u, v in (K(*c) for c in q))
         p.append(
             f'(zone (net {ni[zn]}) (net_name "{zn}") (layer "{zl}.Cu") (uuid "{U(n, "pw", i)}") (name "{zn}") (hatch edge 0.5) (priority 1) (connect_pads yes (clearance {0.25})) (min_thickness {0.3}) (filled_areas_thickness no) (fill yes (thermal_gap 0.3) (thermal_bridge_width 0.5)) (polygon (pts {pts})))'
         )
@@ -322,7 +327,7 @@ def export(n, sd, out):
     for i, (x, y, _, r) in enumerate(b.bores() if b.pour < 0.3 else [(*h, b.head) for h in b.holes]):  # a narrow gap of the pour would also stand round the pegs
         q = [K(x + r * math.cos(math.pi * j / 18), y + r * math.sin(math.pi * j / 18)) for j in range(36)]
         pts = ' '.join(f'(xy {f(u)} {f(v)})' for u, v in q)
-        for l in 'FB':
+        for l in ['F', *b.inner, 'B']:
             p.append(
                 f'(zone (net 0) (net_name "") (layer "{l}.Cu") (uuid "{U(n, "screw", i, l)}") (name "SCREW") (hatch edge 0.5) (connect_pads (clearance 0)) (min_thickness 0.25) (filled_areas_thickness no) (keepout (tracks not_allowed) (vias not_allowed) (pads allowed) (copperpour not_allowed) (footprints allowed)) (fill (thermal_gap 0.5) (thermal_bridge_width 0.5)) (polygon (pts {pts})))'
             )
@@ -342,8 +347,14 @@ def export(n, sd, out):
     cx, cy, colw, rowh = 0, 0, 0, 0
     X, Y = 25.4, 30.48
     last = {}
-    for q in sorted(b.parts, key=lambda q: (-len(q['pads']), '' if len(q['pads']) != 2 else q['val'])):
+    order = sorted((q for q in b.parts if len(q['pads']) != 2), key=lambda q: -len(q['pads']))
+    rest = [q for q in b.parts if len(q['pads']) == 2]
+    while rest:  # after each part of two poles the one that shares most of its nets, on the same sides
+        order.append(max(rest, key=lambda q: sum(u[2] == v[2] for u, v in zip(order[-1]['pads'], q['pads'])) if len(order[-1]['pads']) == 2 else 0))
+        rest.remove(order[-1])
+    for q in order:
         PD = list({a[0]: a for a in q['pads']}.values())
+        PD.sort(key=lambda a: [z[2] for z in q['pads']].index(a[2]) if a[2] and len(q['pads']) > 2 else 0 if len(q['pads']) == 2 else 999)  # legs with one net side by side, open ones last: they share a label
         N = len(PD)
         L = (N + 1) // 2
         h = (L + 1) * G

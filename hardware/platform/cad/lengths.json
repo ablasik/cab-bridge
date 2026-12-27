@@ -1,10 +1,10 @@
 {
-    "display": 174,
-    "knobs": 169,
-    "lid": 187,
-    "power": 281,
-    "ribbon": 224,
-    "ribbon-right": 249,
-    "sensor": 202,
-    "usb": 274
+    "display": 52,
+    "encoder": 238,
+    "knobs": 220,
+    "lid": 182,
+    "motor": 213,
+    "panel": 134,
+    "ribbon": 126,
+    "ribbon-right": 126
 }

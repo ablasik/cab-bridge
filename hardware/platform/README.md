@@ -11,7 +11,7 @@ Drawings: [drawings/dragonbridge-desk.pdf](drawings/dragonbridge-desk.pdf).
 
 ## Build order
 
-1. **Print the test pieces** and buy the few parts to try them with: [print/README.md](print/README.md#print-the-test-pieces-first).
+1. **Print the test pieces**, buy the few parts to try them with, and try the feet on your table: [print/README.md](print/README.md#print-the-test-pieces-first).
 2. **Print** the parts: [ASSEMBLY.md](ASSEMBLY.md#printing).
 3. **Buy** the parts and **order the boards**: [BOM.md](BOM.md).
 4. **Solder** the switches and the encoders (JLCPCB fits all the rest) and **make the cables**: [WIRING.md](WIRING.md#where-every-part-goes), [CABLES.md](CABLES.md).
@@ -23,15 +23,17 @@ Why the desk is built this way: [DESIGN.md](DESIGN.md). Which lever copies which
 
 ## Not tested yet
 
-- Fits, detents and forces of the levers, and whether the desk slides on a real table.
-- The power board with a real charger, and the currents and the heat of the lamps. Follow the order of the [first power-up](WIRING.md#first-power-up).
-- The picture of the display over about 200 mm of cable, at 15 MHz, the most its controller allows. It needs the flat cable of [CABLES.md](CABLES.md), the reasons are in [the electronics report](../../prototypes/electronics-sim/README.md#the-display-cable).
-- Colours and direction of the display, range of the Wi-Fi in the closed housing, speed of the I2C bus with more than one module on a side.
+- Fits and feel of the levers, and whether the desk slides on a real table.
+- The supply on `main` with a real charger, the currents and the heat of the lamps. Follow the order of the [first power-up](WIRING.md#first-power-up).
+- The motor levers: calculated and simulated only. The firmware for them and for these boards is not written yet.
+- The picture of the display at 15 MHz, the most its controller allows, over 24 cm of ribbon and the buffer on the knob board.
+- USB through the spring contacts under the Pico.
+- Colours and direction of the display, range of the Wi-Fi in the closed housing.
 - Whether a hand reaches everything during assembly.
 
 Limits of this version:
 
-- The build guide describes the desk with three modules: drive lever, control, brake lever. Print files exist for these levers only (S1 and S10). The other levers are drawn in `part-files/other-levers.sc`.
+- The build guide describes the desk with three modules: drive lever, control, brake lever. The print files in `print/` still belong to the levers without motors.
 - A third or fourth lever module has no plate for its rear window yet.
 - Levers that are not drawn yet: train brake of the Dragon, local brake, cruise control of the Dragon, EN57.
 

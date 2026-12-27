@@ -1,4 +1,4 @@
-# Net lists and placements of the six boards. Millimetres, y up, seen from the F side of each board.
+# Net lists and placements of the five boards. Millimetres, y up, seen from the F side of each board.
 import math
 
 B = {}
@@ -14,6 +14,7 @@ class Board:
         s.solid = set()
         s.mask = 0.05  # window of the solder mask round a pad. 0 where legs stand close: JLCPCB opens 1:1 and wants 0.13 mm of black mask between two
         s.texts = []
+        s.inner = {}  # copper layers between front and back, each one ground area without tracks: {'In1': 'G2L', 'In2': 'G3L'}, the Gerber endings JLCPCB names for them
         s.names = []  # (side, text, x, y, width of the letters): names that must stand exactly there, 1 mm high, printed before all others
         s.cut = 0
         s.ties = []
@@ -65,30 +66,70 @@ def button(b, ref, val, x, y, sig, lamp, right=False):  # right: the signal on t
     )
 
 
-# the ribbon has one pinout; the main board feeds the left and the right one from different I2C buses
-def idc(b, ref, val, side, pos, bus=''):
-    N_ = {
-        1: ('12V', '+12V'),
-        2: ('GND', 'GND'),
-        3: ('SDA', 'SDA' + bus),
-        4: ('GND', 'GND'),
-        5: ('SCL', 'SCL' + bus),
-        6: ('3V3', '+3V3'),
-        7: ('GND', 'GND'),
-        8: ('GND', 'GND'),
-        9: ('5V', '+5V_PICO'),
-        10: ('3V3', '+3V3'),
-    }
+# one ribbon joins two modules: 20 V for the motor, 12 V for the lamps, the two reset lines and the RS-485 pair. Ground lies between all of them
+BUS = lambda v20, bus='', run='': [('20V', v20), ('GND', 'GND'), ('12V', '+12V'), ('GND', 'GND'), ('RUN1', 'RUN1' + run), ('GND', 'GND'), ('RUN2', 'RUN2' + run), ('GND', 'GND'), ('A', 'RS_A' + bus), ('B', 'RS_B' + bus)]
+
+
+def idc(b, ref, val, side, x, y, names, mpn, way='v', end=1):  # box header, 2.54 mm, seen from its own side. way v: pin 1 at the lower end, odd pins at the right; h: pin 1 at the left end, odd pins below. end -1: turned by 180 degrees, never mirrored
+    m, k = len(names) // 2, end if side == 'F' else -end
+    o = []
+    for i, (nm, t) in enumerate(names):
+        a, c = 2.54 * end * (i // 2 - (m - 1) / 2), 1.27 * k * (1 if i % 2 == 0 else -1)
+        o.append((str(i + 1), nm, t, *((round(x + c, 3), round(y + a, 3)) if way == 'v' else (round(x + a, 3), round(y - c, 3))), T(1.0, 1.6)))
+    L = 20.3 + 2.54 * (m - 5)
+    b.part(ref, val, f'IDC_2x{m:02}', side, x, y, o, mpn, ('r', 8.95, L) if way == 'v' else ('r', L, 8.95))
+
+
+def spun(b, ref, val, fp, side, x, y, rot, pads, mpn, outline=None):  # pads as seen from their own side at 0 degrees, turned counter-clockwise by rot
+    c, s_ = {0: (1, 0), 90: (0, 1), 180: (-1, 0), 270: (0, -1)}[rot]
+    k = 1 if side == 'F' else -1
+    turned = rot in (90, 270)
     b.part(
-        ref,
-        val,
-        'IDC_2x05',
-        side,
-        *[sum(p[i] for p in pos.values()) / 10 for i in (0, 1)],
-        [(str(n), *N_[n], *pos[n], T(1.0, 1.6)) for n in range(1, 11)],
-        'Amphenol T821110A1S100CEU',
-        ('r', 20.3, 8.95) if len({round(p[1], 2) for p in pos.values()}) == 2 else ('r', 8.95, 20.3),
+        ref, val, fp, side, x, y,
+        [(n_, nm, t, round(x + k * (c * u - s_ * v), 4), round(y + s_ * u + c * v, 4), q if q[0] == 't' or not turned else ('s', q[2], q[1])) for n_, nm, t, u, v, q in pads],
+        mpn,
+        ('r', outline[2], outline[1]) if outline and turned else outline,
     )
+
+
+PIN = lambda a: (a.split()[0], None if a.split()[1] == '-' else a.split()[1])  # 'NAME NET', a net - stays open
+
+
+def rows(names, pitch, r, size):  # two rows, pin 1 at the top of the left one
+    n_, o = len(names) // 2, []
+    for i, a in enumerate(names):
+        e = (n_ - 1) / 2 * pitch - pitch * (i % n_)
+        o.append((str(i + 1), *PIN(a), -r if i < n_ else r, round(e if i < n_ else -e, 4), ('s', *size)))
+    return o
+
+
+def qfn(names, pitch, r, size):  # square chip, pin 1 at the top of the left side
+    n4, o = len(names) // 4, []
+    for i, a in enumerate(names):
+        q, k = divmod(i, n4)
+        e = round((n4 - 1) / 2 * pitch - pitch * k, 4)
+        u, v = [(-r, e), (-e, -r), (r, -e), (e, r)][q]
+        o.append((str(i + 1), *PIN(a), u, v, ('s', *(size if q % 2 == 0 else size[::-1]))))
+    return o
+
+
+def small(b, ref, val, side, x, y, a, c, rot=0, fp='R_0603', mpn=''):  # 0603, and 1206 with the pads of the shunt (RLM12 data sheet, page 3). Pad 1 left or below as seen from the front
+    d, z = {'0603': (0.8, (0.8, 0.95)), '1206': (1.65, (1.7, 1.8))}[fp[-4:]]
+    dx, dy = {0: (d, 0), 90: (0, d), 180: (-d, 0), 270: (0, -d)}[rot]
+    z = ('s', *(z if not dy else z[::-1]))
+    b.part(ref, val, fp, side, x, y, [('1', '1', a, x - dx, y - dy, z), ('2', '2', c, x + dx, y + dy, z)], mpn, None)
+
+
+TSSOP = lambda names: rows(names, 0.65, 2.8625, (1.475, 0.4))
+SO8 = lambda names: rows(names, 1.27, 2.7, (1.6, 0.6))
+# lamp driver: eight open drains up to 17 V (data sheet SLDS162). o: nets of the eight outputs, a: nets of the four address pins, 0x40 to 0x4F without 0x48 and 0x4B
+TLC = lambda o, a, scl, sda, res: (
+    ['NC -'] + [f'A{i} {a[i]}' for i in range(4)] + [f'OUT0 {o[0]}', f'OUT1 {o[1]}', 'GND GND', f'OUT2 {o[2]}', f'OUT3 {o[3]}', f'OUT4 {o[4]}', f'OUT5 {o[5]}', 'GND GND', f'OUT6 {o[6]}', f'OUT7 {o[7]}', 'GND GND']
+    + [f'RESET {res}', f'SCL {scl}', f'SDA {sda}', 'VCC +3V3']
+)
+# half-duplex RS-485 for 3.3 V: the receiver listens whenever the driver is off
+RS485 = lambda rx, de, tx, a, c, v: [f'R {rx}', f'RE {de}', f'DE {de}', f'D {tx}', 'GND GND', f'A {a}', f'B {c}', f'VCC {v}']
+T_TLC, T_485, T_IDC = 'Texas Instruments TLC59108FIPWR', 'Texas Instruments SN65HVD75DR', 'Amphenol T821110A1S100CEU'
 
 
 def row(b, ref, val, fp, side, pts, names, mpn, drill=0.8, dia=1.5, outline=None):
@@ -137,6 +178,16 @@ def two(b, ref, val, side, x, y, a, c, rot=0, fp='R_0805', mpn=''):
     b.part(ref, val, fp, side, x, y, [('1', '1', a, x - dx, y - dy, s), ('2', '2', c, x + dx, y + dy, s)], mpn, None)
 
 
+def led(b, i, side, x, y, dx, dy, name, hi, lo, r, colour='green'):  # control lamp on the board, about 1 mA: D1i with its resistor R7i at dx, dy from it, lights with hi above lo
+    n_, z = f'STATE{i}', ('s', 1.1, 1.4)
+    b.part(f'D1{i}', f'LED {colour}', 'LED_0805', side, x, y, [('1', 'K', lo, x - 1, y, z), ('2', 'A', n_, x + 1, y, z)], {'green': 'Kento KT-0805G', 'red': 'NationStar NCD0805R1', 'yellow': 'Kento KT-0805Y'}[colour], None)
+    two(b, f'R7{i}', r, side, x + dx, y + dy, hi, n_)
+    if dy:  # in a row of several: exactly beside each one, away from the resistor
+        b.names.append((side, name, x, y - math.copysign(1.75, dy), 1.0))
+    else:
+        b.texts.append((side, name, x, y - 1.6))
+
+
 def at(b, name):  # middle of the pad REF.PAD
     ref, pad = name.split('.')
     return next((p[3], p[4]) for q in b.parts if q['ref'] == ref for p in q['pads'] if p[0] == pad)
@@ -176,13 +227,12 @@ MCP = lambda ga, gb, a, scl, sda: (
     + [('RESET', '+3V3'), ('INTB', None), ('INTA', None)]
     + [(f'GPA{i}', ga[i]) for i in range(8)]
 )
-TBD = lambda i, o: [(f'I{k + 1}', i[k]) for k in range(8)] + [('GND', 'GND'), ('COM', '+12V')] + [(f'O{8 - k}', o[7 - k]) for k in range(8)]
 # JST PH, checked on the maker's drawing (ePH.pdf): side entry, opening down, seen from its own side: pin 1 is on the left. Top entry: pin 1 on the left when the deeper half (2.8 mm) points down.
 # Every cable joins pin 1 to pin 1.
-# ------------------------------------------------------------------ main: one large board under the button panel, x from the middle of the module, y of the desk
-m = Board('main', -65, -55, 65, 31, 'Control module, main board with all twelve buttons')
-m.tidy, m.viac, m.back = 0, 50, -9  # the front is ground: a step there costs ten times as much
-# contacts and lamps in the order of the panel, front row first. Each contact goes to the nearest free pin: DOOR_C, DOOR_R, CRUISE and SHUNT to the expander, the others to the Pico
+# ------------------------------------------------------------------ panel: the twelve buttons, x from the middle of the module, y of the desk. One cable with nine wires joins it to the main board
+m = Board('panel', -65, -55, 65, 31, 'Control module, panel with all twelve buttons')
+m.tidy, m.viac, m.back = 0, 150, -2  # the front is ground: tracks cross there on short bridges, few of them because every one takes two vias
+m.ws, m.clr = 0.25, 0.2  # the legs of U2 and U3 stand 0.65 mm apart
 SW = [
     ('ACK', 'CZUWAK/SHP'),
     ('HORN1', 'SYRENA 1'),
@@ -199,226 +249,39 @@ SW = [
 ]
 BX, BY = (-54, -18, 18, 54), (-48.2, -12.2, 23.8)
 for i, (s_, t_) in enumerate(SW):
-    button(m, f'SW{i + 1}', t_, BX[i % 4], BY[i // 4], 'SW_' + s_, 'LED_' + s_, i in (0, 4, 8, 10))
-G = {
-    1: 'GP0',
-    2: 'GP1',
-    4: 'GP2',
-    5: 'GP3',
-    6: 'GP4',
-    7: 'GP5',
-    9: 'GP6',
-    10: 'GP7',
-    11: 'GP8',
-    12: 'GP9',
-    14: 'GP10',
-    15: 'GP11',
-    16: 'GP12',
-    17: 'GP13',
-    19: 'GP14',
-    20: 'GP15',
-    21: 'GP16',
-    22: 'GP17',
-    24: 'GP18',
-    25: 'GP19',
-    26: 'GP20',
-    27: 'GP21',
-    29: 'GP22',
-    30: 'RUN',
-    31: 'GP26',
-    32: 'GP27',
-    33: 'AGND',
-    34: 'GP28',
-    35: 'VREF',
-    36: '3V3',
-    37: '3V3_EN',
-    39: 'VSYS',
-    40: 'VBUS',
-}
-# VBUS stays open and the desk feeds VSYS through D1: a computer plugged into the Pico itself cannot feed the desk
-N = {
-    'GP0': 'TFT_BL',
-    'GP1': 'TFT_RST',
-    'GP2': 'PICO_CLK',
-    'GP3': 'PICO_DIN',
-    'GP4': 'TFT_DC',
-    'GP5': 'TFT_CS',
-    'GP6': 'SDA1',
-    'GP7': 'SCL1',
-    'GP8': 'LIGHT_A',
-    'GP9': 'LIGHT_B',
-    'GP10': 'LIGHT_SW',
-    'GP11': 'MENU_A',
-    'GP12': 'MENU_B',
-    'GP13': 'MENU_SW',
-    'GP14': 'BTN_SAND',
-    'GP15': 'BTN_HORN2',
-    'GP16': 'BTN_ACK',
-    'GP17': 'BTN_HORN1',
-    'GP18': 'BTN_DOOR_L',
-    'GP19': 'BTN_ETCS',
-    'GP20': 'SDA0',
-    'GP21': 'SCL0',
-    'GP22': 'LAMP_EN',
-    'GP26': 'BTN_SPRING',
-    'GP27': 'BTN_RELEASE',
-    'GP28': 'VBUS_SENSE',
-    'AGND': 'GND',
-    '3V3': '+3V3',
-    'VSYS': 'VSYS',
-}
-pp = []
-PX = -18
-for i in range(1, 41):
-    x, y = (PX + 8.89, 18.63 - 2.54 * (i - 1)) if i <= 20 else (PX - 8.89, -29.63 + 2.54 * (i - 21))
-    g = G.get(i, 'GND')
-    pp.append((str(i), g, 'GND' if g == 'GND' else N.get(g), x, y, T(1.0, 1.6)))
-m.part('A1', 'Pico 2 / Pico 2 W', 'PICO_SOCKET', 'B', PX, -5.5, pp, '2 x socket 1x20 2.54', ('r', 21, 51))
-# pin 1 to the front on both plugs: the ribbon stands on edge with wire 1 at the bottom, one 45 degree fold turns it down and wire 1 to the front, then it hangs in a loop and comes up into the board
-idc(
-    m,
-    'J1',
-    'BUS LEFT',
-    'B',
-    {**{2 * q - 1: (-59 - 1.27, 5.8 + 2.54 * (q - 3)) for q in range(1, 6)}, **{2 * q: (-59 + 1.27, 5.8 + 2.54 * (q - 3)) for q in range(1, 6)}},
-    '0',
-)
-idc(
-    m,
-    'J2',
-    'BUS RIGHT',
-    'B',
-    {**{2 * q - 1: (59 - 1.27, 5.8 + 2.54 * (q - 3)) for q in range(1, 6)}, **{2 * q: (59 + 1.27, 5.8 + 2.54 * (q - 3)) for q in range(1, 6)}},
-    '1',
-)
-KN = [
-    ('LIGHT_A', 'LIGHT_A'),
-    ('LIGHT_B', 'LIGHT_B'),
-    ('LIGHT_SW', 'LIGHT_SW'),
-    ('MENU_A', 'MENU_A'),
-    ('MENU_B', 'MENU_B'),
-    ('MENU_SW', 'MENU_SW'),
-    ('GND', 'GND'),
-]  # seven contacts, so it does not fit the display plug, which has nine
-row(
-    m,
-    'J3',
-    'DISPLAY',
-    'JST_S9B_PH',
-    'B',
-    [(x, 24.4) for x in (-8, -6, -4, -2, 0, 2, 4, 6, 8)],  # contact 1 to 9 are the wires 1 to 9 of the flat cable, ground on both sides of the clock
-    [('VCC', '+3V3'), ('GND', 'GND'), ('CLK', 'TFT_CLK'), ('GND', 'GND'), ('DIN', 'TFT_DIN'), ('DC', 'TFT_DC'), ('CS', 'TFT_CS'), ('RST', 'TFT_RST'), ('BL', 'TFT_BL')],
-    'JST S9B-PH-K-S',
-)
-# plug of the power board. A later power board must keep this order
-PW = [
-    ('5V', '+5V_PICO'),
-    ('5V', '+5V_PICO'),
-    ('GND', 'GND'),
-    ('12V', '+12V'),
-    ('GND', 'GND'),
-    ('3V3', '+3V3'),
-    ('SDA', 'SDA0'),
-    ('SCL', 'SCL0'),
-    ('LAMP_EN', 'LAMP_EN'),
-    ('VBUS_SENSE', 'VBUS_SENSE'),
-]
-row(m, 'J4', 'POWER', 'JST_B10B_PH', 'B', [(-43, 14 - 2 * i) for i in range(10)], PW, 'JST B10B-PH-K-S')
-row(m, 'J5', 'KNOBS', 'JST_S7B_PH', 'B', [(36 + x, 24.4) for x in (-6, -4, -2, 0, 2, 4, 6)], KN, 'JST S7B-PH-K-S')
-LA = ['DOOR_C', 'DOOR_L', 'ETCS', 'ACK', 'HORN1', 'HORN2', 'SAND', 'DOOR_R']  # lamps from I1 of U2 on, GPA7 down to GPA0
-LB = ['SHUNT', 'CRUISE', 'RELEASE', 'SPRING']  # from I1 of U3 on
-soic(
-    m,
-    'U1',
-    'MCP23017-E/SO',
-    'B',
-    36,
-    -12.2,
-    28,
-    4.65,
-    MCP(
-        ['L_' + k for k in LA[::-1]],
-        ['BTN_DOOR_C', 'L_SPRING', 'L_RELEASE', 'L_CRUISE', 'BTN_CRUISE', 'BTN_SHUNT', 'BTN_DOOR_R', 'L_SHUNT'],  # GPB7 and GPA7 are outputs only
-        ['+3V3'] * 3,
-        'SCL0',
-        'SDA0',
-    ),
-    'Microchip MCP23017-E/SO, address 0x27',
-    1,
-)
-soic(m, 'U2', 'TBD62083AFWG', 'B', 20, -30.2, 18, 4.7, TBD(['L_' + k for k in LA], ['LED_' + k for k in LA]), 'Toshiba TBD62083AFWG', 1, 0.6, 2.6)
-soic(m, 'U3', 'TBD62083AFWG', 'B', 20, 5.8, 18, 4.7, TBD(['L_' + k for k in LB] + ['GND'] * 4, ['LED_' + k for k in LB] + [None] * 4), 'Toshiba TBD62083AFWG', 1, 0.6, 2.6, True)
+    button(m, f'SW{i + 1}', t_, BX[i % 4], BY[i // 4], 'SW_' + s_, 'LED_' + s_, i % 2 == 0)  # the contact on the side of its resistors
+PC = [('12V', '+12V'), ('GND', 'GND'), ('3V3', '+3V3'), ('GND', 'GND'), ('SDA', 'SDA0'), ('GND', 'GND'), ('SCL', 'SCL0'), ('GND', 'GND'), ('INT', 'PANEL_INT')]  # nine contacts: fits no other plug of the desk
+row(m, 'J1', 'TO MAIN', 'JST_B9B_PH', 'B', [(8 - 2 * i, 23.8) for i in range(9)], PC, 'JST B9B-PH-K-S')
+B_ = lambda i: 'BTN_' + SW[i][0]
+# all contacts at one expander: GPA7 and GPB7 are outputs only and stay open. INTA tells the Pico of a change at once
+PORT = lambda p, L_: [f'GP{p}{q} ' + ('-' if i is None else B_(i)) for q, i in enumerate(L_)]  # each port serves the buttons on its side, in the order in which the tracks do not cross
+MC = PORT('B', (10, 11, None, 7, 6, 3, 2, None)) + [ 'VDD +3V3', 'VSS GND', 'NC1 -', 'SCL SCL0', 'SDA SDA0', 'NC2 -', 'A0 GND', 'A1 GND', 'A2 GND', 'RESET +3V3', 'INTB -', 'INTA PANEL_INT']
+MC += PORT('A', (1, 0, 5, 4, None, 8, 9, None))
+spun(m, 'U1', 'MCP23017-E/SO', 'SOIC28', 'B', 0, -12.2, 0, rows(MC, 1.27, 4.65, (2.2, 0.6)), 'Microchip MCP23017-E/SO', ('r', 7.5, 18.2))
+for ref, x, L_, a0 in (('U2', -18, (9, None, 5, 1, 0, 4, None, 8), 'GND'), ('U3', 18, (11, None, 7, 3, 2, 6, None, 10), '+3V3')):  # 0x44 and 0x45, each for the six lamps on its side, in the order in which the tracks do not cross
+    spun(m, ref, 'TLC59108F', 'TSSOP20', 'B', x, 5.8, 0, TSSOP(TLC(['GND' if q is None else 'LED_' + SW[q][0] for q in L_], [a0, 'GND', '+3V3', 'GND'], 'SCL0', 'SDA0', '+3V3')), T_TLC, ('r', 4.4, 6.5))
 # every contact: 3k3 to 3.3 V (1 mA through the contact), 100n against static discharge and bounce right between the legs of the button, 330 ohm in series to the chip
-CL = [  # middle between the two resistors, and the side of their contact end
-    (-44.6, -48.2, -1),
-    (-32, -48.2, 1),
-    (8.5, -48.2, 1),
-    (44.5, -48.2, 1),
-    (-44.6, -12.2, -1),
-    (-31.8, -23.4, 1),
-    (8.5, -12.2, 1),
-    (45.4, -23.0, 1),
-    (-44.6, 23.8, -1),
-    (-32, 23.8, 1),
-    (29.6, 16.6, -1),
-    (45.6, 16.6, 1),
-]
-for i, ((s_, _), (x, y, k)) in enumerate(zip(SW, CL)):
+# The same cell at every button: both resistors on the line of its row, 10.6 mm from its middle, in the gap between columns 1 and 2 or 3 and 4. So the left half is the mirror of the right one
+for i, (s_, _) in enumerate(SW):
+    k = 1 if i % 2 == 0 else -1  # side of the resistors
+    x, y = BX[i % 4] + 10.6 * k, BY[i // 4]
     # pad 1 is the contact on all three, so that they share one label in the schematic
-    two(m, f'R{i + 1}', '3k3', 'B', x, y - 1.35, 'SW_' + s_, '+3V3', 180 if k > 0 else 0)
-    two(m, f'R{i + 21}', '330', 'B', x, y + 1.35, 'SW_' + s_, 'BTN_' + s_, 180 if k > 0 else 0)
-    two(m, f'C{i + 11}', '100n', 'B', BX[i % 4], BY[i // 4], 'SW_' + s_, 'GND', 180 if i in (0, 4, 8, 10) else 0, 'C_0805')
-for r_ in [
-    ('R13', '1k5', '+3V3', 'SDA0', -31.8, -16.93),
-    ('R14', '1k5', '+3V3', 'SCL0', -31.8, -14.39),
-    ('R15', '1k5', 'SDA1', '+3V3', -4.6, -1.69),
-    ('R16', '1k5', 'SCL1', '+3V3', -4.6, -4.23),
-    ('R33', '10k', 'LIGHT_A', '+3V3', -4.6, -6.77),
-    ('R34', '10k', 'LIGHT_B', '+3V3', -4.6, -9.31),
-    ('R17', '3k3', 'LIGHT_SW', '+3V3', -4.6, -14.39),
-    ('R35', '10k', 'MENU_A', '+3V3', -4.6, -16.93),
-    ('R36', '10k', 'MENU_B', '+3V3', -4.6, -19.47),
-    ('R18', '3k3', 'MENU_SW', '+3V3', -4.6, -22.01),
-    ('R37', '150', 'PICO_CLK', 'TFT_CLK', -4.6, 11.01),  # slower edges in the display cable, close to the Pico
-    ('R38', '150', 'PICO_DIN', 'TFT_DIN', -4.6, 8.47),
-]:
-    two(m, r_[0], r_[1], 'B', r_[4], r_[5], r_[2], r_[3])
+    two(m, f'R{i + 1}', '3k3', 'B', x, y - 1.7, 'SW_' + s_, '+3V3', 0 if k > 0 else 180)
+    two(m, f'R{i + 21}', '330', 'B', x, y + 1.7, 'SW_' + s_, 'BTN_' + s_, 0 if k > 0 else 180)
+    two(m, f'C{i + 11}', '100n', 'B', BX[i % 4], y, 'SW_' + s_, 'GND', 180 if k > 0 else 0, 'C_0805')
 for c_ in [
-    ('C1', '100n', 'GND', 'VBUS_SENSE', -29.9, 2.4, 1),
-    ('C3', '100n', '+3V3', 'GND', 38.5, -5.0, 0),
-    ('C4', '10u', '+3V3', 'GND', -29.9, 9.4, 1),
-    ('C6', '10u 25V', '+12V', 'GND', 28.0, -34.9, 0),
-    ('C7', '10u 25V', 'GND', 'VSYS', -29.9, 14.9, 1),
-    ('C8', '10u 25V', 'GND', '+12V', 11.9, 10.5, 0),
+    ('C1', '100n', '+3V3', 'GND', 0, -24.6, 0),
+    ('C2', '100n', '+3V3', 'GND', -18, 11.0, 0),
+    ('C3', '100n', '+3V3', 'GND', 18, 11.0, 0),
+    ('C4', '10u', '+3V3', 'GND', 0, 18.2, 0),
 ]:
     two(m, c_[0], c_[1], 'B', c_[4], c_[5], c_[2], c_[3], c_[6], 'C_0805')
-m.part(
-    'D1',
-    'SS34',
-    'SMB',
-    'B',
-    -34.5,
-    16.9,
-    [('1', 'K', 'VSYS', -32.35, 16.9, ('s', 2.1, 2.3)), ('2', 'A', '+5V_PICO', -36.65, 16.9, ('s', 2.1, 2.3))],
-    'hongjiacheng SS34B',
-    ('r', 4.5, 3.6),
-)
+led(m, 1, 'B', -2.1, 0.4, 4.2, 0, '3V3', '+3V3', 'GND', '1k5')
 m.holes = [(x, y, 2.4) for x in (-36, 0, 36) for y in (-30.2, 5.8)]
-m.power = {'+3V3', 'VSYS'}
+m.power = {'+3V3'}
+m.cuts = [('B', 19.5, 9.7)]
+m.solid |= {(q['ref'], p[0]) for q in m.parts if q['ref'][0] == 'U' for p in q['pads'] if p[2] == 'GND'}  # no spokes between fine legs, the machine solders them
 m.wp = 1.0
-# the display by hand, all on the back over whole ground: clock and data apart, the slow lines round the plug
-wire(m, 'PICO_CLK', 'B', 0.3, 'A1.4', 'R37.1')
-wire(m, 'PICO_DIN', 'B', 0.3, 'A1.5', 'R38.1')
-wire(m, 'TFT_CLK', 'B', 0.3, 'R37.2', ('y', 22.4), (-4, 22.8), 'J3.3')
-wire(m, 'TFT_DIN', 'B', 0.3, 'R38.2', (0, 12.07), 'J3.5')
-wire(m, 'TFT_DC', 'B', 0.3, 'A1.6', ('x', -7.5), (-3.77, 2.2), ('x', 2.6), (4, 3.6), ('y', 9), (2, 11), 'J3.6')
-wire(m, 'TFT_CS', 'B', 0.3, 'A1.7', ('x', -8), (-6.01, 1.4), ('x', 3), (4.8, 3.2), ('y', 12), (4, 12.8), 'J3.7')
-wire(m, 'TFT_RST', 'B', 0.3, 'A1.2', (-7.7, 17.5), ('y', 20.7), (-9.8, 22.8), ('y', 26.4), (-9.2, 27), ('x', 5.4), (6, 26.4), 'J3.8')
-wire(m, 'TFT_BL', 'B', 0.3, 'A1.1', (-10.6, 20.12), ('y', 27.2), (-10, 27.8), ('x', 7.4), (8, 27.2), 'J3.9')
-for n_ in {p[2] for q in m.parts for p in q['pads']} - {None, 'GND', 'PICO_CLK', 'PICO_DIN', 'TFT_CLK', 'TFT_DIN', 'TFT_DC'}:  # nothing else beside or across clock and data
-    m.away[n_] = [(-8.0, 9.2, 1.0, 23.4)]
-m.cuts = [('B', -56.6, -0.05), ('B', -56.6, 1.5)]
-m.keep = [(PX - 7, -31.2, PX + 7, -22)]
 # ------------------------------------------------------------------ knobs
 LUG = ('t', 1.5, 3.9, (1.5, 3.0, 2.6, 3.9))  # the lug lies between 5.9 and 7.0 mm from the middle and is 2.5 mm wide in the maker's STEP file. JLCPCB wants a slot at least twice as long as wide
 LEG = T(1.1, 1.8)  # Bourns asks for 1.0 mm or more, and a 1.0 mm hole of JLCPCB may come out at 0.92
@@ -445,168 +308,47 @@ for r_, v, y, a in (('SW1', 'HEADLIGHTS', 19, 'LIGHT'), ('SW2', 'MENU', -19, 'ME
         'Bourns PEC11R-4220K-S0024',
         ('r', 12.5, 13.4),
     )
-row(k, 'J1', 'TO MAIN', 'JST_B7B_PH', 'B', [(55.0, 1.7 - 2 * q) for q in range(7)], KN, 'JST B7B-PH-K-S')
-k.holes = [(62.55, y, 2.4) for y in (-19, 19)]
-# all tracks on the back, away from the metal bodies of the encoders: the upper three come down between the switch legs, the lower three round the legs of the lower encoder
-wire(k, 'LIGHT_A', 'B', 0.3, 'SW1.1', ('y', 24.6), ('d', -1.5, -1.5), ('y', 3.5), ('d', 1.8, -1.8), 'J1.1')
-wire(k, 'LIGHT_B', 'B', 0.3, 'SW1.3', ('y', 24.6), ('d', 1.5, -1.5), ('y', 1.5), ('d', 1.8, -1.8), 'J1.2')
-wire(k, 'LIGHT_SW', 'B', 0.3, 'SW1.4', ('y', -0.5), ('d', 1.8, -1.8), 'J1.3')
-wire(k, 'MENU_A', 'B', 0.3, 'SW2.1', ('y', -4.9), ('d', 0.6, 0.6), 'J1.4')
-wire(k, 'MENU_B', 'B', 0.3, 'SW2.3', ('y', -12.6), ('d', 0.6, -0.6), ('x', 51.8), ('d', 0.6, 0.6), ('y', -6.9), ('d', 0.6, 0.6), 'J1.5')
-wire(k, 'MENU_SW', 'B', 0.3, 'SW2.4', ('y', -15.8), ('d', 1.9, 1.9), ('x', 52.4), ('d', 0.7, 0.7), ('y', -9.0), ('d', 0.7, 0.7), 'J1.6')
-# ------------------------------------------------------------------ node
-n = Board('node', -32, -46.2, 32, -9.2, 'Lever module, node board')
-n.tidy, n.viac, n.back = 0, 50, 9  # the back is ground: a step there costs ten times as much
-n.wp, n.power = 1.0, {'+3V3'}
-n.names = [('F', 'BUTTONS', -15.5, -10.25, 1.0), ('F', 'ANGLE SENSOR', 5.0, -10.25, 1.0), ('F', 'R1', -28.0, -20.13, 1.0), ('F', 'R2', -23.1, -20.13, 1.0), ('F', 'R3', -18.2, -20.13, 1.0)]
-n.holes = [(x, y, 2.4) for x in (-28.5, 28.5) for y in (-42.9, -12.5)]  # four M2 screws into the posts of the rear wall
-
-
-def vert(x):
-    return {**{2 * q - 1: (x + 1.27, -32.58 + 2.54 * (q - 1)) for q in range(1, 6)}, **{2 * q: (x - 1.27, -32.58 + 2.54 * (q - 1)) for q in range(1, 6)}}
-
-
-idc(n, 'J1', 'BUS IN', 'F', vert(5))
-idc(n, 'J2', 'BUS OUT', 'F', vert(19.5))
+# one ribbon for the display and both knobs. Ground on both sides of the clock, and U1 makes its edges and those of the data clean again right before the display
+DK = [('3V3', '+3V3'), ('GND', 'GND'), ('CLK', 'TFT_CLK'), ('GND', 'GND'), ('DIN', 'TFT_DIN'), ('DC', 'TFT_DC'), ('CS', 'TFT_CS'), ('RST', 'TFT_RST'), ('BL', 'TFT_BL')]
+DK += [(q, q) for q in ('LIGHT_A', 'LIGHT_B', 'LIGHT_SW', 'MENU_A', 'MENU_B', 'MENU_SW')] + [('GND', 'GND')]
+idc(k, 'J1', 'TO MAIN', 'B', 62.6, -11.5, DK, 'Amphenol T821116A1S100CEU')  # low, so that its ribbon passes in front of the screw post of the housing
+row(k, 'J2', 'DISPLAY', 'JST_S8B_PH', 'B', [(48.6, -7 + 2 * q) for q in range(8)], [('VCC', '+3V3'), ('GND', 'GND'), ('CLK', 'LCD_CLK'), ('DIN', 'LCD_DIN'), ('DC', 'TFT_DC'), ('CS', 'TFT_CS'), ('RST', 'TFT_RST'), ('BL', 'TFT_BL')], 'JST S8B-PH-K-S')
+k.part('U1', '74LVC2G17', 'SOT23-6', 'B', 52.4, 4.4, [(p, nm, t, 52.4 + x, 4.4 + y, ('s', 1.1, 0.6)) for p, nm, t, x, y in (('1', '1A', 'TFT_CLK', 1.3, 0.95), ('2', 'GND', 'GND', 1.3, 0), ('3', '2A', 'TFT_DIN', 1.3, -0.95), ('4', '2Y', 'LCD_DIN_R', -1.3, -0.95), ('5', 'VCC', '+3V3', -1.3, 0), ('6', '1Y', 'LCD_CLK_R', -1.3, 0.95))], 'Texas Instruments SN74LVC2G17DBVR')
+small(k, 'R1', '47', 'B', 52.4, 1.6, 'LCD_CLK', 'LCD_CLK_R')
+small(k, 'R2', '47', 'B', 52.4, -0.4, 'LCD_DIN', 'LCD_DIN_R')
+small(k, 'C1', '100n', 'B', 52.4, 7.2, '+3V3', 'GND', 0, 'C_0603')
+two(k, 'C2', '10u', 'B', 52.4, -3.2, '+3V3', 'GND', 0, 'C_0805')
+led(k, 1, 'B', 46.3, -14.8, 4.2, 0, '3V3', '+3V3', 'GND', '1k5')
+k.solid.add(('U1', '2'))
+k.tidy, k.viac = 0.3, 60
+k.cuts = [('F', 51.9, y) for y in (11.4, 12.0, 12.6)]
+k.holes = [(62.55, y, 2.4) for y in (7, 19)]
+# ------------------------------------------------------------------ what a lever module needs for its three buttons and its number
 H = lambda a, d=1: (
     [(f'IN{i + 1}', f'IN{a + d * i}') for i in range(3)] + [(f'LED{i + 1}', f'OUT{a + d * i}') for i in range(3)] + [('GND', 'GND'), ('12V', '+12V')]
 )
 xs = (7, 5, 3, 1, -1, -3, -5, -7)
-row(n, 'J3', 'BUTTONS', 'JST_B8B_PH', 'F', [(-15.5 - x, -12.95) for x in xs], H(1), 'JST B8B-PH-K-S')
-row(
-    n,
-    'J5',
-    'ANGLE SENSOR',
-    'JST_B4B_PH',
-    'F',
-    [(5 + x, -12.95) for x in (-3, -1, 1, 3)],
-    [('3V3', '+3V3'), ('GND', 'GND'), ('SDA', 'SDA_S'), ('SCL', 'SCL_S')],
-    'JST B4B-PH-K-S',
-)
-# three contacts and three lamps are all a lever module has. The free inputs of U1 hold their level by the pull-ups in the chip
-soic(
-    n,
-    'U1',
-    'MCP23017-E/SO',
-    'F',
-    -13.5,
-    -34.6,
-    28,
-    4.65,
-    MCP(['N1', 'N2', 'N3', None, None, None, None, None], ['SENS_EN', 'L1', 'L2', 'L3', None, None, None, None], ['ADR0', 'ADR1', 'GND'], 'SCL', 'SDA'),
-    'Microchip MCP23017-E/SO',
-    -1,
-)
-soic(n, 'U2', 'TBD62083AFWG', 'F', -9, -22.3, 18, 4.7, TBD(['L1', 'L2', 'L3'] + ['GND'] * 5, ['OUT1', 'OUT2', 'OUT3'] + [None] * 5), 'Toshiba TBD62083AFWG', -1, 0.6, 2.2)
-for i in range(3):  # as on the main board: 100n against static discharge and bounce, 3k3 to 3.3 V, 330 ohm in series. One column below each contact
-    x, a = -27.4 + 4.9 * i, f'IN{i + 1}'
-    two(n, f'C{i + 5}', '100n', 'F', x, -18.4, a, 'GND', 0, 'C_0805')
-    two(n, f'R{i + 1}', '3k3', 'F', x, -21.86, a, '+3V3')
-    two(n, f'R{i + 13}', '330', 'F', x, -25.0, a, f'N{i + 1}')
-# number of the module on its side of the desk, 0 to 3: switch 1 adds 1, switch 2 adds 2
-n.part(
-    'SW1',
-    'MODULE NO',
-    'OMRON_A6T_2',
-    'F',
-    12.25,
-    -41.5,
-    [
-        (p, nm, t, 12.25 + x, -41.5 + y, T(0.9, 1.7))
-        for p, nm, t, x, y in (
-            ('1', '1', 'ADR0', -3.81, 1.27),
-            ('2', '2', 'ADR1', -3.81, -1.27),
-            ('3', 'ON2', '+3V3', 3.81, -1.27),
-            ('4', 'ON1', '+3V3', 3.81, 1.27),
-        )
-    ],
-    'Omron A6T-2104',
-    ('r', 6.2, 6.02),
-)
-for i in range(2):
-    two(n, f'R{i + 7}', '10k', 'F', 3.2, -39.9 - 2.7 * i, 'GND', f'ADR{i}')
-# sensor switch: every AS5600 has the same address, so the Pico connects one sensor per bus at a time; off until GPB0 is driven
-for q, s_, x in (('Q1', 'SDA', 12.8), ('Q2', 'SCL', 17.2)):
-    n.part(
-        q,
-        'NX3020NAK',
-        'SOT23',
-        'F',
-        x,
-        -14.0,
-        [
-            ('1', 'G', 'SENS_EN', x - 0.95, -15.05, ('s', 0.9, 1.1)),
-            ('2', 'S', s_, x + 0.95, -15.05, ('s', 0.9, 1.1)),
-            ('3', 'D', f'{s_}_S', x, -12.95, ('s', 0.9, 1.1)),
-        ],
-        'Nexperia NX3020NAK',
-    )
-two(n, 'R10', '4k7', 'F', 21.9, -13.0, 'SDA_S', '+3V3')
-two(n, 'R11', '4k7', 'F', 21.9, -15.7, 'SCL_S', '+3V3')
-two(n, 'R12', '100k', 'F', -23.9, -42.2, 'GND', 'SENS_EN')
-two(n, 'C1', '100n', 'F', -10.9, -42.0, '+3V3', 'GND', 0, 'C_0805')
-two(n, 'C2', '10u', 'F', -0.9, -24.0, 'GND', '+3V3', 90, 'C_0805')
-two(n, 'C3', '10u 25V', 'F', -1.3, -18.6, 'GND', '+12V', 90, 'C_0805')
+
+
 # ------------------------------------------------------------------ lid
 l = Board('lid', -38.5, -12.9, 38.5, 8.0, 'Lever module, three buttons on the slope')
 l.cut = 5
 l.keep = [(-38.5, 2.8, -34.2, 8.0), (34.2, 2.8, 38.5, 8.0)]  # corners cut: a screw of the end cheek ends there
 for i, (v, x) in enumerate([('TYL', -27), ('0', 0), ('PRZOD', 27)]):
     button(l, f'SW{i + 1}', v, x, 1.5, f'IN{i + 1}', f'OUT{i + 1}')
-row(l, 'J1', 'TO NODE', 'JST_S8B_PH', 'B', [(x, -7.85) for x in xs], H(3, -1), 'JST S8B-PH-K-S')  # stands 1.2 mm over the edge: room for the iron at SW2
+row(l, 'J1', 'TO LEVER', 'JST_S8B_PH', 'B', [(x, -7.85) for x in xs], H(3, -1), 'JST S8B-PH-K-S')  # stands 1.2 mm over the edge: room for the iron at SW2
 l.holes = [(-13.5, -9.8, 2.4), (13.5, -9.8, 2.4)]  # two M2 screws into the posts of the slope plate
 l.tidy, l.viac, l.back = 0, 50, -9  # the front is ground: a step there costs ten times as much
 l.wp = 1.0
 wire(l, '+12V', 'B', 1.0, 'SW1.3', 'SW2.3', 'SW3.3')
-# ------------------------------------------------------------------ sensor: seen from the magnet, u = -y of the desk, v = z
-e = Board('sensor', -11.5, -23, 11.5, 11.5, 'Lever angle sensor')
-soic(
-    e,
-    'U1',
-    'AS5600-ASOM',
-    'F',
-    0,
-    0,
-    8,
-    2.6,
-    [('VDD5V', '+3V3'), ('VDD3V3', '+3V3'), ('OUT', None), ('GND', 'GND'), ('PGO', None), ('SDA', 'SDA'), ('SCL', 'SCL'), ('DIR', 'GND')],
-    'ams AS5600-ASOM, magnet 6 x 2.5 diametric',
-    -1,
-    0.6,
-    1.6,
-)
-# both capacitors lie across the supply and ground tracks on their way from the plug to the chip, the small one next to it
-two(e, 'C1', '100n', 'F', -2, -5.6, '+3V3', 'GND', 0, 'C_0805')
-two(e, 'C2', '10u', 'F', -2, -10.5, '+3V3', 'GND', 0, 'C_0805')
-row(
-    e,
-    'J1',
-    'TO NODE',
-    'JST_S4B_PH',
-    'F',
-    [(-u, -15.05) for u in (3, 1, -1, -3)],
-    [('3V3', '+3V3'), ('GND', 'GND'), ('SDA', 'SDA'), ('SCL', 'SCL')],
-    'JST S4B-PH-K-S',
-)
-e.holes = [(x, y, 2.4) for x in (-8.5, 8.5) for y in (-8.5, 8.5)]
-# all tracks on the front, the back is one ground area. The two bus lines pass the chip on its right, side by side
-wire(e, '+3V3', 'F', 0.6, 'J1.1', 'C2.1', 'C1.1', ('y', -4.5), ('d', 1.095, 1.095), 'U1.1', 'U1.2')
-wire(e, 'GND', 'F', 0.6, 'J1.2', 'C2.2', 'C1.2', ('x', 0.3))
-wire(e, 'GND', 'F', 0.6, 'U1.4', ('y', -4.6))
-wire(e, 'GND', 'F', 0.6, 'U1.8', ('y', 4.4))
-wire(e, 'SDA', 'F', 0.3, 'J1.3', ('y', -8.3), ('d', 2, 2), ('y', 4.4), ('d', -0.6, 0.6), ('x', 1.235), ('d', -0.6, -0.6), 'U1.6')
-wire(e, 'SCL', 'F', 0.3, 'J1.4', ('y', -9.0), ('d', 0.7, 0.7), ('y', 5.1), ('d', -0.6, 0.6), ('x', -0.035), ('d', -0.6, -0.6), 'U1.7')
-e.vias = [('GND', 0.3, -5.6), ('GND', at(e, 'U1.4')[0], -4.6), ('GND', at(e, 'U1.8')[0], 4.4)]
-ground(e, 'U1.4', 'U1.8', 'C1.2', 'C2.2')
-# ------------------------------------------------------------------ power: u = x of the module, v = y of the desk, the USB-C socket looks through the rear wall
+# ------------------------------------------------------------------ main: supply, Pico and all plugs on one board behind the rear wall. u = x of the module, v = y of the desk
 # USB-C in: 20 V by Power Delivery, 5 V before the contract. All parts at VBUS stand 20 V. The lamps work only with the 20 V contract: U3 starts above 17 V and reports it as V20_OK,
 # and the Pico switches the lamps on after it has read the contract over I2C and the voltage at VBUS_SENSE. Values: power_calc.py
-w = Board('power', -35, 55.5, 35, 107.5, 'Control module, power board with USB-C')
+w = Board('main', -45, 22, 45, 107.5, 'Control module, main board with supply and Pico')
 w.mask = 0  # the legs of the USB-C sockets stand 0.2 mm apart, and that is the least web of mask JLCPCB makes on 2 oz copper
-w.names = [('F', 'TO PICO', 14.6, 61.6, 1.0), ('F', 'C14', 2.5, 97.3, 1.0), ('F', 'C31', 24.55, 97.75, 1.0)]  # C14 above C1 and C2, whose numbers stand closer
 w.via, w.drill = 0.82, 0.3  # small, because the heat of U2 to U4 goes through vias in their soldered pads
-w.ws, w.wp, w.clr = 0.2, 0.5, 0.2  # the legs of the USB-C sockets and of U1 stand 0.5 mm apart
-w.tidy, w.viac, w.back = 0, 60, 4  # tracks on the front, the back is ground: a short bridge only where two must cross
+w.ws, w.wp, w.clr = 0.2, 1.0, 0.2  # the legs of the USB-C sockets and of U1 stand 0.5 mm apart
+w.tidy, w.viac, w.back = 0, 100, 3  # tracks on the front, the back is ground: a short bridge only where two must cross
 
 SL = lambda sw, sh, pw, ph: ('t', sw, ph, (sw, sh, pw, ph))
 
@@ -623,9 +365,9 @@ def usbc(ref, val, xc, nets):  # xc ends in 0.05, so that the legs meet the 0.1 
     w.pegs += [(xc + s * 2.89, yc - 2.605, 0.65) for s in (-1, 1)]
 
 
-def heat(x, y, nx, ny, px, py):  # vias for the heat in the soldered pad of a chip
-    w.heat += [(round(x + (i - (nx - 1) / 2) * px, 3), round(y + (j - (ny - 1) / 2) * py, 3)) for i in range(nx) for j in range(ny)]
-    w.vias += [('GND', *v) for v in w.heat[-nx * ny :]]
+def heat(x, y, nx, ny, px, py, b=w):  # vias for the heat in the soldered pad of a chip
+    b.heat += [(round(x + (i - (nx - 1) / 2) * px, 3), round(y + (j - (ny - 1) / 2) * py, 3)) for i in range(nx) for j in range(ny)]
+    b.vias += [('GND', *v) for v in b.heat[-nx * ny :]]
 
 
 def buck(ref, x, y, nets):  # LMR33630 with its input legs up: 1 to 4 from right to left, 5 to 8 below from left to right. 4 x 3 vias in the pad under it, as its data sheet asks
@@ -689,7 +431,7 @@ sot = lambda ref, val, x, y, p, mpn: w.part(
 usbc('J1', 'POWER', 0.05, {'GND': 'GND', 'VBUS': 'VBUS_IN', 'CC1': 'CC1', 'CC2': 'CC2'})
 pair('F1', '3A 24V', 'PTC_2920', -12, 97.0, 'VBUS', 'VBUS_IN', 3.7, (2.3, 5.6), 'Bel Fuse 0ZCF0300BF2C', (8.0, 5.4))
 pair('D3', 'SMBJ20A', 'SMB', -12.6, 102.5, 'GND', 'VBUS_IN', 2.15, (2.5, 2.3), 'Littelfuse SMBJ20A', (4.5, 3.6), ('A', 'K'))
-sot('D4', 'ESDA25L', -4.6, 93.3, [('K1', 'CC2'), ('K2', 'CC1'), ('A', 'GND')], 'STMicroelectronics ESDA25L')
+sot('D4', 'ESDA25L', -5.0, 93.0, [('K1', 'CC2'), ('K2', 'CC1'), ('A', 'GND')], 'STMicroelectronics ESDA25L')
 w.away = {n: [(-35, 37.5, -7.0, 107.5), (-35, 37.5, 35, 86.9)] for n in ('CC1', 'CC2')}  # short and away from the switching parts
 # Power Delivery: no resistors of our own on CC, CC1DB and CC2DB on CC1 and CC2 (they announce the desk before it has power). VSYS keeps the I2C bus free when only the Pico has power.
 # R1, C20 and R2 filter the voltage U1 watches (data sheet DS12499 rev 8, figure 10): below its limit U1 drops the charger at once, a short dip must not do that
@@ -770,7 +512,7 @@ for dx, vin, coil_, val, mpn, sw, out, cs in (
     for c, x, y in zip(cs, (-32.2, -28.9, -32.2, -28.9), (72.3, 72.3, 66.8, 66.8)):
         c1210(c, '22u 25V', dx + x, y, *((out, 'GND') if y > 70 else ('GND', out)), 'Murata GRM32ER71E226KE15L')
 # current limit of the lamp rail, set by R14 and R16 to 0.81 A (0.68 to 0.94 A): 24 lamps need 0.48 A, the plugs and ribbons behind it stand 1 A. R15 lets U4 try again about every second. The Pico switches the lamps with LAMP_EN, R36 keeps its pin safe when the 12 V are there before the 3.3 V
-HS = ['IN LAMP_IN', 'DIAG_EN BOOST12', 'FAULT -', 'CL CL12', 'DELAY RETRY12', 'GND GND', 'OUT +12V', 'VS BOOST12']
+HS = ['IN LAMP_IN', 'DIAG_EN BOOST12', 'FAULT LAMP_FAULT', 'CL CL12', 'DELAY RETRY12', 'GND GND', 'OUT +12V', 'VS BOOST12']
 w.part(
     'U4',
     'TPS1H200A',
@@ -795,8 +537,8 @@ w.part(
 )
 heat(-5.6, 69.5, 2, 3, 0.85, 0.7)
 heat(2.05, 88.05, 2, 2, 1.2, 1.2)
-# more signals than the cable to the main board has wires: U8 at 0x38 reports the 20 V and a computer at J4. All its pins are inputs, those without a signal lie at ground
-IO = ['A0 GND', 'A1 GND', 'A2 GND', 'P0 GND', 'P1 GND', 'P2 GND', 'P3 GND', 'GND GND', 'P4 USB_OK', 'P5 V20_OK', 'P6 GND', 'P7 GND', 'INT -', 'SCL SCL0', 'SDA SDA0', 'VCC +3V3']
+# U8 at 0x38 reports the 20 V, a computer at J4 and a short of the lamps. Its other pins are inputs and lie at ground
+IO = ['A0 GND', 'A1 GND', 'A2 GND', 'P0 GND', 'P1 V20_OK', 'P2 GND', 'P3 LAMP_FAULT', 'GND GND', 'P4 USB_OK', 'P5 GND', 'P6 GND', 'P7 GND', 'INT -', 'SCL SCL0', 'SDA SDA0', 'VCC +3V3']
 w.part(
     'U8',
     'TCA9534A',
@@ -834,78 +576,166 @@ w.part(
     'ProTek SRV05-4-P-T7',
 )
 for a in [
-    ('R1', '470', 'VBUS', 'VS_RC', 8.0, 90.2),
-    ('R2', '1k', 'VBUS_VS', 'VS_RC', 8.0, 88.1),
-    ('R3', '68k 1%', 'VBUS_SENSE', 'VBUS', 7.6, 68.6),
-    ('R4', '10k 1%', 'VBUS_SENSE', 'GND', 7.6, 66.5),
-    ('R5', '100k', 'PWR_G', 'VBUS', -19.4, 101.5),
-    ('R6', '22k', 'PWR_EN', 'PWR_G', -24.6, 101.5),
-    ('R7', '56k 1%', 'VMAIN', 'EN12', -24.8, 90.7),
-    ('R8', '4k3 1%', 'GND', 'EN12', -24.8, 88.6),
-    ('R9', '100k 1%', 'BOOST12', 'FB12', -24.8, 81.2),
-    ('R10', '9k1 1%', 'GND', 'FB12', -24.8, 79.1),
-    ('R12', '30k 1%', '+5V_PICO', 'FB5', 18.7, 81.2),
-    ('R13', '7k5 1%', 'GND', 'FB5', 18.7, 79.1),
-    ('R14', '3k3', 'GND', 'CL12', -8.6, 66.5),
-    ('R16', '10k 1%', 'GND', 'CL12', -8.6, 62.7),
-    ('R17', '47k 1%', 'VCC12', 'V20_OK', -24.8, 84.4),
-    ('R35', '100k', 'V20_OK', 'GND', 8.6, 77.9),
-    ('R36', '4k7', 'LAMP_EN', 'LAMP_IN', -8.2, 74.0),
-    ('R18', '4k7', 'LAMP_EN', 'GND', -8.2, 76.1),
-    ('R31', '5k1 1%', 'USB_CC1', 'GND', 28.1, 97.4),
+    ('R1', '470', 'VBUS', 'VS_RC', 8.3, 91.0),
+    ('R2', '1k', 'VBUS_VS', 'VS_RC', 8.3, 88.0),
+    ('R3', '68k 1%', 'VBUS_SENSE', 'VBUS', 8.3, 71.0),
+    ('R4', '10k 1%', 'VBUS_SENSE', 'GND', 8.3, 68.0),
+    ('R5', '100k', 'PWR_G', 'VBUS', -19.4, 101.2),
+    ('R6', '22k', 'PWR_EN', 'PWR_G', -24.6, 101.2),
+    ('R7', '56k 1%', 'VMAIN', 'EN12', -24.1, 90.8),
+    ('R8', '4k3 1%', 'GND', 'EN12', -24.1, 87.8),
+    ('R9', '100k 1%', 'BOOST12', 'FB12', -24.1, 81.55),
+    ('R10', '9k1 1%', 'GND', 'FB12', -24.1, 78.55),
+    ('R20', '10k 1%', '+3V3', 'LAMP_FAULT', -8.2, 81.0),
+    ('R12', '30k 1%', '+5V_PICO', 'FB5', 19.4, 81.55),
+    ('R13', '7k5 1%', 'GND', 'FB5', 19.4, 78.55),
+    ('R14', '3k3', 'GND', 'CL12', -8.2, 65.95),
+    ('R16', '10k 1%', 'GND', 'CL12', -8.2, 62.95),
+    ('R17', '47k 1%', 'VCC12', 'V20_OK', -29.7, 87.8),
+    ('R35', '100k', 'GND', 'V20_OK', -8.2, 84.0),
+    ('R36', '4k7', 'LAMP_EN', 'LAMP_IN', -8.2, 75.0),
+    ('R18', '4k7', 'LAMP_EN', 'GND', -8.2, 78.0),
+    ('R31', '5k1 1%', 'USB_CC1', 'GND', 28.1, 97.75),
     ('R32', '5k1 1%', 'GND', 'USB_CC2', 15.8, 97.4),
-    ('R33', '10k 1%', 'USB_OK', 'USB_5V', 15.8, 95.3),
-    ('R34', '22k', 'USB_OK', 'GND', 15.8, 93.2),
+    ('R33', '10k 1%', 'USB_OK', 'USB_5V', 15.8, 95.2),
+    ('R34', '22k', 'USB_OK', 'GND', 15.8, 93.0),
 ]:
     two(w, a[0], a[1], 'F', a[4], a[5], a[2], a[3])
 for a in [
-    ('C1', '1u 50V', 'V2V7', 'GND', 0.6, 92.8, 90),
-    ('C2', '1u 50V', 'V1V2', 'GND', 4.4, 92.8, 90),
-    ('C14', '100n', '+3V3', 'GND', 2.5, 92.8, 90),
-    ('C15', '1u 50V', 'VBUS', 'GND', -1.3, 92.8, 90),
-    ('C20', '1u 50V', 'GND', 'VS_RC', 8.0, 86.0, 0),
-    ('C18', '100n', 'PWR_G', 'VBUS', -19.4, 103.6, 0),
-    ('C19', '10n', 'VMAIN', 'PWR_G', -24.6, 103.6, 0),
-    ('C16', '100n', 'VBUS_SENSE', 'GND', 7.6, 64.4, 0),
+    ('C1', '1u 50V', 'V2V7', 'GND', 0.55, 93.0, 90),
+    ('C2', '1u 50V', 'V1V2', 'GND', 5.05, 93.0, 90),
+    ('C14', '100n', '+3V3', 'GND', 2.8, 93.0, 90),
+    ('C15', '1u 50V', 'VBUS', 'GND', -1.7, 93.0, 90),
+    ('C20', '1u 50V', 'GND', 'VS_RC', 8.3, 85.0, 0),
+    ('C18', '100n', 'PWR_G', 'VBUS', -19.4, 103.7, 0),
+    ('C19', '10n', 'VMAIN', 'PWR_G', -24.6, 103.7, 0),
+    ('C16', '100n', 'VBUS_SENSE', 'GND', 8.3, 65.0, 0),
     ('C5', '220n', 'VMAIN', 'GND', -18.23, 88.7, 0),
     ('C24', '220n', 'VMAIN', 'GND', 25.27, 88.7, 0),
     ('C6', '1u 50V', 'GND', 'VCC12', -21.25, 78.55, 90),
     ('C21', '1u 50V', 'GND', 'VCC5', 22.25, 78.55, 90),
-    ('C9', '100n', 'BOOT12', 'SW12', -17.85, 78.5, 0),
-    ('C12', '100n', 'BOOT5', 'SW5', 25.65, 78.5, 0),
+    ('C9', '100n', 'BOOT12', 'SW12', -17.85, 78.55, 0),
+    ('C12', '100n', 'BOOT5', 'SW5', 25.65, 78.55, 0),
     ('C17', '100n', 'BOOST12', 'GND', -1.6, 72.4, 0),
-    ('C28', '2u2 50V', 'GND', 'USB_5V', 28.1, 95.3, 0),
+    ('C28', '2u2 50V', 'GND', 'USB_5V', 28.1, 95.15, 0),
     ('C31', '100n', 'USB_CLAMP', 'GND', 24.6, 95.15, 90),
-    ('C36', '10n', 'GND', 'EN12', -24.8, 86.5, 0),
-    ('C30', '100n', '+3V3', 'GND', 5.4, 83.1, 0),
+    ('C36', '10n', 'GND', 'EN12', -24.1, 84.8, 0),
+    ('C30', '100n', '+3V3', 'GND', 4.4, 83.3, 0),
 ]:
     two(w, a[0], a[1], 'F', a[4], a[5], a[2], a[3], a[6], 'C_0805')
 two(w, 'R15', '100k', 'F', -3.4, 65.95, 'BOOST12', 'RETRY12', 90)
-row(w, 'J2', 'TO MAIN', 'JST_B10B_PH', 'F', [(-11.4 + 2 * i, 59.0) for i in range(10)], PW, 'JST B10B-PH-K-S')
-row(w, 'J3', 'TO PICO', 'JST_B4B_PH', 'F', [(17.6 - 2 * i, 57.9) for i in range(4)], [('GND', 'GND'), ('D-', 'D-'), ('D+', 'D+'), ('GND', 'GND')], 'JST B4B-PH-K-S')
+# ---- Pico: along the board, its own USB end towards J3 for the shortest lead, the antenna at the free end
+G = {
+    1: 'GP0',
+    2: 'GP1',
+    4: 'GP2',
+    5: 'GP3',
+    6: 'GP4',
+    7: 'GP5',
+    9: 'GP6',
+    10: 'GP7',
+    11: 'GP8',
+    12: 'GP9',
+    14: 'GP10',
+    15: 'GP11',
+    16: 'GP12',
+    17: 'GP13',
+    19: 'GP14',
+    20: 'GP15',
+    21: 'GP16',
+    22: 'GP17',
+    24: 'GP18',
+    25: 'GP19',
+    26: 'GP20',
+    27: 'GP21',
+    29: 'GP22',
+    30: 'RUN',
+    31: 'GP26',
+    32: 'GP27',
+    33: 'AGND',
+    34: 'GP28',
+    35: 'VREF',
+    36: '3V3',
+    37: '3V3_EN',
+    39: 'VSYS',
+    40: 'VBUS',
+}
+# VBUS stays open and the desk feeds VSYS through D1: a computer plugged into the Pico itself cannot feed the desk
+# The pins follow the order of the plugs, so that the tracks do not cross: what goes to the display and the knobs passes under the Pico side by side, what goes to the modules leaves at the other side.
+# GP16 and GP17 are UART0, GP4 and GP5 UART1, GP20 and GP21 I2C0, GP26 and GP27 clock and data of SPI1, GP7 and GP10 PWM, GP28 an analogue input. GP19 is free
+N = {
+    'GP0': 'MENU_SW', 'GP1': 'MENU_B', 'GP2': 'MENU_A', 'GP3': 'DE1', 'GP4': 'TX1', 'GP5': 'RX1', 'GP6': 'LIGHT_SW', 'GP7': 'LAMP_EN',
+    'GP8': 'LIGHT_B', 'GP9': 'LIGHT_A', 'GP10': 'TFT_BL', 'GP11': 'TFT_RST', 'GP12': 'TFT_CS', 'GP13': 'TFT_DC', 'GP14': 'RUN1', 'GP15': 'RUN2',
+    'GP16': 'TX0', 'GP17': 'RX0', 'GP18': 'DE0', 'GP20': 'SDA0', 'GP21': 'SCL0', 'GP22': 'PANEL_INT',
+    'GP26': 'PICO_CLK', 'GP27': 'PICO_DIN', 'GP28': 'VBUS_SENSE', 'AGND': 'GND', '3V3': '+3V3', 'VSYS': 'VSYS',
+}
+PX, PY = -8, 47.4
+pp = []
+for i in range(1, 41):
+    u, v = (24.13 - 2.54 * (i - 1), 8.89) if i <= 20 else (-24.13 + 2.54 * (i - 21), -8.89)
+    g = G.get(i, 'GND')
+    pp.append((str(i), g, 'GND' if g == 'GND' else N.get(g), round(PX + u, 3), round(PY + v, 3), T(1.0, 1.6)))
+w.part('A1', 'Pico 2 / Pico 2 W', 'PICO_SOCKET', 'F', PX, PY, pp, '2 x socket 1x20 2.54', ('r', 51, 21))
+w.keep = [(-34.0, PY - 7, -24.8, PY + 7)]
+# USB of the Pico without a cable: two spring contacts press on its test points TP3 (D+) and TP2 (D-), which its maker names for this. They lie 2 mm apart under its USB socket, at the same place on the Pico 2 and the 2 W.
+# The feet of the contacts are 2 mm wide, so each stands 0.25 mm off the middle of its 1.5 mm pad, both ways. Their working height, 11 mm, is what the sockets hold the Pico above the board
+for r_, n_, dx, dy in (('X1', 'D+', 0.25, 1.25), ('X2', 'D-', -0.25, -1.25)):
+    w.part(r_, 'USB ' + n_, 'POGO_11', 'F', PX + 24.3 + dx, PY + dy, [('1', n_, n_, PX + 24.3 + dx, PY + dy, T(0.9, 1.6))], 'Xinyangze YZP0662-20138-01', ('o', 1.0))
+w.part('D1', 'SS34', 'SMB', 'F', 25.4, 51.4, [('1', 'K', 'VSYS', 23.25, 51.4, ('s', 2.1, 2.3)), ('2', 'A', '+5V_PICO', 27.55, 51.4, ('s', 2.1, 2.3))], 'hongjiacheng SS34B', ('r', 4.5, 3.6))
+two(w, 'C60', '10u 25V', 'F', 25.4, 47.6, 'VSYS', 'GND', 0, 'C_0805')
+two(w, 'C61', '10u', 'F', 25.4, 44.9, '+3V3', 'GND', 0, 'C_0805')
+# the four supplies: which one is missing shows at a glance when the housing is open
+for i, (n_, net, r_) in enumerate((('20V', 'VMAIN', '10k'), ('12V', 'BOOST12', '10k'), ('5V', '+5V_PICO', '3k3'), ('3V3', '+3V3', '1k5'))):
+    led(w, i + 1, 'F', 20.3 + 4.1 * i, 40.2, 0, -2.6, n_, net, 'GND', r_)
+# ---- plugs: one ribbon to each side, one cable to the button panel, one ribbon to the display and the knobs. Each has another number of contacts, only the two ribbons are alike and may be swapped
+idc(w, 'J2', 'BUS LEFT', 'F', -39.5, 47.4, BUS('+20V_L', '0', '_L'), T_IDC)
+idc(w, 'J7', 'BUS RIGHT', 'F', 39.5, 47.4, BUS('+20V_R', '1', '_R'), T_IDC)
+idc(w, 'J6', 'DISPLAY AND KNOBS', 'F', 13.5, 27.6, DK, 'Amphenol T821116A1S100CEU', 'h')
+row(w, 'J5', 'BUTTON PANEL', 'JST_B9B_PH', 'F', [(-27 + 2 * i, 25.9) for i in range(9)], PC, 'JST B9B-PH-K-S')
+# each side of the desk has its own 20 V fuse, its own RS-485 and its own resistors in the reset lines: a fault on one side leaves the other one and the Pico alone
+for q, X, k_, (F_, V_) in (('L', -38.6, 1, ('F2', 'U6')), ('R', 38.6, -1, ('F3', 'U7'))):
+    d_ = '0' if q == 'L' else '1'
+    pair(F_, '0.75A 33V', 'PTC_1812', X, 95.6, 'VMAIN', '+20V_' + q, 2.615, (1.78, 3.15), 'Littelfuse 1812L075/33DR', (4.7, 3.4), up=True)
+    spun(w, V_, 'SN65HVD75', 'SOIC8_485', 'F', X, 85.0, 0 if k_ > 0 else 180, SO8(RS485('RX' + d_, 'DE' + d_, 'TX' + d_, 'RS_A' + d_, 'RS_B' + d_, '+3V3')), T_485, ('r', 3.9, 4.9))
+    two(w, 'R4' + d_, '120', 'F', X, 79.6, 'RS_A' + d_, 'RS_B' + d_)
+    two(w, 'C4' + d_, '100n', 'F', X, 76.9, '+3V3', 'GND', 0, 'C_0805')
+    two(w, 'R5' + d_, '330', 'F', X, 73.4, 'RUN1', 'RUN1_' + q)
+    two(w, 'R6' + d_, '330', 'F', X, 70.7, 'RUN2', 'RUN2_' + q)
+# pull-ups in one row between the Pico and the plugs, each above the plug it serves
+for i, (r_, v_, a_, c_) in enumerate([
+    ('R21', '1k5', 'SDA0', '+3V3'), ('R22', '1k5', 'SCL0', '+3V3'),
+    ('R37', '150', 'PICO_CLK', 'TFT_CLK'), ('R38', '150', 'PICO_DIN', 'TFT_DIN'),
+    ('R25', '10k', 'LIGHT_A', '+3V3'), ('R26', '10k', 'LIGHT_B', '+3V3'), ('R27', '3k3', 'LIGHT_SW', '+3V3'), ('R28', '10k', 'MENU_A', '+3V3'), ('R29', '10k', 'MENU_B', '+3V3'), ('R30', '3k3', 'MENU_SW', '+3V3'),
+]):
+    two(w, r_, v_, 'F', -19.2 + 4.6 * i, 34.4, a_, c_)
+for r_, n_, x in (('R23', 'RUN1', -23.4), ('R24', 'RUN2', -28.0)):  # beside their pins
+    two(w, r_, '10k', 'F', x, 60.2, n_, '+3V3')
+w.cuts = [('F', 5.5, y) for y in (28.2, 28.85, 29.5)]
+w.solid |= {('A1', '13'), ('J2', '2'), ('J6', '2'), ('J6', '4'), ('J7', '8'), ('J7', '2'), ('C14', '2')}  # tracks on both sides leave them one spoke
+w.power = {'+3V3', 'VSYS', '+20V_L', '+20V_R', '+12V'}
 # ground pins next to the pad under their chip go straight to it
 w.ties += [(0.1, 86.8, 1.1, 86.8), (2.3, 86.1, 2.3, 87.1), (3.3, 86.1, 3.3, 87.1), (4.0, 86.8, 3.0, 86.8), (-3.4, 69.175, -5.6, 69.175)]
 w.tied |= {'U1.6', 'U1.25', 'U4.6', 'U4.9'}
 w.solid |= {tuple(k.split('.')) for k in w.tied} | {('U1', k) for k in ('10', '12', '13')}
-# the two data lines of the computer lie side by side from the socket through U5 to the plug, D+ on the left all the way. D- joins its two legs behind them, D+ before them, so neither goes round the other
+# the two data lines of the computer lie side by side from the socket through U5 to the spring contacts under the Pico, D+ on the left all the way. D- joins its two legs behind them, D+ before them, so neither goes round the other
 for n_, k, z in (('D+', -1, '3 4'), ('D-', 1, '1 6')):
     a, o = z.split()
     wire(w, n_, 'F', 0.2, (21.45 + 0.25 * k, 100.14), ('y', 98.05), ('d', 0.7 * k, -0.7), f'U5.{a}', f'U5.{o}')
 wire(w, 'D+', 'F', 0.2, 'J4.A6', ('y', 99.2), ('x', 20.2), 'J4.B6')
 wire(w, 'D-', 'F', 0.2, 'J4.B7', ('y', 101.3), ('d', -0.2, 0.2), ('x', 20.9), ('d', -0.2, -0.2), 'J4.A7')
-wire(w, 'D+', 'F', 0.3, 'U5.4', ('y', 92.3), ('d', -0.4, -0.4), ('x', 11.9), ('d', -0.7, -0.7), ('y', 63.9), ('d', 0.7, -0.7), ('x', 13.2), ('d', 0.4, -0.4), 'J3.3')
-wire(w, 'D-', 'F', 0.3, 'U5.6', ('y', 91.8), ('d', -0.4, -0.4), ('x', 12.12), ('d', -0.42, -0.42), ('y', 64.12), ('d', 0.42, -0.42), ('x', 15.2), ('d', 0.4, -0.4), 'J3.2')
+wire(w, 'D+', 'F', 0.3, 'U5.4', ('y', 92.3), ('d', -0.4, -0.4), ('x', 11.9), ('d', -0.7, -0.7), ('y', 64.0), ('d', 7.0, -7.0), ('y', 49.15), ('d', -0.5, -0.5), 'X1.1')
+wire(w, 'D-', 'F', 0.3, 'U5.6', ('y', 91.8), ('d', -0.4, -0.4), ('x', 12.12), ('d', -0.42, -0.42), ('y', 64.23), ('d', 7.0, -7.0), ('y', 46.65), ('d', -0.5, -0.5), 'X2.1')
 wire(w, 'USB_CLAMP', 'F', 0.3, 'U5.5', ('y', 93.2))
 wire(w, 'USB_CLAMP', 'B', 0.3, (21.45, 93.2), (22.4, 94.15), ('x', 23.32))
 wire(w, 'USB_CLAMP', 'F', 0.3, (23.32, 94.15), 'C31.1')
 wire(w, 'GND', 'F', 0.3, 'U5.2', ('y', 95.6))
 w.vias += [('USB_CLAMP', 21.45, 93.2), ('USB_CLAMP', 23.32, 94.15), ('GND', 21.45, 95.6)]
 ground(w, 'U5.2')
-w.holes = [(x, y, 2.4) for x in (-30.8, 30.8) for y in (59.0, 101.5)]
-w.solid |= {(j, k) for j in ('J1', 'J4') for k in ('A1', 'B1')} | {('C15', '2'), ('C1', '2'), ('C2', '2'), ('J2', '3'), ('J2', '5'), ('C28', '1')} | {('U8', k) for k in ('1', '2', '3', '4', '5', '6', '7', '8', '11', '12')}
+w.holes = [(x, y, 2.4) for x in (-41.2, 41.2) for y in (25.8, 103.7)] + [(x, 61.6, 2.4) for x in (-34.6, 34.6)]
+w.solid |= {(j, k) for j in ('J1', 'J4') for k in ('A1', 'B1')} | {('C15', '2'), ('C1', '2'), ('C2', '2'), ('C28', '1')} | {('U8', k) for k in ('1', '2', '3', '6', '8', '10', '11', '12')} | {('C20', '1'), ('R35', '1')}
 for n_ in {p[2] for q in w.parts for p in q['pads']} - {None, 'GND'}:  # no tracks under the shells of the two sockets, only the data lines cross right behind their legs
     w.away.setdefault(n_, []).extend((x - 4.4, 102.6 if n_ in ('D+', 'D-') else 100.85, x + 4.4, 107.5) for x in (0.05, 20.95))
-w.away['VBUS'].append((10.8, 55.5, 35.0, 107.5))  # never under the two data lines
+w.away['VBUS'].append((10.8, 60, 35.0, 107.5))  # never under the two data lines
 w.away['VMAIN'].append((-23.5, 95.0, 11.0, 107.5))  # to U2 the short way below F1, not round it along the edge
 # wide copper for everything that carries power, on the front only
 w.zones = [
@@ -920,16 +750,14 @@ w.zones = [
     ('BOOST12', 'F', -4.0, 70.35, -2.8, 72.0),
     ('+5V_PICO', 'F', 23.2, 55.9, 26.2, 64.0),
 ]
-wire(w, '+12V', 'F', 0.35, 'U4.7', ('x', -1.8))
-bent(w, '+12V', 'F', 1.0, (-1.8, 69.825), ('y', 62.5), ('x', -5.4), 'J2.4')
 # both supply legs of the socket get wide tracks, the right one crosses below the two CC lines
 wire(w, 'VBUS_IN', 'F', 0.5, 'J1.B4', ('y', 97.9))
 wire(w, 'VBUS_IN', 'F', 0.5, 'J1.A4', ('y', 97.4))
 wire(w, 'VBUS_IN', 'B', 0.6, (2.45, 97.4), ('x', -2.65))
 w.vias += [('VBUS_IN', 2.45, 97.4), ('VBUS_IN', -2.65, 97.4)]
-bent(w, '+5V_PICO', 'F', 1.0, (25.5, 63.8), ('y', 56.4), ('x', -11.4), 'J2.1')  # below both plugs, where it crosses nothing
-wire(w, '+5V_PICO', 'F', 1.0, (-9.4, 56.4), 'J2.2')
 wire(w, 'BOOST12', 'F', 0.3, 'U4.2', ('x', -10.8))
+wire(w, '+12V', 'F', 0.35, 'U4.7', ('x', -1.8))
+bent(w, '+5V_PICO', 'F', 1.0, (24.7, 56.6), ('y', 54.4), ('x', 27.55), 'D1.2')
 for dx, sw, out in ((2.5, 'SW12', 'BOOST12'), (46, 'SW5', '+5V_PICO')):
     w.zones += [  # the output leaves its coil pad at the left end: no copper between the two pads of a coil
         ('VMAIN', 'F', dx - 22.25, 88.1, dx - 21.25, 93.0),
@@ -941,12 +769,123 @@ for dx, sw, out in ((2.5, 'SW12', 'BOOST12'), (46, 'SW5', '+5V_PICO')):
     # the ground of the input capacitors goes down where they stand
     w.vias += [('GND', dx + x, y) for x, y in ((-17.8, 90.9), (-17.8, 92.9), (-18.3, 88.2), (-18.3, 89.2))]
 w.zones.append(('VMAIN', 'F', 23.1, 85.9, 24.9, 88.9))  # U2 starts as soon as it has power
-REV = {'main': 'r4', 'node': 'r2', 'lid': 'r2'}
+# ------------------------------------------------------------------ lever: the only board of a lever module. It drives the motor, reads its encoder and the buttons and lights the lamps
+o = Board('lever', -40, -50, 40, 6, 'Lever module, motor drive, encoder and buttons')  # on the rear wall: x and y of the board are x and z of the module
+o.ws, o.wp, o.clr, o.via, o.drill, o.pour, o.mask = 0.2, 0.6, 0.15, 0.6, 0.3, 0.2, 0
+o.limit, o.ring = 0.15, 0.15  # four layers with 1 oz copper: finer than the two-layer boards, because the legs of U1 stand 0.5 mm apart on all four sides
+o.tidy, o.viac, o.back = 0.5, 40, 0
+o.inner = {'In1': 'G2L', 'In2': 'G3L'}  # both ground: the heat of U1 spreads in them, and the currents of the motor return right below their tracks
+o.power = {'VIN20', 'VM', 'VBUCK', '+3V3', '+12V', 'VDRV', 'VENC', 'X1', 'X2', 'Y1', 'Y2'}
+o.holes = [(x, y, 2.4) for x in (-37.0, 37.0) for y in (-46.5, 2.5)]
+# ---- TMC9660: gate driver, field-oriented control and position controller in one chip, spoken to over RS-485. Pins of the data sheet rev 4, pages 12 to 20, land pattern 90-100053.
+# The encoder stands on digital pins only: an analog one reports a fault above 1.8 V until the program has set it up (page 20)
+TM = ['GPIO9 -', 'GPIO10 N1', 'GPIO11 N2', 'GPIO12 N3', 'GPIO13 ENC_B', 'GPIO14 ENC_N', '1V8 V1V8', 'GND GND', 'VCC_IO +3V3', 'GPIO15 L1', 'GPIO16 L2', 'GPIO17 ENC_A', 'GPIO18 L3', 'DNC1 -', 'DNC2 -', 'GNDP GND']
+TM += ['SW SW', 'VSA VM', 'WAKE VM', 'FAULTN FAULTN', 'DRV_EN +3V3', 'RSTN RSTN', 'VEXT1 VENC', 'VEXT2 VEXT2', 'VBUCK VBUCK', 'CPI CPI', 'CPO CPO', 'VDRV VDRV', 'BS_Y2 BS_Y2', 'HS_Y2 HS_Y2', 'BM_Y2 Y2', 'LS_Y2 LS_Y2']
+TM += ['CSP3 SH_Y2', 'CSN3 GND', 'CSN2 GND', 'CSP2 SH_Y1', 'LS_WY1 LS_Y1', 'BM_WY1 Y1', 'HS_WY1 HS_Y1', 'BS_WY1 BS_Y1', 'BS_VX2 BS_X2', 'HS_VX2 HS_X2', 'BM_VX2 X2', 'LS_VX2 LS_X2', 'CSP1 SH_X2', 'CSN1 GND', 'CSN0 GND', 'CSP0 SH_X1']
+TM += ['LS_UX1 LS_X1', 'BM_UX1 X1', 'HS_UX1 HS_X1', 'BS_UX1 BS_X1', 'VS VM', 'A1V8 VA1V8', 'GNDA GND', 'GPIO0 -', 'GPIO1 -', 'AIN0 GND', 'AIN1 GND', 'AIN2 GND', 'AIN3 GND', 'GPIO6 TX', 'GPIO7 RX', 'GPIO8 DE']
+spun(o, 'U1', 'TMC9660', 'QFN64_9x9', 'F', 4.0, -27.0, 90, qfn(TM, 0.5, 4.48, (0.76, 0.27)) + [('65', 'EP', 'GND', 0, 0, ('s', 6.3, 6.3))], 'Analog Devices TMC9660ATB+T', ('r', 9, 9))
+# ---- encoder in the motor (17HS15-1504-ME1K): three pairs of wires, so what the motor current couples into the lead falls out in U3. 5 V from the chip itself, 150 mA, safe against a short: the program switches them on.
+# An open input gives a steady level, so a pulled plug is a missing count and never a wrong one
+row(o, 'J5', 'ENCODER', 'JST_B8B_XH', 'F', [(-24.25 + 2.5 * i, 0.8) for i in range(8)], [('5V', 'VENC'), ('GND', 'GND'), ('A+', 'EA_P'), ('A-', 'EA_N'), ('B+', 'EB_P'), ('B-', 'EB_N'), ('Z+', 'EZ_P'), ('Z-', 'EZ_N')], 'JST B8B-XH-A', 1.0, 1.7)
+small(o, 'C2', '1u', 'F', -23.0, -4.4, 'VENC', 'GND', 0, 'C_0603')
+RX3 = ['1B EB_N', '1A EB_P', '1Y ENC_B', 'G +3V3', '2Y ENC_N', '2A EZ_P', '2B EZ_N', 'GND GND', '3B EA_N', '3A EA_P', '3Y ENC_A', '/G GND', '4Y -', '4A +3V3', '4B GND', 'VCC +3V3']
+spun(o, 'U3', 'AM26LV32E', 'TSSOP16', 'F', -12.0, -28.0, 0, TSSOP(RX3), 'Texas Instruments AM26LV32EIPWR', ('r', 4.4, 5.0))
+small(o, 'C1', '100n', 'F', -9.0, -23.6, '+3V3', 'GND', 0, 'C_0603')
+# ---- four half bridges between the chip and the motor plug: bootstrap capacitor at the chip, then the shunt, the transistors, the motor. Each second one is the mirror of its neighbour, as the legs of the chip are. 50 mOhm: up to 2 A at gain 10 (page 52), the motor takes 1.3 A at full force, noise at most 3.6 mA
+HALF = [(-7.1 + 7.4 * i, q, 1 - i % 2 * 2) for i, q in enumerate(('X1', 'X2', 'Y1', 'Y2'))]  # middle, output, 1 or -1 for the mirror
+for i, (X, q, k) in enumerate(HALF):
+    hi, lo = [f'S {q}', f'G HS_{q}', 'D VM'], [f'S SH_{q}', f'G LS_{q}', f'D {q}']
+    t2, t1 = (hi, lo) if k > 0 else (lo, hi)  # the transistor at the legs 1, 2, 7, 8 and the one at 3 to 6
+    spun(o, f'Q{i + 1}', 'AO4882', 'SOIC8_485', 'F', X, -11.4, 90, SO8([f'{a[0]}{n}{a[1:]}' for n, t in ((2, t2), (1, t1)) for a in t[:2]] + [f'{a[0]}{n}{a[1:]}' for n, t in ((1, t1), (2, t2)) for a in [t[2]] * 2]), 'Alpha Omega AO4882', ('r', 3.9, 4.9))
+    small(o, f'R{i + 1}', '50m 1%', 'F', X, -17.1, *('GND', f'SH_{q}')[::k], 0, 'R_1206', 'TA-I RLM12FTCMR050')
+    small(o, f'C{i + 3}', '1u', 'F', X, -19.6, *(f'BS_{q}', q)[::k], 0, 'C_0603')
+cap = lambda ref, x, y, a, c, up=False: spun(o, ref, '10u 50V', 'C_1210', 'F', x, y, 90 if up else 0, [('1', '1', a, -1.5, 0, ('s', 1.25, 2.7)), ('2', '2', c, 1.5, 0, ('s', 1.25, 2.7))], 'Murata GRM32ER71H106KA12L', ('r', 3.2, 2.5))
+cap('C7', -3.4, -4.4, 'VM', 'GND')
+cap('C8', 11.4, -4.4, 'VM', 'GND')
+spun(o, 'D1', 'SMBJ20A', 'SMB', 'F', 4.0, -4.4, 0, [('1', 'K', 'VM', -2.15, 0, ('s', 2.5, 2.3)), ('2', 'A', 'GND', 2.15, 0, ('s', 2.5, 2.3))], 'Littelfuse SMBJ20A', ('r', 4.5, 3.6))
+# holds the 20 V while the motor goes from nothing to its full force in one step: with the ceramic capacitors alone they break down and the lever goes limp (simulated)
+spun(o, 'C27', '100u 35V', 'CP_6.3x7.7', 'F', -14.6, -9.4, 180, [('1', '+', 'VM', -2.7, 0, ('s', 3.5, 1.6)), ('2', '-', 'GND', 2.7, 0, ('s', 3.5, 1.6))], 'KNSCHA RVE100UF35V67RV0072', ('r', 6.6, 6.6))
+o.texts.append(('F', '+', -10.9, -5.5))
+row(o, 'J4', 'MOTOR', 'JST_B4B_XH', 'F', [(0.25 + 2.5 * i, 0.8) for i in range(4)], [('A+', 'X1'), ('A-', 'X2'), ('B+', 'Y1'), ('B-', 'Y2')], 'JST B4B-XH-A', 1.0, 1.7)
+# ---- the chip makes its own supplies out of the 20 V: coil and capacitors as its data sheet asks on page 97
+spun(o, 'L1', '33u 1.8A', 'SRN6045', 'F', 14.5, -33.6, 0, [('1', '1', 'SW', -2.35, 0, ('s', 1.8, 5.1)), ('2', '2', 'VBUCK', 2.35, 0, ('s', 1.8, 5.1))], 'Bourns SRN6045TA-330M', ('r', 6, 6))
+two(o, 'C9', '10u 25V', 'F', 15.9, -29.0, 'GND', 'VBUCK', 0, 'C_0805')
+two(o, 'C10', '10u 25V', 'F', 15.9, -26.6, 'GND', 'VBUCK', 0, 'C_0805')
+two(o, 'C11', '220n', 'F', 11.9, -25.4, 'CPI', 'CPO', 90, 'C_0805')
+two(o, 'C12', '10u 25V', 'F', 15.9, -24.2, 'GND', 'VDRV', 0, 'C_0805')
+two(o, 'C13', '10u 25V', 'F', 15.9, -21.8, 'GND', 'VDRV', 0, 'C_0805')
+small(o, 'C14', '1u', 'F', 7.9, -34.0, 'VM', 'GND', 270, 'C_0603')
+cap('C15', 3.1, -42.0, 'GND', 'VM')
+small(o, 'C16', '1u', 'F', -3.5, -24.6, 'GND', 'VM', 90, 'C_0603')
+two(o, 'C17', '10u', 'F', -3.5, -28.6, 'GND', 'VA1V8', 90, 'C_0805')
+two(o, 'C18', '10u', 'F', 2.1, -34.0, 'V1V8', 'GND', 0, 'C_0805')
+small(o, 'C19', '1u', 'F', 5.7, -34.0, '+3V3', 'GND', 270, 'C_0603')
+small(o, 'C20', '4u7', 'F', 11.4, -21.6, 'VENC', 'GND', 90, 'C_0603')
+small(o, 'C21', '4u7', 'F', 13.0, -21.6, 'VEXT2', 'GND', 90, 'C_0603')
+# 3.3 V of its own for the logic pins, the encoder receiver and the RS-485: from the 5.8 V of the chip
+spun(o, 'U5', 'AMS1117-3.3', 'SOT223', 'F', -6.5, -42.0, 90, [('1', 'GND', 'GND', -3.15, 2.3, ('s', 2.0, 1.1)), ('2', 'OUT', '+3V3', -3.15, 0, ('s', 2.0, 1.1)), ('3', 'IN', 'VBUCK', -3.15, -2.3, ('s', 2.0, 1.1)), ('4', 'TAB', '+3V3', 3.15, 0, ('s', 2.0, 3.3))], 'AMS AMS1117-3.3', ('r', 3.5, 6.5))
+two(o, 'C22', '10u', 'F', -11.5, -38.0, 'GND', '+3V3', 0, 'C_0805')
+two(o, 'C23', '10u', 'F', -1.1, -42.0, 'VBUCK', 'GND', 90, 'C_0805')
+# ---- 20 V from the ribbon: U6 limits what one motor may take to 0.51 A (0.48 at least), whatever a program does, and starts only above 17 V. Full force held takes 0.25 A, the program keeps the motor below 7 W.
+# C25 lets C27 fill within 40 ms with 0.1 A. SHDN stays open, the chip holds it high (data sheet 7.5)
+FU = ['IN VIN20', 'UVLO UV20', 'OVP GND', 'SHDN -', 'RTN GND', 'GND GND', 'ILIM ILIM', 'dVdT DVDT', 'FLT -', 'OUT VM']
+spun(o, 'U6', 'TPS26625', 'VSON10_3x3', 'F', 10.1, -42.0, 180, rows(FU, 0.5, 1.4, (0.6, 0.24)) + [('11', 'EP', 'GND', 0, 0, ('s', 1.65, 2.4))], 'Texas Instruments TPS26625DRCR', ('r', 3, 3))
+small(o, 'C24', '100n', 'F', 13.9, -40.2, 'GND', 'VIN20', 0, 'C_0603')
+small(o, 'R6', '130k 1%', 'F', 13.9, -42.0, 'UV20', 'VIN20')
+small(o, 'R7', '10k 1%', 'F', 11.1, -45.4, 'GND', 'UV20')
+small(o, 'R8', '13k 1%', 'F', 7.1, -45.4, 'ILIM', 'GND')
+small(o, 'C25', '100n', 'F', 7.1, -41.4, 'DVDT', 'GND', 90, 'C_0603')
+# ---- plugs of the ribbon: each right in front of the slot in its side wall (z -37 to -17), so the ribbon goes straight through, without a fold
+idc(o, 'J1', 'BUS LEFT', 'F', -33.0, -27.0, BUS('VIN20'), T_IDC)
+idc(o, 'J2', 'BUS RIGHT', 'F', 33.0, -27.0, BUS('VIN20'), T_IDC)
+spun(o, 'U4', 'SN65HVD75', 'SOIC8_485', 'F', -19.1, -42.0, 0, SO8(RS485('RX', 'DE', 'TX', 'RS_A', 'RS_B', '+3V3')), T_485, ('r', 3.9, 4.9))
+two(o, 'C26', '100n', 'F', -19.1, -38.0, 'GND', '+3V3', 0, 'C_0805')
+two(o, 'R9', '10k', 'F', -24.9, -38.0, 'DE', 'GND')
+# ---- control lamps: 20 V from the ribbon, 3.3 V, a fault of the chip (it pulls FAULTN low, also until it is ready for commands) and every answer it sends
+for i, (n_, hi, lo, r_, c_) in enumerate((('20V', 'VIN20', 'GND', '10k', 'green'), ('3V3', '+3V3', 'GND', '1k5', 'green'), ('ERR', '+3V3', 'FAULTN', '1k5', 'red'), ('TX', 'DE', 'GND', '1k5', 'yellow'))):
+    led(o, i + 1, 'F', -25.6 + 4.1 * i, -19.4, 0, 2.6, n_, hi, lo, r_, c_)
+# ---- which of the two reset lines runs this module: exactly one switch on. Without a line the chip stays in reset, it pulls RSTN down itself
+spun(o, 'SW1', 'MODULE NO', 'OMRON_A6T_2', 'F', -22.6, -28.0, 0, [(p, nm, t, u, v, T(0.9, 1.7)) for p, nm, t, u, v in (('1', '1', 'RUN1', -3.81, 1.27), ('2', '2', 'RUN2', -3.81, -1.27), ('3', 'ON2', 'RSTN', 3.81, -1.27), ('4', 'ON1', 'RSTN', 3.81, 1.27))], 'Omron A6T-2104', ('r', 6.2, 6.02))
+row(o, 'J3', 'BUTTONS', 'JST_B8B_PH', 'F', [(24.0 - x, 1.4) for x in xs], H(1), 'JST B8B-PH-K-S')
+for i in range(3):
+    x, a = 22.9 + 4.1 * i, f'IN{i + 1}'
+    two(o, f'C{i + 30}', '100n', 'F', x, -4.0, a, 'GND', 0, 'C_0805')
+    two(o, f'R{i + 20}', '3k3', 'F', x, -6.7, a, '+3V3')
+    two(o, f'R{i + 23}', '330', 'F', x, -9.4, a, f'N{i + 1}')
+    o.part(f'Q{i + 5}', 'NX3020NAK', 'SOT23', 'F', x, -13.4, [('1', 'G', f'L{i + 1}', x - 0.95, -14.45, ('s', 0.9, 1.1)), ('2', 'S', 'GND', x + 0.95, -14.45, ('s', 0.9, 1.1)), ('3', 'D', f'OUT{i + 1}', x, -12.35, ('s', 0.9, 1.1))], 'Nexperia NX3020NAK')
+# ---- copper. The current of the motor: one VM strip above the four half bridges, each output on the short way through under its transistors, each shunt right at its leg
+o.zones = [('VM', 'F', -12.8, -7.6, 16.5, -6.1), ('VM', 'F', -12.8, -10.2, -10.4, -6.1)] + [('VM', 'F', x - 0.625, -7.0, x + 0.625, -4.4) for x in (-4.9, 9.9)] + [('VM', 'F', 0.7, -7.0, 3.0, -4.4)]
+for i, (X, q, k) in enumerate(HALF):
+    low, high = (0.34, -2.2) if k > 0 else (-2.2, 0.34)  # left edges of the legs at the shunt and of the source of the upper transistor
+    for net, a, y0, c, y1 in ((q, -2.2, -12.0, 2.2, -10.6), (q, high, -14.9, high + 0.59, -10.6), (f'SH_{q}', low, -17.0, low + 0.59, -13.3)):
+        o.zones.append((net, 'F', X + a, y0, X + c, y1))
+    for net, a, y0, c, y1 in (('VM', -2.2, -9.5, -0.34, -7.4), (q, 0.34, -12.0, 2.2, -7.9), (f'SH_{q}', 0.8, -18.0, 2.5, -15.6)):  # these are the same in the mirror
+        a, c = sorted((k * a, k * c))
+        o.zones.append((net, 'F', X + a, y0, X + c, y1))
+    o.vias += [('GND', X - 3.2 * k, y) for y in (-17.6, -16.6)] + [(q, X + d, -11.3) for d in (-0.4, 0.4)]  # two vias side by side carry each output to the back
+    wire(o, q, 'B', 0.6, (X - 0.4, -11.3), (X + 0.4, -11.3))
+    o.solid.add((f'R{i + 1}', '1' if k > 0 else '2'))
+heat(4.0, -27.0, 4, 4, 1.4, 1.4, o)
+heat(10.1, -42.0, 2, 3, 0.8, 0.8, o)
+# ground legs beside the pad under their chip go straight to it
+for ref in ('U1', 'U6'):
+    q = next(q for q in o.parts if q['ref'] == ref)
+    e = q['pads'][-1]
+    for p in q['pads'][:-1]:
+        u, v = p[3] - q['x'], p[4] - q['y']
+        flat = abs(u) * e[5][2] > abs(v) * e[5][1] if ref == 'U1' else True
+        if p[2] == 'GND' and abs(v if flat else u) < (e[5][2] if flat else e[5][1]) / 2 - 0.1:
+            o.ties.append((p[3], p[4], *((q['x'] + math.copysign(e[5][1] / 2 - 0.3, u), p[4]) if flat else (p[3], q['y'] + math.copysign(e[5][2] / 2 - 0.3, v)))))
+            ground(o, f'{ref}.{p[0]}')
+    o.tied.add(f'{ref}.{e[0]}')
+    o.solid.add((ref, e[0]))
+o.solid |= {(q['ref'], p[0]) for q in o.parts if q['ref'][0] == 'U' for p in q['pads'] if p[2] == 'GND'} | {('C7', '2'), ('C8', '2'), ('D1', '2'), ('C15', '1'), ('C27', '2')}  # the machine solders them
+REV = {'main': 'r6', 'knobs': 'r2', 'lid': 'r2'}
 for b in B.values():
     if b is w:  # two lines: no room for one
-        b.texts += [('F', 'DragonBridge', -8.8, 89.0), ('F', 'power r6', -10.2, 87.4)]
+        b.texts += [('F', 'DragonBridge', 10.5, 105.0), ('F', 'main r6', 10.5, 103.2)]
     else:
-        at0 = ('B', 18, -40) if b is n else ('F', (b.box[0] + b.box[2]) / 2, (b.box[1] + b.box[3]) / 2)  # on `node` only the back has room
+        at0 = ('F', (b.box[0] + b.box[2]) / 2, (b.box[1] + b.box[3]) / 2)
         b.texts.append((at0[0], f'DragonBridge {b.name} {REV.get(b.name, "r1")}', *at0[1:]))
 
 
@@ -984,8 +923,8 @@ def body(q):  # x0,y0,x1,y1 of the part as it lies on its board, None for small 
     if 'JST' in q['fp']:
         n = len(q['pads'])
         dx, dy = down(q)
-        f, k = (6.25, 1.35) if '_S' in q['fp'] else (2.8, 1.7)
-        w = (n - 1) * 2 + 3.9
+        f, k = (3.4, 2.35) if '_XH' in q['fp'] else (6.25, 1.35) if '_S' in q['fp'] else (2.8, 1.7)
+        w = (n - 1) * 2.5 + 4.9 if '_XH' in q['fp'] else (n - 1) * 2 + 3.9
         a = (-w / 2, -f if dy < 0 else -k, w / 2, k if dy < 0 else f) if abs(dy) > 0.5 else (-f if dx < 0 else -k, -w / 2, k if dx < 0 else f, w / 2)
         return x + a[0], y + a[1], x + a[2], y + a[3]
     if not o:
@@ -996,15 +935,11 @@ def body(q):  # x0,y0,x1,y1 of the part as it lies on its board, None for small 
 
 # ------------------------------------------------------------------ cables: (name, board, plug, board, plug, colours from pin 1 on). The far board None: a bought part
 CABLES = [
-    ('power', 'power', 'J2', 'main', 'J4', 'red red black orange black white blue green violet yellow'),
-    ('usb', 'power', 'J3', 'Pico', None, 'black white green grey'),
-    ('display', 'main', 'J3', 'display', None, 'red black yellow black blue green orange white violet'),
-    ('knobs', 'main', 'J5', 'knobs', 'J1', 'white yellow green blue orange violet black'),
-    ('lid', 'node', 'J3', 'lid', 'J1', 'white yellow green blue orange violet black red'),
-    ('sensor', 'node', 'J5', 'sensor', 'J1', 'red black yellow green'),
+    ('panel', 'main', 'J5', 'panel', 'J1', 'red black orange black white black green black yellow'),
+    ('display', 'knobs', 'J2', 'display', None, 'red black yellow blue green orange white violet'),
+    ('lid', 'lever', 'J3', 'lid', 'J1', 'white yellow green blue orange violet black red'),
 ]
-# the display hangs on a flat cable: wire number at each contact of its plug, counted from the red edge. The model still draws loose wires in the colours above
-FLAT = {'display': '1 2 3 4 5 6 7 8 9'}
+FLAT = {}
 
 
 def plug(b, ref):

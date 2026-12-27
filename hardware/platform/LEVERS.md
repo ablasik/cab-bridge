@@ -22,6 +22,21 @@ still a guess. "Away" is away from the driver.
 | EN57, master controller              | 0, P, S, R, BI, BII, BIII (7 positions, 0 to 6 in SimRail; the Steam guide names 0, P, S, R, Bi, Bii, Biii)                                          | all hold (guess)                                                                                                                                                       | [transportszynowy.pl](https://www.transportszynowy.pl/Kolej/14webudowa), [SimRail wiki](https://wiki.simrail.eu/en/MQTT/Trains/Kibel)                                                                                     | S13 (new, last notch at the stop, step 70/6), plate N12 missing, grip G3 T           |
 | EN57, brake valve                    | release EP, drive EP, drive, brake EP, drive PN, hold PN, brake PN, emergency                                                                        | release EP springs back to drive EP (the game says so, Steam guide), the other seven hold; whether brake EP springs back is not documented                             | real valve [Oerlikon FVel6](https://pl.wikipedia.org/wiki/Oerlikon_FVel6), [Steam guide](https://steamcommunity.com/sharedfiles/filedetails/?id=3157249257), [SimRail wiki](https://wiki.simrail.eu/en/MQTT/Trains/Kibel) | S12 (new, 7 notches and a ramp), plate N13 missing, grip G2                          |
 
+## Other vehicles on the brake lever S10
+
+The profiles map the six positions of the Impuls 2 brake lever to the brakes of other vehicles. The feel stays that of S10: RP, 0 and EB hold, REL and BR spring back to 0.
+
+| Position on the panel | Pendolino (`ed250-desk`) | Dragon 2 (`dragon2-desk`) | Elf, local brake (`elf-desk`) |
+| --------------------- | ------------------------ | ------------------------- | ----------------------------- |
+| FS                    | Fill                     | Fast charge               | Full release                  |
+| RP                    | Driving                  | Driving                   | Driving                       |
+| REL                   | ED brake                 | Release                   | Release                       |
+| 0                     | Initial                  | Hold                      | Hold                          |
+| BR                    | Braking                  | Apply                     | Apply                         |
+| EB                    | Emergency brake          | Emergency brake           | Full brake                    |
+
+On the Pendolino the resting place 0 is a light braking, driving is RP. Not tried in the game yet.
+
 ## Emergency zone in the settings
 
 The emergency zone at the end of a drive lever belongs to S1 and S8. S5, S6 and S7 end in a normal position: set their emergency zone to 0 %, or the end of the travel presses the emergency brake.

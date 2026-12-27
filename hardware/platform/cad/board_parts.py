@@ -10,7 +10,7 @@ from build123d import *
 from models import COLOURS, jst, model
 
 # parts that are files of their own in the desk
-OWN = ('ONPOW_GQ16F', 'PICO_SOCKET', 'IDC_2x05', 'SOIC28', 'SOIC18', 'BOURNS_PEC11R_4')
+OWN = ('ONPOW_GQ16F', 'BOURNS_PEC11R_4')
 X = 125.6  # middle of the control module
 A = math.radians(57)  # slope with the display and the knobs
 KW = 7.3  # the front face of the knob board lies this far below it
@@ -21,8 +21,9 @@ v, w = 4.699 - 1.5, -13.6
 slope = lambda a: ((1, 0, 0), (0, -math.sin(a), math.cos(a)))
 # file: board, prefix, body name of the board, where x 0 and y 0 of boards.py lie on the front face, its x and what the front looks at
 PLACE = {
-    'node-board': ('node', 'Node', 'PCB node', (0, 101.5, 2.2), (1, 0, 0), (0, -1, 0)),  # the posts of the rear wall stand 2.2 mm higher than the drawing of the board
-    'main-board': ('main', 'Main', 'PCB main', (X, 0, 15.8), (1, 0, 0), (0, 0, 1)),
+    'panel-board': ('panel', 'Panel', 'PCB panel', (X, 0, 15.8), (1, 0, 0), (0, 0, 1)),
+    'main-board': ('main', 'Main', 'PCB main', (X, 2.3, -50.9), (1, 0, 0), (0, 0, 1)),  # on six posts of the floor, the USB-C sockets just behind the rear wall
+    'lever-board': ('lever', 'Lever board', 'PCB lever', (0, 101.5, 0), (1, 0, 0), (0, -1, 0)),  # on four posts of the rear wall, x and y of the board are x and z of the module
     'knob-board': ('knobs', 'Knobs', 'PCB knobs', (X, Y0 + KW * math.sin(A), Z0 - KW * math.cos(A)), *slope(A)),
     'button-board': (
         'lid',
@@ -31,7 +32,6 @@ PLACE = {
         (0, 89.6856 + v * math.cos(L) - w * math.sin(L), 34 + 17.6856 * math.tan(L) + v * math.sin(L) + w * math.cos(L)),
         *slope(L),
     ),
-    'power-board': ('power', 'Power', 'PCB power', (X, 2.3, -50.9), (1, 0, 0), (0, 0, 1)),  # on four posts of the floor, the USB-C socket just behind the rear wall
 }
 
 
@@ -52,6 +52,8 @@ if __name__ == '__main__':
             shapes = model(q['fp'])
             if q['fp'].startswith('JST_'):
                 shapes = shapes + jst(q['fp'], canon(q['fp']), plug=True)
+            if q['fp'] == 'PICO_SOCKET':  # the Pico itself is the maker's model in the desk
+                shapes = [x for x in shapes if x[0] in (' socket', ' header', ' pin')]
             for name, c, s in shapes:
                 s = (own.location * Rot(0, 0, turn(q)) * s).solids()[0]
                 s.label, s.color = f'{pre} {q["ref"]}{name}', Color(*COLOURS[c])

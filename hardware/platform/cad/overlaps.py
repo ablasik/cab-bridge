@@ -58,7 +58,6 @@ import numpy as np, collisions as Q
 
 Q.MEANT += [
     ('Rubber foot', 'Housing|Side cover|Control housing|Control side cover'),
-    ('Bolt M8x65', '608|Lock nut'),
     ('Screw M3x12 DIN912 lug', 'Insert'),
 ]  # pressed by 0.3 mm; threads
 _m = Q.meant

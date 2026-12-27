@@ -25,10 +25,11 @@ A rule with a link comes from that source. **Own** is a rule of this project.
 6. Hot parts have copper round them and stand away from parts that mind heat. [42 checks][forty]
 7. Ceramic capacitors and sensors keep away from screws and board edges, where the board bends. [JLCPCB][place], [azonenberg][azon]
 8. Room for a finger at every plug, for its cable, for a screwdriver at every screw, and for the iron at every joint soldered by hand: at least 2 mm to plastic. [azonenberg][azon]; the 2 mm are our own.
-9. No part under or in another one. Parts stand in rows and columns. Own.
+9. No part under or in another one. Parts stand in rows and columns, neighbours exactly on one line, a group on the middle line of its plug or chip: `spacing.py` names those that miss it by a little. Own.
 10. The antenna of the Pico 2 W: no copper under and beside it, on both sides. [42 checks][forty]
 11. **The placement is shown to the owner before routing.** Own.
-12. **No part within 3 mm of the board edge while there is room further in.** Only plugs, sockets and what the housing fixes stand at the edge. The free area is shared out between the groups, not left in one piece beside a crowded corner. Own.
+12. **No part within 3 mm of the board edge while there is room further in.** Only plugs, sockets and what the housing fixes stand at the edge. The free area is shared out between the groups, not left in one piece beside a crowded corner: small parts keep 1 mm or more from each other, and only those that must stand at the legs of a chip come closer. `spacing.py` lists them. Own.
+13. **The same circuit has the same layout everywhere.** One cell is drawn once and repeated at the same distance; two halves of a board mirror each other. Chips and plugs stand on the middle lines of the board or of the group they serve. When the reason for a place is gone, the place goes too: a changed board is laid out anew, not patched. Own.
 
 ## 3. Cables and plugs
 
@@ -57,6 +58,7 @@ A rule with a link comes from that source. **Own** is a rule of this project.
 5. Corners at 45 degrees, few of them, tracks side by side on common lines. Own.
 6. No copper within 3 mm of the middle of a screw, on both sides. Own.
 7. Copper keeps at least 0.3 mm from the board edge. Own, checked by `fin.py`.
+8. **As few vias as possible.** First the pins of chips, plugs and the Pico are given out in the order in which their tracks arrive, so that nothing crosses; then the board is routed, and every net is laid once more with expensive vias. Small ground pads side by side share one. Vias stay where they carry heat or the current of a converter or motor. Own.
 
 ## 6. Converters
 
@@ -98,7 +100,7 @@ A rule with a link comes from that source. **Own** is a rule of this project.
 ## 10. Testing and repair
 
 1. Every supply voltage and a ground next to it can be measured with the board in its place. [42 checks][forty], [Bogatin][seven]
-2. A lamp on each supply voltage helps, where there is room. [Bogatin][seven]
+2. **Every board with a chip has a control lamp on each supply it uses**, with its name printed beside it. [Bogatin][seven]
 3. Chips have room round them for tweezers and an iron. [JLCPCB][place]
 
 ## 11. Last look
@@ -118,19 +120,15 @@ A rule with a link comes from that source. **Own** is a rule of this project.
 
 What says "Stays" is meant.
 
-| Board    | Rule     | What is wrong                                                                                                                 |
-| -------- | -------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `power`  | 1.2      | parts fill 34 %: the sockets in the rear wall and the screws set the width, the two converters the height. Stays              |
-| `power`  | 4.3      | the 20 V of U2 cross once below D+ and D-, 12 mm on the ground side: the pair divides the board from edge to edge. Stays      |
-| `power`  | 7.1      | D+ and D- are 0.3 mm wide and 0.2 mm apart: 90 Ω needs more than a 1.6 mm board has room for. Stays                           |
-| `power`  | 5.3      | the 20 V of the 5 V converter run 0.5 mm wide from the main switch Q2 to U2: 0.2 A, a track of that width stands 1.4 A. Stays |
-| `main`   | 1.2, 1.3 | 130 mm wide and 28 % filled: twelve buttons 36 mm apart set the size. Stays                                                   |
-| `main`   | 2.8      | plastic beside joints soldered by hand: J3 1.7 mm from SW10 and SW11, the sockets of the Pico 1.3 mm from SW6. Stays          |
-| `main`   | 2.9      | C16 lies under the Pico, which stands 8 mm above it on its sockets. Stays                                                     |
-| `main`   | 4.2      | 0.4 m of short bridges on the ground side, the longest 10 mm, none under clock and data of the display. Stays                 |
-| `node`   | 2.12     | R8 2.9 mm from the edge, in one row with R7 and the switch. Stays                                                             |
-| `lid`    | 1.2      | three buttons 27 mm apart set the size. J1 stands 1.2 mm over the edge, so that the iron reaches SW2. Stays                   |
-| `sensor` | 1.2      | 15 % filled: the four screws and the place of the magnet set the size. Stays                                                  |
+| Board   | Rule     | What is wrong                                                                                                                   |
+| ------- | -------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `main`  | 4.3      | the 20 V of U2 cross once below D+ and D- on the ground side: the pair divides the board from edge to edge. Stays               |
+| `main`  | 7.1      | D+ and D- are 0.3 mm wide and 0.2 mm apart: 90 Ω needs more than a 1.6 mm board has room for. Stays                             |
+| `main`  | 4.2      | some bridges on the ground side are long, for slow signals and supplies: that saves half of the vias. Stays                     |
+| `panel` | 1.2, 1.3 | 130 mm wide and hardly filled: twelve buttons 36 mm apart set the size. Stays                                                   |
+| `lever` | 5.2      | four layers, 1 oz copper, gaps and rings from 0.15 mm: the legs of U1 stand 0.5 mm apart on all four sides. Stays               |
+| `lever` | 5.3      | supplies and motor outputs 0.6 mm wide outside the copper areas: 1.3 A at full force, a track of that width stands 1.6 A. Stays |
+| `lid`   | 1.2      | three buttons 27 mm apart set the size. J1 stands 1.2 mm over the edge, so that the iron reaches SW2. Stays                     |
 
 [basic]: https://jlcpcb.com/parts/basic_parts
 [place]: https://jlcpcb.com/blog/pcb-component-placement-guide-2026

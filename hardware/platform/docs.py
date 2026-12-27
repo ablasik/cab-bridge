@@ -10,12 +10,15 @@ sys.path.insert(0, H + '/pcb/src')
 sys.dont_write_bytecode = True
 from boards import B, CABLES, FLAT, plug
 
+os.chdir(H + '/pcb/src')
+from jlc import PART
+
 load = lambda f: json.load(open(f'{H}/{f}'))
 PARTS, BODIES, LEN = load('parts.json'), load('cad/bodies.json'), load('cad/lengths.json')
-MODULE = {'main': 'control', 'knobs': 'control', 'power': 'control', 'node': 'lever', 'lid': 'lever', 'sensor': 'lever'}
+MODULE = {'main': 'control', 'panel': 'control', 'knobs': 'control', 'lever': 'lever', 'lid': 'lever'}
 faults = []
 for c in CABLES:
-    if str(len(c[5].split())) not in load('parts.json')['housings']:
+    if str(len(c[5].split())) not in PARTS['housings']:
         sys.exit(f'cable {c[0]}: no housing with {len(c[5].split())} contacts in parts.json')
     for b, j in ((c[1], c[2]), (c[3], c[4])):
         if j and len(pads_ := plug(b, j)['pads']) != len(c[5].split()):
@@ -52,16 +55,19 @@ def pins():
 
 
 def ribbon():
-    l, r = pads('main', 'J1'), pads('main', 'J2')
-    n = pads('node', 'J1')
-    for a, b, c, d in zip(l, r, n, pads('node', 'J2')):
-        if not (a[1] == b[1] == c[1] == d[1]):
-            faults.append(f'ribbon pin {a[0]} differs')
-    return table(['Pin', 'Signal', 'Left, main J1', 'Right, main J2'], [[a[0], a[1], net(a), net(b)] for a, b in zip(l, r)])
+    l, r, a, b = pads('main', 'J2'), pads('main', 'J7'), pads('lever', 'J1'), pads('lever', 'J2')
+    for x in zip(l, r, a, b):
+        if len({p[1] for p in x}) > 1:
+            faults.append(f'ribbon pin {x[0][0]} differs')
+    return table(['Pin', 'Signal', 'Left, main J2', 'Right, main J7'], [[a[0], a[1], net(a), net(b)] for a, b in zip(l, r)])
 
 
-def powerplug():
-    return table(['Pin', 'Signal', 'Wire'], [[p[0], net(p), c] for p, c in zip(pads('power', 'J2'), CABLES[0][5].split())])
+def wide():
+    m, k = pads('main', 'J6'), pads('knobs', 'J1')
+    for a, b in zip(m, k):
+        if a[1:3] != b[1:3]:
+            faults.append(f'ribbon to the knobs, pin {a[0]} differs')
+    return table(['Pin', 'Signal', 'Pin', 'Signal'], [[a[0], a[2], b[0], b[2]] for a, b in zip(m[:8], m[8:])])
 
 
 def cables():
@@ -85,19 +91,19 @@ def cables():
     return '\n\n'.join(o)
 
 
-def node():
-    u = {p[2]: p[1] for p in pads('node', 'U1') if p[2]}
-    d = {p[2]: p[1] for p in pads('node', 'U2') if p[2]}
-    rows = []
-    for p in pads('node', 'J3')[:6]:
-        sig = p[2] if p[1].startswith('IN') else 'L' + p[2][3:]
-        rows.append(['J3', p[0], 'contact' if p[1].startswith('IN') else 'lamp', u.get(sig) or u['N' + sig[2:]]])
-    rows.append(['J5', '', 'angle sensor on, high', u['SENS_EN']])
-    return table(['Plug', 'Pin', 'Function', 'MCP23017'], rows)
+def lever():
+    u = {p[2]: p[1] for p in pads('lever', 'U1') if p[2]}
+    rows = [['BUTTONS (J3)', p[0], 'contact' if p[1][:2] == 'IN' else 'lamp', u[('N' if p[1][:2] == 'IN' else 'L') + p[2][-1]]] for p in pads('lever', 'J3')[:6]]
+    rows += [['ENCODER (J5)', a, n, u[x]] for a, n, x in (('3, 4', 'channel A', 'ENC_A'), ('5, 6', 'channel B', 'ENC_B'), ('7, 8', 'zero mark', 'ENC_N'))]
+    return table(['Plug', 'Pin', 'Function', 'TMC9660'], rows)
 
 
-def mainlamps():
-    return table(['MCP23017', 'Lamp'], [[p[1], p[2][2:]] for p in pads('main', 'U1') if (p[2] or '').startswith('L_')])
+def panel():
+    k = {p[2][4:]: p[1] for p in pads('panel', 'U1') if (p[2] or '').startswith('BTN_')}
+    l = {p[2][4:]: f'{u} {p[1]}' for u in ('U2', 'U3') for p in pads('panel', u) if (p[2] or '').startswith('LED_')}
+    if set(k) != set(l):
+        faults.append(f'panel: contacts and lamps differ: {set(k) ^ set(l)}')
+    return table(['Button', 'Contact, MCP23017', 'Lamp, TLC59108F'], [[n, k[n], l.get(n)] for n in k])
 
 
 def boards():
@@ -108,13 +114,21 @@ def boards():
 
 
 def order_no(p):
+    if not p['mpn']:  # resistors and capacitors: the part that JLCPCB fits
+        return PART[f"{p['fp']} {p['val']}"][1]
     m = re.split(r', ', p['mpn'])[0]
-    m = PARTS['values'].get(m or p['val'].split()[0], m)  # resistors and capacitors go by their value
-    return m.replace('/x/', f"/{PARTS['button colours'].get(p['val'], 'W')}/")
+    return PARTS['values'].get(m, m).replace('/x/', f"/{PARTS['button colours'].get(p['val'], 'W')}/")
 
 
 WAY = [
     ('QFN', 'pin 1 mark of the chip at the printed dot'),
+    ('VSON', 'pin 1 mark of the chip at the printed dot'),
+    ('TSSOP', 'pin 1 mark of the chip at the printed dot'),
+    ('SOT223', 'fits one way only'),
+    ('SRN', 'either way'),
+    ('POGO', 'either way, the spring side up'),
+    ('LED', 'bar of the diode at the printed bar'),
+    ('CP_', 'black half of the can on the side away from the printed +'),
     ('HTSSOP', 'pin 1 mark of the chip at the printed dot'),
     ('HVSSOP', 'pin 1 mark of the chip at the printed dot'),
     ('SRP', 'either way'),
@@ -135,7 +149,6 @@ WAY = [
     ('BOURNS', 'fits one way only'),
     ('GCT', 'fits one way only'),
     ('HSOP8', 'pin 1 mark of the chip at the printed dot'),
-    ('TSSOP16', 'pin 1 mark of the chip at the printed dot'),
     ('SMA', 'bar of the diode at the printed bar'),
     ('XP_', 'fits one way only, pin 1 at the printed dot'),
     ('OMRON', 'the word ON on the switch on the side away from the dot'),
@@ -157,50 +170,54 @@ def placement():
 
 
 def bom_boards():
-    n, fit, jlc = {}, {}, {}  # jlc: (board, part) -> number at JLCPCB, from the files for its assembly
-    for b in B:
-        for r in csv.DictReader(open(f'{H}/pcb/assembly/desk-{b}-parts.csv')):
-            jlc |= {(b, d): (r['JLCPCB Part #'], r['Comment']) for d in r['Designator'].split(',')}
+    n, fit = {}, {}  # fit: how JLCPCB calls the part, or by hand
     for b in B.values():
         for p in b.parts:
             m = order_no(p)
-            if not m:
-                faults.append(f"{b.name} {p['ref']}: {p['val']} has no order number")
-                continue
             n.setdefault(m, Counter())[MODULE[b.name]] += 1 + (p['fp'] == 'PICO_SOCKET')
-            fit.setdefault(m, set()).add(jlc.get((b.name, p['ref'] + 'A' * (p['fp'] == 'PICO_SOCKET')), ('by hand', '')))
-    H_ = PARTS['housings']
+            fit[m] = ('by hand', '') if p['ref'].startswith('SW') else PART[p['mpn'] or f"{p['fp']} {p['val']}"]
+    crimped = set()  # only for way B of CABLES.md
+
+    def add(part, module, k):
+        crimped.add(part[0])
+        n.setdefault(part[0], Counter())[module] += k
+
     for name, b1, j1, b2, j2, col in CABLES:
-        w = MODULE[b1]
-        k = H_[str(len(col.split()))][0]
-        n.setdefault(k, Counter())[w] += 1 + bool(j2)
-        c = n.setdefault(PARTS['contact'][0], Counter())
-        c[w] += len(col.split()) * (1 + bool(j2))
-    n[PARTS['ribbon socket'][0]] = Counter(lever=2)
+        k, ends = len(col.split()), 1 + bool(j2)
+        add(PARTS['housings'][str(k)], MODULE[b1], ends)
+        add(PARTS['contact'], MODULE[b1], k * ends)
+    for k in ('4', '8'):  # motor and encoder
+        add(PARTS['xh'][k], 'lever', 1)
+        add(PARTS['xh']['contact'], 'lever', int(k))
+    for k, c, l in (('10', 2, 1), ('16', 2, 0)):
+        add(PARTS['ribbon sockets'][k], 'control', c)
+        add(PARTS['ribbon sockets'][k], 'lever', l)
     T = dict(PARTS['boards'])
-    T[PARTS['contact'][0]] = ['Crimp contact for the PH housings', 'TME', *PARTS['contact'][1:], 'in the TME catalogue']
-    for v in H_.values():
-        T[v[0]] = ['PH housing for the cable', *([v[2], v[1], v[3]] if v[2:] else ['TME', v[1], ''])]
-    T[PARTS['ribbon socket'][0]] = ['Ribbon socket, 10 pins', 'TME', *PARTS['ribbon socket'][1:], 'in the TME catalogue']
+    for v in (*PARTS['housings'].values(), PARTS['xh']['4'], PARTS['xh']['8']):
+        T[v[0]] = [f"{'XH' if 'XHP' in v[0] else 'PH'} housing for a cable", *([v[2], v[1], v[3]] if v[2:] else ['TME', v[1], ''])]
+    for v, w in ((PARTS['contact'], 'PH'), (PARTS['xh']['contact'], 'XH')):
+        T[v[0]] = [f'Crimp contact for the {w} housings', 'TME', v[1], 'in the TME catalogue']
+    for k, v in PARTS['ribbon sockets'].items():
+        T[v[0]] = [f'Ribbon socket, {k} pins', 'TME', v[1], 'in the TME catalogue']
     rows = []
     tot = Counter()
     for m in sorted(n, key=lambda m: (m not in T, m)):
         d, shop, price, life = T.get(m, ['resistor or capacitor', 'TME', None, ''])
         c, l = (n[m][k] for k in ('control', 'lever'))
         desk = c + 2 * l
-        f = sorted(fit.get(m, ''))
-        fitted = f and all(k != 'by hand' for k, _ in f)  # its price is in the offer of JLCPCB
+        f = fit.get(m, ('', ''))
+        fitted = f[0].startswith('C')  # its price is in the offer of JLCPCB
         if fitted:
             shop, price, life = 'JLCPCB', None, ''
-        elif price and m != PARTS['contact'][0]:  # the contacts are only for way B
-            tot['desk'] += desk * price
+        elif price:
+            tot[m in crimped] += desk * price
         plain = lambda x: re.sub(r'[^A-Z0-9]', '', x.upper())
-        name = lambda k, c: k if k == 'by hand' or plain(c)[:8] in plain(m) or plain(m.split()[-1])[:8] in plain(c) else f'{k}, {c}'
-        rows.append([d, m, c or '', l or '', desk, '; '.join(name(*x) for x in f), shop, '' if fitted else 'open' if price is None else f'{price:.2f}', life])
+        name = lambda k, c: k if not k.startswith('C') or plain(c)[:8] in plain(m) or plain(m.split()[-1])[:8] in plain(c) else f'{k}, {c}'
+        rows.append([d, m, c or '', l or '', desk, name(*f), shop, '' if fitted else 'open' if price is None else f'{price:.2f}', life])
     s = table(['Part', 'Order number', 'Control module', 'Lever module, each', 'Desk', 'Fitted by JLCPCB as', 'Shop', 'PLN net', 'Life cycle'], rows)
     return (
         s
-        + f"\n\nTogether {tot['desk']:.2f} PLN net for the parts you buy and solder or plug in yourself. What JLCPCB fits is in its own offer. Rows marked open are not in the sum, nor are the crimp contacts, which only way B of `CABLES.md` needs."
+        + f'\n\nTogether {tot[False]:.2f} PLN net for the parts you buy and solder or plug in yourself. What JLCPCB fits is in its own offer. Way B of `CABLES.md` needs the housings, contacts and ribbon sockets as well, {tot[True]:.2f} PLN net. Rows marked open are not in the sums.'
     )
 
 
@@ -244,7 +261,7 @@ def bom_model():
     )
 
 
-TWICE = ('lid', 'sensor')  # one cable in each of the two lever modules
+TWICE = ('lid', 'motor', 'encoder')  # one cable in each of the two lever modules
 
 
 def small():
@@ -282,9 +299,13 @@ def cuts():
                 cut(name),
             ]
         )
+    if LEN['ribbon'] != LEN['ribbon-right']:
+        faults.append('the two ribbons to the levers differ')
     rows += [
-        ['ribbon left', 'main J1', 'node J2', 10, 'T812110A101CEU × 2', 1, LEN['ribbon'], cut('ribbon')],
-        ['ribbon right', 'main J2', 'node J1', 10, 'T812110A101CEU × 2', 1, LEN['ribbon-right'], cut('ribbon-right')],
+        ['ribbon', 'main J2 or J7', 'lever J2 or J1', 10, 'T812110A101CEU × 2', 2, LEN['ribbon'], cut('ribbon')],
+        ['knobs', 'main J6', 'knobs J1', 16, 'T812116A101CEU × 2', 1, LEN['knobs'], cut('knobs')],
+        ['motor', 'motor', 'lever J4', 4, 'XHP-4 × 1', 2, LEN['motor'], cut('motor')],
+        ['encoder', 'motor', 'lever J5', 8, 'XHP-8 × 1', 2, LEN['encoder'], cut('encoder')],
     ]
     return table(['Cable', 'From', 'To', 'Wires', 'Housings', 'Cables', 'Route in the model mm', 'Cut to mm'], rows)
 
@@ -335,7 +356,7 @@ def printed():  # one row per print file, from the test slicing of cad/print_ste
 
 GEN = {
     'ASSEMBLY.md': dict(printed=printed),
-    'WIRING.md': dict(pins=pins, ribbon=ribbon, powerplug=powerplug, node=node, mainlamps=mainlamps, boards=boards, placement=placement),
+    'WIRING.md': dict(pins=pins, ribbon=ribbon, wide=wide, lever=lever, panel=panel, boards=boards, placement=placement),
     'BOM.md': dict(boards=bom_boards, model=bom_model, small=small),
     'CABLES.md': dict(cuts=cuts, cables=cables),
 }

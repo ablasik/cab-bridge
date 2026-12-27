@@ -48,7 +48,7 @@ for i, a in enumerate(I):
         if c[1] == a[1] and a[1]:
             if d <= 0:
                 par[find(i)] = find(j)
-        elif d < b.clr - 0.005:
+        elif d < max(b.clr - 0.005, b.limit - 0.0005):
             bad.append((round(d, 3), a[3], c[3]))
 V = [a for sg in R.values() for a in sg if a[0] == 'v']
 bad += [

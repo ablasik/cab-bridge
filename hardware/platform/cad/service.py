@@ -7,12 +7,16 @@ from cables import V, line
 SPARE = 20
 
 
-class Route(Exception):  # stops cables.make() before it draws the wires: only the way and the two plugs are needed here
+class Route(Exception):  # stops cables.make() before it draws: only the way and the two plugs are needed here
     pass
 
 
-def cable(name, pts, radii, d, A, B, *rest, **more):
+def cable(name, pts, radii, d, A, B, *rest):
     raise Route(line(pts, radii), *(V(sum((V(p) for p in end[0]), V((0, 0, 0))) / len(end[0])) for end in (A, B)))
+
+
+def ribbon(name, n, first, r1, second, r2, wide, side, ends):
+    raise Route(line([*first, second[0], *second[1:]], [*r1, 0.01, *r2]), V(ends[0][0]), V(ends[1][0]))
 
 
 def route(g):
@@ -22,56 +26,37 @@ def route(g):
         return r.args
 
 
-cables.cable = cable
-BR = {'power': (63.3, 68, -29.8), 'usb': (62.6, 68, -24), 'sensor': (38.5, 68, -27), 'lid': (-38.3, 68, -27)}  # tie bridges
+cables.cable, cables.ribbon = cable, ribbon
+TIED = {'lid': (38.5, 68, -27)}  # the bridge the cable is tied to
 
 
-def hinge(p, deg, y0=44, z0=34):
+def turned(p, y0, z0, deg, dy=0, dz=0):  # + lifts the front edge
     a = math.radians(deg)
     y, z = p.Y - y0, p.Z - z0
-    return V((p.X, y0 + y * math.cos(a) + z * math.sin(a), z0 - y * math.sin(a) + z * math.cos(a)))  # the front edge goes up
+    return V((p.X, y0 + dy + y * math.cos(a) + z * math.sin(a), z0 + dz - y * math.sin(a) + z * math.cos(a)))
 
 
 up = lambda k, n=(0, 0, 1): lambda p: p + V(n) * k
-n41 = (0, -0.658, 0.753)
-JOBS = [  # what is done, cable, which plug moves (0 or 1), movement
-    ('button panel, front edge up 70 degrees', 'power', 1, lambda p: hinge(p, 70)),
-    ('button panel, front edge up 70 degrees', 'usb', 1, lambda p: hinge(p, 70)),
-    ('button panel, front edge up 70 degrees', 'display', 0, lambda p: hinge(p, 70)),
-    ('button panel, front edge up 70 degrees', 'knobs', 0, lambda p: hinge(p, 70)),
-    ('display unit 60 mm up, panel closed', 'display', 1, up(60)),
-    ('display unit 60 mm up, panel closed', 'knobs', 1, up(60)),
-    ('plate with three buttons 50 mm off its slope', 'lid', 1, up(50, n41)),
-    ('lever with its panel 75 mm up', 'sensor', 1, up(75)),
+out = lambda p: turned(p, 0, -10, 48, -78, 126)  # the lever unit above its opening, as it comes out in ASSEMBLY.md
+JOBS = [  # what is done, cable, which plug moves (0 or 1), movement, an edge the cable has to go round
+    ('button panel, front edge up 70 degrees', 'panel', 1, lambda p: turned(p, 44, 34, 70), None),
+    ('display unit 60 mm up', 'knobs', 1, up(60), None),
+    ('plate with three buttons 50 mm off its slope', 'lid', 1, up(50, (0, -0.658, 0.753)), None),
+    ('lever unit above the opening', 'motor', 0, out, 44),
+    ('lever unit above the opening', 'encoder', 0, out, 44),
 ]
 bad = 0
-for what, g, e, mv in JOBS:
+for what, g, e, mv, edge in JOBS:
     w, a, b = route(g)
-    L = w.length
     ends = [a, b]
-    p = mv(ends[e])
-    f = ends[1 - e]
-    free = L
-    if g in BR:
-        q = V(BR[g])
+    p, f, free = mv(ends[e]), ends[1 - e], w.length
+    if g in TIED:
+        q = V(TIED[g])
         u = min(range(400), key=lambda i: ((w @ (i / 399)) - q).length) / 399
-        f = w @ u
-        free = L * (1 - u) if e else L * u
-    need = (p - f).length + SPARE
+        f, free = w @ u, w.length * (1 - u if e else u)
+    via = [V((x, edge, 30)) for x in (p.X + (f.X - p.X) * k / 10 for k in range(11))] if edge else []  # the rear edge of the opening for the panel
+    need = (min((p - v).length + (v - f).length for v in via) if via else (p - f).length) + SPARE
     bad += need > free
-    print(
-        f'{"ok      " if need <= free else "TOO SHORT"} {what}: {g}, free {free:.0f} mm, needs {need:.0f} mm'
-        + ('' if need <= free else f', {need - free:.0f} mm more')
-    )
-for m in (0, 1):  # ribbon: free from the tie bridge to the main board
-    p = V((66.6, 5.8, 0.9))
-    q = hinge(p, 70)
-    free = (68 - 5.8) + (49 - 25.3) + 8.6 + (49 + 0.9) + 7
-    need = (q - V((60.2, 68, -25.3))).length + SPARE
-    bad += need > free
-    print(
-        f'{"ok      " if need <= free else "TOO SHORT"} button panel, front edge up 70 degrees: ribbon {"right" if m else "left"}, free {free:.0f} mm, needs {need:.0f} mm'
-        + ('' if need <= free else f', {need - free:.0f} mm more')
-    )
+    print(f'{"ok      " if need <= free else "TOO SHORT"} {what}: {g}, free {free:.0f} mm, needs {need:.0f} mm')
 print(bad, 'too short')
 sys.exit(bool(bad))

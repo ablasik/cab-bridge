@@ -13,16 +13,20 @@ MEANT = [
     ('.*(pins?|pin \\d+)( \\(2\\))?$', '.*(header|plug|socket|[JP][HJ]?\\d?|PH)( \\(2\\))?$'),
     ('(Main|Node) J\\d header', '(Main|Node) J\\d socket'),
     ('Foot ', 'Housing|Side cover|Control|Bar'),  # rubber feet carry the frame with 0.3 mm of preload
-    ('623-2RS', 'Segment S'),  # the arm is drawn in its middle position, at rest it lies 1.6 degrees lower
-    ('Set screw M[34]', 'Frame|Magnet cap'),
-    ('(Screw|Set screw) M2', 'Frame|Detent arm|Control top|Display plate|Direction plate|Start plate|Panel|Sensor bracket'),
-    ('Screw M3x12 DIN912 roller', 'Detent arm'),  # threads cut into plastic
-    ('Lock nut|Nut |Bolt|608|623', 'Lock nut|Nut |Bolt|Screw|Set screw|608|623'),  # threads and seats of metal parts
+    ('Belt 252', 'Rotor|Pulley'),  # teeth in their grooves
+    ('Set screw M4|Motor shaft', 'Pulley'),
+    ('Spring plunger M5', 'Frame'),
+    ('Screw M3x1[04] DIN912 motor', 'Motor '),  # threads in the end bell
+    ('(Screw|Set screw) M2', 'Housing|Control housing|Control top|Display plate|Direction plate|Start plate|Panel'),
+    ('Lock nut|Nut |Shoulder|608', 'Lock nut|Nut |Shoulder|Screw|Set screw|608'),  # threads and seats of metal parts
+    ('CON IDC .*socket', '(Main|Lever board|Knobs) J\\d( pin)?( \\(.*)?$|W (ribbon|knobs) '),  # ribbon sockets on their headers, wires pressed into them
+    ('W ', 'W |(Main|Lever board|Knobs|Panel|Direction) J\\d'),
+    ('W (motor|encoder) a', 'Motor '),  # leads that come out of the motor
     ('CON ', 'CON '),  # pins in their plastic, sockets on their pins
     ('Shapes|Symbols', 'Shapes|Symbols'),
     ('Encoder', 'PCB knobs'),
 ]  # the maker's Pico; lugs in their holes
-PLASTIC = 'Frame|Detent arm|Control|Display plate|Direction plate|Start plate|Panel|Sensor bracket|Housing|Side cover'
+PLASTIC = 'Control|Display plate|Direction plate|Start plate|Panel|Housing|Side cover'
 
 
 def meant(p, q):

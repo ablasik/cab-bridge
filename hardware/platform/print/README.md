@@ -9,10 +9,10 @@ One STEP file for every printed part: the exact solid, with real cylinders and r
   `grip-g3-t`: the underside of both arms is almost flat. Do not turn a part and do not use "auto orient"
 - `rotor`: Strength, "Sparse infill density" 100 %, pattern "Zig Zag" (the grid does not work at 100 %). It is the weakest part when the lever is pushed sideways
 - `sensor-bracket`, both grips and `frame`: Quality, "Bridge counterbore holes": "Partially bridged"
-- Lever panels, button panel and button plates: Quality, "Wall generator": "Arachne", for the thin strokes of the letters
+- Lever panels, button panel, button plates and display plate: Quality, "Wall generator": "Arachne", for the thin strokes of the letters
 - `segment-s1` and `segment-s10`: paint the seam onto the flat back. A seam on the curved side feels like an extra notch
 - **The letters need a printer with several filaments** (an AMS or similar). They are separate solids in the same file, 0.6 mm deep, flush with the face: give them the second filament. Printed with one filament they cannot be read
-- Colours: letters white, on the lever panels also red. The cap of the grip shows what the lever does: `grip-g3-cap` yellow (drive), `grip-g2-cap` black or red (brake)
+- Colours: letters white, on the lever panels also red. The cap of the grip shows what the lever does: `grip-g3-cap` yellow (drive), `grip-g2-cap` black or red (brake). `alerter-ring` yellow
 - Brim: "Outer brim only", as wide as the table says
 - `-x2` or `-x6` in a file name: print the file that many times
 
@@ -40,9 +40,19 @@ In Bambu Studio: "Import 3MF/STL/STEP/SVG/OBJ/AMF". If the window "Step file imp
 
 For the test pieces you need: one 608 bearing, one M8 lock nut, a few M3 inserts, one countersunk M3 screw and one magnet, all from [BOM.md](../BOM.md).
 
+## Try the feet on your table
+
+The desk must stand a push of 12 N (1.2 kg on a luggage scale) without sliding. That depends on your table, so try it before the housings are printed:
+
+1. Stick six of the rubber feet from [BOM.md](../BOM.md) under a board or a tray.
+2. Load it until everything weighs 3.2 kg (drive lever, control module, brake lever) or 2.2 kg (one lever and the control module).
+3. Pull it sideways with a luggage scale, slowly and close to the table.
+
+It slides below 1.2 kg on the scale: print the ballast box as well. For the desk with one lever print it in any case: calculated 1.1 kg at most, and it also tips earlier.
+
 ## Files of the desk
 
-Pieces, weight, time and brim of every file are in the table of [ASSEMBLY.md](../ASSEMBLY.md#printing). `optional-ballast-box` and `optional-ballast-lid` are only for a desk that slides on its table.
+Pieces, weight, time and brim of every file are in the table of [ASSEMBLY.md](../ASSEMBLY.md#printing). `optional-ballast-box` and `optional-ballast-lid` are only for a desk that slides on its table, and for a desk with one lever.
 
 ## Making these files again
 
