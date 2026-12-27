@@ -15,17 +15,20 @@ has its own desk, app and game on free ports, so a running SimRail or DragonBrid
 
 ## What is real
 
-| Part     | Real                                                                                                               | Replaced                                                                                                        |
-| -------- | ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
-| Firmware | `firmware.ino`, `inputs.cpp`, `net.cpp`, `web.cpp`, `display.cpp` and all their headers, unchanged, on two threads | Arduino, the Pico SDK and the libraries: `host.h`, `host.cpp`. `dhcp.c` is left out                             |
-| Desk     |                                                                                                                    | register models of the MCP23017, AS5600, STUSB4500 and TCA9534A with the time of a 400 kHz bus, flash as a file |
-| Link     | the reader for the serial port and Wi-Fi                                                                           | USB is a pseudo terminal, Wi-Fi a TCP connection on this computer                                               |
-| App      | `serial`, `mqtt`, `profile` and the commands for connecting, on Tauri's mock runtime                               | the window                                                                                                      |
-| Game     |                                                                                                                    | `game.rs`, an MQTT 3.1.1 broker after `docs/SIMRAIL-MQTT-FIELDS.md`                                             |
+| Part     | Real                                                                                                                            | Replaced                                                                                                                                                                                |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Firmware | `firmware.ino`, `inputs.cpp`, `wires.cpp`, `net.cpp`, `web.cpp`, `display.cpp` and all their headers, unchanged, on two threads | Arduino, the Pico SDK and the libraries: `host.h`, `host.cpp`. `dhcp.c` is left out                                                                                                     |
+| Desk     |                                                                                                                                 | register models of the MCP23017, TLC59108F, STUSB4500 and TCA9534A with the time of a 400 kHz bus, the motor chips and levers of `src-firmware/test/motor.h` on RS-485, flash as a file |
+| Link     | the reader for the serial port and Wi-Fi                                                                                        | USB is a pseudo terminal, Wi-Fi a TCP connection on this computer                                                                                                                       |
+| App      | `serial`, `mqtt`, `profile` and the commands for connecting, on Tauri's mock runtime                                            | the window                                                                                                                                                                              |
+| Game     |                                                                                                                                 | `game.rs`, an MQTT 3.1.1 broker after `docs/SIMRAIL-MQTT-FIELDS.md`                                                                                                                     |
 
 The protocol exists only in the firmware and in the app. The firmware is built with the address and undefined
-behaviour sanitizers, so a bad memory access ends the run. A watchdog reset, two angle sensors on one ribbon and a
+behaviour sanitizers, so a bad memory access ends the run. A watchdog reset and a
 write that would block count as failures too.
+
+The hand on a lever is stiff, so the scenarios say where it is and feel no force; the forces are tested in `pnpm test:firmware`. It lets go
+while the lever looks for its zero. The motor chip aligns its motor in 0.05 s and not in a second, to keep the scenarios short.
 
 ## Scenarios
 
@@ -38,8 +41,9 @@ write that would block count as failures too.
 | `wifi-password`                             | the desk wants its password on port 7070 and on every page, and the app learns a new one over the cable |
 | `game-start`, `game-restart`, `game-hangs`  | the game starts with the lever in power or in the emergency zone, restarts, stops reading               |
 | `cab-change`                                | another cab in power                                                                                    |
-| `emergency-brake`                           | end of the travel, with a lost link and a dead sensor on top                                            |
-| `sensor-failure`, `module-failure`          | no sensor, no magnet, no module, a hanging I2C bus                                                      |
+| `emergency-brake`                           | end of the travel, with a lost link and a dead lever module on top                                      |
+| `sensor-failure`, `module-failure`          | a cut ribbon, no module, a hanging I2C bus, and a lever that looks for its zero meanwhile               |
+| `motor-fault`                               | a shorted motor: no force, but the lever goes on. Settings are saved while the other motor works        |
 | `stuck-button`                              | a button that stays pressed, over a gap and a new game, and one that bounces                            |
 | `pulse-and-disconnect`                      | the desk is disconnected while a function of the screen is pressed                                      |
 | `restart-in-power`                          | the Pico restarts after new settings                                                                    |
@@ -51,12 +55,14 @@ write that would block count as failures too.
 | `press-in-a-long-gap`, `frozen-app`         | presses while the link is away or the app hangs for more than a second                                  |
 | `nobody-reads`                              | a program keeps the USB port open and stops reading, without the app                                    |
 | `emergency-in-a-gap`                        | the emergency brake is pulled and released while the app hangs                                          |
-| `calibrate-without-bus`                     | a new lever is set up while its ribbon hangs                                                            |
+| `calibrate-without-bus`                     | a new lever is set up while the I2C bus hangs, which takes the power from the modules                   |
 | `knob-order`                                | the menu knob is pushed and then turned while core 0 is busy                                            |
 | `button-panel`                              | the panel without a desk: buttons, key switch, calibration, lost power                                  |
 | `long-run`                                  | a driver who never rests, across the wrap of the 32-bit clock after 49.7 days                           |
 
 ## Found and fixed
+
+The first rows are from the boards before the motors: their angle sensors and ribbons are gone.
 
 | Bug                                                                                                                                                  | Fix                                                                                                                                  | Test                                                                  |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
@@ -75,10 +81,15 @@ write that would block count as failures too.
 | After a silence, a few frames and another stall, the first old frame of the second stall counted                                                     | `reader.rs`: every stall starts the wait for new data again                                                                          | `a_press_from_a_second_stall_is_too_old`                              |
 | On a busy computer a read of waiting data can take some milliseconds, and the app then took the data for new                                         | `reader.rs`: counts the frames in 100 ms instead of timing one read                                                                  | `a_press_from_a_slow_backlog_is_too_old`                              |
 | An emergency brake pulled and released while the app hung never reached the game                                                                     | `reader.rs`: this one button is sent late, for half a second                                                                         | `emergency-in-a-gap`, `an_emergency_brake_from_a_gap_is_not_lost`     |
+| A lever with a motor could not be calibrated, the desk refused every position                                                                        | `firmware.ino`: every lever in use has a range                                                                                       | `drive`                                                               |
+| A pause of core 1 right before a question made the next missing answer look 25 ms old, and the module was thrown away                                | `motor.h`: the time starts after sending, and three answers have to be missing                                                       | `long-run`, `checkLosses` in `src-firmware/test/motor.cpp`            |
+| After such a pause a quick movement looked like an angle that had started again                                                                      | `motor.h`: 25 degrees more are allowed                                                                                               | `vehicles` on a busy computer                                         |
 
 Each test failed before its fix.
 
 ## Measured here
+
+With firmware 2.3.0. Since the motors came `soak` has run for four minutes only, without a failure.
 
 On the simulated hardware, so only an order of magnitude for the real one:
 

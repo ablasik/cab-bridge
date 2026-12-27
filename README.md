@@ -105,7 +105,7 @@ the firmware, and puts both into a draft of a release ([release.yml](.github/wor
 <img src="hardware/platform/review/desk-front.png" width="420" align="right" alt="CAD model of the modular desk">
 
 The desk is modular and made for 3D printing: a control module with screen, knobs and lit buttons in the middle, up to
-four lever modules on each side. It runs on a USB-C charger with
+two lever modules on each side. It runs on a USB-C charger with
 20 V and at least 1.5 A. The computer gets its data over a second USB-C cable or over Wi-Fi.
 
 The CAD model, circuit boards, parts list and build guide are in [hardware/platform](hardware/platform/README.md). The

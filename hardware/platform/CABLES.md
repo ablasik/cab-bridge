@@ -21,12 +21,12 @@ There are two ways. The first needs no crimping tool.
 [drawings/cable-order.pdf](drawings/cable-order.pdf) shows all cables of a desk, one kind on each page, with plugs, colours, lengths and quantities. A maker of cables needs nothing else.
 
 1. Open [lcsccable.com/customize](https://lcsccable.com/customize) and log in, the login of JLCPCB works there.
-2. Choose the segment **IDC Cable**: it takes a drawing instead of a form. Upload the PDF, write "7 kinds of cables, one set, quantities on the drawing" into "More Requirements", 1 set.
+2. Choose the segment **IDC Cable**: it takes a drawing instead of a form. Upload the PDF, write "8 kinds of cables, quantities for one set on the drawing, please quote one set and two sets" into "More Requirements", 1 set.
 3. Save to cart and send it for a price. LCSC checks it and names the price before you pay. There is no minimum quantity, the making takes 5 to 7 working days.
 4. If LCSC does not make a cable, order the others and make this one by hand, see below.
 5. The cables can travel with the boards: send both order numbers to cable@lcsc.com.
 
-What stays to do: solder the tinned ends of the display cable and of the two short motor plugs, see [Display](#display) and [Motor and encoder](#motor-and-encoder). Test every cable with the beeper all the same.
+What stays to do: solder the tinned ends of the display cable, of the two short motor plugs and of the sensor leads, see [Display](#display) and [Motor and encoder](#motor-and-encoder). Test every cable with the beeper all the same.
 
 ## Cutting list
 
@@ -37,10 +37,11 @@ What stays to do: solder the tinned ends of the display cable and of the two sho
 | panel   | main J5       | panel J1       | 9     | PHR-9 × 2          | 1      | 134                   | 150       |
 | display | knobs J2      | display        | 8     | PHR-8 × 1          | 1      | 52                    | 70        |
 | lid     | lever J3      | lid J1         | 8     | PHR-8 × 2          | 2      | 182                   | 200       |
-| ribbon  | main J2 or J7 | lever J2 or J1 | 10    | T812110A101CEU × 2 | 2      | 126                   | 150       |
-| knobs   | main J6       | knobs J1       | 16    | T812116A101CEU × 2 | 1      | 220                   | 240       |
+| ribbon  | main J2 or J7 | lever J2 or J1 | 10    | T812110A101CEU × 2 | 2      | 94                    | 110       |
+| knobs   | main J6       | knobs J1       | 16    | T812116A101CEU × 2 | 1      | 222                   | 240       |
 | motor   | motor         | lever J4       | 4     | XHP-4 × 1          | 2      | 213                   | 230       |
 | encoder | motor         | lever J5       | 8     | XHP-8 × 1          | 2      | 238                   | 260       |
+| sensor  | motor         | lever J6       | 2     | PHR-2 × 1          | 2      | 183                   | 200       |
 
 <!-- end: cuts -->
 
@@ -49,10 +50,10 @@ The lengths already hold the spare length. With it the button panel opens by 70�
 
 Tie the cables to the small bridges in the side walls:
 
-| Module      | Left wall   | Right wall                |
-| ----------- | ----------- | ------------------------- |
-| control     | left ribbon | right ribbon              |
-| lever, each |             | cable of the button plate |
+| Module      | Left wall | Right wall                |
+| ----------- | --------- | ------------------------- |
+| control     | none      | none                      |
+| lever, each |           | cable of the button plate |
 
 The leads of motor and encoder lie in one loop above the motor, held together by one cable tie. The cable of the button panel and the wide ribbon hang free, they move with their panels.
 
@@ -118,10 +119,11 @@ The motor comes with two cables of 500 mm without plugs, both out of the same si
 | ENCODER (J5), XHP-8 | red | black | brown  | orange | blue | green | yellow | white |
 | signal              | 5 V | GND   | A+     | A-     | B+   | B-    | Z+     | Z-    |
 
-1. Cut both cables to the length of the cutting list, counted from the motor. Take 25 mm of the jacket off.
-2. Way B: crimp the contacts and push them in. Way A: solder the wires to the short plugs of the order, colour to colour, a piece of heat-shrink tube on every joint. Cut the cable of the motor 100 mm shorter then.
-3. Beeper, plug out of the board: red to black and yellow to blue of the motor show about 2.3 Ω each, red to yellow nothing. **A swapped pair turns the motor the wrong way round, it does no harm.** A wire of the encoder in the wrong place can: check red and black twice.
-4. Lay both cables in one loop above the motor and hold them with one cable tie.
+1. Cut both cables, counted from the motor: way B to the length of the cutting list, way A 100 mm shorter, because the short plug of the order adds these 100 mm. Take 25 mm of the jacket off.
+2. Way B: crimp the contacts and push them in. Way A: solder the wires to the short plugs of the order, colour to colour, a piece of heat-shrink tube on every joint.
+3. Beeper, plug out of the board: red to black and yellow to blue of the motor show about 2.3 Ω each, red to yellow nothing. **A swapped pair is not harmless:** the chip steers the motor by its encoder, and with a wrong pair the lever runs to its stop or trembles. The program looks for that with little force at the first start. A wire of the encoder in the wrong place can break it: check red and black twice.
+4. **Temperature sensor:** way A: solder its leads to the cable of the order, heat-shrink tube on both joints. Way B: make the leads longer with wire of 26 AWG up to the cutting list, then crimp a plug PHR-2. The two wires may be swapped. Its lug lies flat on the side of the motor, under a cable tie round the motor.
+5. Lay all three leads in one loop above the motor and hold them with one cable tie.
 
 ### Display
 
@@ -177,5 +179,5 @@ Two ribbons with ten wires lead to the levers, **both are the same cable**. One 
 5. Beeper: contact 1, at the small triangle, to contact 1 at the other end, and no neighbours joined.
 6. **One fold at 45 degrees** in each ribbon, when it is in its place. Leave the fold loose, do not press it flat.
     - To a lever: the ribbon comes through the slot in the side wall with the red wire at the bottom and turns to the front along the wall. In line with its plug on `main`, fold it down. The red edge is then on the driver's side.
-    - To the knobs: behind the display, level with the plug of the knob board, fold it to the right. The red edge is then at the bottom.
+    - To the knobs: behind the display, level with the plug of the knob board, fold it to the right, seen from behind (to the left for the driver). The red edge is then at the bottom.
 7. Between two lever modules on the same side: 90 mm of ribbon, straight through both slots, no fold, both sockets open to the same side. This desk has none.

@@ -85,8 +85,9 @@ if __name__ == '__main__':
     # EN57 brake valve: eight labelled steps, no neutral. Low end = release EP at the far end.
     brake = profile_axis('en57-desk', 1)
     check('S12 EN57 brake, 8 notches', brake, -40, 40, None, n7(-40, -80 / 7, 8), [0, 1, 2, 3, 4, 5, 5.6, 6])
-    # Dragon train brake from the real profile: fill is value 0 at the far end
-    check('S11 Dragon train brake', profile_axis('dragon2-desk', 1), -40, 40, None, [-40, -20, 0, 20, 40], [0, 1, 2, 3, 4])
+    # Dragon train brake with a lever of its own: the real profile has six steps, for the lever S10 of the Impuls 2
+    five = dict(profile_axis('dragon2-desk', 1), steps=5, stepValues=[0, 1, 2, 3, 4], stepLabels=['Fill', 'Decrease', 'Maintain', 'Increase', 'Emergency'])
+    check('S11 Dragon train brake (proposed axis)', five, -40, 40, None, [-40, -20, 0, 20, 40], [0, 1, 2, 3, 4])
     # EU07 valve, nine notches (S3 as built)
     check('S3 EU07 brake valve', profile_axis('eu07-desk', 1), 40, -40, None, n7(40, 10, 9), list(range(9)))
     # Dragon local brake: proposed axis, the profile has none yet (field local_brake 0..4)

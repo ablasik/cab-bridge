@@ -7,17 +7,19 @@ from boards import B
 from build123d import Plane, Vector
 from solidcraft import SC
 
-LOOK = dict(  # colour, metallic, roughness
-    blk=('#1c1d20', 0, 0.6),
-    tin=('#c9ccd0', 0.8, 0.35),
-    cer=('#9e805c', 0, 0.6),
-    gold=('#d8b04a', 0.9, 0.3),
-    pcb=('#141518', 0, 0.5),
-    ptc=('#1f5933', 0, 0.6),
-    white=('#edede8', 0, 0.5),
-    ivory=('#ece9df', 0, 0.5),
-    green=('#1f6b3a', 0, 0.5),
-    coil=('#3d4045', 0.2, 0.6),
+LOOK = dict(  # material, g/cm3, colour, metallic, roughness: the same names in every file of the desk
+    blk=('Moulded plastic black', 1.5, '#1c1d20', 0, 0.6),
+    tin=('Plated metal', 8.4, '#c9ccd0', 0.8, 0.35),
+    cer=('Capacitor ceramic', 5.8, '#9e805c', 0, 0.6),
+    gold=('Gold-plated contact', 8.5, '#d8b04a', 0.9, 0.3),
+    pcb=('FR-4 black', 1.85, '#141518', 0, 0.5),
+    ptc=('PTC fuse', 1.9, '#1f5933', 0, 0.6),
+    white=('Moulded plastic white', 1.5, '#edede8', 0, 0.5),
+    res=('Resistor ceramic', 3.8, '#edede8', 0, 0.5),
+    can=('Aluminium', 2.7, '#c4c7cb', 1, 0.42),
+    ivory=('Nylon ivory', 1.14, '#ece9df', 0, 0.5),
+    green=('FR-4 green', 1.85, '#1f6b3a', 0, 0.5),
+    coil=('Ferrite', 4.8, '#3d4045', 0.2, 0.6),
 )
 J = lambda r: json.loads(r[: r.rfind('}') + 1])
 s = SC()
@@ -75,11 +77,16 @@ for f in sys.argv[1:] or PLACE:
     look, group = json.load(open(f'build/{f}.json')), defaultdict(list)
     b = s.bodies()
     for k in b:
-        group[look.get(re.sub(r' \(\d+\)$', '', k), 'pcb')].append(k)
+        n = re.sub(r' \(\d+\)$', '', k)
+        kind = look.get(n, 'pcb')
+        group['res' if kind == 'white' and re.search(r' R\d+$', n) else 'can' if re.search(r' C\d+ can$', n) else kind].append(k)
     assert group['pcb'] == [body], group['pcb'][:5]
+    have = {m['name'] for m in do('material.list')['materials']}  # the app offers the materials of the other open files too
     for k, names in group.items():
-        color, metal, rough = LOOK[k]
-        do('appearance.assign', bodies=names, color=color, opacity=1, pbr=dict(metallic=metal, roughness=rough, dielectric_ior=1.5))
+        material, density, color, metal, rough = LOOK[k]
+        if material not in have:
+            do('material.create', name=material, density_g_cm3=density, color=color, opacity=1, pbr=dict(metallic=metal, roughness=rough, dielectric_ior=1.5))
+        do('material.assign', bodies=names, material=material)
     do('document.metadata.set', values=dict(author='Andrzej Błasik <andrzej.blasik@icloud.com>', license='CC BY-NC-SA 4.0', project='DragonBridge'))
     path = os.path.abspath(f'../part-files/{f}.sc')
     if os.path.exists(path):

@@ -1,6 +1,7 @@
 // What the controller notes about itself while it runs, for the diagnosis page. No hardware, so it is tested on the PC.
 #pragma once
 #include "config.h"
+#include "motor.h"
 #include "protocol.h"
 
 /// The raw readings of one lever sensor.
@@ -93,9 +94,8 @@ enum KnobPin : uint8_t { KNOB_MENU_A, KNOB_MENU_B, KNOB_MENU_SW, KNOB_LIGHT_A, K
 
 /// From core 1.
 struct Health {
-  BusScan bus[2];
+  BusScan bus;
   bool scanned = false;
-  uint8_t sensors = 0;  // bit per lever module whose angle sensor answered at the start
   LeverWatch levers[LEVERS];
   PressWatch buttons, knobs;
   LoopWatch loop;

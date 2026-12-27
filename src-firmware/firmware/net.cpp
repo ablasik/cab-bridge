@@ -247,7 +247,7 @@ void streamLoop() {
 }
 
 /// A device with its own supply may pull up a data line only while a computer is there. The socket DATA reports that through
-/// the power board, the own socket of the Pico through the 5 V in it.
+/// the main board, the own socket of the Pico through the 5 V in it.
 void joinComputer() {
   static Rhythm looks(100);
   static bool joined = true;

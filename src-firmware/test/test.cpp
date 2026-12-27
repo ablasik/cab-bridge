@@ -17,6 +17,8 @@
 #include "../firmware/settings.h"
 #include "../firmware/telemetry.h"
 
+void checkMotors();  // motor.cpp
+
 static LeverConfig lever(Source s, int low, int neutral, int high) {
   LeverConfig c;
   c.reset(s);
@@ -78,7 +80,7 @@ static void checkPage() {
 
   // A draft with another sensor: the typed password stays in the browser, the lever cannot be calibrated yet.
   Config draft = saved;
-  draft.levers[0].reset(fromModule(1)), draft.language = Language::English;
+  draft.levers[0].reset(fromModule(4)), draft.language = Language::English;
   const std::string changed = Page(draft, saved, s, info).all(true, true);
   assert(has(changed, "class=\"dirty\"") && has(changed, "hx-preserve") && has(changed, "Save the change first") && has(changed, "lang=\"en\""));
   assert(!has(changed, "\"point\":\"low\"") && has(page, "\"point\":\"low\"") && has(page, "Najpierw") == false);
@@ -88,17 +90,41 @@ static void checkPage() {
 
   // Every sentence the page can show has a translation.
   const std::regex text("\"([A-Z][a-zA-Z0-9]+[^\"<>=\\\\]*)\"");
-  for (const char* file : {"page.h", "web.cpp", "config.h", "diagnosis.h"}) {
+  for (const char* file : {"page.h", "web.cpp", "config.h", "diagnosis.h", "motor_text.h"}) {
     std::ifstream in(std::string("src-firmware/firmware/") + file);
     const std::string source((std::istreambuf_iterator<char>(in)), {});
     assert(!source.empty());
     for (std::sregex_iterator i(source.begin(), source.end(), text), end; i != end; ++i) {
       const std::string found = (*i)[1];
       bool technical = false;
-      for (const char* t : {"Polski", "English", "OK", "Wi-Fi", "Cache-Control", "HX-", "X-DragonBridge", "Use the configurator page", "SW", "GP", "U1, ", "U3, ", "J4, ", "SDA", "SCL", "ETCS"}) technical |= found.rfind(t, 0) == 0;
+      for (const char* t : {"Polski", "English", "OK", "Wi-Fi", "Cache-Control", "HX-", "X-DragonBridge", "Use the configurator page", "SW", "GP", "U1, ", "U2, ", "U3, ", "U8, ", "RS-485", "SDA", "SCL", "ETCS"}) technical |= found.rfind(t, 0) == 0;
       if (!technical && !Texts::polish(found.c_str())) printf("%s: no translation of \"%s\"\n", file, found.c_str()), assert(false);
     }
   }
+  // Saving restarts the desk, and then its levers move by themselves: not while the game runs.
+  std::ifstream web("src-firmware/firmware/web.cpp");
+  const std::string server((std::istreambuf_iterator<char>(web)), {}), save = server.substr(server.find("\nvoid save() {"));
+  assert(save.find("gameRuns()") < save.find("App::config = next"));
+
+  // A gamepad report the PC is not ready for is not lost: the next one has it.
+  GamepadReport pad;
+  int stick[AXES] = {5};
+  assert(!pad.due(stick, 0, false) && pad.due(stick, 0, true) && !pad.due(stick, 0, true) && !pad.due(stick, 1, false) && pad.due(stick, 1, true));
+
+  // What the motors say fits behind "Dźwignia 1: " on the screen.
+  const auto letters = [](const char* text) {
+    int n = 0;
+    for (; *text; text++) n += (*text & 0xC0) != 0x80;
+    return n;
+  };
+  for (const MotorText& m : MOTOR_TEXTS) assert(letters(m.polish) <= 25 && letters(m.english) <= 25);
+  for (const Feel& f : FEELS) assert(letters(f.polish) <= 22 && letters(f.english) <= 22);
+
+  // The motor of a lever: its feel in the form, its fault with what to do, live as well.
+  assert(has(page, "name=\"feel0\"") && has(page, "S1 Impuls, jazda</option>") && has(page, "Silnik jest wyłączony") && has(page, "name=\"glow\""));
+  s.motors[0].state = MotorState::Resting, s.motors[0].fault = MotorFault::SensorBroken;
+  const std::string broken = Page(saved, saved, s, info).live();
+  assert(has(broken, "id=\"motor0\" hx-swap-oob") && has(broken, "czujnika temperatury") && has(broken, "MOTOR TEMP"));
 }
 
 /// The display as the panel sees it: areas are written into it one after the other.
@@ -190,15 +216,15 @@ struct Desk {
     config.defaults(Layout::Platform);
     config.assignModules(1 << 0 | 1 << 4);
     config.language = Language::English;
-    state.modules = 1 << 0 | 1 << 4, state.expander = state.desk = state.lampSupply = state.powerBoard = true, state.portMv = 20010;
-    for (int a : {0x20, 0x36, 0x27, 0x28}) health.bus[0].set(a);
-    health.bus[1].set(0x20);
-    health.scanned = true, health.sensors = state.modules;
+    state.modules = 1 << 0 | 1 << 4, state.expander = state.desk = state.lampSupply = state.lampVolts = state.powerBoard = state.searched = true, state.portMv = 20010;
+    for (int a : {0x20, 0x28, 0x38, 0x44, 0x45}) health.bus.set(a);
+    health.scanned = true;
+    for (int m : {0, 4}) state.motors[m].state = MotorState::Running, state.motors[m].temperature = 13216, state.motors[m].reads = 100000;
     for (int i = 0; i < 2; i++) {
       LeverConfig& l = config.levers[i];
-      l.set(CAL_LOW, 100), l.set(CAL_NEUTRAL, 500), l.set(CAL_HIGH, 900);
-      state.status[i] = LeverStatus::Ok, state.agc[i] = 64;
-      health.levers[i].high = 900, health.levers[i].noise = health.levers[i].quiet = 1, health.levers[i].reads = 100000, health.levers[i].magnet = 0x20;
+      l.set(CAL_LOW, 6400), l.set(CAL_NEUTRAL, 8192), l.set(CAL_HIGH, 9982);
+      state.status[i] = LeverStatus::Ok;
+      health.levers[i].high = 3582, health.levers[i].noise = health.levers[i].quiet = 1, health.levers[i].reads = 100000;
     }
     health.buttons.worked = ~0ull, health.knobs.worked = 63;
     health.port.status[0] = 1, health.port.policy = 0x18, health.port.profiles = 2;
@@ -237,74 +263,79 @@ static void checkDiagnosis() {
     const Check c = d.only(verdict);
     assert(has(c.name, name) && has(c.value, value) && has(c.fix, fix));
   };
-  fault(Verdict::Bad, "Main board", "0x27", "U1, R13 and R14", [](Desk& d) { remove(d.health.bus[0], 0x27); });
-  fault(Verdict::Bad, "Right side, module 1", "0x20", "ribbon", [](Desk& d) { d.health.bus[1] = {}; });
-  fault(Verdict::Warn, "Right side, module 2", "0x21", "Restart", [](Desk& d) { d.health.bus[1].set(0x21); });
-  // Nothing saved yet: the settings come from the modules that answered, here only the left one.
-  fault(Verdict::Warn, "Right side, module 1", "0x20", "ribbon", [](Desk& d) {
-    d.config.defaults(Layout::Platform), d.config.assignModules(1 << 0), d.config.language = Language::English;
-    d.config.levers[0].points = 7, d.config.levers[0].high = 900;
-    d.state.modules = d.health.sensors = 1 << 0, d.health.bus[1] = {};
+  fault(Verdict::Bad, "Main board", "0x38", "U8", [](Desk& d) { remove(d.health.bus, 0x38); });
+  fault(Verdict::Bad, "Button panel", "U1, 0x20", "solder joints", [](Desk& d) { remove(d.health.bus, 0x20); });
+  fault(Verdict::Bad, "Button panel", "U3, 0x45", "solder joints", [](Desk& d) { remove(d.health.bus, 0x45); });
+  fault(Verdict::Bad, "Button panel", "0x20, 0x44, 0x45", "cable", [](Desk& d) { for (int a : {0x20, 0x44, 0x45}) remove(d.health.bus, a); });
+  fault(Verdict::Warn, "Bus of", "0x26", "address pins", [](Desk& d) { d.health.bus.set(0x26); });
+  // A line at 0 V makes every address answer: only the line is named, not the chips behind it.
+  fault(Verdict::Bad, "Bus of", "SDA, GP20", "BUTTON PANEL", [](Desk& d) { memset(d.health.bus.answers, 0xFF, 16), d.health.bus.sdaLow = true; });
+  fault(Verdict::Bad, "Bus of", "SCL, GP21", "BUTTON PANEL", [](Desk& d) { d.health.bus.sclLow = true; });
+
+  // Every fault of a motor has its own verdict, with the module it belongs to.
+  auto motor = [&fault](Verdict verdict, MotorFault why, const char* fix) {
+    fault(verdict, "Right side, module 1", "RS-485", fix, [why](Desk& d) { d.state.motors[4].fault = why, d.state.motors[4].state = MotorState::Resting; });
+  };
+  motor(Verdict::Bad, MotorFault::Driver, "plug MOTOR");
+  motor(Verdict::Bad, MotorFault::SensorBroken, "MOTOR TEMP");
+  motor(Verdict::Bad, MotorFault::SensorShorted, "MOTOR TEMP");
+  motor(Verdict::Bad, MotorFault::MotorHot, "cool down");
+  motor(Verdict::Bad, MotorFault::ChipHot, "cool down");
+  motor(Verdict::Bad, MotorFault::NoZeroMark, "two teeth");
+  motor(Verdict::Bad, MotorFault::Refused, "number");
+  motor(Verdict::Warn, MotorFault::Charger, "45 W");
+  fault(Verdict::Warn, "Left side, module 1", "RS-485", "loose", [](Desk& d) { d.state.motors[0].lost = 200; });
+  // A lost module is one fault: its lever only points to it.
+  fault(Verdict::Bad, "Right side, module 1", "RS-485", "ribbon", [](Desk& d) { d.state.motors[4] = {}, d.state.motors[4].fault = MotorFault::Silent, d.state.status[1] = LeverStatus::NoSensor; });
+  fault(Verdict::Bad, "Right side, module 1", "RS-485", "switch MODULE NO", [](Desk& d) { d.state.motors[4] = {}, d.state.motors[4].fault = MotorFault::Garbled, d.state.status[1] = LeverStatus::NoSensor; });
+  // Without 20 V the modules are dead, and only the charger is to blame.
+  fault(Verdict::Warn, "Supply", "5.00 V", "30 W", [](Desk& d) {
+    d.state.portMv = 5000, d.health.port.policy = 0, d.state.lampSupply = d.state.lampVolts = false;
+    for (int i : {0, 1}) d.state.motors[i * 4] = {}, d.state.status[i] = LeverStatus::NoPower;
   });
-  // In the settings, but silent at the start: the firmware asks again, so it works as soon as it answers.
-  fault(Verdict::Warn, "Right side, module 1", "0x20", "loose", [](Desk& d) { d.state.modules = 1 << 0; });
-  fault(Verdict::Warn, "Right ribbon", "0x26", "address pins", [](Desk& d) { d.health.bus[1].set(0x26); });
-  // A line at 0 V makes every address answer: only the line is named, not the boards behind it.
-  fault(Verdict::Bad, "Right ribbon", "SDA, GP6", "one board", [](Desk& d) { memset(d.health.bus[1].answers, 0xFF, 16), d.health.bus[1].sdaLow = true; });
-  fault(Verdict::Bad, "Left ribbon", "SCL, GP21", "power cable off J4", [](Desk& d) { d.health.bus[0].sclLow = true; });
 
-  fault(Verdict::Bad, "Power board", "23.00 V", "Unplug the desk now", [](Desk& d) { d.state.portMv = 23000; });
-  fault(Verdict::Bad, "Power board", "0.00 V", "fuse F1", [](Desk& d) { remove(d.health.bus[0], 0x28), d.state.portMv = 0, d.health.port = {}; });
+  fault(Verdict::Bad, "Supply", "23.00 V", "Unplug the desk now", [](Desk& d) { d.state.portMv = 23000; });
+  fault(Verdict::Bad, "Supply", "0.00 V", "fuse F1", [](Desk& d) { remove(d.health.bus, 0x28), d.state.portMv = 0, d.health.port = {}; });
   // Only the Pico has power: the controller answers from its 3.3 V, but nothing is attached.
-  fault(Verdict::Bad, "Power board", "0.00 V", "Plug the charger", [](Desk& d) { d.state.portMv = 0, d.health.port.status[0] = 0, d.health.port.policy = 0; });
-  fault(Verdict::Bad, "Power board", "20.01 V", "wires 7 and 8", [](Desk& d) { remove(d.health.bus[0], 0x28), d.health.port = {}; });
-  fault(Verdict::Bad, "Power board", "", "check U1", [](Desk& d) { d.health.port.profiles = 3; });
-  fault(Verdict::Bad, "Power board", "", "R3 and R4", [](Desk& d) { d.state.portMv = 100; });
-  fault(Verdict::Bad, "Power board", "9.00 V", "C15", [](Desk& d) { d.state.portMv = 9000; });
-  fault(Verdict::Bad, "12 V for the lamps", "GP22", "last one", [](Desk& d) { d.state.lampShort = true; });
-  fault(Verdict::Warn, "Power board", "5.00 V", "30 W", [](Desk& d) { d.state.portMv = 5000, d.health.port.policy = 0, d.state.lampSupply = false; });
+  fault(Verdict::Bad, "Supply", "0.00 V", "Plug the charger", [](Desk& d) { d.state.portMv = 0, d.health.port.status[0] = 0, d.health.port.policy = 0; });
+  fault(Verdict::Bad, "Supply", "20.01 V", "joints of U1", [](Desk& d) { remove(d.health.bus, 0x28), d.health.port = {}; });
+  fault(Verdict::Bad, "Supply", "", "check U1", [](Desk& d) { d.health.port.profiles = 3; });
+  fault(Verdict::Bad, "Supply", "", "R3 and R4", [](Desk& d) { d.state.portMv = 100; });
+  fault(Verdict::Bad, "Supply", "9.00 V", "C15", [](Desk& d) { d.state.portMv = 9000; });
+  fault(Verdict::Bad, "12 V for the lamps", "GP7", "last one", [](Desk& d) { d.state.lampShort = true; });
+  fault(Verdict::Bad, "12 V for the lamps", "GP7", "U3", [](Desk& d) { d.state.lampVolts = false; });
 
-  fault(Verdict::Bad, "Lever 2", "Right side, module 1", "J5", [](Desk& d) { d.state.status[1] = LeverStatus::NoSensor; });
-  fault(Verdict::Bad, "Lever 1", "", "magnet cap", [](Desk& d) { d.state.status[0] = LeverStatus::NoMagnet; });
-  fault(Verdict::Warn, "Lever 1", "", "sits flat", [](Desk& d) { d.health.levers[0].magnet = 0x28; });
-  fault(Verdict::Warn, "Lever 1", "", "across its diameter", [](Desk& d) { d.health.levers[0].magnet = 0x30; });
-  fault(Verdict::Warn, "Lever 1", "gain 120", "distance", [](Desk& d) { d.state.agc[0] = 120; });
-  fault(Verdict::Warn, "Lever 1", "noise 9", "C1 and C2", [](Desk& d) { d.health.levers[0].quiet = 9; });
-  fault(Verdict::Warn, "Lever 1", "", "loose", [](Desk& d) { d.health.levers[0].lost = 200; });
+  // The angle sensor of the button panel.
+  auto magnet = [&fault](Verdict verdict, const char* value, const char* fix, auto breakIt) {
+    fault(verdict, "Lever 1", value, fix, [&breakIt](Desk& d) {
+      d.config.levers[0].source = Source::Angle, d.state.agc[0] = 64, d.health.levers[0].magnet = 0x20, d.health.levers[0].high = 900;
+      breakIt(d);
+    });
+  };
+  magnet(Verdict::Bad, "0x36", "GP20", [](Desk& d) { d.state.status[0] = LeverStatus::NoSensor; });
+  magnet(Verdict::Bad, "", "magnet cap", [](Desk& d) { d.state.status[0] = LeverStatus::NoMagnet; });
+  magnet(Verdict::Warn, "", "distance", [](Desk& d) { d.health.levers[0].magnet = 0x28; });
+  magnet(Verdict::Warn, "", "across its diameter", [](Desk& d) { d.health.levers[0].magnet = 0x30; });
+  magnet(Verdict::Warn, "gain 120", "distance", [](Desk& d) { d.state.agc[0] = 120; });
+  magnet(Verdict::Warn, "noise 9", "magnet cap", [](Desk& d) { d.health.levers[0].quiet = 9; });
+  magnet(Verdict::Warn, "", "loose", [](Desk& d) { d.health.levers[0].lost = 200; });
+  fault(Verdict::Warn, "Lever 1", "noise 12", "swings", [](Desk& d) { d.health.levers[0].quiet = 12; });
 
-  fault(Verdict::Bad, "Doors left", "SW6, GP18", "solder bridge", [](Desk& d) { d.health.buttons.stuck = 1ull << DOORS_LEFT; });
-  fault(Verdict::Bad, "Menu knob, turn", "GP11", "knob board", [](Desk& d) { d.health.knobs.worked &= ~(1ull << KNOB_MENU_B); });
+  fault(Verdict::Bad, "Doors left", "SW6, GPA2", "solder bridge", [](Desk& d) { d.health.buttons.stuck = 1ull << DOORS_LEFT; });
+  fault(Verdict::Bad, "Menu knob, turn", "GP2", "knob board", [](Desk& d) { d.health.knobs.worked &= ~(1ull << KNOB_MENU_B); });
   fault(Verdict::Warn, "Core of the controls", "700/s", "Repair", [](Desk& d) { d.health.loop.rate = 700; });
   fault(Verdict::Warn, "Free memory", "39 / 415 KB", "Restart", [](Desk& d) { d.system.freeMemory = 40000; });
   fault(Verdict::Bad, "Last start", "", "Note", [](Desk& d) { d.system.restart = Restart::Watchdog; });
 
-  // Several modules on a side make the rounds longer, that is no fault.
-  Desk wide;
-  wide.state.modules |= 1 << 1, wide.health.sensors |= 1 << 1, wide.health.bus[0].set(0x21), wide.health.loop.rate = 300;
-  assert(!wide.look().count(Verdict::Bad) && !wide.look().count(Verdict::Warn));
-  wide.health.loop.rate = 150;
-  assert(has(wide.only(Verdict::Warn).name, "Core of the controls"));
-
-  // A dead module is one fault: its lever only points to it.
-  Desk dead;
-  dead.health.bus[1] = {}, dead.state.status[1] = LeverStatus::NoSensor;
-  assert(has(dead.only(Verdict::Bad).name, "Right side, module 1"));
-
-  // The same on a ribbon that hangs, although the status of the lever is still the old one.
-  Desk hangs;
-  hangs.health.bus[1].sdaLow = true;
-  for (const Check& c : hangs.look().checks) assert(c.name != "Lever 2" || c.verdict == Verdict::Try);
-
-  // The contacts of a module that came back late are on the page, those of a silent one are not.
+  // The contacts of a module are on the page while it answers.
   Desk late;
   const auto contacts = [&late] {
     int n = 0;
     for (const Check& c : late.look().checks) n += c.part == Part::Buttons && has(c.name, "Right side, module 1");
     return n;
   };
-  late.state.modules = 1 << 0, late.health.buttons.worked = 0;
   assert(contacts() == 3);
-  late.health.bus[1] = {};
+  late.state.motors[4] = {};
   assert(contacts() == 0);
 
   // A fresh desk: nothing is wrong before something was tried, and every button and knob waits.
@@ -320,16 +351,13 @@ static void checkDiagnosis() {
   assert(has(small.checks[0].fix, "Only for a modular desk") && small.checks[0].verdict == Verdict::Try);
 
   // With a short circuit on the bus the expander is not to blame, and the power board is on that bus as well.
-  panel.health.bus[0].sdaLow = true;
+  panel.health.bus.sdaLow = true;
   const Diagnosis shorted = panel.look();
-  assert(has(shorted.checks[0].fix, "line at 0 V first") && has(shorted.checks[1].name, "left ribbon") && has(shorted.checks[1].fix, "power cable off J4"));
+  assert(has(shorted.checks[0].fix, "line at 0 V first") && has(shorted.checks[1].name, "Bus of") && has(shorted.checks[1].fix, "BUTTON PANEL off"));
 
   // The pins on the page are those of the pin table.
-  for (unsigned i = 0; i < sizeof(PlatformPins::BUTTONS); i++) {
-    for (const DeskButton& b : PANEL) assert(b.bit != DESK_BUTTONS[i] || has(b.place, (", GP" + std::to_string(PlatformPins::BUTTONS[i])).c_str()));
-  }
-  for (int i = 0; i < 8; i++) {
-    for (const DeskButton& b : PANEL) assert(1ull << b.bit != panelButtons(1 << i) || has(b.place, ("GPB" + std::to_string(i)).c_str()));
+  for (int i = 0; i < 16; i++) {
+    for (const DeskButton& b : PANEL) assert(b.bit != PANEL_CONTACTS[i] || has(b.place, ((i < 8 ? ", GPA" : ", GPB") + std::to_string(i % 8)).c_str()));
   }
 
   // Noise is the quietest second, so a hand on the lever does no harm. The way goes across 4095/0.
@@ -361,7 +389,7 @@ static void checkDiagnosis() {
   WifiView wifi;
   const PageInfo info = {"Pico 2 W", "1", false, wifi, 7, 4, 0};
   const std::string html = Page(page.config, page.config, page.state, info).diagnosis(page.health, page.system);
-  assert(has(html, "Repair first") && html.find("SW6, GP18") < html.find("Main board") && has(html, "{\"only\":3}") && !has(html, "{\"only\":8}") && has(html, "aria-pressed=\"true\""));
+  assert(has(html, "Repair first") && html.find("SW6, GPA2") < html.find("Main board") && has(html, "{\"only\":3}") && !has(html, "{\"only\":8}") && has(html, "aria-pressed=\"true\""));
   page.config.language = Language::Polish;
   const std::string polish = Page(page.config, page.config, page.state, info).diagnosis(page.health, page.system);
   for (const char* english : {"Works", "Answers", "faults", "noise", "travel", "Lamp<", "module"}) assert(!has(polish, english));
@@ -394,6 +422,7 @@ static void checkDoor() {
 }
 
 int main() {
+  checkMotors();
   checkDoor();
   checkPicture();
   checkPage();
@@ -539,6 +568,21 @@ int main() {
   lost.lose(brake);
   assert(lost.out == OUT_MAX && lost.update(brake, 3485) == OUT_MAX);
 
+  // The encoder of a lever module counts through the travel without a wrap, in either direction.
+  static_assert(MODULE_TURN == 16000, "4000 steps of the motor, 64 to 16 teeth");
+  for (const LeverConfig& c : {lever(fromModule(0), 6400, 8192, 9982), lever(fromModule(4), 9982, 8192, 6400), lever(fromModule(0), 4700, 6491, 8283)}) {
+    checkEnds(c);
+    const int span = c.high - c.low;
+    int last = 0;
+    for (int i = 0; i <= abs(span); i++) {
+      const int p = c.position(c.low + (span < 0 ? -i : i));
+      assert(p >= last);
+      last = p;
+    }
+    assert(last == OUT_MAX && c.position(c.low - span) == 0);
+  }
+  assert(rawDelta(fromModule(0), 11000, 5000) == -6000 && !isAngle(fromModule(0)));
+
   // Sweep: ends found in any order across the wrap; hardly moved means no change.
   LeverConfig swept;
   swept.reset(Source::Angle);
@@ -586,33 +630,57 @@ int main() {
   for (int i = 0; i < 4; i++) flash[6 + i] = sum >> 8 * i;
   memcpy(flash + Settings::HEADER, other, sizeof(other));
   assert(Settings::read(b, flash));
-  assert(b.brightness == 55 && b.levers[0].source == fromModule(0) && b.levers[0].high == 0x0605 && b.levers[0].zone == LeverConfig().zone);
+  assert(b.brightness == 55 && b.levers[0].source == fromModule(0) && b.levers[0].zone == LeverConfig().zone && b.assigned);
+  // Its range came from the sensor of the boards before the motors: gone, and the lever has the feel of its type.
+  assert(!b.levers[0].points && !b.levers[0].high && b.levers[0].feel == FEEL_DRIVE);
 
   // Every setting comes back, and the numbers of the records never change.
   static_assert(Settings::LAYOUT == 1 && Settings::GAMEPAD == 2 && Settings::BRIGHTNESS == 3 && Settings::LANGUAGE == 4 && Settings::DIRECTION == 5 && Settings::SSID == 6 &&
-                    Settings::PASSWORD == 7 && Settings::KEY == 8 && Settings::DIM_LAMPS == 9 && Settings::LEVER == 32,
+                    Settings::PASSWORD == 7 && Settings::KEY == 8 && Settings::DIM_LAMPS == 9 && Settings::GLOW == 10 && Settings::ASSIGNED == 11 && Settings::LEVER == 32,
                 "an update must find the settings");
   Config every;
-  every.layout = Layout::Platform, every.gamepad = 1, every.brightness = 35, every.dimLamps = 1, every.language = Language::English, every.direction = fromModule(3);
+  every.layout = Layout::Platform, every.gamepad = 1, every.brightness = 35, every.dimLamps = 1, every.glow = 1, every.assigned = true, every.language = Language::English, every.direction = fromModule(5);
   strcpy(every.ssid, "depot"), strcpy(every.pass, "12345678"), strcpy(every.key, "abcdefghjkmn");
   for (int i = 0; i < LEVERS; i++) {
     LeverConfig& l = every.levers[i];
-    l.source = fromModule(i), l.points = 7 - i % 2, l.low = 1000 + i, l.neutral = 2000 + i, l.high = 3000 + i, l.zone = 20 + i, l.emergency = 100 + i, l.brake = i % 2;
+    l.source = hasPlace(i) ? fromModule(i) : Source::PotGp26, l.feel = i, l.points = 7 - i % 2, l.low = 1000 + i, l.neutral = 2000 + i, l.high = 3000 + i, l.zone = 20 + i, l.emergency = 100 + i, l.brake = i % 2;
   }
   uint8_t again[Settings::SIZE] = {}, first[Settings::SIZE] = {};
   const int length = Settings::write(every, first, 0x01020304);
   assert(Settings::age(first) == 0x01020304 && Settings::read(b, first));
   assert(Settings::write(b, again, 0x01020304) == length && !memcmp(first, again, length));
-  assert(!strcmp(b.key, "abcdefghjkmn") && !strcmp(b.pass, "12345678") && b.gamepad == 1 && b.dimLamps == 1 && b.levers[6].high == 3006 && b.levers[7].brake && b.levers[5].emergency == 105);
+  assert(!strcmp(b.key, "abcdefghjkmn") && !strcmp(b.pass, "12345678") && b.gamepad == 1 && b.dimLamps == 1 && b.glow == 1 && b.assigned && b.direction == fromModule(5) && b.levers[4].feel == 4 && b.levers[6].high == 3006 && b.levers[7].brake && b.levers[5].emergency == 105);
+  // The same desk as firmware 2.3.0 stored it, 11 bytes for each lever and modules in places that are gone: the levers keep type and
+  // zones, but nothing of the old range, and no motor gets a force from it.
+  {
+    uint8_t old[Settings::SIZE] = {};
+    int n = Settings::HEADER;
+    for (uint8_t value : {Settings::LAYOUT + 0, 1, 1, Settings::DIRECTION + 0, 1, (int)fromModule(2)}) old[n++] = value;
+    for (int i = 0; i < 4; i++) {
+      for (int value : {Settings::LEVER + i, 11, (int)fromModule(i * 2), 7, 0xE8, 3, 0xD0, 7, 0xB8, 11, 70, 145, i % 2}) old[n++] = value;
+    }
+    memcpy(old, Settings::MARK, 4), old[4] = n - Settings::HEADER;
+    const uint32_t sum = Settings::checksum(old + Settings::HEADER - 4, n - Settings::HEADER + 4);
+    for (int i = 0; i < 4; i++) old[6 + i] = sum >> 8 * i;
+    Config from;
+    assert(Settings::read(from, old) && !from.problem() && from.direction == Source::Off);
+    assert(from.levers[0].source == fromModule(0) && from.levers[0].zone == 70 && from.levers[0].emergency == 145 && !from.levers[0].points && from.levers[0].feel == FEEL_DRIVE);
+    assert(from.levers[2].source == fromModule(4) && !from.levers[2].brake && !from.levers[2].points && from.levers[1].source == Source::Off && from.levers[3].source == Source::Off);
+  }
   first[11] ^= 1;  // the count decides which copy is newer, so it is protected as well
   assert(!Settings::read(b, first));
   assert(!Config().gamepad);
 
   // A value from a newer firmware or another wiring costs the calibration, but not the network.
+  for (LeverConfig& l : every.levers) l.source = Source::Off;
+  every.levers[0].feel = FEEL_COUNT + 1;
+  assert(every.problem());
+  every.levers[0].feel = 0;
+  assert(!every.problem());
   every.levers[0].zone = MAX_ZONE + 1;
   assert(every.problem());
   every.repair(Layout::Platform);
-  assert(!every.problem() && !strcmp(every.ssid, "depot") && !strcmp(every.pass, "12345678") && !strcmp(every.key, "abcdefghjkmn") && every.brightness == 35 && every.dimLamps && every.language == Language::English && !every.levers[0].points);
+  assert(!every.problem() && !strcmp(every.ssid, "depot") && !strcmp(every.pass, "12345678") && !strcmp(every.key, "abcdefghjkmn") && every.brightness == 35 && every.dimLamps && every.glow && every.language == Language::English && !every.levers[0].points);
   every.levers[0].zone = 0, every.levers[0].emergency = MAX_EMERGENCY + 1;
   assert(every.problem());
 
@@ -632,8 +700,10 @@ int main() {
   assert(!a.problem() && a.layout == Layout::Platform && a.levers[0].emergency);
   a.levers[1].reset(fromModule(0));  // the module of lever 1
   assert(a.problem());
-  a.levers[1].reset(fromModule(MODULES - 1));
-  assert(!a.problem());
+  a.levers[1].reset(fromModule(5));
+  assert(!a.problem() && a.levers[1].feel == FEEL_BRAKE);
+  a.levers[1].reset(fromModule(MODULES - 1));  // a side has reset lines for two
+  assert(a.problem());
 
   a.defaults();
   a.levers[3].reset(Source::Angle);  // the button panel has three levers
@@ -643,8 +713,8 @@ int main() {
   a.defaults(Layout::Platform);
   a.assignModules(1 << 4);
   assert(!a.problem() && a.levers[0].source == fromModule(4) && a.direction == fromModule(4) && a.levers[1].source == Source::Off);
-  a.assignModules(0xFF);
-  assert(!a.problem() && a.levers[7].source == fromModule(7));
+  a.assignModules(0x33);
+  assert(!a.problem() && a.levers[3].source == fromModule(5) && a.levers[4].source == Source::Off && a.assigned);
   a.defaults(Layout::Platform);
   assert(a.levers[0].emergency == 145);
   a.assignModules(1 << 0 | 1 << 4);
@@ -666,30 +736,24 @@ int main() {
   assert(moduleInputs(0x0100) == 1 << 7 && moduleInputs(0x4000) == 1 << 13);
   assert(moduleInputs(0x8080) == 0);
 
-  // Every button of the desk has one pin, one bit and one lamp, and none is the emergency brake.
-  static_assert(sizeof(DESK_BUTTONS) == sizeof(PlatformPins::BUTTONS), "a pin for every button");
-  uint64_t wired = panelButtons(0xFF);
-  assert(__builtin_popcountll(wired) == 4 && panelButtons(1) == 1ull << DOORS_CLOSE && panelButtons(0x10) == 1ull << CRUISE && panelButtons(0x20) == 1ull << SHUNTING);
-  assert(panelButtons(0x40) == 1ull << DOORS_RIGHT && !isContact(7) && !isContact(15));  // GPA7 and GPB7 are outputs only
-  for (uint8_t bit : DESK_BUTTONS) wired |= 1ull << bit;
+  // Every button of the desk has one contact, one bit and one lamp, and none is the emergency brake.
+  const uint64_t wired = panelButtons(0xFFFF);
   assert(__builtin_popcountll(wired) == 12 && !(wired & 1u << EMERGENCY) && ETCS == 11);
-  assert(lampOutputs(wired) == 0x8EFF && lampOutputs(~wired) == 0);
-  assert(lampOutputs(1u << DOORS_LEFT) == 0x40 && lampOutputs(1u << DOORS_RIGHT) == 1 && lampOutputs(1u << ACKNOWLEDGE) == 0x10);
-  assert(lampOutputs(1ull << SPRING_BRAKE) == 0x200 && lampOutputs(1ull << SHUNTING) == 0x8000);
+  assert(__builtin_popcount(panelLamps(~0ull)) == 12 && panelLamps(wired) == panelLamps(~0ull) && !panelLamps(~wired));
+  assert(panelButtons(1) == 1ull << HORN_1 && panelButtons(1 << 8) == 1ull << CRUISE && !panelButtons(1 << 4 | 1 << 7 | 1 << 10 | 1 << 15));  // GPA7 and GPB7 are outputs only
+  assert(panelLamps(1ull << RELEASE_BRAKE) == 1 && panelLamps(1ull << SPRING_BRAKE) == 1 << 7 && panelLamps(1ull << SHUNTING) == 1 << 8 && panelLamps(1ull << CRUISE) == 1 << 15);
 
   // Direction has fixed bits on any module, every other contact its own. The lamps go the same way back.
   assert(moduleButtons(0b111, 4, false) == 7ull << 36);  // three buttons on the first module on the right
-  assert(moduleButtons(0b000101, 0, true) == 0b101 && moduleButtons(0b000101, 7, true) == 0b101);
-  assert(moduleButtons(0b000101, 0, false) == 0b101u << 12 && moduleButtons(0b100000, 7, false) == 1ull << 59);
-  assert(moduleOutputs(0b010, 3, true, true) == 0b101 && moduleOutputs(1ull << 59, 7, false, false) == 0b1000000);
+  assert(moduleButtons(0b101, 0, true) == 0b101 && moduleButtons(0b101, 5, true) == 0b101 && moduleButtons(0b101, 0, false) == 0b101u << 12);
   for (int m = 0; m < MODULES; m++) {
-    for (int pressed = 0; pressed < 64; pressed++) assert(moduleOutputs(moduleButtons(pressed, m, m == 2), m, m == 2, false) == pressed << 1);
+    for (int pressed = 0; pressed < 8; pressed++) assert(moduleLamps(moduleButtons(pressed, m, m == 1), m, m == 1) == pressed);
   }
   // The lamp test: first the control module, then the buttons of the modules, and only as many as asked for.
   assert(testLamps(0, 0xFF, 0) == 0 && testLamps(1, 0, -1) == 1ull << SPRING_BRAKE);
   assert(testLamps(24, 0, -1) == (wired & ~7ull) && testLamps(15, 1 << 0 | 1 << 4, 0) == (wired | 7));
   assert(testLamps(18, 1 << 0 | 1 << 4, 0) == (wired | 7 | 7ull << 36));
-  for (int n = 0; n <= MAX_LAMPS; n++) assert(__builtin_popcountll(testLamps(n, 0xFF, 2)) == n);
+  for (int n = 0; n <= MAX_LAMPS; n++) assert(__builtin_popcountll(testLamps(n, 0x33, 1)) == n);
   // Lamps beyond the limit go dark, the highest bits first.
   assert(limitLamps(~0ull) == 0xFFFFFF && limitLamps(0x848) == 0x848);
 
@@ -728,6 +792,7 @@ int main() {
   assert(fullPower(port, 20000));  // 30 W
   contract(1350);
   assert(!fullPower(port, 20000));  // 27 W
+  assert(motorsFor(1490) == 0 && motorsFor(1500) == 2 && motorsFor(2250) == 3 && motorsFor(3000) == 4);
   contract(3000);
   port.policy = 0;  // 5 V from a computer, whatever current it announces
   assert(port.milliamps() == 0 && !fullPower(port, 5000) && !fullPower(port, 20000));
@@ -746,8 +811,8 @@ int main() {
     for (const uint32_t end = at + time; at < end; at += 10) lamps.update(pins, lit, at);
     return lamps.on;
   };
-  constexpr uint8_t FINE = BOARD_BRIGHT | BOARD_FAULT, FAULT = BOARD_BRIGHT;
-  assert(!see(FINE, 12, 2000) && !see(FAULT, 1, 2000) && !see(0, 12, 2000) && !see(FAULT, 12, 300) && !see(FINE, 12, 100));
+  constexpr uint8_t FINE = BOARD_12V | BOARD_FAULT, FAULT = BOARD_12V;
+  assert(!see(FINE, 12, 2000) && !see(FAULT, 1, 2000) && !see(FAULT, 0, 2000) && !see(FAULT, 12, 300) && !see(FINE, 12, 100));
   assert(!see(FAULT, 12, 300) && see(FAULT, 12, 300));
   assert(see(FINE, 0, 2000) && !see(FINE, 12, 600));  // dark lamps prove nothing
 
@@ -764,45 +829,30 @@ int main() {
   supply.drop(ms);
   assert(!supply.on && !hold(true, 150) && hold(true, 100));
 
-  // Contacts: 20 ms without a change, however long a pass takes, and with modules read in turn a second reading.
-  auto pressed = [](int ms, int modules, int bounces) {
+  // Contacts: 20 ms without a change, however long a pass takes.
+  auto pressed = [](int ms, int bounces) {
     Debounce contact;
     int time = 0;
-    for (int i = 0; i < bounces; i++) assert(!contact.update(i % 2 ? 0 : 4, ms, modules));
-    for (; !contact.update(4, ms, modules); time += ms) {}
+    for (int i = 0; i < bounces; i++) assert(!contact.update(i % 2 ? 0 : 4, ms));
+    for (; !contact.update(4, ms); time += ms) {}
     return time + ms;
   };
-  assert(pressed(1, 0, 6) == 20 && pressed(1, 8, 6) == 20 && pressed(3, 0, 6) == 21 && pressed(3, 8, 6) == 27 && pressed(500, 0, 0) == 500);
+  assert(pressed(1, 6) == 20 && pressed(3, 6) == 21 && pressed(500, 0) == 500);
 
-  // Time of one pass, from the bits on the wires: a start, nine bits per byte, a stop. The ribbons are used one after the other.
-  auto writes = [](int n) { return n * (3 * 9 + 2); };
-  auto reads = [](int bytes) { return (3 + bytes) * 9 + 3; };
-  auto pass = [&](int left, int right) {
-    double us = 200;  // for everything else
-    for (int n : {left, right}) {
-      if (n) us += (writes(n > 1 ? 2 : 0) + reads(3)) * 1e6 / busHz(n);  // one sensor off, the next one on, its angle
-    }
-    const double contacts = reads(1) * 1e6 / busHz(left > right ? left : right);
-    const double panel = reads(1) / 4.0, port = (5 * reads(4) + 2 * reads(1)) / 10.0;
-    us += contacts + (panel + port) * 1e6 / busHz(left);
-    return us < 1000 ? 1.0 : us / 1000;
-  };
-  assert(busHz(0) == 400000 && busHz(1) == 400000 && busHz(2) == 100000 && busHz(4) == 100000);
-  assert(pass(1, 1) == 1.0);
-  const double four = pass(4, 0), eight = pass(4, 4);
-  printf("levers: every %.1f ms with four modules on one side, every %.1f ms with four on both; buttons of a module every %.1f ms\n", 4 * four, 4 * eight, 8 * eight);
-  assert(4 * four < 9.5 && 4 * eight < 14);
-  // What can come on top in one pass with eight modules: new lamps everywhere, one of them repeats its outputs, both sensors
-  // are checked, the main board repeats its own.
-  const double longest = eight + (writes(8 + 3) + 4 * reads(1) + writes(5)) / 100.0;
-  assert(longest < 11 && 8 * REPEAT_GAP_MS < 1000);
+  // Time of one pass, from the bits on the I2C wires at 400 kHz: a start, nine bits per byte, a stop.
+  auto writes = [](int bytes) { return ((2 + bytes) * 9 + 2) / 400.0; };
+  auto reads = [](int bytes) { return ((3 + bytes) * 9 + 3) / 400.0; };
+  // The contacts of the panel, one group of the port, and what comes once a second: both lamp chips and the setup of the contacts.
+  const double usual = 0.2 + reads(2) + reads(4), longest = usual + 2 * writes(14) + writes(14);
+  printf("controls: a pass of the loop with I2C takes %.2f ms, once a second %.2f ms\n", usual, longest);
+  assert(usual < 1 && longest < 2);
   // 125 reports a second all the same, and none made up for after a stop.
   Rhythm reports(8);
   int count = 0;
   double clock = 5000;
   for (int i = 0; clock < 15000; i++) {
     count += reports.due((uint32_t)clock);
-    clock += i % 300 ? eight : longest;
+    clock += i % 300 ? 1.0 : longest;
   }
   assert(count >= 1249 && count <= 1251);
   count = 0;
@@ -824,7 +874,7 @@ int main() {
       if (last >= 0 && i - last > gap) gap = i - last;
       last = i;
     }
-    assert(gap == 5 && (gap - 1) * eight + longest + Settled::DROP_MS + eight < 60);
+    assert(gap == 5 && (gap - 1) * 1.0 + longest + Settled::DROP_MS + 1.0 < 60);
   }
 
   // One click per detent both ways, none for a bounce or for turning back half way.

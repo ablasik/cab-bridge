@@ -3,6 +3,7 @@
 #include <SPI.h>
 #include "app.h"
 #include "inputs.h"
+#include "motor_text.h"
 #include "net.h"
 #include "picture.h"
 #include "polish.h"
@@ -26,8 +27,8 @@ constexpr int LINE = 38;  // characters across the screen
 enum Page { DRIVE, VEHICLE, STATUS, LEVER, INPUTS, SETTINGS, PAGES };
 constexpr const char* TITLES[][PAGES] = {{"Jazda", "Funkcje", "Stan", "Dźwignie", "Przyciski", "Ustawienia"},
                                          {"Drive", "Controls", "Status", "Levers", "Buttons", "Settings"}};
-constexpr const char* STATUS_TEXT[][5] = {{"wył.", "ok", "czujnik?", "magnes?", "kalibruj"},
-                                          {"off", "ok", "no sensor", "no magnet", "calibrate"}};
+constexpr const char* STATUS_TEXT[][(int)LeverStatus::Count] = {{"wył.", "ok", "czujnik?", "magnes?", "kalibruj", "szuka zera", "brak 20 V"},
+                                                                {"off", "ok", "no sensor", "no magnet", "calibrate", "finds zero", "no 20 V"}};
 
 /// The picture in memory, with Polish letters added to its font. A page is drawn completely before any of it goes to
 /// the panel, so nothing flickers.
@@ -59,7 +60,7 @@ public:
 };
 
 struct Panel : Adafruit_ST7796S {
-  Panel() : Adafruit_ST7796S(&SPI, TFT_CS, TFT_DC, TFT_RST) {}
+  Panel() : Adafruit_ST7796S(&SPI1, TFT_CS, TFT_DC, TFT_RST) {}
   void begin(uint32_t) override { Adafruit_ST7796S::begin(SPI_HZ); }  // init() would send its commands at 32 MHz
 } panel;
 Screen tft;
@@ -70,7 +71,7 @@ bool flush() {
   static uint16_t part[tiles.BUFFER];  // goes out while the next one is not prepared yet
   static bool scanned = false, busy = false;
   if (busy) {
-    if (!SPI.finishedAsync()) return false;
+    if (!SPI1.finishedAsync()) return false;
     panel.endWrite();
     busy = false;
   }
@@ -80,9 +81,9 @@ bool flush() {
   if (!scanned) return true;
   panel.startWrite();
   panel.setAddrWindow(area.x, area.y, area.w, area.h);
-  busy = SPI.transferAsync(part, nullptr, area.w * area.h * 2);
+  busy = SPI1.transferAsync(part, nullptr, area.w * area.h * 2);
   if (!busy) {  // no free DMA channel
-    SPI.transfer(part, nullptr, area.w * area.h * 2);
+    SPI1.transfer(part, nullptr, area.w * area.h * 2);
     panel.endWrite();
   }
   return false;
@@ -98,6 +99,7 @@ LeverConfig beforeCal;           // the lever as it was, for cancelling
 bool editing = false;  // the knob changes the value of the item
 Source choice = Source::Off;  // module being chosen
 bool choiceBrake = false;     // kind of lever being chosen
+int choiceFeel = 0;           // feel being chosen
 bool showSetup = false;  // how to enter the home network from a phone
 int control = 0;  // selected on the controls page
 bool choosing = false, confirming = false;
@@ -110,8 +112,8 @@ uint32_t languageMs = 0;  // when DragonBridge last changed the language in the 
 bool pictureWanted = false;
 const char* notice = "";
 
-/// A line of the settings. The first three exist once per lever.
-enum Item : uint8_t { CALIBRATE, MODULE, KIND, DIRECTION, LANGUAGE, BRIGHTNESS, LAMPS, GAMEPAD, WIFI, RESTART };
+/// A line of the settings. The first four exist once per lever.
+enum Item : uint8_t { CALIBRATE, MODULE, KIND, FEEL, DIRECTION, LANGUAGE, BRIGHTNESS, LAMPS, GLOW, GAMEPAD, WIFI, RESTART };
 struct Line {
   Item item;
   int lever;
@@ -130,10 +132,13 @@ int settingsLines(Line* out) {
   for (int i = 0; i < LEVERS; i++) {
     if (App::config.levers[i].source != Source::Off) out[n++] = {KIND, i};
   }
-  for (Item item : {DIRECTION, LANGUAGE, BRIGHTNESS, LAMPS, GAMEPAD, WIFI, RESTART}) out[n++] = {item, 0};
+  for (int i = 0; i < LEVERS; i++) {
+    if (App::config.levers[i].source != Source::Off) out[n++] = {FEEL, i};
+  }
+  for (Item item : {DIRECTION, LANGUAGE, BRIGHTNESS, LAMPS, GLOW, GAMEPAD, WIFI, RESTART}) out[n++] = {item, 0};
   return n;
 }
-constexpr int MAX_LINES = 3 * LEVERS + 7;
+constexpr int MAX_LINES = 4 * LEVERS + 8;
 
 int language() { return (int)App::config.language; }
 /// The text in the language of the screen.
@@ -168,7 +173,7 @@ void text(int x, int y, int columns, uint16_t color, const char* format, ...) {
 }
 
 uint16_t statusColor(LeverStatus s) {
-  return s == LeverStatus::Ok ? GREEN : s == LeverStatus::Off ? GREY : s == LeverStatus::NotCalibrated ? AMBER : RED;
+  return s == LeverStatus::Ok ? GREEN : s == LeverStatus::Off ? GREY : s == LeverStatus::NotCalibrated || s == LeverStatus::Searching ? AMBER : RED;
 }
 
 /// The emergency brake at the end of a lever is the only one on a small desk: say so when it is off, or when no lever
@@ -189,14 +194,14 @@ bool emergencyLost(const InputState& s) {
 bool weakCharger(const InputState& s) { return !s.lampSupply && millis() > 3000; }
 
 const char* weakChargerText(const InputState& s) {
-  return s.powerBoard ? tr("Za słaba ładowarka", "Charger too weak") : tr("Płytka zasilania nie odpowiada", "Power board does not answer");
+  return s.powerBoard ? tr("Za słaba ładowarka", "Charger too weak") : tr("Układ zasilania nie odpowiada", "Power chip does not answer");
 }
 
 const char* weakChargerHelp(const InputState& s) {
   return s.powerBoard ? tr("Potrzeba USB-C 30 W, 20 V", "Needs USB-C 30 W, 20 V") : tr("Odłącz USB-C i podłącz znowu", "Unplug USB-C, then plug it in");
 }
 
-/// The first control that does not work as the driver expects. A brake without its sensor stays where it was.
+/// The first control that does not work as the driver expects, or does not yet. A brake without its sensor stays where it was.
 bool controlFault(const InputState& s, char* out, int size) {
   for (int m = 0; m < MODULES; m++) {
     if (!(s.lost >> m & 1)) continue;
@@ -205,6 +210,16 @@ bool controlFault(const InputState& s, char* out, int size) {
   }
   for (int i = 0; i < LEVERS; i++) {
     if (App::config.levers[i].source == Source::Off) continue;
+    // What its motor says names the fault better than the lever that has no angle because of it.
+    const MotorView motor = isModule(App::config.levers[i].source) ? s.motors[moduleOf(App::config.levers[i].source)] : MotorView{};
+    if (s.lampSupply && motor.fault != MotorFault::None) {
+      snprintf(out, size, "%s %d: %s", tr("Dźwignia", "Lever"), i + 1, tr(motorText(motor).polish, motorText(motor).english));
+      return true;
+    }
+    if (s.status[i] == LeverStatus::Searching) {
+      snprintf(out, size, tr("Dźwignia %d szuka zera, puść ją", "Lever %d finds its zero, let go"), i + 1);
+      return true;
+    }
     const bool broken = s.status[i] == LeverStatus::NoSensor || s.status[i] == LeverStatus::NoMagnet;
     if (!broken && !s.held[i]) continue;
     snprintf(out, size, broken ? tr("Dźwignia %d nie działa!", "Lever %d does not work!") : tr("Dźwignię %d ustaw na 0", "Move lever %d to 0"), i + 1);
@@ -458,7 +473,11 @@ void drawLevers(const InputState& s) {
     leverLine(s, i, y);
     y += ROW;
     if (!details) continue;
-    text(10, y - 4, LINE, WHITE, tr("surowe %4d magnes %3d", "raw %4d  magnet %3d"), s.raw[i], s.agc[i]);
+    const Source source = App::config.levers[i].source;
+    const MotorView motor = isModule(source) ? s.motors[moduleOf(source)] : MotorView{};
+    const char* state = motor.fault == MotorFault::None && motor.state != MotorState::Running ? tr("silnik stoi", "motor is off") : tr(motorText(motor).polish, motorText(motor).english);
+    if (motor.temperature) text(10, y - 4, LINE, WHITE, "%s, %d C", state, Heat::celsius(motor.temperature));
+    else text(10, y - 4, LINE, WHITE, "%s", state);
     y += 36;
   }
   if (y == TOP) text(10, y, LINE, AMBER, tr("Brak dźwigni", "No levers"));
@@ -473,7 +492,7 @@ void drawButtons(const InputState& s) {
     tft.setCursor(x, y + 6);
     tft.printf("%2d", i);
   }
-  text(10, TOP + 7 * 34 + 8, LINE, WHITE, "%s", s.expander ? "" : tr("Płyta główna milczy, patrz strona WWW", "Main board is silent, see the web page"));
+  text(10, TOP + 7 * 34 + 8, LINE, WHITE, "%s", s.expander ? "" : tr("Panel przycisków milczy, patrz WWW", "Button panel silent, see the web page"));
 }
 
 Source& moduleSetting(Line line) { return line.item == DIRECTION ? App::config.direction : App::config.levers[line.lever].source; }
@@ -504,6 +523,7 @@ void saveModule(Line line) {
   Config next = App::config;
   if (line.item == DIRECTION) next.direction = choice;
   else next.levers[line.lever].reset(choice);
+  next.assigned = true;
   if (next.problem()) {
     notice = tr("Ten moduł jest zajęty", "That module is in use");
     return;
@@ -553,10 +573,16 @@ void drawSettings() {
         text(10, y, LINE, color, tr("%c Typ %d: %s", "%c Type %d: %s"), mark, line.lever + 1, brake ? tr("hamulec", "brake") : tr("jazda", "drive"));
         break;
       }
+      case FEEL: {
+        const int feel = editing && i == item ? choiceFeel : App::config.levers[line.lever].feel;
+        text(10, y, LINE, color, tr("%c Siła %d: %s", "%c Force %d: %s"), mark, line.lever + 1, feel ? tr(FEELS[feel - 1].polish, FEELS[feel - 1].english) : tr("bez siły", "none"));
+        break;
+      }
       case DIRECTION: text(10, y, LINE, color, tr("%c Kierunek: %s", "%c Direction: %s"), mark, module().c_str()); break;
       case LANGUAGE: text(10, y, LINE, color, "%c Język / Language: %s", mark, tr("polski", "English")); break;  // found in both languages
       case BRIGHTNESS: text(10, y, LINE, color, tr("%c Jasność ekranu %d%%", "%c Screen brightness %d%%"), mark, App::config.brightness); break;
       case LAMPS: text(10, y, LINE, color, tr("%c Lampki: %s", "%c Lamps: %s"), mark, App::config.dimLamps ? tr("ciemne", "dim") : tr("jasne", "bright")); break;
+      case GLOW: text(10, y, LINE, color, tr("%c Poświata przycisków %s", "%c Glow of the buttons %s"), mark, App::config.glow ? tr("wł.", "on") : tr("wył.", "off")); break;
       case GAMEPAD: text(10, y, LINE, color, tr("%c Gamepad USB %s", "%c USB gamepad %s"), mark, App::config.gamepad ? tr("wł.", "on") : tr("wył.", "off")); break;
       case WIFI: text(10, y, LINE, color, tr("%c Ustaw Wi-Fi", "%c Set up Wi-Fi"), mark); break;
       default: text(10, y, LINE, color, tr("%c Uruchom ponownie", "%c Restart"), mark);
@@ -625,6 +651,16 @@ void push() {
       Inputs::setLever(line.lever, cfg);
       App::save();
     }
+  } else if (line.item == FEEL) {
+    LeverConfig& cfg = App::config.levers[line.lever];
+    editing = !editing;
+    if (editing) {
+      choiceFeel = cfg.feel;
+    } else if (choiceFeel != cfg.feel) {
+      cfg.feel = choiceFeel;
+      Inputs::setLever(line.lever, cfg);
+      App::save();
+    }
   } else if (line.item == LANGUAGE) {
     App::config.language = App::config.language == Language::Polish ? Language::English : Language::Polish;
     App::save();
@@ -634,6 +670,9 @@ void push() {
     if (!editing) App::save();
   } else if (line.item == LAMPS) {
     App::config.dimLamps = !App::config.dimLamps;
+    App::save();
+  } else if (line.item == GLOW) {
+    App::config.glow = !App::config.glow;
     App::save();
   } else if (line.item == GAMEPAD) {
     App::config.gamepad = !App::config.gamepad;
@@ -750,6 +789,8 @@ void handleInput() {
         changeBrightness(steps);
       } else if (line.item == KIND) {
         choiceBrake = !choiceBrake;
+      } else if (line.item == FEEL) {
+        choiceFeel = constrain(choiceFeel + steps, 0, FEEL_COUNT);
       } else {
         choice = stepModule(choice, steps, moduleSetting(line));
       }
@@ -785,9 +826,9 @@ void rest(const InputState& s) {
 }  // namespace
 
 void Display::begin() {
-  SPI.setRX(NOPIN);  // every pin it could use has another job
-  SPI.setSCK(TFT_SCK);
-  SPI.setTX(TFT_MOSI);
+  SPI1.setRX(NOPIN);  // every pin it could use has another job
+  SPI1.setSCK(TFT_SCK);
+  SPI1.setTX(TFT_MOSI);
   panel.init(HEIGHT, WIDTH, 0, 0, ST7796S_BGR);
   panel.setRotation(1);
   if (!tft.begin()) return;
@@ -802,7 +843,7 @@ void Display::loop() {
   for (int c; (c = Net::streamRead()) >= 0;) telemetry.feed(c, millis());
   telemetry.expire(millis());
   Inputs::setLamps(telemetry.lamps(millis()));
-  Inputs::setDim(App::config.dimLamps);
+  Inputs::setLight(App::config.dimLamps, App::config.glow);
   if (telemetry.knobPositions) Inputs::setKnobPositions(telemetry.knobPositions);
   // The picture must not change while it is on its way: everything that draws comes after this line.
   if (!tft.getBuffer() || !flush()) return;

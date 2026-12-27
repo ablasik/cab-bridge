@@ -12,7 +12,7 @@ const options = { cwd: root, stdio: 'inherit' }
 // prettier-ignore
 const HEADERS = [
     'Arduino.h', 'Wire.h', 'WiFi.h', 'SPI.h', 'Joystick.h', 'NCMEthernetlwIP.h', 'SimpleMDNS.h', 'tusb.h',
-    'WebServer.h', 'Adafruit_ST7796S.h', 'hardware/flash.h', 'hardware/watchdog.h', 'pico/mutex.h', 'lwip/netif.h'
+    'WebServer.h', 'Adafruit_ST7796S.h', 'hardware/flash.h', 'hardware/watchdog.h', 'hardware/pwm.h', 'hardware/uart.h', 'pico/mutex.h', 'lwip/netif.h'
 ]
 for (const header of HEADERS) {
     const file = path.join(include, header)
@@ -23,9 +23,14 @@ for (const header of HEADERS) {
 // dhcp.c needs the network code of the Pico, everything else is the firmware as it is.
 const firmware = 'src-firmware/firmware'
 const sources = [
-    ...['firmware.ino', 'inputs.cpp', 'net.cpp', 'display.cpp', 'web.cpp'].map(
-        (f) => `${firmware}/${f}`
-    ),
+    ...[
+        'firmware.ino',
+        'inputs.cpp',
+        'wires.cpp',
+        'net.cpp',
+        'display.cpp',
+        'web.cpp'
+    ].map((f) => `${firmware}/${f}`),
     'prototypes/virtual-desk/host.cpp'
 ]
 try {

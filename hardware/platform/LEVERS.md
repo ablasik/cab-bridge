@@ -53,3 +53,5 @@ The emergency zone at the end of a drive lever belongs to S1 and S8. S5, S6 and 
 - The Dragon brakes copy the Traxx spring-back. Fill on the Dragon has no "drive" next to it and springs back through decrease (guess).
 - Dragon cruise control: stepless is inferred from `speed_ctrl` 0 to 120, and 120 is read as km/h (the wiki says 0 to 120 is 0 to 100 % of given force).
 - EN57: that every master controller position holds, and whether brake EP springs back.
+
+The line of every feel, angle and force point by point, is in `src-firmware/firmware/feels.h`. S11 to S13 have none yet.

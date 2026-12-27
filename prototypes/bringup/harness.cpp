@@ -36,16 +36,16 @@ struct Desk {
   Desk(const std::string& scene) {
     config.defaults(Layout::Platform);
     config.assignModules(1 << 0 | 1 << 4);
-    state.modules = 1 << 0 | 1 << 4, state.expander = state.desk = state.lampSupply = state.powerBoard = true, state.portMv = 20010;
-    for (int a : {0x20, 0x36, 0x27, 0x28}) health.bus[0].set(a);
-    health.bus[1].set(0x20);
-    health.scanned = true, health.sensors = state.modules;
+    state.modules = 1 << 0 | 1 << 4, state.expander = state.desk = state.lampSupply = state.lampVolts = state.powerBoard = state.searched = true, state.portMv = 20010;
+    for (int a : {0x20, 0x28, 0x38, 0x44, 0x45}) health.bus.set(a);
+    health.scanned = true;
+    for (int m : {0, 4}) state.motors[m].state = MotorState::Running, state.motors[m].temperature = 13216, state.motors[m].reads = 100000;
     for (int i = 0; i < 2; i++) {
       LeverConfig& l = config.levers[i];
-      if (scene != "fresh") l.set(CAL_LOW, 1000), l.set(CAL_NEUTRAL, 1459), l.set(CAL_HIGH, 1917);
-      state.status[i] = scene == "fresh" ? LeverStatus::NotCalibrated : LeverStatus::Ok, state.agc[i] = 61 + i * 9, state.raw[i] = 1459, state.axes[i] = OUT_CENTER;
+      if (scene != "fresh") l.set(CAL_LOW, 6400), l.set(CAL_NEUTRAL, 8192), l.set(CAL_HIGH, 9982);
+      state.status[i] = scene == "fresh" ? LeverStatus::NotCalibrated : LeverStatus::Ok, state.raw[i] = 8192, state.axes[i] = OUT_CENTER;
       LeverWatch& w = health.levers[i];
-      w.noise = w.quiet = 1, w.reads = 100000, w.magnet = 0x20, w.high = scene == "fresh" ? 1 : 917;
+      w.noise = w.quiet = 1, w.reads = 100000, w.high = scene == "fresh" ? 1 : 3582;
     }
     if (scene != "fresh") health.buttons.worked = ~0ull, health.knobs.worked = 63;
     health.port.status[0] = 1, health.port.policy = 0x18, health.port.profiles = 2;
@@ -54,14 +54,15 @@ struct Desk {
     system.loop.rate = 610, system.loop.average = 1600, system.loop.longest = 41000, system.loop.worst = 180000;
     system.freeMemory = 82000, system.memory = 418260, system.restart = Restart::PowerOn;
     if (scene == "faults") {
-      health.bus[1] = {}, state.status[1] = LeverStatus::NoSensor;
-      health.levers[0].magnet = 0x30, health.levers[0].quiet = 2;
+      state.motors[4] = {}, state.motors[4].fault = MotorFault::Silent, state.status[1] = LeverStatus::NoSensor;
+      state.motors[0].state = MotorState::Resting, state.motors[0].fault = MotorFault::SensorBroken, state.motors[0].temperature = 20;
+      health.bus.answers[0x45 >> 3] &= ~(1 << (0x45 & 7));
       health.buttons.stuck = 1ull << DOORS_LEFT, health.buttons.worked = ~(1ull << CRUISE), health.knobs.worked = 63 & ~(1u << KNOB_MENU_B);
-      state.portMv = 5010, health.port.policy = 0, state.lampSupply = false;
+      state.lampShort = true;
       system.restart = Restart::Brownout;
     }
     if (scene == "panel") {
-      config.defaults(), state.desk = state.expander = false, state.modules = 0, state.portMv = 0;
+      config.defaults(), state.desk = state.expander = state.lampSupply = false, state.modules = 0, state.portMv = 0;
       for (int i = 0; i < 3; i++) state.status[i] = LeverStatus::Ok, health.levers[i].high = 0, health.levers[i].quiet = 40;
       health.buttons = {};
     }
@@ -76,7 +77,7 @@ int main(int argc, char** argv) {
   d.health.lamp = atoi(argv[5]);
   WifiView wifi;
   wifi.possible = true;
-  const PageInfo info = {"Pico 2 W", "2.2.0", true, wifi, 1, atoi(argv[4]), 0};
+  const PageInfo info = {"Pico 2 W", "3.0.0", true, wifi, 1, atoi(argv[4]), 0};
   const Page page(d.config, d.config, d.state, info);
   const auto make = [&] { return part == "diagnosis" ? page.diagnosis(d.health, d.system) : part == "live" ? page.live() : page.all(false); };
   if (argc == 7) {

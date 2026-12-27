@@ -121,6 +121,8 @@ def order_no(p):
 
 
 WAY = [
+    ('XTAL', 'long side as printed, turned by 180° it is the same'),
+    ('SOD123', 'bar at the printed bar'),
     ('QFN', 'pin 1 mark of the chip at the printed dot'),
     ('VSON', 'pin 1 mark of the chip at the printed dot'),
     ('TSSOP', 'pin 1 mark of the chip at the printed dot'),
@@ -129,6 +131,7 @@ WAY = [
     ('POGO', 'either way, the spring side up'),
     ('LED', 'bar of the diode at the printed bar'),
     ('CP_', 'black half of the can on the side away from the printed +'),
+    ('TANT', 'bar of the part at the printed +'),
     ('HTSSOP', 'pin 1 mark of the chip at the printed dot'),
     ('HVSSOP', 'pin 1 mark of the chip at the printed dot'),
     ('SRP', 'either way'),
@@ -189,6 +192,8 @@ def bom_boards():
     for k in ('4', '8'):  # motor and encoder
         add(PARTS['xh'][k], 'lever', 1)
         add(PARTS['xh']['contact'], 'lever', int(k))
+    add(PARTS['housings']['2'], 'lever', 1)  # temperature sensor
+    add(PARTS['contact'], 'lever', 2)
     for k, c, l in (('10', 2, 1), ('16', 2, 0)):
         add(PARTS['ribbon sockets'][k], 'control', c)
         add(PARTS['ribbon sockets'][k], 'lever', l)
@@ -213,11 +218,11 @@ def bom_boards():
             tot[m in crimped] += desk * price
         plain = lambda x: re.sub(r'[^A-Z0-9]', '', x.upper())
         name = lambda k, c: k if not k.startswith('C') or plain(c)[:8] in plain(m) or plain(m.split()[-1])[:8] in plain(c) else f'{k}, {c}'
-        rows.append([d, m, c or '', l or '', desk, name(*f), shop, '' if fitted else 'open' if price is None else f'{price:.2f}', life])
-    s = table(['Part', 'Order number', 'Control module', 'Lever module, each', 'Desk', 'Fitted by JLCPCB as', 'Shop', 'PLN net', 'Life cycle'], rows)
+        rows.append([d, m, c or '', l or '', desk, 2 * desk, name(*f), shop, '' if fitted else 'open' if price is None else f'{price:.2f}', life])
+    s = table(['Part', 'Order number', 'Control module', 'Lever module, each', 'Desk', 'Two desks', 'Fitted by JLCPCB as', 'Shop', 'PLN net', 'Life cycle'], rows)
     return (
         s
-        + f'\n\nTogether {tot[False]:.2f} PLN net for the parts you buy and solder or plug in yourself. What JLCPCB fits is in its own offer. Way B of `CABLES.md` needs the housings, contacts and ribbon sockets as well, {tot[True]:.2f} PLN net. Rows marked open are not in the sums.'
+        + f'\n\nTogether {tot[False]:.2f} PLN net for the parts of one desk that you buy and solder or plug in yourself, {2 * tot[False]:.2f} PLN for two. What JLCPCB fits is in its own offer. Way B of `CABLES.md` needs the housings, contacts and ribbon sockets as well, {tot[True]:.2f} PLN net. Rows marked open are not in the sums.'
     )
 
 
@@ -233,7 +238,7 @@ def bom_model():
             continue
         for key, part in PARTS['bodies']:
             if re.match(key, b):
-                n.setdefault(part, Counter())[place(v['in'].split(':')[0].split('/')[0])] += 1
+                n.setdefault(part, Counter())[place(re.sub('^(Brake|Drive) kit', 'Lever module', v['in']).split(':')[0].split('/')[0])] += 1
                 break
         else:
             if not re.match(PARTS['elsewhere'], b) and not any(re.fullmatch(k, b.split(' (')[0]) for k in PARTS['print']):
@@ -243,7 +248,7 @@ def bom_model():
     order = list(dict.fromkeys(p for _, p in PARTS['bodies']))
     where = lambda c: ', '.join(f'{k} {v}' for k, v in sorted(c.items()))
     M = PARTS['mech']
-    cost = 0
+    cost = [0, 0]  # one desk, two desks
     rows = []
     for p in order:
         if p not in n:
@@ -251,13 +256,13 @@ def bom_model():
         k = sum(n[p].values())
         a, shop, price, pack = M.get(p, ['', 'at hand' if 'owned' in p else 'open', None, 1])
         if price:
-            cost += max(k, pack) * price
+            cost = [c + max(i * k, pack) * price for i, c in enumerate(cost, 1)]
         rows.append(
-            [p, k, a, shop, 'open' if price is None and shop != 'at hand' else '' if price is None else f'{price:.2f}', pack if pack > 1 else '', where(n[p])]
+            [p, k, 2 * k, a, shop, 'open' if price is None and shop != 'at hand' else '' if price is None else f'{price:.2f}', pack if pack > 1 else '', where(n[p])]
         )
     return (
-        table(['Part', 'Desk of three modules', 'Order number', 'Shop', 'PLN net each', 'Sold from', 'Where'], rows)
-        + f'\n\nTogether {cost:.2f} PLN net with whole packs, without shipping. Rows marked open are not in the sum.'
+        table(['Part', 'Desk of three modules', 'Two desks', 'Order number', 'Shop', 'PLN net each', 'Sold from', 'Where'], rows)
+        + f'\n\nTogether {cost[0]:.2f} PLN net for one desk and {cost[1]:.2f} PLN for two, with whole packs, without shipping. Rows marked open are not in the sum.'
     )
 
 
@@ -306,6 +311,7 @@ def cuts():
         ['knobs', 'main J6', 'knobs J1', 16, 'T812116A101CEU × 2', 1, LEN['knobs'], cut('knobs')],
         ['motor', 'motor', 'lever J4', 4, 'XHP-4 × 1', 2, LEN['motor'], cut('motor')],
         ['encoder', 'motor', 'lever J5', 8, 'XHP-8 × 1', 2, LEN['encoder'], cut('encoder')],
+        ['sensor', 'motor', 'lever J6', 2, 'PHR-2 × 1', 2, LEN['sensor'], cut('sensor')],
     ]
     return table(['Cable', 'From', 'To', 'Wires', 'Housings', 'Cables', 'Route in the model mm', 'Cut to mm'], rows)
 

@@ -25,6 +25,7 @@ DENSITY = (  # g/cm3, the first that fits
     ('Rubber|Foot', 1.2),
     ('^W ', 3.0),
     ('PCB', 1.9),
+    ('Motor 17HS15', 4.24),  # 330 g in the data sheet
     ('Screw|Washer|[Nn]ut |Insert|608|623|Bolt|spring|Magnet 6|DIN', 7.8),
     ('LCD|Encoder|Pico|CON|Main|Node|Power|Button', 1.6),
     ('', 1.2),
@@ -56,7 +57,5 @@ def show(name, parts):
 
 
 ALL = masses()
-SMALL = [p for p in ALL if p[1][0] < 201.3 or 'cheek' in p[2].lower()]  # without the right lever module
 show('three modules', ALL)
-show('one lever and the control module', SMALL)
-show('the same with the ballast box', SMALL + [(*BALLS, 'ballast')])
+show('the same with the ballast box', ALL + [(*BALLS, 'ballast')])

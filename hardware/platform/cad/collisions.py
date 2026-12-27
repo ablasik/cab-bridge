@@ -14,7 +14,7 @@ MEANT = [
     ('(Main|Node) J\\d header', '(Main|Node) J\\d socket'),
     ('Foot ', 'Housing|Side cover|Control|Bar'),  # rubber feet carry the frame with 0.3 mm of preload
     ('Belt 252', 'Rotor|Pulley'),  # teeth in their grooves
-    ('Set screw M4|Motor shaft', 'Pulley'),
+    ('Set screw M3x4|Motor shaft', 'Pulley'),
     ('Spring plunger M5', 'Frame'),
     ('Screw M3x1[04] DIN912 motor', 'Motor '),  # threads in the end bell
     ('(Screw|Set screw) M2', 'Housing|Control housing|Control top|Display plate|Direction plate|Start plate|Panel'),

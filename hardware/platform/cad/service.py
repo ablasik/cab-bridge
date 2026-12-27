@@ -44,6 +44,7 @@ JOBS = [  # what is done, cable, which plug moves (0 or 1), movement, an edge th
     ('plate with three buttons 50 mm off its slope', 'lid', 1, up(50, (0, -0.658, 0.753)), None),
     ('lever unit above the opening', 'motor', 0, out, 44),
     ('lever unit above the opening', 'encoder', 0, out, 44),
+    ('lever unit above the opening', 'sensor', 0, out, 44),
 ]
 bad = 0
 for what, g, e, mv, edge in JOBS:

@@ -3,7 +3,8 @@
 // Each record is an id, a length and data. Never change what an id means and never reorder the fields of
 // a lever: only add ids, or fields at the end. An older record then leaves the new fields at their
 // defaults, and an unknown one is skipped.
-// Some stored levers have a 12th byte, which is not read: a new field of a lever starts at the 13th.
+// The 12th byte of a lever is not read: an old firmware for motors had its feels there. A lever module without a 13th byte was
+// stored for the boards before the motors, whose raw values came from another sensor: it keeps its settings, but not its range.
 #pragma once
 #include <cstring>
 #include "config.h"
@@ -13,7 +14,7 @@ namespace Settings {
 constexpr int SIZE = 512;
 constexpr char MARK[] = {'D', 'B', 'S', '1'};
 constexpr int HEADER = 14;  // mark, length of the records, checksum, count
-enum Id : uint8_t { LAYOUT = 1, GAMEPAD, BRIGHTNESS, LANGUAGE, DIRECTION, SSID, PASSWORD, KEY, DIM_LAMPS, LEVER = 32 };  // LEVER + number
+enum Id : uint8_t { LAYOUT = 1, GAMEPAD, BRIGHTNESS, LANGUAGE, DIRECTION, SSID, PASSWORD, KEY, DIM_LAMPS, GLOW, ASSIGNED, LEVER = 32 };  // LEVER + number
 
 inline uint32_t checksum(const uint8_t* data, int length) {
   uint32_t h = 2166136261u;  // FNV-1a
@@ -36,6 +37,8 @@ inline int write(const Config& c, uint8_t* out, uint32_t count = 0) {
   value(GAMEPAD, c.gamepad);
   value(BRIGHTNESS, c.brightness);
   value(DIM_LAMPS, c.dimLamps);
+  value(GLOW, c.glow);
+  value(ASSIGNED, c.assigned);
   value(LANGUAGE, (uint8_t)c.language);
   value(DIRECTION, (uint8_t)c.direction);
   record(SSID, c.ssid, strlen(c.ssid));
@@ -44,7 +47,7 @@ inline int write(const Config& c, uint8_t* out, uint32_t count = 0) {
   for (int i = 0; i < LEVERS; i++) {
     const LeverConfig& l = c.levers[i];
     const uint8_t fields[] = {(uint8_t)l.source, l.points,        (uint8_t)l.low,  (uint8_t)(l.low >> 8), (uint8_t)l.neutral, (uint8_t)(l.neutral >> 8),
-                              (uint8_t)l.high,   (uint8_t)(l.high >> 8), l.zone, l.emergency, l.brake};
+                              (uint8_t)l.high,   (uint8_t)(l.high >> 8), l.zone, l.emergency, l.brake, 0, l.feel};
     record(LEVER + i, fields, sizeof(fields));
   }
   const int length = n - HEADER;
@@ -73,6 +76,7 @@ inline bool read(Config& c, const uint8_t* in) {
   if (sum != checksum(in + HEADER - 4, length + 4)) return false;
 
   c = Config();
+  c.assigned = true;  // older versions did that before the first save
   const uint8_t *p = in + HEADER, *end = p + length;
   while (end - p >= 2 && end - p - 2 >= p[1]) {
     const uint8_t id = p[0], n = p[1];
@@ -95,13 +99,18 @@ inline bool read(Config& c, const uint8_t* in) {
       if (n > 8) l.zone = d[8];
       if (n > 9) l.emergency = d[9];
       if (n > 10) l.brake = d[10];
+      if (n > 12) l.feel = d[12];
+      else if (isModule(l.source)) l.points = 0, l.low = l.neutral = l.high = 0, l.feel = l.usualFeel();
+      if (isModule(l.source) && !hasPlace(moduleOf(l.source))) l.source = Source::Off, l.points = 0;
     } else if (n > 0) {
       if (id == LAYOUT) c.layout = (Layout)d[0];
       if (id == GAMEPAD) c.gamepad = d[0];
       if (id == BRIGHTNESS) c.brightness = d[0];
       if (id == DIM_LAMPS) c.dimLamps = d[0];
+      if (id == GLOW) c.glow = d[0];
+      if (id == ASSIGNED) c.assigned = d[0];
       if (id == LANGUAGE) c.language = d[0] ? Language::English : Language::Polish;
-      if (id == DIRECTION) c.direction = (Source)d[0];
+      if (id == DIRECTION && (d[0] == 0 || hasPlace(moduleOf((Source)d[0])))) c.direction = (Source)d[0];
     }
   }
   return true;

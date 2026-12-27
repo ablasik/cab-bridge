@@ -62,7 +62,7 @@ text(4, 29.4, 'Control desk for a train simulator', 2.5)
 text(4, 24.6, 'Input  USB-C Power Delivery  20 V', 2.5, 'B')
 x = 4 + pdfmetrics.stringWidth('Input  USB-C Power Delivery  20 V', 'B', 2.5) + 0.8
 lines(0.25, (x, 25.7, x + 2.4, 25.7), *[(x + 0.9 * i, 25.1, x + 0.9 * i + 0.6, 25.1) for i in range(3)])  # direct current
-text(x + 3.2, 24.6, '1.5 A', 2.5, 'B')
+text(x + 3.2, 24.6, '2.25 A' if '--three' in sys.argv else '1.5 A', 2.5, 'B')  # three motor levers need more
 for i, k in enumerate(('Serial no.', 'Address')):
     text(4, 19.4 - 5 * i, k)
     lines(0.15, (17, 19.1 - 5 * i, 46, 19.1 - 5 * i))

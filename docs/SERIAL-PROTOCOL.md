@@ -29,9 +29,9 @@ $A,<axis0>,<axis1>,...|B,<buttons_hex>|C,<checksum>\n
 Already calibrated: 0 = full brake, 8192 = neutral, 16383 = full throttle. A lever with two ends, such as a
 train brake, has no neutral: 0 = brake released, 16383 = emergency brake. The sensor of each lever is chosen in the
 web configurator. -1 means that the lever is not there or not calibrated, and DragonBridge then sends nothing for it,
-so one profile fits desks with and without a lever.
+so one profile fits desks with and without a lever. After the start a lever with a motor also gives -1 until it has found its zero.
 
-On the desk axes 0 to 7 are levers 1 to 8, and axis 8 is the headlight knob with its positions spread evenly over 0
+On the desk axes 0 to 7 are levers 1 to 8, of which four can exist, and axis 8 is the headlight knob with its positions spread evenly over 0
 to 16383. A lever whose sensor fails keeps its last position. After a second a lever with a neutral position gives no
 power until it was at neutral again.
 
@@ -63,26 +63,31 @@ Button panel wiring:
 
 Modular desk wiring:
 
-| Bit   | Input                                                                     | Bundled profile `impuls2-desk`                                                    |
-| ----- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| 0–2   | GPA0–GPA2 of the module with the direction buttons                        | direction forward, neutral, reverse                                               |
-| 3     | GP18                                                                      | doors left                                                                        |
-| 4     | GPB0 of the expander on the main board                                    | doors close                                                                       |
-| 5     | GPB6 of the expander on the main board                                    | doors right                                                                       |
-| 6     | GP16                                                                      | SHP/CA acknowledge                                                                |
-| 7     | GP14                                                                      | sanding                                                                           |
-| 8     | GP17                                                                      | horn 1                                                                            |
-| 9     | end of a lever                                                            | emergency brake                                                                   |
-| 10    | GP15                                                                      | horn 2                                                                            |
-| 11    | GP19                                                                      | ETCS acknowledge                                                                  |
-| 12–17 | GPA0–GPA5 of the first module on the left                                 | free                                                                              |
-| 18–59 | the same six contacts of the next modules, left 2 to 4, then right 1 to 4 | first module on the right: 36 pantographs down, 37 main switch, 38 pantographs up |
-| 60–63 | GP26, GP27, then GPB4 and GPB5 of the expander on the main board          | spring brake, unlock brake pipe, cruise control, shunting mode                    |
+| Bit   | Input                                                      | Bundled profile `impuls2-desk`                                 |
+| ----- | ---------------------------------------------------------- | -------------------------------------------------------------- |
+| 0–2   | the three buttons of the module with the direction buttons | direction forward, neutral, reverse                            |
+| 3     | button panel, GPA2                                         | doors left                                                     |
+| 4     | button panel, GPB4                                         | doors close                                                    |
+| 5     | button panel, GPB3                                         | doors right                                                    |
+| 6     | button panel, GPA1                                         | SHP/CA acknowledge                                             |
+| 7     | button panel, GPB5                                         | sanding                                                        |
+| 8     | button panel, GPA0                                         | horn 1                                                         |
+| 9     | end of a lever                                             | emergency brake                                                |
+| 10    | button panel, GPB6                                         | horn 2                                                         |
+| 11    | button panel, GPA3                                         | ETCS acknowledge                                               |
+| 12–14 | the three buttons of the first module on the left          | free                                                           |
+| 18–20 | the same of the second module on the left                  | free                                                           |
+| 36–38 | the same of the first module on the right                  | pantographs down, main switch, pantographs up                  |
+| 42–44 | the same of the second module on the right                 | free                                                           |
+| 60–63 | button panel, GPA5, GPA6, GPB0, GPB1                       | spring brake, unlock brake pipe, cruise control, shunting mode |
+
+Every module has six bits from 12 on, four modules on each side, as on earlier boards. A module has three buttons and a side has room for two
+modules, so the other bits stay 0.
 
 A lever with an emergency brake zone sets bit 9 while it is pushed into that zone. The desk has no button for it.
 
 Microchip lists GPA7 and GPB7 of the MCP23017 as outputs only, so they are not used. The module of the button
-panel takes bits 16–29 in the order GPA0–GPA6, GPB0–GPB6.
+panel without a desk takes bits 16–29 in the order GPA0–GPA6, GPB0–GPB6.
 
 All buttons: active LOW, internal pull-up, 20ms debounce.
 3-pos rotary (M22-WRK3): 2 GPIOs, center = both bits 0.
@@ -172,7 +177,7 @@ record its traffic.
 ### Game
 
 `$S,1|C,<checksum>\n` says that DragonBridge is connected to the game. It comes once a second. While it does, the desk refuses to
-calibrate a lever, to change its type and to switch its emergency brake zone on or off, from a browser or from DragonBridge.
+calibrate a lever, to change its type and to switch its emergency brake zone on or off, from a browser or from DragonBridge. The settings page then saves nothing at all, because the desk restarts after that.
 
 ### Vehicle functions on the screen
 

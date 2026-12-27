@@ -25,7 +25,7 @@ COL = {
     'plug': '#26282c',
 }
 V = lambda p: Vector(*p)
-BACK = (90.492 + 1.6 * 0.8387, 62.89 - 1.6 * 0.5446)  # y and z of the middle of the knob board, on its back
+BACK = (91.2135 + 1.6 * 0.8387, 64.001 - 1.6 * 0.5446)  # y and z of the middle of the knob board, on its back
 
 
 def line(pts, radii):  # straight pieces joined by arcs, one radius for each inner corner
@@ -147,7 +147,7 @@ u57 = (0, 0.5446, 0.8387)  # up their slope
 s41 = (0, -0.753, -0.658)
 go = lambda p, d, k: tuple(p[i] + d[i] * k for i in range(3))
 centre = lambda b, r: [sum(v) / len(v) for v in zip(*pads(b, r))]
-MOTOR = {'motor': 'red black yellow blue', 'encoder': 'red black brown orange blue green yellow white'}  # leads of the StepperOnline motor, in the order of the plugs
+MOTOR = {'motor': 'red black yellow blue', 'encoder': 'red black brown orange blue green yellow white', 'sensor': 'white white'}  # leads of the StepperOnline motor and of the temperature sensor on it, in the order of the plugs
 
 
 def bus(name, m):  # from the lever board through both side walls, along the wall of the control module, folded down, into the main board. m: the right one, the same cable seen in a mirror
@@ -184,6 +184,14 @@ def make(G):
         b = [(x, 91.8, 28.1) for x, _ in pads('lid', 'J1')]
         P = [(24, 93.5, 1.4), (24, 81, 1.4), (38.5, 79, -27), (38.5, 45, -27), (38.5, 45, 8), (16, 78, 10), go((0, 91.4, 27.7), s41, 9), (0, 91.8, 28.1)]
         return [cable('lid', P, [5.5, 8, 8, 8, 8, 5], 4.4, (a, (0, -1, 0)), (b, s41), cols, (8, 8))]
+    if G == 'sensor':  # from the lug on the motor, one loop above the other leads
+        b = [(x, 93.5, z) for x, z in pads('lever', 'J6')]
+        e = tuple(sum(v) / 2 for v in zip(*b))
+        a = [(-22 + k * 0.7, 61.5, -11.0) for k in (-1, 1)]
+        P = [(-22, 61.5, -11.0), (-22, 61.5, 24), (-33, 46, 25), (4, 46, 26), (4, 71, 27), (e[0], 71, 28), (e[0], 83, 28), (e[0], 83, e[2]), e]
+        out, l = cable(G, P, [7, 9, 12, 12, 9, 5, 5], 2.6, (a, (0, 0, 1)), (b, (0, -1, 0)), MOTOR[G].split(), (7, 7))
+        lug = Pos(-22, 55, -13.34) * Box(7.2, 15.7, 1.0) - Pos(-22, 50.7, -13.34) * Cylinder(1.85, 2) + Pos(-22, 60, -12.4) * Box(5.6, 4.5, 2.4)  # NTCALUG02A103GA, flat on the motor
+        return [({k if k.startswith('sensor') else 'sensor ' + k: v for k, v in out.items()} | {'sensor lug yellow': lug.solids()[0]}, l)]
     if G in MOTOR:  # the leads lie in one and a half loops above the motor: they let it come out of the housing with its plugs in
         plug, hi = {'motor': ('J4', 0), 'encoder': ('J5', 13)}[G]
         n = len(MOTOR[G].split())
@@ -199,7 +207,7 @@ def make(G):
         A = (X + u, 2.3 + v, -50.9)
         u, v = centre('knobs', 'J1')
         B2 = (X + u, *(q + u57[i] * v for i, q in enumerate(BACK, 1)))
-        c = go((A[0], *B2[1:]), e57, UP)
+        c = go((A[0], *B2[1:]), e57, UP - 1.25)  # the layer after the fold lies 1.25 higher, at UP
         p, r = leave(A, (0, 0, 1), (0, -1, 0), 8)  # to the front and back high above the Pico, so that the Pico stays free
         y = 84
         low = go(c, u57, (y - c[1]) / u57[1])
@@ -213,7 +221,7 @@ def make(G):
 
 
 if __name__ == '__main__':
-    for G in sys.argv[1:] or ['panel', 'display', 'knobs', 'lid', 'motor', 'encoder', 'ribbon', 'ribbon-right']:
+    for G in sys.argv[1:] or ['panel', 'display', 'knobs', 'lid', 'motor', 'encoder', 'sensor', 'ribbon', 'ribbon-right']:
         ((out, L),) = make(G)
         ch = []
         for k, v in out.items():

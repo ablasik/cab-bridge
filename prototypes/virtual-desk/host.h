@@ -19,6 +19,8 @@
 
 constexpr int LOW = 0, HIGH = 1, OUTPUT = 1, INPUT_PULLUP = 2, LED_BUILTIN = 64, NOPIN = 255;
 using uint = unsigned;
+constexpr long F_CPU = 150000000;
+#define __no_inline_not_in_flash_func(name) name
 
 // 32 bits as on the Pico, so they wrap after 49.7 days and 71 minutes.
 uint32_t millis();
@@ -68,7 +70,7 @@ extern UsbSerial Serial;
 struct TwoWire {
   void setSDA(int) {}
   void setSCL(int) {}
-  void setClock(int hz) { slower = 400000 / hz; }
+  void setClock(int) {}
   void setTimeout(int, bool) {}
   void begin() {}
   void beginTransmission(uint8_t address);
@@ -79,10 +81,9 @@ struct TwoWire {
   int read();
 
   uint8_t address = 0;
-  uint32_t slower = 1;  // than 400 kHz
   std::string out, in;
 };
-extern TwoWire Wire, Wire1;
+extern TwoWire Wire;
 
 struct Rp2040 {
   void idleOtherCore();
@@ -105,6 +106,38 @@ void watchdog_update();
 inline void watchdog_disable() {}
 constexpr int GPIO_DRIVE_STRENGTH_12MA = 3;
 inline void gpio_set_drive_strength(uint, int) {}
+constexpr int GPIO_FUNC_UART = 2, GPIO_FUNC_PWM = 4;
+inline void gpio_set_function(uint, int) {}
+inline void gpio_pull_up(uint) {}
+inline void gpio_put(uint pin, bool on) { digitalWrite(pin, on); }
+inline uint32_t time_us_32() { return micros(); }
+
+inline uint pwm_gpio_to_slice_num(uint pin) { return pin / 2 % 8; }
+inline void pwm_set_clkdiv_int_frac(uint, uint8_t, uint8_t) {}
+inline void pwm_set_wrap(uint, uint16_t) {}
+inline void pwm_set_enabled(uint, bool) {}
+void pwm_set_gpio_level(uint pin, uint16_t level);
+
+/// RS-485: a frame goes out when the driver lets go of the bus.
+struct uart_inst_t;
+extern uart_inst_t *const uart0, *const uart1;
+constexpr uint32_t UART_UARTFR_BUSY_BITS = 8;
+struct UartData {
+  uart_inst_t* uart;
+  void operator=(uint32_t value);
+};
+struct uart_hw_t {
+  UartData dr;
+  uint32_t fr = 0;
+};
+uint uart_init(uart_inst_t*, uint baud);
+uint uart_set_baudrate(uart_inst_t*, uint baud);
+bool uart_is_readable(uart_inst_t*);
+inline bool uart_is_writable(uart_inst_t*) { return true; }
+char uart_getc(uart_inst_t*);
+void uart_write_blocking(uart_inst_t*, const uint8_t* data, size_t length);
+void uart_tx_wait_blocking(uart_inst_t*);
+uart_hw_t* uart_get_hw(uart_inst_t*);
 
 constexpr int FLASH_SECTOR_SIZE = 4096, FLASH_PAGE_SIZE = 256;
 extern "C" uint8_t _FS_start;
@@ -305,7 +338,7 @@ struct {
   bool transferAsync(const void*, void*, size_t) { return true; }
   bool finishedAsync() { return true; }
   void transfer(const void*, void*, size_t) {}
-} inline SPI;
+} inline SPI1;
 constexpr int ST7796S_BGR = 0;
 struct Adafruit_ST7796S {
   template <class S> Adafruit_ST7796S(S*, int, int, int) {}

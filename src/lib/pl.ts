@@ -243,10 +243,12 @@ export const texts = {
         'Połączono, ale gra nie wysłała jeszcze żadnej wartości. Jeśli tak zostanie w czasie jazdy, port 1883 zajmuje inny program, na przykład Mosquitto.',
     'You can drive, but the desk cannot report its faults here. Windows 10 has no driver for its USB network: connect over Wi-Fi to see them.':
         'Możesz jechać, ale pulpit nie może tu zgłosić swoich usterek. Windows 10 nie ma sterownika jego sieci USB: połącz się przez Wi-Fi, żeby je widzieć.',
-    'The power board of the desk does not answer. Unplug the USB-C cable and plug it in again.':
-        'Płytka zasilania pulpitu nie odpowiada. Odłącz kabel USB-C i podłącz go znowu.',
-    'The button lamps need a USB-C charger with 20 V and 1.5 A (30 W or more).':
-        'Lampki przycisków potrzebują ładowarki USB-C z 20 V i 1,5 A (30 W lub więcej).',
+    'The power chip of the desk does not answer. Unplug the USB-C cable and plug it in again.':
+        'Układ zasilania pulpitu nie odpowiada. Odłącz kabel USB-C i podłącz go znowu.',
+    'Levers and button lamps need a USB-C charger with 20 V and 1.5 A (30 W or more).':
+        'Dźwignie i lampki przycisków potrzebują ładowarki USB-C z 20 V i 1,5 A (30 W lub więcej).',
+    'A lever looks for its zero and moves by itself. Keep your hands off it for some seconds.':
+        'Dźwignia szuka zera i sama się porusza. Nie dotykaj jej przez kilka sekund.',
     'All set. You can drive.': 'Wszystko gotowe. Możesz jechać.',
     'Direction back': 'Kierunek tył',
     'Direction neutral': 'Kierunek neutralny',
@@ -276,8 +278,14 @@ export const texts = {
     'Position {n} of {total}': 'Położenie {n} z {total}',
     'This vehicle has no levers. Add them in the profile editor, under Settings.':
         'Ten pojazd nie ma dźwigni. Dodasz je w edytorze profili, w Ustawieniach.',
-    'The sensor of this lever does not answer. Unplug the desk and check the cable of the sensor.':
-        'Czujnik tej dźwigni nie odpowiada. Odłącz pulpit i sprawdź kabel czujnika.',
+    'The desk gets no angle from a lever. Its settings page names the reason under Diagnosis.':
+        'Pulpit nie dostaje kąta jednej z dźwigni. Przyczynę podaje strona Diagnostyka w jego ustawieniach.',
+    'The desk gets no angle from this lever. Its settings page names the reason under Diagnosis.':
+        'Pulpit nie dostaje kąta tej dźwigni. Przyczynę podaje strona Diagnostyka w jego ustawieniach.',
+    'This lever looks for its zero and moves by itself. Keep your hands off it for some seconds.':
+        'Ta dźwignia szuka zera i sama się porusza. Nie dotykaj jej przez kilka sekund.',
+    'This lever needs a USB-C charger with 20 V and 1.5 A (30 W or more).':
+        'Ta dźwignia potrzebuje ładowarki USB-C z 20 V i 1,5 A (30 W lub więcej).',
     'The sensor does not see the magnet of this lever. Check that the cap with the magnet sits on the axle up to its stop.':
         'Czujnik nie widzi magnesu tej dźwigni. Sprawdź, czy nasadka z magnesem jest wsunięta na oś do oporu.',
     'Store both ends of the travel to use this lever.':

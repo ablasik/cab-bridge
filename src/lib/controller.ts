@@ -25,7 +25,7 @@ const configSchema = z.object({
 const stateSchema = z.object({
     revision: z.number().optional(),
     levers: z.array(z.object({ raw: z.number(), status: z.number() })),
-    /** The charger has 20 V and 1.5 A. Only the desk measures it. */
+    /** The charger has 20 V and 1.5 A, for lamps and motors. Only the desk measures it. */
     lampSupply: z.boolean(),
     /** The USB-C controller of the desk answers and is set up. Firmware before 2.1.0 does not say. */
     powerBoard: z.boolean().default(true)
@@ -37,7 +37,7 @@ export type ControllerLive = z.output<typeof stateSchema>
 export type LeverPoint = 'low' | 'neutral' | 'high'
 
 /** FIRMWARE_VERSION in src-firmware/firmware/app.h: what this app was made for. */
-export const DESK_FIRMWARE = '2.3.0'
+export const DESK_FIRMWARE = '3.0.0'
 
 export function versionProblem(firmware: string) {
     const [theirs, ours] = [firmware, DESK_FIRMWARE].map((v) =>
@@ -59,8 +59,24 @@ export const LEVER_STATUS = {
     ok: 1,
     noSensor: 2,
     noMagnet: 3,
-    notCalibrated: 4
+    notCalibrated: 4,
+    /** A lever with a motor does not know its angle yet. */
+    searching: 5,
+    /** Its module gets no 20 V. */
+    noPower: 6
 } as const
+
+/** What the desk says is wrong with it. A lever that moves by itself comes before one that does not work. */
+export function deskProblem(state: ControllerLive) {
+    const find = (status: number) =>
+        state.levers.findIndex((l) => l.status === status)
+    if (!state.powerBoard) return 'powerBoard'
+    if (!state.lampSupply) return 'weakCharger'
+    if (find(LEVER_STATUS.searching) >= 0) return 'searching'
+    if (find(LEVER_STATUS.noSensor) >= 0) return 'noSensor'
+    const calibrate = find(LEVER_STATUS.notCalibrated)
+    return calibrate < 0 ? null : { calibrate }
+}
 
 export const controllerApi = {
     config: async () => configSchema.parse(await invoke('controller_config')),

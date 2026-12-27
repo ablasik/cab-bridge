@@ -114,28 +114,20 @@ explode(
         ('Guide', [0, 0, 70]),
         (('Lever arm', 0), [0, 0, 200]),
         ('Stem H60', [0, 0, 45]),
-        ('Segment S1', [0, -130, 170]),
         ('Grip G3', [0, 0, 300]),
         ('Washer M8 DIN125 grip', [0, 0, 150]),
         ('Disc springs', [0, 0, 160]),
         ('Screw M8x100 DIN912 core', [0, 0, 215]),
-        ('Bolt M8x65 DIN931 axle', [60, 0, -200]),
-        ('Lock nut M8 DIN985 axle', [-75, 0, -200]),
-        ('Washer M8 DIN125 axle and grip nut', [-65, 0, -200]),
-        ('Spacer nut', [-55, 0, -200]),
-        ('Magnet cap', [90, 0, -200]),
-        ('Magnet 6x2.5 diametric', [90, 0, -200]),
-        ('Sensor bracket', [125, 0, 0]),
-        ('Angle sensor', [165, 0, 0]),
+        ('Shoulder screw 8x50 M6 ISO7379 axle', [90, 0, -200]),
+        ('Lock nut M6 DIN985 axle', [-80, 0, -200]),
+        ('Washer M6 DIN125 axle', [-70, 0, -200]),
         ('Bearing 608 right', [45, 0, 0]),
         ('Bearing 608 left', [-45, 0, 0]),
-        ('Detent arm', [0, -110, -20]),
-        ('Pivot sleeve', [0, -150, -20]),
-        ('Spring cup', [0, 110, 0]),
-        ('Spring cup and springs', [0, 110, 25]),
-        ('Friction pad', [-55, 0, 20]),
-        ('Friction dome', [-70, 0, 20]),
-        ('Screw M3x45 DIN912 pivot', [-95, 0, 0]),
+        ('Friction pad', [-50, 0, -50]),
+        ('Spring plunger M5', [-90, 0, -50]),
+        ('Motor 17HS15-1504-ME1K', [-90, 30, 0]),
+        ('Pulley 2GT 16', [60, 30, 0]),
+        ('Belt 252-2MGT3-6', [95, 0, 0]),
     ],
 )
 explode(
@@ -145,8 +137,7 @@ explode(
         ('Direction plate', [0, 70, 70]),
         ('Drive kit', [0, 0, 170]),
         ('Lever mechanism', [0, 0, 170]),
-        ('Angle sensor', [0, 0, 170]),
-        ('Node electronics', [0, 130, 0]),
+        ('Lever electronics', [0, 130, 0]),
     ],
 )
 explode(
@@ -157,7 +148,6 @@ explode(
         ('Display unit', [0, 60, 130]),
         ('Display plate and holders', [0, 60, 130]),
         ('Knob electronics', [0, 60, 130]),
-        ('Power electronics', [0, 150, 0]),
         ('Ballast box, only if needed', [0, -230, 0]),
     ],
 )
@@ -167,7 +157,7 @@ if '--sections' in sys.argv:
     sys.exit()
 # ---- drawing
 AUTHOR = 'Andrzej Błasik'
-MASS = '3.2 kg'
+MASS = '3.8 kg'
 c(
     'document.metadata.set',
     values=dict(
@@ -313,7 +303,7 @@ log('3')
 # 4 lever
 S = sheet('6 Lever', 'portrait')
 LM = path('Lever mechanism')
-v = view(S, view='iso_front_right', scale='1:2', position_mm=[143, 238], source=only(LM, path('Angle sensor'), path('Drive kit')), exploded='Lever apart')
+v = view(S, view='iso_front_right', scale='1:2', position_mm=[143, 238], source=only(LM, path('Drive kit')), exploded='Lever apart')
 P = path
 labels(
     v,
@@ -323,18 +313,15 @@ labels(
         ('Disc springs', 'Disc spring 16x8.2x0.9 1', P('Disc springs'), [0, 0, 360]),
         ('Stem', 'Stem H60', P('Stem H60'), [0, 0, 245]),
         ('Rotor', 'Rotor', P('Rotor'), [0, 0, 200]),
-        ('Axle M8 x 65', 'Bolt M8x65 DIN931 axle', P('Bolt M8x65 DIN931 axle'), [60, 0, 0]),
+        ('Shoulder screw, axle', 'Shoulder screw 8x50 M6 ISO7379 axle', P('Shoulder screw 8x50 M6 ISO7379 axle'), [90, 0, 0]),
         ('Lever panel', 'Panel N1 Impuls drive', P('Panel N1'), [0, 0, 120]),
         ('Guide', 'Guide', P('Guide'), [0, 0, 70]),
-        ('Detent segment', 'Segment S1 drive and brake', P('Segment S1'), [0, -130, 170]),
-        ('Sensor board', 'PCB sensor', P('Angle sensor'), [165, 0, 0]),
-        ('Sensor bracket', 'Sensor bracket', P('Sensor bracket'), [125, 0, 0]),
-        ('Magnet cap', 'Magnet cap', P('Magnet cap'), [90, 0, 0]),
+        ('Motor with encoder', 'Motor stack', P('Motor 17HS15-1504-ME1K'), [-90, 30, 0]),
+        ('Pulley, 16 teeth', 'Pulley 2GT 16', P('Pulley 2GT 16'), [60, 30, 0]),
+        ('Belt', 'Belt 252-2MGT3-6', P('Belt 252-2MGT3-6'), [95, 0, 0]),
         ('Frame', 'Frame', P('Frame'), [0, 0, 0]),
-        ('Detent arm', 'Detent arm', P('Detent arm'), [0, -110, -20]),
-        ('Spring cup', 'Spring cup', P('Spring cup'), [0, 110, 0]),
-        ('Friction pad', 'Friction pad', P('Friction pad'), [-55, 0, 20]),
-        ('Screw M3 x 45', 'Screw M3x45 DIN912 pivot', P('Screw M3x45 DIN912 pivot'), [-95, 0, 0]),
+        ('Friction pad', 'Friction pad', P('Friction pad'), [-50, 0, -50]),
+        ('Spring plunger', 'Spring plunger M5 K0317.05', P('Spring plunger M5'), [-90, 0, -50]),
     ],
     lead=8,
 )
@@ -358,7 +345,7 @@ labels(
         ('Side cover', 'Side cover', path('Lever housing'), [0, 0, 0]),
         ('Lever with its panel', 'Panel N1 Impuls drive', path('Panel N1'), [0, 0, 170]),
         ('Direction plate', 'Direction plate', path('Direction plate'), [0, 70, 70]),
-        ('Node board', 'PCB node', path('Node board'), [0, 130, 0]),
+        ('Lever board', 'PCB lever', path('Lever board'), [0, 130, 0]),
     ],
 )
 log('5')
@@ -381,7 +368,6 @@ labels(
         ('Button panel', 'Panel N8 control', path('Control panel'), [0, 0, 170]),
         ('Main board with Pico', 'PCB main', path('Main board'), [0, 0, 110]),
         ('Display and knobs', 'Display plate', path('Display plate and holders'), [0, 60, 130]),
-        ('Power board', 'PCB power', path('Power board'), [0, 150, 0]),
         ('Ballast box,\nonly if the desk slides', 'Ballast lid', path('Ballast box, only if needed'), [0, -230, 0]),
     ],
 )
@@ -394,7 +380,7 @@ for n in SH:
             title='Control desk, ' + n[2:].lower(),
             legal_owner=AUTHOR + ', CC BY-NC-SA 4.0',
             created_by=AUTHOR,
-            material='PETG, steel',
+            material='PETG, ASA, steel',
             mass=MASS if n[0] == '1' else '',
             **({'scale': '1:1.25'} if 'Section' in n else {'scale': '1:2'} if n[0] == '1' else {}),
         ),

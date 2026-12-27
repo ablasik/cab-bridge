@@ -39,41 +39,43 @@ constexpr int NO_AXIS = -1;
 inline uint32_t moduleInputs(uint16_t pressed) { return (pressed & 0x7F) | ((pressed >> 1) & 0x3F80); }
 
 /// Bits of the modular desk: 0 to 2 direction (on a lever module), then the control module, then six
-/// contacts for each of the eight modules from 12 on, then four more buttons of the control module. A lever pushed into its emergency zone sets the emergency bit.
+/// for each of the eight modules from 12 on, of which the first three are used, then four more buttons of the control module. A
+/// lever pushed into its emergency zone sets the emergency bit.
 enum DeskBit : uint8_t { DOORS_LEFT = 3, DOORS_CLOSE, DOORS_RIGHT, ACKNOWLEDGE, SANDING, HORN_1, EMERGENCY, HORN_2, ETCS, SPRING_BRAKE = 60, RELEASE_BRAKE, CRUISE, SHUNTING };
 
-/// Buttons on PlatformPins::BUTTONS, in the same order.
-constexpr uint8_t DESK_BUTTONS[] = {DOORS_LEFT, ACKNOWLEDGE, SANDING, HORN_1, HORN_2, ETCS, SPRING_BRAKE, RELEASE_BRAKE};
+/// A place of the button panel that has nothing.
+constexpr uint8_t NOTHING = 64;
+/// The contact on each pin of the MCP23017 of the panel, GPA0 to GPA7 and then GPB0 to GPB7.
+constexpr uint8_t PANEL_CONTACTS[] = {HORN_1, ACKNOWLEDGE, DOORS_LEFT, ETCS, NOTHING, SPRING_BRAKE, RELEASE_BRAKE, NOTHING,
+                                      CRUISE, SHUNTING, NOTHING, DOORS_RIGHT, DOORS_CLOSE, SANDING, HORN_2, NOTHING};
+/// The lamp on each output of the two TLC59108F, first the one at 0x44, then the one at 0x45.
+constexpr uint8_t PANEL_LAMPS[] = {RELEASE_BRAKE, NOTHING, DOORS_LEFT, HORN_1, ACKNOWLEDGE, ETCS, NOTHING, SPRING_BRAKE,
+                                   SHUNTING, NOTHING, DOORS_RIGHT, SANDING, HORN_2, DOORS_CLOSE, NOTHING, CRUISE};
 
-/// What is on each pin of the expander on the main board, GPA0 to GPA7 and then GPB0 to GPB7: the contacts of four
-/// buttons on port B, a lamp on every other pin.
-constexpr uint8_t PANEL_CONTACTS = 0b01110001;
-constexpr uint8_t PANEL_PINS[] = {DOORS_RIGHT, SANDING, HORN_2, HORN_1, ACKNOWLEDGE, ETCS, DOORS_LEFT, DOORS_CLOSE,
-                                  DOORS_CLOSE, SPRING_BRAKE, RELEASE_BRAKE, CRUISE, CRUISE, SHUNTING, DOORS_RIGHT, SHUNTING};
-constexpr bool isContact(int pin) { return pin >= 8 && PANEL_CONTACTS >> (pin - 8) & 1; }
-
-/// Pressed contacts on port B of the expander as bits of the protocol.
-inline uint64_t panelButtons(uint8_t pressed) {
+/// Pressed contacts of the panel, port A in the low byte, as bits of the protocol.
+inline uint64_t panelButtons(uint16_t pressed) {
   uint64_t out = 0;
-  for (int i = 0; i < 8; i++) out |= (uint64_t)(pressed & PANEL_CONTACTS & 1 << i ? 1 : 0) << PANEL_PINS[i + 8];
+  for (int i = 0; i < 16; i++) {
+    if (pressed >> i & 1 && PANEL_CONTACTS[i] != NOTHING) out |= 1ull << PANEL_CONTACTS[i];
+  }
   return out;
 }
 
 /// The twelve lamps in the order of the lamp test.
 constexpr uint8_t DESK_LAMPS[] = {SPRING_BRAKE, RELEASE_BRAKE, CRUISE, SHUNTING, DOORS_LEFT, HORN_1, ACKNOWLEDGE, HORN_2, DOORS_CLOSE, ETCS, SANDING, DOORS_RIGHT};
 
-/// Lit buttons to the outputs of the expander, port A in the low byte.
-inline uint16_t lampOutputs(uint64_t lit) {
+/// Lit buttons to the outputs of the two lamp chips, the one at 0x44 in the low byte.
+inline uint16_t panelLamps(uint64_t lit) {
   uint16_t out = 0;
-  for (int i = 0; i < 16; i++) out |= (isContact(i) ? 0 : lit >> PANEL_PINS[i] & 1) << i;
+  for (int i = 0; i < 16; i++) out |= (PANEL_LAMPS[i] != NOTHING && lit >> PANEL_LAMPS[i] & 1) << i;
   return out;
 }
 
-constexpr int CONTACTS = 6, DIRECTION_CONTACTS = 3, MODULE_BIT = 12;
+constexpr int CONTACTS = 3, MODULE_BITS = 6, MODULE_BIT = 12;
 
 /// Bit of a contact, and of the lamp in it. The direction buttons have the same bits on every module.
 inline int contactBit(int module, int contact, bool direction) {
-  return direction && contact < DIRECTION_CONTACTS ? contact : MODULE_BIT + module * CONTACTS + contact;
+  return direction ? contact : MODULE_BIT + module * MODULE_BITS + contact;
 }
 
 /// Pressed contacts of a lever module as bits of the protocol.
@@ -83,10 +85,10 @@ inline uint64_t moduleButtons(uint8_t pressed, int module, bool direction) {
   return out;
 }
 
-/// The same way back for the lamps, as GPB1 to GPB6. GPB0 connects the angle sensor.
-inline uint8_t moduleOutputs(uint64_t lit, int module, bool direction, bool sensor) {
-  uint8_t out = sensor ? 1 : 0;
-  for (int i = 0; i < CONTACTS; i++) out |= (lit >> contactBit(module, i, direction) & 1) << (i + 1);
+/// The same way back for the lamps.
+inline uint8_t moduleLamps(uint64_t lit, int module, bool direction) {
+  uint8_t out = 0;
+  for (int i = 0; i < CONTACTS; i++) out |= (lit >> contactBit(module, i, direction) & 1) << i;
   return out;
 }
 
@@ -97,18 +99,15 @@ inline uint64_t limitLamps(uint64_t lit) {
   return lit;
 }
 
-/// The first `count` lamps of the desk, for a test without the game: the control module, then the three contacts
-/// with buttons of every module found, then their other contacts.
+/// The first `count` lamps of the desk, for a test without the game: the control module, then every module found.
 inline uint64_t testLamps(int count, uint8_t found, int directionModule) {
   uint64_t lit = 0;
   auto add = [&](int bit) {
     if (count > 0 && !(lit >> bit & 1)) lit |= 1ull << bit, count--;
   };
   for (uint8_t bit : DESK_LAMPS) add(bit);
-  for (int first : {0, DIRECTION_CONTACTS}) {
-    for (int m = 0; m < 8; m++) {
-      for (int i = first; found >> m & 1 && i < first + DIRECTION_CONTACTS; i++) add(contactBit(m, i, m == directionModule));
-    }
+  for (int m = 0; m < 8; m++) {
+    for (int i = 0; found >> m & 1 && i < CONTACTS; i++) add(contactBit(m, i, m == directionModule));
   }
   return lit;
 }
@@ -141,9 +140,9 @@ struct PortRegisters {
   int milliamps() const { return contract() ? pdField(request) * 10 : 0; }
 };
 
-/// Pins of the TCA9534A on the power board. Only BOARD_BRIGHT is an output, a resistor holds it high until then.
+/// Pins of the TCA9534A on the main board, all inputs.
 constexpr uint8_t BOARD_COMPUTER = 1 << 4;  // 5 V at the socket DATA
-constexpr uint8_t BOARD_BRIGHT = 1 << 0;    // high = 12 V for the lamps, low = 5 V, dim
+constexpr uint8_t BOARD_12V = 1 << 1;       // the 12 V converter works
 constexpr uint8_t BOARD_FAULT = 1 << 3;     // low = the switch of the lamps limits the current, or it feeds no lamp
 
 /// A short of the lamp supply. The switch reports the same when it feeds less than 20 mA, so its word counts only while
@@ -154,24 +153,27 @@ struct LampShort {
   bool on = false;
   uint32_t sinceMs = 0;  // when the reading last agreed with `on`, or counted for nothing
 
+  /// `lit` is 0 while the lamps are off or dim: then the switch goes off 200 times a second by itself.
   bool update(uint8_t pins, int lit, uint32_t now) {
     const bool fault = !(pins & BOARD_FAULT);
-    if (lit < LAMPS || !(pins & BOARD_BRIGHT) || fault == on) sinceMs = now;
+    if (lit < LAMPS || fault == on) sinceMs = now;
     else if (now - sinceMs >= LAST_MS) on = fault, sinceMs = now;
     return on;
   }
 };
 
-/// Which registers of the power board a pass of the loop reads, one group at a time so that no pass gets long. What the port
+/// Which registers of the supply a pass of the loop reads, one group at a time so that no pass gets long. What the port
 /// offers comes twice in a round.
 enum class PortRead : uint8_t { None, Status, Policy, Request, Profiles, Second, Board };
 constexpr PortRead PORT_ROUND[] = {PortRead::Status, PortRead::Board, PortRead::Policy, PortRead::None, PortRead::Request,
                                    PortRead::Status, PortRead::Profiles, PortRead::None, PortRead::Second, PortRead::Request};
 constexpr int PORT_TURNS = sizeof(PORT_ROUND);
 
-/// A charger with 20 V and 1.5 A, as every one of 30 W or more has. The whole desk with all lamps takes 0.45 A, at the worst
-/// limits 0.85 A. With anything less the lamps stay dark. The chip and the measured voltage have to agree.
+/// A charger with 20 V and 1.5 A, as every one of 30 W or more has: lamps, screen and Pico take 0.71 A at most, a motor 0.25 A
+/// while it holds its full force. With anything less lamps and motors stay off. The chip and the measured voltage have to agree.
 constexpr int NEEDED_MA = 1500;
+/// Two motors with 1.5 A, a third one with 2.25 A (hardware/platform/WIRING.md), a fourth one with 3 A by the same count.
+inline int motorsFor(int milliamps) { return milliamps >= 3000 ? 4 : milliamps >= 2250 ? 3 : milliamps >= NEEDED_MA ? 2 : 0; }
 inline bool fullPower(const PortRegisters& port, int vbusMv) {
   return port.isSetUp() && port.milliamps() >= NEEDED_MA && vbusMv >= MIN_VBUS_MV && vbusMv <= MAX_VBUS_MV;
 }
@@ -199,10 +201,6 @@ struct Settled {
   }
 };
 
-/// Clock of a ribbon with this many modules. The closed sensor switch of every node board loads the wires, so more than one
-/// module needs the slow mode of I2C, which allows edges of 1000 ns instead of 300 ns.
-inline uint32_t busHz(int modules) { return modules > 1 ? 100000 : 400000; }
-
 /// A fixed rhythm: a late call does not move the next ones.
 struct Rhythm {
   uint32_t periodMs, dueMs = 0;
@@ -218,31 +216,27 @@ struct Rhythm {
   }
 };
 
-/// At most one module in this time repeats its outputs, so that eight of them never do it in one pass. All have their turn
-/// within a second.
-constexpr uint32_t REPEAT_GAP_MS = 100;
-
-/// Contacts that count only after they stayed the same. One pass of the loop takes 1 ms, on a slow ribbon up to 3 ms.
+/// Contacts that count only after they stayed the same. One pass of the loop takes 1 ms. A lever module is asked for each contact
+/// at least every 10 ms, so a second reading is always there.
 struct Debounce {
   static constexpr int HOLD_MS = 20;
 
   uint64_t state = 0;
-  uint8_t age[64] = {}, seen[64] = {};
+  uint8_t age[64] = {};
 
-  /// `ms` since the last call. The modules are read in turn, so more than `modules` passes make sure of a second reading.
-  uint64_t update(uint64_t reading, int ms, int modules = 0) {
+  /// `ms` since the last call.
+  uint64_t update(uint64_t reading, int ms) {
     if (ms > HOLD_MS) ms = HOLD_MS;
     for (int i = 0; i < 64; i++) {
       const uint64_t bit = 1ull << i;
       if (!((reading ^ state) & bit)) {
-        age[i] = seen[i] = 0;
+        age[i] = 0;
         continue;
       }
       if (age[i] < HOLD_MS) age[i] += ms;
-      if (seen[i] < 255) seen[i]++;
-      if (age[i] < HOLD_MS || seen[i] <= modules) continue;
+      if (age[i] < HOLD_MS) continue;
       state ^= bit;
-      age[i] = seen[i] = 0;
+      age[i] = 0;
     }
     return state;
   }

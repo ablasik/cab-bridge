@@ -87,6 +87,17 @@ void statusLed() {
   digitalWrite(LED_BUILTIN, period && (millis() / period) % 2);
 }
 
+/// A new desk takes the modules it finds as its levers, as soon as they have power. The next save makes that final.
+void assignModules() {
+  if (App::config.assigned || App::config.layout != Layout::Platform) return;
+  const InputState s = Inputs::snapshot();
+  if (!s.searched || !s.modules) return;
+  App::config.assignModules(s.modules);
+  for (int i = 0; i < LEVERS; i++) Inputs::setLever(i, App::config.levers[i]);
+  Inputs::setDirection(App::config.direction);
+  App::revision++;
+}
+
 }  // namespace
 
 Config App::config;
@@ -108,12 +119,14 @@ void App::save() {
   Settings::write(config, data, saves + 1);
   const int next = 1 - newest;
   const uint32_t offset = (uintptr_t)copy(next) - XIP_BASE;
+  const bool controls = Inputs::pause();
   noInterrupts();
-  rp2040.idleOtherCore();
+  if (!controls) rp2040.idleOtherCore();
   flash_range_erase(offset, FLASH_SECTOR_SIZE);
   flash_range_program(offset, data, sizeof(data));
-  rp2040.resumeOtherCore();
+  if (!controls) rp2040.resumeOtherCore();
   interrupts();
+  if (controls) Inputs::resume();
   if (memcmp(copy(next), data, sizeof(data))) return;  // the old copy stays in use, the next save tries again
   newest = next;
   saves++;
@@ -121,7 +134,7 @@ void App::save() {
 
 bool App::calibrate(int lever, CalPoint point) {
   const InputState s = Inputs::snapshot();
-  if (!isPot(config.levers[lever].source) && !isAngle(config.levers[lever].source)) return false;
+  if (config.levers[lever].source == Source::Off) return false;
   if (s.status[lever] != LeverStatus::Ok && s.status[lever] != LeverStatus::NotCalibrated) return false;
   if (point == CAL_NEUTRAL && config.levers[lever].brake) return false;
   config.levers[lever].set(point, s.raw[lever]);
@@ -159,12 +172,7 @@ void setup() {
   App::revision = rp2040.hwrand32() >> 2;  // a page or an app from before the restart must not fit by chance
   // The two layouts use the same pins in opposite directions, so the board itself decides.
   const bool desk = Inputs::findDesk(), stored = loadSettings();
-  const bool fresh = !stored || App::config.problem() || (desk && App::config.layout != Layout::Platform);
-  if (fresh) App::config.repair(desk ? Layout::Platform : Layout::Panel);
-  if (App::config.layout == Layout::Platform) {
-    const uint8_t sensors = Inputs::scanModules();
-    if (fresh) App::config.assignModules(sensors);
-  }
+  if (!stored || App::config.problem() || (desk && App::config.layout != Layout::Platform)) App::config.repair(desk ? Layout::Platform : Layout::Panel);
   pinMode(LED_BUILTIN, OUTPUT);
 
   Serial.begin(115200);
@@ -183,6 +191,7 @@ void loop() {
   feedWatchdog();
   if (sweepActive) sweepLoop();
   panelButton();
+  assignModules();
   Net::loop();
   if (App::config.layout == Layout::Platform) {
     Display::loop();

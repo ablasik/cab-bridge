@@ -3,12 +3,15 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
+#include "feels.h"
 
 constexpr int OUT_MAX = 16383;   // protocol range, 14 bits
 constexpr int OUT_CENTER = 8192;
 
-/// Lever modules of the desk: four on the left ribbon, then four on the right one.
-constexpr int MODULES = 8, MODULES_PER_SIDE = 4;
+/// Lever modules of the desk, counted from the control module: numbers 0 to 3 on the left ribbon, 4 to 7 on the right one. The
+/// boards have reset lines for two on each side. The other numbers stay free, so that settings and profiles keep their meaning.
+constexpr int MODULES = 8, MODULES_PER_SIDE = 4, PLACES_PER_SIDE = 2;
+constexpr bool hasPlace(int module) { return module >= 0 && module < MODULES && module % MODULES_PER_SIDE < PLACES_PER_SIDE; }
 
 /// Stored in the settings and used by the configurator, so a number never changes its meaning. From
 /// Module on there is one value per lever module.
@@ -18,12 +21,17 @@ inline bool isModule(Source s) { return s >= Source::Module && s < Source::Count
 inline int moduleOf(Source s) { return (int)s - (int)Source::Module; }
 inline Source fromModule(int module) { return (Source)((int)Source::Module + module); }
 
-
-inline bool isAngle(Source s) { return s == Source::Angle || isModule(s); }
+/// An AS5600 on the button panel. The encoder of a lever module counts through its whole travel and never starts again at 0.
+inline bool isAngle(Source s) { return s == Source::Angle; }
 inline bool isPot(Source s) { return s >= Source::PotGp26 && s <= Source::PotGp28; }
 
+/// Teeth of the belt wheels of a lever module. Everything about force, speed and angle follows from these two.
+constexpr int ROTOR_TEETH = 64, MOTOR_TEETH = 16;
+/// Raw steps in one turn of the lever by the encoder in its motor, which has 4000 of its own.
+constexpr int ENCODER_STEPS = 4000, MODULE_TURN = ENCODER_STEPS * ROTOR_TEETH / MOTOR_TEETH;
+
 /// Potentiometers are oversampled to 14 bits. The AS5600 has 12 bits per turn.
-inline int rawRange(Source s) { return isAngle(s) ? 4096 : 16384; }
+inline int rawRange(Source s) { return isAngle(s) ? 4096 : isModule(s) ? MODULE_TURN : 16384; }
 
 /// Signed way from one raw value to another. An angle takes the short way round, because the
 /// magnet is glued at a random angle and the travel may cross 4095/0.
@@ -52,9 +60,12 @@ struct LeverConfig {
   uint8_t zone = 15;   // neutral zone on each side, 0.1 % of the travel: as wide as the detent
   uint8_t emergency = 0;  // travel past full service, 0.1 %, with the emergency brake at its end, 0 = none
   bool brake = false;  // train brake or another lever with two ends and no neutral position
+  uint8_t feel = 0;    // desk: which lever its motor imitates, a number of feels.h, 0 = no force
 
   bool has(CalPoint p) const { return points & p; }
   bool calibrated() const { return has(CAL_LOW) && has(CAL_HIGH); }
+  /// The levers of the Impuls, until the user chooses.
+  uint8_t usualFeel() const { return !isModule(source) ? 0 : brake ? FEEL_BRAKE : FEEL_DRIVE; }
 
   /// A potentiometer works without calibration, a magnet does not.
   void reset(Source s) {
@@ -65,6 +76,7 @@ struct LeverConfig {
     zone = width;
     emergency = last;
     brake = ends;
+    feel = usualFeel();
     if (isPot(s)) {
       high = 16383;
       points = CAL_LOW | CAL_HIGH;
@@ -148,7 +160,7 @@ struct LeverFilter {
     return isAngle(s) ? r & 4095 : r;
   }
 
-  /// `ticks` is the time since the last sample in milliseconds: levers on one ribbon take turns.
+  /// `ticks` is the time since the last sample in milliseconds.
   int update(const LeverConfig& cfg, int sample, int ticks = 1) {
     if (!started) {
       smooth = sample * ONE;
@@ -222,7 +234,7 @@ struct LeverSweep {
     if (max - min < rawRange(cfg.source) / 20) return false;
     // A calibrated lever keeps its direction. Otherwise the raw angle falls towards throttle, with DIR on GND.
     const bool rises = cfg.calibrated() ? rawDelta(cfg.source, cfg.low, cfg.high) > 0 : !isAngle(cfg.source);
-    const int mask = rawRange(cfg.source) - 1;
+    const int mask = isAngle(cfg.source) ? 4095 : 0xFFFF;
     cfg.low = (start + (rises ? min : max)) & mask;
     cfg.high = (start + (rises ? max : min)) & mask;
     const int span = rawDelta(cfg.source, cfg.low, cfg.high), n = rawDelta(cfg.source, cfg.low, cfg.neutral);

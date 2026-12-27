@@ -1,6 +1,7 @@
 // The desk around the firmware: chips on the I2C buses, buttons, USB cable, Wi-Fi and flash, moved by lines on
 // standard input. Core 0 is the main thread, core 1 another one. Usage: virtual-desk <flash file> [<first millis()>]
 #include "host.h"
+#include "../../src-firmware/test/motor.h"
 #include "dhcp.h"
 #include <arpa/inet.h>
 #include <atomic>
@@ -18,7 +19,7 @@
 #include <vector>
 
 UsbSerial Serial;
-TwoWire Wire, Wire1;
+TwoWire Wire;
 Rp2040 rp2040;
 
 namespace {
@@ -56,26 +57,41 @@ std::atomic<uint32_t> reads[32];  // how often the firmware looked at each pin
 
 /// MCP23017 with BANK = 0: register A and B by turns, the address counts up.
 struct Expander {
-  bool there = false;
+  bool there = true;
   uint8_t reg[22] = {0xFF, 0xFF}, pressed[2] = {};  // all pins are inputs after power on
   uint8_t read(uint8_t at) const {
     if (at == 0x12 || at == 0x13) return (~pressed[at & 1] & reg[at & 1]) | output(at & 1);  // open inputs are pulled up
     return at < 22 ? reg[at] : 0;
   }
   uint8_t output(int port) const { return reg[0x14 + port] & ~reg[port]; }
-  void powerOn() {
-    memset(reg, 0, sizeof(reg));
-    reg[0] = reg[1] = 0xFF;
-  }
-} mainBoard, modules[8];
+} panel;
 
-struct Angle {
-  bool there = false, magnet = true;
-  int raw = 0;
-  uint8_t read(uint8_t at) const {
-    return at == 0x0B ? (magnet ? 0x20 : 0x10) : at == 0x0C ? raw >> 8 : at == 0x0D ? raw & 0xFF : at == 0x1A ? 64 : 0;
+/// The lever modules, as in the test of the firmware, but in the time of this computer.
+SimDesk levers;
+/// What outlives a restart of the Pico: the hand on each lever, where it is, and its buttons.
+struct Hand {
+  bool there = false;
+  double wanted = 4, degrees = 4;
+  uint8_t contacts = 0;
+} hands[8];
+SimChip* chipOf(int module) { return hasPlace(module) ? &levers.chips[module / 4][module % 4] : nullptr; }
+
+/// The time of the levers goes on with core 1. When this computer keeps that thread waiting, they wait too: on the Pico nothing does.
+void moveLevers(uint64_t us) {
+  static uint64_t last = 0;
+  static double rest = 0;
+  rest += std::min<uint64_t>(us - last, 5000);
+  last = us;
+  for (int m : {0, 1, 4, 5}) {
+    SimChip& c = *chipOf(m);
+    // Nobody touches a lever that looks for its zero.
+    const bool searches = c.state == SimChip::Running && c.set[Tmc::COMMUTATION_MODE] && c.set[Tmc::MAX_TORQUE] <= Drive::milliamps(Drive::WEAK);
+    c.lever.hand = searches ? NAN : hands[m].wanted;
+    c.contacts = hands[m].contacts;
+    hands[m].degrees = c.lever.degrees;
   }
-} sensors[8];
+  for (; rest >= 50; rest -= 50) levers.step();
+}
 
 /// STUSB4500 on a charger with 20 V. The desk asks for 1.5 A. A new one asks for 15 V in its second profile, until the firmware
 /// has written its memory and restarted the port.
@@ -103,17 +119,24 @@ struct PortController {
   }
 } port;
 
-/// TCA9534A on the power board: P0 is the level of the lamps, held high by a resistor, P1 12 V are there, P3 low is a
-/// short of the lamps, P4 a computer is at DATA. The rest hangs on ground.
-struct BoardPins {
-  uint8_t out = 0xFF, config = 0xFF;
-  bool shorted = false;
-  uint8_t level() const { return (out & ~config) | ((0x13 | !shorted << 3) & config); }
-  void write(uint8_t at, uint8_t value) {
-    if (at == 1) out = value;
-    if (at == 3) config = value;
+/// TLC59108F: a lamp is lit when its output has a brightness of its own and that is full.
+struct LampDriver {
+  uint8_t reg[32] = {0x11};
+  uint8_t lit() const {
+    uint8_t out = 0;
+    for (int i = 0; i < 8; i++) out |= (!(reg[0] & 0x10) && (reg[12 + i / 4] >> 2 * (i % 4) & 3) == 2 && reg[2 + i] == 0xFF) << i;
+    return out;
   }
+} lampDrivers[2];
+
+/// TCA9534A on the main board: P1 12 V are there, P3 low is a short of the lamps, P4 a computer is at DATA. The rest hangs on ground.
+struct BoardPins {
+  bool shorted = false;
+  uint8_t level() const { return 0x12 | !shorted << 3; }
 } boardPins;
+
+bool isDesk = true;
+uint16_t lampLevel = 0;  // of LAMP_EN
 
 bool busHangs = false;
 int vbusMv = 20000;
@@ -126,23 +149,35 @@ struct Chip {
 
 /// What answers at an address, none for an address nobody has.
 Chip find(const TwoWire* bus, uint8_t address) {
-  const int side = bus == &Wire ? 0 : 4;
-  auto expander = [](Expander& e) -> Chip {
-    if (!e.there) return {};
-    return {[&e](uint8_t at) { return e.read(at); }, [&e](uint8_t at, uint8_t v) { if (at < 22) e.reg[at] = v; }};
-  };
-  if (address >= 0x20 && address < 0x24) return expander(modules[side + address - 0x20]);
-  if (!side && address == 0x27) return expander(mainBoard);
-  if (!side && address == 0x28) return {[](uint8_t at) { return port.reg[at]; }, [](uint8_t at, uint8_t v) { port.write(at, v); }};
-  if (!side && address == 0x38) return {[](uint8_t at) { return at ? at == 1 ? boardPins.out : boardPins.config : boardPins.level(); }, [](uint8_t at, uint8_t v) { boardPins.write(at, v); }};
-  if (address != 0x36) return {};
-  Chip found;
-  for (int m = side; m < side + 4; m++) {
-    if (!modules[m].there || !sensors[m].there || !(modules[m].output(1) & 1)) continue;
-    if (found.read) say("fault two angle sensors on one ribbon\n");
-    found = {[m](uint8_t at) { return sensors[m].read(at); }, [](uint8_t, uint8_t) {}};
+  (void)bus;
+  if (address == 0x20 && !panel.there) return {};
+  if (address == 0x20) return {[](uint8_t at) {
+                                 if (at == 0x12 || at == 0x13) pins[22] = 1;  // the word to the Pico is taken back
+                                 return panel.read(at);
+                               },
+                               [](uint8_t at, uint8_t v) { if (at < 22) panel.reg[at] = v; }};
+  if (!isDesk) return {};
+  if (address == 0x28) return {[](uint8_t at) { return port.reg[at]; }, [](uint8_t at, uint8_t v) { port.write(at, v); }};
+  if (address == 0x38) return {[](uint8_t at) { return at ? 0xFF : boardPins.level(); }, [](uint8_t, uint8_t) {}};
+  if (address == 0x44 || address == 0x45) {
+    LampDriver& d = lampDrivers[address - 0x44];
+    return {[&d](uint8_t at) { return d.reg[at & 31]; }, [&d](uint8_t at, uint8_t v) { d.reg[at & 31] = v; }};
   }
-  return found;
+  return {};
+}
+
+// ---- RS-485
+
+std::string onWire[2];
+bool fast[2];
+int ofUart(const uart_inst_t* uart) { return uart == uart1; }
+
+/// The Pico lets go of the bus: the chips have heard the whole frame.
+void sendFrame(int side) {
+  if (onWire[side].empty()) return;
+  moveLevers(now());
+  levers.send(side, (const uint8_t*)onWire[side].data(), (int)onWire[side].size(), fast[side]);
+  onWire[side].clear();
 }
 
 // ---- USB cable
@@ -224,7 +259,7 @@ void world(bool store) {
   auto part = [&](auto& data) {
     if ((store ? fwrite(&data, sizeof(data), 1, f) : fread(&data, sizeof(data), 1, f)) != 1) abort();
   };
-  part(pins), part(mainBoard), part(modules), part(sensors), part(port), part(busHangs), part(vbusMv), part(pots), part(radio), part(gentle);
+  part(pins), part(panel), part(lampDrivers), part(hands), part(port), part(boardPins), part(busHangs), part(vbusMv), part(pots), part(radio), part(gentle);
   fclose(f);
   if (!store) remove(file.c_str());
 }
@@ -255,8 +290,8 @@ void command(const std::string& line) {
   int a = 0, b = 0, c = 0;
   in >> what;
   if (what == "restart") rp2040.reboot();
-  if (what == "menu" && in >> a) turnKnob(11, 12, a);
-  if (what == "lights" && in >> a) turnKnob(8, 9, a);
+  if (what == "menu" && in >> a) turnKnob(2, 1, a);
+  if (what == "lights" && in >> a) turnKnob(9, 8, a);
   if (what == "push" && in >> a) {
     for (int level : {0, 1}) {
       {
@@ -268,14 +303,14 @@ void command(const std::string& line) {
   }
   if (what == "menu" || what == "lights" || what == "push") return say("hand\n");
   std::scoped_lock all(chips, links, glass);
-  if (what == "angle" && in >> a >> b) sensors[a].raw = b & 4095;
-  else if (what == "sensor" && in >> a >> b) sensors[a].there = b;
-  else if (what == "magnet" && in >> a >> b) sensors[a].magnet = b;
-  else if (what == "module" && in >> a >> b) {
-    if (b && !modules[a].there) modules[a].powerOn();
-    modules[a].there = b;
-  } else if (what == "contact" && in >> a >> b >> c) modules[a].pressed[0] = (modules[a].pressed[0] & ~(1 << b)) | c << b;
-  else if (what == "panel" && in >> a >> b) mainBoard.pressed[1] = (mainBoard.pressed[1] & ~(1 << a)) | b << a;
+  if (what == "angle" && in >> a >> b) hands[a].wanted = b / 100.;
+  // Its ribbon is cut, it hears nothing more, its motor is shorted.
+  else if (what == "module" && in >> a >> b) hands[a].there = chipOf(a)->there = b, levers.lineUp();
+  else if (what == "ribbon" && in >> a >> b) levers.cut[a] = !b, levers.lineUp();
+  else if (what == "buttons" && in >> a) panel.there = a;
+  else if (what == "motor" && in >> a >> b) chipOf(a)->dead = !b;
+  else if (what == "contact" && in >> a >> b >> c) hands[a].contacts = (hands[a].contacts & ~(1 << b)) | c << b;
+  else if (what == "panel" && in >> a >> b) panel.pressed[a / 8] = (panel.pressed[a / 8] & ~(1 << a % 8)) | b << a % 8, pins[22] = isDesk ? 0 : pins[22];
   else if (what == "gpio" && in >> a >> b) pins[a] = b;
   else if (what == "pot" && in >> a >> b) pots[a] = b;
   else if (what == "vbus" && in >> a) vbusMv = a;
@@ -295,9 +330,9 @@ void command(const std::string& line) {
   } else if (what == "lamps") {
     std::string rest;
     char part[8];
-    for (const Expander& m : modules) snprintf(part, sizeof(part), " %02x", m.there ? m.output(1) >> 1 & 0x3F : 0), rest += part;
-    say("lamps %d %04x%s\n", pins[22] ? boardPins.level() & 1 ? 1 : 2 : 0,  // 2 is dim
-         mainBoard.output(0) | mainBoard.output(1) << 8, rest.c_str());
+    for (int m = 0; m < 8; m++) snprintf(part, sizeof(part), " %x", chipOf(m) ? chipOf(m)->lamps : 0), rest += part;
+    // The game can light a lamp at any time, so 2 is dim and not dark.
+    say("lamps %d %04x%s\n", !lampLevel ? 0 : lampLevel < 10000 ? 2 : 1, lampDrivers[0].lit() | lampDrivers[1].lit() << 8, rest.c_str());
   } else if (what == "screen") {
     std::string text;
     int y = -1;
@@ -354,7 +389,11 @@ void pinMode(int pin, int mode) {
 }
 void digitalWrite(int pin, int value) {
   Guard g(chips);
-  if (pin < 32) pins[pin] = value;
+  if (pin >= 32) return;
+  pins[pin] = value;
+  if (!isDesk) return;
+  if (pin == 14 || pin == 15) levers.run(pin - 14, value);
+  if ((pin == 18 || pin == 3) && !value) sendFrame(pin == 3);
 }
 int digitalRead(int pin) {
   Guard g(chips);
@@ -364,7 +403,7 @@ int digitalRead(int pin) {
 int analogRead(int pin) {
   Guard g(chips);
   spin(2);  // 96 cycles at 48 MHz
-  if (!mainBoard.there) return pots[pin - 26];
+  if (!isDesk) return pots[pin - 26];
   return pin == 28 ? std::min(vbusMv * 10 / 78 * 4095 / 3300, 4095) : 0;
 }
 
@@ -424,7 +463,7 @@ uint8_t TwoWire::endTransmission(bool) {
         for (size_t i = 1; i < out.size(); i++) chip.write((uint8_t)(out[0] + i - 1), (uint8_t)out[i]);
       }
       const uint8_t result = chip.write ? 0 : 2;
-      spin((result ? 25 : 25 + 23 * out.size()) * slower);
+      spin(result ? 25 : 25 + 23 * out.size());
       return result;
     }
   }
@@ -438,7 +477,7 @@ size_t TwoWire::requestFrom(uint8_t a, size_t length) {
     Chip chip = busHangs ? Chip{} : find(this, a);
     for (size_t i = 0; chip.read && i < length; i++) in += (char)chip.read((uint8_t)(out[0] + i));
   }
-  spin((25 + 23 * in.size()) * slower);
+  spin(25 + 23 * in.size());
   return in.size();
 }
 int TwoWire::read() {
@@ -448,6 +487,47 @@ int TwoWire::read() {
 }
 
 // ---- Pico
+
+namespace {
+char uarts[2];
+uart_hw_t uartRegisters[2] = {{{uart0}}, {{uart1}}};
+}  // namespace
+uart_inst_t *const uart0 = (uart_inst_t*)&uarts[0], *const uart1 = (uart_inst_t*)&uarts[1];
+uart_hw_t* uart_get_hw(uart_inst_t* uart) { return &uartRegisters[ofUart(uart)]; }
+void UartData::operator=(uint32_t value) {
+  const uint8_t byte = value;
+  uart_write_blocking(uart, &byte, 1);
+}
+uint uart_init(uart_inst_t* uart, uint baud) {
+  uartRegisters[ofUart(uart)].dr.uart = uart;
+  return uart_set_baudrate(uart, baud);
+}
+uint uart_set_baudrate(uart_inst_t* uart, uint baud) {
+  fast[ofUart(uart)] = baud == 1000000;
+  return baud;
+}
+void uart_write_blocking(uart_inst_t* uart, const uint8_t* data, size_t length) {
+  Guard g(chips);
+  onWire[ofUart(uart)].append((const char*)data, length);
+}
+void uart_tx_wait_blocking(uart_inst_t* uart) { spin(onWire[ofUart(uart)].size() * (fast[ofUart(uart)] ? 10 : 87)); }
+bool uart_is_readable(uart_inst_t* uart) {
+  Guard g(chips);
+  moveLevers(now());
+  const auto& wire = levers.wire[ofUart(uart)];
+  return !wire.empty() && wire.front().first <= levers.us;
+}
+char uart_getc(uart_inst_t* uart) {
+  Guard g(chips);
+  auto& wire = levers.wire[ofUart(uart)];
+  const uint8_t byte = wire.empty() ? 0 : wire.front().second;
+  if (!wire.empty()) wire.pop_front();
+  return byte;
+}
+void pwm_set_gpio_level(uint pin, uint16_t level) {
+  Guard g(chips);
+  if (pin == 7) lampLevel = level;
+}
 
 void Rp2040::idleOtherCore() {
   pauseCore = true;
@@ -627,21 +707,22 @@ int main(int argc, char** argv) {
     if (fread(flash(), 1, 2 * FLASH_SECTOR_SIZE, f) != 2 * FLASH_SECTOR_SIZE) return 1;
     fclose(f);
   }
-  if (getenv("VIRTUAL_PANEL")) {
-    modules[0].there = true;  // the button module has the same address as the first lever module of the desk
-  } else {
-    // Left 1 has the drive lever and the direction buttons, left 2 the brake lever, right 1 six buttons.
-    mainBoard.there = true;
-    for (int m : {0, 1, 4}) modules[m].there = true;
-    for (int m : {0, 1}) sensors[m].there = true;
-  }
-  sensors[0].raw = 3895, sensors[1].raw = 300;  // neutral, released
+  isDesk = !getenv("VIRTUAL_PANEL");
+  // The first module on the left has the drive lever and the direction buttons, the first on the right the brake lever and the start buttons.
+  for (int m : {0, 4}) hands[m].there = isDesk;
+  hands[4].wanted = hands[4].degrees = -40;  // released
   port.start();
   for (int& pin : pins) pin = 1;
 
   if (getenv("VIRTUAL_RESTART")) {
     unsetenv("VIRTUAL_RESTART");
     world(false);
+  }
+  for (int m : {0, 1, 4, 5}) {
+    SimChip& c = *chipOf(m);
+    c.there = hands[m].there, c.lever.degrees = hands[m].degrees, c.lever.exact = true;
+    c.alignTime = 50000;            // instead of a second, for the sake of a quick test
+    c.lever.index = m < 4 ? 10 : -35;  // near the place where the lever usually starts
   }
 
   std::thread(control).detach();

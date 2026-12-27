@@ -3,8 +3,11 @@
 # The copy leaves some parts out and counts pieces that JLCPCB must order first, so whether a part is in stock is read on its page or in the order, not here
 # parts.py WORDS    search, parts without fee first: parts.py 0805 22uF 25V
 import csv, glob, os, re, sqlite3, sys, time, urllib.request
+from boards import B
 
 URL, DB, FEE = 'https://cdfer.github.io/jlcpcb-parts-database/jlcpcb-components.sqlite3', 'p/jlc-db/parts.sqlite3', 3.09
+LOAD = 1.55  # Standard PCBA, the boards with inner layers: for every kind the machine places, from the free list too. Both prices from the quote of 2026-12-27
+MACHINE = {'C7471742'}  # placed by machine by its page at JLCPCB, by hand in the copy
 if not os.path.exists(DB) or time.time() - os.path.getmtime(DB) > 7 * 86400:
     print('fetching the catalogue, 0.5 GB')
     os.makedirs(os.path.dirname(DB), exist_ok=True)
@@ -32,20 +35,26 @@ def check():
     lost, total = [], 0
     for f in sorted(glob.glob('../assembly/desk-*-parts.csv')):
         board, fee = f.split('desk-')[1][: -len('-parts.csv')], []
+        standard = bool(B[board].inner)
         for p in csv.DictReader(open(f)):
             r = db.execute('SELECT * FROM jlc_components WHERE lcsc = ?', (int(p['JLCPCB Part #'][1:]),)).fetchone()
             if not r:
+                fee.append(p['Comment'])
                 lost.append(f'{board} {p["Comment"]} https://jlcpcb.com/parts/componentSearch?searchTxt={p["JLCPCB Part #"]}')
-            elif not free(r) and r['assembly_process'] == 'SMT':  # legs through the board are soldered by hand, without a feeder
+            elif standard:
+                if r['assembly_process'] != 'THT' or p['JLCPCB Part #'] in MACHINE:
+                    fee.append(p['Comment'])
+            elif not free(r) and (r['assembly_process'] == 'SMT' or p['JLCPCB Part #'] in MACHINE):  # legs through the board are soldered by hand, without a feeder
                 fee.append(p['Comment'])
                 v = re.search(r'(?<![\d.])[\d.]+(?:uF|nF|pF|k?Ω|MΩ)', r['description'])
                 same = [a for a in find([r['package'], v[0]], 5) if free(a)] if v and r['package'] in ('0402', '0603', '0805', '1206', '1210') else []
                 if same:
                     print(f'  {board}: {p["Comment"]} costs the fee, without it: ' + ', '.join(f'C{a["lcsc"]} {a["mfr"]}' for a in same[:3]))
-        total += len(fee)
-        print(f'{board:<7} {len(fee):>2} kinds with fee, {len(fee) * FEE:6.2f} USD: {", ".join(fee)}')
-    print(f'fees of all boards {total * FEE:.2f} USD')
-    print('\n  '.join(['not in the copy, look at the page:', *lost]) if lost else 'all parts are in the copy')
+        cost = len(fee) * (LOAD if standard else FEE)
+        total += cost
+        print(f'{board:<7} {len(fee):>2} kinds with fee, {cost:6.2f} USD: {"every kind placed by machine" if standard else ", ".join(fee)}')
+    print(f'fees of all boards {total:.2f} USD')
+    print('\n  '.join(['not in the copy, counted with the fee, look at the page:', *lost]) if lost else 'all parts are in the copy')
 
 
 if __name__ == '__main__':

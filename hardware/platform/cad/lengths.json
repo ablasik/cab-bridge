@@ -1,10 +1,11 @@
 {
     "display": 52,
     "encoder": 238,
-    "knobs": 220,
+    "knobs": 222,
     "lid": 182,
     "motor": 213,
     "panel": 134,
-    "ribbon": 126,
-    "ribbon-right": 126
+    "ribbon": 94,
+    "ribbon-right": 94,
+    "sensor": 183
 }

@@ -266,17 +266,16 @@ impl Soak {
             }
             5 | 6 => {
                 let (dead, alive) = [
-                    ("sensor 0 0", "sensor 0 1"),
-                    ("magnet 0 0", "magnet 0 1"),
+                    ("ribbon 0 0", "ribbon 0 1"),
                     ("module 0 0", "module 0 1"),
                     ("bus 0", "bus 1"),
-                ][self.random.below(4)];
+                ][self.random.below(3)];
                 self.w.desk.tell(dead);
                 self.gone(start);
                 self.silence.add(start.elapsed());
                 sleep(ms);
                 self.w.desk.tell(alive);
-                sleep(1300);
+                self.w.desk.wait_levers(1);
                 dead
             }
             7 => {
@@ -295,6 +294,7 @@ impl Soak {
                 let off = self.link_gone(start);
                 self.error.add(off);
                 self.w.desk.usb();
+                self.w.desk.wait_levers(1);
                 "Pico restarted"
             }
         };
@@ -448,9 +448,9 @@ impl Soak {
             }
             55..60 => {
                 let clicks = self.random.below(8);
-                self.w.desk.tell("gpio 14 0");
+                self.w.desk.tell("gpio 6 0");
                 sleep(150);
-                self.w.desk.tell("gpio 14 1");
+                self.w.desk.tell("gpio 6 1");
                 self.w.game.expect(LIGHTS, 0.0, LIMIT_MS);
                 sleep(150);
                 self.w.desk.tell(&format!("lights {clicks}"));

@@ -3,6 +3,7 @@
 #include <string>
 #include "diagnosis.h"
 #include "inputs.h"
+#include "motor_text.h"
 #include "texts.h"
 #include "wifi.h"
 
@@ -64,10 +65,11 @@ public:
     h += item("Language", "DragonBridge sets the language of the screen while it is connected.") + select("language", DRAFT) + option(0, c.language, "Polski") + option(1, c.language, "English") + "</select></label>";
     h += item("Wiring") + select("layout", DRAFT) + option(0, c.layout, t("Button panel, wired straight to the Pico")) + option(1, c.layout, t("Modular desk with screen and button modules")) + "</select></label>";
     if (desk) {
-      h += item("Direction buttons", "Lever modules are counted from the control module, as set on their DIP switch.") + select("direction") + option(0, c.direction, t("Not used"));
-      for (int m = 0; m < MODULES; m++) h += option((int)fromModule(m), c.direction, sourceName(fromModule(m)));
+      h += item("Direction buttons", "Lever modules are counted from the control module, as set on their switch MODULE NO.") + select("direction") + option(0, c.direction, t("Not used"));
+      for (int m = 0; m < MODULES; m++) h += !hasPlace(m) ? "" : option((int)fromModule(m), c.direction, sourceName(fromModule(m)));
       h += "</select></label>" + item("Screen brightness") + slider("brightness", c.brightness, 5, 100, 5) + "</label>";
       h += item("Button lamps") + select("dimLamps") + option(0, c.dimLamps, t("Bright")) + option(1, c.dimLamps, t("Dim")) + "</select></label>";
+      h += item("Night glow", "Buttons whose lamp is off glow faintly, to find them in the dark.") + "<input type=\"checkbox\" class=\"switch\" name=\"glow\" value=\"1\"" + std::string(c.glow ? " checked" : "") + "></label>";
     }
     h += item("USB gamepad", "For MaSzyna. Leave it off in SimRail: DragonBridge already controls the train there, and the game would get every input twice.") +
          "<input type=\"checkbox\" class=\"switch\" name=\"gamepad\" value=\"1\"" + std::string(c.gamepad ? " checked" : "") + "></label>";
@@ -88,7 +90,7 @@ public:
     h += link(true) + buttons(true) + modules(true);
     if (info.wifi.possible) h += wifiState(true);
     for (int i = 0; i < LEVERS; i++) {
-      if (saved.levers[i].source != Source::Off) h += picture(i, true) + value(i, true) + track(i, true);
+      if (saved.levers[i].source != Source::Off) h += picture(i, true) + value(i, true) + track(i, true) + motor(i, true);
     }
     return h;
   }
@@ -345,7 +347,13 @@ private:
     h += setting("Travel past full braking", "The emergency brake acts in the last 60 % of it. 0 is without an emergency brake.", l.emergency, desk ? zones : " hidden") + slider("emergency" + n, l.emergency, 0, MAX_EMERGENCY) + "</label>";
     h += "<label class=\"setting\"" + std::string(l.source == Source::Off ? " hidden" : "") + "><h3>" + t("Type") + "</h3>" + hint("Changing it clears the stored range. A lever with neutral gives no power when its sensor fails, any other stays where it was.");
     h += select("brake" + n) + option(0, l.brake, t("Driving, with a neutral position")) + option(1, l.brake, t("Train brake or other, two ends")) + "</select></label>";
-    h += "<label class=\"setting\"><h3>" + t("Sensor") + "</h3>" + select("source" + n, DRAFT);
+    if (isModule(l.source)) {
+      h += "<label class=\"setting\"><h3>" + t("Feel of the lever") + "</h3>" + hint("Its motor imitates this lever. It needs the range between the two hard stops.") + select("feel" + n) + option(0, l.feel, t("No force"));
+      for (int f = 1; f <= FEEL_COUNT; f++) h += option(f, l.feel, c.language == Language::Polish ? FEELS[f - 1].polish : FEELS[f - 1].english);
+      h += "</select></label>";
+    }
+    if (used) h += motor(i);
+    h += "<label class=\"setting\"><h3>" + t(desk ? "Lever module" : "Sensor") + "</h3>" + select("source" + n, DRAFT);
     for (int v = 0; v < (int)Source::Count; v++) {
       const Source source = (Source)v;
       if (Config::sourceAllowed(c.layout, source)) h += option(v, l.source, sourceName(source));
@@ -392,7 +400,8 @@ private:
 
   /// The same words as in the app: how much, and what that means.
   std::string value(int i, bool swap = false) const {
-    static constexpr const char* STATUS[][2] = {{"Choose a sensor to add this lever.", "hint"}, {"", ""}, {"Sensor not found, see Diagnosis", "bad"}, {"Magnet not found, see Diagnosis", "bad"}, {"Needs calibration", "warn"}};
+    static constexpr const char* STATUS[][2] = {{"Choose a sensor to add this lever.", "hint"}, {"", ""}, {"Sensor not found, see Diagnosis", "bad"}, {"Magnet not found, see Diagnosis", "bad"}, {"Needs calibration", "warn"}, {"Looks for its zero, let go of it", "warn"}, {"No 20 V for its motor", "bad"}};
+    static_assert(sizeof(STATUS) / sizeof(STATUS[0]) == (int)LeverStatus::Count, "one for each");
     const LeverConfig& l = saved.levers[i];
     std::string h = "<div" + id("value", i, swap) + " class=\"value\">";
     if (now(i) < 0) {
@@ -411,6 +420,21 @@ private:
     h += "<b>" + std::to_string(percent) + " %</b><span>" + (*text ? t(text) : "") + "</span><p class=\"hint num\">" + t("Sensor") + " " + std::to_string(s.raw[i]);
     if (s.agc[i]) h += ", " + t("magnet gain") + " " + std::to_string(s.agc[i]);
     return h + "</p></div>";
+  }
+
+  /// What the motor of a lever does, and what to do about it.
+  std::string motor(int i, bool swap = false) const {
+    const Source source = saved.levers[i].source;
+    if (!isModule(source)) return "";
+    const MotorView& v = s.motors[moduleOf(source)];
+    const MotorText& m = motorText(v);
+    std::string h = "<div class=\"setting\"" + id("motor", i, swap) + "><h3>" + t("Motor") + "</h3>";
+    if (v.fault == MotorFault::None) {
+      h += "<p>" + t(v.state == MotorState::Running ? m.text : "The motor is off.");
+      if (v.temperature) h += " <span class=\"num\">" + std::to_string(Heat::celsius(v.temperature)) + " °C</span>";
+      return h + "</p></div>";
+    }
+    return h + "<p class=\"bad\">" + t(m.text) + (v.refused ? " (" + std::to_string(v.refused) + ")" : "") + "</p>" + (*m.fix ? hint(m.fix) : "") + "</div>";
   }
 
   /// The travel with its zones and the lever in it.
@@ -438,10 +462,10 @@ private:
 
   std::string modules(bool swap = false) const {
     const char* text = saved.layout != Layout::Platform ? (s.expander ? "Button module found." : "No button module found.")
-                       : !s.expander                    ? "The button lamps do not answer: no expander at 0x27."
-                       : !s.powerBoard                  ? "The power board does not answer. Unplug the USB-C cable and plug it in again."
-                       : s.lampSupply                   ? "The charger feeds the button lamps."
-                                      : "The button lamps need a USB-C charger with 20 V and 1.5 A (30 W or more).";
+                       : !s.expander                    ? "The button panel does not answer, see Diagnosis."
+                       : !s.powerBoard                  ? "The power chip of the main board does not answer. Unplug the USB-C cable and plug it in again."
+                       : s.lampSupply                   ? "The charger feeds lamps and motors."
+                                      : "Lamps, motors and the buttons of the lever modules need a USB-C charger with 20 V and 1.5 A (30 W or more).";
     return "<p class=\"hint\"" + id("modules", swap) + ">" + t(text) + "</p>";
   }
 

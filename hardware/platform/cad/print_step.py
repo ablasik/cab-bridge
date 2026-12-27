@@ -30,14 +30,7 @@ DESK = {
     'frame-x2': (['Frame'], [0, 0, -1], 0, 0),
     'rotor-x2': (['Rotor'], [-1, 0, 0], 0, 0),
     'guide-x2': (['Guide'], [0, 0, -1], 0, 0),
-    'detent-arm-x2': (['Detent arm'], [0, math.sin(math.atan(2.5 / 44)), -math.cos(math.atan(2.5 / 44))], 0, 0),
-    'pivot-sleeve-x2': (['Pivot sleeve'], [1, 0, 0], 0, 0),
-    'spring-cup-x2': (['Spring cup'], [0, 0, -1], 0, 0),
-    'segment-s1': (['Segment S1 drive and brake'], [-1, 0, 0], 0, 0),
-    'segment-s10': (['Segment S10 train brake'], [-1, 0, 0], 0, 0),
     'friction-pad-x2': (['Friction pad'], [1, 0, 0], 0, 0),
-    'sensor-bracket-x2': (['Sensor bracket'], [1, 0, 0], 0, 0),
-    'magnet-cap-x2': (['Magnet cap'], [1, 0, 0], 0, 0),
     'spacer-x6': (['Spacer left'], [1, 0, 0], 0, 0),
     'stem-h60-x2': (['Stem H60'], [0, 0, -1], 0, 5),
     'grip-g3-t': (['Grip G3 T'], [0, 0, -1], 0, 4),
@@ -57,10 +50,10 @@ DESK = {
 }
 PARTS.update({n: (None, None, *v, 0) for n, v in DESK.items()})
 RAW = 'build/print-raw/'
-SUP = ('control-top', 'grip-g3-t')
+SUP = ('control-top', 'grip-g3-t', 'frame-x2')
 SUPPORT = dict(
     enable_support='1', support_type='normal(auto)', support_on_build_plate_only='0', support_threshold_angle='20'
-)  # guides and window of the first, undersides of the arms of the second
+)  # guides and window of the first, undersides of the arms of the second, two small edges at the bearings of the frame
 SOLID = {'rotor-x2': dict(sparse_infill_density='100%', sparse_infill_pattern='zig-zag')}  # the slicer refuses the grid of the profile at 100 %
 TILT = {'-x': ([0, 1, 0], '-90 deg'), 'x': ([0, 1, 0], '90 deg'), 'y': ([1, 0, 0], '-90 deg'), '-z': None}  # turns that side down
 W = 'build/print-check'
@@ -109,7 +102,8 @@ def laid(n, src=None):  # the part as it lies on the bed: session, command, bodi
         if not src:
             c('file.insert_step', path=os.path.abspath(f'{RAW}{n}.step'), flatten=True, link=False)
         L = [x for x in s.bodies() if not src or any(re.fullmatch(re.escape(y) + r'( \(\d+\))?', x) for y in B)]
-        assert L and all(any(x == y or x.startswith(y + ' (') for y in B) for x in L), (n, L)  # every letter is a solid of its own
+        name = lambda x: x.split(': ')[-1]  # a file read back carries the group in front of the name
+        assert L and all(any(name(x) == y or name(x).startswith(y + ' (') for y in B) for x in L), (n, L)  # every letter is a solid of its own
         z = lay(d)
     else:
         _, row, body, side, turn, _, mir = PARTS[n]

@@ -64,7 +64,7 @@ def two(P, L, W, H, e, col, top=None):  # two caps on a small block, along x
 
 
 def diode(P, L, W, H, w, band):  # moulded, its legs bent under it; band: name of the pad with the bar
-    k = 1 if next(p for p in P if p[0] == band)[1] > 0 else -1
+    k = 1 if sum(next(p for p in P if p[0] == band)[1:3]) > 0 else -1
     mark = bx(min(k * 0.29, k * 0.37) * L, -W / 2 + 0.25, H - 0.03, max(k * 0.29, k * 0.37) * L, W / 2 - 0.25, H + 0.01)
     body = soft(bx(-L / 2, -W / 2, 0.1, L / 2, W / 2, H), 0.25) - mark
     out = [('', 'blk', body), (' mark', 'white', mark)]
@@ -72,7 +72,7 @@ def diode(P, L, W, H, w, band):  # moulded, its legs bent under it; band: name o
         a, b = s * L / 2, s * (L / 2 + 0.42)
         g = bx(min(a, b), -w / 2, 0, max(a, b), w / 2, H * 0.55) - bx(min(a, a + s * 0.24), -w, 0.2, max(a, a + s * 0.24), w, H * 0.55 - 0.18)
         out.append((' lead', 'tin', g))
-    return out
+    return out if abs(P[0][1]) > abs(P[0][2]) else turned(out, 90)
 
 
 def jst(fp, P, plug=False):  # header of JST, or the plug in it: pin 1 at x -, the opening or the deeper half to y -
@@ -123,7 +123,7 @@ def model(fp):  # [(name behind the reference, colour, solid)]
         out = [('', 'blk', soft(bx(-3.25, -1.75, 0.08, 3.25, 1.75, 1.65), 0.15))]
         turn90 = lambda y, x, w: Rot(0, 0, 90) * leg(1.75 * y, 3.5 * y, -x, w, 0.9, 0.28)
         return out + [(' lead', 'tin', turn90(k, p[1], 0.74)) for p in P[:3]] + [(' tab', 'tin', turn90(-k, 0, 3.05))]
-    if fp == 'CP_6.3x7.7':  # aluminium can on a square foot with two corners cut, the black half marks the minus
+    if fp == 'CP_63x77':  # aluminium can on a square foot with two corners cut, the black half marks the minus
         k = 1 if P[0][1] > 0 else -1  # side of the plus
         foot = chamfer(bx(-3.3, -3.3, 0.1, 3.3, 3.3, 1.2).edges().filter_by(Axis.Z).filter_by(lambda e: e.center().X * k > 0), 1.2)
         can = Pos(0, 0, 4.45) * Cylinder(3.15, 6.5)
@@ -138,10 +138,17 @@ def model(fp):  # [(name behind the reference, colour, solid)]
         return two(P, 3.2, 2.5, 2.5, 0.5, 'cer')
     if fp == 'PTC_2920':
         return two(P, 7.4, 5.1, 1.2, 0.6, 'ptc')
+    if fp == 'TANT_A':
+        return diode(P, 3.2, 1.6, 1.6, 1.2, '+')
     if fp == 'SMB':
         return diode(P, 4.4, 3.6, 2.3, 2.0, 'K')
     if fp == 'SMA':
         return diode(P, 4.3, 2.6, 2.2, 1.5, 'K')
+    if fp == 'SOD123':
+        return diode(P, 2.7, 1.6, 1.15, 0.6, 'K')
+    if fp == 'XTAL_3225':  # metal lid on a ceramic base
+        lid = soft(bx(-1.4, -1.05, 0.4, 1.4, 1.05, 0.75), 0.2)
+        return turned([('', 'blk', bx(-1.6, -1.25, 0.02, 1.6, 1.25, 0.4)), (' can', 'tin', lid)], 0 if abs(P[0][1]) > abs(P[0][2]) else 90)
     if fp == 'R_2512':
         return two(P, 6.35, 3.2, 0.6, 0.6, None, 'blk')
     if fp == 'SRP1265A':

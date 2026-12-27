@@ -7,9 +7,12 @@ use std::time::Duration;
 
 use crate::{sleep, wait};
 
-/// Raw angles of the drive lever: braking end, neutral, full power. The travel crosses 0, and the angle falls
-/// towards power, as on the real module.
-const TRAVEL: (f64, f64, f64) = (300.0, 0.55, -910.0);
+/// Travel of both levers in degrees from the first end, and the place of neutral on the drive lever.
+const FIRST_END: f64 = -40.0;
+const TRAVEL: f64 = 80.0;
+const NEUTRAL: f64 = 0.55;
+/// The brake lever is the first module on the right.
+const MODULES: [usize; 2] = [0, 4];
 
 fn file(name: &str) -> PathBuf {
     let dir = std::env::var("VIRTUAL_DESK").expect("start this with pnpm virtual-desk");
@@ -29,13 +32,9 @@ static READY: OnceLock<Vec<u8>> = OnceLock::new();
 /// Set a new desk up the way the owner does: DragonBridge and the web page use the same requests.
 pub fn prepare() {
     let mut desk = Desk::fresh();
-    desk.tell("angle 0 4000"); // no detail of the desk may depend on where the levers are at the first start
-    // The sensors are asked for the first time a second after the start.
-    let uncalibrated = "\"status\":4";
-    wait("sensors", Duration::from_secs(5), || {
-        desk.ask("/api/state", "").matches(uncalibrated).count() == 2
-    });
-    desk.set_up(0, &[("low", 0.0), ("neutral", TRAVEL.1), ("high", 1.0)]);
+    desk.tell("angle 0 2000"); // no detail of the desk may depend on where the levers are at the first start
+    desk.wait_levers(4);
+    desk.set_up(0, &[("low", 0.0), ("neutral", NEUTRAL), ("high", 1.0)]);
     desk.set_up(1, &[("low", 0.0), ("high", 1.0)]);
     assert!(
         desk.ask("/wifi/join", "ssid=home&pass=12345678")
@@ -122,6 +121,9 @@ impl Desk {
         self.lines.lock().unwrap().clear();
         self.process = Self::start(&self.flash, 0, self.panel);
         self.listen();
+        if !self.panel {
+            self.wait_levers(1);
+        }
     }
 
     pub fn tell(&mut self, line: &str) {
@@ -179,6 +181,14 @@ impl Desk {
         self.answer("lamps", "lamps ")
     }
 
+    /// Until both levers have found their zero and have this status: 1 in use, 4 without a range.
+    pub fn wait_levers(&mut self, status: u8) {
+        let status = format!("\"status\":{status}");
+        wait("levers", Duration::from_secs(20), || {
+            self.ask("/api/state", "").matches(&status).count() == 2
+        });
+    }
+
     fn set_up(&mut self, lever: usize, points: &[(&str, f64)]) {
         for (point, place) in points {
             self.put(lever, *place);
@@ -190,17 +200,21 @@ impl Desk {
 
     /// Place of a lever, 0 to 1. The drive lever is in its emergency zone at 0.
     fn put(&mut self, lever: usize, place: f64) {
-        let raw = TRAVEL.0 + TRAVEL.2 * place;
-        self.tell(&format!("angle {lever} {}", raw.round() as i32 & 4095));
+        let degrees = FIRST_END + TRAVEL * place;
+        self.tell(&format!(
+            "angle {} {}",
+            MODULES[lever],
+            (degrees * 100.0).round()
+        ));
     }
 
     /// Drive lever, -1 full brake to 1 full power.
     pub fn drive(&mut self, to: f64) {
         // Full service is reached 14.5 % before the end, plus the 1 % that is left at every end.
         let place = if to < 0.0 {
-            TRAVEL.1 + to * (TRAVEL.1 - 0.15)
+            NEUTRAL + to * (NEUTRAL - 0.15)
         } else {
-            TRAVEL.1 + to * (1.0 - TRAVEL.1)
+            NEUTRAL + to * (1.0 - NEUTRAL)
         };
         self.put(0, place);
     }
@@ -213,15 +227,16 @@ impl Desk {
     }
     /// Button by its bit in the protocol, for those the scenarios use.
     pub fn press(&mut self, bit: u8, on: bool) {
-        let on = u8::from(!matches!(bit, 6..=8 | 60..=61) == on);
+        let on = u8::from(on);
+        // Contacts of the panel by their pin: GPA0 to GPA7, then GPB0 to GPB7.
         let line = match bit {
             0..=2 => format!("contact 0 {bit} {on}"),
-            6 => format!("gpio 16 {on}"),
-            7 => format!("gpio 14 {on}"),
-            8 => format!("gpio 17 {on}"),
-            36..=41 => format!("contact 4 {} {on}", bit - 36),
-            60..=61 => format!("gpio {} {on}", bit - 60 + 26),
-            62..=63 => format!("panel {} {on}", bit - 62 + 4),
+            6 => format!("panel 1 {on}"),
+            7 => format!("panel 13 {on}"),
+            8 => format!("panel 0 {on}"),
+            36..=38 => format!("contact 4 {} {on}", bit - 36),
+            60..=61 => format!("panel {} {on}", bit - 60 + 5),
+            62..=63 => format!("panel {} {on}", bit - 62 + 8),
             _ => panic!("no such button"),
         };
         self.tell(&line);
@@ -232,7 +247,7 @@ impl Desk {
     }
     /// Push the menu knob for a moment.
     pub fn push(&mut self) {
-        self.answer("push 13", "hand");
+        self.answer("push 0", "hand");
     }
 
     /// Memory of the process in KB.

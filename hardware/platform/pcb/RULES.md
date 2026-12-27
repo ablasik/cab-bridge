@@ -13,7 +13,8 @@ A rule with a link comes from that source. **Own** is a rule of this project.
 3. Plain rectangles, under 100 × 100 mm where possible: there the price jumps. Own.
 4. Board, screws and heights are checked in the model of the housing. [azonenberg][azon]
 5. No processor and no module on a board but the Pico. Own.
-6. The size and the number of layers are chosen after a trial placement, not before. Own.
+6. **The data sheet of every chip is read to its last page before its circuit is drawn, errata included.** It lies in [datasheets/](../datasheets/README.md). Own.
+7. The size and the number of layers are chosen after a trial placement, not before. Own.
 
 ## 2. Placement
 
@@ -26,7 +27,7 @@ A rule with a link comes from that source. **Own** is a rule of this project.
 7. Ceramic capacitors and sensors keep away from screws and board edges, where the board bends. [JLCPCB][place], [azonenberg][azon]
 8. Room for a finger at every plug, for its cable, for a screwdriver at every screw, and for the iron at every joint soldered by hand: at least 2 mm to plastic. [azonenberg][azon]; the 2 mm are our own.
 9. No part under or in another one. Parts stand in rows and columns, neighbours exactly on one line, a group on the middle line of its plug or chip: `spacing.py` names those that miss it by a little. Own.
-10. The antenna of the Pico 2 W: no copper under and beside it, on both sides. [42 checks][forty]
+10. The antenna of the Pico 2 W: no copper under and beside it, on both sides, to the edge of the board, and no plug, cable or metal within 15 mm. [42 checks][forty], own.
 11. **The placement is shown to the owner before routing.** Own.
 12. **No part within 3 mm of the board edge while there is room further in.** Only plugs, sockets and what the housing fixes stand at the edge. The free area is shared out between the groups, not left in one piece beside a crowded corner: small parts keep 1 mm or more from each other, and only those that must stand at the legs of a chip come closer. `spacing.py` lists them. Own.
 13. **The same circuit has the same layout everywhere.** One cell is drawn once and repeated at the same distance; two halves of a board mirror each other. Chips and plugs stand on the middle lines of the board or of the group they serve. When the reason for a place is gone, the place goes too: a changed board is laid out anew, not patched. Own.
@@ -81,14 +82,17 @@ A rule with a link comes from that source. **Own** is a rule of this project.
 ## 8. Making and soldering
 
 1. The files keep the limits of JLCPCB, with room to spare. [azonenberg][azon]
-2. Economic assembly: machine-soldered parts on one side only. Own, from the order page.
+2. Machine-soldered parts on one side only, also in Standard assembly, where a second side costs its own set-up. Own, from the order page.
 3. At least 0.2 mm between pads of different parts, so that a web of mask stays. Own.
 4. No open hole within 0.2 mm of a machine-soldered pad, the paste runs into it. **Only exception: heat vias under a chip**, small as in 6.6. Own.
 5. Ground pads soldered by hand hang on spokes, or they do not get hot. [azonenberg][azon], [42 checks][forty]
 6. Parts are genuine, in production and in the catalogue of JLCPCB. Stock is checked before the order. Own.
-7. Black solder mask. Own.
-8. **Every kind of part outside the [list without feeder fee][basic] costs 3.09 USD more per board type, whatever the piece costs.** Resistors, capacitors, diodes and small protection chips come from that list, and equal parts take one value. Converters, supply control, fuse, main switch, surge protection and power capacitors are chosen by quality, fee or not. Own, [JLCPCB][basic]
-9. JLCPCB solders everything but the switches and encoders, so every other part must lie in its warehouse. Own.
+7. Black solder mask, on every board. Own.
+   JLCPCB assembles four layers in black only as Standard PCBA, so `lever` is ordered that way; the others are Economic. The colour is the owner's choice and is not changed to save money.
+8. **Every kind of part outside the [list without feeder fee][basic] costs 3.09 USD more per board type, whatever the piece costs.** Resistors, capacitors, diodes and small protection chips come from that list, and equal parts take one value. With Standard PCBA (`lever`) every kind the machine places costs 1.55 USD, from the list or not. Converters, supply control, fuse, main switch, surge protection and power capacitors are chosen by quality, fee or not. Own, [JLCPCB][basic]
+9. Lead-free: finish "LeadFree HASL" or ENIG, and lead-free solder by hand. What is sold in the EU has to be. Own.
+10. The gate of every transistor has a resistor that holds it off while its chip starts or stands in reset: many pins pull up then. Own.
+11. JLCPCB solders everything but the switches and encoders, so every other part must lie in its warehouse. Own.
 
 ## 9. Print
 
@@ -120,15 +124,19 @@ A rule with a link comes from that source. **Own** is a rule of this project.
 
 What says "Stays" is meant.
 
-| Board   | Rule     | What is wrong                                                                                                                   |
-| ------- | -------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `main`  | 4.3      | the 20 V of U2 cross once below D+ and D- on the ground side: the pair divides the board from edge to edge. Stays               |
-| `main`  | 7.1      | D+ and D- are 0.3 mm wide and 0.2 mm apart: 90 Ω needs more than a 1.6 mm board has room for. Stays                             |
-| `main`  | 4.2      | some bridges on the ground side are long, for slow signals and supplies: that saves half of the vias. Stays                     |
-| `panel` | 1.2, 1.3 | 130 mm wide and hardly filled: twelve buttons 36 mm apart set the size. Stays                                                   |
-| `lever` | 5.2      | four layers, 1 oz copper, gaps and rings from 0.15 mm: the legs of U1 stand 0.5 mm apart on all four sides. Stays               |
-| `lever` | 5.3      | supplies and motor outputs 0.6 mm wide outside the copper areas: 1.3 A at full force, a track of that width stands 1.6 A. Stays |
-| `lid`   | 1.2      | three buttons 27 mm apart set the size. J1 stands 1.2 mm over the edge, so that the iron reaches SW2. Stays                     |
+| Board   | Rule     | What is wrong                                                                                                                      |
+| ------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `main`  | 4.3      | the 20 V of U2 cross once below D+ and D- on the ground side: the pair divides the board from edge to edge. Stays                  |
+| `main`  | 7.1      | D+ and D- are 0.3 mm wide and 0.2 mm apart: 90 Ω needs more than a 1.6 mm board has room for. Stays                                |
+| `main`  | 4.2      | some bridges on the ground side are long, for slow signals and supplies: that saves half of the vias. Stays                        |
+| `panel` | 1.2, 1.3 | 130 mm wide and hardly filled: twelve buttons 36 mm apart set the size. Stays                                                      |
+| `lever` | 5.2      | four layers, 1 oz copper, gaps and rings from 0.15 mm: the legs of U1 stand 0.5 mm apart on all four sides. Stays                  |
+| `lever` | 5.3      | supplies and motor outputs 0.6 mm wide outside the copper areas: 1.3 A at full force, a track of that width stands 1.6 A. Stays    |
+| `lever` | 2.5      | the ground side of the shunts (CSN) goes to the common ground, not in a line of its own: about 1 % error of the current. Stays     |
+| `panel` | 10.2     | no control lamp for the 12 V: the lamps of the buttons run on it. Stays                                                            |
+| `lever` | 7.1      | the RS-485 has 120 Ω on `main` only, none at the last module: some 30 cm of ribbon at 1 Mbit/s are far too short to need it. Stays |
+| `knobs` | 1.2      | J1 stands 1.6 mm over the edge: there the ribbon clears the bodies of the encoders                                                 |
+| `lid`   | 1.2      | three buttons 27 mm apart set the size. J1 stands 1.2 mm over the edge, so that the iron reaches SW2. Stays                        |
 
 [basic]: https://jlcpcb.com/parts/basic_parts
 [place]: https://jlcpcb.com/blog/pcb-component-placement-guide-2026

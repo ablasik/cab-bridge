@@ -19,11 +19,12 @@ bb = lambda n: B[n]['bbox']
 mid = lambda n: [(bb(n)['min'][i] + bb(n)['max'][i]) / 2 for i in range(3)]
 size = lambda n: [bb(n)['max'][i] - bb(n)['min'][i] for i in range(3)]
 C = c('component.list', bodies=True)['components']
+NAME = {k['id']: k['name'] for k in C}
 home = lambda n: next(k['name'] for k in C if n in k['bodies'])
 new = []
 
 
-def box(name, comp, at, d, color, tilt=0):  # at: middle
+def box(name, comp, at, d, material, tilt=0):  # at: middle
     c(
         'solid.box',
         corner=[-d[0] / 2, -d[1] / 2, -d[2] / 2],
@@ -35,7 +36,7 @@ def box(name, comp, at, d, color, tilt=0):  # at: middle
         name=name,
     )
     c('solid.move', bodies=[name], translate=at, **({'axis': [1, 0, 0], 'angle': f'{tilt} rad'} if tilt else {}), name=name + ' place')
-    c('appearance.assign', bodies=[name], color=color)
+    c('material.assign', bodies=[name], material=material)  # the names of the desk itself
     new.append((name, comp))
 
 
@@ -47,24 +48,22 @@ def cyl(name, base, axis, r, h):
 pw = home('Shapes: Dielectric')
 P = [n for k in C if k['name'] == pw for n in k['bodies']]
 usb = next(n for n in P if 'SHELL' in n)
-for n, name, col in (
-    ('Shapes: Dielectric', 'Pico 2 W board', '#1f6b3a'),
-    ('Symbols: Cube', 'Pico 2 W radio', '#b9bec4'),
-    ('Symbols: Boss-Extrude1', 'Pico 2 W chip', '#101214'),
-    (usb, 'Pico 2 W USB socket', '#b9bec4'),
+for n, name, material in (
+    ('Shapes: Dielectric', 'Pico 2 W board', 'FR-4 green'),
+    ('Symbols: Cube', 'Pico 2 W radio', 'Plated metal'),
+    ('Symbols: Boss-Extrude1', 'Pico 2 W chip', 'Moulded plastic black'),
+    (usb, 'Pico 2 W USB socket', 'Plated metal'),
 ):
-    box(name, pw, mid(n), size(n), col)
+    box(name, pw, mid(n), size(n), material)
 # encoders: body 12.2 x 13.2 x 6.6 mm, bushing 7 mm, shaft 6 mm, on the axis of the nut, which leans with the display
 LEAN = math.radians(57)
 U = [0, -math.sin(LEAN), math.cos(LEAN)]
 for n in ('Encoder lights', 'Encoder menu'):
     on = lambda d: [m + d * u for m, u in zip(mid(n + ' nut'), U)]  # d: from the middle of the nut along the axis
     name = n + ' simple'
-    box(name, home(n), on(-8.7), [12.2, 13.2, 6.6], '#8d949c', LEAN)
+    box(name, home(n), on(-8.7), [12.2, 13.2, 6.6], 'Moulded plastic black', LEAN)
     cyl(name, on(-5.5), U, 3.5, 7.1)
     cyl(name, on(-5.5), U, 3, 20.1)
-for name, comp in new:
-    c('component.move_bodies', bodies=[name], component=comp)
 old = P + ['Encoder lights', 'Encoder menu']
 T = lambda: J(s.tool('inspect_design', measure=False, sketches=False))['timeline']
 use = [(x['body'] in old, {f['id'] for f in x['features']}) for x in c('model.body_features')['bodies']]
@@ -84,6 +83,13 @@ for _ in range(9):  # such a step now names deleted bodies: drop them from its l
             c('timeline.delete', features=[f])
 for n in ('Encoder lights', 'Encoder menu'):
     c('body.rename', body=n + ' simple', name=n)
+for name, comp in new:  # last: the steps above delete moves they share with the makers' parts
+    if comp not in [k['name'] for k in c('component.list')['components']]:  # it went with the maker's part
+        c('component.create', name=comp, parent=NAME[next(k['parent'] for k in C if k['name'] == comp)], activate=False)
+    c('component.move_bodies', bodies=[name.removesuffix(' simple')], component=comp)
+for k in c('component.links')['links']:  # the cables come from build/, which is not in git: their bodies stay, the link goes
+    if '/build/' in k['path']:
+        c('component.break_link', component=k['component'])
 N = s.bodies()
 left = [n for n in old if n in N and not n.startswith('Encoder')]
 print(len(B), '->', len(N), 'bodies; left:', left, 'open:', [n for n in N if not N[n]['closed']], 'errors:', [f['name'] for f in T() if f['error']])
@@ -100,12 +106,12 @@ with zipfile.ZipFile(OUT) as z:
 with zipfile.ZipFile(OUT, 'w', zipfile.ZIP_DEFLATED) as z:
     for k, v in K.items():
         z.writestr(k, v)
-bad = re.compile(rb'pico-w|lcd-2inch|pec11r-4x25f|/Users/|\.\./[\w./-]+\.sc|[\w.]+@(?!icloud\.com)[\w-]+\.[a-z]{2,}', re.I)  # makers' files, local paths, links out of this folder, mail addresses
+bad = re.compile(rb'pico-w|lcd-2inch|pec11r-4x25f|/Users/|\.\./[\w./-]+\.sc|[\w.]{3,}@(?!icloud\.com)[\w-]{3,}\.[a-z]{2,}', re.I)  # makers' files, local paths, links out of this folder, mail addresses (three letters and more: shorter ones turn up by chance in packed pictures)
 with zipfile.ZipFile(OUT) as z:
     H = {i.filename: set(bad.findall(z.read(i))) for i in z.infolist()}
     print('found in the file:', {k: v for k, v in H.items() if v}, os.path.getsize(OUT) // 10**6, 'MB')
 L = json.loads((r := SC(OUT).cmd('component.links'))[: r.rfind('}') + 1])['links']
-wrong = [x['path'] for x in L if not x['found'] or x['path'].startswith(('/', '..'))]
+wrong = [x['path'] for x in L if not x['found'] or x['path'].startswith(('/', '..', 'cad/build/'))]
 print(len(L), 'links, not found from this folder:', wrong)
 if wrong or any(H.values()):
     sys.exit('do not pass this file on')

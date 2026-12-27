@@ -10,7 +10,7 @@ mkdirSync(path.dirname(test), { recursive: true })
 execFileSync(
     process.env.CXX ?? 'c++',
     // prettier-ignore
-    ['-std=c++17', '-Wall', '-Wextra', '-o', test, 'src-firmware/test/test.cpp'],
+    ['-std=c++17', '-O2', '-Wall', '-Wextra', '-o', test, 'src-firmware/test/test.cpp', 'src-firmware/test/motor.cpp'],
     options
 )
 execFileSync(test, options)

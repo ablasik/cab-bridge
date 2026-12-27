@@ -18,9 +18,9 @@ A board is saved only when `hunt.sh` prints CLEAN: 0 errors in both rule checks,
 
 **Print:** letters are 1 mm high, the least JLCPCB prints readably. A part number without a clear place beside its own part is left out, `kicad.py` lists them.
 
-**Copper up to 2 oz:** JLCPCB makes it from 0.16 mm tracks and gaps and 0.254 mm rings round plated holes. The two-layer boards keep one rule: tracks and gaps at least 0.2 mm, rings at least 0.254 mm (`LIMIT`, `RING` in `boards.py`); `fin.py` sets it as the design rule and `copper.py` measures it in the Gerber files. A board is drawn wider where it has room (`ws`, `wp`, `clr`, `via` in `boards.py`): 0.3 mm tracks and gaps, 1.0 mm (`main`) or 0.6 mm for power, vias of 1.0 mm with a 0.4 mm hole. `power` has vias of 0.82 mm with a 0.3 mm hole, because some stand in the soldered pads of its chips and carry their heat away (`heat`). No copper lies within 3 mm of the middle of a screw (`head`). Pads stand at least 0.2 mm apart, the web of mask 2 oz needs: `power` therefore has windows as large as its pads (`mask`). `cuts` takes the ground pour away where it would leave a finer gap between two of its own pieces.
+**Copper up to 2 oz:** JLCPCB makes it from 0.16 mm tracks and gaps and 0.254 mm rings round plated holes. The two-layer boards keep one rule: tracks and gaps at least 0.2 mm, rings at least 0.254 mm (`LIMIT`, `RING` in `boards.py`); `fin.py` sets it as the design rule and `copper.py` measures it in the Gerber files. A board is drawn wider where it has room (`ws`, `wp`, `clr`, `via` in `boards.py`): 0.3 mm tracks and gaps, 1.0 mm (`main`) or 0.6 mm for power, vias of 1.0 mm with a 0.4 mm hole. It also has vias of 0.82 mm with a 0.3 mm hole, because some stand in the soldered pads of its chips and carry their heat away (`heat`). No copper lies within 3 mm of the middle of a screw (`head`). Pads stand at least 0.2 mm apart, the web of mask 2 oz needs: `main` therefore has windows as large as its pads (`mask`). `cuts` takes the ground pour away where it would leave a finer gap between two of its own pieces.
 
-**USB data (D+ and D-, `power`):** the only pair of the desk. Both lines are drawn by hand side by side, 0.3 mm wide and 0.2 mm apart, through U5 and not past it, on the front over the ground of the back. Raspberry Pi asks for 90 Ω, which needs much wider lines (see [RULES.md](../RULES.md)): these are too thin for it. At 12 Mbit/s USB forgives that.
+**USB data (D+ and D-, `main`):** the only pair of the desk. Both lines are drawn by hand side by side, 0.3 mm wide and 0.2 mm apart, through U5 and not past it, on the front over the ground of the back. Raspberry Pi asks for 90 Ω, which needs much wider lines (see [RULES.md](../RULES.md)): these are too thin for it. At 12 Mbit/s USB forgives that.
 
 **Choosing a part:** `python3 parts.py 0805 22uF 25V` searches the parts catalogue of JLCPCB on this computer, those without the feeder fee first. Without words it goes through the order files of all boards and names every part that costs the fee, and a free one of the same value if there is one; `save.sh` does that by itself. The catalogue (0.5 GB) is fetched at the first use and renewed after a week. It leaves some parts out and its stock numbers are not exact: whether a part is in stock shows on its page.
 
@@ -30,15 +30,17 @@ Environment variables, as used for the saved boards:
 
 | Board   | Seed | OFF, ground pads with a track instead of spokes | LOOSE | Prices                         |
 | ------- | ---- | ----------------------------------------------- | ----- | ------------------------------ |
-| `main`  | 61   |                                                 | 1     | in `boards.py`                 |
-| `lever` | 31   |                                                 | 1     | in `boards.py`                 |
+| `main`  | 69   |                                                 | 1     | in `boards.py`                 |
+| `lever` | 63   |                                                 | 1     | in `boards.py`                 |
 | `panel` | 72   |                                                 | 1     | in `boards.py`                 |
 | `knobs` | 72   |                                                 | 1     | in `boards.py`                 |
 | `lid`   | 72   |                                                 | 1     | `tidy` 0, `viac` 50, `back` -9 |
 
 A pad in OFF gets no spokes to the pour, so it needs a ground track drawn in `boards.py`. The prices stand in `boards.py`; `TIDY`, `VIAC` and `BACK` in the environment replace them for a trial.
 
-PCBCraft imports at most 256 labels of a schematic, so neighbours with the same net share one.
+The saved `lever` is a finished route laid once more (`KEEP=1`, last seed 63). The legs of its motor chip are drawn by hand in `boards.py`: without that the router finds no way round the chip.
+
+PCBCraft imports at most 256 labels of a schematic, so neighbours with the same net share one. `lever` has 254.
 
 Ground legs next to a pad under a chip are tied to it by fixed tracks (`ties`, `tied` in `boards.py`). `power_calc.py` calculates the lamp supply.
 

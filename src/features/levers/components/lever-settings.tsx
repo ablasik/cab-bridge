@@ -27,11 +27,15 @@ import { ZoneSettings } from './zone-settings'
 
 const PROBLEMS: Record<number, TextKey> = {
     [LEVER_STATUS.noSensor]:
-        'The sensor of this lever does not answer. Unplug the desk and check the cable of the sensor.',
+        'The desk gets no angle from this lever. Its settings page names the reason under Diagnosis.',
     [LEVER_STATUS.noMagnet]:
         'The sensor does not see the magnet of this lever. Check that the cap with the magnet sits on the axle up to its stop.',
     [LEVER_STATUS.notCalibrated]:
-        'Store both ends of the travel to use this lever.'
+        'Store both ends of the travel to use this lever.',
+    [LEVER_STATUS.searching]:
+        'This lever looks for its zero and moves by itself. Keep your hands off it for some seconds.',
+    [LEVER_STATUS.noPower]:
+        'This lever needs a USB-C charger with 20 V and 1.5 A (30 W or more).'
 }
 
 export function LeverSettings({

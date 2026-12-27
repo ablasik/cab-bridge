@@ -3,7 +3,7 @@
 Tables between the `generated` marks come from `pcb/src/boards.py`, see `README.md`. How to make the cables is in `CABLES.md`. Nothing is built or measured yet.
 
 > [!IMPORTANT]
-> The firmware in `src-firmware/` still belongs to the older set of boards without motors. The firmware for these boards is not written yet.
+> The firmware in `src-firmware/` is written for these boards and was run in simulations only, never on a real board.
 
 ## Overview
 
@@ -46,10 +46,10 @@ One 10-wire ribbon, 1.27 mm pitch, red wire on pin 1. The same pinout on every b
 
 <!-- end: ribbon -->
 
-- **20 V** feed the motor and everything on the lever board. Each side has its own resettable fuse on `main` (F2 left, F3 right, 0.75 A).
+- **20 V** feed the motor and everything on the lever board. Each side has its own resettable fuse on `main` (F2 left, F3 right, 0.75 A). It protects the ribbon against a lasting overload. A hard short is faster than the fuse: the charger switches off then, and the whole desk with it.
 - **12 V** are only for the lamps. `main` switches and dims them.
 - **A and B** carry RS-485, the only signals between the modules. Each side has its own transceiver on `main` (U6 left, U7 right), so a fault on one side leaves the other one alone. The Pico asks, a module answers only then.
-- **RUN1 and RUN2** are the reset lines of the first and the second module on a side. A module without a high line stands still.
+- **RUN1 and RUN2** are the reset lines of the first and the second module on a side. A module without a high line stands still, and only the Pico makes a line high: resistors on `main` hold both at ground.
 - A ribbon goes from the main board to the first lever board. From there the second plug of the lever board leads on to the next one.
 
 DIP switch MODULE NO (SW1, Omron A6T-2104) on every lever board. **Exactly one pole is on**, and two boards on one ribbon never the same one:
@@ -80,17 +80,18 @@ One 16-wire ribbon, header Amphenol T821116A1S100CEU, socket T812116A101CEU. Clo
 
 ## Power, USB-C with Power Delivery
 
-The rear wall has two sockets: **POWER** for the charger and **DATA** for the computer. The desk needs a charger with 20 V and at least 1.5 A, for example IKEA SJÖSS 65 W. Look at the list of outputs printed on the charger: 20 V must stand there. Lamps, display and Pico take at most 0.71 A, a motor 0.25 A while it holds its full force.
+The rear wall has two sockets: **POWER** for the charger and **DATA** for the computer. The desk needs a charger with 20 V and at least 1.5 A for one or two motor levers, 2.25 A (45 W) for three, for example IKEA SJÖSS 65 W. Look at the list of outputs printed on the charger: 20 V must stand there. Lamps, display and Pico take at most 0.71 A, a motor 0.25 A while it holds its full force.
 
 U1 on `main` (STUSB4500) talks to the charger. It needs no Pico for that and carries its own CC resistors. The Pico switches the lamps and the motors on only after two answers agree:
 
 1. the contract with the charger, read from U1 over I2C
 2. the voltage at the input, read on GP28 through R3 and R4 (68 kΩ and 10 kΩ)
 
-| Supply                        | On GP28 | Lamps and motors                                         |
-| ----------------------------- | ------- | -------------------------------------------------------- |
-| charger with 20 V, 1.5 A      | 2.56 V  | on                                                       |
-| weaker charger, or a computer | 0.64 V  | off, the screen names the charger. Everything else works |
+| Supply                        | On GP28 | Lamps and motors                                                                                  |
+| ----------------------------- | ------- | ------------------------------------------------------------------------------------------------- |
+| charger with 20 V, 1.5 A      | 2.56 V  | on, up to two motors                                                                              |
+| charger with 20 V, 2.25 A     | 2.56 V  | on, three motors                                                                                  |
+| weaker charger, or a computer | 0.64 V  | off, the screen names the charger. Screen, knobs and button panel work, the lever boards are dead |
 
 - **The main switch Q2** connects the board only while U1 sees a charger, and opens slowly. In front of it are the resettable fuse F1 (3 A) and the surge clamp D3.
 - **5 V** for the Pico comes from the step-down converter U2, the display and the knobs take their 3.3 V from the Pico.
@@ -99,6 +100,7 @@ U1 on `main` (STUSB4500) talks to the charger. It needs no Pico for that and car
 - **Dim lamps:** the Pico switches U4 on and off 200 times a second with LAMP_EN (GP7). All 24 lamps get darker together.
 - **U8** (TCA9534A) carries the signals that need no pin of the Pico: P1 V20_OK, P3 LAMP_FAULT (low: U4 limits the current or misses its load), P4 "a computer is at DATA".
 - **Each lever board** takes its 20 V through U6 (TPS26625), an electronic fuse: 0.51 A at most, on only above 17 V. The motor chip makes 5.8 V for itself, U5 makes 3.3 V out of them.
+- **What a pushed lever sends back** is burned on the lever board: from about 22 V on the motor chip switches R42 and R43 on (brake chopper), D1 is the second line behind it.
 - `pcb/src/power_calc.py` calculates the limits of `main`, nothing is measured yet.
 - D1 keeps the voltage of a cable in the socket of the Pico away from the desk.
 
@@ -106,7 +108,7 @@ U1 on `main` (STUSB4500) talks to the charger. It needs no Pico for that and car
 
 **DATA** (J4) carries only the two data lines, through the protection chip U5, to two spring contacts under the Pico. **X1 presses on its test point TP3 (D+), X2 on TP2 (D-).** Raspberry Pi names these points for this use, and they lie at the same place on the Pico 2 and the Pico 2 W. No cable and no plug is needed.
 
-- The contacts work at 11 mm, the height at which the sockets hold the Pico (10.7 to 11.7 mm). **So push the Pico down until it sits on its sockets all along.** A Pico that stands higher has no USB.
+- The contacts work at 11 mm, the height at which the sockets hold the Pico (10.7 to 11.4 mm). **So push the Pico down until it sits on its sockets all along.** A Pico that stands higher has no USB.
 - The pins of the Pico need headers with a plastic strip of 2.54 mm, the usual ones.
 - **Never use DATA and the socket on the Pico at the same time:** both lead to the same two lines.
 - The 5 V of the computer feed nothing.
@@ -132,6 +134,8 @@ U1 on `main` (STUSB4500) talks to the charger. It needs no Pico for that and car
 | GP12 | TFT_CS   | GP28 | VBUS_SENSE |
 
 <!-- end: pins -->
+
+**For the program:** pull-ups on GP5, GP17 and GP22, never a pull-down on any pin (erratum E9 of the RP2350), and the digital input of GP28 off. The watchdog of the RP2350 runs always. In every motor chip the first settings are the RS-485 driver (`BOOTSTRAP_RS485`, `BL_UART_TXEN`), then the heartbeat of 20 to 30 ms, the crystal of 16 MHz, the temperature input AIN3 and the brake chopper at GPIO18.
 
 GP0 to GP2, GP6, GP8 and GP9 read the knobs. GP4, GP5 and GP3 are the RS-485 of the right side, GP16 to GP18 of the left side. RUN1 and RUN2 go to both sides.
 
@@ -167,11 +171,11 @@ The same board in every lever module, on its rear wall. U1 (TMC9660) drives the 
 | Plug         | Pin  | Function  | TMC9660 |
 | ------------ | ---- | --------- | ------- |
 | BUTTONS (J3) | 1    | contact   | GPIO10  |
-| BUTTONS (J3) | 2    | contact   | GPIO11  |
-| BUTTONS (J3) | 3    | contact   | GPIO12  |
-| BUTTONS (J3) | 4    | lamp      | GPIO15  |
-| BUTTONS (J3) | 5    | lamp      | GPIO16  |
-| BUTTONS (J3) | 6    | lamp      | GPIO18  |
+| BUTTONS (J3) | 2    | contact   | GPIO15  |
+| BUTTONS (J3) | 3    | contact   | GPIO16  |
+| BUTTONS (J3) | 4    | lamp      | GPIO2   |
+| BUTTONS (J3) | 5    | lamp      | GPIO3   |
+| BUTTONS (J3) | 6    | lamp      | GPIO4   |
 | ENCODER (J5) | 3, 4 | channel A | GPIO17  |
 | ENCODER (J5) | 5, 6 | channel B | GPIO13  |
 | ENCODER (J5) | 7, 8 | zero mark | GPIO14  |
@@ -179,11 +183,14 @@ The same board in every lever module, on its rear wall. U1 (TMC9660) drives the 
 <!-- end: lever -->
 
 - **Encoder:** three pairs of wires into the line receiver U3. Its 5 V come from the motor chip (VEXT1), the program switches them on.
+- **Motor temperature (J6, MOTOR TEMP):** a sensor on the motor, 10 kΩ, two wires, it does not matter which is which. The motor chip reads it at AIN3, lowers the force in time and stops a motor that gets too hot. A broken wire looks like a cold motor, a shorted one like a hot motor: the program must report both.
+- **Memory (U8):** room for zero, settings and programs of the module. The firmware does not use it yet and keeps them in the Pico.
+- **Night glow:** the program can let the idle lamps glow faintly (Q9), a setting on the display.
 - **Control lamps:** green 20V and 3V3, red ERR (a fault of the motor chip, also while it stands in reset), yellow TX (with every answer the module sends).
 
 ## Cable routes
 
-The ribbons to the levers pass straight through the slots between the modules and run along the side walls of the control module, where they are tied to a bridge. The wide ribbon leaves the main board to the front and goes back high above the Pico, so the Pico stays free. The cable of the button panel hangs in a loop behind it. In a lever module the cable of the button plate is tied to the right wall, the leads of the motor lie in a loop above the motor.
+The ribbons to the levers pass straight through the slots between the modules and run along the side walls of the control module for a few centimetres, too short to need a tie. The wide ribbon leaves the main board to the front and goes back high above the Pico, so the Pico stays free. The cable of the button panel hangs in a loop behind it. In a lever module the cable of the button plate is tied to the right wall, the leads of the motor lie in a loop above the motor.
 
 Which plugs can be mixed up: only the two of the ribbons on `main`, left and right, and the two on a lever board. Every other plug has another number of contacts, another pitch or another shape. The lid cable has eight contacts like the display cable, but its plugs are in another module.
 
@@ -222,7 +229,7 @@ A lever board has no fixed address: at the start the Pico releases one module af
 
 ## Where every part goes
 
-The front of a board is the side with the printed name (`DragonBridge main r6` and so on), the back is the other side. The reference (R1, C3, U2) is printed next to each part, a dot marks pin 1 of parts
+The front of a board is the side with the printed name (`DragonBridge main r7` and so on), the back is the other side. The reference (R1, C3, U2) is printed next to each part, a dot marks pin 1 of parts
 with more than two pins. Where the direction matters, the table says it.
 
 The `lid` board is used twice. Its values name the direction buttons (TYL, 0, PRZOD, left to right). On the start plate the same three places are PANTO ▲, WS and PANTO ▼.
@@ -261,18 +268,20 @@ The bar on the body of a diode is its cathode.
 
 **knobs**
 
-| Ref    | Value      | Order number                      | Side  | Which way round                                          |
-| ------ | ---------- | --------------------------------- | ----- | -------------------------------------------------------- |
-| SW1    | HEADLIGHTS | Bourns PEC11R-4220K-S0024         | front | fits one way only                                        |
-| SW2    | MENU       | Bourns PEC11R-4220K-S0024         | front | fits one way only                                        |
-| J1     | TO MAIN    | Amphenol T821116A1S100CEU         | back  | slot of the box at the gap in the printed outline        |
-| J2     | DISPLAY    | JST S8B-PH-K-S                    | back  | pin 1 at the printed dot, the opening at the double line |
-| U1     | 74LVC2G17  | Texas Instruments SN74LVC2G17DBVR | back  | pin 1 mark of the chip at the printed dot                |
-| R1, R2 | 47         | 0603WAF470JT5E                    | back  | either way                                               |
-| C1     | 100n       | CC0603KRX7R9BB104                 | back  | either way                                               |
-| C2     | 10u        | CL21A106KAYNNNE                   | back  | either way                                               |
-| D11    | LED green  | Kento KT-0805G                    | back  | bar of the diode at the printed bar                      |
-| R71    | 1k5        | 0805W8F1501T5E                    | back  | either way                                               |
+| Ref                          | Value      | Order number                      | Side  | Which way round                                          |
+| ---------------------------- | ---------- | --------------------------------- | ----- | -------------------------------------------------------- |
+| SW1                          | HEADLIGHTS | Bourns PEC11R-4220K-S0024         | front | fits one way only                                        |
+| R11, R12, R13, R21, R22, R23 | 330        | 0603WAF3300T5E                    | back  | either way                                               |
+| C11, C12, C21, C22           | 10n        | 0603B103K500NT                    | back  | either way                                               |
+| C13, C23, C1                 | 100n       | CC0603KRX7R9BB104                 | back  | either way                                               |
+| SW2                          | MENU       | Bourns PEC11R-4220K-S0024         | front | fits one way only                                        |
+| J1                           | TO MAIN    | Amphenol T821116A1S100CEU         | back  | slot of the box at the gap in the printed outline        |
+| J2                           | DISPLAY    | JST S8B-PH-K-S                    | back  | pin 1 at the printed dot, the opening at the double line |
+| U1                           | 74LVC2G17  | Texas Instruments SN74LVC2G17DBVR | back  | pin 1 mark of the chip at the printed dot                |
+| R1, R2                       | 47         | 0603WAF470JT5E                    | back  | either way                                               |
+| C2                           | 10u        | CL21A106KAYNNNE                   | back  | either way                                               |
+| D11                          | LED green  | Kento KT-0805G                    | back  | bar of the diode at the printed bar                      |
+| R71                          | 1k5        | 0805W8F1501T5E                    | back  | either way                                               |
 
 **lid**
 
@@ -313,7 +322,7 @@ The bar on the body of a diode is its cathode.
 | R10                                             | 9k1 1%            | 0805W8F9101T5E                     | front | either way                                                               |
 | R12                                             | 30k 1%            | 0805W8F3002T5E                     | front | either way                                                               |
 | R13                                             | 7k5 1%            | 0805W8F7501T5E                     | front | either way                                                               |
-| R14, R73, R27, R30                              | 3k3               | 0805W8F3301T5E                     | front | either way                                                               |
+| R14, R73, R27, R30, R23, R24                    | 3k3               | 0805W8F3301T5E                     | front | either way                                                               |
 | R17                                             | 47k 1%            | 0805W8F4702T5E                     | front | either way                                                               |
 | R36, R18                                        | 4k7               | 0805W8F4701T5E                     | front | either way                                                               |
 | R31, R32                                        | 5k1 1%            | 0805W8F5101T5E                     | front | either way                                                               |
@@ -326,10 +335,11 @@ The bar on the body of a diode is its cathode.
 | X1                                              | USB D+            | Xinyangze YZP0662-20138-01         | front | either way, the spring side up                                           |
 | X2                                              | USB D-            | Xinyangze YZP0662-20138-01         | front | either way, the spring side up                                           |
 | D1                                              | SS34              | hongjiacheng SS34B                 | front | bar of the diode at the printed bar                                      |
+| D5                                              | SMBJ5.0A          | hongjiacheng SMBJ5.0A              | front | bar of the diode at the printed bar                                      |
 | C60                                             | 10u 25V           | CL21A106KAYNNNE                    | front | either way                                                               |
 | C61                                             | 10u               | CL21A106KAYNNNE                    | front | either way                                                               |
 | D11, D12, D13, D14                              | LED green         | Kento KT-0805G                     | front | bar of the diode at the printed bar                                      |
-| R71, R72, R25, R26, R28, R29, R23, R24          | 10k               | 0805W8F1002T5E                     | front | either way                                                               |
+| R71, R72, R25, R26, R28, R29                    | 10k               | 0805W8F1002T5E                     | front | either way                                                               |
 | R74, R21, R22                                   | 1k5               | 0805W8F1501T5E                     | front | either way                                                               |
 | J2                                              | BUS LEFT          | Amphenol T821110A1S100CEU          | front | slot of the box at the gap in the printed outline                        |
 | J7                                              | BUS RIGHT         | Amphenol T821110A1S100CEU          | front | slot of the box at the gap in the printed outline                        |
@@ -337,49 +347,64 @@ The bar on the body of a diode is its cathode.
 | J5                                              | BUTTON PANEL      | JST B9B-PH-K-S                     | front | pin 1 at the printed dot, the deeper side of the plug at the double line |
 | F2, F3                                          | 0.75A 33V         | Littelfuse 1812L075/33DR           | front | either way                                                               |
 | U6, U7                                          | SN65HVD75         | Texas Instruments SN65HVD75DR      | front | pin 1 mark of the chip (dot or notch) at the printed dot                 |
-| R40, R41                                        | 120               | 0805W8F1200T5E                     | front | either way                                                               |
 | R50, R60, R51, R61                              | 330               | 0805W8F3300T5E                     | front | either way                                                               |
+| R40, R41                                        | 120               | 0805W8F1200T5E                     | front | either way                                                               |
 | R37, R38                                        | 150               | 0805W8F1500T5E                     | front | either way                                                               |
 
 **lever**
 
-| Ref                               | Value       | Order number                    | Side  | Which way round                                                          |
-| --------------------------------- | ----------- | ------------------------------- | ----- | ------------------------------------------------------------------------ |
-| U1                                | TMC9660     | Analog Devices TMC9660ATB+T     | front | pin 1 mark of the chip at the printed dot                                |
-| J5                                | ENCODER     | JST B8B-XH-A                    | front | pin 1 at the printed dot, the deeper side of the plug at the double line |
-| C2, C3, C4, C5, C6, C14, C16, C19 | 1u          | CL10A105KB8NNNC                 | front | either way                                                               |
-| U3                                | AM26LV32E   | Texas Instruments AM26LV32EIPWR | front | pin 1 mark of the chip at the printed dot                                |
-| C1, C24, C25                      | 100n        | CC0603KRX7R9BB104               | front | either way                                                               |
-| Q1, Q2, Q3, Q4                    | AO4882      | Alpha Omega AO4882              | front | pin 1 mark of the chip (dot or notch) at the printed dot                 |
-| R1, R2, R3, R4                    | 50m 1%      | TA-I RLM12FTCMR050              | front | either way                                                               |
-| C7, C8, C15                       | 10u 50V     | Murata GRM32ER71H106KA12L       | front | either way                                                               |
-| D1                                | SMBJ20A     | Littelfuse SMBJ20A              | front | bar of the diode at the printed bar                                      |
-| C27                               | 100u 35V    | KNSCHA RVE100UF35V67RV0072      | front | black half of the can on the side away from the printed +                |
-| J4                                | MOTOR       | JST B4B-XH-A                    | front | pin 1 at the printed dot, the deeper side of the plug at the double line |
-| L1                                | 33u 1.8A    | Bourns SRN6045TA-330M           | front | either way                                                               |
-| C9, C10, C12, C13                 | 10u 25V     | CL21A106KAYNNNE                 | front | either way                                                               |
-| C11                               | 220n        | CL21B224KBFNNNE                 | front | either way                                                               |
-| C17, C18, C22, C23                | 10u         | CL21A106KAYNNNE                 | front | either way                                                               |
-| C20, C21                          | 4u7         | CL10A475KO8NNNC                 | front | either way                                                               |
-| U5                                | AMS1117-3.3 | AMS AMS1117-3.3                 | front | fits one way only                                                        |
-| U6                                | TPS26625    | Texas Instruments TPS26625DRCR  | front | pin 1 mark of the chip at the printed dot                                |
-| R6                                | 130k 1%     | 0603WAF1303T5E                  | front | either way                                                               |
-| R7                                | 10k 1%      | 0603WAF1002T5E                  | front | either way                                                               |
-| R8                                | 13k 1%      | 0603WAF1302T5E                  | front | either way                                                               |
-| J1                                | BUS LEFT    | Amphenol T821110A1S100CEU       | front | slot of the box at the gap in the printed outline                        |
-| J2                                | BUS RIGHT   | Amphenol T821110A1S100CEU       | front | slot of the box at the gap in the printed outline                        |
-| U4                                | SN65HVD75   | Texas Instruments SN65HVD75DR   | front | pin 1 mark of the chip (dot or notch) at the printed dot                 |
-| C26, C30, C31, C32                | 100n        | CC0805KRX7R9BB104               | front | either way                                                               |
-| R9, R71                           | 10k         | 0805W8F1002T5E                  | front | either way                                                               |
-| D11, D12                          | LED green   | Kento KT-0805G                  | front | bar of the diode at the printed bar                                      |
-| R72, R73, R74                     | 1k5         | 0805W8F1501T5E                  | front | either way                                                               |
-| D13                               | LED red     | NationStar NCD0805R1            | front | bar of the diode at the printed bar                                      |
-| D14                               | LED yellow  | Kento KT-0805Y                  | front | bar of the diode at the printed bar                                      |
-| SW1                               | MODULE NO   | Omron A6T-2104                  | front | the word ON on the switch on the side away from the dot                  |
-| J3                                | BUTTONS     | JST B8B-PH-K-S                  | front | pin 1 at the printed dot, the deeper side of the plug at the double line |
-| R20, R21, R22                     | 3k3         | 0805W8F3301T5E                  | front | either way                                                               |
-| R23, R24, R25                     | 330         | 0805W8F3300T5E                  | front | either way                                                               |
-| Q5, Q6, Q7                        | NX3020NAK   | Nexperia NX3020NAK              | front | fits one way only                                                        |
+| Ref                               | Value       | Order number                     | Side  | Which way round                                                          |
+| --------------------------------- | ----------- | -------------------------------- | ----- | ------------------------------------------------------------------------ |
+| U1                                | TMC9660     | Analog Devices TMC9660ATB+T      | front | pin 1 mark of the chip at the printed dot                                |
+| Y1                                | 16 MHz      | YXC X322516MLB4SI                | front | long side as printed, turned by 180° it is the same                      |
+| C29, C33                          | 12p         | CL10C120JB8NNNC                  | front | either way                                                               |
+| U8                                | M24C64      | STMicroelectronics M24C64-RMN6TP | front | pin 1 mark of the chip (dot or notch) at the printed dot                 |
+| C35, C1, C24, C25, C34            | 100n        | CC0603KRX7R9BB104                | front | either way                                                               |
+| R26, R27, R30, R31                | 2k2 1%      | 0603WAF2201T5E                   | front | either way                                                               |
+| J5                                | ENCODER     | JST B8B-XH-A                     | front | pin 1 at the printed dot, the deeper side of the plug at the double line |
+| C2, C3, C4, C5, C6, C14, C16, C19 | 1u          | CL10A105KB8NNNC                  | front | either way                                                               |
+| U3                                | AM26LV32E   | Texas Instruments AM26LV32EIPWR  | front | pin 1 mark of the chip at the printed dot                                |
+| Q1, Q2, Q3, Q4                    | AO4882      | Alpha Omega AO4882               | front | pin 1 mark of the chip (dot or notch) at the printed dot                 |
+| R1, R2, R3, R4                    | 50m 1%      | TA-I RLM12FTCMR050               | front | either way                                                               |
+| Q8                                | IRLML0060   | Infineon IRLML0060TRPBF          | front | fits one way only                                                        |
+| D2                                | B5819W      | JSCJ B5819W SL                   | front | bar at the printed bar                                                   |
+| C7, C8, C15, C12                  | 10u 50V     | Murata GRM32ER71H106KA12L        | front | either way                                                               |
+| D1                                | SMBJ20A     | Littelfuse SMBJ20A               | front | bar of the diode at the printed bar                                      |
+| C27                               | 100u 35V    | KNSCHA RVE100UF35V67RV0072       | front | black half of the can on the side away from the printed +                |
+| J4                                | MOTOR       | JST B4B-XH-A                     | front | pin 1 at the printed dot, the deeper side of the plug at the double line |
+| L1                                | 33u 1.8A    | Bourns SRN6045TA-330M            | front | either way                                                               |
+| C9, C10                           | 10u 25V     | CL21A106KAYNNNE                  | front | either way                                                               |
+| C13, C20, C21                     | 4u7         | CL10A475KO8NNNC                  | front | either way                                                               |
+| C11                               | 220n        | CL10B224KA8NNNC                  | front | either way                                                               |
+| C17, C18                          | 10u         | CL10A106KP8NNNC                  | front | either way                                                               |
+| U5                                | AMS1117-3.3 | AMS AMS1117-3.3                  | front | fits one way only                                                        |
+| C22                               | 22u 10V     | Kyocera AVX TAJA226K010RNJ       | front | bar of the part at the printed +                                         |
+| C23                               | 10u         | CL21A106KAYNNNE                  | front | either way                                                               |
+| U6                                | TPS26625    | Texas Instruments TPS26625DRCR   | front | pin 1 mark of the chip at the printed dot                                |
+| R6                                | 130k 1%     | 0603WAF1303T5E                   | front | either way                                                               |
+| R7, R34, R35, R36, R40            | 10k 1%      | 0603WAF1002T5E                   | front | either way                                                               |
+| R8                                | 13k 1%      | 0603WAF1302T5E                   | front | either way                                                               |
+| J1                                | BUS LEFT    | Amphenol T821110A1S100CEU        | front | slot of the box at the gap in the printed outline                        |
+| J2                                | BUS RIGHT   | Amphenol T821110A1S100CEU        | front | slot of the box at the gap in the printed outline                        |
+| U4                                | SN65HVD75   | Texas Instruments SN65HVD75DR    | front | pin 1 mark of the chip (dot or notch) at the printed dot                 |
+| C26, C30, C31, C32                | 100n        | CC0805KRX7R9BB104                | front | either way                                                               |
+| R9, R71                           | 10k         | 0805W8F1002T5E                   | front | either way                                                               |
+| D11, D12                          | LED green   | Kento KT-0805G                   | front | bar of the diode at the printed bar                                      |
+| R72, R73, R74                     | 1k5         | 0805W8F1501T5E                   | front | either way                                                               |
+| D13                               | LED red     | NationStar NCD0805R1             | front | bar of the diode at the printed bar                                      |
+| D14                               | LED yellow  | Kento KT-0805Y                   | front | bar of the diode at the printed bar                                      |
+| SW1                               | MODULE NO   | Omron A6T-2104                   | front | the word ON on the switch on the side away from the dot                  |
+| R33                               | 1k 1%       | 0603WAF1001T5E                   | front | either way                                                               |
+| C28                               | 10n         | 0603B103K500NT                   | front | either way                                                               |
+| J6                                | MOTOR TEMP  | JST B2B-PH-K-S                   | front | pin 1 at the printed dot, the deeper side of the plug at the double line |
+| Q10                               | SI2356DS    | Vishay SI2356DS-T1-GE3           | front | fits one way only                                                        |
+| R41                               | 3k3 1%      | 0603WAF3301T5E                   | front | either way                                                               |
+| R42, R43                          | 47 2W       | FOJAN FRP2512J470TS              | front | either way                                                               |
+| J3                                | BUTTONS     | JST B8B-PH-K-S                   | front | pin 1 at the printed dot, the deeper side of the plug at the double line |
+| R20, R21, R22                     | 3k3         | 0805W8F3301T5E                   | front | either way                                                               |
+| R23, R24, R25                     | 330         | 0805W8F3300T5E                   | front | either way                                                               |
+| R37, R38, R39                     | 47k 1%      | 0603WAF4702T5E                   | front | either way                                                               |
+| Q5, Q6, Q7, Q9                    | NX3020NAK   | Nexperia NX3020NAK               | front | fits one way only                                                        |
 
 <!-- end: placement -->
 
@@ -390,7 +415,7 @@ The bar on the body of a diode is its cathode.
 
 ## First power-up
 
-JLCPCB fits everything but the switches and encoders. Solder those, make the cables (`CABLES.md`), then check the boards one by one. The panel and the lamps come after printing (`ASSEMBLY.md`): the buttons are soldered to their boards only in the panel.
+JLCPCB fits everything but the DIP switches, the buttons and the encoders. Solder the DIP switches, make the cables (`CABLES.md`), then check the boards one by one. Buttons and encoders are soldered only when they sit in their printed panels (`ASSEMBLY.md`): step 6 needs the finished display unit, steps 7 and 8 a finished lever unit, steps 9 and 10 all panels with buttons.
 
 The control lamps of `main` show the supplies: 20V, 12V, 5V and 3V3 (the last one only with the Pico). The values below are measured at the plugs: **BUS LEFT** (J2) pin 1 is 20 V, pin 2 ground, pin 3 the 12 V behind U4.
 
@@ -399,7 +424,8 @@ The control lamps of `main` show the supplies: 20V, 12V, 5V and 3V3 (the last on
 3. **Now the USB-C charger with 20 V.** Pin 1 of J2 shows about 20 V, the lamps 20V, 12V and 5V are on. The pad of D1 away from its bar shows 4.85 to 5.2 V. Do not go on with other values. A new U1 may choose 15 V with some chargers: then there is no 12 V, until the Pico has written its memory.
 4. Unplug. Push the Pico down onto its sockets and plug in: the lamp 3V3 is on. At this first start the Pico writes the memory of U1 and resets it. The charger takes the voltage away for a moment then, so the desk restarts once.
 5. **The cable to the computer** into DATA: the computer finds the Pico. If it does not, push the Pico down once more. Pull the cable: the desk goes on.
-6. Knob board with the display, then the button panel, then one lever board after the other **without its motor**, unplugged while you connect. On the lever board the lamps 20V and 3V3 are on.
-7. **Motor and encoder last**, the lever unit still on the bench and its grip free to move.
-8. **Lamps:** a USB-C power meter shows about 0.45 A at 20 V with all 24 lamps on.
-9. **Short of the 12 V, on purpose:** unplug and clip a wire between pins 1 (+12 V) and 2 (GND) of the plug BUTTON PANEL (J5). Plug in and switch the lamps on: they stay dark, the display stays on and names the short, and nothing gets hot. Unplug and remove the wire.
+6. Knob board with the display, then one lever board after the other **without its motor**, unplugged while you connect. On the lever board the lamps 20V and 3V3 are on. The steps from here on belong to the desk that is half built: see `ASSEMBLY.md`.
+7. **Motor, encoder and sensor last**, the lever unit still on the bench and its grip free to move. Before the plugs go in: about 2.3 Ω between red and black and between yellow and blue of MOTOR, 8 to 15 kΩ between the two wires of MOTOR TEMP. Warm the sensor with your hand: its value must fall.
+8. **Back current:** push the lever fast to and fro with the motor on. Pin 1 of the ribbon plug must not rise above 24 V.
+9. **Lamps:** a USB-C power meter shows about 0.45 A at 20 V with all 24 lamps on.
+10. **Short of the 12 V, on purpose.** It takes one more PHR-9 housing with two contacts than the parts list has, and a crimping tool. Unplug. Join contacts 1 and 2 of a spare PHR-9 plug with a short crimped wire and put it into BUTTON PANEL (J5), +12 V and ground lie there. No clip: it slips onto the 3.3 V beside them. Plug in and switch the lamps on: they stay dark, the display stays on and names the short, and nothing gets hot. Unplug and take the plug out.

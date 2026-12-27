@@ -33,6 +33,7 @@ pub const ALL: &[(&str, Scenario)] = &[
     ("stuck-button", stuck_button),
     ("pulse-and-disconnect", pulse_and_disconnect),
     ("module-failure", module_failure),
+    ("motor-fault", motor_fault),
     ("restart-in-power", restart_in_power),
     ("press-in-a-gap", press_in_a_gap),
     ("knob-order", knob_order),
@@ -71,9 +72,9 @@ pub fn world() -> World {
     let mut desk = Desk::new();
     desk.drive(0.0);
     desk.brake(0.0);
+    desk.wait_levers(1);
     app.connect_usb(&desk);
     app.wait_game();
-    // The sensors are asked for the first time a second after the start.
     game.expect(BRAKE, 0.0, 2000);
     game.expect(HANDLE, 0.0, 1000);
     // The game has this 0 from the start. The first reading of the drive lever can come some frames after the brake lever's,
@@ -90,6 +91,7 @@ impl World {
 
     /// Power stays off with the lever still pushed, and comes back after neutral.
     fn needs_neutral(&mut self) {
+        self.desk.wait_levers(1);
         self.game.stays(HANDLE, 0.0, 700);
         self.desk.drive(0.0);
         sleep(300);
@@ -124,9 +126,9 @@ fn drive() -> String {
     w.game.expect(HORN, 0.0, 500);
     w.desk.tell("lights 2");
     w.game.expect(LIGHTS, 2.0, 1000);
-    w.desk.tell("gpio 10 0");
+    w.desk.tell("gpio 6 0");
     w.game.expect(LIGHTS, 0.0, 1000);
-    w.desk.tell("gpio 10 1");
+    w.desk.tell("gpio 6 1");
     w.done(format!("lever to its end {lever:.0?}, button {button:.0?}"))
 }
 
@@ -153,7 +155,7 @@ fn screen() -> String {
     w.game.report("physics_output_impuls/shp", 1.0);
     shows(&mut w.desk, "5.0 bar");
     shows(&mut w.desk, "SHP");
-    // The lamp in the acknowledge button is GPA4 of the expander on the main board.
+    // The lamp in the acknowledge button is output 4 of the first lamp chip on the panel.
     wait("lit button", Duration::from_secs(2), || {
         w.desk.lamps().starts_with("1 0010")
     });
@@ -195,22 +197,22 @@ fn lamp_supply() -> String {
     sleep(3000);
     assert!(!w.desk.screen().contains("Short in the lamp supply"));
 
-    w.desk.tell("gpio 13 0");
+    w.desk.tell("gpio 0 0");
     sleep(60);
     w.desk.turn(-20);
     shows(&mut w.desk, "Screen brightness 5%");
-    w.desk.tell("gpio 13 1");
+    w.desk.tell("gpio 0 1");
     sleep(500);
     assert!(
         w.desk.lamps().starts_with('1'),
         "the lamps followed the screen"
     );
 
-    // Settings are the last page. From the end of the list: restart, Wi-Fi, gamepad, lamps.
+    // Settings are the last page. From the end of the list: restart, Wi-Fi, gamepad, glow, lamps.
     w.desk.turn(9);
     w.desk.push();
     w.desk.turn(40);
-    w.desk.turn(-3);
+    w.desk.turn(-4);
     shows(&mut w.desk, "> Lamps: bright");
     w.desk.push();
     shows(&mut w.desk, "> Lamps: dim");
@@ -490,14 +492,17 @@ fn emergency_brake() -> String {
     w.app.cut.store(false, Ordering::Relaxed);
     w.game.stays(STOP, 1.0, 500);
 
-    // A dead sensor does not release it either.
-    w.desk.tell("sensor 0 0");
+    // A dead lever module does not release it either, and not the search for its zero afterwards.
+    w.desk.tell("module 0 0");
     w.game.stays(STOP, 1.0, 2500);
-    w.desk.tell("sensor 0 1");
+    w.desk.tell("module 0 1");
     w.game.stays(STOP, 1.0, 1500);
+    w.desk.wait_levers(1);
+    w.game.stays(STOP, 1.0, 300);
 
     w.desk.drive(0.0);
     w.game.expect(STOP, -1.0, 1000);
+    sleep(300); // the brake lets go before the lever is at neutral
     // From full power in one pull.
     w.full_power();
     w.desk.emergency();
@@ -511,8 +516,7 @@ fn sensor_failure() -> String {
     let mut w = world();
     let mut notes = String::new();
     for (name, dead, alive) in [
-        ("no sensor", "sensor 0 0", "sensor 0 1"),
-        ("no magnet", "magnet 0 0", "magnet 0 1"),
+        ("ribbon cut", "ribbon 0 0", "ribbon 0 1"),
         ("no module", "module 0 0", "module 0 1"),
         ("bus hangs", "bus 0", "bus 1"),
     ] {
@@ -536,26 +540,50 @@ fn sensor_failure() -> String {
             "{name}: the desk went silent"
         );
         w.desk.tell(alive);
-        sleep(1200);
         w.needs_neutral();
         w.desk.drive(0.0);
         sleep(300);
     }
-    // Without its magnet the sensor reports any angle: none of them may count.
-    w.desk.tell("magnet 0 0");
+    // A lever that looks for its zero moves by itself: nothing of that may reach the game.
+    w.desk.tell("module 0 0");
+    sleep(1500);
     w.desk.drive(1.0);
+    w.desk.tell("module 0 1");
     w.game.stays(HANDLE, 0.0, 1500);
+    w.desk.wait_levers(1);
+    w.game.stays(HANDLE, 0.0, 300);
     w.desk.drive(0.0);
-    w.desk.tell("magnet 0 1");
-    sleep(1200);
+    sleep(300);
     // A brake keeps its position.
     w.desk.brake(0.6);
     w.game.expect(BRAKE, 3.0, 1000);
-    w.desk.tell("sensor 1 0");
+    w.desk.tell("module 4 0");
     w.game.stays(BRAKE, 3.0, 2500);
     // The other lever is as good as before.
     w.full_power();
     w.done(notes)
+}
+
+/// A shorted motor takes the force away, but not the lever: it goes on, and the screen names it.
+fn motor_fault() -> String {
+    let mut w = world();
+    w.full_power();
+    w.desk.tell("motor 0 0");
+    shows(&mut w.desk, "Lever 1: motor is shorted");
+    w.game.stays(HANDLE, 1.0, 1500);
+    w.desk.drive(-1.0);
+    w.game.expect(HANDLE, -1.0, 1000);
+    // The saved settings stop core 1 for as long as the flash needs. No chip may notice.
+    w.desk.brake(0.6);
+    w.game.expect(BRAKE, 3.0, 1000);
+    let answer = w
+        .desk
+        .ask("/api/lever", "lever=0&zone=7&emergency=14.5&brake=0");
+    assert_eq!(answer, "200 OK");
+    w.game.stays(BRAKE, 3.0, 1000);
+    let state = w.desk.ask("/api/state", "");
+    assert!(state.contains("\"motor\":3,\"fault\":0"), "{state}");
+    w.done(String::new())
 }
 
 /// A module without power for a moment, and one that never comes back, while its buttons are held.
@@ -568,18 +596,18 @@ fn module_failure() -> String {
     let released = w.game.expect(panto, 1.0, 1500);
     w.desk.press(38, false);
     w.desk.tell("module 4 1");
-    sleep(1200);
+    w.desk.wait_levers(1);
     w.desk.press(38, true);
     w.game.expect(panto, 2.0, 500);
     w.desk.tell("bus 0");
     let hung = w.game.expect(panto, 1.0, 1500);
     w.desk.press(38, false);
     w.desk.tell("bus 1");
-    sleep(1200);
+    w.desk.wait_levers(1);
     w.desk.drive(0.0);
     sleep(300);
     w.full_power();
-    w.done(format!("buttons of a lost module released after {released:.0?}, on a ribbon that hangs after {hung:.0?}"))
+    w.done(format!("buttons of a lost module released after {released:.0?}, with a hanging I2C bus after {hung:.0?}"))
 }
 
 fn stuck_button() -> String {
@@ -845,26 +873,23 @@ fn emergency_in_a_gap() -> String {
     ))
 }
 
-/// A lever is set up while its ribbon hangs: the position from before must not become an end of the travel.
+/// A lever is set up while the bus of the supply chip hangs, which takes the power from its module: the position from before must not become an end of the travel.
 fn calibrate_without_bus() -> String {
     let mut desk = Desk::fresh();
-    let uncalibrated = "\"status\":4";
-    let working = |desk: &mut Desk| desk.ask("/api/state", "").matches(uncalibrated).count();
-    wait("sensors", Duration::from_secs(5), || {
-        working(&mut desk) == 2
-    });
+    desk.wait_levers(4);
     desk.tell("bus 0");
     sleep(1500);
     desk.emergency();
     let answer = desk.ask("/api/calibrate", "lever=0&point=low");
     assert!(answer.starts_with("400"), "{answer}");
     desk.tell("bus 1");
-    wait("sensors", Duration::from_secs(5), || {
-        working(&mut desk) == 2
-    });
+    desk.wait_levers(4);
     let answer = desk.ask("/api/calibrate", "lever=0&point=low");
     assert_eq!(answer, "200 OK");
-    assert!(desk.ask("/api/config", "").contains("\"low\":300"));
+    // 50 degrees below the zero mark of this lever: 8192 - 2222.
+    let config = desk.ask("/api/config", "");
+    let low = (5968..=5972).any(|raw| config.contains(&format!("\"low\":{raw},")));
+    assert!(low, "{config}");
     desk.check();
     String::new()
 }
@@ -893,7 +918,7 @@ fn restart_in_power() -> String {
     let mut w = world();
     w.full_power();
     w.desk.forget_usb();
-    // Settings that need a restart, as saved on the web page. Everything else in the form stays.
+    // The form of the web page.
     let config = w.desk.ask("/api/config", "");
     let config: serde_json::Value =
         serde_json::from_str(config.split_once(' ').unwrap().1).unwrap();
@@ -908,15 +933,13 @@ fn restart_in_power() -> String {
             lever["source"], lever["zone"], lever["emergency"]
         );
     }
-    assert!(w.desk.ask("/save", &form).starts_with("200"));
+    // Saving restarts the desk, so it is refused while the game runs.
+    assert!(w.desk.ask("/save", &form).starts_with("400"));
+    w.game.stays(HANDLE, 1.0, 500);
+    w.desk.ask("/boot", "");
     let off = w.game.expect(HANDLE, 0.0, 2500);
     w.app.wait_lost(2000);
     w.app.connect_usb(&w.desk);
-    assert!(
-        w.desk
-            .ask("/api/config", "")
-            .contains("\"brightness\":70,\"dimLamps\":1")
-    );
     w.needs_neutral();
     w.done(format!("power off after {off:.0?}"))
 }
@@ -959,11 +982,11 @@ fn button_panel() -> String {
         game.expect(topic, off, 500);
     }
     let pressed = |app: &App| app.state().controller_state.buttons;
-    desk.tell("contact 0 0 1");
+    desk.tell("panel 0 1");
     wait("module button", Duration::from_secs(2), || {
         pressed(&app) == 1 << 16
     });
-    desk.tell("module 0 0");
+    desk.tell("buttons 0");
     wait("release", Duration::from_secs(2), || pressed(&app) == 0);
 
     // The key switch changes the cab: no power until the lever was at zero.
@@ -1115,6 +1138,7 @@ fn long_run() -> String {
     w.app.disconnect();
     w.desk = Desk::with_clock(u32::MAX - 15_000);
     w.desk.drive(0.0);
+    w.desk.wait_levers(1);
     w.app.connect_usb(&w.desk);
     sleep(2000);
     let before = (w.desk.memory(), memory(std::process::id()));

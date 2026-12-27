@@ -101,13 +101,13 @@
 "in": "Lever module/Lever mechanism/Belt 252-2MGT3-6",
 "size": [
 6.0,
-104.1,
+103.6,
 61.6
 ],
 "at": [
 13.7,
-16.4,
--11.1
+14.9,
+-9.9
 ],
 "mm3": 1706.1
 },
@@ -115,43 +115,15 @@
 "in": "Lever module:2/Lever mechanism/Belt 252-2MGT3-6",
 "size": [
 6.0,
-104.1,
+103.6,
 61.6
 ],
 "at": [
 264.8,
-16.4,
--11.1
+14.9,
+-9.9
 ],
 "mm3": 1706.1
-},
-"Belt tensioner": {
-"in": "Lever module/Lever mechanism/Belt tensioner",
-"size": [
-13.6,
-37.8,
-10.0
-],
-"at": [
-12.8,
-61.5,
--49.2
-],
-"mm3": 1645.3
-},
-"Belt tensioner (Lever module:2/Lever mechanism:1/Belt tensioner:1)": {
-"in": "Lever module:2/Lever mechanism/Belt tensioner",
-"size": [
-13.6,
-37.8,
-10.0
-],
-"at": [
-264.0,
-61.5,
--49.2
-],
-"mm3": 1645.3
 },
 "Screw M3x10 DIN7991 lever": {
 "in": "Lever module/Screw M3x10 DIN7991 lever",
@@ -783,48 +755,6 @@
 ],
 "mm3": 15.2
 },
-"Washer M3 DIN125 joint (Washer M3 DIN125 joint:10)": {
-"in": "Washer M3 DIN125 joint:10",
-"size": [
-0.5,
-7.0,
-7.0
-],
-"at": [
--44.8,
-104.0,
--33.0
-],
-"mm3": 15.2
-},
-"Washer M3 DIN125 joint (Washer M3 DIN125 joint:11)": {
-"in": "Washer M3 DIN125 joint:11",
-"size": [
-0.5,
-7.0,
-7.0
-],
-"at": [
--44.8,
-104.0,
-45.0
-],
-"mm3": 15.2
-},
-"Washer M3 DIN125 joint (Washer M3 DIN125 joint:12)": {
-"in": "Washer M3 DIN125 joint:12",
-"size": [
-0.5,
-7.0,
-7.0
-],
-"at": [
--44.8,
--108.0,
-10.7
-],
-"mm3": 15.2
-},
 "Washer M3 DIN125 joint (Washer M3 DIN125 joint:2)": {
 "in": "Washer M3 DIN125 joint:2",
 "size": [
@@ -923,20 +853,6 @@
 ],
 "mm3": 15.2
 },
-"Washer M3 DIN125 joint (Washer M3 DIN125 joint:9)": {
-"in": "Washer M3 DIN125 joint:9",
-"size": [
-0.5,
-7.0,
-7.0
-],
-"at": [
--44.8,
--117.4,
--33.8
-],
-"mm3": 15.2
-},
 "Screw M3x10 DIN7991 cheek": {
 "in": "Screw M3x10 DIN7991 cheek",
 "size": [
@@ -993,61 +909,61 @@
 ],
 "mm3": 78.9
 },
-"Screw M3x16 DIN7991 cheek": {
-"in": "Screw M3x16 DIN7991 cheek",
+"Screw M3x14 DIN7991 cheek": {
+"in": "Screw M3x14 DIN7991 cheek",
 "size": [
-16.0,
+14.0,
 6.7,
 6.7
 ],
 "at": [
--47.0,
+-48.0,
 -117.4,
 -33.8
 ],
-"mm3": 113.4
+"mm3": 101.9
 },
-"Screw M3x16 DIN7991 cheek (Screw M3x16 DIN7991 cheek:2)": {
-"in": "Screw M3x16 DIN7991 cheek:2",
+"Screw M3x14 DIN7991 cheek (Screw M3x14 DIN7991 cheek:2)": {
+"in": "Screw M3x14 DIN7991 cheek:2",
 "size": [
-16.0,
+14.0,
 6.7,
 6.7
 ],
 "at": [
--47.0,
+-48.0,
 104.0,
 -33.0
 ],
-"mm3": 113.4
+"mm3": 101.9
 },
-"Screw M3x16 DIN7991 cheek (Screw M3x16 DIN7991 cheek:3)": {
-"in": "Screw M3x16 DIN7991 cheek:3",
+"Screw M3x14 DIN7991 cheek (Screw M3x14 DIN7991 cheek:3)": {
+"in": "Screw M3x14 DIN7991 cheek:3",
 "size": [
-16.0,
+14.0,
 6.7,
 6.7
 ],
 "at": [
--47.0,
+-48.0,
 104.0,
 45.0
 ],
-"mm3": 113.4
+"mm3": 101.9
 },
-"Screw M3x16 DIN7991 cheek (Screw M3x16 DIN7991 cheek:4)": {
-"in": "Screw M3x16 DIN7991 cheek:4",
+"Screw M3x14 DIN7991 cheek (Screw M3x14 DIN7991 cheek:4)": {
+"in": "Screw M3x14 DIN7991 cheek:4",
 "size": [
-16.0,
+14.0,
 6.7,
 6.7
 ],
 "at": [
--47.0,
+-48.0,
 -108.0,
 10.7
 ],
-"mm3": 113.4
+"mm3": 101.9
 },
 "Lock nut M3 DIN985 cheek": {
 "in": "Lock nut M3 DIN985 cheek",
@@ -1057,7 +973,7 @@
 6.4
 ],
 "at": [
--43.3,
+-43.8,
 -117.4,
 -33.8
 ],
@@ -1071,7 +987,7 @@
 6.4
 ],
 "at": [
--43.3,
+-43.8,
 104.0,
 -33.0
 ],
@@ -1085,7 +1001,7 @@
 6.4
 ],
 "at": [
--43.3,
+-43.8,
 104.0,
 45.0
 ],
@@ -1099,7 +1015,7 @@
 6.4
 ],
 "at": [
--43.3,
+-43.8,
 -108.0,
 10.7
 ],
@@ -1469,62 +1385,6 @@
 ],
 "mm3": 78.9
 },
-"Screw M3x14 DIN912 motor": {
-"in": "Lever module/Lever mechanism/Screw M3x14 DIN912 motor",
-"size": [
-17.0,
-5.5,
-5.5
-],
-"at": [
-5.0,
-46.0,
--50.5
-],
-"mm3": 162.5
-},
-"Screw M3x14 DIN912 motor (Lever module:1/Lever mechanism:1/Screw M3x14 DIN912 motor:2)": {
-"in": "Lever module/Lever mechanism/Screw M3x14 DIN912 motor:2",
-"size": [
-17.0,
-5.5,
-5.5
-],
-"at": [
-5.0,
-77.0,
--50.5
-],
-"mm3": 162.5
-},
-"Screw M3x14 DIN912 motor (Lever module:2/Lever mechanism:1/Screw M3x14 DIN912 motor:1)": {
-"in": "Lever module:2/Lever mechanism/Screw M3x14 DIN912 motor",
-"size": [
-17.0,
-5.5,
-5.5
-],
-"at": [
-256.2,
-46.0,
--50.5
-],
-"mm3": 162.5
-},
-"Screw M3x14 DIN912 motor (Lever module:2/Lever mechanism:1/Screw M3x14 DIN912 motor:2)": {
-"in": "Lever module:2/Lever mechanism/Screw M3x14 DIN912 motor:2",
-"size": [
-17.0,
-5.5,
-5.5
-],
-"at": [
-256.2,
-77.0,
--50.5
-],
-"mm3": 162.5
-},
 "Screw M3x10 DIN912 motor": {
 "in": "Lever module/Lever mechanism/Screw M3x10 DIN912 motor",
 "size": [
@@ -1534,8 +1394,36 @@
 ],
 "at": [
 3.0,
-77.0,
+76.5,
 -19.5
+],
+"mm3": 134.2
+},
+"Screw M3x10 DIN912 motor (Lever module:1/Lever mechanism:1/Screw M3x10 DIN912 motor:2)": {
+"in": "Lever module/Lever mechanism/Screw M3x10 DIN912 motor:2",
+"size": [
+13.0,
+5.5,
+5.5
+],
+"at": [
+3.0,
+76.5,
+-50.5
+],
+"mm3": 134.2
+},
+"Screw M3x10 DIN912 motor (Lever module:1/Lever mechanism:1/Screw M3x10 DIN912 motor:3)": {
+"in": "Lever module/Lever mechanism/Screw M3x10 DIN912 motor:3",
+"size": [
+13.0,
+5.5,
+5.5
+],
+"at": [
+3.0,
+45.5,
+-50.5
 ],
 "mm3": 134.2
 },
@@ -1548,8 +1436,36 @@
 ],
 "at": [
 254.2,
-77.0,
+76.5,
 -19.5
+],
+"mm3": 134.2
+},
+"Screw M3x10 DIN912 motor (Lever module:2/Lever mechanism:1/Screw M3x10 DIN912 motor:2)": {
+"in": "Lever module:2/Lever mechanism/Screw M3x10 DIN912 motor:2",
+"size": [
+13.0,
+5.5,
+5.5
+],
+"at": [
+254.2,
+76.5,
+-50.5
+],
+"mm3": 134.2
+},
+"Screw M3x10 DIN912 motor (Lever module:2/Lever mechanism:1/Screw M3x10 DIN912 motor:3)": {
+"in": "Lever module:2/Lever mechanism/Screw M3x10 DIN912 motor:3",
+"size": [
+13.0,
+5.5,
+5.5
+],
+"at": [
+254.2,
+45.5,
+-50.5
 ],
 "mm3": 134.2
 },
@@ -1561,8 +1477,22 @@
 7.0
 ],
 "at": [
-10.2,
-46.0,
+6.2,
+76.5,
+-19.5
+],
+"mm3": 15.2
+},
+"Washer M3 DIN125 motor (Lever module:1/Lever mechanism:1/Washer M3 DIN125 motor:1)": {
+"in": "Lever module/Lever mechanism/Washer M3 DIN125 motor",
+"size": [
+0.5,
+7.0,
+7.0
+],
+"at": [
+6.2,
+45.5,
 -50.5
 ],
 "mm3": 15.2
@@ -1575,37 +1505,9 @@
 7.0
 ],
 "at": [
-10.2,
-77.0,
--50.5
-],
-"mm3": 15.2
-},
-"Washer M3 DIN125 motor (Lever module:1/Lever mechanism:1/Washer M3 DIN125 motor:3)": {
-"in": "Lever module/Lever mechanism/Washer M3 DIN125 motor:3",
-"size": [
-0.5,
-7.0,
-7.0
-],
-"at": [
 6.2,
-77.0,
--19.5
-],
-"mm3": 15.2
-},
-"Washer M3 DIN125 motor (Lever module:1/Lever mechanism:1/Washer M3 DIN125 motor:4)": {
-"in": "Lever module/Lever mechanism/Washer M3 DIN125 motor:4",
-"size": [
-7.0,
-0.5,
-7.0
-],
-"at": [
-16.0,
-90.0,
--48.5
+76.5,
+-50.5
 ],
 "mm3": 15.2
 },
@@ -1617,8 +1519,8 @@
 7.0
 ],
 "at": [
-261.4,
-46.0,
+257.4,
+45.5,
 -50.5
 ],
 "mm3": 15.2
@@ -1631,8 +1533,8 @@
 7.0
 ],
 "at": [
-261.4,
-77.0,
+257.4,
+76.5,
 -50.5
 ],
 "mm3": 15.2
@@ -1646,80 +1548,10 @@
 ],
 "at": [
 257.4,
-77.0,
+76.5,
 -19.5
 ],
 "mm3": 15.2
-},
-"Washer M3 DIN125 motor (Lever module:2/Lever mechanism:1/Washer M3 DIN125 motor:4)": {
-"in": "Lever module:2/Lever mechanism/Washer M3 DIN125 motor:4",
-"size": [
-7.0,
-0.5,
-7.0
-],
-"at": [
-267.2,
-90.0,
--48.5
-],
-"mm3": 15.2
-},
-"Set screw M4x5 DIN913 pulley": {
-"in": "Lever module/Lever mechanism/Set screw M4x5 DIN913 pulley",
-"size": [
-4.0,
-4.0,
-5.0
-],
-"at": [
-21.1,
-61.5,
--30.0
-],
-"mm3": 55.5
-},
-"Set screw M4x5 DIN913 pulley (Lever module:1/Lever mechanism:1/Set screw M4x5 DIN913 pulley:2)": {
-"in": "Lever module/Lever mechanism/Set screw M4x5 DIN913 pulley:2",
-"size": [
-4.0,
-5.0,
-4.0
-],
-"at": [
-21.1,
-66.5,
--35.0
-],
-"mm3": 55.5
-},
-"Set screw M4x5 DIN913 pulley (Lever module:2/Lever mechanism:1/Set screw M4x5 DIN913 pulley:1)": {
-"in": "Lever module:2/Lever mechanism/Set screw M4x5 DIN913 pulley",
-"size": [
-4.0,
-4.0,
-5.0
-],
-"at": [
-272.2,
-61.5,
--30.0
-],
-"mm3": 55.5
-},
-"Set screw M4x5 DIN913 pulley (Lever module:2/Lever mechanism:1/Set screw M4x5 DIN913 pulley:2)": {
-"in": "Lever module:2/Lever mechanism/Set screw M4x5 DIN913 pulley:2",
-"size": [
-4.0,
-5.0,
-4.0
-],
-"at": [
-272.2,
-66.5,
--35.0
-],
-"mm3": 55.5
 },
 "Shoulder screw 8x50 M6 ISO7379 axle": {
 "in": "Lever module/Lever mechanism/Lever arm/Shoulder screw 8x50 M6 ISO7379 axle",
@@ -1743,7 +1575,7 @@
 13.0
 ],
 "at": [
-251.0,
+250.9,
 -16.0,
 0.0
 ],
@@ -1781,13 +1613,13 @@
 "in": "Lever module/Lever mechanism/Lever arm/Washer M8 DIN125 grip nut",
 "size": [
 16.0,
-13.3,
-11.5
+16.0,
+1.6
 ],
 "at": [
 0.0,
--2.1,
-16.6
+-16.0,
+21.7
 ],
 "mm3": 233.0
 },
@@ -1795,13 +1627,13 @@
 "in": "Brake kit/Lever arm:3/Washer M8 DIN125 grip nut",
 "size": [
 16.0,
-16.1,
-2.9
+16.0,
+1.6
 ],
 "at": [
 251.2,
--17.7,
-21.6
+-16.0,
+21.7
 ],
 "mm3": 233.0
 },
@@ -1917,33 +1749,61 @@
 ],
 "mm3": 39.3
 },
-"Screw M3x40 DIN912 tension": {
-"in": "Lever module/Lever mechanism/Screw M3x40 DIN912 tension",
+"Set screw M3x4 DIN913 pulley": {
+"in": "Drive kit/Motor drive/Set screw M3x4 DIN913 pulley",
 "size": [
-5.5,
-43.0,
-5.5
+3.0,
+3.0,
+4.0
 ],
 "at": [
-16.0,
-71.7,
--48.5
+20.4,
+61.0,
+-31.0
 ],
-"mm3": 346.2
+"mm3": 25.1
 },
-"Screw M3x40 DIN912 tension (Lever module:2/Lever mechanism:1/Screw M3x40 DIN912 tension:1)": {
-"in": "Lever module:2/Lever mechanism/Screw M3x40 DIN912 tension",
+"Set screw M3x4 DIN913 pulley (Brake kit:1/Motor drive:2/Set screw M3x4 DIN913 pulley:1)": {
+"in": "Brake kit/Motor drive:2/Set screw M3x4 DIN913 pulley",
 "size": [
-5.5,
-43.0,
-5.5
+3.0,
+3.0,
+4.0
 ],
 "at": [
-267.2,
-71.7,
--48.5
+271.6,
+61.0,
+-31.0
 ],
-"mm3": 346.2
+"mm3": 25.1
+},
+"Set screw M3x4 DIN913 pulley (Brake kit:1/Motor drive:2/Set screw M3x4 DIN913 pulley:2)": {
+"in": "Brake kit/Motor drive:2/Set screw M3x4 DIN913 pulley:2",
+"size": [
+3.0,
+4.0,
+3.0
+],
+"at": [
+271.6,
+65.5,
+-35.0
+],
+"mm3": 25.1
+},
+"Set screw M3x4 DIN913 pulley (Drive kit:1/Motor drive:1/Set screw M3x4 DIN913 pulley:2)": {
+"in": "Drive kit/Motor drive/Set screw M3x4 DIN913 pulley:2",
+"size": [
+3.0,
+4.0,
+3.0
+],
+"at": [
+20.4,
+65.5,
+-35.0
+],
+"mm3": 25.1
 },
 "CON IDC knobs a socket": {
 "in": "Control module/Ribbon display and knobs/CON IDC knobs a socket",
@@ -1968,8 +1828,8 @@
 ],
 "at": [
 188.2,
-91.7,
-48.4
+92.4,
+49.5
 ],
 "mm3": 1449.8
 },
@@ -1996,7 +1856,7 @@
 ],
 "at": [
 86.1,
-49.7,
+81.9,
 -42.1
 ],
 "mm3": 1209.8
@@ -2024,7 +1884,7 @@
 ],
 "at": [
 165.1,
-49.7,
+81.9,
 -42.1
 ],
 "mm3": 1209.8
@@ -2041,7 +1901,7 @@
 -9.0,
 0.7
 ],
-"mm3": 422116.1
+"mm3": 422117.4
 },
 "Control side cover": {
 "in": "Control module/Control housing",
@@ -2509,13 +2369,13 @@
 "in": "Lever module/Lever mechanism/Lever arm/Disc springs",
 "size": [
 16.0,
-12.8,
-11.0
+16.0,
+1.3
 ],
 "at": [
 0.0,
-54.7,
-84.3
+-16.0,
+110.2
 ],
 "mm3": 133.4
 },
@@ -2524,12 +2384,12 @@
 "size": [
 16.0,
 16.0,
-2.2
+1.3
 ],
 "at": [
 251.2,
--24.8,
-109.7
+-16.0,
+110.2
 ],
 "mm3": 133.4
 },
@@ -2537,13 +2397,13 @@
 "in": "Lever module/Lever mechanism/Lever arm/Disc springs",
 "size": [
 16.0,
-12.8,
-11.0
+16.0,
+1.3
 ],
 "at": [
 0.0,
-55.3,
-85.0
+-16.0,
+111.1
 ],
 "mm3": 133.4
 },
@@ -2552,12 +2412,12 @@
 "size": [
 16.0,
 16.0,
-2.2
+1.3
 ],
 "at": [
 251.2,
--24.8,
-110.6
+-16.0,
+111.1
 ],
 "mm3": 133.4
 },
@@ -2915,29 +2775,29 @@
 "in": "Lever module/Lever mechanism/Frame",
 "size": [
 66.8,
-144.6,
+142.0,
 88.5
 ],
 "at": [
 0.0,
-17.4,
--14.3
+18.0,
+-14.2
 ],
-"mm3": 195979.5
+"mm3": 194139.6
 },
 "Frame (Lever module:2/Lever mechanism:1/Frame:1)": {
 "in": "Lever module:2/Lever mechanism/Frame",
 "size": [
 66.8,
-144.6,
+142.0,
 88.5
 ],
 "at": [
 251.2,
-17.4,
--14.3
+18.0,
+-14.2
 ],
-"mm3": 195979.5
+"mm3": 194139.6
 },
 "Friction pad": {
 "in": "Lever module/Lever mechanism/Friction pad",
@@ -2947,7 +2807,7 @@
 8.0
 ],
 "at": [
--12.3,
+-12.0,
 -16.0,
 -19.0
 ],
@@ -2961,7 +2821,7 @@
 8.0
 ],
 "at": [
-238.9,
+239.2,
 -16.0,
 -19.0
 ],
@@ -3756,12 +3616,12 @@
 "size": [
 40.0,
 40.0,
-44.0
+42.5
 ],
 "at": [
 251.2,
--24.8,
-106.8
+-16.0,
+107.2
 ],
 "mm3": 28206.5
 },
@@ -3769,13 +3629,13 @@
 "in": "Brake kit/Grip G2",
 "size": [
 17.7,
-17.8,
-6.2
+17.7,
+5.5
 ],
 "at": [
 251.2,
--26.2,
-127.6
+-16.0,
+128.2
 ],
 "mm3": 1060.7
 },
@@ -3783,13 +3643,13 @@
 "in": "Drive kit/Grip G3",
 "size": [
 90.0,
-40.7,
-42.5
+26.0,
+39.9
 ],
 "at": [
 0.0,
-50.4,
-79.5
+-16.0,
+106.0
 ],
 "mm3": 48247.3
 },
@@ -3797,13 +3657,13 @@
 "in": "Drive kit/Grip G3",
 "size": [
 17.7,
-15.1,
-13.7
+17.7,
+5.4
 ],
 "at": [
 0.0,
-62.9,
-93.8
+-16.0,
+123.3
 ],
 "mm3": 1214.6
 },
@@ -3875,7 +3735,7 @@
 -9.0,
 1.7
 ],
-"mm3": 321132.2
+"mm3": 321135.8
 },
 "Housing (Lever module:2/Lever housing:1)": {
 "in": "Lever module:2/Lever housing",
@@ -3889,7 +3749,7 @@
 -9.0,
 1.7
 ],
-"mm3": 321132.2
+"mm3": 321135.8
 },
 "Insert M3 control": {
 "in": "Control module/Insert M3 control",
@@ -4210,34 +4070,6 @@
 47.1,
 -117.4,
 -33.8
-],
-"mm3": 56.0
-},
-"Insert M3 lever (2)": {
-"in": "Lever module/Lever mechanism/Insert M3 tensioner",
-"size": [
-4.6,
-5.7,
-4.6
-],
-"at": [
-16.0,
-52.8,
--48.5
-],
-"mm3": 56.0
-},
-"Insert M3 lever (2) (Lever module:2/Lever mechanism:1/Insert M3 tensioner:1)": {
-"in": "Lever module:2/Lever mechanism/Insert M3 tensioner",
-"size": [
-4.6,
-5.7,
-4.6
-],
-"at": [
-267.2,
-52.8,
--48.5
 ],
 "mm3": 56.0
 },
@@ -4885,6 +4717,132 @@
 ],
 "mm3": 0.2
 },
+"Knobs C11": {
+"in": "Control module/Knob electronics/Knob board",
+"size": [
+0.9,
+1.0,
+1.0
+],
+"at": [
+175.8,
+105.1,
+81.8
+],
+"mm3": 0.5
+},
+"Knobs C11 end": {
+"in": "Control module/Knob electronics/Knob board",
+"size": [
+0.4,
+1.1,
+1.1
+],
+"at": [
+176.4,
+105.1,
+81.8
+],
+"mm3": 0.2
+},
+"Knobs C11 end (2)": {
+"in": "Control module/Knob electronics/Knob board",
+"size": [
+0.4,
+1.1,
+1.1
+],
+"at": [
+175.2,
+105.1,
+81.8
+],
+"mm3": 0.2
+},
+"Knobs C12": {
+"in": "Control module/Knob electronics/Knob board",
+"size": [
+0.9,
+1.0,
+1.0
+],
+"at": [
+172.2,
+105.1,
+81.8
+],
+"mm3": 0.5
+},
+"Knobs C12 end": {
+"in": "Control module/Knob electronics/Knob board",
+"size": [
+0.4,
+1.1,
+1.1
+],
+"at": [
+172.8,
+105.1,
+81.8
+],
+"mm3": 0.2
+},
+"Knobs C12 end (2)": {
+"in": "Control module/Knob electronics/Knob board",
+"size": [
+0.4,
+1.1,
+1.1
+],
+"at": [
+171.6,
+105.1,
+81.8
+],
+"mm3": 0.2
+},
+"Knobs C13": {
+"in": "Control module/Knob electronics/Knob board",
+"size": [
+0.9,
+1.0,
+1.0
+],
+"at": [
+172.2,
+101.6,
+76.3
+],
+"mm3": 0.5
+},
+"Knobs C13 end": {
+"in": "Control module/Knob electronics/Knob board",
+"size": [
+0.4,
+1.1,
+1.1
+],
+"at": [
+172.8,
+101.6,
+76.3
+],
+"mm3": 0.2
+},
+"Knobs C13 end (2)": {
+"in": "Control module/Knob electronics/Knob board",
+"size": [
+0.4,
+1.1,
+1.1
+],
+"at": [
+171.6,
+101.6,
+76.3
+],
+"mm3": 0.2
+},
 "Knobs C2": {
 "in": "Control module/Knob electronics/Knob board",
 "size": [
@@ -4927,6 +4885,132 @@
 ],
 "mm3": 0.5
 },
+"Knobs C21": {
+"in": "Control module/Knob electronics/Knob board",
+"size": [
+0.9,
+1.0,
+1.0
+],
+"at": [
+175.8,
+84.4,
+49.9
+],
+"mm3": 0.5
+},
+"Knobs C21 end": {
+"in": "Control module/Knob electronics/Knob board",
+"size": [
+0.4,
+1.1,
+1.1
+],
+"at": [
+176.4,
+84.4,
+49.9
+],
+"mm3": 0.2
+},
+"Knobs C21 end (2)": {
+"in": "Control module/Knob electronics/Knob board",
+"size": [
+0.4,
+1.1,
+1.1
+],
+"at": [
+175.2,
+84.4,
+49.9
+],
+"mm3": 0.2
+},
+"Knobs C22": {
+"in": "Control module/Knob electronics/Knob board",
+"size": [
+0.9,
+1.0,
+1.0
+],
+"at": [
+172.2,
+84.4,
+49.9
+],
+"mm3": 0.5
+},
+"Knobs C22 end": {
+"in": "Control module/Knob electronics/Knob board",
+"size": [
+0.4,
+1.1,
+1.1
+],
+"at": [
+172.8,
+84.4,
+49.9
+],
+"mm3": 0.2
+},
+"Knobs C22 end (2)": {
+"in": "Control module/Knob electronics/Knob board",
+"size": [
+0.4,
+1.1,
+1.1
+],
+"at": [
+171.6,
+84.4,
+49.9
+],
+"mm3": 0.2
+},
+"Knobs C23": {
+"in": "Control module/Knob electronics/Knob board",
+"size": [
+0.9,
+1.0,
+1.0
+],
+"at": [
+172.2,
+80.9,
+44.5
+],
+"mm3": 0.5
+},
+"Knobs C23 end": {
+"in": "Control module/Knob electronics/Knob board",
+"size": [
+0.4,
+1.1,
+1.1
+],
+"at": [
+172.8,
+80.9,
+44.5
+],
+"mm3": 0.2
+},
+"Knobs C23 end (2)": {
+"in": "Control module/Knob electronics/Knob board",
+"size": [
+0.4,
+1.1,
+1.1
+],
+"at": [
+171.6,
+80.9,
+44.5
+],
+"mm3": 0.2
+},
 "Knobs D11": {
 "in": "Control module/Knob electronics/Knob board",
 "size": [
@@ -4935,9 +5019,9 @@
 1.4
 ],
 "at": [
-171.9,
-84.9,
-50.5
+183.8,
+106.9,
+84.4
 ],
 "mm3": 1.1
 },
@@ -4949,9 +5033,9 @@
 1.5
 ],
 "at": [
-172.7,
-84.8,
-50.5
+184.6,
+106.8,
+84.4
 ],
 "mm3": 0.4
 },
@@ -4963,9 +5047,9 @@
 1.5
 ],
 "at": [
-171.1,
-84.8,
-50.5
+183.0,
+106.8,
+84.4
 ],
 "mm3": 0.4
 },
@@ -5403,6 +5487,174 @@
 ],
 "mm3": 0.0
 },
+"Knobs R11": {
+"in": "Control module/Knob electronics/Knob board",
+"size": [
+1.0,
+0.7,
+0.8
+],
+"at": [
+175.8,
+105.7,
+83.1
+],
+"mm3": 0.3
+},
+"Knobs R11 end": {
+"in": "Control module/Knob electronics/Knob board",
+"size": [
+0.3,
+0.8,
+0.9
+],
+"at": [
+176.5,
+105.7,
+83.1
+],
+"mm3": 0.1
+},
+"Knobs R11 end (2)": {
+"in": "Control module/Knob electronics/Knob board",
+"size": [
+0.3,
+0.8,
+0.9
+],
+"at": [
+175.2,
+105.7,
+83.1
+],
+"mm3": 0.1
+},
+"Knobs R11 top": {
+"in": "Control module/Knob electronics/Knob board",
+"size": [
+1.0,
+0.4,
+0.6
+],
+"at": [
+175.8,
+105.9,
+83.0
+],
+"mm3": 0.0
+},
+"Knobs R12": {
+"in": "Control module/Knob electronics/Knob board",
+"size": [
+1.0,
+0.7,
+0.8
+],
+"at": [
+172.2,
+105.7,
+83.1
+],
+"mm3": 0.3
+},
+"Knobs R12 end": {
+"in": "Control module/Knob electronics/Knob board",
+"size": [
+0.3,
+0.8,
+0.9
+],
+"at": [
+172.8,
+105.7,
+83.1
+],
+"mm3": 0.1
+},
+"Knobs R12 end (2)": {
+"in": "Control module/Knob electronics/Knob board",
+"size": [
+0.3,
+0.8,
+0.9
+],
+"at": [
+171.5,
+105.7,
+83.1
+],
+"mm3": 0.1
+},
+"Knobs R12 top": {
+"in": "Control module/Knob electronics/Knob board",
+"size": [
+1.0,
+0.4,
+0.6
+],
+"at": [
+172.2,
+105.9,
+83.0
+],
+"mm3": 0.0
+},
+"Knobs R13": {
+"in": "Control module/Knob electronics/Knob board",
+"size": [
+1.0,
+0.7,
+0.8
+],
+"at": [
+172.2,
+100.7,
+75.3
+],
+"mm3": 0.3
+},
+"Knobs R13 end": {
+"in": "Control module/Knob electronics/Knob board",
+"size": [
+0.3,
+0.8,
+0.9
+],
+"at": [
+172.8,
+100.7,
+75.3
+],
+"mm3": 0.1
+},
+"Knobs R13 end (2)": {
+"in": "Control module/Knob electronics/Knob board",
+"size": [
+0.3,
+0.8,
+0.9
+],
+"at": [
+171.5,
+100.7,
+75.3
+],
+"mm3": 0.1
+},
+"Knobs R13 top": {
+"in": "Control module/Knob electronics/Knob board",
+"size": [
+1.0,
+0.4,
+0.6
+],
+"at": [
+172.2,
+100.8,
+75.2
+],
+"mm3": 0.0
+},
 "Knobs R2": {
 "in": "Control module/Knob electronics/Knob board",
 "size": [
@@ -5459,6 +5711,174 @@
 ],
 "mm3": 0.0
 },
+"Knobs R21": {
+"in": "Control module/Knob electronics/Knob board",
+"size": [
+1.0,
+0.7,
+0.8
+],
+"at": [
+175.8,
+85.0,
+51.2
+],
+"mm3": 0.3
+},
+"Knobs R21 end": {
+"in": "Control module/Knob electronics/Knob board",
+"size": [
+0.3,
+0.8,
+0.9
+],
+"at": [
+176.5,
+85.1,
+51.2
+],
+"mm3": 0.1
+},
+"Knobs R21 end (2)": {
+"in": "Control module/Knob electronics/Knob board",
+"size": [
+0.3,
+0.8,
+0.9
+],
+"at": [
+175.2,
+85.1,
+51.2
+],
+"mm3": 0.1
+},
+"Knobs R21 top": {
+"in": "Control module/Knob electronics/Knob board",
+"size": [
+1.0,
+0.4,
+0.6
+],
+"at": [
+175.8,
+85.2,
+51.1
+],
+"mm3": 0.0
+},
+"Knobs R22": {
+"in": "Control module/Knob electronics/Knob board",
+"size": [
+1.0,
+0.7,
+0.8
+],
+"at": [
+172.2,
+85.0,
+51.2
+],
+"mm3": 0.3
+},
+"Knobs R22 end": {
+"in": "Control module/Knob electronics/Knob board",
+"size": [
+0.3,
+0.8,
+0.9
+],
+"at": [
+172.8,
+85.1,
+51.2
+],
+"mm3": 0.1
+},
+"Knobs R22 end (2)": {
+"in": "Control module/Knob electronics/Knob board",
+"size": [
+0.3,
+0.8,
+0.9
+],
+"at": [
+171.5,
+85.1,
+51.2
+],
+"mm3": 0.1
+},
+"Knobs R22 top": {
+"in": "Control module/Knob electronics/Knob board",
+"size": [
+1.0,
+0.4,
+0.6
+],
+"at": [
+172.2,
+85.2,
+51.1
+],
+"mm3": 0.0
+},
+"Knobs R23": {
+"in": "Control module/Knob electronics/Knob board",
+"size": [
+1.0,
+0.7,
+0.8
+],
+"at": [
+172.2,
+80.0,
+43.4
+],
+"mm3": 0.3
+},
+"Knobs R23 end": {
+"in": "Control module/Knob electronics/Knob board",
+"size": [
+0.3,
+0.8,
+0.9
+],
+"at": [
+172.8,
+80.0,
+43.4
+],
+"mm3": 0.1
+},
+"Knobs R23 end (2)": {
+"in": "Control module/Knob electronics/Knob board",
+"size": [
+0.3,
+0.8,
+0.9
+],
+"at": [
+171.5,
+80.0,
+43.4
+],
+"mm3": 0.1
+},
+"Knobs R23 top": {
+"in": "Control module/Knob electronics/Knob board",
+"size": [
+1.0,
+0.4,
+0.6
+],
+"at": [
+172.2,
+80.1,
+43.3
+],
+"mm3": 0.0
+},
 "Knobs R71": {
 "in": "Control module/Knob electronics/Knob board",
 "size": [
@@ -5467,9 +5887,9 @@
 1.3
 ],
 "at": [
-176.1,
-84.7,
-50.6
+187.8,
+106.7,
+84.5
 ],
 "mm3": 0.6
 },
@@ -5481,9 +5901,9 @@
 1.3
 ],
 "at": [
-176.9,
-84.7,
-50.6
+188.6,
+106.7,
+84.5
 ],
 "mm3": 0.3
 },
@@ -5495,9 +5915,9 @@
 1.3
 ],
 "at": [
-175.3,
-84.7,
-50.6
+187.0,
+106.7,
+84.5
 ],
 "mm3": 0.3
 },
@@ -5509,9 +5929,9 @@
 1.0
 ],
 "at": [
-176.1,
-84.9,
-50.4
+187.8,
+106.9,
+84.3
 ],
 "mm3": 0.1
 },
@@ -5747,9 +6167,9 @@
 0.8
 ],
 "at": [
--9.0,
+-10.9,
 101.1,
--23.6
+-23.8
 ],
 "mm3": 0.5
 },
@@ -5761,9 +6181,9 @@
 0.8
 ],
 "at": [
-242.2,
+240.3,
 101.1,
--23.6
+-23.8
 ],
 "mm3": 0.5
 },
@@ -5775,9 +6195,9 @@
 0.8
 ],
 "at": [
--8.4,
+-10.3,
 101.1,
--23.6
+-23.8
 ],
 "mm3": 0.2
 },
@@ -5789,37 +6209,37 @@
 0.8
 ],
 "at": [
--9.6,
+-11.5,
 101.1,
--23.6
+-23.8
 ],
 "mm3": 0.2
 },
 "Lever board C1 end (2) (Lever module:2/Lever electronics:1/Lever board:1)": {
 "in": "Lever module:2/Lever electronics/Lever board",
 "size": [
-0.4,
+0.3,
 0.8,
 0.8
 ],
 "at": [
-241.6,
+239.7,
 101.1,
--23.6
+-23.8
 ],
 "mm3": 0.2
 },
 "Lever board C1 end (Lever module:2/Lever electronics:1/Lever board:1)": {
 "in": "Lever module:2/Lever electronics/Lever board",
 "size": [
-0.4,
+0.3,
 0.8,
 0.8
 ],
 "at": [
-242.8,
+240.9,
 101.1,
--23.6
+-23.8
 ],
 "mm3": 0.2
 },
@@ -5831,9 +6251,9 @@
 1.2
 ],
 "at": [
-15.9,
+21.4,
 101.0,
--26.6
+-34.4
 ],
 "mm3": 1.4
 },
@@ -5845,9 +6265,9 @@
 1.2
 ],
 "at": [
-267.1,
+272.6,
 101.0,
--26.6
+-34.4
 ],
 "mm3": 1.4
 },
@@ -5859,9 +6279,9 @@
 1.2
 ],
 "at": [
-15.1,
+20.6,
 101.0,
--26.6
+-34.4
 ],
 "mm3": 0.5
 },
@@ -5873,9 +6293,9 @@
 1.2
 ],
 "at": [
-16.7,
+22.2,
 101.0,
--26.6
+-34.4
 ],
 "mm3": 0.5
 },
@@ -5887,9 +6307,9 @@
 1.2
 ],
 "at": [
-267.9,
+273.4,
 101.0,
--26.6
+-34.4
 ],
 "mm3": 0.5
 },
@@ -5901,263 +6321,263 @@
 1.2
 ],
 "at": [
-266.3,
+271.8,
 101.0,
--26.6
+-34.4
 ],
 "mm3": 0.5
 },
 "Lever board C11": {
 "in": "Lever module/Lever electronics/Lever board",
 "size": [
-1.2,
 0.9,
-1.2
+0.7,
+0.8
 ],
 "at": [
-11.9,
-101.0,
--25.4
+10.7,
+101.1,
+-26.0
 ],
-"mm3": 1.4
+"mm3": 0.5
 },
 "Lever board C11 (Lever module:2/Lever electronics:1/Lever board:1)": {
 "in": "Lever module:2/Lever electronics/Lever board",
 "size": [
-1.2,
 0.9,
-1.2
+0.7,
+0.8
 ],
 "at": [
-263.1,
-101.0,
--25.4
+261.9,
+101.1,
+-26.0
 ],
-"mm3": 1.4
+"mm3": 0.5
 },
 "Lever board C11 end": {
 "in": "Lever module/Lever electronics/Lever board",
 "size": [
-1.2,
-1.0,
-0.4
+0.4,
+0.8,
+0.8
 ],
 "at": [
-11.9,
-101.0,
--26.2
+11.3,
+101.1,
+-25.9
 ],
-"mm3": 0.5
+"mm3": 0.2
 },
 "Lever board C11 end (2)": {
 "in": "Lever module/Lever electronics/Lever board",
 "size": [
-1.2,
-1.0,
-0.4
+0.4,
+0.8,
+0.8
 ],
 "at": [
-11.9,
-101.0,
--24.6
+10.1,
+101.1,
+-25.9
 ],
-"mm3": 0.5
+"mm3": 0.2
 },
 "Lever board C11 end (2) (Lever module:2/Lever electronics:1/Lever board:1)": {
 "in": "Lever module:2/Lever electronics/Lever board",
 "size": [
-1.2,
-1.0,
-0.4
+0.4,
+0.8,
+0.8
 ],
 "at": [
-263.1,
-101.0,
--24.6
+261.3,
+101.1,
+-25.9
 ],
-"mm3": 0.5
+"mm3": 0.2
 },
 "Lever board C11 end (Lever module:2/Lever electronics:1/Lever board:1)": {
 "in": "Lever module:2/Lever electronics/Lever board",
 "size": [
-1.2,
-1.0,
-0.4
+0.4,
+0.8,
+0.8
 ],
 "at": [
-263.1,
-101.0,
--26.2
+262.5,
+101.1,
+-25.9
 ],
-"mm3": 0.5
+"mm3": 0.2
 },
 "Lever board C12": {
 "in": "Lever module/Lever electronics/Lever board",
 "size": [
-1.2,
-0.9,
-1.2
+2.2,
+2.4,
+2.5
 ],
 "at": [
-15.9,
-101.0,
--24.2
+15.4,
+100.2,
+-24.4
 ],
-"mm3": 1.4
+"mm3": 13.2
 },
 "Lever board C12 (Lever module:2/Lever electronics:1/Lever board:1)": {
 "in": "Lever module:2/Lever electronics/Lever board",
 "size": [
-1.2,
-0.9,
-1.2
+2.2,
+2.4,
+2.5
 ],
 "at": [
-267.1,
-101.0,
--24.2
+266.6,
+100.2,
+-24.4
 ],
-"mm3": 1.4
+"mm3": 13.2
 },
 "Lever board C12 end": {
 "in": "Lever module/Lever electronics/Lever board",
 "size": [
-0.4,
-1.0,
-1.2
+0.5,
+2.5,
+2.5
 ],
 "at": [
-15.1,
-101.0,
--24.2
+14.1,
+100.2,
+-24.4
 ],
-"mm3": 0.5
+"mm3": 3.1
 },
 "Lever board C12 end (2)": {
 "in": "Lever module/Lever electronics/Lever board",
 "size": [
-0.4,
-1.0,
-1.2
+0.5,
+2.5,
+2.5
 ],
 "at": [
-16.7,
-101.0,
--24.2
+16.8,
+100.2,
+-24.4
 ],
-"mm3": 0.5
+"mm3": 3.1
 },
 "Lever board C12 end (2) (Lever module:2/Lever electronics:1/Lever board:1)": {
 "in": "Lever module:2/Lever electronics/Lever board",
 "size": [
-0.4,
-1.0,
-1.2
+0.5,
+2.5,
+2.5
 ],
 "at": [
 267.9,
-101.0,
--24.2
+100.2,
+-24.4
 ],
-"mm3": 0.5
+"mm3": 3.1
 },
 "Lever board C12 end (Lever module:2/Lever electronics:1/Lever board:1)": {
 "in": "Lever module:2/Lever electronics/Lever board",
 "size": [
-0.4,
-1.0,
-1.2
+0.5,
+2.5,
+2.5
 ],
 "at": [
-266.3,
-101.0,
--24.2
+265.2,
+100.2,
+-24.4
 ],
-"mm3": 0.5
+"mm3": 3.1
 },
 "Lever board C13": {
 "in": "Lever module/Lever electronics/Lever board",
 "size": [
-1.2,
 0.9,
-1.2
+0.7,
+0.8
 ],
 "at": [
-15.9,
-101.0,
--21.8
+10.7,
+101.1,
+-27.8
 ],
-"mm3": 1.4
+"mm3": 0.5
 },
 "Lever board C13 (Lever module:2/Lever electronics:1/Lever board:1)": {
 "in": "Lever module:2/Lever electronics/Lever board",
 "size": [
-1.2,
 0.9,
-1.2
+0.7,
+0.8
 ],
 "at": [
-267.1,
-101.0,
--21.8
+261.9,
+101.1,
+-27.8
 ],
-"mm3": 1.4
+"mm3": 0.5
 },
 "Lever board C13 end": {
 "in": "Lever module/Lever electronics/Lever board",
 "size": [
 0.4,
-1.0,
-1.2
+0.8,
+0.8
 ],
 "at": [
-15.1,
-101.0,
--21.8
+11.3,
+101.1,
+-27.8
 ],
-"mm3": 0.5
+"mm3": 0.2
 },
 "Lever board C13 end (2)": {
 "in": "Lever module/Lever electronics/Lever board",
 "size": [
 0.4,
-1.0,
-1.2
+0.8,
+0.8
 ],
 "at": [
-16.7,
-101.0,
--21.8
+10.1,
+101.1,
+-27.8
 ],
-"mm3": 0.5
+"mm3": 0.2
 },
 "Lever board C13 end (2) (Lever module:2/Lever electronics:1/Lever board:1)": {
 "in": "Lever module:2/Lever electronics/Lever board",
 "size": [
 0.4,
-1.0,
-1.2
+0.8,
+0.8
 ],
 "at": [
-267.9,
-101.0,
--21.8
+261.3,
+101.1,
+-27.8
 ],
-"mm3": 0.5
+"mm3": 0.2
 },
 "Lever board C13 end (Lever module:2/Lever electronics:1/Lever board:1)": {
 "in": "Lever module:2/Lever electronics/Lever board",
 "size": [
 0.4,
-1.0,
-1.2
+0.8,
+0.8
 ],
 "at": [
-266.3,
-101.0,
--21.8
+262.5,
+101.1,
+-27.8
 ],
-"mm3": 0.5
+"mm3": 0.2
 },
 "Lever board C14": {
 "in": "Lever module/Lever electronics/Lever board",
@@ -6167,9 +6587,9 @@
 0.9
 ],
 "at": [
-7.9,
+10.6,
 101.1,
--34.0
+-31.3
 ],
 "mm3": 0.5
 },
@@ -6181,9 +6601,9 @@
 0.9
 ],
 "at": [
-259.1,
+261.8,
 101.1,
--34.0
+-31.3
 ],
 "mm3": 0.5
 },
@@ -6192,12 +6612,12 @@
 "size": [
 0.8,
 0.8,
-0.3
+0.4
 ],
 "at": [
-7.9,
+10.6,
 101.1,
--34.6
+-30.7
 ],
 "mm3": 0.2
 },
@@ -6206,12 +6626,12 @@
 "size": [
 0.8,
 0.8,
-0.3
+0.4
 ],
 "at": [
-7.9,
+10.6,
 101.1,
--33.4
+-31.9
 ],
 "mm3": 0.2
 },
@@ -6220,12 +6640,12 @@
 "size": [
 0.8,
 0.8,
-0.3
+0.4
 ],
 "at": [
-259.1,
+261.8,
 101.1,
--33.4
+-31.9
 ],
 "mm3": 0.2
 },
@@ -6234,12 +6654,12 @@
 "size": [
 0.8,
 0.8,
-0.3
+0.4
 ],
 "at": [
-259.1,
+261.8,
 101.1,
--34.6
+-30.7
 ],
 "mm3": 0.2
 },
@@ -6251,9 +6671,9 @@
 2.5
 ],
 "at": [
-3.1,
+7.0,
 100.2,
--42.0
+-37.4
 ],
 "mm3": 13.2
 },
@@ -6265,9 +6685,9 @@
 2.5
 ],
 "at": [
-254.3,
+258.2,
 100.2,
--42.0
+-37.4
 ],
 "mm3": 13.2
 },
@@ -6279,9 +6699,9 @@
 2.5
 ],
 "at": [
-1.8,
+5.7,
 100.2,
--42.0
+-37.4
 ],
 "mm3": 3.1
 },
@@ -6293,9 +6713,9 @@
 2.5
 ],
 "at": [
-4.5,
+8.3,
 100.2,
--42.0
+-37.4
 ],
 "mm3": 3.1
 },
@@ -6307,9 +6727,9 @@
 2.5
 ],
 "at": [
-255.6,
+259.6,
 100.2,
--42.0
+-37.4
 ],
 "mm3": 3.1
 },
@@ -6321,263 +6741,263 @@
 2.5
 ],
 "at": [
-252.9,
+256.8,
 100.2,
--42.0
+-37.4
 ],
 "mm3": 3.1
 },
 "Lever board C16": {
 "in": "Lever module/Lever electronics/Lever board",
 "size": [
-0.8,
+0.9,
 0.7,
-0.9
+0.8
 ],
 "at": [
--3.5,
+-2.8,
 101.1,
--24.6
+-25.4
 ],
 "mm3": 0.5
 },
 "Lever board C16 (Lever module:2/Lever electronics:1/Lever board:1)": {
 "in": "Lever module:2/Lever electronics/Lever board",
 "size": [
-0.8,
+0.9,
 0.7,
-0.9
+0.8
 ],
 "at": [
-247.7,
+248.4,
 101.1,
--24.6
+-25.4
 ],
 "mm3": 0.5
 },
 "Lever board C16 end": {
 "in": "Lever module/Lever electronics/Lever board",
 "size": [
+0.3,
 0.8,
-0.8,
-0.4
+0.8
 ],
 "at": [
--3.5,
+-2.2,
 101.1,
--24.0
+-25.4
 ],
 "mm3": 0.2
 },
 "Lever board C16 end (2)": {
 "in": "Lever module/Lever electronics/Lever board",
 "size": [
+0.3,
 0.8,
-0.8,
-0.4
+0.8
 ],
 "at": [
--3.5,
+-3.4,
 101.1,
--25.2
+-25.4
 ],
 "mm3": 0.2
 },
 "Lever board C16 end (2) (Lever module:2/Lever electronics:1/Lever board:1)": {
 "in": "Lever module:2/Lever electronics/Lever board",
 "size": [
+0.3,
 0.8,
-0.8,
-0.4
+0.8
 ],
 "at": [
-247.7,
+247.8,
 101.1,
--25.2
+-25.4
 ],
 "mm3": 0.2
 },
 "Lever board C16 end (Lever module:2/Lever electronics:1/Lever board:1)": {
 "in": "Lever module:2/Lever electronics/Lever board",
 "size": [
+0.3,
 0.8,
-0.8,
-0.4
+0.8
 ],
 "at": [
-247.7,
+249.0,
 101.1,
--24.0
+-25.4
 ],
 "mm3": 0.2
 },
 "Lever board C17": {
 "in": "Lever module/Lever electronics/Lever board",
 "size": [
-1.2,
 0.9,
-1.2
+0.7,
+0.8
 ],
 "at": [
--3.5,
-101.0,
--28.6
+-2.8,
+101.1,
+-26.6
 ],
-"mm3": 1.4
+"mm3": 0.5
 },
 "Lever board C17 (Lever module:2/Lever electronics:1/Lever board:1)": {
 "in": "Lever module:2/Lever electronics/Lever board",
 "size": [
-1.2,
 0.9,
-1.2
+0.7,
+0.8
 ],
 "at": [
-247.7,
-101.0,
--28.6
+248.4,
+101.1,
+-26.6
 ],
-"mm3": 1.4
+"mm3": 0.5
 },
 "Lever board C17 end": {
 "in": "Lever module/Lever electronics/Lever board",
 "size": [
-1.2,
-1.0,
-0.4
+0.3,
+0.8,
+0.8
 ],
 "at": [
--3.5,
-101.0,
--29.4
+-2.2,
+101.1,
+-26.6
 ],
-"mm3": 0.5
+"mm3": 0.2
 },
 "Lever board C17 end (2)": {
 "in": "Lever module/Lever electronics/Lever board",
 "size": [
-1.2,
-1.0,
-0.4
+0.3,
+0.8,
+0.8
 ],
 "at": [
--3.5,
-101.0,
--27.8
+-3.4,
+101.1,
+-26.6
 ],
-"mm3": 0.5
+"mm3": 0.2
 },
 "Lever board C17 end (2) (Lever module:2/Lever electronics:1/Lever board:1)": {
 "in": "Lever module:2/Lever electronics/Lever board",
 "size": [
-1.2,
-1.0,
-0.4
+0.3,
+0.8,
+0.8
 ],
 "at": [
-247.7,
-101.0,
--27.8
+247.8,
+101.1,
+-26.6
 ],
-"mm3": 0.5
+"mm3": 0.2
 },
 "Lever board C17 end (Lever module:2/Lever electronics:1/Lever board:1)": {
 "in": "Lever module:2/Lever electronics/Lever board",
 "size": [
-1.2,
-1.0,
-0.4
+0.3,
+0.8,
+0.8
 ],
 "at": [
-247.7,
-101.0,
--29.4
+249.0,
+101.1,
+-26.6
 ],
-"mm3": 0.5
+"mm3": 0.2
 },
 "Lever board C18": {
 "in": "Lever module/Lever electronics/Lever board",
 "size": [
-1.2,
-0.9,
-1.2
+0.8,
+0.7,
+0.9
 ],
 "at": [
-2.1,
-101.0,
--34.0
+3.0,
+101.1,
+-33.3
 ],
-"mm3": 1.4
+"mm3": 0.5
 },
 "Lever board C18 (Lever module:2/Lever electronics:1/Lever board:1)": {
 "in": "Lever module:2/Lever electronics/Lever board",
 "size": [
-1.2,
-0.9,
-1.2
+0.8,
+0.7,
+0.9
 ],
 "at": [
-253.3,
-101.0,
--34.0
+254.2,
+101.1,
+-33.3
 ],
-"mm3": 1.4
+"mm3": 0.5
 },
 "Lever board C18 end": {
 "in": "Lever module/Lever electronics/Lever board",
 "size": [
-0.4,
-1.0,
-1.2
+0.8,
+0.8,
+0.3
 ],
 "at": [
-1.3,
-101.0,
--34.0
+3.0,
+101.1,
+-32.7
 ],
-"mm3": 0.5
+"mm3": 0.2
 },
 "Lever board C18 end (2)": {
 "in": "Lever module/Lever electronics/Lever board",
 "size": [
-0.4,
-1.0,
-1.2
+0.8,
+0.8,
+0.3
 ],
 "at": [
-2.9,
-101.0,
--34.0
+3.0,
+101.1,
+-33.9
 ],
-"mm3": 0.5
+"mm3": 0.2
 },
 "Lever board C18 end (2) (Lever module:2/Lever electronics:1/Lever board:1)": {
 "in": "Lever module:2/Lever electronics/Lever board",
 "size": [
-0.4,
-1.0,
-1.2
+0.8,
+0.8,
+0.3
 ],
 "at": [
-254.1,
-101.0,
--34.0
+254.2,
+101.1,
+-33.9
 ],
-"mm3": 0.5
+"mm3": 0.2
 },
 "Lever board C18 end (Lever module:2/Lever electronics:1/Lever board:1)": {
 "in": "Lever module:2/Lever electronics/Lever board",
 "size": [
-0.4,
-1.0,
-1.2
+0.8,
+0.8,
+0.3
 ],
 "at": [
-252.5,
-101.0,
--34.0
+254.2,
+101.1,
+-32.7
 ],
-"mm3": 0.5
+"mm3": 0.2
 },
 "Lever board C19": {
 "in": "Lever module/Lever electronics/Lever board",
@@ -6587,9 +7007,9 @@
 0.9
 ],
 "at": [
-5.7,
+4.5,
 101.1,
--34.0
+-33.3
 ],
 "mm3": 0.5
 },
@@ -6601,9 +7021,9 @@
 0.9
 ],
 "at": [
-256.9,
+255.6,
 101.1,
--34.0
+-33.3
 ],
 "mm3": 0.5
 },
@@ -6615,9 +7035,9 @@
 0.3
 ],
 "at": [
-5.7,
+4.5,
 101.1,
--34.6
+-32.7
 ],
 "mm3": 0.2
 },
@@ -6629,9 +7049,9 @@
 0.3
 ],
 "at": [
-5.7,
+4.4,
 101.1,
--33.4
+-33.9
 ],
 "mm3": 0.2
 },
@@ -6643,9 +7063,9 @@
 0.3
 ],
 "at": [
-256.9,
+255.7,
 101.1,
--33.4
+-33.9
 ],
 "mm3": 0.2
 },
@@ -6657,9 +7077,9 @@
 0.3
 ],
 "at": [
-256.9,
+255.7,
 101.1,
--34.6
+-32.7
 ],
 "mm3": 0.2
 },
@@ -6750,254 +7170,282 @@
 "Lever board C20": {
 "in": "Lever module/Lever electronics/Lever board",
 "size": [
-0.8,
+0.9,
 0.7,
-0.9
+0.8
 ],
 "at": [
-11.4,
+10.7,
 101.1,
--21.6
+-29.0
 ],
 "mm3": 0.5
 },
 "Lever board C20 (Lever module:2/Lever electronics:1/Lever board:1)": {
 "in": "Lever module:2/Lever electronics/Lever board",
 "size": [
-0.8,
+0.9,
 0.7,
-0.9
+0.8
 ],
 "at": [
-262.6,
+261.9,
 101.1,
--21.6
+-29.0
 ],
 "mm3": 0.5
 },
 "Lever board C20 end": {
 "in": "Lever module/Lever electronics/Lever board",
 "size": [
+0.4,
 0.8,
-0.8,
-0.4
+0.8
 ],
 "at": [
-11.4,
+11.3,
 101.1,
--21.0
+-29.0
 ],
 "mm3": 0.2
 },
 "Lever board C20 end (2)": {
 "in": "Lever module/Lever electronics/Lever board",
 "size": [
+0.4,
 0.8,
-0.8,
-0.4
+0.8
 ],
 "at": [
-11.4,
+10.1,
 101.1,
--22.2
+-29.0
 ],
 "mm3": 0.2
 },
 "Lever board C20 end (2) (Lever module:2/Lever electronics:1/Lever board:1)": {
 "in": "Lever module:2/Lever electronics/Lever board",
 "size": [
+0.4,
 0.8,
-0.8,
-0.4
+0.8
 ],
 "at": [
-262.6,
+261.3,
 101.1,
--22.2
+-29.0
 ],
 "mm3": 0.2
 },
 "Lever board C20 end (Lever module:2/Lever electronics:1/Lever board:1)": {
 "in": "Lever module:2/Lever electronics/Lever board",
 "size": [
+0.4,
 0.8,
-0.8,
-0.4
+0.8
 ],
 "at": [
-262.6,
+262.5,
 101.1,
--21.0
+-29.0
 ],
 "mm3": 0.2
 },
 "Lever board C21": {
 "in": "Lever module/Lever electronics/Lever board",
 "size": [
-0.8,
+0.9,
 0.7,
-0.9
+0.8
 ],
 "at": [
-13.0,
+14.6,
 101.1,
--21.6
+-28.4
 ],
 "mm3": 0.5
 },
 "Lever board C21 (Lever module:2/Lever electronics:1/Lever board:1)": {
 "in": "Lever module:2/Lever electronics/Lever board",
 "size": [
-0.8,
+0.9,
 0.7,
-0.9
+0.8
 ],
 "at": [
-264.2,
+265.8,
 101.1,
--21.6
+-28.4
 ],
 "mm3": 0.5
 },
 "Lever board C21 end": {
 "in": "Lever module/Lever electronics/Lever board",
 "size": [
+0.4,
 0.8,
-0.8,
-0.4
+0.8
 ],
 "at": [
-13.0,
+15.2,
 101.1,
--21.0
+-28.4
 ],
 "mm3": 0.2
 },
 "Lever board C21 end (2)": {
 "in": "Lever module/Lever electronics/Lever board",
 "size": [
+0.4,
 0.8,
-0.8,
-0.4
+0.8
 ],
 "at": [
-13.0,
+14.0,
 101.1,
--22.2
+-28.4
 ],
 "mm3": 0.2
 },
 "Lever board C21 end (2) (Lever module:2/Lever electronics:1/Lever board:1)": {
 "in": "Lever module:2/Lever electronics/Lever board",
 "size": [
+0.3,
 0.8,
-0.8,
-0.4
+0.8
 ],
 "at": [
-264.2,
+265.2,
 101.1,
--22.2
+-28.4
 ],
 "mm3": 0.2
 },
 "Lever board C21 end (Lever module:2/Lever electronics:1/Lever board:1)": {
 "in": "Lever module:2/Lever electronics/Lever board",
 "size": [
+0.3,
 0.8,
-0.8,
-0.4
+0.8
 ],
 "at": [
-264.2,
+266.4,
 101.1,
--21.0
+-28.4
 ],
 "mm3": 0.2
 },
 "Lever board C22": {
 "in": "Lever module/Lever electronics/Lever board",
 "size": [
-1.2,
-0.9,
-1.2
+3.2,
+1.5,
+1.6
 ],
 "at": [
--11.5,
-101.0,
+-11.8,
+100.7,
 -38.0
 ],
-"mm3": 1.4
+"mm3": 7.2
 },
 "Lever board C22 (Lever module:2/Lever electronics:1/Lever board:1)": {
 "in": "Lever module:2/Lever electronics/Lever board",
 "size": [
-1.2,
+3.2,
+1.5,
+1.6
+],
+"at": [
+239.4,
+100.7,
+-38.0
+],
+"mm3": 7.2
+},
+"Lever board C22 lead": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+0.4,
 0.9,
 1.2
 ],
 "at": [
-239.7,
-101.0,
+-13.6,
+101.1,
 -38.0
 ],
-"mm3": 1.4
+"mm3": 0.3
 },
-"Lever board C22 end": {
+"Lever board C22 lead (2)": {
 "in": "Lever module/Lever electronics/Lever board",
 "size": [
 0.4,
-1.0,
+0.9,
 1.2
 ],
 "at": [
--12.3,
-101.0,
+-10.0,
+101.1,
 -38.0
 ],
-"mm3": 0.5
+"mm3": 0.3
 },
-"Lever board C22 end (2)": {
-"in": "Lever module/Lever electronics/Lever board",
+"Lever board C22 lead (2) (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
 "size": [
 0.4,
-1.0,
+0.9,
 1.2
+],
+"at": [
+241.2,
+101.1,
+-38.0
+],
+"mm3": 0.3
+},
+"Lever board C22 lead (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+0.4,
+0.9,
+1.2
+],
+"at": [
+237.6,
+101.1,
+-38.0
+],
+"mm3": 0.3
+},
+"Lever board C22 mark": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+0.3,
+0.0,
+1.1
 ],
 "at": [
 -10.7,
-101.0,
+99.9,
 -38.0
 ],
-"mm3": 0.5
+"mm3": 0.0
 },
-"Lever board C22 end (2) (Lever module:2/Lever electronics:1/Lever board:1)": {
+"Lever board C22 mark (Lever module:2/Lever electronics:1/Lever board:1)": {
 "in": "Lever module:2/Lever electronics/Lever board",
 "size": [
-0.4,
-1.0,
-1.2
+0.3,
+0.0,
+1.1
 ],
 "at": [
 240.5,
-101.0,
+99.9,
 -38.0
 ],
-"mm3": 0.5
-},
-"Lever board C22 end (Lever module:2/Lever electronics:1/Lever board:1)": {
-"in": "Lever module:2/Lever electronics/Lever board",
-"size": [
-0.4,
-1.0,
-1.2
-],
-"at": [
-238.9,
-101.0,
--38.0
-],
-"mm3": 0.5
+"mm3": 0.0
 },
 "Lever board C23": {
 "in": "Lever module/Lever electronics/Lever board",
@@ -7475,7 +7923,7 @@
 ],
 "mm3": 0.4
 },
-"Lever board C3": {
+"Lever board C28": {
 "in": "Lever module/Lever electronics/Lever board",
 "size": [
 0.9,
@@ -7483,79 +7931,247 @@
 0.8
 ],
 "at": [
--7.1,
+14.6,
 101.1,
--19.6
+-27.0
+],
+"mm3": 0.5
+},
+"Lever board C28 (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+0.9,
+0.7,
+0.8
+],
+"at": [
+265.8,
+101.1,
+-27.0
+],
+"mm3": 0.5
+},
+"Lever board C28 end": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+0.4,
+0.8,
+0.8
+],
+"at": [
+15.2,
+101.1,
+-27.0
+],
+"mm3": 0.2
+},
+"Lever board C28 end (2)": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+0.4,
+0.8,
+0.8
+],
+"at": [
+14.0,
+101.1,
+-27.0
+],
+"mm3": 0.2
+},
+"Lever board C28 end (2) (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+0.3,
+0.8,
+0.8
+],
+"at": [
+265.2,
+101.1,
+-27.0
+],
+"mm3": 0.2
+},
+"Lever board C28 end (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+0.3,
+0.8,
+0.8
+],
+"at": [
+266.4,
+101.1,
+-27.0
+],
+"mm3": 0.2
+},
+"Lever board C29": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+0.8,
+0.7,
+0.9
+],
+"at": [
+-5.3,
+101.1,
+-25.2
+],
+"mm3": 0.5
+},
+"Lever board C29 (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+0.8,
+0.7,
+0.9
+],
+"at": [
+245.9,
+101.1,
+-25.2
+],
+"mm3": 0.5
+},
+"Lever board C29 end": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+0.8,
+0.8,
+0.4
+],
+"at": [
+-5.3,
+101.1,
+-24.6
+],
+"mm3": 0.2
+},
+"Lever board C29 end (2)": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+0.8,
+0.8,
+0.4
+],
+"at": [
+-5.3,
+101.1,
+-25.8
+],
+"mm3": 0.2
+},
+"Lever board C29 end (2) (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+0.8,
+0.8,
+0.4
+],
+"at": [
+245.9,
+101.1,
+-25.8
+],
+"mm3": 0.2
+},
+"Lever board C29 end (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+0.8,
+0.8,
+0.4
+],
+"at": [
+245.9,
+101.1,
+-24.6
+],
+"mm3": 0.2
+},
+"Lever board C3": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+0.8,
+0.7,
+0.9
+],
+"at": [
+-2.6,
+101.1,
+-22.6
 ],
 "mm3": 0.5
 },
 "Lever board C3 (Lever module:2/Lever electronics:1/Lever board:1)": {
 "in": "Lever module:2/Lever electronics/Lever board",
 "size": [
-0.9,
+0.8,
 0.7,
-0.8
+0.9
 ],
 "at": [
-244.1,
+248.6,
 101.1,
--19.6
+-22.6
 ],
 "mm3": 0.5
 },
 "Lever board C3 end": {
 "in": "Lever module/Lever electronics/Lever board",
 "size": [
-0.3,
 0.8,
-0.8
+0.8,
+0.4
 ],
 "at": [
--6.5,
+-2.6,
 101.1,
--19.6
+-22.0
 ],
 "mm3": 0.2
 },
 "Lever board C3 end (2)": {
 "in": "Lever module/Lever electronics/Lever board",
 "size": [
-0.3,
 0.8,
-0.8
+0.8,
+0.4
 ],
 "at": [
--7.7,
+-2.6,
 101.1,
--19.6
+-23.2
 ],
 "mm3": 0.2
 },
 "Lever board C3 end (2) (Lever module:2/Lever electronics:1/Lever board:1)": {
 "in": "Lever module:2/Lever electronics/Lever board",
 "size": [
-0.3,
 0.8,
-0.8
+0.8,
+0.4
 ],
 "at": [
-243.5,
+248.6,
 101.1,
--19.6
+-23.2
 ],
 "mm3": 0.2
 },
 "Lever board C3 end (Lever module:2/Lever electronics:1/Lever board:1)": {
 "in": "Lever module:2/Lever electronics/Lever board",
 "size": [
-0.3,
 0.8,
-0.8
+0.8,
+0.4
 ],
 "at": [
-244.7,
+248.6,
 101.1,
--19.6
+-22.0
 ],
 "mm3": 0.2
 },
@@ -7567,9 +8183,9 @@
 1.2
 ],
 "at": [
-22.9,
+23.7,
 101.0,
--4.0
+-3.6
 ],
 "mm3": 1.4
 },
@@ -7581,9 +8197,9 @@
 1.2
 ],
 "at": [
-274.1,
+274.9,
 101.0,
--4.0
+-3.6
 ],
 "mm3": 1.4
 },
@@ -7595,9 +8211,9 @@
 1.2
 ],
 "at": [
-22.1,
+22.9,
 101.0,
--4.0
+-3.6
 ],
 "mm3": 0.5
 },
@@ -7609,9 +8225,9 @@
 1.2
 ],
 "at": [
-23.7,
+24.5,
 101.0,
--4.0
+-3.6
 ],
 "mm3": 0.5
 },
@@ -7623,9 +8239,9 @@
 1.2
 ],
 "at": [
-274.9,
+275.7,
 101.0,
--4.0
+-3.6
 ],
 "mm3": 0.5
 },
@@ -7637,9 +8253,9 @@
 1.2
 ],
 "at": [
-273.3,
+274.1,
 101.0,
--4.0
+-3.6
 ],
 "mm3": 0.5
 },
@@ -7651,9 +8267,9 @@
 1.2
 ],
 "at": [
-27.0,
+27.8,
 101.0,
--4.0
+-3.6
 ],
 "mm3": 1.4
 },
@@ -7665,9 +8281,9 @@
 1.2
 ],
 "at": [
-278.2,
+279.0,
 101.0,
--4.0
+-3.6
 ],
 "mm3": 1.4
 },
@@ -7679,9 +8295,9 @@
 1.2
 ],
 "at": [
-26.2,
+27.0,
 101.0,
--4.0
+-3.6
 ],
 "mm3": 0.5
 },
@@ -7693,9 +8309,9 @@
 1.2
 ],
 "at": [
-27.8,
+28.6,
 101.0,
--4.0
+-3.6
 ],
 "mm3": 0.5
 },
@@ -7707,9 +8323,9 @@
 1.2
 ],
 "at": [
-279.0,
+279.8,
 101.0,
--4.0
+-3.6
 ],
 "mm3": 0.5
 },
@@ -7721,9 +8337,9 @@
 1.2
 ],
 "at": [
-277.4,
+278.2,
 101.0,
--4.0
+-3.6
 ],
 "mm3": 0.5
 },
@@ -7735,9 +8351,9 @@
 1.2
 ],
 "at": [
-31.1,
+31.9,
 101.0,
--4.0
+-3.6
 ],
 "mm3": 1.4
 },
@@ -7749,9 +8365,9 @@
 1.2
 ],
 "at": [
-282.3,
+283.1,
 101.0,
--4.0
+-3.6
 ],
 "mm3": 1.4
 },
@@ -7763,9 +8379,9 @@
 1.2
 ],
 "at": [
-30.3,
+31.1,
 101.0,
--4.0
+-3.6
 ],
 "mm3": 0.5
 },
@@ -7777,9 +8393,9 @@
 1.2
 ],
 "at": [
-31.9,
+32.7,
 101.0,
--4.0
+-3.6
 ],
 "mm3": 0.5
 },
@@ -7791,9 +8407,9 @@
 1.2
 ],
 "at": [
-283.1,
+283.9,
 101.0,
--4.0
+-3.6
 ],
 "mm3": 0.5
 },
@@ -7805,11 +8421,263 @@
 1.2
 ],
 "at": [
-281.5,
+282.3,
 101.0,
--4.0
+-3.6
 ],
 "mm3": 0.5
+},
+"Lever board C33": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+0.8,
+0.7,
+0.9
+],
+"at": [
+-7.1,
+101.1,
+-31.0
+],
+"mm3": 0.5
+},
+"Lever board C33 (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+0.8,
+0.7,
+0.9
+],
+"at": [
+244.1,
+101.1,
+-31.0
+],
+"mm3": 0.5
+},
+"Lever board C33 end": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+0.8,
+0.8,
+0.4
+],
+"at": [
+-7.1,
+101.1,
+-31.6
+],
+"mm3": 0.2
+},
+"Lever board C33 end (2)": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+0.8,
+0.8,
+0.4
+],
+"at": [
+-7.1,
+101.1,
+-30.4
+],
+"mm3": 0.2
+},
+"Lever board C33 end (2) (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+0.8,
+0.8,
+0.4
+],
+"at": [
+244.1,
+101.1,
+-30.4
+],
+"mm3": 0.2
+},
+"Lever board C33 end (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+0.8,
+0.8,
+0.4
+],
+"at": [
+244.1,
+101.1,
+-31.6
+],
+"mm3": 0.2
+},
+"Lever board C34": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+0.9,
+0.7,
+0.8
+],
+"at": [
+-3.4,
+101.1,
+-30.6
+],
+"mm3": 0.5
+},
+"Lever board C34 (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+0.9,
+0.7,
+0.8
+],
+"at": [
+247.8,
+101.1,
+-30.6
+],
+"mm3": 0.5
+},
+"Lever board C34 end": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+0.4,
+0.8,
+0.8
+],
+"at": [
+-2.8,
+101.1,
+-30.6
+],
+"mm3": 0.2
+},
+"Lever board C34 end (2)": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+0.4,
+0.8,
+0.8
+],
+"at": [
+-4.0,
+101.1,
+-30.6
+],
+"mm3": 0.2
+},
+"Lever board C34 end (2) (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+0.3,
+0.8,
+0.8
+],
+"at": [
+247.2,
+101.1,
+-30.6
+],
+"mm3": 0.2
+},
+"Lever board C34 end (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+0.3,
+0.8,
+0.8
+],
+"at": [
+248.4,
+101.1,
+-30.6
+],
+"mm3": 0.2
+},
+"Lever board C35": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+0.9,
+0.7,
+0.8
+],
+"at": [
+-0.3,
+101.1,
+-33.4
+],
+"mm3": 0.5
+},
+"Lever board C35 (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+0.9,
+0.7,
+0.8
+],
+"at": [
+250.9,
+101.1,
+-33.4
+],
+"mm3": 0.5
+},
+"Lever board C35 end": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+0.4,
+0.8,
+0.8
+],
+"at": [
+0.3,
+101.1,
+-33.4
+],
+"mm3": 0.2
+},
+"Lever board C35 end (2)": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+0.4,
+0.8,
+0.8
+],
+"at": [
+-0.9,
+101.1,
+-33.4
+],
+"mm3": 0.2
+},
+"Lever board C35 end (2) (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+0.3,
+0.8,
+0.8
+],
+"at": [
+250.3,
+101.1,
+-33.4
+],
+"mm3": 0.2
+},
+"Lever board C35 end (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+0.3,
+0.8,
+0.8
+],
+"at": [
+251.5,
+101.1,
+-33.4
+],
+"mm3": 0.2
 },
 "Lever board C4": {
 "in": "Lever module/Lever electronics/Lever board",
@@ -7819,9 +8687,9 @@
 0.8
 ],
 "at": [
-0.3,
+2.7,
 101.1,
--19.6
+-20.3
 ],
 "mm3": 0.5
 },
@@ -7833,9 +8701,9 @@
 0.8
 ],
 "at": [
-251.5,
+253.8,
 101.1,
--19.6
+-20.3
 ],
 "mm3": 0.5
 },
@@ -7847,9 +8715,9 @@
 0.8
 ],
 "at": [
-0.9,
+3.3,
 101.1,
--19.6
+-20.3
 ],
 "mm3": 0.2
 },
@@ -7861,9 +8729,9 @@
 0.8
 ],
 "at": [
--0.3,
+2.0,
 101.1,
--19.6
+-20.3
 ],
 "mm3": 0.2
 },
@@ -7875,9 +8743,9 @@
 0.8
 ],
 "at": [
-250.9,
+253.2,
 101.1,
--19.6
+-20.3
 ],
 "mm3": 0.2
 },
@@ -7889,9 +8757,9 @@
 0.8
 ],
 "at": [
-252.1,
+254.5,
 101.1,
--19.6
+-20.3
 ],
 "mm3": 0.2
 },
@@ -7903,9 +8771,9 @@
 0.8
 ],
 "at": [
-7.7,
+5.3,
 101.1,
--19.6
+-20.3
 ],
 "mm3": 0.5
 },
@@ -7917,9 +8785,9 @@
 0.8
 ],
 "at": [
-258.9,
+256.5,
 101.1,
--19.6
+-20.3
 ],
 "mm3": 0.5
 },
@@ -7931,9 +8799,9 @@
 0.8
 ],
 "at": [
-8.3,
+6.0,
 101.1,
--19.6
+-20.3
 ],
 "mm3": 0.2
 },
@@ -7945,121 +8813,121 @@
 0.8
 ],
 "at": [
-7.1,
+4.7,
 101.1,
--19.6
+-20.3
 ],
 "mm3": 0.2
 },
 "Lever board C5 end (2) (Lever module:2/Lever electronics:1/Lever board:1)": {
 "in": "Lever module:2/Lever electronics/Lever board",
 "size": [
-0.4,
+0.3,
 0.8,
 0.8
 ],
 "at": [
-258.3,
+255.9,
 101.1,
--19.6
+-20.3
 ],
 "mm3": 0.2
 },
 "Lever board C5 end (Lever module:2/Lever electronics:1/Lever board:1)": {
 "in": "Lever module:2/Lever electronics/Lever board",
 "size": [
-0.4,
+0.3,
 0.8,
 0.8
 ],
 "at": [
-259.5,
+257.2,
 101.1,
--19.6
+-20.3
 ],
 "mm3": 0.2
 },
 "Lever board C6": {
 "in": "Lever module/Lever electronics/Lever board",
 "size": [
-0.9,
+0.8,
 0.7,
-0.8
+0.9
 ],
 "at": [
-15.1,
+10.6,
 101.1,
--19.6
+-22.6
 ],
 "mm3": 0.5
 },
 "Lever board C6 (Lever module:2/Lever electronics:1/Lever board:1)": {
 "in": "Lever module:2/Lever electronics/Lever board",
 "size": [
-0.9,
+0.8,
 0.7,
-0.8
+0.9
 ],
 "at": [
-266.3,
+261.8,
 101.1,
--19.6
+-22.6
 ],
 "mm3": 0.5
 },
 "Lever board C6 end": {
 "in": "Lever module/Lever electronics/Lever board",
 "size": [
-0.4,
 0.8,
-0.8
+0.8,
+0.4
 ],
 "at": [
-15.7,
+10.6,
 101.1,
--19.6
+-22.0
 ],
 "mm3": 0.2
 },
 "Lever board C6 end (2)": {
 "in": "Lever module/Lever electronics/Lever board",
 "size": [
-0.4,
 0.8,
-0.8
+0.8,
+0.4
 ],
 "at": [
-14.5,
+10.6,
 101.1,
--19.6
+-23.2
 ],
 "mm3": 0.2
 },
 "Lever board C6 end (2) (Lever module:2/Lever electronics:1/Lever board:1)": {
 "in": "Lever module:2/Lever electronics/Lever board",
 "size": [
-0.3,
 0.8,
-0.8
+0.8,
+0.4
 ],
 "at": [
-265.7,
+261.8,
 101.1,
--19.6
+-23.2
 ],
 "mm3": 0.2
 },
 "Lever board C6 end (Lever module:2/Lever electronics:1/Lever board:1)": {
 "in": "Lever module:2/Lever electronics/Lever board",
 "size": [
-0.3,
 0.8,
-0.8
+0.8,
+0.4
 ],
 "at": [
-266.9,
+261.8,
 101.1,
--19.6
+-22.0
 ],
 "mm3": 0.2
 },
@@ -8239,9 +9107,9 @@
 1.2
 ],
 "at": [
-15.9,
+21.4,
 101.0,
--29.0
+-32.0
 ],
 "mm3": 1.4
 },
@@ -8253,9 +9121,9 @@
 1.2
 ],
 "at": [
-267.1,
+272.6,
 101.0,
--29.0
+-32.0
 ],
 "mm3": 1.4
 },
@@ -8267,9 +9135,9 @@
 1.2
 ],
 "at": [
-15.1,
+20.6,
 101.0,
--29.0
+-32.0
 ],
 "mm3": 0.5
 },
@@ -8281,9 +9149,9 @@
 1.2
 ],
 "at": [
-16.7,
+22.2,
 101.0,
--29.0
+-32.0
 ],
 "mm3": 0.5
 },
@@ -8295,9 +9163,9 @@
 1.2
 ],
 "at": [
-267.9,
+273.4,
 101.0,
--29.0
+-32.0
 ],
 "mm3": 0.5
 },
@@ -8309,9 +9177,9 @@
 1.2
 ],
 "at": [
-266.3,
+271.8,
 101.0,
--29.0
+-32.0
 ],
 "mm3": 0.5
 },
@@ -8351,7 +9219,7 @@
 2.0
 ],
 "at": [
-1.6,
+6.4,
 100.9,
 -4.4
 ],
@@ -8365,7 +9233,7 @@
 2.0
 ],
 "at": [
-6.4,
+1.6,
 100.9,
 -4.4
 ],
@@ -8379,7 +9247,7 @@
 2.0
 ],
 "at": [
-257.6,
+252.8,
 100.9,
 -4.4
 ],
@@ -8393,7 +9261,7 @@
 2.0
 ],
 "at": [
-252.8,
+257.6,
 100.9,
 -4.4
 ],
@@ -8407,7 +9275,7 @@
 3.1
 ],
 "at": [
-5.5,
+2.5,
 99.2,
 -4.4
 ],
@@ -8421,7 +9289,7 @@
 3.1
 ],
 "at": [
-256.7,
+253.7,
 99.2,
 -4.4
 ],
@@ -8762,6 +9630,118 @@
 -19.4
 ],
 "mm3": 0.4
+},
+"Lever board D2": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+1.6,
+1.1,
+2.7
+],
+"at": [
+19.7,
+100.9,
+-18.0
+],
+"mm3": 4.2
+},
+"Lever board D2 (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+1.6,
+1.1,
+2.7
+],
+"at": [
+270.9,
+100.9,
+-18.0
+],
+"mm3": 4.2
+},
+"Lever board D2 lead": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+0.6,
+0.6,
+0.4
+],
+"at": [
+19.7,
+101.2,
+-19.6
+],
+"mm3": 0.1
+},
+"Lever board D2 lead (2)": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+0.6,
+0.6,
+0.4
+],
+"at": [
+19.7,
+101.2,
+-16.4
+],
+"mm3": 0.1
+},
+"Lever board D2 lead (2) (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+0.6,
+0.6,
+0.4
+],
+"at": [
+270.9,
+101.2,
+-16.4
+],
+"mm3": 0.1
+},
+"Lever board D2 lead (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+0.6,
+0.6,
+0.4
+],
+"at": [
+270.9,
+101.2,
+-19.6
+],
+"mm3": 0.1
+},
+"Lever board D2 mark": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+1.1,
+0.0,
+0.2
+],
+"at": [
+19.7,
+100.4,
+-17.1
+],
+"mm3": 0.0
+},
+"Lever board D2 mark (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+1.1,
+0.0,
+0.2
+],
+"at": [
+270.9,
+100.4,
+-17.1
+],
+"mm3": 0.0
 },
 "Lever board J1": {
 "in": "Lever module/Lever electronics/Lever board",
@@ -10107,6 +11087,118 @@
 ],
 "mm3": 716.8
 },
+"Lever board J6 PH": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+5.9,
+6.0,
+4.5
+],
+"at": [
+-30.3,
+98.5,
+0.8
+],
+"mm3": 85.1
+},
+"Lever board J6 PH (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+5.9,
+6.0,
+4.5
+],
+"at": [
+220.9,
+98.5,
+0.8
+],
+"mm3": 85.1
+},
+"Lever board J6 PH pin 1": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+0.5,
+8.4,
+0.5
+],
+"at": [
+-31.3,
+100.7,
+1.4
+],
+"mm3": 2.1
+},
+"Lever board J6 PH pin 1 (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+0.5,
+8.4,
+0.5
+],
+"at": [
+219.9,
+100.7,
+1.4
+],
+"mm3": 2.1
+},
+"Lever board J6 PH pin 2": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+0.5,
+8.4,
+0.5
+],
+"at": [
+-29.3,
+100.7,
+1.4
+],
+"mm3": 2.1
+},
+"Lever board J6 PH pin 2 (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+0.5,
+8.4,
+0.5
+],
+"at": [
+221.9,
+100.7,
+1.4
+],
+"mm3": 2.1
+},
+"Lever board J6 PH plug": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+4.0,
+7.0,
+3.2
+],
+"at": [
+-30.3,
+97.0,
+0.9
+],
+"mm3": 89.0
+},
+"Lever board J6 PH plug (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+4.0,
+7.0,
+3.2
+],
+"at": [
+220.9,
+97.0,
+0.9
+],
+"mm3": 89.0
+},
 "Lever board L1": {
 "in": "Lever module/Lever electronics/Lever board",
 "size": [
@@ -10115,9 +11207,9 @@
 6.0
 ],
 "at": [
-14.5,
+15.8,
 99.3,
--33.6
+-33.2
 ],
 "mm3": 116.4
 },
@@ -10129,9 +11221,9 @@
 6.0
 ],
 "at": [
-265.7,
+267.0,
 99.3,
--33.6
+-33.2
 ],
 "mm3": 116.4
 },
@@ -10143,9 +11235,9 @@
 4.8
 ],
 "at": [
-12.4,
+13.8,
 101.3,
--33.6
+-33.2
 ],
 "mm3": 3.6
 },
@@ -10157,9 +11249,9 @@
 4.8
 ],
 "at": [
-16.6,
+17.8,
 101.3,
--33.6
+-33.2
 ],
 "mm3": 3.6
 },
@@ -10171,9 +11263,9 @@
 4.8
 ],
 "at": [
-267.8,
+269.0,
 101.3,
--33.6
+-33.2
 ],
 "mm3": 3.6
 },
@@ -10185,9 +11277,9 @@
 4.8
 ],
 "at": [
-263.6,
+264.9,
 101.3,
--33.6
+-33.2
 ],
 "mm3": 3.6
 },
@@ -10440,6 +11532,118 @@
 242.2,
 101.1,
 -13.9
+],
+"mm3": 0.1
+},
+"Lever board Q10": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+2.9,
+0.9,
+1.3
+],
+"at": [
+30.2,
+101.0,
+-43.4
+],
+"mm3": 3.4
+},
+"Lever board Q10 (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+2.9,
+0.9,
+1.3
+],
+"at": [
+281.4,
+101.0,
+-43.4
+],
+"mm3": 3.4
+},
+"Lever board Q10 lead": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+0.4,
+0.6,
+0.6
+],
+"at": [
+29.2,
+101.2,
+-44.3
+],
+"mm3": 0.1
+},
+"Lever board Q10 lead (2)": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+0.4,
+0.6,
+0.6
+],
+"at": [
+31.1,
+101.2,
+-44.3
+],
+"mm3": 0.1
+},
+"Lever board Q10 lead (2) (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+0.4,
+0.6,
+0.6
+],
+"at": [
+282.4,
+101.2,
+-44.3
+],
+"mm3": 0.1
+},
+"Lever board Q10 lead (3)": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+0.4,
+0.6,
+0.6
+],
+"at": [
+30.2,
+101.2,
+-42.5
+],
+"mm3": 0.1
+},
+"Lever board Q10 lead (3) (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+0.4,
+0.6,
+0.6
+],
+"at": [
+281.4,
+101.2,
+-42.5
+],
+"mm3": 0.1
+},
+"Lever board Q10 lead (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+0.4,
+0.6,
+0.6
+],
+"at": [
+280.4,
+101.2,
+-44.3
 ],
 "mm3": 0.1
 },
@@ -11207,9 +12411,9 @@
 1.3
 ],
 "at": [
-22.9,
+23.7,
 101.0,
--13.4
+-13.0
 ],
 "mm3": 3.4
 },
@@ -11221,9 +12425,9 @@
 1.3
 ],
 "at": [
-274.1,
+274.9,
 101.0,
--13.4
+-13.0
 ],
 "mm3": 3.4
 },
@@ -11235,9 +12439,9 @@
 0.6
 ],
 "at": [
-21.9,
+22.8,
 101.2,
--14.3
+-13.9
 ],
 "mm3": 0.1
 },
@@ -11249,9 +12453,9 @@
 0.6
 ],
 "at": [
-23.9,
+24.6,
 101.2,
--14.3
+-13.9
 ],
 "mm3": 0.1
 },
@@ -11263,9 +12467,9 @@
 0.6
 ],
 "at": [
-275.0,
+275.9,
 101.2,
--14.3
+-13.9
 ],
 "mm3": 0.1
 },
@@ -11277,9 +12481,9 @@
 0.6
 ],
 "at": [
-22.9,
+23.7,
 101.2,
--12.5
+-12.1
 ],
 "mm3": 0.1
 },
@@ -11291,9 +12495,9 @@
 0.6
 ],
 "at": [
-274.1,
+274.9,
 101.2,
--12.5
+-12.1
 ],
 "mm3": 0.1
 },
@@ -11305,9 +12509,9 @@
 0.6
 ],
 "at": [
-273.1,
+273.9,
 101.2,
--14.3
+-13.9
 ],
 "mm3": 0.1
 },
@@ -11319,9 +12523,9 @@
 1.3
 ],
 "at": [
-27.0,
+27.8,
 101.0,
--13.4
+-13.0
 ],
 "mm3": 3.4
 },
@@ -11333,9 +12537,9 @@
 1.3
 ],
 "at": [
-278.2,
+279.0,
 101.0,
--13.4
+-13.0
 ],
 "mm3": 3.4
 },
@@ -11347,9 +12551,9 @@
 0.6
 ],
 "at": [
-26.1,
+26.9,
 101.2,
--14.3
+-13.9
 ],
 "mm3": 0.1
 },
@@ -11361,9 +12565,9 @@
 0.6
 ],
 "at": [
-27.9,
+28.8,
 101.2,
--14.3
+-13.9
 ],
 "mm3": 0.1
 },
@@ -11375,9 +12579,9 @@
 0.6
 ],
 "at": [
-279.1,
+279.9,
 101.2,
--14.3
+-13.9
 ],
 "mm3": 0.1
 },
@@ -11389,9 +12593,9 @@
 0.6
 ],
 "at": [
-27.0,
+27.8,
 101.2,
--12.5
+-12.1
 ],
 "mm3": 0.1
 },
@@ -11403,9 +12607,9 @@
 0.6
 ],
 "at": [
-278.2,
+279.0,
 101.2,
--12.5
+-12.1
 ],
 "mm3": 0.1
 },
@@ -11417,9 +12621,9 @@
 0.6
 ],
 "at": [
-277.2,
+278.0,
 101.2,
--14.3
+-13.9
 ],
 "mm3": 0.1
 },
@@ -11431,9 +12635,9 @@
 1.3
 ],
 "at": [
-31.1,
+31.9,
 101.0,
--13.4
+-13.0
 ],
 "mm3": 3.4
 },
@@ -11445,9 +12649,9 @@
 1.3
 ],
 "at": [
-282.3,
+283.1,
 101.0,
--13.4
+-13.0
 ],
 "mm3": 3.4
 },
@@ -11459,9 +12663,9 @@
 0.6
 ],
 "at": [
-30.1,
+30.9,
 101.2,
--14.3
+-13.9
 ],
 "mm3": 0.1
 },
@@ -11473,9 +12677,9 @@
 0.6
 ],
 "at": [
-32.0,
+32.9,
 101.2,
--14.3
+-13.9
 ],
 "mm3": 0.1
 },
@@ -11487,9 +12691,9 @@
 0.6
 ],
 "at": [
-283.2,
+284.0,
 101.2,
--14.3
+-13.9
 ],
 "mm3": 0.1
 },
@@ -11501,9 +12705,9 @@
 0.6
 ],
 "at": [
-31.1,
+31.9,
 101.2,
--12.5
+-12.1
 ],
 "mm3": 0.1
 },
@@ -11515,9 +12719,9 @@
 0.6
 ],
 "at": [
-282.3,
+283.1,
 101.2,
--12.5
+-12.1
 ],
 "mm3": 0.1
 },
@@ -11529,9 +12733,233 @@
 0.6
 ],
 "at": [
-281.4,
+282.1,
+101.2,
+-13.9
+],
+"mm3": 0.1
+},
+"Lever board Q8": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+2.9,
+0.9,
+1.3
+],
+"at": [
+19.7,
+101.0,
+-13.4
+],
+"mm3": 3.4
+},
+"Lever board Q8 (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+2.9,
+0.9,
+1.3
+],
+"at": [
+270.9,
+101.0,
+-13.4
+],
+"mm3": 3.4
+},
+"Lever board Q8 lead": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+0.4,
+0.6,
+0.6
+],
+"at": [
+18.8,
 101.2,
 -14.3
+],
+"mm3": 0.1
+},
+"Lever board Q8 lead (2)": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+0.4,
+0.6,
+0.6
+],
+"at": [
+20.6,
+101.2,
+-14.3
+],
+"mm3": 0.1
+},
+"Lever board Q8 lead (2) (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+0.4,
+0.6,
+0.6
+],
+"at": [
+271.9,
+101.2,
+-14.3
+],
+"mm3": 0.1
+},
+"Lever board Q8 lead (3)": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+0.4,
+0.6,
+0.6
+],
+"at": [
+19.7,
+101.2,
+-12.5
+],
+"mm3": 0.1
+},
+"Lever board Q8 lead (3) (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+0.4,
+0.6,
+0.6
+],
+"at": [
+270.9,
+101.2,
+-12.5
+],
+"mm3": 0.1
+},
+"Lever board Q8 lead (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+0.4,
+0.6,
+0.6
+],
+"at": [
+269.9,
+101.2,
+-14.3
+],
+"mm3": 0.1
+},
+"Lever board Q9": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+2.9,
+0.9,
+1.3
+],
+"at": [
+27.0,
+101.0,
+-22.0
+],
+"mm3": 3.4
+},
+"Lever board Q9 (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+2.9,
+0.9,
+1.3
+],
+"at": [
+278.2,
+101.0,
+-22.0
+],
+"mm3": 3.4
+},
+"Lever board Q9 lead": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+0.4,
+0.6,
+0.6
+],
+"at": [
+26.1,
+101.2,
+-22.9
+],
+"mm3": 0.1
+},
+"Lever board Q9 lead (2)": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+0.4,
+0.6,
+0.6
+],
+"at": [
+27.9,
+101.2,
+-22.9
+],
+"mm3": 0.1
+},
+"Lever board Q9 lead (2) (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+0.4,
+0.6,
+0.6
+],
+"at": [
+279.1,
+101.2,
+-22.9
+],
+"mm3": 0.1
+},
+"Lever board Q9 lead (3)": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+0.4,
+0.6,
+0.6
+],
+"at": [
+27.0,
+101.2,
+-21.1
+],
+"mm3": 0.1
+},
+"Lever board Q9 lead (3) (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+0.4,
+0.6,
+0.6
+],
+"at": [
+278.2,
+101.2,
+-21.1
+],
+"mm3": 0.1
+},
+"Lever board Q9 lead (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+0.4,
+0.6,
+0.6
+],
+"at": [
+277.2,
+101.2,
+-22.9
 ],
 "mm3": 0.1
 },
@@ -11767,9 +13195,9 @@
 1.2
 ],
 "at": [
-22.9,
+23.7,
 101.2,
--6.7
+-6.0
 ],
 "mm3": 0.6
 },
@@ -11781,9 +13209,9 @@
 1.2
 ],
 "at": [
-274.1,
+274.9,
 101.2,
--6.7
+-6.0
 ],
 "mm3": 0.6
 },
@@ -11795,9 +13223,9 @@
 1.2
 ],
 "at": [
-23.7,
+24.5,
 101.2,
--6.7
+-6.0
 ],
 "mm3": 0.3
 },
@@ -11809,9 +13237,9 @@
 1.2
 ],
 "at": [
-22.1,
+22.9,
 101.2,
--6.7
+-6.0
 ],
 "mm3": 0.3
 },
@@ -11823,9 +13251,9 @@
 1.2
 ],
 "at": [
-273.3,
+274.1,
 101.2,
--6.7
+-6.0
 ],
 "mm3": 0.3
 },
@@ -11837,9 +13265,9 @@
 1.2
 ],
 "at": [
-274.9,
+275.7,
 101.2,
--6.7
+-6.0
 ],
 "mm3": 0.3
 },
@@ -11851,9 +13279,9 @@
 1.1
 ],
 "at": [
-22.9,
+23.7,
 101.0,
--6.7
+-6.0
 ],
 "mm3": 0.1
 },
@@ -11865,9 +13293,9 @@
 1.1
 ],
 "at": [
-274.1,
+274.9,
 101.0,
--6.7
+-6.0
 ],
 "mm3": 0.1
 },
@@ -11879,9 +13307,9 @@
 1.2
 ],
 "at": [
-27.0,
+27.8,
 101.2,
--6.7
+-6.0
 ],
 "mm3": 0.6
 },
@@ -11893,9 +13321,9 @@
 1.2
 ],
 "at": [
-278.2,
+279.0,
 101.2,
--6.7
+-6.0
 ],
 "mm3": 0.6
 },
@@ -11907,9 +13335,9 @@
 1.2
 ],
 "at": [
-27.8,
+28.6,
 101.2,
--6.7
+-6.0
 ],
 "mm3": 0.3
 },
@@ -11921,9 +13349,9 @@
 1.2
 ],
 "at": [
-26.2,
+27.0,
 101.2,
--6.7
+-6.0
 ],
 "mm3": 0.3
 },
@@ -11935,9 +13363,9 @@
 1.2
 ],
 "at": [
-277.4,
+278.2,
 101.2,
--6.7
+-6.0
 ],
 "mm3": 0.3
 },
@@ -11949,9 +13377,9 @@
 1.2
 ],
 "at": [
-279.0,
+279.8,
 101.2,
--6.7
+-6.0
 ],
 "mm3": 0.3
 },
@@ -11963,9 +13391,9 @@
 1.1
 ],
 "at": [
-27.0,
+27.8,
 101.0,
--6.7
+-6.0
 ],
 "mm3": 0.1
 },
@@ -11977,9 +13405,9 @@
 1.1
 ],
 "at": [
-278.2,
+279.0,
 101.0,
--6.7
+-6.0
 ],
 "mm3": 0.1
 },
@@ -11991,9 +13419,9 @@
 1.2
 ],
 "at": [
-31.1,
+31.9,
 101.2,
--6.7
+-6.0
 ],
 "mm3": 0.6
 },
@@ -12005,9 +13433,9 @@
 1.2
 ],
 "at": [
-282.3,
+283.1,
 101.2,
--6.7
+-6.0
 ],
 "mm3": 0.6
 },
@@ -12019,9 +13447,9 @@
 1.2
 ],
 "at": [
-31.9,
+32.7,
 101.2,
--6.7
+-6.0
 ],
 "mm3": 0.3
 },
@@ -12033,9 +13461,9 @@
 1.2
 ],
 "at": [
-30.3,
+31.1,
 101.2,
--6.7
+-6.0
 ],
 "mm3": 0.3
 },
@@ -12047,9 +13475,9 @@
 1.2
 ],
 "at": [
-281.5,
+282.3,
 101.2,
--6.7
+-6.0
 ],
 "mm3": 0.3
 },
@@ -12061,9 +13489,9 @@
 1.2
 ],
 "at": [
-283.1,
+283.9,
 101.2,
--6.7
+-6.0
 ],
 "mm3": 0.3
 },
@@ -12075,9 +13503,9 @@
 1.1
 ],
 "at": [
-31.1,
+31.9,
 101.0,
--6.7
+-6.0
 ],
 "mm3": 0.1
 },
@@ -12089,9 +13517,9 @@
 1.1
 ],
 "at": [
-282.3,
+283.1,
 101.0,
--6.7
+-6.0
 ],
 "mm3": 0.1
 },
@@ -12103,9 +13531,9 @@
 1.2
 ],
 "at": [
-22.9,
+23.7,
 101.2,
--9.4
+-8.4
 ],
 "mm3": 0.6
 },
@@ -12117,9 +13545,9 @@
 1.2
 ],
 "at": [
-274.1,
+274.9,
 101.2,
--9.4
+-8.4
 ],
 "mm3": 0.6
 },
@@ -12131,9 +13559,9 @@
 1.2
 ],
 "at": [
-23.7,
+24.5,
 101.2,
--9.4
+-8.4
 ],
 "mm3": 0.3
 },
@@ -12145,9 +13573,9 @@
 1.2
 ],
 "at": [
-22.1,
+22.9,
 101.2,
--9.4
+-8.4
 ],
 "mm3": 0.3
 },
@@ -12159,9 +13587,9 @@
 1.2
 ],
 "at": [
-273.3,
+274.1,
 101.2,
--9.4
+-8.4
 ],
 "mm3": 0.3
 },
@@ -12173,9 +13601,9 @@
 1.2
 ],
 "at": [
-274.9,
+275.7,
 101.2,
--9.4
+-8.4
 ],
 "mm3": 0.3
 },
@@ -12187,9 +13615,9 @@
 1.1
 ],
 "at": [
-22.9,
+23.7,
 101.0,
--9.4
+-8.4
 ],
 "mm3": 0.1
 },
@@ -12201,9 +13629,9 @@
 1.1
 ],
 "at": [
-274.1,
+274.9,
 101.0,
--9.4
+-8.4
 ],
 "mm3": 0.1
 },
@@ -12215,9 +13643,9 @@
 1.2
 ],
 "at": [
-27.0,
+27.8,
 101.2,
--9.4
+-8.4
 ],
 "mm3": 0.6
 },
@@ -12229,9 +13657,9 @@
 1.2
 ],
 "at": [
-278.2,
+279.0,
 101.2,
--9.4
+-8.4
 ],
 "mm3": 0.6
 },
@@ -12243,9 +13671,9 @@
 1.2
 ],
 "at": [
-27.8,
+28.6,
 101.2,
--9.4
+-8.4
 ],
 "mm3": 0.3
 },
@@ -12257,9 +13685,9 @@
 1.2
 ],
 "at": [
-26.2,
+27.0,
 101.2,
--9.4
+-8.4
 ],
 "mm3": 0.3
 },
@@ -12271,9 +13699,9 @@
 1.2
 ],
 "at": [
-277.4,
+278.2,
 101.2,
--9.4
+-8.4
 ],
 "mm3": 0.3
 },
@@ -12285,9 +13713,9 @@
 1.2
 ],
 "at": [
-279.0,
+279.8,
 101.2,
--9.4
+-8.4
 ],
 "mm3": 0.3
 },
@@ -12299,9 +13727,9 @@
 1.1
 ],
 "at": [
-27.0,
+27.8,
 101.0,
--9.4
+-8.4
 ],
 "mm3": 0.1
 },
@@ -12313,9 +13741,9 @@
 1.1
 ],
 "at": [
-278.2,
+279.0,
 101.0,
--9.4
+-8.4
 ],
 "mm3": 0.1
 },
@@ -12327,9 +13755,9 @@
 1.2
 ],
 "at": [
-31.1,
+31.9,
 101.2,
--9.4
+-8.4
 ],
 "mm3": 0.6
 },
@@ -12341,9 +13769,9 @@
 1.2
 ],
 "at": [
-282.3,
+283.1,
 101.2,
--9.4
+-8.4
 ],
 "mm3": 0.6
 },
@@ -12355,9 +13783,9 @@
 1.2
 ],
 "at": [
-31.9,
+32.7,
 101.2,
--9.4
+-8.4
 ],
 "mm3": 0.3
 },
@@ -12369,9 +13797,9 @@
 1.2
 ],
 "at": [
-30.3,
+31.1,
 101.2,
--9.4
+-8.4
 ],
 "mm3": 0.3
 },
@@ -12383,9 +13811,9 @@
 1.2
 ],
 "at": [
-281.5,
+282.3,
 101.2,
--9.4
+-8.4
 ],
 "mm3": 0.3
 },
@@ -12397,9 +13825,9 @@
 1.2
 ],
 "at": [
-283.1,
+283.9,
 101.2,
--9.4
+-8.4
 ],
 "mm3": 0.3
 },
@@ -12411,9 +13839,9 @@
 1.1
 ],
 "at": [
-31.1,
+31.9,
 101.0,
--9.4
+-8.4
 ],
 "mm3": 0.1
 },
@@ -12425,11 +13853,235 @@
 1.1
 ],
 "at": [
-282.3,
+283.1,
 101.0,
--9.4
+-8.4
 ],
 "mm3": 0.1
+},
+"Lever board R26": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+1.0,
+0.3,
+0.8
+],
+"at": [
+-0.3,
+101.3,
+-35.0
+],
+"mm3": 0.3
+},
+"Lever board R26 (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+1.0,
+0.3,
+0.8
+],
+"at": [
+250.9,
+101.3,
+-35.0
+],
+"mm3": 0.3
+},
+"Lever board R26 end": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+0.3,
+0.5,
+0.8
+],
+"at": [
+0.3,
+101.3,
+-35.0
+],
+"mm3": 0.1
+},
+"Lever board R26 end (2)": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+0.3,
+0.5,
+0.8
+],
+"at": [
+-0.9,
+101.3,
+-35.0
+],
+"mm3": 0.1
+},
+"Lever board R26 end (2) (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+0.3,
+0.5,
+0.8
+],
+"at": [
+250.2,
+101.3,
+-35.0
+],
+"mm3": 0.1
+},
+"Lever board R26 end (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+0.3,
+0.5,
+0.8
+],
+"at": [
+251.5,
+101.3,
+-35.0
+],
+"mm3": 0.1
+},
+"Lever board R26 top": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+1.0,
+0.1,
+0.7
+],
+"at": [
+-0.3,
+101.1,
+-35.0
+],
+"mm3": 0.0
+},
+"Lever board R26 top (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+1.0,
+0.1,
+0.7
+],
+"at": [
+250.9,
+101.1,
+-35.0
+],
+"mm3": 0.0
+},
+"Lever board R27": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+1.0,
+0.3,
+0.8
+],
+"at": [
+-0.3,
+101.3,
+-36.6
+],
+"mm3": 0.3
+},
+"Lever board R27 (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+1.0,
+0.3,
+0.8
+],
+"at": [
+250.9,
+101.3,
+-36.6
+],
+"mm3": 0.3
+},
+"Lever board R27 end": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+0.3,
+0.5,
+0.8
+],
+"at": [
+0.3,
+101.3,
+-36.6
+],
+"mm3": 0.1
+},
+"Lever board R27 end (2)": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+0.3,
+0.5,
+0.8
+],
+"at": [
+-0.9,
+101.3,
+-36.6
+],
+"mm3": 0.1
+},
+"Lever board R27 end (2) (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+0.3,
+0.5,
+0.8
+],
+"at": [
+250.2,
+101.3,
+-36.6
+],
+"mm3": 0.1
+},
+"Lever board R27 end (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+0.3,
+0.5,
+0.8
+],
+"at": [
+251.5,
+101.3,
+-36.6
+],
+"mm3": 0.1
+},
+"Lever board R27 top": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+1.0,
+0.1,
+0.7
+],
+"at": [
+-0.3,
+101.1,
+-36.6
+],
+"mm3": 0.0
+},
+"Lever board R27 top (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+1.0,
+0.1,
+0.7
+],
+"at": [
+250.9,
+101.1,
+-36.6
+],
+"mm3": 0.0
 },
 "Lever board R3": {
 "in": "Lever module/Lever electronics/Lever board",
@@ -12543,6 +14195,1014 @@
 ],
 "mm3": 0.2
 },
+"Lever board R30": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+1.0,
+0.3,
+0.8
+],
+"at": [
+-25.6,
+101.3,
+-6.8
+],
+"mm3": 0.3
+},
+"Lever board R30 (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+1.0,
+0.3,
+0.8
+],
+"at": [
+225.6,
+101.3,
+-6.8
+],
+"mm3": 0.3
+},
+"Lever board R30 end": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+0.3,
+0.5,
+0.8
+],
+"at": [
+-25.0,
+101.3,
+-6.8
+],
+"mm3": 0.1
+},
+"Lever board R30 end (2)": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+0.3,
+0.5,
+0.8
+],
+"at": [
+-26.2,
+101.3,
+-6.8
+],
+"mm3": 0.1
+},
+"Lever board R30 end (2) (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+0.3,
+0.5,
+0.8
+],
+"at": [
+224.9,
+101.3,
+-6.8
+],
+"mm3": 0.1
+},
+"Lever board R30 end (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+0.3,
+0.5,
+0.8
+],
+"at": [
+226.2,
+101.3,
+-6.8
+],
+"mm3": 0.1
+},
+"Lever board R30 top": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+1.0,
+0.1,
+0.7
+],
+"at": [
+-25.6,
+101.1,
+-6.8
+],
+"mm3": 0.0
+},
+"Lever board R30 top (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+1.0,
+0.1,
+0.7
+],
+"at": [
+225.6,
+101.1,
+-6.8
+],
+"mm3": 0.0
+},
+"Lever board R31": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+1.0,
+0.3,
+0.8
+],
+"at": [
+-25.6,
+101.3,
+-8.4
+],
+"mm3": 0.3
+},
+"Lever board R31 (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+1.0,
+0.3,
+0.8
+],
+"at": [
+225.6,
+101.3,
+-8.4
+],
+"mm3": 0.3
+},
+"Lever board R31 end": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+0.3,
+0.5,
+0.8
+],
+"at": [
+-25.0,
+101.3,
+-8.4
+],
+"mm3": 0.1
+},
+"Lever board R31 end (2)": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+0.3,
+0.5,
+0.8
+],
+"at": [
+-26.2,
+101.3,
+-8.4
+],
+"mm3": 0.1
+},
+"Lever board R31 end (2) (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+0.3,
+0.5,
+0.8
+],
+"at": [
+224.9,
+101.3,
+-8.4
+],
+"mm3": 0.1
+},
+"Lever board R31 end (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+0.3,
+0.5,
+0.8
+],
+"at": [
+226.2,
+101.3,
+-8.4
+],
+"mm3": 0.1
+},
+"Lever board R31 top": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+1.0,
+0.1,
+0.7
+],
+"at": [
+-25.6,
+101.1,
+-8.4
+],
+"mm3": 0.0
+},
+"Lever board R31 top (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+1.0,
+0.1,
+0.7
+],
+"at": [
+225.6,
+101.1,
+-8.4
+],
+"mm3": 0.0
+},
+"Lever board R33": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+1.0,
+0.3,
+0.8
+],
+"at": [
+-14.0,
+101.3,
+-33.2
+],
+"mm3": 0.3
+},
+"Lever board R33 (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+1.0,
+0.3,
+0.8
+],
+"at": [
+237.2,
+101.3,
+-33.2
+],
+"mm3": 0.3
+},
+"Lever board R33 end": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+0.3,
+0.5,
+0.8
+],
+"at": [
+-13.3,
+101.3,
+-33.2
+],
+"mm3": 0.1
+},
+"Lever board R33 end (2)": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+0.3,
+0.5,
+0.8
+],
+"at": [
+-14.7,
+101.3,
+-33.2
+],
+"mm3": 0.1
+},
+"Lever board R33 end (2) (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+0.3,
+0.5,
+0.8
+],
+"at": [
+236.5,
+101.3,
+-33.2
+],
+"mm3": 0.1
+},
+"Lever board R33 end (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+0.3,
+0.5,
+0.8
+],
+"at": [
+237.8,
+101.3,
+-33.2
+],
+"mm3": 0.1
+},
+"Lever board R33 top": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+1.0,
+0.1,
+0.7
+],
+"at": [
+-14.0,
+101.1,
+-33.2
+],
+"mm3": 0.0
+},
+"Lever board R33 top (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+1.0,
+0.1,
+0.7
+],
+"at": [
+237.2,
+101.1,
+-33.2
+],
+"mm3": 0.0
+},
+"Lever board R34": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+1.0,
+0.3,
+0.8
+],
+"at": [
+23.7,
+101.3,
+-16.0
+],
+"mm3": 0.3
+},
+"Lever board R34 (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+1.0,
+0.3,
+0.8
+],
+"at": [
+274.9,
+101.3,
+-16.0
+],
+"mm3": 0.3
+},
+"Lever board R34 end": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+0.3,
+0.5,
+0.8
+],
+"at": [
+24.4,
+101.3,
+-16.0
+],
+"mm3": 0.1
+},
+"Lever board R34 end (2)": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+0.3,
+0.5,
+0.8
+],
+"at": [
+23.0,
+101.3,
+-16.0
+],
+"mm3": 0.1
+},
+"Lever board R34 end (2) (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+0.3,
+0.5,
+0.8
+],
+"at": [
+274.2,
+101.3,
+-16.0
+],
+"mm3": 0.1
+},
+"Lever board R34 end (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+0.3,
+0.5,
+0.8
+],
+"at": [
+275.5,
+101.3,
+-16.0
+],
+"mm3": 0.1
+},
+"Lever board R34 top": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+1.0,
+0.1,
+0.7
+],
+"at": [
+23.7,
+101.1,
+-16.0
+],
+"mm3": 0.0
+},
+"Lever board R34 top (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+1.0,
+0.1,
+0.7
+],
+"at": [
+274.9,
+101.1,
+-16.0
+],
+"mm3": 0.0
+},
+"Lever board R35": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+1.0,
+0.3,
+0.8
+],
+"at": [
+27.8,
+101.3,
+-16.0
+],
+"mm3": 0.3
+},
+"Lever board R35 (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+1.0,
+0.3,
+0.8
+],
+"at": [
+279.0,
+101.3,
+-16.0
+],
+"mm3": 0.3
+},
+"Lever board R35 end": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+0.3,
+0.5,
+0.8
+],
+"at": [
+28.5,
+101.3,
+-16.0
+],
+"mm3": 0.1
+},
+"Lever board R35 end (2)": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+0.3,
+0.5,
+0.8
+],
+"at": [
+27.1,
+101.3,
+-16.0
+],
+"mm3": 0.1
+},
+"Lever board R35 end (2) (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+0.3,
+0.5,
+0.8
+],
+"at": [
+278.4,
+101.3,
+-16.0
+],
+"mm3": 0.1
+},
+"Lever board R35 end (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+0.3,
+0.5,
+0.8
+],
+"at": [
+279.6,
+101.3,
+-16.0
+],
+"mm3": 0.1
+},
+"Lever board R35 top": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+1.0,
+0.1,
+0.7
+],
+"at": [
+27.8,
+101.1,
+-16.0
+],
+"mm3": 0.0
+},
+"Lever board R35 top (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+1.0,
+0.1,
+0.7
+],
+"at": [
+279.0,
+101.1,
+-16.0
+],
+"mm3": 0.0
+},
+"Lever board R36": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+1.0,
+0.3,
+0.8
+],
+"at": [
+31.9,
+101.3,
+-16.0
+],
+"mm3": 0.3
+},
+"Lever board R36 (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+1.0,
+0.3,
+0.8
+],
+"at": [
+283.1,
+101.3,
+-16.0
+],
+"mm3": 0.3
+},
+"Lever board R36 end": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+0.3,
+0.5,
+0.8
+],
+"at": [
+32.5,
+101.3,
+-16.0
+],
+"mm3": 0.1
+},
+"Lever board R36 end (2)": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+0.3,
+0.5,
+0.8
+],
+"at": [
+31.2,
+101.3,
+-16.0
+],
+"mm3": 0.1
+},
+"Lever board R36 end (2) (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+0.3,
+0.5,
+0.8
+],
+"at": [
+282.4,
+101.3,
+-16.0
+],
+"mm3": 0.1
+},
+"Lever board R36 end (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+0.3,
+0.5,
+0.8
+],
+"at": [
+283.8,
+101.3,
+-16.0
+],
+"mm3": 0.1
+},
+"Lever board R36 top": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+1.0,
+0.1,
+0.7
+],
+"at": [
+31.9,
+101.1,
+-16.0
+],
+"mm3": 0.0
+},
+"Lever board R36 top (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+1.0,
+0.1,
+0.7
+],
+"at": [
+283.1,
+101.1,
+-16.0
+],
+"mm3": 0.0
+},
+"Lever board R37": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+1.0,
+0.3,
+0.8
+],
+"at": [
+23.7,
+101.3,
+-10.4
+],
+"mm3": 0.3
+},
+"Lever board R37 (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+1.0,
+0.3,
+0.8
+],
+"at": [
+274.9,
+101.3,
+-10.4
+],
+"mm3": 0.3
+},
+"Lever board R37 end": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+0.3,
+0.5,
+0.8
+],
+"at": [
+24.4,
+101.3,
+-10.4
+],
+"mm3": 0.1
+},
+"Lever board R37 end (2)": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+0.3,
+0.5,
+0.8
+],
+"at": [
+23.0,
+101.3,
+-10.4
+],
+"mm3": 0.1
+},
+"Lever board R37 end (2) (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+0.3,
+0.5,
+0.8
+],
+"at": [
+274.2,
+101.3,
+-10.4
+],
+"mm3": 0.1
+},
+"Lever board R37 end (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+0.3,
+0.5,
+0.8
+],
+"at": [
+275.5,
+101.3,
+-10.4
+],
+"mm3": 0.1
+},
+"Lever board R37 top": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+1.0,
+0.1,
+0.7
+],
+"at": [
+23.7,
+101.1,
+-10.4
+],
+"mm3": 0.0
+},
+"Lever board R37 top (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+1.0,
+0.1,
+0.7
+],
+"at": [
+274.9,
+101.1,
+-10.4
+],
+"mm3": 0.0
+},
+"Lever board R38": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+1.0,
+0.3,
+0.8
+],
+"at": [
+27.8,
+101.3,
+-10.4
+],
+"mm3": 0.3
+},
+"Lever board R38 (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+1.0,
+0.3,
+0.8
+],
+"at": [
+279.0,
+101.3,
+-10.4
+],
+"mm3": 0.3
+},
+"Lever board R38 end": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+0.3,
+0.5,
+0.8
+],
+"at": [
+28.5,
+101.3,
+-10.4
+],
+"mm3": 0.1
+},
+"Lever board R38 end (2)": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+0.3,
+0.5,
+0.8
+],
+"at": [
+27.1,
+101.3,
+-10.4
+],
+"mm3": 0.1
+},
+"Lever board R38 end (2) (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+0.3,
+0.5,
+0.8
+],
+"at": [
+278.4,
+101.3,
+-10.4
+],
+"mm3": 0.1
+},
+"Lever board R38 end (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+0.3,
+0.5,
+0.8
+],
+"at": [
+279.6,
+101.3,
+-10.4
+],
+"mm3": 0.1
+},
+"Lever board R38 top": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+1.0,
+0.1,
+0.7
+],
+"at": [
+27.8,
+101.1,
+-10.4
+],
+"mm3": 0.0
+},
+"Lever board R38 top (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+1.0,
+0.1,
+0.7
+],
+"at": [
+279.0,
+101.1,
+-10.4
+],
+"mm3": 0.0
+},
+"Lever board R39": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+1.0,
+0.3,
+0.8
+],
+"at": [
+31.9,
+101.3,
+-10.4
+],
+"mm3": 0.3
+},
+"Lever board R39 (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+1.0,
+0.3,
+0.8
+],
+"at": [
+283.1,
+101.3,
+-10.4
+],
+"mm3": 0.3
+},
+"Lever board R39 end": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+0.3,
+0.5,
+0.8
+],
+"at": [
+32.5,
+101.3,
+-10.4
+],
+"mm3": 0.1
+},
+"Lever board R39 end (2)": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+0.3,
+0.5,
+0.8
+],
+"at": [
+31.2,
+101.3,
+-10.4
+],
+"mm3": 0.1
+},
+"Lever board R39 end (2) (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+0.3,
+0.5,
+0.8
+],
+"at": [
+282.4,
+101.3,
+-10.4
+],
+"mm3": 0.1
+},
+"Lever board R39 end (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+0.3,
+0.5,
+0.8
+],
+"at": [
+283.8,
+101.3,
+-10.4
+],
+"mm3": 0.1
+},
+"Lever board R39 top": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+1.0,
+0.1,
+0.7
+],
+"at": [
+31.9,
+101.1,
+-10.4
+],
+"mm3": 0.0
+},
+"Lever board R39 top (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+1.0,
+0.1,
+0.7
+],
+"at": [
+283.1,
+101.1,
+-10.4
+],
+"mm3": 0.0
+},
 "Lever board R4": {
 "in": "Lever module/Lever electronics/Lever board",
 "size": [
@@ -12654,6 +15314,454 @@
 -17.1
 ],
 "mm3": 0.2
+},
+"Lever board R40": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+1.0,
+0.3,
+0.8
+],
+"at": [
+23.4,
+101.3,
+-23.0
+],
+"mm3": 0.3
+},
+"Lever board R40 (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+1.0,
+0.3,
+0.8
+],
+"at": [
+274.6,
+101.3,
+-23.0
+],
+"mm3": 0.3
+},
+"Lever board R40 end": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+0.3,
+0.5,
+0.8
+],
+"at": [
+24.0,
+101.3,
+-23.0
+],
+"mm3": 0.1
+},
+"Lever board R40 end (2)": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+0.3,
+0.5,
+0.8
+],
+"at": [
+22.8,
+101.3,
+-23.0
+],
+"mm3": 0.1
+},
+"Lever board R40 end (2) (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+0.3,
+0.5,
+0.8
+],
+"at": [
+273.9,
+101.3,
+-23.0
+],
+"mm3": 0.1
+},
+"Lever board R40 end (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+0.3,
+0.5,
+0.8
+],
+"at": [
+275.2,
+101.3,
+-23.0
+],
+"mm3": 0.1
+},
+"Lever board R40 top": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+1.0,
+0.1,
+0.7
+],
+"at": [
+23.4,
+101.1,
+-23.0
+],
+"mm3": 0.0
+},
+"Lever board R40 top (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+1.0,
+0.1,
+0.7
+],
+"at": [
+274.6,
+101.1,
+-23.0
+],
+"mm3": 0.0
+},
+"Lever board R41": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+1.0,
+0.3,
+0.8
+],
+"at": [
+30.2,
+101.3,
+-46.6
+],
+"mm3": 0.3
+},
+"Lever board R41 (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+1.0,
+0.3,
+0.8
+],
+"at": [
+281.4,
+101.3,
+-46.6
+],
+"mm3": 0.3
+},
+"Lever board R41 end": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+0.3,
+0.5,
+0.8
+],
+"at": [
+30.9,
+101.3,
+-46.6
+],
+"mm3": 0.1
+},
+"Lever board R41 end (2)": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+0.3,
+0.5,
+0.8
+],
+"at": [
+29.5,
+101.3,
+-46.6
+],
+"mm3": 0.1
+},
+"Lever board R41 end (2) (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+0.3,
+0.5,
+0.8
+],
+"at": [
+280.8,
+101.3,
+-46.6
+],
+"mm3": 0.1
+},
+"Lever board R41 end (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+0.3,
+0.5,
+0.8
+],
+"at": [
+282.0,
+101.3,
+-46.6
+],
+"mm3": 0.1
+},
+"Lever board R41 top": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+1.0,
+0.1,
+0.7
+],
+"at": [
+30.2,
+101.1,
+-46.6
+],
+"mm3": 0.0
+},
+"Lever board R41 top (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+1.0,
+0.1,
+0.7
+],
+"at": [
+281.4,
+101.1,
+-46.6
+],
+"mm3": 0.0
+},
+"Lever board R42": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+5.2,
+0.5,
+3.2
+],
+"at": [
+22.4,
+101.2,
+-41.8
+],
+"mm3": 8.0
+},
+"Lever board R42 (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+5.2,
+0.5,
+3.2
+],
+"at": [
+273.6,
+101.2,
+-41.8
+],
+"mm3": 8.0
+},
+"Lever board R42 end": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+0.6,
+0.6,
+3.2
+],
+"at": [
+19.5,
+101.2,
+-41.8
+],
+"mm3": 1.1
+},
+"Lever board R42 end (2)": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+0.6,
+0.6,
+3.2
+],
+"at": [
+25.3,
+101.2,
+-41.8
+],
+"mm3": 1.1
+},
+"Lever board R42 end (2) (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+0.6,
+0.6,
+3.2
+],
+"at": [
+276.5,
+101.2,
+-41.8
+],
+"mm3": 1.1
+},
+"Lever board R42 end (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+0.6,
+0.6,
+3.2
+],
+"at": [
+270.7,
+101.2,
+-41.8
+],
+"mm3": 1.1
+},
+"Lever board R42 top": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+5.2,
+0.1,
+3.1
+],
+"at": [
+22.4,
+101.0,
+-41.8
+],
+"mm3": 1.0
+},
+"Lever board R42 top (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+5.2,
+0.1,
+3.1
+],
+"at": [
+273.6,
+101.0,
+-41.8
+],
+"mm3": 1.0
+},
+"Lever board R43": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+5.2,
+0.5,
+3.2
+],
+"at": [
+22.4,
+101.2,
+-46.0
+],
+"mm3": 8.0
+},
+"Lever board R43 (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+5.2,
+0.5,
+3.2
+],
+"at": [
+273.6,
+101.2,
+-46.0
+],
+"mm3": 8.0
+},
+"Lever board R43 end": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+0.6,
+0.6,
+3.2
+],
+"at": [
+19.5,
+101.2,
+-46.0
+],
+"mm3": 1.1
+},
+"Lever board R43 end (2)": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+0.6,
+0.6,
+3.2
+],
+"at": [
+25.3,
+101.2,
+-46.0
+],
+"mm3": 1.1
+},
+"Lever board R43 end (2) (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+0.6,
+0.6,
+3.2
+],
+"at": [
+276.5,
+101.2,
+-46.0
+],
+"mm3": 1.1
+},
+"Lever board R43 end (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+0.6,
+0.6,
+3.2
+],
+"at": [
+270.7,
+101.2,
+-46.0
+],
+"mm3": 1.1
+},
+"Lever board R43 top": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+5.2,
+0.1,
+3.1
+],
+"at": [
+22.4,
+101.0,
+-46.0
+],
+"mm3": 1.0
+},
+"Lever board R43 top (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+5.2,
+0.1,
+3.1
+],
+"at": [
+273.6,
+101.0,
+-46.0
+],
+"mm3": 1.0
 },
 "Lever board R6": {
 "in": "Lever module/Lever electronics/Lever board",
@@ -15687,7 +18795,7 @@
 5.0
 ],
 "at": [
--12.0,
+-13.0,
 100.9,
 -28.0
 ],
@@ -15701,7 +18809,7 @@
 5.0
 ],
 "at": [
-239.2,
+238.2,
 100.9,
 -28.0
 ],
@@ -15715,7 +18823,7 @@
 0.2
 ],
 "at": [
--14.7,
+-15.7,
 101.2,
 -25.7
 ],
@@ -15729,7 +18837,7 @@
 0.2
 ],
 "at": [
--9.3,
+-10.3,
 101.2,
 -29.6
 ],
@@ -15743,7 +18851,7 @@
 0.2
 ],
 "at": [
-241.9,
+240.9,
 101.2,
 -29.6
 ],
@@ -15757,7 +18865,7 @@
 0.2
 ],
 "at": [
--9.3,
+-10.3,
 101.2,
 -29.0
 ],
@@ -15771,7 +18879,7 @@
 0.2
 ],
 "at": [
-241.9,
+240.9,
 101.2,
 -29.0
 ],
@@ -15785,7 +18893,7 @@
 0.2
 ],
 "at": [
--9.3,
+-10.3,
 101.2,
 -28.3
 ],
@@ -15799,7 +18907,7 @@
 0.2
 ],
 "at": [
-241.9,
+240.9,
 101.2,
 -28.3
 ],
@@ -15813,7 +18921,7 @@
 0.2
 ],
 "at": [
--9.3,
+-10.3,
 101.2,
 -27.7
 ],
@@ -15827,7 +18935,7 @@
 0.2
 ],
 "at": [
-241.9,
+240.9,
 101.2,
 -27.7
 ],
@@ -15841,7 +18949,7 @@
 0.2
 ],
 "at": [
--9.3,
+-10.3,
 101.2,
 -27.0
 ],
@@ -15855,7 +18963,7 @@
 0.2
 ],
 "at": [
-241.9,
+240.9,
 101.2,
 -27.0
 ],
@@ -15869,7 +18977,7 @@
 0.2
 ],
 "at": [
--9.3,
+-10.3,
 101.2,
 -26.4
 ],
@@ -15883,7 +18991,7 @@
 0.2
 ],
 "at": [
-241.9,
+240.9,
 101.2,
 -26.4
 ],
@@ -15897,7 +19005,7 @@
 0.2
 ],
 "at": [
--9.3,
+-10.3,
 101.2,
 -25.7
 ],
@@ -15911,7 +19019,7 @@
 0.2
 ],
 "at": [
-241.9,
+240.9,
 101.2,
 -25.7
 ],
@@ -15925,7 +19033,7 @@
 0.2
 ],
 "at": [
--14.7,
+-15.7,
 101.2,
 -26.4
 ],
@@ -15939,7 +19047,7 @@
 0.2
 ],
 "at": [
-236.5,
+235.5,
 101.2,
 -26.4
 ],
@@ -15953,7 +19061,7 @@
 0.2
 ],
 "at": [
--14.7,
+-15.7,
 101.2,
 -27.0
 ],
@@ -15967,7 +19075,7 @@
 0.2
 ],
 "at": [
-236.5,
+235.5,
 101.2,
 -27.0
 ],
@@ -15981,7 +19089,7 @@
 0.2
 ],
 "at": [
--14.7,
+-15.7,
 101.2,
 -27.7
 ],
@@ -15995,7 +19103,7 @@
 0.2
 ],
 "at": [
-236.5,
+235.5,
 101.2,
 -27.7
 ],
@@ -16009,7 +19117,7 @@
 0.2
 ],
 "at": [
--14.7,
+-15.7,
 101.2,
 -28.3
 ],
@@ -16023,7 +19131,7 @@
 0.2
 ],
 "at": [
-236.5,
+235.5,
 101.2,
 -28.3
 ],
@@ -16037,7 +19145,7 @@
 0.2
 ],
 "at": [
--14.7,
+-15.7,
 101.2,
 -29.0
 ],
@@ -16051,7 +19159,7 @@
 0.2
 ],
 "at": [
-236.5,
+235.5,
 101.2,
 -29.0
 ],
@@ -16065,7 +19173,7 @@
 0.2
 ],
 "at": [
--14.7,
+-15.7,
 101.2,
 -29.6
 ],
@@ -16079,7 +19187,7 @@
 0.2
 ],
 "at": [
-236.5,
+235.5,
 101.2,
 -29.6
 ],
@@ -16093,7 +19201,7 @@
 0.2
 ],
 "at": [
--14.7,
+-15.7,
 101.2,
 -30.3
 ],
@@ -16107,7 +19215,7 @@
 0.2
 ],
 "at": [
-236.5,
+235.5,
 101.2,
 -30.3
 ],
@@ -16121,7 +19229,7 @@
 0.2
 ],
 "at": [
--9.3,
+-10.3,
 101.2,
 -30.3
 ],
@@ -16135,7 +19243,7 @@
 0.2
 ],
 "at": [
-241.9,
+240.9,
 101.2,
 -30.3
 ],
@@ -16149,7 +19257,7 @@
 0.2
 ],
 "at": [
-236.5,
+235.5,
 101.2,
 -25.7
 ],
@@ -16855,12 +19963,320 @@
 ],
 "mm3": 0.0
 },
+"Lever board U8": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+3.9,
+1.5,
+4.9
+],
+"at": [
+-5.6,
+100.7,
+-35.0
+],
+"mm3": 28.9
+},
+"Lever board U8 (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+3.9,
+1.5,
+4.9
+],
+"at": [
+245.6,
+100.7,
+-35.0
+],
+"mm3": 28.9
+},
+"Lever board U8 lead": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+1.1,
+0.9,
+0.4
+],
+"at": [
+-8.1,
+101.1,
+-33.1
+],
+"mm3": 0.1
+},
+"Lever board U8 lead (2)": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+1.1,
+0.9,
+0.4
+],
+"at": [
+-8.1,
+101.1,
+-34.4
+],
+"mm3": 0.1
+},
+"Lever board U8 lead (2) (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+1.1,
+0.9,
+0.4
+],
+"at": [
+243.1,
+101.1,
+-34.4
+],
+"mm3": 0.1
+},
+"Lever board U8 lead (3)": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+1.1,
+0.9,
+0.4
+],
+"at": [
+-8.1,
+101.1,
+-35.6
+],
+"mm3": 0.1
+},
+"Lever board U8 lead (3) (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+1.1,
+0.9,
+0.4
+],
+"at": [
+243.1,
+101.1,
+-35.6
+],
+"mm3": 0.1
+},
+"Lever board U8 lead (4)": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+1.1,
+0.9,
+0.4
+],
+"at": [
+-8.1,
+101.1,
+-36.9
+],
+"mm3": 0.1
+},
+"Lever board U8 lead (4) (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+1.1,
+0.9,
+0.4
+],
+"at": [
+243.1,
+101.1,
+-36.9
+],
+"mm3": 0.1
+},
+"Lever board U8 lead (5)": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+1.1,
+0.9,
+0.4
+],
+"at": [
+-3.1,
+101.1,
+-36.9
+],
+"mm3": 0.1
+},
+"Lever board U8 lead (5) (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+1.1,
+0.9,
+0.4
+],
+"at": [
+248.1,
+101.1,
+-36.9
+],
+"mm3": 0.1
+},
+"Lever board U8 lead (6)": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+1.1,
+0.9,
+0.4
+],
+"at": [
+-3.1,
+101.1,
+-35.6
+],
+"mm3": 0.1
+},
+"Lever board U8 lead (6) (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+1.1,
+0.9,
+0.4
+],
+"at": [
+248.1,
+101.1,
+-35.6
+],
+"mm3": 0.1
+},
+"Lever board U8 lead (7)": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+1.1,
+0.9,
+0.4
+],
+"at": [
+-3.1,
+101.1,
+-34.4
+],
+"mm3": 0.1
+},
+"Lever board U8 lead (7) (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+1.1,
+0.9,
+0.4
+],
+"at": [
+248.1,
+101.1,
+-34.4
+],
+"mm3": 0.1
+},
+"Lever board U8 lead (8)": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+1.1,
+0.9,
+0.4
+],
+"at": [
+-3.1,
+101.1,
+-33.1
+],
+"mm3": 0.1
+},
+"Lever board U8 lead (8) (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+1.1,
+0.9,
+0.4
+],
+"at": [
+248.1,
+101.1,
+-33.1
+],
+"mm3": 0.1
+},
+"Lever board U8 lead (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+1.1,
+0.9,
+0.4
+],
+"at": [
+243.1,
+101.1,
+-33.1
+],
+"mm3": 0.1
+},
+"Lever board Y1": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+3.2,
+0.4,
+2.5
+],
+"at": [
+-6.0,
+101.3,
+-28.2
+],
+"mm3": 3.0
+},
+"Lever board Y1 (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+3.2,
+0.4,
+2.5
+],
+"at": [
+245.2,
+101.3,
+-28.2
+],
+"mm3": 3.0
+},
+"Lever board Y1 can": {
+"in": "Lever module/Lever electronics/Lever board",
+"size": [
+2.8,
+0.3,
+2.1
+],
+"at": [
+-6.0,
+100.9,
+-28.2
+],
+"mm3": 1.9
+},
+"Lever board Y1 can (Lever module:2/Lever electronics:1/Lever board:1)": {
+"in": "Lever module:2/Lever electronics/Lever board",
+"size": [
+2.8,
+0.3,
+2.1
+],
+"at": [
+245.2,
+100.9,
+-28.2
+],
+"mm3": 1.9
+},
 "Lock nut M6 DIN985": {
 "in": "Lever module/Lever mechanism/Lever arm/Lock nut M6 DIN985 axle",
 "size": [
 6.0,
-10.9,
-11.4
+11.5,
+10.0
 ],
 "at": [
 -28.0,
@@ -16874,7 +20290,7 @@
 "size": [
 6.0,
 11.5,
-10.4
+10.0
 ],
 "at": [
 223.2,
@@ -16887,13 +20303,13 @@
 "in": "Lever module/Lever mechanism/Lever arm/Lock nut M8 DIN985 core",
 "size": [
 15.0,
-14.1,
-13.3
+13.0,
+6.8
 ],
 "at": [
 0.0,
--4.8,
-13.4
+-16.0,
+17.5
 ],
 "mm3": 640.5
 },
@@ -16901,13 +20317,13 @@
 "in": "Brake kit/Lever arm:3/Lock nut M8 DIN985 core",
 "size": [
 15.0,
-13.5,
-7.7
+13.0,
+6.8
 ],
 "at": [
 251.2,
--17.4,
-17.4
+-16.0,
+17.5
 ],
 "mm3": 640.5
 },
@@ -16915,13 +20331,13 @@
 "in": "Lever module/Lever mechanism/Lever arm",
 "size": [
 11.5,
-9.7,
-8.4
+11.5,
+1.4
 ],
 "at": [
 0.0,
--7.3,
-10.3
+-16.0,
+13.5
 ],
 "mm3": 42.5
 },
@@ -16929,13 +20345,13 @@
 "in": "Brake kit/Lever arm:3",
 "size": [
 11.5,
-11.6,
-2.3
+11.5,
+1.4
 ],
 "at": [
 251.2,
--17.1,
-13.4
+-16.0,
+13.5
 ],
 "mm3": 42.5
 },
@@ -16943,13 +20359,13 @@
 "in": "Lever module/Lever mechanism/Lever arm",
 "size": [
 9.6,
-8.1,
-7.1
+9.6,
+1.2
 ],
 "at": [
 0.0,
--7.3,
-10.4
+-16.0,
+13.6
 ],
 "mm3": 25.4
 },
@@ -16957,13 +20373,13 @@
 "in": "Brake kit/Lever arm:3",
 "size": [
 9.6,
-9.7,
-1.9
+9.6,
+1.2
 ],
 "at": [
 251.2,
--17.1,
-13.5
+-16.0,
+13.6
 ],
 "mm3": 25.4
 },
@@ -18599,8 +22015,8 @@
 0.9
 ],
 "at": [
-87.0,
-79.2,
+92.0,
+68.6,
 -50.4
 ],
 "mm3": 1.4
@@ -18608,13 +22024,13 @@
 "Main C40 end": {
 "in": "Control module/Main electronics/Main board",
 "size": [
-0.4,
 1.2,
+0.4,
 1.0
 ],
 "at": [
-86.2,
-79.2,
+92.0,
+67.8,
 -50.4
 ],
 "mm3": 0.5
@@ -18622,13 +22038,13 @@
 "Main C40 end (2)": {
 "in": "Control module/Main electronics/Main board",
 "size": [
-0.4,
 1.2,
+0.4,
 1.0
 ],
 "at": [
-87.8,
-79.2,
+92.0,
+69.3,
 -50.4
 ],
 "mm3": 0.5
@@ -18641,8 +22057,8 @@
 0.9
 ],
 "at": [
-164.2,
-79.2,
+159.2,
+68.6,
 -50.4
 ],
 "mm3": 1.4
@@ -18650,13 +22066,13 @@
 "Main C41 end": {
 "in": "Control module/Main electronics/Main board",
 "size": [
-0.4,
 1.2,
+0.4,
 1.0
 ],
 "at": [
-163.4,
-79.2,
+159.2,
+67.8,
 -50.4
 ],
 "mm3": 0.5
@@ -18664,13 +22080,13 @@
 "Main C41 end (2)": {
 "in": "Control module/Main electronics/Main board",
 "size": [
-0.4,
 1.2,
+0.4,
 1.0
 ],
 "at": [
-165.0,
-79.2,
+159.2,
+69.3,
 -50.4
 ],
 "mm3": 0.5
@@ -18991,7 +22407,7 @@
 1.3
 ],
 "at": [
-148.6,
+153.4,
 53.7,
 -50.3
 ],
@@ -19005,7 +22421,7 @@
 1.3
 ],
 "at": [
-153.4,
+148.6,
 53.7,
 -50.3
 ],
@@ -19019,7 +22435,7 @@
 0.0
 ],
 "at": [
-152.5,
+149.5,
 53.7,
 -48.6
 ],
@@ -19304,6 +22720,62 @@
 -50.6
 ],
 "mm3": 0.1
+},
+"Main D5": {
+"in": "Control module/Main electronics/Main board",
+"size": [
+4.4,
+3.6,
+2.2
+],
+"at": [
+160.0,
+53.7,
+-49.7
+],
+"mm3": 34.1
+},
+"Main D5 lead": {
+"in": "Control module/Main electronics/Main board",
+"size": [
+0.4,
+2.0,
+1.3
+],
+"at": [
+162.4,
+53.7,
+-50.3
+],
+"mm3": 0.6
+},
+"Main D5 lead (2)": {
+"in": "Control module/Main electronics/Main board",
+"size": [
+0.4,
+2.0,
+1.3
+],
+"at": [
+157.6,
+53.7,
+-50.3
+],
+"mm3": 0.6
+},
+"Main D5 mark": {
+"in": "Control module/Main electronics/Main board",
+"size": [
+0.4,
+3.1,
+0.0
+],
+"at": [
+158.5,
+53.7,
+-48.6
+],
+"mm3": 0.0
 },
 "Main F1": {
 "in": "Control module/Main electronics/Main board",
@@ -19692,7 +23164,7 @@
 ],
 "at": [
 86.1,
-49.7,
+81.9,
 -46.4
 ],
 "mm3": 823.6
@@ -19706,7 +23178,7 @@
 ],
 "at": [
 87.4,
-44.6,
+76.8,
 -48.6
 ],
 "mm3": 4.3
@@ -19720,7 +23192,7 @@
 ],
 "at": [
 84.8,
-54.8,
+87.0,
 -48.6
 ],
 "mm3": 4.3
@@ -19734,7 +23206,7 @@
 ],
 "at": [
 84.8,
-44.6,
+76.8,
 -48.6
 ],
 "mm3": 4.3
@@ -19748,7 +23220,7 @@
 ],
 "at": [
 87.4,
-47.2,
+79.4,
 -48.6
 ],
 "mm3": 4.3
@@ -19762,7 +23234,7 @@
 ],
 "at": [
 84.8,
-47.2,
+79.4,
 -48.6
 ],
 "mm3": 4.3
@@ -19776,7 +23248,7 @@
 ],
 "at": [
 87.4,
-49.7,
+81.9,
 -48.6
 ],
 "mm3": 4.3
@@ -19790,7 +23262,7 @@
 ],
 "at": [
 84.8,
-49.7,
+81.9,
 -48.6
 ],
 "mm3": 4.3
@@ -19804,7 +23276,7 @@
 ],
 "at": [
 87.4,
-52.2,
+84.4,
 -48.6
 ],
 "mm3": 4.3
@@ -19818,7 +23290,7 @@
 ],
 "at": [
 84.8,
-52.2,
+84.4,
 -48.6
 ],
 "mm3": 4.3
@@ -19832,7 +23304,7 @@
 ],
 "at": [
 87.4,
-54.8,
+87.0,
 -48.6
 ],
 "mm3": 4.3
@@ -20490,7 +23962,7 @@
 ],
 "at": [
 165.1,
-49.7,
+81.9,
 -46.4
 ],
 "mm3": 823.6
@@ -20504,7 +23976,7 @@
 ],
 "at": [
 166.4,
-44.6,
+76.8,
 -48.6
 ],
 "mm3": 4.3
@@ -20518,7 +23990,7 @@
 ],
 "at": [
 163.8,
-54.8,
+87.0,
 -48.6
 ],
 "mm3": 4.3
@@ -20532,7 +24004,7 @@
 ],
 "at": [
 163.8,
-44.6,
+76.8,
 -48.6
 ],
 "mm3": 4.3
@@ -20546,7 +24018,7 @@
 ],
 "at": [
 166.4,
-47.2,
+79.4,
 -48.6
 ],
 "mm3": 4.3
@@ -20560,7 +24032,7 @@
 ],
 "at": [
 163.8,
-47.2,
+79.4,
 -48.6
 ],
 "mm3": 4.3
@@ -20574,7 +24046,7 @@
 ],
 "at": [
 166.4,
-49.7,
+81.9,
 -48.6
 ],
 "mm3": 4.3
@@ -20588,7 +24060,7 @@
 ],
 "at": [
 163.8,
-49.7,
+81.9,
 -48.6
 ],
 "mm3": 4.3
@@ -20602,7 +24074,7 @@
 ],
 "at": [
 166.4,
-52.2,
+84.4,
 -48.6
 ],
 "mm3": 4.3
@@ -20616,7 +24088,7 @@
 ],
 "at": [
 163.8,
-52.2,
+84.4,
 -48.6
 ],
 "mm3": 4.3
@@ -20630,7 +24102,7 @@
 ],
 "at": [
 166.4,
-54.8,
+87.0,
 -48.6
 ],
 "mm3": 4.3
@@ -21581,7 +25053,7 @@
 0.4
 ],
 "at": [
-102.2,
+103.8,
 62.5,
 -50.6
 ],
@@ -21595,7 +25067,7 @@
 0.5
 ],
 "at": [
-103.0,
+104.6,
 62.5,
 -50.6
 ],
@@ -21609,7 +25081,7 @@
 0.5
 ],
 "at": [
-101.4,
+103.0,
 62.5,
 -50.6
 ],
@@ -21623,7 +25095,7 @@
 0.1
 ],
 "at": [
-102.2,
+103.8,
 62.5,
 -50.4
 ],
@@ -21637,7 +25109,7 @@
 0.4
 ],
 "at": [
-97.6,
+99.2,
 62.5,
 -50.6
 ],
@@ -21651,7 +25123,7 @@
 0.5
 ],
 "at": [
-98.4,
+100.0,
 62.5,
 -50.6
 ],
@@ -21665,7 +25137,7 @@
 0.5
 ],
 "at": [
-96.8,
+98.4,
 62.5,
 -50.6
 ],
@@ -21679,7 +25151,7 @@
 0.1
 ],
 "at": [
-97.6,
+99.2,
 62.5,
 -50.4
 ],
@@ -22589,8 +26061,8 @@
 0.4
 ],
 "at": [
-87.0,
-81.9,
+92.0,
+80.8,
 -50.6
 ],
 "mm3": 0.6
@@ -22598,13 +26070,13 @@
 "Main R40 end": {
 "in": "Control module/Main electronics/Main board",
 "size": [
-0.4,
 1.2,
+0.4,
 0.5
 ],
 "at": [
-87.8,
-81.9,
+92.0,
+81.6,
 -50.6
 ],
 "mm3": 0.3
@@ -22612,13 +26084,13 @@
 "Main R40 end (2)": {
 "in": "Control module/Main electronics/Main board",
 "size": [
-0.4,
 1.2,
+0.4,
 0.5
 ],
 "at": [
-86.2,
-81.9,
+92.0,
+80.0,
 -50.6
 ],
 "mm3": 0.3
@@ -22626,13 +26098,13 @@
 "Main R40 top": {
 "in": "Control module/Main electronics/Main board",
 "size": [
-1.2,
 1.1,
+1.2,
 0.1
 ],
 "at": [
-87.0,
-81.9,
+92.0,
+80.8,
 -50.4
 ],
 "mm3": 0.1
@@ -22645,8 +26117,8 @@
 0.4
 ],
 "at": [
-164.2,
-81.9,
+159.2,
+80.8,
 -50.6
 ],
 "mm3": 0.6
@@ -22654,13 +26126,13 @@
 "Main R41 end": {
 "in": "Control module/Main electronics/Main board",
 "size": [
-0.4,
 1.2,
+0.4,
 0.5
 ],
 "at": [
-165.0,
-81.9,
+159.2,
+81.6,
 -50.6
 ],
 "mm3": 0.3
@@ -22668,13 +26140,13 @@
 "Main R41 end (2)": {
 "in": "Control module/Main electronics/Main board",
 "size": [
-0.4,
 1.2,
+0.4,
 0.5
 ],
 "at": [
-163.4,
-81.9,
+159.2,
+80.0,
 -50.6
 ],
 "mm3": 0.3
@@ -22682,13 +26154,13 @@
 "Main R41 top": {
 "in": "Control module/Main electronics/Main board",
 "size": [
-1.2,
 1.1,
+1.2,
 0.1
 ],
 "at": [
-164.2,
-81.9,
+159.2,
+80.8,
 -50.4
 ],
 "mm3": 0.1
@@ -22757,8 +26229,8 @@
 0.4
 ],
 "at": [
-87.0,
-75.7,
+92.0,
+72.7,
 -50.6
 ],
 "mm3": 0.6
@@ -22766,13 +26238,13 @@
 "Main R50 end": {
 "in": "Control module/Main electronics/Main board",
 "size": [
-0.4,
 1.2,
+0.4,
 0.5
 ],
 "at": [
-87.8,
-75.7,
+92.0,
+73.5,
 -50.6
 ],
 "mm3": 0.3
@@ -22780,13 +26252,13 @@
 "Main R50 end (2)": {
 "in": "Control module/Main electronics/Main board",
 "size": [
-0.4,
 1.2,
+0.4,
 0.5
 ],
 "at": [
-86.2,
-75.7,
+92.0,
+71.9,
 -50.6
 ],
 "mm3": 0.3
@@ -22794,13 +26266,13 @@
 "Main R50 top": {
 "in": "Control module/Main electronics/Main board",
 "size": [
-1.2,
 1.1,
+1.2,
 0.1
 ],
 "at": [
-87.0,
-75.7,
+92.0,
+72.7,
 -50.4
 ],
 "mm3": 0.1
@@ -22813,8 +26285,8 @@
 0.4
 ],
 "at": [
-164.2,
-75.7,
+159.2,
+72.7,
 -50.6
 ],
 "mm3": 0.6
@@ -22822,13 +26294,13 @@
 "Main R51 end": {
 "in": "Control module/Main electronics/Main board",
 "size": [
-0.4,
 1.2,
+0.4,
 0.5
 ],
 "at": [
-165.0,
-75.7,
+159.2,
+73.5,
 -50.6
 ],
 "mm3": 0.3
@@ -22836,13 +26308,13 @@
 "Main R51 end (2)": {
 "in": "Control module/Main electronics/Main board",
 "size": [
-0.4,
 1.2,
+0.4,
 0.5
 ],
 "at": [
-163.4,
-75.7,
+159.2,
+71.9,
 -50.6
 ],
 "mm3": 0.3
@@ -22850,13 +26322,13 @@
 "Main R51 top": {
 "in": "Control module/Main electronics/Main board",
 "size": [
-1.2,
 1.1,
+1.2,
 0.1
 ],
 "at": [
-164.2,
-75.7,
+159.2,
+72.7,
 -50.4
 ],
 "mm3": 0.1
@@ -22925,8 +26397,8 @@
 0.4
 ],
 "at": [
-87.0,
-73.0,
+92.0,
+76.8,
 -50.6
 ],
 "mm3": 0.6
@@ -22934,13 +26406,13 @@
 "Main R60 end": {
 "in": "Control module/Main electronics/Main board",
 "size": [
-0.4,
 1.2,
+0.4,
 0.5
 ],
 "at": [
-87.8,
-73.0,
+92.0,
+77.5,
 -50.6
 ],
 "mm3": 0.3
@@ -22948,13 +26420,13 @@
 "Main R60 end (2)": {
 "in": "Control module/Main electronics/Main board",
 "size": [
-0.4,
 1.2,
+0.4,
 0.5
 ],
 "at": [
-86.2,
-73.0,
+92.0,
+76.0,
 -50.6
 ],
 "mm3": 0.3
@@ -22962,13 +26434,13 @@
 "Main R60 top": {
 "in": "Control module/Main electronics/Main board",
 "size": [
-1.2,
 1.1,
+1.2,
 0.1
 ],
 "at": [
-87.0,
-73.0,
+92.0,
+76.8,
 -50.4
 ],
 "mm3": 0.1
@@ -22981,8 +26453,8 @@
 0.4
 ],
 "at": [
-164.2,
-73.0,
+159.2,
+76.8,
 -50.6
 ],
 "mm3": 0.6
@@ -22990,13 +26462,13 @@
 "Main R61 end": {
 "in": "Control module/Main electronics/Main board",
 "size": [
-0.4,
 1.2,
+0.4,
 0.5
 ],
 "at": [
-165.0,
-73.0,
+159.2,
+77.5,
 -50.6
 ],
 "mm3": 0.3
@@ -23004,13 +26476,13 @@
 "Main R61 end (2)": {
 "in": "Control module/Main electronics/Main board",
 "size": [
-0.4,
 1.2,
+0.4,
 0.5
 ],
 "at": [
-163.4,
-73.0,
+159.2,
+76.0,
 -50.6
 ],
 "mm3": 0.3
@@ -23018,13 +26490,13 @@
 "Main R61 top": {
 "in": "Control module/Main electronics/Main board",
 "size": [
-1.2,
 1.1,
+1.2,
 0.1
 ],
 "at": [
-164.2,
-73.0,
+159.2,
+76.8,
 -50.4
 ],
 "mm3": 0.1
@@ -24255,8 +27727,8 @@
 1.5
 ],
 "at": [
-87.0,
-87.3,
+90.6,
+62.7,
 -50.1
 ],
 "mm3": 28.9
@@ -24269,8 +27741,8 @@
 0.9
 ],
 "at": [
-84.5,
-89.2,
+88.1,
+64.6,
 -50.5
 ],
 "mm3": 0.1
@@ -24283,8 +27755,8 @@
 0.9
 ],
 "at": [
-84.5,
-87.9,
+88.1,
+63.3,
 -50.5
 ],
 "mm3": 0.1
@@ -24297,8 +27769,8 @@
 0.9
 ],
 "at": [
-84.5,
-86.7,
+88.1,
+62.1,
 -50.5
 ],
 "mm3": 0.1
@@ -24311,8 +27783,8 @@
 0.9
 ],
 "at": [
-84.5,
-85.4,
+88.1,
+60.8,
 -50.5
 ],
 "mm3": 0.1
@@ -24325,8 +27797,8 @@
 0.9
 ],
 "at": [
-89.5,
-85.4,
+93.0,
+60.8,
 -50.5
 ],
 "mm3": 0.1
@@ -24339,8 +27811,8 @@
 0.9
 ],
 "at": [
-89.5,
-86.7,
+93.0,
+62.1,
 -50.5
 ],
 "mm3": 0.1
@@ -24353,8 +27825,8 @@
 0.9
 ],
 "at": [
-89.5,
-87.9,
+93.0,
+63.3,
 -50.5
 ],
 "mm3": 0.1
@@ -24367,8 +27839,8 @@
 0.9
 ],
 "at": [
-89.5,
-89.2,
+93.0,
+64.6,
 -50.5
 ],
 "mm3": 0.1
@@ -24381,8 +27853,8 @@
 1.5
 ],
 "at": [
-164.2,
-87.3,
+160.6,
+62.7,
 -50.1
 ],
 "mm3": 28.9
@@ -24395,8 +27867,8 @@
 0.9
 ],
 "at": [
-166.6,
-85.4,
+163.1,
+60.8,
 -50.5
 ],
 "mm3": 0.1
@@ -24409,8 +27881,8 @@
 0.9
 ],
 "at": [
-166.6,
-86.7,
+163.1,
+62.1,
 -50.5
 ],
 "mm3": 0.1
@@ -24423,8 +27895,8 @@
 0.9
 ],
 "at": [
-166.6,
-87.9,
+163.1,
+63.3,
 -50.5
 ],
 "mm3": 0.1
@@ -24437,8 +27909,8 @@
 0.9
 ],
 "at": [
-166.6,
-89.2,
+163.1,
+64.6,
 -50.5
 ],
 "mm3": 0.1
@@ -24451,8 +27923,8 @@
 0.9
 ],
 "at": [
-161.8,
-89.2,
+158.1,
+64.6,
 -50.5
 ],
 "mm3": 0.1
@@ -24465,8 +27937,8 @@
 0.9
 ],
 "at": [
-161.8,
-87.9,
+158.1,
+63.3,
 -50.5
 ],
 "mm3": 0.1
@@ -24479,8 +27951,8 @@
 0.9
 ],
 "at": [
-161.8,
-86.7,
+158.1,
+62.1,
 -50.5
 ],
 "mm3": 0.1
@@ -24493,8 +27965,8 @@
 0.9
 ],
 "at": [
-161.8,
-85.4,
+158.1,
+60.8,
 -50.5
 ],
 "mm3": 0.1
@@ -24774,7 +28246,7 @@
 ],
 "at": [
 -41.2,
-61.5,
+61.0,
 -35.0
 ],
 "mm3": 7907.8
@@ -24788,7 +28260,7 @@
 ],
 "at": [
 209.9,
-61.5,
+61.0,
 -35.0
 ],
 "mm3": 7907.8
@@ -24802,7 +28274,7 @@
 ],
 "at": [
 -4.0,
-61.5,
+61.0,
 -35.0
 ],
 "mm3": 18185.9
@@ -24816,7 +28288,7 @@
 ],
 "at": [
 247.2,
-61.5,
+61.0,
 -35.0
 ],
 "mm3": 18185.9
@@ -24830,7 +28302,7 @@
 ],
 "at": [
 -34.0,
-61.5,
+61.0,
 -35.0
 ],
 "mm3": 17572.9
@@ -24844,13 +28316,13 @@
 ],
 "at": [
 217.2,
-61.5,
+61.0,
 -35.0
 ],
 "mm3": 17572.9
 },
 "Motor shaft": {
-"in": "Lever module/Lever mechanism/Motor 17HS15-1504-ME1K",
+"in": "Drive kit/Motor drive",
 "size": [
 25.0,
 5.0,
@@ -24858,13 +28330,13 @@
 ],
 "at": [
 11.5,
-61.5,
+61.0,
 -35.0
 ],
 "mm3": 475.5
 },
-"Motor shaft (Lever module:2/Lever mechanism:1/Motor 17HS15-1504-ME1K:1)": {
-"in": "Lever module:2/Lever mechanism/Motor 17HS15-1504-ME1K",
+"Motor shaft (Brake kit:1/Motor drive:2)": {
+"in": "Brake kit/Motor drive:2",
 "size": [
 25.0,
 5.0,
@@ -24872,7 +28344,7 @@
 ],
 "at": [
 262.7,
-61.5,
+61.0,
 -35.0
 ],
 "mm3": 475.5
@@ -24886,7 +28358,7 @@
 ],
 "at": [
 -19.5,
-61.5,
+61.0,
 -35.0
 ],
 "mm3": 33607.4
@@ -24900,7 +28372,7 @@
 ],
 "at": [
 231.7,
-61.5,
+61.0,
 -35.0
 ],
 "mm3": 33607.4
@@ -24909,13 +28381,13 @@
 "in": "Lever module/Lever mechanism/Lever arm/Nut M3 DIN934 shank",
 "size": [
 6.4,
-5.2,
-5.6
+2.4,
+5.5
 ],
 "at": [
 0.0,
--9.2,
--5.7
+-7.1,
+0.0
 ],
 "mm3": 44.9
 },
@@ -24923,13 +28395,13 @@
 "in": "Brake kit/Lever arm:3/Nut M3 DIN934 shank",
 "size": [
 6.4,
-2.8,
-5.7
+2.4,
+5.5
 ],
 "at": [
 251.2,
 -7.1,
-0.7
+0.0
 ],
 "mm3": 44.9
 },
@@ -24987,7 +28459,7 @@
 102.3,
 -22.0
 ],
-"mm3": 7088.3
+"mm3": 7086.7
 },
 "PCB lever (Lever module:2/Lever electronics:1/Lever board:1)": {
 "in": "Lever module:2/Lever electronics/Lever board",
@@ -25001,7 +28473,7 @@
 102.3,
 -22.0
 ],
-"mm3": 7088.3
+"mm3": 7086.7
 },
 "PCB main": {
 "in": "Control module/Main electronics/Main board",
@@ -31345,61 +34817,61 @@
 ],
 "mm3": 0.1
 },
-"Pulley 2GT 20": {
-"in": "Lever module/Lever mechanism/Pulley 2GT 20",
+"Pulley 2GT 16": {
+"in": "Drive kit/Motor drive/Pulley 2GT 16",
 "size": [
-16.0,
-15.0,
-15.0
+14.5,
+13.0,
+13.0
 ],
 "at": [
-16.9,
-61.5,
+16.4,
+61.0,
 -35.0
 ],
-"mm3": 1879.8
+"mm3": 1098.2
 },
-"Pulley 2GT 20 (Lever module:2/Lever mechanism:1/Pulley 2GT 20:1)": {
-"in": "Lever module:2/Lever mechanism/Pulley 2GT 20",
+"Pulley 2GT 16 (Brake kit:1/Motor drive:2/Pulley 2GT 16:1)": {
+"in": "Brake kit/Motor drive:2/Pulley 2GT 16",
 "size": [
-16.0,
-15.0,
-15.0
+14.5,
+13.0,
+13.0
 ],
 "at": [
-268.1,
-61.5,
+267.6,
+61.0,
 -35.0
 ],
-"mm3": 1879.8
+"mm3": 1098.2
 },
 "Rotor": {
 "in": "Lever module/Lever mechanism/Lever arm/Rotor",
 "size": [
 27.3,
-93.2,
-87.3
+104.0,
+78.0
 ],
 "at": [
 3.7,
--10.6,
-8.4
+-16.0,
+13.0
 ],
-"mm3": 106728.3
+"mm3": 107844.6
 },
 "Rotor (Brake kit:1/Lever arm:3/Rotor:1)": {
 "in": "Brake kit/Lever arm:3/Rotor",
 "size": [
 27.3,
-103.9,
+104.0,
 78.0
 ],
 "at": [
-254.9,
+254.8,
 -16.0,
 13.0
 ],
-"mm3": 106728.3
+"mm3": 107844.6
 },
 "Rubber foot outer": {
 "in": "Lever module/Lever housing",
@@ -31794,15 +35266,15 @@
 "mm3": 35.2
 },
 "Screw M2x6 (19)": {
-"in": "Control module/Main electronics/Screw M2x6 DIN912 main board -34.6 63.9",
+"in": "Control module/Main electronics/Screw M2x6 DIN912 main board -42 60.6",
 "size": [
 3.8,
 3.8,
 8.0
 ],
 "at": [
-91.0,
-63.9,
+83.6,
+60.6,
 -52.9
 ],
 "mm3": 35.2
@@ -31822,15 +35294,15 @@
 "mm3": 35.2
 },
 "Screw M2x6 (20)": {
-"in": "Control module/Main electronics/Screw M2x6 DIN912 main board 34.6 63.9",
+"in": "Control module/Main electronics/Screw M2x6 DIN912 main board 42 60.6",
 "size": [
 3.8,
 3.8,
 8.0
 ],
 "at": [
-160.2,
-63.9,
+167.6,
+60.6,
 -52.9
 ],
 "mm3": 35.2
@@ -31937,13 +35409,13 @@
 "in": "Lever module/Lever mechanism/Lever arm/Screw M8x100 DIN912 core",
 "size": [
 13.0,
-76.6,
-88.7
+13.0,
+108.0
 ],
 "at": [
 0.0,
-27.4,
-51.4
+-16.0,
+65.9
 ],
 "mm3": 5699.5
 },
@@ -31951,13 +35423,13 @@
 "in": "Brake kit/Lever arm:3/Screw M8x100 DIN912 core",
 "size": [
 13.0,
-18.9,
-108.4
+13.0,
+108.0
 ],
 "at": [
 251.2,
--22.5,
-65.8
+-16.0,
+65.9
 ],
 "mm3": 5699.5
 },
@@ -32077,13 +35549,13 @@
 "in": "Lever module/Lever mechanism/Lever arm/Set screw M3x10 DIN913 shank",
 "size": [
 3.0,
-9.2,
-8.3
+10.0,
+3.0
 ],
 "at": [
 0.0,
--9.1,
--5.8
+-7.0,
+0.0
 ],
 "mm3": 54.8
 },
@@ -32091,13 +35563,13 @@
 "in": "Brake kit/Lever arm:3/Set screw M3x10 DIN913 shank",
 "size": [
 3.0,
-10.2,
-3.7
+10.0,
+3.0
 ],
 "at": [
 251.2,
 -7.0,
-0.7
+0.0
 ],
 "mm3": 54.8
 },
@@ -32263,7 +35735,7 @@
 5.0
 ],
 "at": [
--24.0,
+-23.8,
 -16.0,
 -19.0
 ],
@@ -32277,7 +35749,7 @@
 5.0
 ],
 "at": [
-227.1,
+227.4,
 -16.0,
 -19.0
 ],
@@ -32497,29 +35969,29 @@
 "in": "Lever module/Lever mechanism/Lever arm/Stem H60",
 "size": [
 15.9,
-60.8,
-67.8
+17.8,
+74.0
 ],
 "at": [
 0.0,
-27.9,
-50.6
+-15.1,
+67.0
 ],
-"mm3": 10836.7
+"mm3": 10822.4
 },
 "Stem H60 (Brake kit:1/Lever arm:3/Stem H60:1)": {
 "in": "Brake kit/Lever arm:3/Stem H60",
 "size": [
 15.9,
-23.5,
-75.1
+17.8,
+74.0
 ],
 "at": [
 251.2,
--20.4,
-66.9
+-15.1,
+67.0
 ],
-"mm3": 10836.7
+"mm3": 10822.4
 },
 "Stem H80": {
 "in": "Other levers (not in this desk)",
@@ -32533,7 +36005,7 @@
 -15.1,
 77.0
 ],
-"mm3": 13697.2
+"mm3": 13683.1
 },
 "Symbols: Boss-Extrude1": {
 "in": "Control module/Main electronics/Pico 2 W",
@@ -32838,8 +36310,8 @@
 ],
 "at": [
 163.0,
-92.7,
-56.0
+93.4,
+57.1
 ],
 "mm3": 12.7
 },
@@ -32852,8 +36324,8 @@
 ],
 "at": [
 163.0,
-93.7,
-56.8
+94.4,
+57.9
 ],
 "mm3": 11.5
 },
@@ -32866,8 +36338,8 @@
 ],
 "at": [
 162.9,
-93.7,
-58.3
+94.4,
+59.4
 ],
 "mm3": 10.7
 },
@@ -32880,8 +36352,8 @@
 ],
 "at": [
 162.8,
-95.1,
-58.7
+95.8,
+59.8
 ],
 "mm3": 10.6
 },
@@ -32894,8 +36366,8 @@
 ],
 "at": [
 162.7,
-94.8,
-60.2
+95.5,
+61.3
 ],
 "mm3": 11.0
 },
@@ -32908,8 +36380,8 @@
 ],
 "at": [
 162.7,
-96.3,
-60.7
+97.0,
+61.8
 ],
 "mm3": 12.0
 },
@@ -32922,8 +36394,8 @@
 ],
 "at": [
 162.6,
-96.2,
-62.1
+96.9,
+63.2
 ],
 "mm3": 13.4
 },
@@ -32936,8 +36408,8 @@
 ],
 "at": [
 162.5,
-97.2,
-62.9
+97.9,
+64.0
 ],
 "mm3": 15.0
 },
@@ -33057,15 +36529,15 @@
 "in": "Control module/Cable display/W display sleeve",
 "size": [
 12.4,
-10.4,
-13.6
+10.0,
+14.2
 ],
 "at": [
 154.7,
-92.9,
-54.6
+93.0,
+55.4
 ],
-"mm3": 332.0
+"mm3": 333.5
 },
 "W encoder a1 red": {
 "in": "Lever module/Lever mechanism/Cable encoder/W encoder a1 red",
@@ -33547,29 +37019,29 @@
 "in": "Control module/Ribbon display and knobs/W knobs grey",
 "size": [
 61.3,
-81.3,
-97.8
+81.0,
+99.6
 ],
 "at": [
 160.0,
-59.7,
-7.1
+59.5,
+8.0
 ],
-"mm3": 2585.9
+"mm3": 2605.6
 },
 "W knobs red": {
 "in": "Control module/Ribbon display and knobs/W knobs red",
 "size": [
 62.2,
-70.9,
-81.8
+70.6,
+83.6
 ],
 "at": [
 159.6,
-54.5,
--0.9
+54.3,
+0.0
 ],
-"mm3": 141.6
+"mm3": 142.7
 },
 "W lid a1 white": {
 "in": "Lever module/Cable buttons/W lid a1 white",
@@ -34569,57 +38041,225 @@
 "in": "Ribbon left/W ribbon grey",
 "size": [
 64.4,
-48.7,
+16.5,
 21.6
 ],
 "at": [
 59.6,
-68.1,
+84.2,
 -31.0
 ],
-"mm3": 898.6
+"mm3": 637.6
 },
 "W ribbon red": {
 "in": "Ribbon left/W ribbon red",
 "size": [
 64.4,
-49.6,
+17.4,
 10.3
 ],
 "at": [
 59.5,
-67.7,
+83.8,
 -36.7
 ],
-"mm3": 81.9
+"mm3": 61.4
 },
 "W ribbon right grey": {
 "in": "Ribbon right/W ribbon right grey",
 "size": [
 64.4,
-48.7,
+16.5,
 21.6
 ],
 "at": [
 191.7,
-68.1,
+84.2,
 -31.0
 ],
-"mm3": 898.6
+"mm3": 637.6
 },
 "W ribbon right red": {
 "in": "Ribbon right/W ribbon right red",
 "size": [
 64.4,
-49.6,
+17.4,
 10.3
 ],
 "at": [
 191.7,
-67.7,
+83.8,
 -36.7
 ],
-"mm3": 81.9
+"mm3": 61.4
+},
+"W sensor a1 white": {
+"in": "Lever module/Lever mechanism/Cable temperature sensor/W sensor a1 white",
+"size": [
+1.4,
+1.3,
+9.7
+],
+"at": [
+-22.6,
+61.5,
+-7.4
+],
+"mm3": 11.9
+},
+"W sensor a1 white (Lever module:2/Lever mechanism:1/Cable temperature sensor:1/W sensor a1 white)": {
+"in": "Lever module:2/Lever mechanism/Cable temperature sensor/W sensor a1 white",
+"size": [
+1.4,
+1.3,
+9.7
+],
+"at": [
+228.6,
+61.5,
+-7.4
+],
+"mm3": 11.9
+},
+"W sensor a2 white": {
+"in": "Lever module/Lever mechanism/Cable temperature sensor/W sensor a2 white",
+"size": [
+1.4,
+1.3,
+9.7
+],
+"at": [
+-21.4,
+61.5,
+-7.4
+],
+"mm3": 11.9
+},
+"W sensor a2 white (Lever module:2/Lever mechanism:1/Cable temperature sensor:1/W sensor a2 white)": {
+"in": "Lever module:2/Lever mechanism/Cable temperature sensor/W sensor a2 white",
+"size": [
+1.4,
+1.3,
+9.7
+],
+"at": [
+229.8,
+61.5,
+-7.4
+],
+"mm3": 11.9
+},
+"W sensor b1 white": {
+"in": "Lever module/Lever mechanism/Cable temperature sensor/W sensor b1 white",
+"size": [
+1.7,
+9.8,
+1.9
+],
+"at": [
+-31.1,
+89.8,
+1.7
+],
+"mm3": 11.9
+},
+"W sensor b1 white (Lever module:2/Lever mechanism:1/Cable temperature sensor:1/W sensor b1 white)": {
+"in": "Lever module:2/Lever mechanism/Cable temperature sensor/W sensor b1 white",
+"size": [
+1.7,
+9.8,
+1.9
+],
+"at": [
+220.1,
+89.8,
+1.7
+],
+"mm3": 11.9
+},
+"W sensor b2 white": {
+"in": "Lever module/Lever mechanism/Cable temperature sensor/W sensor b2 white",
+"size": [
+1.7,
+9.8,
+1.9
+],
+"at": [
+-29.5,
+89.8,
+1.7
+],
+"mm3": 11.9
+},
+"W sensor b2 white (Lever module:2/Lever mechanism:1/Cable temperature sensor:1/W sensor b2 white)": {
+"in": "Lever module:2/Lever mechanism/Cable temperature sensor/W sensor b2 white",
+"size": [
+1.7,
+9.8,
+1.9
+],
+"at": [
+221.7,
+89.8,
+1.7
+],
+"mm3": 11.9
+},
+"W sensor lug yellow": {
+"in": "Lever module/Lever mechanism/Cable temperature sensor/W sensor lug yellow",
+"size": [
+7.2,
+15.7,
+2.6
+],
+"at": [
+-22.0,
+55.0,
+-12.5
+],
+"mm3": 143.6
+},
+"W sensor lug yellow (Lever module:2/Lever mechanism:1/Cable temperature sensor:1/W sensor lug yellow)": {
+"in": "Lever module:2/Lever mechanism/Cable temperature sensor/W sensor lug yellow",
+"size": [
+7.2,
+15.7,
+2.6
+],
+"at": [
+229.2,
+55.0,
+-12.5
+],
+"mm3": 143.6
+},
+"W sensor sleeve": {
+"in": "Lever module/Lever mechanism/Cable temperature sensor/W sensor sleeve",
+"size": [
+36.9,
+42.2,
+33.3
+],
+"at": [
+-13.2,
+65.8,
+12.7
+],
+"mm3": 792.9
+},
+"W sensor sleeve (Lever module:2/Lever mechanism:1/Cable temperature sensor:1/W sensor sleeve)": {
+"in": "Lever module:2/Lever mechanism/Cable temperature sensor/W sensor sleeve",
+"size": [
+36.9,
+42.2,
+33.3
+],
+"at": [
+238.1,
+65.8,
+12.7
+],
+"mm3": 792.9
 },
 "Washer M3 DIN125 lug L -26": {
 "in": "Lever module/Lever mechanism/Washer M3 DIN125 lug L -26",
@@ -34737,13 +38377,13 @@
 "in": "Lever module/Lever mechanism/Lever arm/Washer M8 DIN125 grip",
 "size": [
 16.0,
-13.3,
-11.5
+16.0,
+1.6
 ],
 "at": [
 0.0,
-53.9,
-83.3
+-16.0,
+108.8
 ],
 "mm3": 233.0
 },
@@ -34751,13 +38391,13 @@
 "in": "Brake kit/Lever arm:3/Washer M8 DIN125 grip",
 "size": [
 16.0,
-16.1,
-2.9
+16.0,
+1.6
 ],
 "at": [
 251.2,
--24.7,
-108.5
+-16.0,
+108.8
 ],
 "mm3": 233.0
 }

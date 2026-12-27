@@ -1,7 +1,7 @@
 {
 "housing-x2": {
-"g": 334.3,
-"min": 479,
+"g": 333.4,
+"min": 474,
 "warn": [],
 "brim": 4,
 "support": false,
@@ -9,8 +9,8 @@
 "solid": true
 },
 "side-cover-x2": {
-"g": 63.0,
-"min": 94,
+"g": 63.1,
+"min": 93,
 "warn": [],
 "brim": 4,
 "support": false,
@@ -18,8 +18,8 @@
 "solid": true
 },
 "control-housing": {
-"g": 441.0,
-"min": 639,
+"g": 442.7,
+"min": 636,
 "warn": [],
 "brim": 4,
 "support": false,
@@ -28,7 +28,7 @@
 },
 "control-side-cover": {
 "g": 65.9,
-"min": 96,
+"min": 97,
 "warn": [],
 "brim": 4,
 "support": false,
@@ -37,7 +37,7 @@
 },
 "control-top": {
 "g": 96.6,
-"min": 189,
+"min": 187,
 "warn": [],
 "brim": 4,
 "support": true,
@@ -90,17 +90,17 @@
 "solid": true
 },
 "frame-x2": {
-"g": 112.3,
-"min": 169,
+"g": 139.6,
+"min": 210,
 "warn": [],
 "brim": 0,
-"support": false,
+"support": true,
 "part": "Frame",
 "solid": true
 },
 "rotor-x2": {
-"g": 111.5,
-"min": 122,
+"g": 131.0,
+"min": 147,
 "warn": [],
 "brim": 0,
 "support": false,
@@ -117,76 +117,13 @@
 "part": "Guide",
 "solid": true
 },
-"detent-arm-x2": {
-"g": 5.2,
-"min": 17,
-"warn": [],
-"brim": 0,
-"support": false,
-"part": "Detent arm",
-"solid": true
-},
-"pivot-sleeve-x2": {
+"friction-pad-x2": {
 "g": 0.3,
 "min": 3,
 "warn": [],
 "brim": 0,
 "support": false,
-"part": "Pivot sleeve",
-"solid": true
-},
-"spring-cup-x2": {
-"g": 0.3,
-"min": 2,
-"warn": [],
-"brim": 0,
-"support": false,
-"part": "Spring cup",
-"solid": true
-},
-"segment-s1": {
-"g": 6.2,
-"min": 12,
-"warn": [],
-"brim": 0,
-"support": false,
-"part": "Segment S1 drive and brake",
-"solid": true
-},
-"segment-s10": {
-"g": 6.0,
-"min": 12,
-"warn": [],
-"brim": 0,
-"support": false,
-"part": "Segment S10 train brake",
-"solid": true
-},
-"friction-pad-x2": {
-"g": 0.2,
-"min": 1,
-"warn": [],
-"brim": 0,
-"support": false,
 "part": "Friction pad",
-"solid": true
-},
-"sensor-bracket-x2": {
-"g": 12.2,
-"min": 32,
-"warn": [],
-"brim": 0,
-"support": false,
-"part": "Sensor bracket",
-"solid": true
-},
-"magnet-cap-x2": {
-"g": 3.9,
-"min": 11,
-"warn": [],
-"brim": 0,
-"support": false,
-"part": "Magnet cap",
 "solid": true
 },
 "spacer-x6": {
@@ -199,7 +136,7 @@
 "solid": true
 },
 "stem-h60-x2": {
-"g": 13.2,
+"g": 13.1,
 "min": 66,
 "warn": [],
 "brim": 5,
@@ -316,8 +253,8 @@
 "solid": true
 },
 "display-plate": {
-"g": 25.2,
-"min": 53,
+"g": 25.3,
+"min": 54,
 "warn": [],
 "brim": 0,
 "support": false,

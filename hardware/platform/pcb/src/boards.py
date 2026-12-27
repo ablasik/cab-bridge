@@ -297,10 +297,10 @@ for r_, v, y, a in (('SW1', 'HEADLIGHTS', 19, 'LIGHT'), ('SW2', 'MENU', -19, 'ME
         x,
         y,
         [
-            ('1', 'A', a + '_A', x + 2.5, y + 7.5, LEG),
+            ('1', 'A', a + '_A0', x + 2.5, y + 7.5, LEG),
             ('2', 'C', 'GND', x, y + 7.5, LEG),
-            ('3', 'B', a + '_B', x - 2.5, y + 7.5, LEG),
-            ('4', 'S1', a + '_SW', x - 2.5, y - 7, LEG),
+            ('3', 'B', a + '_B0', x - 2.5, y + 7.5, LEG),
+            ('4', 'S1', a + '_SW0', x - 2.5, y - 7, LEG),
             ('5', 'S2', 'GND', x + 2.5, y - 7, LEG),
             ('6', 'M1', 'GND', x - 6.4, y, LUG),
             ('7', 'M2', 'GND', x + 6.4, y, LUG),
@@ -308,6 +308,11 @@ for r_, v, y, a in (('SW1', 'HEADLIGHTS', 19, 'LIGHT'), ('SW2', 'MENU', -19, 'ME
         'Bourns PEC11R-4220K-S0024',
         ('r', 12.5, 13.4),
     )
+    # what a hand touches: 330 Ohm in series and a capacitor to ground behind every contact. 10 nF let the fastest turn pass, the push gets 100 nF
+    for i, (n_, u, v, d_, c_) in enumerate((('_A', 1.8, 4.9, -1.4, '10n'), ('_B', -1.8, 4.9, -1.4, '10n'), ('_SW', -1.8, -4.4, 1.4, '100n'))):
+        j = i + (11 if a == 'LIGHT' else 21)
+        small(k, f'R{j}', '330', 'B', x + u, y + v, *((a + n_, a + n_ + '0') if u > 0 else (a + n_ + '0', a + n_)))
+        small(k, f'C{j}', c_, 'B', x + u, y + v + d_, *(('GND', a + n_)[:: 1 if u < 0 else -1]), 0, 'C_0603')
 # one ribbon for the display and both knobs. Ground on both sides of the clock, and U1 makes its edges and those of the data clean again right before the display
 DK = [('3V3', '+3V3'), ('GND', 'GND'), ('CLK', 'TFT_CLK'), ('GND', 'GND'), ('DIN', 'TFT_DIN'), ('DC', 'TFT_DC'), ('CS', 'TFT_CS'), ('RST', 'TFT_RST'), ('BL', 'TFT_BL')]
 DK += [(q, q) for q in ('LIGHT_A', 'LIGHT_B', 'LIGHT_SW', 'MENU_A', 'MENU_B', 'MENU_SW')] + [('GND', 'GND')]
@@ -318,7 +323,7 @@ small(k, 'R1', '47', 'B', 52.4, 1.6, 'LCD_CLK', 'LCD_CLK_R')
 small(k, 'R2', '47', 'B', 52.4, -0.4, 'LCD_DIN', 'LCD_DIN_R')
 small(k, 'C1', '100n', 'B', 52.4, 7.2, '+3V3', 'GND', 0, 'C_0603')
 two(k, 'C2', '10u', 'B', 52.4, -3.2, '+3V3', 'GND', 0, 'C_0805')
-led(k, 1, 'B', 46.3, -14.8, 4.2, 0, '3V3', '+3V3', 'GND', '1k5')
+led(k, 1, 'B', 58.2, 25.6, 4.0, 0, '3V3', '+3V3', 'GND', '1k5')
 k.solid.add(('U1', '2'))
 k.tidy, k.viac = 0.3, 60
 k.cuts = [('F', 51.9, y) for y in (11.4, 12.0, 12.6)]
@@ -676,31 +681,34 @@ for i in range(1, 41):
     g = G.get(i, 'GND')
     pp.append((str(i), g, 'GND' if g == 'GND' else N.get(g), round(PX + u, 3), round(PY + v, 3), T(1.0, 1.6)))
 w.part('A1', 'Pico 2 / Pico 2 W', 'PICO_SOCKET', 'F', PX, PY, pp, '2 x socket 1x20 2.54', ('r', 51, 21))
-w.keep = [(-34.0, PY - 7, -24.8, PY + 7)]
+w.keep = [(-45, PY - 7, -24.8, PY + 7)]  # to the edge of the board, as if the antenna stood there
 # USB of the Pico without a cable: two spring contacts press on its test points TP3 (D+) and TP2 (D-), which its maker names for this. They lie 2 mm apart under its USB socket, at the same place on the Pico 2 and the 2 W.
 # The feet of the contacts are 2 mm wide, so each stands 0.25 mm off the middle of its 1.5 mm pad, both ways. Their working height, 11 mm, is what the sockets hold the Pico above the board
 for r_, n_, dx, dy in (('X1', 'D+', 0.25, 1.25), ('X2', 'D-', -0.25, -1.25)):
     w.part(r_, 'USB ' + n_, 'POGO_11', 'F', PX + 24.3 + dx, PY + dy, [('1', n_, n_, PX + 24.3 + dx, PY + dy, T(0.9, 1.6))], 'Xinyangze YZP0662-20138-01', ('o', 1.0))
 w.part('D1', 'SS34', 'SMB', 'F', 25.4, 51.4, [('1', 'K', 'VSYS', 23.25, 51.4, ('s', 2.1, 2.3)), ('2', 'A', '+5V_PICO', 27.55, 51.4, ('s', 2.1, 2.3))], 'hongjiacheng SS34B', ('r', 4.5, 3.6))
+# should the upper transistor of U2 ever break and put 20 V on this line, D5 holds it down until the charger switches off
+w.part('D5', 'SMBJ5.0A', 'SMB', 'F', 34.4, 51.4, [('1', 'K', '+5V_PICO', 32.25, 51.4, ('s', 2.5, 2.3)), ('2', 'A', 'GND', 36.55, 51.4, ('s', 2.5, 2.3))], 'hongjiacheng SMBJ5.0A', ('r', 4.5, 3.6))
 two(w, 'C60', '10u 25V', 'F', 25.4, 47.6, 'VSYS', 'GND', 0, 'C_0805')
 two(w, 'C61', '10u', 'F', 25.4, 44.9, '+3V3', 'GND', 0, 'C_0805')
 # the four supplies: which one is missing shows at a glance when the housing is open
 for i, (n_, net, r_) in enumerate((('20V', 'VMAIN', '10k'), ('12V', 'BOOST12', '10k'), ('5V', '+5V_PICO', '3k3'), ('3V3', '+3V3', '1k5'))):
     led(w, i + 1, 'F', 20.3 + 4.1 * i, 40.2, 0, -2.6, n_, net, 'GND', r_)
 # ---- plugs: one ribbon to each side, one cable to the button panel, one ribbon to the display and the knobs. Each has another number of contacts, only the two ribbons are alike and may be swapped
-idc(w, 'J2', 'BUS LEFT', 'F', -39.5, 47.4, BUS('+20V_L', '0', '_L'), T_IDC)
-idc(w, 'J7', 'BUS RIGHT', 'F', 39.5, 47.4, BUS('+20V_R', '1', '_R'), T_IDC)
+# both ribbon plugs stand behind the Pico, 15 mm from its antenna: plugs, ribbon and 20 V beside it would take range from the radio (Pico 2 W data sheet, 2.2.1)
+idc(w, 'J2', 'BUS LEFT', 'F', -39.5, 79.6, BUS('+20V_L', '0', '_L'), T_IDC)
+idc(w, 'J7', 'BUS RIGHT', 'F', 39.5, 79.6, BUS('+20V_R', '1', '_R'), T_IDC)
 idc(w, 'J6', 'DISPLAY AND KNOBS', 'F', 13.5, 27.6, DK, 'Amphenol T821116A1S100CEU', 'h')
 row(w, 'J5', 'BUTTON PANEL', 'JST_B9B_PH', 'F', [(-27 + 2 * i, 25.9) for i in range(9)], PC, 'JST B9B-PH-K-S')
 # each side of the desk has its own 20 V fuse, its own RS-485 and its own resistors in the reset lines: a fault on one side leaves the other one and the Pico alone
-for q, X, k_, (F_, V_) in (('L', -38.6, 1, ('F2', 'U6')), ('R', 38.6, -1, ('F3', 'U7'))):
-    d_ = '0' if q == 'L' else '1'
+for q, X, k_, (F_, V_) in (('L', -38.6, 1, ('F2', 'U6')), ('R', 38.6, -1, ('F3', 'U7'))):  # fuse behind the plug, transceiver in front of it, the small parts in one column beside it
+    d_, x_ = '0' if q == 'L' else '1', -33.6 * k_
     pair(F_, '0.75A 33V', 'PTC_1812', X, 95.6, 'VMAIN', '+20V_' + q, 2.615, (1.78, 3.15), 'Littelfuse 1812L075/33DR', (4.7, 3.4), up=True)
-    spun(w, V_, 'SN65HVD75', 'SOIC8_485', 'F', X, 85.0, 0 if k_ > 0 else 180, SO8(RS485('RX' + d_, 'DE' + d_, 'TX' + d_, 'RS_A' + d_, 'RS_B' + d_, '+3V3')), T_485, ('r', 3.9, 4.9))
-    two(w, 'R4' + d_, '120', 'F', X, 79.6, 'RS_A' + d_, 'RS_B' + d_)
-    two(w, 'C4' + d_, '100n', 'F', X, 76.9, '+3V3', 'GND', 0, 'C_0805')
-    two(w, 'R5' + d_, '330', 'F', X, 73.4, 'RUN1', 'RUN1_' + q)
-    two(w, 'R6' + d_, '330', 'F', X, 70.7, 'RUN2', 'RUN2_' + q)
+    spun(w, V_, 'SN65HVD75', 'SOIC8_485', 'F', -35.0 * k_, 60.4, 0 if k_ > 0 else 180, SO8(RS485('RX' + d_, 'DE' + d_, 'TX' + d_, 'RS_A' + d_, 'RS_B' + d_, '+3V3')), T_485, ('r', 3.9, 4.9))
+    two(w, 'C4' + d_, '100n', 'F', x_, 66.25, '+3V3', 'GND', 90, 'C_0805')
+    two(w, 'R5' + d_, '330', 'F', x_, 70.35, 'RUN1', 'RUN1_' + q, 90)
+    two(w, 'R6' + d_, '330', 'F', x_, 74.45, 'RUN2', 'RUN2_' + q, 90)
+    two(w, 'R4' + d_, '120', 'F', x_, 78.55, 'RS_A' + d_, 'RS_B' + d_, 90)
 # pull-ups in one row between the Pico and the plugs, each above the plug it serves
 for i, (r_, v_, a_, c_) in enumerate([
     ('R21', '1k5', 'SDA0', '+3V3'), ('R22', '1k5', 'SCL0', '+3V3'),
@@ -708,10 +716,11 @@ for i, (r_, v_, a_, c_) in enumerate([
     ('R25', '10k', 'LIGHT_A', '+3V3'), ('R26', '10k', 'LIGHT_B', '+3V3'), ('R27', '3k3', 'LIGHT_SW', '+3V3'), ('R28', '10k', 'MENU_A', '+3V3'), ('R29', '10k', 'MENU_B', '+3V3'), ('R30', '3k3', 'MENU_SW', '+3V3'),
 ]):
     two(w, r_, v_, 'F', -19.2 + 4.6 * i, 34.4, a_, c_)
-for r_, n_, x in (('R23', 'RUN1', -23.4), ('R24', 'RUN2', -28.0)):  # beside their pins
-    two(w, r_, '10k', 'F', x, 60.2, n_, '+3V3')
-w.cuts = [('F', 5.5, y) for y in (28.2, 28.85, 29.5)]
-w.solid |= {('A1', '13'), ('J2', '2'), ('J6', '2'), ('J6', '4'), ('J7', '8'), ('J7', '2'), ('C14', '2')}  # tracks on both sides leave them one spoke
+# the reset lines rest at ground: while the Pico does not drive them (in its own reset, during an update, after its watchdog) every motor chip stands in reset. 3.3 kOhm: an input of the RP2350 may leak 120 uA (erratum E9), that needs 8.2 kOhm or less
+for r_, n_, x in (('R23', 'RUN1', -21.8), ('R24', 'RUN2', -26.4)):  # beside their pins
+    two(w, r_, '3k3', 'F', x, 60.2, n_, 'GND')
+w.cuts = [('F', 5.5, y) for y in (28.2, 28.85, 29.5)] + [('F', 5.4, 80.9), ('B', 2.6, 84.2)] + [('F', 4.55, 72.52)]
+w.solid |= {(j, k) for j in ('J2', 'J7') for k in '2468'} | {('A1', '13'), ('J6', '2'), ('J6', '4'),  ('C40', '2'), ('C41', '2'), ('J5', '4'), ('J5', '8'), ('A1', '33'), ('C14', '2')}  # tracks on both sides leave them one spoke
 w.power = {'+3V3', 'VSYS', '+20V_L', '+20V_R', '+12V'}
 # ground pins next to the pad under their chip go straight to it
 w.ties += [(0.1, 86.8, 1.1, 86.8), (2.3, 86.1, 2.3, 87.1), (3.3, 86.1, 3.3, 87.1), (4.0, 86.8, 3.0, 86.8), (-3.4, 69.175, -5.6, 69.175)]
@@ -731,10 +740,12 @@ wire(w, 'USB_CLAMP', 'F', 0.3, (23.32, 94.15), 'C31.1')
 wire(w, 'GND', 'F', 0.3, 'U5.2', ('y', 95.6))
 w.vias += [('USB_CLAMP', 21.45, 93.2), ('USB_CLAMP', 23.32, 94.15), ('GND', 21.45, 95.6)]
 ground(w, 'U5.2')
-w.holes = [(x, y, 2.4) for x in (-41.2, 41.2) for y in (25.8, 103.7)] + [(x, 61.6, 2.4) for x in (-34.6, 34.6)]
+w.holes = [(x, y, 2.4) for x in (-41.2, 41.2) for y in (25.8, 103.7)] + [(x, 58.3, 2.4) for x in (-42.0, 42.0)]
 w.solid |= {(j, k) for j in ('J1', 'J4') for k in ('A1', 'B1')} | {('C15', '2'), ('C1', '2'), ('C2', '2'), ('C28', '1')} | {('U8', k) for k in ('1', '2', '3', '6', '8', '10', '11', '12')} | {('C20', '1'), ('R35', '1')}
 for n_ in {p[2] for q in w.parts for p in q['pads']} - {None, 'GND'}:  # no tracks under the shells of the two sockets, only the data lines cross right behind their legs
     w.away.setdefault(n_, []).extend((x - 4.4, 102.6 if n_ in ('D+', 'D-') else 100.85, x + 4.4, 107.5) for x in (0.05, 20.95))
+for n_ in ('SDA0', 'SCL0', 'LAMP_EN', 'LAMP_FAULT', 'V20_OK', 'USB_OK', 'RUN1', 'RUN2', 'TX0', 'RX0', 'DE0', 'TX1', 'RX1', 'DE1', 'PANEL_INT', '+3V3'):  # no signal under a coil
+    w.away.setdefault(n_, []).extend((x - 6.75, 63.15, x + 6.75, 75.65) for x in (-18.0, 25.5))
 w.away['VBUS'].append((10.8, 60, 35.0, 107.5))  # never under the two data lines
 w.away['VMAIN'].append((-23.5, 95.0, 11.0, 107.5))  # to U2 the short way below F1, not round it along the edge
 # wide copper for everything that carries power, on the front only
@@ -756,7 +767,9 @@ wire(w, 'VBUS_IN', 'F', 0.5, 'J1.A4', ('y', 97.4))
 wire(w, 'VBUS_IN', 'B', 0.6, (2.45, 97.4), ('x', -2.65))
 w.vias += [('VBUS_IN', 2.45, 97.4), ('VBUS_IN', -2.65, 97.4)]
 wire(w, 'BOOST12', 'F', 0.3, 'U4.2', ('x', -10.8))
-wire(w, '+12V', 'F', 0.35, 'U4.7', ('x', -1.8))
+wire(w, '+12V', 'F', 0.35, 'U4.7', ('x', -1.4))
+w.vias.append(('+12V', -1.4, 69.825))
+w.vias += [('GND', x, y) for x, y in ((-26.2, 58.3), (7.4, 31.7), (24.2, 33.2))]  # the pour on the front would be an island there
 bent(w, '+5V_PICO', 'F', 1.0, (24.7, 56.6), ('y', 54.4), ('x', 27.55), 'D1.2')
 for dx, sw, out in ((2.5, 'SW12', 'BOOST12'), (46, 'SW5', '+5V_PICO')):
     w.zones += [  # the output leaves its coil pad at the left end: no copper between the two pads of a coil
@@ -777,20 +790,29 @@ o.tidy, o.viac, o.back = 0.5, 40, 0
 o.inner = {'In1': 'G2L', 'In2': 'G3L'}  # both ground: the heat of U1 spreads in them, and the currents of the motor return right below their tracks
 o.power = {'VIN20', 'VM', 'VBUCK', '+3V3', '+12V', 'VDRV', 'VENC', 'X1', 'X2', 'Y1', 'Y2'}
 o.holes = [(x, y, 2.4) for x in (-37.0, 37.0) for y in (-46.5, 2.5)]
-# ---- TMC9660: gate driver, field-oriented control and position controller in one chip, spoken to over RS-485. Pins of the data sheet rev 4, pages 12 to 20, land pattern 90-100053.
-# The encoder stands on digital pins only: an analog one reports a fault above 1.8 V until the program has set it up (page 20)
-TM = ['GPIO9 -', 'GPIO10 N1', 'GPIO11 N2', 'GPIO12 N3', 'GPIO13 ENC_B', 'GPIO14 ENC_N', '1V8 V1V8', 'GND GND', 'VCC_IO +3V3', 'GPIO15 L1', 'GPIO16 L2', 'GPIO17 ENC_A', 'GPIO18 L3', 'DNC1 -', 'DNC2 -', 'GNDP GND']
+# ---- TMC9660: gate driver, field-oriented control and position controller in one chip, spoken to over RS-485. Pins of the data sheet rev 4, pages 12 to 20, land pattern 90-100053. Every pin has a job.
+# The lamps hang on pins that start as analog inputs without a pull-up (page 20): they stay dark until the program lights them. AIN3 is the only pin that takes a temperature. An analog pin reports a fault above 1.8 V
+TM = ['GPIO9 GLOW', 'GPIO10 N1', 'GPIO11 MSDA', 'GPIO12 MSCL', 'GPIO13 ENC_B', 'GPIO14 ENC_N', '1V8 V1V8', 'GND GND', 'VCC_IO +3V3', 'GPIO15 N2', 'GPIO16 N3', 'GPIO17 ENC_A', 'GPIO18 CHOP', 'DNC1 -', 'DNC2 -', 'GNDP GND']
 TM += ['SW SW', 'VSA VM', 'WAKE VM', 'FAULTN FAULTN', 'DRV_EN +3V3', 'RSTN RSTN', 'VEXT1 VENC', 'VEXT2 VEXT2', 'VBUCK VBUCK', 'CPI CPI', 'CPO CPO', 'VDRV VDRV', 'BS_Y2 BS_Y2', 'HS_Y2 HS_Y2', 'BM_Y2 Y2', 'LS_Y2 LS_Y2']
 TM += ['CSP3 SH_Y2', 'CSN3 GND', 'CSN2 GND', 'CSP2 SH_Y1', 'LS_WY1 LS_Y1', 'BM_WY1 Y1', 'HS_WY1 HS_Y1', 'BS_WY1 BS_Y1', 'BS_VX2 BS_X2', 'HS_VX2 HS_X2', 'BM_VX2 X2', 'LS_VX2 LS_X2', 'CSP1 SH_X2', 'CSN1 GND', 'CSN0 GND', 'CSP0 SH_X1']
-TM += ['LS_UX1 LS_X1', 'BM_UX1 X1', 'HS_UX1 HS_X1', 'BS_UX1 BS_X1', 'VS VM', 'A1V8 VA1V8', 'GNDA GND', 'GPIO0 -', 'GPIO1 -', 'AIN0 GND', 'AIN1 GND', 'AIN2 GND', 'AIN3 GND', 'GPIO6 TX', 'GPIO7 RX', 'GPIO8 DE']
+TM += ['LS_UX1 LS_X1', 'BM_UX1 X1', 'HS_UX1 HS_X1', 'BS_UX1 BS_X1', 'VS VM', 'A1V8 VA1V8', 'GNDA GND', 'GPIO0 XIN', 'GPIO1 XOUT', 'GPIO2 L1', 'GPIO3 L2', 'GPIO4 L3', 'AIN3 TEMP', 'GPIO6 TX', 'GPIO7 RX', 'GPIO8 DE']
 spun(o, 'U1', 'TMC9660', 'QFN64_9x9', 'F', 4.0, -27.0, 90, qfn(TM, 0.5, 4.48, (0.76, 0.27)) + [('65', 'EP', 'GND', 0, 0, ('s', 6.3, 6.3))], 'Analog Devices TMC9660ATB+T', ('r', 9, 9))
+# its clock: with the oscillator inside (5 % off) RS-485 stops at 250 kbit/s, with the crystal it runs at 1 Mbit/s, enough for three levers on a side. 16 MHz, 9 pF, below 70 Ohm as page 66 asks
+spun(o, 'Y1', '16 MHz', 'XTAL_3225', 'F', -6.0, -28.2, 180, [('1', '1', 'XIN', -1.1, -0.85, ('s', 1.4, 1.15)), ('2', 'G', 'GND', 1.1, -0.85, ('s', 1.4, 1.15)), ('3', '3', 'XOUT', 1.1, 0.85, ('s', 1.4, 1.15)), ('4', 'G', 'GND', -1.1, 0.85, ('s', 1.4, 1.15))], 'YXC X322516MLB4SI', ('r', 3.2, 2.5))
+small(o, 'C29', '12p', 'F', -5.3, -25.2, 'XIN', 'GND', 90, 'C_0603')
+small(o, 'C33', '12p', 'F', -7.1, -31.0, 'XOUT', 'GND', 270, 'C_0603')
+# its memory: the module keeps its own zero, settings and programs, whatever desk it is plugged into. Two address bytes, address 0x50 (page 77)
+spun(o, 'U8', 'M24C64', 'SOIC8_485', 'F', -5.6, -35.0, 0, SO8(['E0 GND', 'E1 GND', 'E2 GND', 'VSS GND', 'SDA MSDA', 'SCL MSCL', 'WC GND', 'VCC +3V3']), 'STMicroelectronics M24C64-RMN6TP', ('r', 3.9, 4.9))
+small(o, 'C35', '100n', 'F', -0.3, -33.4, '+3V3', 'GND', 0, 'C_0603')
+small(o, 'R26', '2k2 1%', 'F', -0.3, -35.0, '+3V3', 'MSDA')
+small(o, 'R27', '2k2 1%', 'F', -0.3, -36.6, '+3V3', 'MSCL')
 # ---- encoder in the motor (17HS15-1504-ME1K): three pairs of wires, so what the motor current couples into the lead falls out in U3. 5 V from the chip itself, 150 mA, safe against a short: the program switches them on.
 # An open input gives a steady level, so a pulled plug is a missing count and never a wrong one
 row(o, 'J5', 'ENCODER', 'JST_B8B_XH', 'F', [(-24.25 + 2.5 * i, 0.8) for i in range(8)], [('5V', 'VENC'), ('GND', 'GND'), ('A+', 'EA_P'), ('A-', 'EA_N'), ('B+', 'EB_P'), ('B-', 'EB_N'), ('Z+', 'EZ_P'), ('Z-', 'EZ_N')], 'JST B8B-XH-A', 1.0, 1.7)
 small(o, 'C2', '1u', 'F', -23.0, -4.4, 'VENC', 'GND', 0, 'C_0603')
 RX3 = ['1B EB_N', '1A EB_P', '1Y ENC_B', 'G +3V3', '2Y ENC_N', '2A EZ_P', '2B EZ_N', 'GND GND', '3B EA_N', '3A EA_P', '3Y ENC_A', '/G GND', '4Y -', '4A +3V3', '4B GND', 'VCC +3V3']
-spun(o, 'U3', 'AM26LV32E', 'TSSOP16', 'F', -12.0, -28.0, 0, TSSOP(RX3), 'Texas Instruments AM26LV32EIPWR', ('r', 4.4, 5.0))
-small(o, 'C1', '100n', 'F', -9.0, -23.6, '+3V3', 'GND', 0, 'C_0603')
+spun(o, 'U3', 'AM26LV32E', 'TSSOP16', 'F', -13.0, -28.0, 0, TSSOP(RX3), 'Texas Instruments AM26LV32EIPWR', ('r', 4.4, 5.0))
+small(o, 'C1', '100n', 'F', -10.9, -23.8, '+3V3', 'GND', 0, 'C_0603')
 # ---- four half bridges between the chip and the motor plug: bootstrap capacitor at the chip, then the shunt, the transistors, the motor. Each second one is the mirror of its neighbour, as the legs of the chip are. 50 mOhm: up to 2 A at gain 10 (page 52), the motor takes 1.3 A at full force, noise at most 3.6 mA
 HALF = [(-7.1 + 7.4 * i, q, 1 - i % 2 * 2) for i, q in enumerate(('X1', 'X2', 'Y1', 'Y2'))]  # middle, output, 1 or -1 for the mirror
 for i, (X, q, k) in enumerate(HALF):
@@ -798,33 +820,40 @@ for i, (X, q, k) in enumerate(HALF):
     t2, t1 = (hi, lo) if k > 0 else (lo, hi)  # the transistor at the legs 1, 2, 7, 8 and the one at 3 to 6
     spun(o, f'Q{i + 1}', 'AO4882', 'SOIC8_485', 'F', X, -11.4, 90, SO8([f'{a[0]}{n}{a[1:]}' for n, t in ((2, t2), (1, t1)) for a in t[:2]] + [f'{a[0]}{n}{a[1:]}' for n, t in ((1, t1), (2, t2)) for a in [t[2]] * 2]), 'Alpha Omega AO4882', ('r', 3.9, 4.9))
     small(o, f'R{i + 1}', '50m 1%', 'F', X, -17.1, *('GND', f'SH_{q}')[::k], 0, 'R_1206', 'TA-I RLM12FTCMR050')
-    small(o, f'C{i + 3}', '1u', 'F', X, -19.6, *(f'BS_{q}', q)[::k], 0, 'C_0603')
+# bootstrap capacitors right at the legs of the chip (page 97), the line to the gate leaves between their pads
+for ref, x, y, a, c, rot in (('C3', -2.6, -22.6, 'BS_X1', 'X1', 90), ('C4', 2.65, -20.3, 'X2', 'BS_X2', 0), ('C5', 5.35, -20.3, 'BS_Y1', 'Y1', 0), ('C6', 10.6, -22.6, 'BS_Y2', 'Y2', 90)):
+    small(o, ref, '1u', 'F', x, y, a, c, rot, 'C_0603')
+# erratum EDS-4 (pages 105 and 106): the chip does not hold the upper gate of Y2 down while the lower one switches on, both transistors could conduct. Q8 pulls that gate down with the lower one, D2 keeps it from going below its source
+o.part('Q8', 'IRLML0060', 'SOT23', 'F', 19.7, -13.4, [('1', 'G', 'LS_Y2', 18.75, -14.45, ('s', 0.9, 1.1)), ('2', 'S', 'GND', 20.65, -14.45, ('s', 0.9, 1.1)), ('3', 'D', 'HS_Y2', 19.7, -12.35, ('s', 0.9, 1.1))], 'Infineon IRLML0060TRPBF')
+spun(o, 'D2', 'B5819W', 'SOD123', 'F', 19.7, -18.0, 90, [('1', 'K', 'HS_Y2', 1.65, 0, ('s', 1.0, 1.2)), ('2', 'A', 'Y2', -1.65, 0, ('s', 1.0, 1.2))], 'JSCJ B5819W SL', ('r', 2.8, 1.8))
 cap = lambda ref, x, y, a, c, up=False: spun(o, ref, '10u 50V', 'C_1210', 'F', x, y, 90 if up else 0, [('1', '1', a, -1.5, 0, ('s', 1.25, 2.7)), ('2', '2', c, 1.5, 0, ('s', 1.25, 2.7))], 'Murata GRM32ER71H106KA12L', ('r', 3.2, 2.5))
 cap('C7', -3.4, -4.4, 'VM', 'GND')
 cap('C8', 11.4, -4.4, 'VM', 'GND')
 spun(o, 'D1', 'SMBJ20A', 'SMB', 'F', 4.0, -4.4, 0, [('1', 'K', 'VM', -2.15, 0, ('s', 2.5, 2.3)), ('2', 'A', 'GND', 2.15, 0, ('s', 2.5, 2.3))], 'Littelfuse SMBJ20A', ('r', 4.5, 3.6))
 # holds the 20 V while the motor goes from nothing to its full force in one step: with the ceramic capacitors alone they break down and the lever goes limp (simulated)
-spun(o, 'C27', '100u 35V', 'CP_6.3x7.7', 'F', -14.6, -9.4, 180, [('1', '+', 'VM', -2.7, 0, ('s', 3.5, 1.6)), ('2', '-', 'GND', 2.7, 0, ('s', 3.5, 1.6))], 'KNSCHA RVE100UF35V67RV0072', ('r', 6.6, 6.6))
+spun(o, 'C27', '100u 35V', 'CP_63x77', 'F', -14.6, -9.4, 180, [('1', '+', 'VM', -2.7, 0, ('s', 3.5, 1.6)), ('2', '-', 'GND', 2.7, 0, ('s', 3.5, 1.6))], 'KNSCHA RVE100UF35V67RV0072', ('r', 6.6, 6.6))
 o.texts.append(('F', '+', -10.9, -5.5))
 row(o, 'J4', 'MOTOR', 'JST_B4B_XH', 'F', [(0.25 + 2.5 * i, 0.8) for i in range(4)], [('A+', 'X1'), ('A-', 'X2'), ('B+', 'Y1'), ('B-', 'Y2')], 'JST B4B-XH-A', 1.0, 1.7)
-# ---- the chip makes its own supplies out of the 20 V: coil and capacitors as its data sheet asks on page 97
-spun(o, 'L1', '33u 1.8A', 'SRN6045', 'F', 14.5, -33.6, 0, [('1', '1', 'SW', -2.35, 0, ('s', 1.8, 5.1)), ('2', '2', 'VBUCK', 2.35, 0, ('s', 1.8, 5.1))], 'Bourns SRN6045TA-330M', ('r', 6, 6))
-two(o, 'C9', '10u 25V', 'F', 15.9, -29.0, 'GND', 'VBUCK', 0, 'C_0805')
-two(o, 'C10', '10u 25V', 'F', 15.9, -26.6, 'GND', 'VBUCK', 0, 'C_0805')
-two(o, 'C11', '220n', 'F', 11.9, -25.4, 'CPI', 'CPO', 90, 'C_0805')
-two(o, 'C12', '10u 25V', 'F', 15.9, -24.2, 'GND', 'VDRV', 0, 'C_0805')
-two(o, 'C13', '10u 25V', 'F', 15.9, -21.8, 'GND', 'VDRV', 0, 'C_0805')
-small(o, 'C14', '1u', 'F', 7.9, -34.0, 'VM', 'GND', 270, 'C_0603')
-cap('C15', 3.1, -42.0, 'GND', 'VM')
-small(o, 'C16', '1u', 'F', -3.5, -24.6, 'GND', 'VM', 90, 'C_0603')
-two(o, 'C17', '10u', 'F', -3.5, -28.6, 'GND', 'VA1V8', 90, 'C_0805')
-two(o, 'C18', '10u', 'F', 2.1, -34.0, 'V1V8', 'GND', 0, 'C_0805')
-small(o, 'C19', '1u', 'F', 5.7, -34.0, '+3V3', 'GND', 270, 'C_0603')
-small(o, 'C20', '4u7', 'F', 11.4, -21.6, 'VENC', 'GND', 90, 'C_0603')
-small(o, 'C21', '4u7', 'F', 13.0, -21.6, 'VEXT2', 'GND', 90, 'C_0603')
+# ---- the chip makes its own supplies out of the 20 V: coil and capacitors as its data sheet asks on pages 13 and 97, the small ones right at their legs
+spun(o, 'L1', '33u 1.8A', 'SRN6045', 'F', 15.8, -33.2, 0, [('1', '1', 'SW', -2.35, 0, ('s', 1.8, 5.1)), ('2', '2', 'VBUCK', 2.35, 0, ('s', 1.8, 5.1))], 'Bourns SRN6045TA-330M', ('r', 6, 6))
+small(o, 'C14', '1u', 'F', 10.6, -31.3, 'GND', 'VM', 90, 'C_0603')  # SW leaves between its pads
+cap('C15', 7.0, -37.4, 'VM', 'GND')
+two(o, 'C9', '10u 25V', 'F', 21.4, -32.0, 'VBUCK', 'GND', 0, 'C_0805')
+two(o, 'C10', '10u 25V', 'F', 21.4, -34.4, 'VBUCK', 'GND', 0, 'C_0805')
+small(o, 'C13', '4u7', 'F', 10.7, -27.75, 'VBUCK', 'GND', 0, 'C_0603')
+small(o, 'C11', '220n', 'F', 10.7, -25.95, 'CPO', 'CPI', 0, 'C_0603')
+cap('C12', 15.4, -24.4, 'VDRV', 'GND')  # 1210 and 50 V: keeps more than the 4.7 uF at 12 V that the chip asks for, two small ones do not
+small(o, 'C20', '4u7', 'F', 10.7, -29.0, 'VENC', 'GND', 0, 'C_0603')
+small(o, 'C21', '4u7', 'F', 14.6, -28.4, 'VEXT2', 'GND', 0, 'C_0603')
+small(o, 'C16', '1u', 'F', -2.8, -25.35, 'GND', 'VM', 0, 'C_0603')
+small(o, 'C17', '10u', 'F', -2.8, -26.6, 'GND', 'VA1V8', 0, 'C_0603')
+small(o, 'C18', '10u', 'F', 3.05, -33.3, 'GND', 'V1V8', 90, 'C_0603')
+small(o, 'C19', '1u', 'F', 4.45, -33.3, 'GND', '+3V3', 90, 'C_0603')
 # 3.3 V of its own for the logic pins, the encoder receiver and the RS-485: from the 5.8 V of the chip
 spun(o, 'U5', 'AMS1117-3.3', 'SOT223', 'F', -6.5, -42.0, 90, [('1', 'GND', 'GND', -3.15, 2.3, ('s', 2.0, 1.1)), ('2', 'OUT', '+3V3', -3.15, 0, ('s', 2.0, 1.1)), ('3', 'IN', 'VBUCK', -3.15, -2.3, ('s', 2.0, 1.1)), ('4', 'TAB', '+3V3', 3.15, 0, ('s', 2.0, 3.3))], 'AMS AMS1117-3.3', ('r', 3.5, 6.5))
-two(o, 'C22', '10u', 'F', -11.5, -38.0, 'GND', '+3V3', 0, 'C_0805')
+# the regulator needs the resistance of a tantalum capacitor at its output, a ceramic one alone can make it swing (its data sheet, page 4)
+spun(o, 'C22', '22u 10V', 'TANT_A', 'F', -11.8, -38.0, 180, [('1', '+', '+3V3', -1.3, 0, ('s', 1.4, 1.8)), ('2', '-', 'GND', 1.3, 0, ('s', 1.4, 1.8))], 'Kyocera AVX TAJA226K010RNJ', ('r', 3.2, 1.6))
+o.texts.append(('F', '+', -9.3, -36.3))
 two(o, 'C23', '10u', 'F', -1.1, -42.0, 'VBUCK', 'GND', 90, 'C_0805')
 # ---- 20 V from the ribbon: U6 limits what one motor may take to 0.51 A (0.48 at least), whatever a program does, and starts only above 17 V. Full force held takes 0.25 A, the program keeps the motor below 7 W.
 # C25 lets C27 fill within 40 ms with 0.1 A. SHDN stays open, the chip holds it high (data sheet 7.5)
@@ -845,14 +874,30 @@ two(o, 'R9', '10k', 'F', -24.9, -38.0, 'DE', 'GND')
 for i, (n_, hi, lo, r_, c_) in enumerate((('20V', 'VIN20', 'GND', '10k', 'green'), ('3V3', '+3V3', 'GND', '1k5', 'green'), ('ERR', '+3V3', 'FAULTN', '1k5', 'red'), ('TX', 'DE', 'GND', '1k5', 'yellow'))):
     led(o, i + 1, 'F', -25.6 + 4.1 * i, -19.4, 0, 2.6, n_, hi, lo, r_, c_)
 # ---- which of the two reset lines runs this module: exactly one switch on. Without a line the chip stays in reset, it pulls RSTN down itself
-spun(o, 'SW1', 'MODULE NO', 'OMRON_A6T_2', 'F', -22.6, -28.0, 0, [(p, nm, t, u, v, T(0.9, 1.7)) for p, nm, t, u, v in (('1', '1', 'RUN1', -3.81, 1.27), ('2', '2', 'RUN2', -3.81, -1.27), ('3', 'ON2', 'RSTN', 3.81, -1.27), ('4', 'ON1', 'RSTN', 3.81, 1.27))], 'Omron A6T-2104', ('r', 6.2, 6.02))
+spun(o, 'SW1', 'MODULE NO', 'OMRON_A6T_2', 'F', -22.6, -28.0, 0, [(p, nm, t, u, v, T(0.9, 1.7)) for p, nm, t, u, v in (('1', '1', 'RUN1', -3.81, 1.27), ('2', '2', 'RUN2', -3.81, -1.27), ('3', 'ON2', 'RUN_ON', 3.81, -1.27), ('4', 'ON1', 'RUN_ON', 3.81, 1.27))], 'Omron A6T-2104', ('r', 6.2, 6.02))
+small(o, 'R33', '1k 1%', 'F', -14.0, -33.2, 'RUN_ON', 'RSTN')
+small(o, 'C28', '10n', 'F', 14.6, -27.0, 'RSTN', 'GND', 0, 'C_0603')  # a spark at the ribbon must not reset the motor
+# ---- temperature of the motor, one sensor (10 kOhm, B 3984) on two wires. The chip reads it at AIN3, at most 1.65 V even with the wires shorted, lowers the force and stops the motor. No second guard: the owner wants no more sensors and chips than the job needs
+row(o, 'J6', 'MOTOR TEMP', 'JST_B2B_PH', 'F', [(-31.3, 1.4), (-29.3, 1.4)], [('3V3', '+3V3'), ('NTC', 'TNODE')], 'JST B2B-PH-K-S')
+small(o, 'R30', '2k2 1%', 'F', -25.6, -6.8, 'TNODE', 'TEMP')
+small(o, 'R31', '2k2 1%', 'F', -25.6, -8.4, 'TEMP', 'GND')
+small(o, 'C34', '100n', 'F', -3.4, -30.6, 'GND', 'TEMP', 0, 'C_0603')
+# ---- a hand that pushes the lever fast makes a generator of the motor. The chip measures the 20 V and burns what comes back in R42 and R43 (brake chopper, manual page 87): 94 Ohm, 5 W for the moment of a push. D1 is the second line behind it. Two of 2 W in series: should Q10 ever break and stay on, each gets 2.1 W at 20 V, a little over its rating: hot, but no fire
+o.part('Q10', 'SI2356DS', 'SOT23', 'F', 30.2, -43.4, [('1', 'G', 'CHOP', 29.25, -44.45, ('s', 0.9, 1.1)), ('2', 'S', 'GND', 31.15, -44.45, ('s', 0.9, 1.1)), ('3', 'D', 'BRAKE', 30.2, -42.35, ('s', 0.9, 1.1))], 'Vishay SI2356DS-T1-GE3')
+small(o, 'R41', '3k3 1%', 'F', 30.2, -46.6, 'CHOP', 'GND')
+for q, y, a, c, rot in (('R42', -41.8, 'VM', 'BRAKE_M', 0), ('R43', -46.0, 'BRAKE_M', 'BRAKE', 0)):
+    spun(o, q, '47 2W', 'R_2512', 'F', 22.4, y, rot, [('1', '1', a, -3.05, 0, ('s', 1.4, 3.4)), ('2', '2', c, 3.05, 0, ('s', 1.4, 3.4))], 'FOJAN FRP2512J470TS', ('r', 6.4, 3.2))
 row(o, 'J3', 'BUTTONS', 'JST_B8B_PH', 'F', [(24.0 - x, 1.4) for x in xs], H(1), 'JST B8B-PH-K-S')
 for i in range(3):
-    x, a = 22.9 + 4.1 * i, f'IN{i + 1}'
-    two(o, f'C{i + 30}', '100n', 'F', x, -4.0, a, 'GND', 0, 'C_0805')
-    two(o, f'R{i + 20}', '3k3', 'F', x, -6.7, a, '+3V3')
-    two(o, f'R{i + 23}', '330', 'F', x, -9.4, a, f'N{i + 1}')
-    o.part(f'Q{i + 5}', 'NX3020NAK', 'SOT23', 'F', x, -13.4, [('1', 'G', f'L{i + 1}', x - 0.95, -14.45, ('s', 0.9, 1.1)), ('2', 'S', 'GND', x + 0.95, -14.45, ('s', 0.9, 1.1)), ('3', 'D', f'OUT{i + 1}', x, -12.35, ('s', 0.9, 1.1))], 'Nexperia NX3020NAK')
+    x, a = 23.7 + 4.1 * i, f'IN{i + 1}'
+    two(o, f'C{i + 30}', '100n', 'F', x, -3.6, a, 'GND', 0, 'C_0805')
+    two(o, f'R{i + 20}', '3k3', 'F', x, -6.0, a, '+3V3')
+    two(o, f'R{i + 23}', '330', 'F', x, -8.4, a, f'N{i + 1}')
+    small(o, f'R{i + 37}', '47k 1%', 'F', x, -10.4, f'OUT{i + 1}', 'DIM')  # Q9 joins these to ground: a faint glow of the idle lamps, a setting of the driver
+    o.part(f'Q{i + 5}', 'NX3020NAK', 'SOT23', 'F', x, -13.0, [('1', 'G', f'L{i + 1}', x - 0.95, -14.05, ('s', 0.9, 1.1)), ('2', 'S', 'GND', x + 0.95, -14.05, ('s', 0.9, 1.1)), ('3', 'D', f'OUT{i + 1}', x, -11.95, ('s', 0.9, 1.1))], 'Nexperia NX3020NAK')
+    small(o, f'R{i + 34}', '10k 1%', 'F', x, -16.0, f'L{i + 1}', 'GND')
+o.part('Q9', 'NX3020NAK', 'SOT23', 'F', 27.0, -22.0, [('1', 'G', 'GLOW', 26.05, -23.05, ('s', 0.9, 1.1)), ('2', 'S', 'GND', 27.95, -23.05, ('s', 0.9, 1.1)), ('3', 'D', 'DIM', 27.0, -20.95, ('s', 0.9, 1.1))], 'Nexperia NX3020NAK')
+small(o, 'R40', '10k 1%', 'F', 23.4, -23.0, 'GLOW', 'GND')
 # ---- copper. The current of the motor: one VM strip above the four half bridges, each output on the short way through under its transistors, each shunt right at its leg
 o.zones = [('VM', 'F', -12.8, -7.6, 16.5, -6.1), ('VM', 'F', -12.8, -10.2, -10.4, -6.1)] + [('VM', 'F', x - 0.625, -7.0, x + 0.625, -4.4) for x in (-4.9, 9.9)] + [('VM', 'F', 0.7, -7.0, 3.0, -4.4)]
 for i, (X, q, k) in enumerate(HALF):
@@ -866,6 +911,46 @@ for i, (X, q, k) in enumerate(HALF):
     wire(o, q, 'B', 0.6, (X - 0.4, -11.3), (X + 0.4, -11.3))
     o.solid.add((f'R{i + 1}', '1' if k > 0 else '2'))
 heat(4.0, -27.0, 4, 4, 1.4, 1.4, o)
+# the legs of U1 by hand: the front belongs to the capacitors that stand at their legs, every other line dives between the legs and the pad in the middle and leaves on the back. Ends lie on the 0.1 mm grid of the router
+for k, a, b_, c, z in ((1, 'Y1', (40, 39, 38, 37, 36), 'C5.1', 'C5.2'), (-1, 'X2', (41, 42, 43, 44, 45), 'C4.2', 'C4.1')):  # above, X2 is the mirror of Y1
+    X, (bs, hs, bm, ls, sh) = (lambda v: 4 + k * v), [f'U1.{n}' for n in b_]
+    wire(o, 'BS_' + a, 'F', 0.2, bs, ('y', -20.6), c)
+    wire(o, 'HS_' + a, 'F', 0.2, hs, ('y', -21.95), (X(1.4), -21.3), ('y', -19.6))
+    wire(o, a, 'F', 0.2, bm, ('y', -22.12), (X(2.15), -21.22), z)
+    wire(o, 'LS_' + a, 'F', 0.2, ls, ('y', -22.12), (X(2.9), -20.97), ('y', -20.2))
+    wire(o, 'SH_' + a, 'F', 0.2, sh, ('y', -22.12), (X(3.3), -21.07), ('y', -20.6))
+for k, a, b_, c, z in ((1, 'Y2', (29, 30, 31, 32), 'C6.1', 'C6.2'), (-1, 'X1', (52, 51, 50, 49), 'C3.1', 'C3.2')):  # right, X1 is the mirror of Y2
+    X, (bs, hs, bm, ls) = (lambda v: 4 + k * v), [f'U1.{n}' for n in b_]
+    wire(o, 'LS_' + a, 'F', 0.2, ls, ('x', X(4.86)), (X(5.0), -23.11), ('y', -21.8))
+    wire(o, a, 'F', 0.2, bm, ('x', X(5.1)), (X(5.4), -23.45), ('y', -22.0), (X(5.6), -21.8), z)
+    wire(o, 'HS_' + a, 'F', 0.2, hs, ('x', X(5.5)), (X(5.8), -23.95), ('y', -22.9), (X(6.1), -22.6), ('x', X(7.5)))
+    wire(o, 'BS_' + a, 'F', 0.2, bs, ('x', X(5.05)), (X(5.2), -24.6), ('x', X(6.1)), (X(6.6), -24.1), c)
+wire(o, 'VDRV', 'F', 0.3, 'U1.28', ('x', 9.1), (9.25, -25.1), ('x', 13.9), 'C12.1')
+wire(o, 'CPO', 'F', 0.2, 'U1.27', ('x', 9.3), (9.5, -25.95), 'C11.1')
+wire(o, 'CPI', 'F', 0.2, 'U1.26', ('x', 8.95), (9.45, -26.75), ('x', 11.2), (11.5, -26.45), 'C11.2')
+wire(o, 'VBUCK', 'F', 0.2, 'U1.25', ('x', 8.9), 'C13.1')
+wire(o, 'VENC', 'F', 0.2, 'U1.23', ('x', 9.05), (9.25, -27.95), ('y', -28.75), (9.5, -29.0), 'C20.1')
+wire(o, 'VM', 'F', 0.3, 'U1.19', ('x', 9.3), ('y', -30.25))
+wire(o, 'VM', 'F', 0.3, 'U1.18', ('x', 10.35), 'C14.2', ('x', 11.9))
+o.vias.append(('VM', 11.9, -30.5))
+wire(o, 'SW', 'F', 0.4, 'U1.17', ('x', 8.9), (9.45, -31.3), ('x', 13.0), (13.45, -31.75), 'L1.1')
+wire(o, 'VM', 'F', 0.2, 'U1.53', ('x', -1.9), 'C16.2')
+wire(o, 'VENC', 'F', 0.2, 'C20.1', (10.7, -29.8), ('x', 12.5), (12.7, -29.6))
+o.vias.append(('VENC', 12.7, -29.6))
+wire(o, 'VA1V8', 'F', 0.2, 'U1.54', ('x', -1.0), (-1.2, -25.95), ('y', -26.3), (-1.5, -26.6), 'C17.2')
+wire(o, 'XIN', 'F', 0.2, 'U1.56', ('x', -0.88), (-1.48, -27.35), 'Y1.1', ('x', -5.3), 'C29.1')
+wire(o, 'XOUT', 'F', 0.2, 'U1.57', ('x', -0.88), (-1.83, -28.2), ('x', -5.7), (-6.1, -28.6), ('y', -29.05), 'Y1.3', 'C33.1')
+wire(o, 'TEMP', 'F', 0.2, 'U1.61', ('x', -0.88), (-2.23, -30.6), 'C34.2')
+wire(o, 'MSDA', 'F', 0.2, 'U1.3', ('y', -34.25), 'R26.2')
+wire(o, 'MSCL', 'F', 0.2, 'U1.4', ('y', -35.35), 'R27.2')
+wire(o, 'V1V8', 'F', 0.2, 'U1.7', ('y', -32.3), 'C18.2')
+wire(o, '+3V3', 'F', 0.2, 'U1.9', ('y', -32.3), 'C19.2')
+for n_, *pts in (('L2', 'U1.59', ('x', -0.88), (-1.5, -28.87), (-1.5, -28.9)), ('RX', 'U1.63', ('x', -0.88), (-1.6, -30.97), (-1.6, -31.0)), ('DE', 'U1.64', ('x', -0.75), (-0.8, -30.8), ('y', -32.0)),
+                 ('L1', 'U1.58', ('x', 0.35), (0.4, -27.7)), ('L3', 'U1.60', ('x', 0.35), (0.4, -28.7)), ('TX', 'U1.62', ('x', 0.35), (0.4, -29.7)),
+                 ('VM', 'U1.53', ('x', 0.35), (0.4, -25.3)), ('VBUCK', 'U1.25', ('x', 7.95), (7.6, -26.4)), ('VEXT2', 'U1.24', ('x', 7.65), (7.6, -27.2)), ('RSTN', 'U1.22', ('x', 7.85), (7.6, -28.0)), ('+3V3', 'U1.21', ('x', 7.65), (7.6, -28.8)), ('FAULTN', 'U1.20', ('x', 7.95), (7.6, -29.6)),
+                 ('GLOW', 'U1.1', ('y', -30.75), (0.4, -30.6)), ('N1', 'U1.2', ('y', -31.05), (1.2, -30.6)), ('ENC_B', 'U1.5', ('y', -35.1), (2.3, -35.2)), ('N3', 'U1.11', ('y', -31.95), (5.6, -32.3), ('y', -34.2), (5.9, -34.5)), ('+3V3', 'C19.2', ('x', 5.2), ('y', -35.2)), ('CHOP', 'U1.13', ('y', -32.9), (6.3, -33.0)), ('ENC_N', 'U1.6', ('y', -30.65), (2.7, -30.6)), ('N2', 'U1.10', ('y', -30.65), (4.8, -30.6)), ('ENC_A', 'U1.12', ('y', -30.65), (5.8, -30.6))):
+    wire(o, n_, 'F', 0.2, *pts)
+    o.vias.append((n_, *o.wires[-1][2][-1]))
 heat(10.1, -42.0, 2, 3, 0.8, 0.8, o)
 # ground legs beside the pad under their chip go straight to it
 for ref in ('U1', 'U6'):
@@ -879,11 +964,12 @@ for ref in ('U1', 'U6'):
             ground(o, f'{ref}.{p[0]}')
     o.tied.add(f'{ref}.{e[0]}')
     o.solid.add((ref, e[0]))
-o.solid |= {(q['ref'], p[0]) for q in o.parts if q['ref'][0] == 'U' for p in q['pads'] if p[2] == 'GND'} | {('C7', '2'), ('C8', '2'), ('D1', '2'), ('C15', '1'), ('C27', '2')}  # the machine solders them
-REV = {'main': 'r6', 'knobs': 'r2', 'lid': 'r2'}
+o.cuts = [('B', -5.45, -35.1), ('B', -5.2, -35.6), ('B', 15.98, 0.9), ('F', 9.92, -31.84), ('B', 9.83, -31.86), ('F', 6.25, -38.96)]
+o.solid |= {(q['ref'], p[0]) for q in o.parts if q['ref'][0] == 'U' for p in q['pads'] if p[2] == 'GND'} | {('C7', '2'), ('C8', '2'), ('D1', '2'), ('C15', '2'), ('C27', '2'), ('C17', '1'), ('Y1', '2'), ('Y1', '4'), ('Q5', '2'), ('Q6', '2'), ('Q7', '2'), ('Q9', '2')}  # the machine solders them
+REV = {'main': 'r7', 'knobs': 'r3', 'lid': 'r2', 'lever': 'r2'}
 for b in B.values():
     if b is w:  # two lines: no room for one
-        b.texts += [('F', 'DragonBridge', 10.5, 105.0), ('F', 'main r6', 10.5, 103.2)]
+        b.texts += [('F', 'DragonBridge', 10.5, 105.0), ('F', 'main r7', 10.5, 103.2)]
     else:
         at0 = ('F', (b.box[0] + b.box[2]) / 2, (b.box[1] + b.box[3]) / 2)
         b.texts.append((at0[0], f'DragonBridge {b.name} {REV.get(b.name, "r1")}', *at0[1:]))
@@ -904,6 +990,8 @@ def canon(fp=None):  # the pads of the first part with this footprint: the direc
 
 def turn(q):  # degrees from the direction of canon to this part, looking at its own side
     P, C = seen(q), canon(q['fp'])
+    if {p[0] for p in P} == {'A', 'K'}:  # a diode is matched by the names of its pads, not by their numbers
+        P, C = sorted(P), sorted(C)
     for a, (c, s) in ((0, (1, 0)), (90, (0, 1)), (180, (-1, 0)), (270, (0, -1))):
         if all(abs(c * o[1] - s * o[2] - p[1]) < 0.15 and abs(s * o[1] + c * o[2] - p[2]) < 0.15 for o, p in zip(C, P)):
             return a

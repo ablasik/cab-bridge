@@ -53,14 +53,14 @@ void sendConfig() {
   j += ",\"hasWifi\":false";
 #endif
   j += ",\"revision\":" + String(App::revision) + ",\"layout\":" + String((int)c.layout) + ",\"gamepad\":" + String(c.gamepad);
-  j += ",\"brightness\":" + String(c.brightness) + ",\"dimLamps\":" + String(c.dimLamps);
+  j += ",\"brightness\":" + String(c.brightness) + ",\"dimLamps\":" + String(c.dimLamps) + ",\"glow\":" + String(c.glow);
   j += ",\"language\":" + String((int)c.language) + ",\"direction\":" + String((int)c.direction);
   j += ",\"ssid\":" + jsonText(c.ssid) + ",\"hasPass\":" + (c.pass[0] ? "true" : "false") + ",\"levers\":[";
   for (int i = 0; i < LEVERS; i++) {
     const LeverConfig& l = c.levers[i];
     if (i) j += ',';
     j += "{\"source\":" + String((int)l.source) + ",\"points\":" + String(l.points) + ",\"zone\":" + String(l.zone / 10.0f, 1) + ",\"emergency\":" + String(l.emergency / 10.0f, 1) + ",\"brake\":" + String((int)l.brake);
-    j += ",\"low\":" + String(l.low) + ",\"neutral\":" + String(l.neutral) + ",\"high\":" + String(l.high) + "}";
+    j += ",\"low\":" + String(l.low) + ",\"neutral\":" + String(l.neutral) + ",\"high\":" + String(l.high) + ",\"feel\":" + String(l.feel) + "}";
   }
   server.send(200, "application/json", j + "]}");
 }
@@ -71,7 +71,9 @@ void sendState() {
   for (int i = 0; i < LEVERS; i++) {
     if (i) j += ',';
     j += "{\"value\":" + String(s.axes[i] == NO_AXIS ? OUT_CENTER : s.axes[i]) + ",\"raw\":" + String(s.raw[i]);
-    j += ",\"status\":" + String((int)s.status[i]) + ",\"agc\":" + String(s.agc[i]) + "}";
+    j += ",\"status\":" + String((int)s.status[i]) + ",\"agc\":" + String(s.agc[i]);
+    if (const Source source = App::config.levers[i].source; isModule(source)) j += ",\"motor\":" + String((int)s.motors[moduleOf(source)].state) + ",\"fault\":" + String((int)s.motors[moduleOf(source)].fault);
+    j += "}";
   }
   char buttons[17];
   hexButtons(buttons, sizeof(buttons), s.buttons);
@@ -220,6 +222,7 @@ Config fromForm() {
   if (server.hasArg("brightness")) next.brightness = constrain(server.arg("brightness").toInt(), 0, 255);
   if (server.hasArg("dimLamps")) next.dimLamps = server.arg("dimLamps") == "1";
   // The two layouts have different sensors: start from what each one has.
+  if (next.layout == Layout::Platform) next.glow = server.arg("glow") == "1";
   const bool rewired = server.arg("was") != String((int)next.layout);
   Config fresh;
   fresh.defaults(next.layout);
@@ -228,12 +231,15 @@ Config fromForm() {
     LeverConfig& l = next.levers[i];
     // A lever that is not in the form is not used.
     const Source source = rewired ? fresh.levers[i].source : (Source)constrain(server.arg("source" + n).toInt(), 0, 255);
+    // Another lever gets the feel it usually has, not the one the form still shows.
+    const bool turned = source != l.source || (server.arg("brake" + n) == "1") != l.brake;
     if (source != l.source) l.reset(source);
     if (!server.hasArg("source" + n)) continue;
     const bool brake = server.arg("brake" + n) == "1";
     if (brake != l.brake) l.setBrake(brake);
     l.zone = tenths("zone" + n);
     l.emergency = tenths("emergency" + n);
+    if (server.hasArg("feel" + n) && !turned) l.feel = constrain(server.arg("feel" + n).toInt(), 0, 255);
   }
   // Only the desk has a fixed emergency button for the end of a lever.
   if (next.layout != Layout::Platform) {
@@ -245,6 +251,7 @@ Config fromForm() {
 
 void save() {
   if (!fromConfigurator()) return;
+  if (Display::gameRuns()) return answer("Close the game first: the desk restarts after saving, and its levers look for their zero.", "bad");
   if (server.arg("revision") != String(App::revision)) return answer("The settings were changed on the screen or in DragonBridge. Reload the page and try again.", "bad");
   Config next = fromForm();
   const char* problem = next.problem();
@@ -255,6 +262,7 @@ void save() {
   }
   if (problem) return answer(problem, "bad");
 
+  next.assigned = true;
   App::config = next;
   App::save();
   // Asks for the page until the controller is back.

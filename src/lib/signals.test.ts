@@ -25,7 +25,7 @@ test('the app knows the firmware it comes with', () => {
 
 test('an older desk and an older app are told apart', () => {
     assert.equal(versionProblem(DESK_FIRMWARE), null)
-    assert.equal(versionProblem('2.2.9'), 'oldFirmware')
-    assert.equal(versionProblem('2.10.0'), 'oldApp')
+    assert.equal(versionProblem('2.9.9'), 'oldFirmware')
+    assert.equal(versionProblem('3.10.0'), 'oldApp')
     assert.equal(versionProblem('10.0.0'), 'oldApp')
 })

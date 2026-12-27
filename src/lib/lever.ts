@@ -11,12 +11,12 @@ export interface LeverTravel {
 const LOW = 1
 const NEUTRAL = 2
 const HIGH = 4
-/** From this source on the sensor is a magnet, whose angle wraps at 4096. */
-const FIRST_ANGLE = 4
+/** This source is a magnet, whose angle wraps at 4096. The encoder of a lever module does not. */
+const ANGLE = 4
 
 function way(lever: LeverTravel, to: number): number {
     const d = to - lever.low
-    if (lever.source < FIRST_ANGLE) return d
+    if (lever.source !== ANGLE) return d
     return d > 2048 ? d - 4096 : d < -2048 ? d + 4096 : d
 }
 

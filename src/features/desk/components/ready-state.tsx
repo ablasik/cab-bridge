@@ -96,11 +96,19 @@ export function ReadyState() {
             return { text: 'The list on the right has the vehicles.' }
         if (problem === 'powerBoard')
             return {
-                text: 'The power board of the desk does not answer. Unplug the USB-C cable and plug it in again.'
+                text: 'The power chip of the desk does not answer. Unplug the USB-C cable and plug it in again.'
             }
         if (problem === 'weakCharger')
             return {
-                text: 'The button lamps need a USB-C charger with 20 V and 1.5 A (30 W or more).'
+                text: 'Levers and button lamps need a USB-C charger with 20 V and 1.5 A (30 W or more).'
+            }
+        if (problem === 'searching')
+            return {
+                text: 'A lever looks for its zero and moves by itself. Keep your hands off it for some seconds.'
+            }
+        if (problem === 'noSensor')
+            return {
+                text: 'The desk gets no angle from a lever. Its settings page names the reason under Diagnosis.'
             }
         if (store.driveHeld)
             return {

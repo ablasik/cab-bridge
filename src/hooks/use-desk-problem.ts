@@ -3,24 +3,18 @@ import { MISSES, useController } from '@/hooks/use-controller'
 import {
     controllerApi,
     DESK_LAYOUT,
-    LEVER_STATUS,
+    deskProblem,
     versionProblem
 } from '@/lib/controller'
 
 const CHECK_MS = 3000
 
-type DeskProblem =
-    | 'weakCharger'
-    | 'powerBoard'
-    | 'unreachable'
-    | 'oldFirmware'
-    | 'oldApp'
-    | { calibrate: number }
+type DeskProblem = ReturnType<typeof deskProblem>
 
 /** What is wrong with the desk itself, or null. Checked rarely, it may run while driving. */
 export function useDeskProblem(connected: boolean) {
     const { config, failed } = useController(connected)
-    const [problem, setProblem] = useState<DeskProblem | null>(null)
+    const [problem, setProblem] = useState<DeskProblem>(null)
     const isDesk = config?.layout === DESK_LAYOUT
 
     useEffect(() => {
@@ -30,12 +24,7 @@ export function useDeskProblem(connected: boolean) {
             controllerApi.live().then(
                 (state) => {
                     missed = 0
-                    const lever = state.levers.findIndex(
-                        (l) => l.status === LEVER_STATUS.notCalibrated
-                    )
-                    if (!state.powerBoard) setProblem('powerBoard')
-                    else if (!state.lampSupply) setProblem('weakCharger')
-                    else setProblem(lever < 0 ? null : { calibrate: lever })
+                    setProblem(deskProblem(state))
                 },
                 () => {
                     if (++missed >= MISSES) setProblem(null)

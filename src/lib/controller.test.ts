@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { controllerApi } from './controller.ts'
+import { controllerApi, deskProblem, LEVER_STATUS } from './controller.ts'
 
 const lever = {
     source: 6,
@@ -37,4 +37,19 @@ test('older firmware has no revision', async () => {
     const sent = backend(desk) as { revision?: number }[]
     await controllerApi.setLever(0, { zone: 7 })
     assert.equal(sent[0].revision, undefined)
+})
+
+test('a lever without an angle is not called uncalibrated', () => {
+    const { off, ok, noSensor, notCalibrated, searching } = LEVER_STATUS
+    const problem = (...status: number[]) =>
+        deskProblem({
+            levers: status.map((s) => ({ raw: 0, status: s })),
+            lampSupply: true,
+            powerBoard: true
+        })
+    assert.equal(problem(ok, ok, off), null)
+    assert.equal(problem(noSensor, notCalibrated), 'noSensor')
+    assert.equal(problem(ok, noSensor, off), 'noSensor')
+    assert.equal(problem(noSensor, searching), 'searching')
+    assert.deepEqual(problem(ok, notCalibrated), { calibrate: 1 })
 })

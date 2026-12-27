@@ -1,4 +1,4 @@
-# power board: 12 V for the lamps, 5 V for the Pico and the display. Limits at the corners, from the data sheets (LMR33630 SNVSAN3F, TPS1H200A, TCA9534A). Run it after a change of any value
+# main board: 12 V for the lamps, 5 V for the Pico and the display, 20 V for the motors. Limits at the corners, from the data sheets (LMR33630 SNVSAN3F, TPS1H200A, TCA9534A). Run it after a change of any value
 # Every line is asserted, so the script stops at the first limit that does not hold
 import itertools
 
@@ -15,7 +15,7 @@ def span(f, *r):  # corners of resistors with 1 %
     return min(v), max(v)
 
 
-for name, vout, top, bottom, L, io, lo, hi in (('12 V', 12, 100e3, 9.1e3, 15e-6, 0.75, 11.4, 12.6), ('12 V, lamps dim', 5, 100e3, 25.1e3, 15e-6, 0.3, 4.0, 5.25), ('5 V', 5, 30e3, 7.5e3, 15e-6, 0.5, 4.75, 5.25)):
+for name, vout, top, bottom, L, io, lo, hi in (('12 V', 12, 100e3, 9.1e3, 15e-6, 0.75, 11.4, 12.6), ('5 V', 5, 30e3, 7.5e3, 15e-6, 0.5, 4.75, 5.25)):
     a, z = span(lambda t, b: 1 + t / b, top, bottom)
     ok(f'{name} rail', (a * VREF[0], z * VREF[2]), lo, hi)
     assert L * 0.8 >= 0.28e-6 * vout / (FSW / 1e6), 'coil too small for the control loop'  # formula 5: microhenry, volt, megahertz
@@ -33,6 +33,7 @@ ok('gate of Q2 at 21.5 V, R5 and R6 with 5 %', (0, 21.5 * 105 / (105 + 20.9)), 0
 track = 0.048 * 10**0.44 * (0.5 / 0.0254 * 35 / 25.4) ** 0.725
 ok('current at 20 V with everything on', (0, (12 * 0.75 + 5 * 0.5) / 0.85 / 19), 0, round(track, 2), 'A')
 ok('current of the lamps', (0, 0.75), 0, round(track, 2), 'A')
-# main board: current limit of the 3.3 V of each ribbon, TPS2553 with 150 k and 1 % (SLVS841, equations 1 and 3). Four modules take half of the 195 mA that prototypes/electronics-sim calculates for eight
-lo, hi = 25230 / (150 * 1.01) ** 1.016, 22980 / (150 * 0.99) ** 0.94
-ok('limit of the 3.3 V of a ribbon', (lo, hi), 195 / 2 * 1.5, 300 - 63, 'mA')  # 63 mA for the display, the Pico gives 300 mA
+# the whole desk at 20 V: lamps, display and Pico 0.71 A, a motor 0.25 A while it holds its full force (simulated). A charger may be 5 % low, so 5 % stay free
+for levers, charger in ((1, 1.5), (2, 1.5), (3, 2.25)):
+    ok(f'desk with {levers} motor levers', (0, 0.71 + 0.25 * levers), 0, round(charger * 0.95, 2), 'A')
+ok('two motors on one ribbon, fuse F2 or F3', (0, 0.25 * 2), 0, 0.75, 'A')

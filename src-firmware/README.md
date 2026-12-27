@@ -4,8 +4,8 @@ Firmware for Raspberry Pi Pico 2 and Pico 2 W. It reads levers and buttons and s
 over Wi-Fi on the Pico 2 W. It runs on the RISC-V cores of the RP2350: one core only reads the controls, the other one
 does the screen and the network. The first Pico (RP2040) is not supported.
 
-**Status:** both builds compile. The lever logic, the reading of the sensors and the pictures on the screen were run in
-simulations on a PC. Nothing has been tested on a real board yet.
+**Status:** both builds compile. The lever logic, the motors with their start and their faults, and the pictures on the screen were run
+in simulations on a PC. Nothing has been tested on a real board yet.
 
 ## Build and flash
 
@@ -49,7 +49,7 @@ screen, and on the Wi-Fi page over the cable, where you can also make a new one.
 password when the DATA cable is plugged in once. The connection is not encrypted, so do not use the desk in a network of
 strangers. The page never shows the saved password of your Wi-Fi.
 
-Calibrate each lever first. A **drive lever** has three positions: braking to
+Calibrate each lever first, a lever with a motor right at its hard stops: without the whole travel it gets no force. A **drive lever** has three positions: braking to
 the stop (past the ridge of the emergency brake, when there is one), neutral and full throttle. A **train
 brake** or any other lever has two ends: first the one where the brake releases, then the emergency brake, in the order
 in which the game counts the positions. Move the lever there and press the matching button. This also sets the
@@ -60,23 +60,23 @@ a drive lever, all others with two ends. Changing the type clears the calibratio
 
 ## Wiring
 
-Both layouts: an AS5600 magnetic sensor on GP20 (SDA) and GP21 (SCL), DIR to GND. A potentiometer goes
-between ADC_VREF (pin 35) and AGND (pin 33), never 5 V.
+Button panel: an AS5600 magnetic sensor on GP20 (SDA) and GP21 (SCL), DIR to GND, or potentiometers
+between ADC_VREF (pin 35) and AGND (pin 33), never 5 V. In the desk the encoder in the motor of each lever gives the angle.
 
-| Function         | Button panel                                            | Modular desk                                                                                          |
-| ---------------- | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Potentiometers   | GP26, GP27, GP28                                        | none, those pins have other jobs                                                                      |
-| Right ribbon     |                                                         | GP6 (SDA), GP7 (SCL)                                                                                  |
-| Direct buttons   | GP2 to GP14, GP16, GP18, GP19                           | GP14 to GP19, GP26, GP27, see the protocol                                                            |
-| Expander         | MCP23017 at 0x20 on GP20 and GP21: 14 more buttons      | MCP23017 at 0x27: four buttons and the button lamps                                                   |
-| Calibrate levers | GP17, hold 3 s, then move every lever end to end in 5 s | on the screen                                                                                         |
-| Menu knob        |                                                         | A GP11, B GP12, push GP13                                                                             |
-| Headlight knob   |                                                         | A GP8, B GP9, push GP10, an axis of its own                                                           |
-| Screen (ST7796S) |                                                         | SCK GP2, MOSI GP3, CS GP5, DC GP4, RST GP1, BL GP0                                                    |
-| Lamp supply      |                                                         | GP22 switches 12 V on, GP28 reads the voltage at the USB-C socket, STUSB4500 at 0x28 on GP20 and GP21 |
+| Function         | Button panel                                            | Modular desk                                                                                                  |
+| ---------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Potentiometers   | GP26, GP27, GP28                                        | none, those pins have other jobs                                                                              |
+| Lever modules    |                                                         | RS-485. Left: TX GP16, RX GP17, DE GP18. Right: TX GP4, RX GP5, DE GP3. Reset lines GP14 and GP15             |
+| Direct buttons   | GP2 to GP14, GP16, GP18, GP19                           | none                                                                                                          |
+| Buttons on I2C   | MCP23017 at 0x20 on GP20 and GP21: 14 more buttons      | MCP23017 at 0x20 with its interrupt on GP22, lamps on two TLC59108F at 0x44 and 0x45                          |
+| Calibrate levers | GP17, hold 3 s, then move every lever end to end in 5 s | on the screen                                                                                                 |
+| Menu knob        |                                                         | A GP2, B GP1, push GP0                                                                                        |
+| Headlight knob   |                                                         | A GP9, B GP8, push GP6, an axis of its own                                                                    |
+| Screen (ST7796S) |                                                         | SCK GP26, MOSI GP27, CS GP12, DC GP13, RST GP11, BL GP10                                                      |
+| Supply           |                                                         | GP7 switches the 12 V of the lamps, GP28 reads the voltage at the socket, STUSB4500 at 0x28, TCA9534A at 0x38 |
 
 The desk pins are those of the main board in `hardware/platform/WIRING.md`. The two layouts use the same pins
-in opposite directions, so the firmware looks for the expander at 0x27 at every start and then takes the desk
+in opposite directions, so the firmware looks for the chips at 0x38 and 0x28 at every start and then takes the desk
 layout by itself.
 
 Store the neutral position of a drive lever, or it can send a little power at rest. The configurator
@@ -98,19 +98,20 @@ An MCP23017 gives 14 buttons: GPA7 and GPB7 are outputs only.
 One click of the headlight knob is one light setting and a push switches the lights off. DragonBridge tells the
 controller how many settings the vehicle has. The bundled `impuls2-desk` profile matches this desk.
 
-The desk needs a USB-C charger with 20 V and at least 1.5 A. With a weaker one the screen, the buttons and the
-levers work, but the button lamps stay off, and the screen and DragonBridge say what to connect instead.
+The desk needs a USB-C charger with 20 V and at least 1.5 A for up to two motors, 2.25 A for three and 3 A for four. With a weaker one
+the screen, the knobs and the button panel work. The lever modules have no power then, so levers, their buttons and all lamps
+are off, and the screen and DragonBridge say what to connect instead.
 
-At the first start the firmware writes this wish, with 5 V as the fallback, into the memory of the STUSB4500 on the power
+At the first start the firmware writes this wish, with 5 V as the fallback, into the memory of the STUSB4500 on the main
 board, reads it back and restarts the USB-C side and the Pico. After that the memory is only read.
 
-The lamps go on only when the answer of the STUSB4500 and the voltage at the socket agree for 0.2 s. Without 20 V the
-power board makes no 12 V for them, whatever the firmware does.
+Lamps and motors go on only when the answer of the STUSB4500 and the voltage at the socket agree for 0.2 s, and off within 0.02 s when they do
+not.
 
 The button lamps have two levels, bright and dim, chosen in the settings and independent of the screen: for the dim one the
-power board lowers the 12 V to 5 V.
-When its switch reports a short of the lamps for half a second, the screen says so. Below four lit lamps the report
-can also mean "too little load", so it does not count.
+12 V are on for a fifth of the time, 200 times a second. A second setting lets buttons with a dark lamp glow faintly.
+When the switch of the lamps reports a short for half a second, the screen says so. Below four lit lamps the report
+can also mean "too little load", and dim lamps switch it off all the time, so it does not count then.
 
 The configurator can light one lamp or all of them without the game, for the first start of a new desk. The same limits hold.
 
@@ -120,32 +121,56 @@ The same line names a module or lever that does not work, and a lever that must 
 
 ### Lever modules
 
-Up to four lever modules sit on each side of the control module, counted from it: the left ribbon is GP20 and GP21,
-the right one GP6 and GP7. Each has an MCP23017 at 0x20 plus its number on the DIP switch (0 to 3):
+Two lever modules fit on each side of the control module. The switch MODULE NO on the lever board tells the first from the second one:
+pole 1 on for the first, pole 2 on for the second. The Pico keeps every motor chip (TMC9660) in reset, releases one after the other,
+gives each its address and settings, and then talks to all of them at 1 Mbit/s, both sides at the same time.
 
-| Pins         | Use                                                                                                                                                 |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GPA0 to GPA5 | contacts, bits 12 to 17 on the first module on the left, the next six on the next. The node board has a plug for GPA0 to GPA2, the others stay open |
-| GPB0         | connects the AS5600, because every AS5600 has the same address                                                                                      |
-| GPB1 to GPB6 | lamps of the contacts                                                                                                                               |
+At the first start with 20 V every module found becomes a lever, counted from the left, and the first one has
+the direction buttons. Settings on the screen or the configurator change that. Another module for a lever means another range, so
+calibrate that lever again.
 
-One module has the direction buttons. Its GPA0 to GPA2 are forward, neutral and reverse and always use bits 0 to 2.
+**After every start a lever looks for its zero.** It does not know its angle before the zero mark of its encoder has passed once, so it
+moves by itself, 20 degrees in a second and with at most 2.5 N, up to one stop and then the other way, and back to where it stood. Until then
+the game gets nothing from it. A hand that holds it stops it, and it tries again after ten seconds.
 
-At the first start every module with an angle sensor becomes a lever, counted from the left, and the first one has
-the direction buttons. Settings on the screen or the configurator change that. A module without a sensor is just six
-more buttons. Another module for a lever means another sensor, so calibrate that lever again. Modules are searched
-at every start, not while running.
+**The zero mark comes once in a turn of the motor, that is every 90 degrees of the lever**, and the travel has 80.6. So on one or two of the
+16 teeth of the small pulley the mark lies outside the travel. The lever then goes from stop to stop, gives up after three tries and the screen
+says "no zero mark": move the belt by two teeth, and store the range of the lever again, because it counts from the mark. That is more than the gap of 9.4 degrees, so it is always enough.
 
-There can be as many levers as modules, eight at most. Levers on one ribbon take turns, a thousand readings a second
-in total, and the filter allows for that. When a module or its sensor is lost for a second, a lever with a neutral
-position goes to zero power and gives power again only after it was at neutral. A braking lever stays where it was.
+**The force** follows a table of points for each feel, S1 to S10 (`feels.h`), and is chosen for each lever in the settings. The spring that
+holds the lever runs in the motor chip, 20000 times a second. The Pico only moves its other end, about every millisecond, and takes the weight of the lever off. Limits:
+8 N at the grip, 7 W for copper and push together, 2 W in the copper on average over a minute, and less force from 60 to 70 degrees of the
+motor. The belt has 64 and 16 teeth: both numbers stand in `lever.h`, and current, speed, power and angle follow from them.
+
+**Any doubt means no force:**
+
+| What happens                                     | What the desk does                                                                                |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| no message to a motor chip for 25 ms             | the chip switches its motor off by itself                                                         |
+| a module stops answering for 25 ms               | its buttons are released. After a second a drive lever gives no power, a brake stays where it was |
+| broken or shorted wire of the temperature sensor | no force, the lever still works. A shorted sensor looks like a motor above 75 degrees             |
+| encoder dead or unplugged at the start           | no zero, so no angle for the game and no force. The desk says "let go of the lever"               |
+| motor at 70 degrees                              | no force until it is below 60                                                                     |
+| short at the motor, chip or motor too hot        | no force until the desk starts again, the lever still works                                       |
+| range not calibrated or not the whole travel     | no force                                                                                          |
+| charger gone or too weak                         | both reset lines go down                                                                          |
+
+The screen, the page Diagnosis and the settings of the lever name the reason. A side that fails does not disturb the other one. A module that
+comes back is started again by itself, unless another one runs on the same side, or the other side has two: then the desk has to be
+restarted.
+
+**Known limit:** an encoder that dies or loses its plug while the desk runs is not noticed. The game keeps the last position of the lever, and
+the force is wrong but within its limits. To the motor chip this looks like a lever that stands still: it has no error flag for the encoder, and a
+zero mark that is there all the time is also right for a lever that rests on its mark. Start the desk again if a lever stops counting.
+
+When a drive lever was lost, it gives power again only after it was at neutral.
 
 Up to 24 lamps are lit at once. Beyond that the ones with the highest bits go dark first.
 
-The first module on the right has three buttons on its contacts GPA0 to GPA2: pantographs down, main switch and
+The first module on the right has three buttons: pantographs down, main switch and
 pantographs up, from right to left like the direction buttons. SimRail does not report their state, so their lamps stay dark. The same functions and the cab are also on the
 Controls page of the screen, so a desk without a right module can start the vehicle too. Any other function can go on any
-free contact: set its number under Buttons in the DragonBridge editor.
+free button: set its number under Buttons in the DragonBridge editor.
 
 ## Screen
 
@@ -162,18 +187,18 @@ purpose: they need a real button.
 SHP and CA, the first two lamps, appear in red on top of every other page while they are lit. Messages
 use the same line, so the pressures below stay live.
 
-| Page     | Shows                                                                                                            |
-| -------- | ---------------------------------------------------------------------------------------------------------------- |
-| Drive    | pressures and warning lamps from the game, such as SHP and CA                                                    |
-| Controls | rarely used vehicle functions from the profile, such as wipers, spring brake or isolation                        |
-| Status   | levers, headlight knob, link to DragonBridge, Wi-Fi, lamp supply                                                 |
-| Levers   | raw sensor values and magnet gain                                                                                |
-| Buttons  | every button                                                                                                     |
-| Settings | calibration, lever types and modules, brightness of the screen, bright or dim lamps, USB gamepad, Wi-Fi, restart |
+| Page     | Shows                                                                                                                         |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Drive    | pressures and warning lamps from the game, such as SHP and CA                                                                 |
+| Controls | rarely used vehicle functions from the profile, such as wipers, spring brake or isolation                                     |
+| Status   | levers, headlight knob, link to DragonBridge, Wi-Fi, lamp supply                                                              |
+| Levers   | state, motor and its temperature for every lever                                                                              |
+| Buttons  | every button                                                                                                                  |
+| Settings | calibration, lever types, modules and feels, brightness of the screen, bright or dim lamps, glow, USB gamepad, Wi-Fi, restart |
 
 ## Settings and updates
 
-A firmware update keeps the settings: calibration, modules, Wi-Fi and the rest. They are stored as records with a
+A firmware update keeps the settings: calibration, modules, Wi-Fi and the rest. Only from before version 3.0.0, for boards without motors, the range of a desk lever is dropped: it came from another sensor. They are stored as records with a
 number each (`settings.h`), so a newer firmware reads what an older one wrote and the other way round. There are two
 copies, written in turn: a power failure while saving costs the last change, not the settings.
 
@@ -198,27 +223,32 @@ in the game is not noticed.
 
 ## LED on the Pico
 
-Off = fine, slow blink = a lever has no sensor, no magnet or no calibration, fast blink = calibrating.
+Off = fine, slow blink = a lever has no angle, no power or no calibration, fast blink = calibrating.
 
 ## Files
 
-| File          | Content                                                    |
-| ------------- | ---------------------------------------------------------- |
-| `lever.h`     | calibration, filter and sweep, tested on the PC            |
-| `config.h`    | settings and the pin tables                                |
-| `settings.h`  | settings in flash that survive an update, tested on the PC |
-| `inputs.cpp`  | core 1: sensors, buttons, USB report at 125 Hz             |
-| `net.cpp`     | core 0: USB network, Wi-Fi, Wi-Fi stream                   |
-| `web.cpp`     | core 0: web server, answers of the page and for the app    |
-| `display.cpp` | core 0: screen and menu                                    |
-| `health.h`    | what both cores note for the diagnosis, tested on the PC   |
-| `diagnosis.h` | its verdicts and advice, tested on the PC                  |
-| `telemetry.h` | gauges and lamps from DragonBridge, tested on the PC       |
-| `polish.h`    | Polish letters for the screen, tested on the PC            |
-| `page.h`      | the configurator page as HTML, tested on the PC            |
-| `texts.h`     | its Polish texts, tested on the PC                         |
-| `head.html.h` | its styles                                                 |
-| `wifi.h`      | list of networks, tested on the PC                         |
-| `htmx.js.h`   | htmx 4.0.2, unchanged (Zero-Clause BSD)                    |
+| File           | Content                                                                                                       |
+| -------------- | ------------------------------------------------------------------------------------------------------------- |
+| `lever.h`      | calibration, filter and sweep, tested on the PC                                                               |
+| `config.h`     | settings and the pin tables                                                                                   |
+| `settings.h`   | settings in flash that survive an update, tested on the PC                                                    |
+| `inputs.cpp`   | core 1: buttons, levers, supply, USB report at 125 Hz                                                         |
+| `motor.h`      | force of the levers, start, zero search and faults of the motor chips, tested on the PC with a simulated chip |
+| `feels.h`      | the feels as points of angle and force                                                                        |
+| `tmc9660.h`    | frames and numbers of the motor chip, with the pages of its manuals                                           |
+| `motor_text.h` | what the user reads about a motor, tested on the PC                                                           |
+| `wires.cpp`    | core 1: RS-485 and reset lines                                                                                |
+| `net.cpp`      | core 0: USB network, Wi-Fi, Wi-Fi stream                                                                      |
+| `web.cpp`      | core 0: web server, answers of the page and for the app                                                       |
+| `display.cpp`  | core 0: screen and menu                                                                                       |
+| `health.h`     | what both cores note for the diagnosis, tested on the PC                                                      |
+| `diagnosis.h`  | its verdicts and advice, tested on the PC                                                                     |
+| `telemetry.h`  | gauges and lamps from DragonBridge, tested on the PC                                                          |
+| `polish.h`     | Polish letters for the screen, tested on the PC                                                               |
+| `page.h`       | the configurator page as HTML, tested on the PC                                                               |
+| `texts.h`      | its Polish texts, tested on the PC                                                                            |
+| `head.html.h`  | its styles                                                                                                    |
+| `wifi.h`       | list of networks, tested on the PC                                                                            |
+| `htmx.js.h`    | htmx 4.0.2, unchanged (Zero-Clause BSD)                                                                       |
 
 The frame format is in `docs/SERIAL-PROTOCOL.md`.

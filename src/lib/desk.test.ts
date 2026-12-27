@@ -17,10 +17,13 @@ test('a lever is drawn where it stands, also across the wrap of the magnet', () 
     const pot = { source: 1, points: 5, low: 1000, neutral: 0, high: 5000 }
     assert.equal(place(pot, 2000), 0.25)
     assert.equal(place(pot, 9000), 1)
-    const magnet = { source: 6, points: 7, low: 300, neutral: 0, high: 3486 }
+    const magnet = { source: 4, points: 7, low: 300, neutral: 0, high: 3486 }
     assert.equal(place(magnet, 3941), 0.5)
     assert.equal(place(magnet, 350), 0)
     assert.equal(place({ ...magnet, points: 3 }, 3941), null)
+    // The encoder of a lever module counts through.
+    const module = { ...magnet, source: 6, low: 6400, high: 9982 }
+    assert.equal(place(module, 8191), 0.5)
 })
 
 test('captured positions must go one way', () => {
