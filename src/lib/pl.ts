@@ -245,8 +245,8 @@ export const texts = {
         'Możesz jechać, ale pulpit nie może tu zgłosić swoich usterek. Windows 10 nie ma sterownika jego sieci USB: połącz się przez Wi-Fi, żeby je widzieć.',
     'The power board of the desk does not answer. Unplug the USB-C cable and plug it in again.':
         'Płytka zasilania pulpitu nie odpowiada. Odłącz kabel USB-C i podłącz go znowu.',
-    'The button lamps need a USB-C charger with 20 V and 3 A (60 W or more).':
-        'Lampki przycisków potrzebują ładowarki USB-C z 20 V i 3 A (60 W lub więcej).',
+    'The button lamps need a USB-C charger with 20 V and 1.5 A (30 W or more).':
+        'Lampki przycisków potrzebują ładowarki USB-C z 20 V i 1,5 A (30 W lub więcej).',
     'All set. You can drive.': 'Wszystko gotowe. Możesz jechać.',
     'Direction back': 'Kierunek tył',
     'Direction neutral': 'Kierunek neutralny',

@@ -67,10 +67,11 @@ public:
       h += item("Direction buttons", "Lever modules are counted from the control module, as set on their DIP switch.") + select("direction") + option(0, c.direction, t("Not used"));
       for (int m = 0; m < MODULES; m++) h += option((int)fromModule(m), c.direction, sourceName(fromModule(m)));
       h += "</select></label>" + item("Screen brightness") + slider("brightness", c.brightness, 5, 100, 5) + "</label>";
+      h += item("Button lamps") + select("dimLamps") + option(0, c.dimLamps, t("Bright")) + option(1, c.dimLamps, t("Dim")) + "</select></label>";
     }
     h += item("USB gamepad", "For MaSzyna. Leave it off in SimRail: DragonBridge already controls the train there, and the game would get every input twice.") +
          "<input type=\"checkbox\" class=\"switch\" name=\"gamepad\" value=\"1\"" + std::string(c.gamepad ? " checked" : "") + "></label>";
-    h += "<div class=\"item\"><div><h3>" + t("Firmware update") + "</h3>" + hint("The Pico restarts as a USB drive. Copy the new file onto it: dragonbridge-pico2w.uf2 for a Pico 2 W, dragonbridge-pico2.uf2 for a Pico 2. This needs a USB cable to a computer. To cancel, unplug the desk. If the desk stays dead because copying broke off: unplug it, open it, hold BOOTSEL on the Pico while you plug in the USB cable, and copy the file again.") + "</div>";
+    h += "<div class=\"item\"><div><h3>" + t("Firmware update") + "</h3>" + hint("The Pico restarts as a USB drive. Copy the new file onto it: dragonbridge-pico2w.uf2 for a Pico 2 W, dragonbridge-pico2.uf2 for a Pico 2. This needs a USB cable to a computer. To cancel, unplug the desk. If the desk stays dead because copying broke off: unplug the charger, leave the cable to the computer in DATA, open the desk, hold BOOTSEL on the Pico while you plug the charger into POWER, and copy the file again.") + "</div>";
     h += "<button type=\"button\" hx-post=\"/boot\" hx-swap=\"none\" hx-confirm=\"" + t("Restart as a USB drive? The controls stop until the new firmware is copied.") + "\">" + t("Restart") + "</button></div></div>";
 
     h += "<div class=\"savebar\"><span>" + t("Unsaved changes") + "</span><button type=\"button\" hx-get=\"/page\" hx-target=\"#page\" hx-swap=\"outerHTML\">" + t("Undo") + "</button><button class=\"main\">" + t("Save and restart") + "</button></div></form>";
@@ -440,7 +441,7 @@ private:
                        : !s.expander                    ? "The button lamps do not answer: no expander at 0x27."
                        : !s.powerBoard                  ? "The power board does not answer. Unplug the USB-C cable and plug it in again."
                        : s.lampSupply                   ? "The charger feeds the button lamps."
-                                      : "The button lamps need a USB-C charger with 20 V and 3 A (60 W or more).";
+                                      : "The button lamps need a USB-C charger with 20 V and 1.5 A (30 W or more).";
     return "<p class=\"hint\"" + id("modules", swap) + ">" + t(text) + "</p>";
   }
 

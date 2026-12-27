@@ -145,7 +145,7 @@ def inserts():
 
 # ---- detents ----
 def detents():
-    s1, s10 = cam.sweep('segment-s1', 1, 0.8), cam.sweep('segment-s10', 2, 0.8)
+    s1, s10 = cam.sweep('segment-s1', 1, cam.STOP), cam.sweep('segment-s10', 2, cam.STOP)
     small = (s1['touch'] > 0) & (s1['touch'] < 4)
     r1, F1 = float(s1['touch'][small].min()), float(s1['roller'][small].max())
     r10 = float(s10['touch'][s10['touch'] > 0].min())
@@ -163,11 +163,11 @@ def detents():
     tau = lambda length: K * 8 * cam.RATE * (cam.FREE - length) * D / pi / d**3
     shear = 0.67 * 1900
     swing = 241 / (1 - 379 / shear)
-    for adjuster in (0, 0.8):
+    for adjuster in (0, 0.5, cam.STOP):
         x = cam.sweep('segment-s10', 2, adjuster)['length']
         lo, hi = tau(x.max()), tau(x.min())
         row('Detent spring, endless life', f'S10, adjuster in by {adjuster} mm', (hi - lo) / 2 / swing + (hi + lo) / 2 / shear, 1, 'of Goodman', 'breaks')
-    row('Detent spring, shortest length', 'S10, adjuster in', cam.MIN_LEN, float(s10['length'].min()), 'mm', 'below the length the maker allows')
+    row('Detent spring, shortest length', 'S10, adjuster at its stop', cam.MIN_LEN, float(s10['length'].min()), 'mm', 'below the length the maker allows')
     # weight against the detent of S1 at rest, S10 springing back to 0 against its own friction
     back = {}
     for bump in (-0.15, 0.0, 0.15):
@@ -284,13 +284,13 @@ def check():
     dipole = 3 * 1000 * 1.19 * pi * 9 * 2.5 / (4 * pi) * (far + 1.25) / (1 + (far + 1.25) ** 2) ** 2.5
     assert abs(field(far, 0) / dipole - 1) < 0.01
     assert abs(modulus(23) - 1) < 1e-9
-    a = cam.sweep('segment-s1', 1)
+    a = cam.sweep('segment-s1', 1, cam.SET)
     near = abs(a['lever']) < 8
     assert abs(a['grip'][near].max() - 2.5) < 0.25, 'DESIGN.md: 2.5 N to leave zero on S1'
     ridge = (a['lever'] > 28) & (a['lever'] < 34)
     assert abs(a['grip'][ridge].max() - 2.2) < 0.2, a['grip'][ridge].max()  # DESIGN.md: 2.2 N over the ridge
     b = cam.sweep('segment-s10', 2)
-    assert abs(abs(b['grip']).max() - 4.5) < 0.4, 'DESIGN.md: 4.5 N for the strongest detent'
+    assert abs(abs(b['grip']).max() - 3.8) < 0.2, 'DESIGN.md: 3.8 N for the strongest detent'
     b = FEM['beam check']
     assert abs(b['deflection'] / b['deflection_formula'] - 1) < 0.05 and abs(b['stress'] / b['stress_formula'] - 1) < 0.05
     for k, v in FEM.items():

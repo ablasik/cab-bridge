@@ -77,18 +77,18 @@ struct Angle {
   }
 } sensors[8];
 
-/// STUSB4500 on a charger with 20 V and 3 A. A new one asks for 15 V in its second profile, until the firmware
+/// STUSB4500 on a charger with 20 V. The desk asks for 1.5 A. A new one asks for 15 V in its second profile, until the firmware
 /// has written its memory and restarted the port.
 struct PortController {
   uint8_t reg[256] = {}, memory[5][8] = {};
   void start() {
-    static constexpr uint8_t WANTED[2][8] = {{0x00, 0x19, 0x54, 0xAF, 0xFB, 0x35, 0x5F, 0x00}, {0x00, 0x64, 0x90, 0x21, 0x43, 0x00, 0x50, 0xFB}};
+    static constexpr uint8_t WANTED[2][8] = {{0x00, 0x19, 0x54, 0xAF, 0xF5, 0x35, 0x5F, 0x00}, {0x00, 0x64, 0x90, 0x21, 0x43, 0x00, 0x50, 0xFB}};
     const bool ours = !memcmp(memory[3], WANTED, sizeof(WANTED));
     auto field = [&](int at, int value) { reg[at + 1] = value << 2, reg[at + 2] = value >> 6; };
     reg[0x0E] = 1, reg[0x11] = 3, reg[0x29] = 0x18;
     reg[0x70] = ours ? 2 : 3;
     field(0x89, ours ? 400 : 300);
-    field(0x91, 300);
+    field(0x91, ours ? 150 : 300);
   }
   void write(uint8_t at, uint8_t value) {
     const bool wasReset = reg[0x23];
@@ -102,6 +102,18 @@ struct PortController {
     reg[at] &= ~0x10;
   }
 } port;
+
+/// TCA9534A on the power board: P0 is the level of the lamps, held high by a resistor, P1 12 V are there, P3 low is a
+/// short of the lamps, P4 a computer is at DATA. The rest hangs on ground.
+struct BoardPins {
+  uint8_t out = 0xFF, config = 0xFF;
+  bool shorted = false;
+  uint8_t level() const { return (out & ~config) | ((0x13 | !shorted << 3) & config); }
+  void write(uint8_t at, uint8_t value) {
+    if (at == 1) out = value;
+    if (at == 3) config = value;
+  }
+} boardPins;
 
 bool busHangs = false;
 int vbusMv = 20000;
@@ -122,6 +134,7 @@ Chip find(const TwoWire* bus, uint8_t address) {
   if (address >= 0x20 && address < 0x24) return expander(modules[side + address - 0x20]);
   if (!side && address == 0x27) return expander(mainBoard);
   if (!side && address == 0x28) return {[](uint8_t at) { return port.reg[at]; }, [](uint8_t at, uint8_t v) { port.write(at, v); }};
+  if (!side && address == 0x38) return {[](uint8_t at) { return at ? at == 1 ? boardPins.out : boardPins.config : boardPins.level(); }, [](uint8_t at, uint8_t v) { boardPins.write(at, v); }};
   if (address != 0x36) return {};
   Chip found;
   for (int m = side; m < side + 4; m++) {
@@ -266,6 +279,7 @@ void command(const std::string& line) {
   else if (what == "gpio" && in >> a >> b) pins[a] = b;
   else if (what == "pot" && in >> a >> b) pots[a] = b;
   else if (what == "vbus" && in >> a) vbusMv = a;
+  else if (what == "short" && in >> a) boardPins.shorted = a;
   else if (what == "bus" && in >> a) busHangs = !a;
   else if (what == "wifi" && in >> a) radio = a;
   else if (what == "stall" && in >> a) stallMs = a;
@@ -282,7 +296,8 @@ void command(const std::string& line) {
     std::string rest;
     char part[8];
     for (const Expander& m : modules) snprintf(part, sizeof(part), " %02x", m.there ? m.output(1) >> 1 & 0x3F : 0), rest += part;
-    say("lamps %d %04x%s\n", pins[22], mainBoard.output(0) | mainBoard.output(1) << 8, rest.c_str());
+    say("lamps %d %04x%s\n", pins[22] ? boardPins.level() & 1 ? 1 : 2 : 0,  // 2 is dim
+         mainBoard.output(0) | mainBoard.output(1) << 8, rest.c_str());
   } else if (what == "screen") {
     std::string text;
     int y = -1;

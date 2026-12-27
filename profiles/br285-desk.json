@@ -275,6 +275,34 @@
     ],
     "screenControls": [
         {
+            "label": "Cruise mode",
+            "type": "choice",
+            "mqttTopic": "physics_input_general/speed_ctrl",
+            "options": [
+                {
+                    "label": "Off",
+                    "value": 0
+                },
+                {
+                    "label": "Speed -",
+                    "value": 1
+                },
+                {
+                    "label": "Keep",
+                    "value": 2
+                },
+                {
+                    "label": "Speed +",
+                    "value": 3
+                },
+                {
+                    "label": "Vmax",
+                    "value": 4
+                }
+            ],
+            "confirm": false
+        },
+        {
             "label": "Cab activation",
             "type": "choice",
             "mqttTopic": "physics_input_traxx_e186/activation_handle",
@@ -310,34 +338,6 @@
                 {
                     "label": "Run",
                     "value": 0
-                }
-            ],
-            "confirm": false
-        },
-        {
-            "label": "Cruise mode",
-            "type": "choice",
-            "mqttTopic": "physics_input_general/speed_ctrl",
-            "options": [
-                {
-                    "label": "Off",
-                    "value": 0
-                },
-                {
-                    "label": "Speed -",
-                    "value": 1
-                },
-                {
-                    "label": "Keep",
-                    "value": 2
-                },
-                {
-                    "label": "Speed +",
-                    "value": 3
-                },
-                {
-                    "label": "Vmax",
-                    "value": 4
                 }
             ],
             "confirm": false

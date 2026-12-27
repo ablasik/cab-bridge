@@ -22,16 +22,18 @@
             "mqttTopic": "physics_input_general/main_brake",
             "outputMin": 0,
             "outputMax": 4,
-            "steps": 5,
+            "steps": 6,
             "inverted": false,
             "stepLabels": [
                 "Fast charge",
+                "Driving",
                 "Release",
                 "Hold",
                 "Apply",
                 "Emergency brake"
             ],
-            "manipulatorType": "stepped"
+            "manipulatorType": "stepped",
+            "stepValues": [0, 1, 1, 2, 3, 4]
         },
         {
             "index": 2,
@@ -276,58 +278,6 @@
     ],
     "screenControls": [
         {
-            "label": "Cab activation",
-            "type": "choice",
-            "mqttTopic": "physics_input_e6act/activation_handle",
-            "options": [
-                {
-                    "label": "Off",
-                    "value": 0
-                },
-                {
-                    "label": "Cab A",
-                    "value": 2
-                },
-                {
-                    "label": "Cab B",
-                    "value": 3
-                }
-            ],
-            "confirm": false
-        },
-        {
-            "label": "Front panto",
-            "type": "toggle",
-            "mqttTopic": "physics_input_general/pantograph_front_rq",
-            "options": [
-                {
-                    "label": "Down",
-                    "value": -1
-                },
-                {
-                    "label": "Up",
-                    "value": 1
-                }
-            ],
-            "confirm": false
-        },
-        {
-            "label": "Back panto",
-            "type": "toggle",
-            "mqttTopic": "physics_input_general/pantograph_back_rq",
-            "options": [
-                {
-                    "label": "Down",
-                    "value": -1
-                },
-                {
-                    "label": "Up",
-                    "value": 1
-                }
-            ],
-            "confirm": false
-        },
-        {
             "label": "Cruise control",
             "type": "choice",
             "mqttTopic": "physics_input_general/speed_ctrl",
@@ -379,6 +329,58 @@
                 {
                     "label": "100%",
                     "value": 120
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Cab activation",
+            "type": "choice",
+            "mqttTopic": "physics_input_e6act/activation_handle",
+            "options": [
+                {
+                    "label": "Off",
+                    "value": 0
+                },
+                {
+                    "label": "Cab A",
+                    "value": 2
+                },
+                {
+                    "label": "Cab B",
+                    "value": 3
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Front panto",
+            "type": "toggle",
+            "mqttTopic": "physics_input_general/pantograph_front_rq",
+            "options": [
+                {
+                    "label": "Down",
+                    "value": -1
+                },
+                {
+                    "label": "Up",
+                    "value": 1
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Back panto",
+            "type": "toggle",
+            "mqttTopic": "physics_input_general/pantograph_back_rq",
+            "options": [
+                {
+                    "label": "Down",
+                    "value": -1
+                },
+                {
+                    "label": "Up",
+                    "value": 1
                 }
             ],
             "confirm": false
@@ -694,7 +696,8 @@
             "No": "Nie",
             "Yes": "Tak",
             "Local brake -": "Ham. lok. -",
-            "Local brake +": "Ham. lok. +"
+            "Local brake +": "Ham. lok. +",
+            "Driving": "Poz. jazdy"
         }
     }
 }

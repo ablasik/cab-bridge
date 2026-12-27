@@ -25,7 +25,7 @@ const configSchema = z.object({
 const stateSchema = z.object({
     revision: z.number().optional(),
     levers: z.array(z.object({ raw: z.number(), status: z.number() })),
-    /** The charger has 20 V and 3 A. Only the desk measures it. */
+    /** The charger has 20 V and 1.5 A. Only the desk measures it. */
     lampSupply: z.boolean(),
     /** The USB-C controller of the desk answers and is set up. Firmware before 2.1.0 does not say. */
     powerBoard: z.boolean().default(true)

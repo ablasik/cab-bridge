@@ -111,7 +111,7 @@ bool pictureWanted = false;
 const char* notice = "";
 
 /// A line of the settings. The first three exist once per lever.
-enum Item : uint8_t { CALIBRATE, MODULE, KIND, DIRECTION, LANGUAGE, BRIGHTNESS, GAMEPAD, WIFI, RESTART };
+enum Item : uint8_t { CALIBRATE, MODULE, KIND, DIRECTION, LANGUAGE, BRIGHTNESS, LAMPS, GAMEPAD, WIFI, RESTART };
 struct Line {
   Item item;
   int lever;
@@ -130,17 +130,26 @@ int settingsLines(Line* out) {
   for (int i = 0; i < LEVERS; i++) {
     if (App::config.levers[i].source != Source::Off) out[n++] = {KIND, i};
   }
-  for (Item item : {DIRECTION, LANGUAGE, BRIGHTNESS, GAMEPAD, WIFI, RESTART}) out[n++] = {item, 0};
+  for (Item item : {DIRECTION, LANGUAGE, BRIGHTNESS, LAMPS, GAMEPAD, WIFI, RESTART}) out[n++] = {item, 0};
   return n;
 }
-constexpr int MAX_LINES = 3 * LEVERS + 6;
-
+constexpr int MAX_LINES = 3 * LEVERS + 7;
 
 int language() { return (int)App::config.language; }
 /// The text in the language of the screen.
 const char* tr(const char* polish, const char* english) { return App::config.language == Language::Polish ? polish : english; }
 
-void backlight() { analogWrite(TFT_BL, App::config.brightness * 255 / 100); }
+bool resting = false;  // the screen is dark, nobody uses the desk
+uint32_t usedMs = 0;   // when somebody last did
+bool brightnessSaved = true;
+uint32_t brightnessMs = 0;
+
+void backlight() { analogWrite(TFT_BL, resting ? 0 : App::config.brightness * 255 / 100); }
+
+void changeBrightness(int steps) {
+  App::config.brightness = constrain(App::config.brightness + steps * 5, 5, 100);
+  backlight();
+}
 
 /// Text over its own background, padded so older text disappears without flicker.
 void text(int x, int y, int columns, uint16_t color, const char* format, ...) {
@@ -184,7 +193,24 @@ const char* weakChargerText(const InputState& s) {
 }
 
 const char* weakChargerHelp(const InputState& s) {
-  return s.powerBoard ? tr("Potrzeba USB-C 20 V 3 A", "Needs USB-C 20 V 3 A") : tr("Odłącz USB-C i podłącz znowu", "Unplug USB-C, then plug it in");
+  return s.powerBoard ? tr("Potrzeba USB-C 30 W, 20 V", "Needs USB-C 30 W, 20 V") : tr("Odłącz USB-C i podłącz znowu", "Unplug USB-C, then plug it in");
+}
+
+/// The first control that does not work as the driver expects. A brake without its sensor stays where it was.
+bool controlFault(const InputState& s, char* out, int size) {
+  for (int m = 0; m < MODULES; m++) {
+    if (!(s.lost >> m & 1)) continue;
+    snprintf(out, size, m < MODULES_PER_SIDE ? tr("Lewy moduł %d nie działa", "Left module %d does not work") : tr("Prawy moduł %d nie działa", "Right module %d does not work"), m % MODULES_PER_SIDE + 1);
+    return true;
+  }
+  for (int i = 0; i < LEVERS; i++) {
+    if (App::config.levers[i].source == Source::Off) continue;
+    const bool broken = s.status[i] == LeverStatus::NoSensor || s.status[i] == LeverStatus::NoMagnet;
+    if (!broken && !s.held[i]) continue;
+    snprintf(out, size, broken ? tr("Dźwignia %d nie działa!", "Lever %d does not work!") : tr("Dźwignię %d ustaw na 0", "Move lever %d to 0"), i + 1);
+    return true;
+  }
+  return false;
 }
 
 /// The line on top: the page, or what is more important now. The rest of the screen stays live.
@@ -195,8 +221,11 @@ void drawTop(const InputState& s, bool again = false) {
   char line[LINE + 2] = "";
   uint16_t back = NAVY, color = WHITE;
   // Each warning takes its turn with the title of the page.
-  const char* turns[4] = {nullptr};
+  const char* turns[6] = {nullptr};
   int count = 1;
+  char fault[LINE + 2];
+  if (controlFault(s, fault, sizeof(fault))) turns[count++] = fault;
+  if (s.lampShort) turns[count++] = tr("Zwarcie zasilania lampek", "Short in the lamp supply");
   if (emergencyLost(s)) turns[count++] = tr("Brak hamulca nagłego!", "No emergency brake!");
   if (weakCharger(s)) {
     turns[count++] = weakChargerText(s);
@@ -314,7 +343,11 @@ void drawDrive() {
   int y = TOP;
   for (const auto& g : telemetry.gauges) {
     if (!g.known) continue;
-    text(10, y + 18, 16, WHITE, "%s", g.name);
+    // As large as the value leaves room for.
+    const bool large = strlen(g.name) <= 13;
+    tft.fillRect(10, y, 16 * 12, 42, BLACK);
+    tft.setTextSize(large ? 3 : 2);
+    text(10, y + (large ? 14 : 18), large ? 13 : 16, WHITE, "%s", g.name);
     // Numbers arrive with a point, Polish writes a comma.
     char value[sizeof(g.text)];
     strcpy(value, g.text);
@@ -413,7 +446,7 @@ void drawStatus(const InputState& s) {
     y += ROW;
     text(10, y + ROW, LINE, WHITE, "%s: %s", tr("Hasło Wi-Fi pulpitu", "Wi-Fi password of the desk"), App::config.key);
   }
-  text(10, y + 2 * ROW, LINE, s.lampSupply ? GREEN : AMBER, "%s", s.lampSupply ? tr("Lampki: włączone", "Lamps: on") : weakChargerText(s));
+  text(10, y + 2 * ROW, LINE, s.lampShort ? RED : s.lampSupply ? GREEN : AMBER, "%s", s.lampShort ? tr("Lampki: zwarcie", "Lamps: short") : s.lampSupply ? tr("Lampki: włączone", "Lamps: on") : weakChargerText(s));
   text(10, y + 3 * ROW, LINE, AMBER, "%s", s.lampSupply ? "" : weakChargerHelp(s));
 }
 
@@ -522,7 +555,8 @@ void drawSettings() {
       }
       case DIRECTION: text(10, y, LINE, color, tr("%c Kierunek: %s", "%c Direction: %s"), mark, module().c_str()); break;
       case LANGUAGE: text(10, y, LINE, color, "%c Język / Language: %s", mark, tr("polski", "English")); break;  // found in both languages
-      case BRIGHTNESS: text(10, y, LINE, color, tr("%c Jasność %d%%", "%c Brightness %d%%"), mark, App::config.brightness); break;
+      case BRIGHTNESS: text(10, y, LINE, color, tr("%c Jasność ekranu %d%%", "%c Screen brightness %d%%"), mark, App::config.brightness); break;
+      case LAMPS: text(10, y, LINE, color, tr("%c Lampki: %s", "%c Lamps: %s"), mark, App::config.dimLamps ? tr("ciemne", "dim") : tr("jasne", "bright")); break;
       case GAMEPAD: text(10, y, LINE, color, tr("%c Gamepad USB %s", "%c USB gamepad %s"), mark, App::config.gamepad ? tr("wł.", "on") : tr("wył.", "off")); break;
       case WIFI: text(10, y, LINE, color, tr("%c Ustaw Wi-Fi", "%c Set up Wi-Fi"), mark); break;
       default: text(10, y, LINE, color, tr("%c Uruchom ponownie", "%c Restart"), mark);
@@ -598,6 +632,9 @@ void push() {
   } else if (line.item == BRIGHTNESS) {
     editing = !editing;
     if (!editing) App::save();
+  } else if (line.item == LAMPS) {
+    App::config.dimLamps = !App::config.dimLamps;
+    App::save();
   } else if (line.item == GAMEPAD) {
     App::config.gamepad = !App::config.gamepad;
     App::save();
@@ -670,7 +707,24 @@ void handleInput() {
   const Inputs::KnobEvent knob = Inputs::takeKnob();
   const int steps = knob.steps;
   const Inputs::Press press = knob.press;
+  if (steps || press) usedMs = millis();
+  if (press == Inputs::TURNED) {
+    changeBrightness(steps);
+    brightnessSaved = false;
+    brightnessMs = millis();
+    snprintf(telemetry.notice, sizeof(telemetry.notice), tr("Jasność ekranu %d%%", "Screen brightness %d%%"), App::config.brightness);
+    telemetry.noticeNew = true;
+    return;
+  }
   if (!inMenu) {
+    // The way to the first function of the vehicle while driving: the profiles have the cruise control there.
+    if (page == DRIVE && press == Inputs::SHORT && telemetry.controlCount() > 0) {
+      page = VEHICLE;
+      control = 0;
+      inMenu = true;
+      frame();
+      return;
+    }
     const Page next = (Page)constrain((int)page + steps, 0, PAGES - 1);
     if (next != page) {
       page = next;
@@ -693,8 +747,7 @@ void handleInput() {
     if (editing) {
       const Line line = selectedLine();
       if (line.item == BRIGHTNESS) {
-        App::config.brightness = constrain(App::config.brightness + steps * 5, 5, 100);
-        backlight();
+        changeBrightness(steps);
       } else if (line.item == KIND) {
         choiceBrake = !choiceBrake;
       } else {
@@ -707,6 +760,26 @@ void handleInput() {
   }
   if (press == Inputs::SHORT) push();
   if (press == Inputs::LONG) back();
+}
+
+/// Dark after ten minutes without a game and without a hand on the desk.
+void rest(const InputState& s) {
+  constexpr uint32_t REST_MS = 600000;
+  constexpr int MOVED = OUT_MAX / 50;
+  static uint64_t buttons = 0;
+  static int axes[AXES] = {};
+  bool used = s.buttons != buttons || telemetry.playing(millis());
+  buttons = s.buttons;
+  for (int i = 0; i < AXES; i++) {
+    if (abs(s.axes[i] - axes[i]) <= MOVED) continue;
+    axes[i] = s.axes[i];
+    used = true;
+  }
+  if (used) usedMs = millis();
+  const bool now = millis() - usedMs > REST_MS;
+  if (now == resting) return;
+  resting = now;
+  backlight();
 }
 
 }  // namespace
@@ -729,6 +802,7 @@ void Display::loop() {
   for (int c; (c = Net::streamRead()) >= 0;) telemetry.feed(c, millis());
   telemetry.expire(millis());
   Inputs::setLamps(telemetry.lamps(millis()));
+  Inputs::setDim(App::config.dimLamps);
   if (telemetry.knobPositions) Inputs::setKnobPositions(telemetry.knobPositions);
   // The picture must not change while it is on its way: everything that draws comes after this line.
   if (!tft.getBuffer() || !flush()) return;
@@ -743,8 +817,13 @@ void Display::loop() {
     languageMs = millis();
     App::save();
   }
+  if (!brightnessSaved && millis() - brightnessMs > 5000) {
+    brightnessSaved = true;
+    App::save();
+  }
   if (pictureWanted) {
     pictureWanted = false;
+    usedMs = millis();
     pictureMs = max((uint32_t)millis(), (uint32_t)1);
     while (knobUsed()) {}
     drawTestPicture();
@@ -756,10 +835,13 @@ void Display::loop() {
     pictureMs = 0;
     frame();
   }
-  handleInput();
+  // The first use of the knob only lights the screen.
+  if (resting && knobUsed()) usedMs = millis();
+  else handleInput();
   if (millis() - drawnMs < REFRESH_MS) return;
   drawnMs = millis();
   const InputState s = Inputs::snapshot();
+  rest(s);
   drawTop(s);
   switch (page) {
     case DRIVE: drawDrive(); break;

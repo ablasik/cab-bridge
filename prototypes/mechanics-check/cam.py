@@ -7,7 +7,8 @@ PIVOT = np.array([-24.0, -33.4])  # y, z of the arm pivot from the axle
 ARM = 24.0  # pivot to roller
 SPRING_ARM = 38.0  # pivot to springs
 RATE, FREE, MIN_LEN, MIN_LOAD = 1.67, 20.0, 11.3, 14.3  # N/mm, mm, mm, N: RS PRO 821-368, RS product page
-SEAT, CUP = -32.4, -48.5  # height of the spring seats in the arm at rest, and of the cup
+SEAT, CUP = -32.4, -49.3  # height of the spring seats in the arm at rest, and of the cup on its ledge
+SET, STOP = 0.8, 1.45  # mm, spring adjuster past the touch: as S1 is set, and with its head at the stop
 GRIP = 111.0  # mm, axle to the middle of the grip
 WEIGHT = 9.81e-3 * (38.5 * 111 + 13.2 * 67 + 44.7 * 66 + 111.5 * 16 + 5 * 17 + 4 * 110)  # N mm at 90 degrees: grip, stem, M8x100, rotor, nut, washers with disc springs (sliced weights)
 

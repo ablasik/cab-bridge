@@ -33,7 +33,8 @@ constexpr uint8_t SDA0 = 20, SCL0 = 21;  // both layouts
 struct Config {
   Layout layout = Layout::Panel;
   uint8_t gamepad = 0;
-  uint8_t brightness = 80;  // percent
+  uint8_t brightness = 80;  // of the screen, percent
+  uint8_t dimLamps = 0;     // desk: the button lamps get 5 V instead of 12 V
   Language language = Language::Polish;
   LeverConfig levers[LEVERS];
   Source direction = Source::Off;  // desk: lever module with the direction buttons
@@ -76,6 +77,7 @@ struct Config {
     defaults(wiring);
     gamepad = old.gamepad;
     if (old.brightness <= 100) brightness = old.brightness;
+    dimLamps = old.dimLamps;
     language = old.language;
     memcpy(ssid, old.ssid, sizeof(ssid));
     memcpy(pass, old.pass, sizeof(pass));

@@ -163,12 +163,13 @@ private:
     // The 3.3 V of the Pico feeds the controller as well, so it answers without a charger. But then nothing is attached.
     if (vbus < 1000 && !h.port.attached()) return bad("It has no voltage.", "Plug the charger into the socket of the power board, not into the Pico. Then check the fuse F1 and the power cable.");
     if (!h.bus[0].has(0x28)) return bad("It has voltage, but its USB-C controller does not answer.", "Check wires 7 and 8 of the power cable and the solder joints of U1 on the power board.");
-    if (!h.port.isSetUp()) return bad("The memory of its USB-C controller is not written, so it does not ask for 20 V and 3 A.", "Unplug the USB-C cable and plug it in again. If this stays, check U1 on the power board.");
+    if (!h.port.isSetUp()) return bad("The memory of its USB-C controller is not written, so it does not ask for 20 V.", "Unplug the USB-C cable and plug it in again. If this stays, check U1 on the power board.");
     if (vbus < 1000) return bad("Its USB-C controller works, but the voltage does not reach the Pico.", "Check wire 10 of the power cable, and R3 and R4 on the power board.");
     if (vbus < 4000 || (vbus > 5700 && vbus < MIN_VBUS_MV)) return bad("This is neither 5 V nor 20 V.", "Measure the voltage at C15 of the power board. If it is right there, check R3 and R4. If not, try another charger.");
-    if (!fullPower(h.port, vbus)) add(Part::Power, Verdict::Warn, name, value, "The lamps stay dark with this charger.", "Use a USB-C charger with 20 V and 3 A (60 W or more) and a cable with USB-C at both ends, in the socket POWER.");
+    if (!fullPower(h.port, vbus)) add(Part::Power, Verdict::Warn, name, value, "The lamps stay dark with this charger.", "Use a USB-C charger with 20 V and 1.5 A (30 W or more) and a cable with USB-C at both ends, in the socket POWER.");
     else add(Part::Power, Verdict::Ok, name, value, "Enough for all lamps.");
-    if (s.lampSupply) add(Part::Power, Verdict::Try, t("12 V for the lamps"), "GP22", "Switched on. The desk cannot measure it, so light a lamp below.", "All dark: measure pin 4 of J2 on the power board. Without 12 V check wire 9, then U4 and U3 there.");
+    if (s.lampShort) add(Part::Power, Verdict::Bad, t("12 V for the lamps"), "GP22", "Shorted or overloaded: the switch U4 limits the current.", "Unplug the ribbons and the button plates one after another. The last one has the short circuit. With none left check the main board and the power cable.");
+    else if (s.lampSupply) add(Part::Power, Verdict::Try, t("12 V for the lamps"), "GP22", "Switched on. The desk cannot measure it, so light a lamp below.", "All dark: measure pin 4 of J2 on the power board. Without 12 V check wire 9, then U4 and U3 there.");
   }
 
   void panel() {

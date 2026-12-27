@@ -21,21 +21,20 @@
             "index": 1,
             "name": "Train Brake",
             "mqttTopic": "physics_input_general/main_brake",
-            "outputMin": 0,
+            "outputMin": 1,
             "outputMax": 7,
-            "steps": 8,
+            "steps": 6,
             "inverted": false,
             "stepLabels": [
-                "Disabled",
                 "Fill",
                 "Driving",
                 "ED brake",
                 "Initial",
                 "Braking",
-                "Full brake",
                 "Emergency brake"
             ],
-            "manipulatorType": "stepped"
+            "manipulatorType": "stepped",
+            "stepValues": [1, 2, 3, 4, 5, 7]
         },
         {
             "index": 8,
@@ -322,6 +321,30 @@
     ],
     "screenControls": [
         {
+            "label": "Cruise control",
+            "type": "choice",
+            "mqttTopic": "physics_input_general/speed_ctrl",
+            "options": [
+                {
+                    "label": "Off",
+                    "value": 0
+                },
+                {
+                    "label": "Slower",
+                    "value": 1
+                },
+                {
+                    "label": "Hold",
+                    "value": 2
+                },
+                {
+                    "label": "Faster",
+                    "value": 3
+                }
+            ],
+            "confirm": false
+        },
+        {
             "label": "Battery on",
             "type": "momentary",
             "mqttTopic": "physics_input_general/battery_rq",
@@ -473,30 +496,6 @@
                 {
                     "label": "Pressed",
                     "value": 1
-                }
-            ],
-            "confirm": false
-        },
-        {
-            "label": "Cruise control",
-            "type": "choice",
-            "mqttTopic": "physics_input_general/speed_ctrl",
-            "options": [
-                {
-                    "label": "Off",
-                    "value": 0
-                },
-                {
-                    "label": "Slower",
-                    "value": 1
-                },
-                {
-                    "label": "Hold",
-                    "value": 2
-                },
-                {
-                    "label": "Faster",
-                    "value": 3
                 }
             ],
             "confirm": false
@@ -775,13 +774,11 @@
             "ED250 Pendolino on the modular desk: drive lever, brake lever, headlight knob, control module": "ED250 Pendolino na pulpicie modułowym: nastawnik jazdy, dźwignia hamulca, gałka świateł, moduł sterujący",
             "Drive": "Jazda",
             "Train Brake": "Hamulec pociągu",
-            "Disabled": "Wyłączony",
             "Fill": "Napełnianie",
             "Driving": "Poz. jazdy",
             "ED brake": "Ham. ED",
             "Initial": "Pierwszy st.",
             "Braking": "Hamowanie",
-            "Full brake": "Ham. pełne",
             "Emergency brake": "Hamowanie nagłe",
             "Lights": "Światła",
             "Pc5 AUT": "Pc5 AUT",

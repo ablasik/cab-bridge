@@ -37,6 +37,7 @@ uint64_t litButtons = 0;  // under the lock
 std::atomic<int> testCount{0};  // below 0: only the lamp of button -1 - testCount
 std::atomic<uint32_t> testMs{0};
 std::atomic<int> knobPositions{8};
+std::atomic<bool> dimWanted{false};
 
 void turnKnobs();
 
@@ -218,7 +219,7 @@ bool pdWrite() {
   return pdClose() && ok;
 }
 
-/// Once in the life of a power board: make it ask for 20 V and 3 A, then start its USB-C side again with the new values.
+/// Once in the life of a power board: make it ask for 20 V and 1.5 A, then start its USB-C side again with the new values.
 /// The charger switches off for a moment, so a desk without another supply restarts here.
 void setUpPort() {
   bool same = false, answers = false;
@@ -296,6 +297,9 @@ bool onMainBoard = false;
 bool lightsKnown = false;  // nobody turned the headlight knob yet: a restart must not switch the lights off
 PortRegisters portRegisters;
 Settled lampSupply;
+LampShort lampShort;
+int lampsLit = 0;
+uint8_t modulesLost = 0;
 bool dataSocketEmpty = false;  // only a power board that answers can say so
 Encoder menuKnob, lightKnob;
 Debounce buttons, pushes;
@@ -342,6 +346,8 @@ void updateModules(const LeverConfig* cfg, uint64_t lit, uint32_t now) {
     if (isModule(cfg[i].source)) used |= 1u << moduleOf(cfg[i].source);
   }
   modulesInUse = __builtin_popcount(used);
+  modulesLost = 0;
+  for (int m = 0; m < MODULES; m++) modulesLost |= (used >> m & 1 && !modules[m].online) << m;
   for (int side = 0; side < MODULES; side += MODULES_PER_SIDE) {
     static uint32_t clocks[2] = {};
     const uint32_t hz = busHz(__builtin_popcount(used >> side & ((1 << MODULES_PER_SIDE) - 1)));
@@ -415,7 +421,11 @@ void addKnobEvent(Inputs::KnobEvent event) {
 }
 
 void readMenuKnob(bool pushed, uint32_t ms) {
-  if (menuClicks) addKnobEvent({menuClicks, Inputs::NONE});
+  if (menuClicks) addKnobEvent({menuClicks, pushed ? Inputs::TURNED : Inputs::NONE});
+  if (menuClicks && pushed) {  // this push is used up
+    if (!pushedMs) pushedMs = ms;
+    longSent = true;
+  }
   menuClicks = 0;
   if (pushed) {
     if (!pushedMs) pushedMs = ms;
@@ -431,7 +441,7 @@ void readMenuKnob(bool pushed, uint32_t ms) {
 }
 
 /// Registers of the USB-C controller. A silent chip means no current.
-void readController() {
+void readController(uint32_t now) {
   static int turn = 0;
   turn = (turn + 1) % PORT_TURNS;
   bool ok = true;
@@ -443,7 +453,14 @@ void readController() {
     case PortRead::Second: ok = readRegs(Wire, STUSB4500, PD_SECOND, portRegisters.second, 4); break;
     case PortRead::Board: {
       uint8_t pins;
-      dataSocketEmpty = readRegs(Wire, POWER_PINS, 0x00, &pins, 1) && !(pins & BOARD_COMPUTER);
+      const bool answers = readRegs(Wire, POWER_PINS, 0x00, &pins, 1);
+      dataSocketEmpty = answers && !(pins & BOARD_COMPUTER);
+      if (!answers) break;
+      lampShort.update(pins, lampSupply.on ? lampsLit : 0, now);
+      // The chip shows the level of the pin itself, so this also repairs an output that was lost with the power.
+      const bool dim = dimWanted;
+      if (dim == !(pins & BOARD_BRIGHT)) break;
+      if (writeReg(Wire, POWER_PINS, 0x01, dim ? 0 : BOARD_BRIGHT)) writeReg(Wire, POWER_PINS, 0x03, (uint8_t)~BOARD_BRIGHT);
       break;
     }
     case PortRead::None: break;
@@ -454,7 +471,7 @@ void readController() {
 /// Switches the lamps. They are on only while the controller and the measured voltage agree. Below 20 V the power board
 /// makes no 12 V, whatever this pin says.
 int readPort(uint32_t now) {
-  readController();
+  readController(now);
   const int vbus = vbusFromPin(readPot(PlatformPins::VBUS_SENSE) * 3300 / 16383);
   if (vbus > MAX_VBUS_MV) lampSupply.drop(now);
   digitalWrite(PlatformPins::LAMP_SUPPLY, lampSupply.update(fullPower(portRegisters, vbus), now));
@@ -609,6 +626,7 @@ void Inputs::loop() {
     if (test < 0) wanted = 1ull << (-1 - test);
     healthNow.lamp = test < 0 ? -1 - test : -1;
     const uint64_t lit = lampSupply.on ? limitLamps(wanted) : 0;
+    lampsLit = __builtin_popcountll(lit);
     mainBoard.update(lampOutputs(lit), now);
     updateModules(cfg, lit, now);
     port = readPort(now);
@@ -642,6 +660,7 @@ void Inputs::loop() {
     s.raw[i] = levers[i].filter.raw(levers[i].source);
     s.status[i] = levers[i].status;
     s.agc[i] = levers[i].agc;
+    s.held[i] = levers[i].status == LeverStatus::Ok && levers[i].filter.held && cfg[i].has(CAL_NEUTRAL);
   }
   const bool desk = config.layout == Layout::Platform;
   s.axes[KNOB_AXIS] = desk && lightsKnown ? knobValue(lightPosition, knobPositions) : NO_AXIS;
@@ -651,7 +670,9 @@ void Inputs::loop() {
   s.modules = foundModules;
   s.desk = onMainBoard;
   s.portMv = port;
+  s.lost = modulesLost;
   s.lampSupply = lampSupply.on;
+  s.lampShort = lampShort.on;
   s.dataSocketEmpty = dataSocketEmpty;
   s.powerBoard = portRegisters.isSetUp();
   for (int i = 0; i < LEVERS; i++) healthNow.levers[i] = levers[i].watch;
@@ -708,6 +729,7 @@ void Inputs::setLamps(uint64_t buttons) {
   litButtons = buttons;
   mutex_exit(&lock);
 }
+void Inputs::setDim(bool dim) { dimWanted = dim; }
 void Inputs::startLampTest(int count) {
   testMs = millis();
   testCount = count;

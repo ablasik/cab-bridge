@@ -2,7 +2,7 @@
     "name": "elf-desk",
     "language": "en",
     "version": "1.0",
-    "description": "Elf EN76/EN96 on the modular desk: combined lever, headlight knob, control module",
+    "description": "Elf EN76/EN96 on the modular desk: combined lever, optional local brake lever, headlight knob, control module",
     "locomotive": "EN76 / EN96 Elf",
     "axes": [
         {
@@ -22,6 +22,25 @@
             ],
             "manipulatorType": "kombihebel",
             "neutral": 2
+        },
+        {
+            "index": 1,
+            "name": "Local brake",
+            "mqttTopic": "physics_input_general/main_brake",
+            "outputMin": -1,
+            "outputMax": 4,
+            "steps": 6,
+            "inverted": false,
+            "stepLabels": [
+                "Full release",
+                "Driving",
+                "Release",
+                "Hold",
+                "Apply",
+                "Full brake"
+            ],
+            "manipulatorType": "stepped",
+            "stepValues": [-1, -1, 1, 2, 3, 4]
         },
         {
             "index": 8,
@@ -283,6 +302,46 @@
     ],
     "screenControls": [
         {
+            "label": "Cruise control",
+            "type": "choice",
+            "mqttTopic": "physics_input_general/speed_ctrl",
+            "options": [
+                {
+                    "label": "Off",
+                    "value": -2
+                },
+                {
+                    "label": "-5",
+                    "value": -1
+                },
+                {
+                    "label": "+5",
+                    "value": 1
+                },
+                {
+                    "label": "40",
+                    "value": 40
+                },
+                {
+                    "label": "60",
+                    "value": 60
+                },
+                {
+                    "label": "80",
+                    "value": 80
+                },
+                {
+                    "label": "100",
+                    "value": 100
+                },
+                {
+                    "label": "120",
+                    "value": 120
+                }
+            ],
+            "confirm": false
+        },
+        {
             "label": "Battery",
             "type": "toggle",
             "mqttTopic": "physics_input_general/battery_rq",
@@ -418,46 +477,6 @@
                 {
                     "label": "+",
                     "value": 3
-                }
-            ],
-            "confirm": false
-        },
-        {
-            "label": "Cruise control",
-            "type": "choice",
-            "mqttTopic": "physics_input_general/speed_ctrl",
-            "options": [
-                {
-                    "label": "Off",
-                    "value": -2
-                },
-                {
-                    "label": "-5",
-                    "value": -1
-                },
-                {
-                    "label": "+5",
-                    "value": 1
-                },
-                {
-                    "label": "40",
-                    "value": 40
-                },
-                {
-                    "label": "60",
-                    "value": 60
-                },
-                {
-                    "label": "80",
-                    "value": 80
-                },
-                {
-                    "label": "100",
-                    "value": 100
-                },
-                {
-                    "label": "120",
-                    "value": 120
                 }
             ],
             "confirm": false
@@ -613,7 +632,7 @@
     ],
     "translations": {
         "pl": {
-            "Elf EN76/EN96 on the modular desk: combined lever, headlight knob, control module": "Elf EN76/EN96 na pulpicie modułowym: nastawnik zespolony, gałka świateł, moduł sterujący",
+            "Elf EN76/EN96 on the modular desk: combined lever, optional local brake lever, headlight knob, control module": "Elf EN76/EN96 na pulpicie modułowym: nastawnik zespolony, opcjonalna dźwignia hamulca dodatkowego, gałka świateł, moduł sterujący",
             "Drive/Brake": "Jazda/Hamulec",
             "Full brake": "Ham. pełne",
             "More brake": "Więcej ham.",
@@ -698,7 +717,10 @@
             "Near": "Mijania",
             "Dial light": "Światło pulpitu",
             "Local brake -": "Ham. lok. -",
-            "Local brake +": "Ham. lok. +"
+            "Local brake +": "Ham. lok. +",
+            "Full release": "Pełne luzow.",
+            "Driving": "Poz. jazdy",
+            "Apply": "Hamowanie"
         }
     }
 }

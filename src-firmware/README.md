@@ -98,7 +98,7 @@ An MCP23017 gives 14 buttons: GPA7 and GPB7 are outputs only.
 One click of the headlight knob is one light setting and a push switches the lights off. DragonBridge tells the
 controller how many settings the vehicle has. The bundled `impuls2-desk` profile matches this desk.
 
-The desk needs a USB-C charger with 20 V and 3 A (60 W or more). With a weaker one the screen, the buttons and the
+The desk needs a USB-C charger with 20 V and at least 1.5 A. With a weaker one the screen, the buttons and the
 levers work, but the button lamps stay off, and the screen and DragonBridge say what to connect instead.
 
 At the first start the firmware writes this wish, with 5 V as the fallback, into the memory of the STUSB4500 on the power
@@ -107,10 +107,16 @@ board, reads it back and restarts the USB-C side and the Pico. After that the me
 The lamps go on only when the answer of the STUSB4500 and the voltage at the socket agree for 0.2 s. Without 20 V the
 power board makes no 12 V for them, whatever the firmware does.
 
+The button lamps have two levels, bright and dim, chosen in the settings and independent of the screen: for the dim one the
+power board lowers the 12 V to 5 V.
+When its switch reports a short of the lamps for half a second, the screen says so. Below four lit lamps the report
+can also mean "too little load", so it does not count.
+
 The configurator can light one lamp or all of them without the game, for the first start of a new desk. The same limits hold.
 
 The desk has no emergency brake button. A new desk therefore starts with the values of the Impuls lever, and a red
 line on top of the screen appears every other two seconds as long as a lever with an emergency brake zone is not calibrated or its sensor fails.
+The same line names a module or lever that does not work, and a lever that must go to 0 before it gives power again.
 
 ### Lever modules
 
@@ -144,6 +150,10 @@ free contact: set its number under Buttons in the DragonBridge editor.
 ## Screen
 
 Turn the knob to change the page, press it to enter Controls or Settings, hold it to go back.
+Turn it while pushed to change the brightness of the screen. On the drive page a press opens the first function of the vehicle,
+which is the cruise control where the vehicle has one.
+Ten minutes without a game and without a hand on the desk switch the screen off. Any control wakes it, the first
+step of the menu knob only does that.
 
 The functions on the Controls page are set in the DragonBridge editor under Screen. Decoupling and
 switching off a safety system ask first. Emergency brake and SHP/CA acknowledge are not there on
@@ -152,14 +162,14 @@ purpose: they need a real button.
 SHP and CA, the first two lamps, appear in red on top of every other page while they are lit. Messages
 use the same line, so the pressures below stay live.
 
-| Page     | Shows                                                                                     |
-| -------- | ----------------------------------------------------------------------------------------- |
-| Drive    | pressures and warning lamps from the game, such as SHP and CA                             |
-| Controls | rarely used vehicle functions from the profile, such as wipers, spring brake or isolation |
-| Status   | levers, headlight knob, link to DragonBridge, Wi-Fi, lamp supply                          |
-| Levers   | raw sensor values and magnet gain                                                         |
-| Buttons  | every button                                                                              |
-| Settings | calibration, lever types and modules, brightness, USB gamepad, Wi-Fi, restart             |
+| Page     | Shows                                                                                                            |
+| -------- | ---------------------------------------------------------------------------------------------------------------- |
+| Drive    | pressures and warning lamps from the game, such as SHP and CA                                                    |
+| Controls | rarely used vehicle functions from the profile, such as wipers, spring brake or isolation                        |
+| Status   | levers, headlight knob, link to DragonBridge, Wi-Fi, lamp supply                                                 |
+| Levers   | raw sensor values and magnet gain                                                                                |
+| Buttons  | every button                                                                                                     |
+| Settings | calibration, lever types and modules, brightness of the screen, bright or dim lamps, USB gamepad, Wi-Fi, restart |
 
 ## Settings and updates
 

@@ -261,7 +261,8 @@ static void checkDiagnosis() {
   fault(Verdict::Bad, "Power board", "", "check U1", [](Desk& d) { d.health.port.profiles = 3; });
   fault(Verdict::Bad, "Power board", "", "R3 and R4", [](Desk& d) { d.state.portMv = 100; });
   fault(Verdict::Bad, "Power board", "9.00 V", "C15", [](Desk& d) { d.state.portMv = 9000; });
-  fault(Verdict::Warn, "Power board", "5.00 V", "60 W", [](Desk& d) { d.state.portMv = 5000, d.health.port.policy = 0, d.state.lampSupply = false; });
+  fault(Verdict::Bad, "12 V for the lamps", "GP22", "last one", [](Desk& d) { d.state.lampShort = true; });
+  fault(Verdict::Warn, "Power board", "5.00 V", "30 W", [](Desk& d) { d.state.portMv = 5000, d.health.port.policy = 0, d.state.lampSupply = false; });
 
   fault(Verdict::Bad, "Lever 2", "Right side, module 1", "J5", [](Desk& d) { d.state.status[1] = LeverStatus::NoSensor; });
   fault(Verdict::Bad, "Lever 1", "", "magnet cap", [](Desk& d) { d.state.status[0] = LeverStatus::NoMagnet; });
@@ -589,10 +590,10 @@ int main() {
 
   // Every setting comes back, and the numbers of the records never change.
   static_assert(Settings::LAYOUT == 1 && Settings::GAMEPAD == 2 && Settings::BRIGHTNESS == 3 && Settings::LANGUAGE == 4 && Settings::DIRECTION == 5 && Settings::SSID == 6 &&
-                    Settings::PASSWORD == 7 && Settings::KEY == 8 && Settings::LEVER == 32,
+                    Settings::PASSWORD == 7 && Settings::KEY == 8 && Settings::DIM_LAMPS == 9 && Settings::LEVER == 32,
                 "an update must find the settings");
   Config every;
-  every.layout = Layout::Platform, every.gamepad = 1, every.brightness = 35, every.language = Language::English, every.direction = fromModule(3);
+  every.layout = Layout::Platform, every.gamepad = 1, every.brightness = 35, every.dimLamps = 1, every.language = Language::English, every.direction = fromModule(3);
   strcpy(every.ssid, "depot"), strcpy(every.pass, "12345678"), strcpy(every.key, "abcdefghjkmn");
   for (int i = 0; i < LEVERS; i++) {
     LeverConfig& l = every.levers[i];
@@ -602,7 +603,7 @@ int main() {
   const int length = Settings::write(every, first, 0x01020304);
   assert(Settings::age(first) == 0x01020304 && Settings::read(b, first));
   assert(Settings::write(b, again, 0x01020304) == length && !memcmp(first, again, length));
-  assert(!strcmp(b.key, "abcdefghjkmn") && !strcmp(b.pass, "12345678") && b.gamepad == 1 && b.levers[6].high == 3006 && b.levers[7].brake && b.levers[5].emergency == 105);
+  assert(!strcmp(b.key, "abcdefghjkmn") && !strcmp(b.pass, "12345678") && b.gamepad == 1 && b.dimLamps == 1 && b.levers[6].high == 3006 && b.levers[7].brake && b.levers[5].emergency == 105);
   first[11] ^= 1;  // the count decides which copy is newer, so it is protected as well
   assert(!Settings::read(b, first));
   assert(!Config().gamepad);
@@ -611,7 +612,7 @@ int main() {
   every.levers[0].zone = MAX_ZONE + 1;
   assert(every.problem());
   every.repair(Layout::Platform);
-  assert(!every.problem() && !strcmp(every.ssid, "depot") && !strcmp(every.pass, "12345678") && !strcmp(every.key, "abcdefghjkmn") && every.brightness == 35 && every.language == Language::English && !every.levers[0].points);
+  assert(!every.problem() && !strcmp(every.ssid, "depot") && !strcmp(every.pass, "12345678") && !strcmp(every.key, "abcdefghjkmn") && every.brightness == 35 && every.dimLamps && every.language == Language::English && !every.levers[0].points);
   every.levers[0].zone = 0, every.levers[0].emergency = MAX_EMERGENCY + 1;
   assert(every.problem());
 
@@ -723,18 +724,32 @@ int main() {
   }
   contract(3250);
   assert(fullPower(port, 20000));
-  contract(2250);
-  assert(!fullPower(port, 20000));
+  contract(1500);
+  assert(fullPower(port, 20000));  // 30 W
+  contract(1350);
+  assert(!fullPower(port, 20000));  // 27 W
   contract(3000);
   port.policy = 0;  // 5 V from a computer, whatever current it announces
   assert(port.milliamps() == 0 && !fullPower(port, 5000) && !fullPower(port, 20000));
 
-  // The memory of the controller: two profiles, 5 V 1.5 A and 20 V 3 A, and all the current the charger has.
+  // The memory of the controller: two profiles, 5 V 1.5 A and 20 V 1.5 A, and all the current the charger has.
   const uint8_t *third = PD_MEMORY[0], *fourth = PD_MEMORY[1];
-  assert((third[2] >> 1 & 3) == 2 && third[2] >> 4 == 5 && (third[4] & 15) == 11);
-  static constexpr uint8_t MEMORY[] = {0x00, 0x19, 0x54, 0xAF, 0xFB, 0x35, 0x5F, 0x00, 0x00, 0x64, 0x90, 0x21, 0x43, 0x00, 0x50, 0xFB};
+  assert((third[2] >> 1 & 3) == 2 && third[2] >> 4 == 5 && (third[4] & 15) == 5);
+  static constexpr uint8_t MEMORY[] = {0x00, 0x19, 0x54, 0xAF, 0xF5, 0x35, 0x5F, 0x00, 0x00, 0x64, 0x90, 0x21, 0x43, 0x00, 0x50, 0xFB};
   assert(!memcmp(PD_MEMORY, MEMORY, sizeof(MEMORY)));  // written into the chip: change it only on purpose
   assert(((fourth[1] << 2 | fourth[0] >> 6) * 50) == 20000 && (fourth[6] & 0x10));
+
+  // A short counts only with several bright lamps and when it lasts: the switch reports an empty line the same way.
+  LampShort lamps;
+  uint32_t at = 0;
+  auto see = [&](uint8_t pins, int lit, uint32_t time) {
+    for (const uint32_t end = at + time; at < end; at += 10) lamps.update(pins, lit, at);
+    return lamps.on;
+  };
+  constexpr uint8_t FINE = BOARD_BRIGHT | BOARD_FAULT, FAULT = BOARD_BRIGHT;
+  assert(!see(FINE, 12, 2000) && !see(FAULT, 1, 2000) && !see(0, 12, 2000) && !see(FAULT, 12, 300) && !see(FINE, 12, 100));
+  assert(!see(FAULT, 12, 300) && see(FAULT, 12, 300));
+  assert(see(FINE, 0, 2000) && !see(FINE, 12, 600));  // dark lamps prove nothing
 
   // The answer has to last before the lamps go on, and they go off soon after it is gone, or at once.
   Settled supply;

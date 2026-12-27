@@ -19,6 +19,7 @@ pub const ALL: &[(&str, Scenario)] = &[
     ("sensor-failure", sensor_failure),
     ("drive", drive),
     ("screen", screen),
+    ("lamp-supply", lamp_supply),
     ("power-lost", power_lost),
     ("silent-cable", silent_cable),
     ("port-closed", port_closed),
@@ -180,6 +181,52 @@ fn screen() -> String {
     });
     shows(&mut w.desk, "Waiting for SimRail");
     w.done(format!("lamps dark {dark:.1?} after the end of the game"))
+}
+
+/// The lamps have a brightness of their own, and a short of their supply is named only while several of them are lit.
+fn lamp_supply() -> String {
+    let mut w = world();
+    w.desk.tell("short 1");
+    sleep(1500);
+    assert!(!w.desk.screen().contains("Short in the lamp supply"));
+    w.desk.ask("/lamps", "count=24");
+    shows(&mut w.desk, "Short in the lamp supply");
+    w.desk.tell("short 0");
+    sleep(3000);
+    assert!(!w.desk.screen().contains("Short in the lamp supply"));
+
+    w.desk.tell("gpio 13 0");
+    sleep(60);
+    w.desk.turn(-20);
+    shows(&mut w.desk, "Screen brightness 5%");
+    w.desk.tell("gpio 13 1");
+    sleep(500);
+    assert!(
+        w.desk.lamps().starts_with('1'),
+        "the lamps followed the screen"
+    );
+
+    // Settings are the last page. From the end of the list: restart, Wi-Fi, gamepad, lamps.
+    w.desk.turn(9);
+    w.desk.push();
+    w.desk.turn(40);
+    w.desk.turn(-3);
+    shows(&mut w.desk, "> Lamps: bright");
+    w.desk.push();
+    shows(&mut w.desk, "> Lamps: dim");
+    wait("dim lamps", Duration::from_secs(2), || {
+        w.desk.lamps().starts_with('2')
+    });
+    w.desk.push();
+    wait("bright lamps", Duration::from_secs(2), || {
+        w.desk.lamps().starts_with('1')
+    });
+    assert!(
+        w.desk
+            .ask("/api/config", "")
+            .contains("\"brightness\":5,\"dimLamps\":0")
+    );
+    w.done(String::new())
 }
 
 /// The cable is pulled out in power with the horn on, and plugged in again.
@@ -851,7 +898,7 @@ fn restart_in_power() -> String {
     let config: serde_json::Value =
         serde_json::from_str(config.split_once(' ').unwrap().1).unwrap();
     let mut form = format!(
-        "revision={}&layout=1&was=1&language=1&brightness=70&direction={}",
+        "revision={}&layout=1&was=1&language=1&brightness=70&dimLamps=1&direction={}",
         config["revision"], config["direction"]
     );
     for (i, lever) in config["levers"].as_array().unwrap().iter().enumerate() {
@@ -865,7 +912,11 @@ fn restart_in_power() -> String {
     let off = w.game.expect(HANDLE, 0.0, 2500);
     w.app.wait_lost(2000);
     w.app.connect_usb(&w.desk);
-    assert!(w.desk.ask("/api/config", "").contains("\"brightness\":70"));
+    assert!(
+        w.desk
+            .ask("/api/config", "")
+            .contains("\"brightness\":70,\"dimLamps\":1")
+    );
     w.needs_neutral();
     w.done(format!("power off after {off:.0?}"))
 }

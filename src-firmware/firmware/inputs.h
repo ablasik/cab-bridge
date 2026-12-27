@@ -18,7 +18,10 @@ struct InputState {
   bool expander;        // the MCP23017 of this layout answers
   uint8_t modules;      // desk: bit per lever module found at the start
   bool desk;            // this Pico sits on the main board of the desk
-  bool lampSupply;      // desk: a charger with 20 V and 3 A feeds the button lamps
+  bool held[LEVERS];    // no power until this drive lever was at neutral
+  uint8_t lost;         // desk: bit per lever module in use that does not answer
+  bool lampSupply;      // desk: a charger with 20 V feeds the button lamps
+  bool lampShort;       // desk: their supply is shorted or overloaded
   bool dataSocketEmpty; // desk: no computer at the socket DATA
   bool powerBoard;      // desk: the USB-C controller answers and is set up
   uint16_t portMv;      // desk: voltage at the USB-C socket
@@ -39,8 +42,8 @@ const Health& health();
 /// Ask every address of the I2C buses. The answers are in health() a quarter of a second later.
 void scanBuses();
 void setLever(int i, const LeverConfig& cfg);
-enum Press : uint8_t { NONE, SHORT, LONG };
-/// The menu knob was turned by `steps`, or pressed.
+enum Press : uint8_t { NONE, SHORT, LONG, TURNED };
+/// The menu knob was turned by `steps`, or pressed. TURNED: turned while it was held down.
 struct KnobEvent {
   int steps = 0;
   Press press = NONE;
@@ -51,6 +54,8 @@ struct KnobEvent {
 KnobEvent takeKnob();
 /// Buttons whose lamp is lit, as bits of the protocol.
 void setLamps(uint64_t buttons);
+/// The lamps of the desk at 5 V instead of 12 V.
+void setDim(bool dim);
 /// Light the first lamps of the desk for two minutes instead of those from the game, 0 ends it. The port still limits them.
 void startLampTest(int count);
 /// The same for the lamp of one button.

@@ -141,8 +141,26 @@ struct PortRegisters {
   int milliamps() const { return contract() ? pdField(request) * 10 : 0; }
 };
 
-/// Input pins of the TCA9534A on the power board. All its pins stay inputs.
+/// Pins of the TCA9534A on the power board. Only BOARD_BRIGHT is an output, a resistor holds it high until then.
 constexpr uint8_t BOARD_COMPUTER = 1 << 4;  // 5 V at the socket DATA
+constexpr uint8_t BOARD_BRIGHT = 1 << 0;    // high = 12 V for the lamps, low = 5 V, dim
+constexpr uint8_t BOARD_FAULT = 1 << 3;     // low = the switch of the lamps limits the current, or it feeds no lamp
+
+/// A short of the lamp supply. The switch reports the same when it feeds less than 20 mA, so its word counts only while
+/// several lamps are bright. Otherwise the last answer stays.
+struct LampShort {
+  static constexpr int LAMPS = 4;
+  static constexpr uint32_t LAST_MS = 500;
+  bool on = false;
+  uint32_t sinceMs = 0;  // when the reading last agreed with `on`, or counted for nothing
+
+  bool update(uint8_t pins, int lit, uint32_t now) {
+    const bool fault = !(pins & BOARD_FAULT);
+    if (lit < LAMPS || !(pins & BOARD_BRIGHT) || fault == on) sinceMs = now;
+    else if (now - sinceMs >= LAST_MS) on = fault, sinceMs = now;
+    return on;
+  }
+};
 
 /// Which registers of the power board a pass of the loop reads, one group at a time so that no pass gets long. What the port
 /// offers comes twice in a round.
@@ -151,9 +169,9 @@ constexpr PortRead PORT_ROUND[] = {PortRead::Status, PortRead::Board, PortRead::
                                    PortRead::Status, PortRead::Profiles, PortRead::None, PortRead::Second, PortRead::Request};
 constexpr int PORT_TURNS = sizeof(PORT_ROUND);
 
-/// A charger with 20 V and 3 A. The desk is built for it, and with anything less the lamps stay dark. The chip and the
-/// measured voltage have to agree.
-constexpr int NEEDED_MA = 3000;
+/// A charger with 20 V and 1.5 A, as every one of 30 W or more has. The whole desk with all lamps takes 0.45 A, at the worst
+/// limits 0.85 A. With anything less the lamps stay dark. The chip and the measured voltage have to agree.
+constexpr int NEEDED_MA = 1500;
 inline bool fullPower(const PortRegisters& port, int vbusMv) {
   return port.isSetUp() && port.milliamps() >= NEEDED_MA && vbusMv >= MIN_VBUS_MV && vbusMv <= MAX_VBUS_MV;
 }
@@ -231,8 +249,8 @@ struct Debounce {
 };
 
 /// Sectors 3 and 4 of the STUSB4500 memory: the factory values, but two profiles instead of three, the second with
-/// 20 V and 3 A, and a request for all the current the charger offers.
-constexpr uint8_t PD_MEMORY[2][8] = {{0x00, 0x19, 0x54, 0xAF, 0xFB, 0x35, 0x5F, 0x00}, {0x00, 0x64, 0x90, 0x21, 0x43, 0x00, 0x50, 0xFB}};
+/// 20 V and 1.5 A, and a request for all the current the charger offers.
+constexpr uint8_t PD_MEMORY[2][8] = {{0x00, 0x19, 0x54, 0xAF, 0xF5, 0x35, 0x5F, 0x00}, {0x00, 0x64, 0x90, 0x21, 0x43, 0x00, 0x50, 0xFB}};
 
 /// Encoder with one full cycle per detent, both contacts open on the detent.
 struct Encoder {

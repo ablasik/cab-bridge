@@ -100,7 +100,7 @@ export function ReadyState() {
             }
         if (problem === 'weakCharger')
             return {
-                text: 'The button lamps need a USB-C charger with 20 V and 3 A (60 W or more).'
+                text: 'The button lamps need a USB-C charger with 20 V and 1.5 A (30 W or more).'
             }
         if (store.driveHeld)
             return {

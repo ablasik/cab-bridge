@@ -58,7 +58,7 @@ def shape(w, h, foot):  # the same less the two notches
     return P
 
 
-def feel(c, adjust=0.0):
+def feel(c, adjust=cam.SET):
     step, cam.outline = cam.outline, (lambda name: c)
     try:
         s = cam.sweep('', 1, adjust)
@@ -77,7 +77,7 @@ def check():
     for k, tol in dict(into=0.1, out=0.1, up=0.15, top=0.1, r=0.02).items():
         assert abs(have[k] - own[k]) < tol, (k, have[k], own[k])
     assert abs(have['s']['grip'] - own['s']['grip']).max() < 0.25
-    hard = feel(shape(3, 0.7, 3), 0.8)
+    hard = feel(shape(3, 0.7, 3), cam.STOP)
     assert hard['p'] < DENT and hard['into'] > 2 and corner(3, 0.7, 3) < corner(2, 0.7, 2.4)
     print('the parameters give the same cam as segment-s1.step')
 
@@ -93,5 +93,5 @@ if __name__ == '__main__':
         sys.exit()
     print('| ridge_w | s1_ridge_h | s1_foot | Radius mm | Pressure MPa, at most 69 | Sharpest corner | Into EB N | Out of EB N | Climb starts | Crest passed |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |')
     for w, h, foot in [(2, 0.7, 2.4), (3, 0.7, 2.4), (3, 0.7, 3)]:
-        n, f = feel(shape(w, h, foot)), feel(shape(w, h, foot), 0.8)
+        n, f = feel(shape(w, h, foot)), feel(shape(w, h, foot), cam.STOP)
         print(f"| {w} | {h} | {foot} | {n['r']:.2f} | {f['p']:.0f} | {corner(w, h, foot):.0f}° | {n['into']:.2f} | {n['out']:.2f} | {n['up']:.1f}° | {n['top']:.1f}° |")

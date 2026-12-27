@@ -53,7 +53,7 @@ void sendConfig() {
   j += ",\"hasWifi\":false";
 #endif
   j += ",\"revision\":" + String(App::revision) + ",\"layout\":" + String((int)c.layout) + ",\"gamepad\":" + String(c.gamepad);
-  j += ",\"brightness\":" + String(c.brightness);
+  j += ",\"brightness\":" + String(c.brightness) + ",\"dimLamps\":" + String(c.dimLamps);
   j += ",\"language\":" + String((int)c.language) + ",\"direction\":" + String((int)c.direction);
   j += ",\"ssid\":" + jsonText(c.ssid) + ",\"hasPass\":" + (c.pass[0] ? "true" : "false") + ",\"levers\":[";
   for (int i = 0; i < LEVERS; i++) {
@@ -218,6 +218,7 @@ Config fromForm() {
   next.gamepad = server.arg("gamepad") == "1";
   next.language = server.arg("language") == "1" ? Language::English : Language::Polish;
   if (server.hasArg("brightness")) next.brightness = constrain(server.arg("brightness").toInt(), 0, 255);
+  if (server.hasArg("dimLamps")) next.dimLamps = server.arg("dimLamps") == "1";
   // The two layouts have different sensors: start from what each one has.
   const bool rewired = server.arg("was") != String((int)next.layout);
   Config fresh;

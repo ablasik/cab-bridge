@@ -15,13 +15,13 @@ has its own desk, app and game on free ports, so a running SimRail or DragonBrid
 
 ## What is real
 
-| Part     | Real                                                                                                               | Replaced                                                                                              |
-| -------- | ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
-| Firmware | `firmware.ino`, `inputs.cpp`, `net.cpp`, `web.cpp`, `display.cpp` and all their headers, unchanged, on two threads | Arduino, the Pico SDK and the libraries: `host.h`, `host.cpp`. `dhcp.c` is left out                   |
-| Desk     |                                                                                                                    | register models of the MCP23017, AS5600 and STUSB4500 with the time of a 400 kHz bus, flash as a file |
-| Link     | the reader for the serial port and Wi-Fi                                                                           | USB is a pseudo terminal, Wi-Fi a TCP connection on this computer                                     |
-| App      | `serial`, `mqtt`, `profile` and the commands for connecting, on Tauri's mock runtime                               | the window                                                                                            |
-| Game     |                                                                                                                    | `game.rs`, an MQTT 3.1.1 broker after `docs/SIMRAIL-MQTT-FIELDS.md`                                   |
+| Part     | Real                                                                                                               | Replaced                                                                                                        |
+| -------- | ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| Firmware | `firmware.ino`, `inputs.cpp`, `net.cpp`, `web.cpp`, `display.cpp` and all their headers, unchanged, on two threads | Arduino, the Pico SDK and the libraries: `host.h`, `host.cpp`. `dhcp.c` is left out                             |
+| Desk     |                                                                                                                    | register models of the MCP23017, AS5600, STUSB4500 and TCA9534A with the time of a 400 kHz bus, flash as a file |
+| Link     | the reader for the serial port and Wi-Fi                                                                           | USB is a pseudo terminal, Wi-Fi a TCP connection on this computer                                               |
+| App      | `serial`, `mqtt`, `profile` and the commands for connecting, on Tauri's mock runtime                               | the window                                                                                                      |
+| Game     |                                                                                                                    | `game.rs`, an MQTT 3.1.1 broker after `docs/SIMRAIL-MQTT-FIELDS.md`                                             |
 
 The protocol exists only in the firmware and in the app. The firmware is built with the address and undefined
 behaviour sanitizers, so a bad memory access ends the run. A watchdog reset, two angle sensors on one ribbon and a
@@ -32,6 +32,7 @@ write that would block count as failures too.
 | Name                                        | What happens                                                                                            |
 | ------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | `drive`, `screen`                           | every kind of control, gauges, lamps and a function chosen on the screen                                |
+| `lamp-supply`                               | the lamps dim on their own, not with the screen, a short of their supply is named and goes away again   |
 | `power-lost`, `silent-cable`, `port-closed` | the link is lost in power with the horn on, and comes back                                              |
 | `wifi-drop`                                 | the same on Wi-Fi, with a long and a short gap                                                          |
 | `wifi-password`                             | the desk wants its password on port 7070 and on every page, and the app learns a new one over the cable |

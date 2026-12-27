@@ -21,7 +21,7 @@ All of them are in the model, the print settings and `ASSEMBLY.md`. The rows mar
 | Stem creeps under the grip screw | `ASSEMBLY.md`, Tools and lever step 9                                                                             | 3 Nm                      | 2 Nm, disc springs stay the same way round                               | stress 13.1 to 8.7 MPa, below the limit of 9.5. The clamping force falls by a third, 1875 to 1250 N, after a year 740 to 490 N. The joint then gapes at 21 N at the grip instead of 32, still above the 12 N of the documents                                                |
 | Ridge of S1 gets round           | `part-files/segment-s1.sc`, `ridge_w` and `s1_foot`: the radius has no parameter of its own, it follows from them | 0.57 mm                   | 1.06 mm: `ridge_w` 2 to 3°, `s1_foot` 2.4 to 3°, crest still 0.7 mm high | the roller no longer flattens it, 68 MPa of 69. The push into the emergency brake falls from 2.3 to 2.15 N (`ridge.py`)                                                                                                                                                      |
 | M3 screws in inserts             | `ASSEMBLY.md`                                                                                                     | no torque given           | **0.2 Nm, never 0.5**                                                    | 0.5 Nm pulls with 833 N. That is more than an insert holds: 817 N in solid walls, 408 N in thin ones, so it can come out **while it is tightened**. 0.25 Nm is right at the limit, 0.2 Nm (333 N) leaves 1.23. The floor screws need 155 N at a pull of 100 N                |
-| Springs of two-spring segments   | `ASSEMBLY.md`, spring adjuster                                                                                    | up to the stop, 0.8 mm    | only until it touches the cup                                            | without the adjuster the springs are just at their limit for endless life, and they keep 1 mm to the shortest length the maker allows                                                                                                                                        |
+| Springs of two-spring segments   | `ASSEMBLY.md`, spring adjuster                                                                                    | up to the stop, 1.45 mm   | only until it touches the cup                                            | at the touch the springs stay below their limit for endless life (0.95), and they keep 1 mm to the shortest length the maker allows                                                                                                                                          |
 | Sun                              | `ASSEMBLY.md`, Safety                                                                                             | nothing                   | never in direct sun behind a window, or print the outer parts in ASA     | a black panel reaches 62 °C, and 68 °C with all lamps lit: above the 66 °C where PETG turns soft, the panel then loses its shape under its screws                                                                                                                            |
 
 **Disc springs opposed is not worth it.** At 2 Nm one opposed spring carries the whole 1250 N and is flat at 1255 N, so no travel is left. Real travel, also with an oiled thread, needs 1.2 Nm: 750 N, 40 % of the clamping of today, and 400 N after a year. The same way round at 2 Nm keeps more.
@@ -45,23 +45,24 @@ Margin = limit / load. Below 1 means the last column happens. "For ever" compare
 | Stem under the grip screw                   | 3 Nm, for ever                                  | 13.1 MPa        | 9.5   | 0.73   | creeps                                              |
 | Disc springs opposed, 2 Nm                  | oiled thread, friction 0.15                     | 1.00 of flat    | 0.75  | 0.75   | no travel left, 0.75 is the usual limit of DIN 2093 |
 | Field at the chip, pocket 2.5 mm            | farthest gap, worst stack                       | 30.0 mT         | 22.6  | 0.75   | too weak                                            |
-| Ridge of S1 before EB                       | roller 22 N                                     | 67.9 MPa        | 69.3  | 1.02   | flattens, radius 1.06 mm                            |
 | Disc springs the same way round, 3 Nm       | oiled thread, friction 0.15                     | 0.94 of flat    | 0.75  | 0.80   | no travel left, 0.75 is the usual limit of DIN 2093 |
 | Gap, pocket 2.5 mm                          | worst stack                                     | 0.50 mm         | 0.40  | 0.80   | too near                                            |
 | Grip joint, new                             | 100 N                                           | 100 N           | 81    | 0.81   | gapes                                               |
 | Desk, lever and control module              | 12 N, friction 0.5                              | 12.0 N          | 10.3  | 0.86   | slides                                              |
 | Black panel in the sun, all lamps lit       | 500 W/m², 25 K inside                           | 68.3 °C         | 62.0  | 0.91   | sags, glass transition 66 °C                        |
-| Detent spring, endless life                 | S10, adjuster in by 0.8 mm                      | 1.06 of Goodman | 1.00  | 0.95   | breaks                                              |
+| Detent spring, endless life                 | S10, adjuster in by 1.45 mm                     | 1.05 of Goodman | 1.00  | 0.96   | breaks                                              |
 | Collars of the spacers                      | axle nut 30° past tight, 595 N                  | 9.9 MPa         | 9.5   | 0.96   | creeps                                              |
 | M3 insert, tightening with 0.5 Nm           | at once, solid walls                            | 833 N           | 817   | 0.98   | pulls out                                           |
 | M3 insert, tightening with 0.25 Nm          | at once, thin walls                             | 417 N           | 408   | 0.98   | pulls out                                           |
 | M3 insert, tightened with 0.25 Nm           | for ever, solid walls                           | 417 N           | 408   | 0.98   | works loose                                         |
 | Field at the chip, pocket 2.0 mm            | farthest gap, worst stack                       | 30.0 mT         | 29.7  | 0.99   | too weak                                            |
 | Black panel in the sun behind a window      | 500 W/m², room 26 °C                            | 62.5 °C         | 62.0  | 0.99   | sags, heat deflection at 1.8 MPa                    |
-| Detent spring, endless life                 | S10, adjuster in by 0 mm                        | 1.00 of Goodman | 1.00  | 1.00   | breaks                                              |
 | Magnet beside the chip, likely stack        |                                                 | 0.25 mm         | 0.25  | 1.01   | angle error                                         |
 | Disc springs opposed, 1.2 Nm                | oiled thread, friction 0.15                     | 0.74 of flat    | 0.75  | 1.01   | no travel left, 0.75 is the usual limit of DIN 2093 |
-| Detent spring, shortest length              | S10, adjuster in                                | 11.3 mm         | 11.5  | 1.02   | below the length the maker allows                   |
+| Detent spring, endless life                 | S10, adjuster in by 0.5 mm                      | 0.98 of Goodman | 1.00  | 1.02   | breaks                                              |
+| Ridge of S1 before EB                       | roller 22 N                                     | 67.2 MPa        | 69.3  | 1.03   | flattens, radius 1.06 mm                            |
+| Detent spring, shortest length              | S10, adjuster at its stop                       | 11.3 mm         | 11.7  | 1.03   | below the length the maker allows                   |
+| Detent spring, endless life                 | S10, adjuster in by 0 mm                        | 0.95 of Goodman | 1.00  | 1.05   | breaks                                              |
 | Inside, all lamps on, warm room             | 30 °C and 25 K                                  | 55.0 °C         | 62.0  | 1.13   | sags, the 25 K of DESIGN.md                         |
 | Gap magnet to chip, likely stack            | 0.95 mm less 0.38                               | 0.50 mm         | 0.57  | 1.13   | too near, AS5600: 0.5 to 3 mm                       |
 | Field at the chip, pocket 2.5 mm            | farthest gap, likely stack                      | 30.0 mT         | 34.2  | 1.14   | too weak                                            |
@@ -78,7 +79,7 @@ Margin = limit / load. Below 1 means the last column happens. "For ever" compare
 | Field at the chip, pocket 2.0 mm            | farthest gap, likely stack                      | 30.0 mT         | 43.9  | 1.46   | too weak                                            |
 | Rotor, lever thrown into the stop           | 223 N at the grip                               | 20.3 MPa        | 30.0  | 1.48   | tears                                               |
 | Upper key of the stem                       | 100 N at the end of the T                       | 11.5 MPa        | 18.0  | 1.57   | shears                                              |
-| Cam of S10                                  | roller 45 N                                     | 44.1 MPa        | 69.3  | 1.57   | flattens, radius 26.71 mm                           |
+| Cam of S10                                  | roller 44 N                                     | 43.7 MPa        | 69.3  | 1.59   | flattens, radius 26.71 mm                           |
 | Stem and grip in the sun                    | the same                                        | 38.6 °C         | 62.0  | 1.61   | sags                                                |
 | M3 insert, tightening with 0.25 Nm          | at once, solid walls                            | 417 N           | 817   | 1.96   | pulls out                                           |
 | the same, 100 % infill, between layers      | 100 N sideways                                  | 7.2 MPa         | 14.2  | 1.98   | splits                                              |
@@ -97,7 +98,7 @@ Margin = limit / load. Below 1 means the last column happens. "For ever" compare
 | T grip, along layers                        | 100 N at one end                                | 2.48 MPa        | 30.00 | 12.09  | tears                                               |
 | T grip, between layers                      | 100 N at one end                                | 0.92 MPa        | 14.25 | 15.49  | splits                                              |
 | Bore of the rotor on the axle               | 100 N                                           | 1.59 MPa        | 30.00 | 18.88  | dents                                               |
-| Cam                                         | stuck roller, 100 000 passes                    | 0.0060 mm       | 0.15  | 25.16  | wears, print error the segments were made for       |
+| Cam                                         | stuck roller, 100 000 passes                    | 0.0059 mm       | 0.15  | 25.62  | wears, print error the segments were made for       |
 | Seat of one 608 bearing                     | 100 N                                           | 0.83 MPa        | 30.00 | 36.35  | dents                                               |
 
 ![Margins below 5](margins.svg)
@@ -105,7 +106,7 @@ Margin = limit / load. Below 1 means the last column happens. "For ever" compare
 How to read some rows:
 
 - **Grip joint gapes:** the plastic joint opens by a hair and the grip moves a little. The M8 screw holds on, margin 2.5. With the joint loose, the stem can tilt in its socket (16.4 on 15.9 mm) by about 1.3°, that is 1.5 mm at the grip. Tighten it again after a week as ASSEMBLY.md says, then every few months.
-- **Ridge of S1:** 68 MPa of 69 with the adjuster fully in. If the plastic is softer than its data sheet, the ridge settles a little and the step into the emergency brake gets softer, it does not vanish.
+- **Ridge of S1:** 67 MPa of 69 with the adjuster fully in. If the plastic is softer than its data sheet, the ridge settles a little and the step into the emergency brake gets softer, it does not vanish.
 - **Spring, endless life:** a margin of 1 is for a million full strokes and more. No document gives a number of cycles. Assumed here: 100 000 passes, 1000 hours of driving with 100 moves an hour.
 - **Magnet beside the chip:** more than 0.25 mm makes the angle a little uneven, the lever still works after calibration.
 
@@ -120,7 +121,7 @@ How to read some rows:
 
 ![Push at the grip over the travel](detent-force.svg)
 
-The detent force comes from the exact cams in the STEP files. It agrees with DESIGN.md: 2.6 N to leave zero on S1 (document 2.5), 4.2 N for the strongest detent (4.5). S10 springs back with at least 0.9 N, also with 0.15 mm of print error. The weight of the lever needs 0.59 N of friction at 40° (document about 0.6). No document was proved wrong.
+The detent force comes from the exact cams in the STEP files. It agrees with DESIGN.md: 2.6 N to leave zero on S1 (document 2.5), 3.8 N for the strongest detent of S10 with the adjuster at the cup. S10 springs back with 0.64 N, 0.55 N with 0.15 mm of print error. The weight of the lever needs 0.59 N of friction at 40° (document about 0.6). No document was proved wrong.
 
 ## How sure is it
 
