@@ -4,6 +4,8 @@ Firmware for Raspberry Pi Pico 2 and Pico 2 W. It reads levers and buttons and s
 over Wi-Fi on the Pico 2 W. It runs on the RISC-V cores of the RP2350: one core only reads the controls, the other one
 does the screen and the network. The first Pico (RP2040) is not supported.
 
+**Check the main board before flashing.** Firmware 3.1.0 uses GP0 for the buzzer, GP11 for the MENU push and an RC reset for the display. Use it with main r9. A development board marked r8 with BZ1, R83 and C63 has the same pin assignments. The earlier r8 without BZ1 uses GP0 for MENU and GP11 for reset. Keep its matching pre-buzzer firmware. The version number 3.0.0 alone does not distinguish those two builds. The separate button panel is unaffected.
+
 **Status:** both builds compile. The lever logic, the motors with their start and their faults, and the pictures on the screen were run
 in simulations on a PC. Nothing has been tested on a real board yet.
 
@@ -111,6 +113,8 @@ not.
 
 The button lamps have two levels, bright and dim, chosen in the settings and independent of the screen: for the dim one the
 12 V are on for a fifth of the time, 200 times a second. A second setting lets buttons with a dark lamp glow faintly.
+When the 5 V converter no longer holds its voltage, the screen says so for at least ten seconds and the buzzer sounds. That counts
+only with more than 8 V at the socket: a 5 V charger cannot give the Pico its full 5 V.
 When the switch of the lamps reports a short for half a second, the screen says so. Below four lit lamps the report
 can also mean "too little load", and dim lamps switch it off all the time, so it does not count then.
 
@@ -189,7 +193,8 @@ SHP and CA, the first two lamps, appear in red on top of every other page while 
 use the same line, so the pressures below stay live.
 
 The buzzer sounds with them: a steady tone for SHP, a broken one for CA, as long as the lamp is lit. Four short notes report
-a new fault of the desk, once, when it has lasted three seconds. The volume is in the settings, 0 is silent. "Play Merry
+a new fault once after three seconds. Each input has its own timer. If SHP or CA takes priority, the fault tone
+starts again when both signals stop. Several pending faults share one tone. The screen still identifies the faults. The volume is in the settings, 0 is silent. "Play Merry
 Christmas" and "Play Jingle Bells" stand there too, SHP and CA end a song. More songs go into `firmware/sound.h`.
 
 | Page     | Shows                                                                                                                                        |

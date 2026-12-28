@@ -77,7 +77,7 @@ int main(int argc, char** argv) {
   d.health.lamp = atoi(argv[5]);
   WifiView wifi;
   wifi.possible = true;
-  const PageInfo info = {"Pico 2 W", "3.0.0", true, wifi, 1, atoi(argv[4]), 0};
+  const PageInfo info = {"Pico 2 W", "3.1.0", true, wifi, 1, atoi(argv[4]), 0};
   const Page page(d.config, d.config, d.state, info);
   const auto make = [&] { return part == "diagnosis" ? page.diagnosis(d.health, d.system) : part == "live" ? page.live() : page.all(false); };
   if (argc == 7) {

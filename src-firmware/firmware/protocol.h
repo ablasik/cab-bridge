@@ -144,6 +144,7 @@ struct PortRegisters {
 /// Pins of the TCA9534A on the main board, all inputs.
 constexpr uint8_t BOARD_COMPUTER = 1 << 4;  // 5 V at the socket DATA
 constexpr uint8_t BOARD_12V = 1 << 1;       // the 12 V converter works
+constexpr uint8_t BOARD_5V = 1 << 5;        // the 5 V converter, which feeds the Pico, holds its voltage
 constexpr uint8_t BOARD_FAULT = 1 << 3;     // low = the switch of the lamps limits the current, or it feeds no lamp
 
 /// A short of the lamp supply. The switch reports the same when it feeds less than 20 mA, so its word counts only while
@@ -159,6 +160,23 @@ struct LampShort {
     const bool fault = !(pins & BOARD_FAULT);
     if (lit < LAMPS || fault == on) sinceMs = now;
     else if (now - sinceMs >= LAST_MS) on = fault, sinceMs = now;
+    return on;
+  }
+};
+
+/// The 5 V converter no longer holds its voltage while the Pico still runs. Its word counts only with enough voltage at the
+/// socket: from a 5 V charger it cannot make 5 V. A short dip is kept long enough to be seen and heard.
+struct WeakFive {
+  static constexpr int ENOUGH_MV = 8000;
+  static constexpr uint32_t KEEP_MS = 10000;
+  bool on = false;
+  int readings = 0;
+  uint32_t seenMs = 0;
+
+  bool update(uint8_t pins, int vbusMv, uint32_t now) {
+    readings = vbusMv >= ENOUGH_MV && !(pins & BOARD_5V) ? readings + 1 : 0;
+    if (readings >= 2) on = true, readings = 2, seenMs = now;  // one alone can be a disturbance
+    else if (on && now - seenMs >= KEEP_MS) on = false;
     return on;
   }
 };

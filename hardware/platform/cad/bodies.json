@@ -23732,13 +23732,13 @@
 "Main D7": {
 "in": "Control module/Main electronics/Main board",
 "size": [
-1.6,
 2.7,
+1.6,
 1.0
 ],
 "at": [
-168.0,
-41.1,
+160.2,
+36.9,
 -50.3
 ],
 "mm3": 4.2
@@ -23746,13 +23746,13 @@
 "Main D7 lead": {
 "in": "Control module/Main electronics/Main board",
 "size": [
-0.6,
 0.4,
+0.6,
 0.6
 ],
 "at": [
-168.0,
-39.5,
+158.6,
+36.9,
 -50.6
 ],
 "mm3": 0.1
@@ -23760,13 +23760,13 @@
 "Main D7 lead (2)": {
 "in": "Control module/Main electronics/Main board",
 "size": [
-0.6,
 0.4,
+0.6,
 0.6
 ],
 "at": [
-168.0,
-42.7,
+161.8,
+36.9,
 -50.6
 ],
 "mm3": 0.1
@@ -23774,13 +23774,13 @@
 "Main D7 mark": {
 "in": "Control module/Main electronics/Main board",
 "size": [
-1.1,
 0.2,
+1.1,
 0.0
 ],
 "at": [
-168.0,
-42.0,
+161.1,
+36.9,
 -49.8
 ],
 "mm3": 0.0
@@ -28069,6 +28069,62 @@
 ],
 "mm3": 0.1
 },
+"Main R84": {
+"in": "Control module/Main electronics/Main board",
+"size": [
+1.2,
+1.2,
+0.4
+],
+"at": [
+134.8,
+62.3,
+-50.6
+],
+"mm3": 0.6
+},
+"Main R84 end": {
+"in": "Control module/Main electronics/Main board",
+"size": [
+0.4,
+1.2,
+0.5
+],
+"at": [
+134.0,
+62.3,
+-50.6
+],
+"mm3": 0.3
+},
+"Main R84 end (2)": {
+"in": "Control module/Main electronics/Main board",
+"size": [
+0.4,
+1.2,
+0.5
+],
+"at": [
+135.6,
+62.3,
+-50.6
+],
+"mm3": 0.3
+},
+"Main R84 top": {
+"in": "Control module/Main electronics/Main board",
+"size": [
+1.2,
+1.1,
+0.1
+],
+"at": [
+134.8,
+62.3,
+-50.4
+],
+"mm3": 0.1
+},
 "Main R9": {
 "in": "Control module/Main electronics/Main board",
 "size": [
@@ -30223,7 +30279,7 @@
 67.1,
 -51.7
 ],
-"mm3": 12109.7
+"mm3": 12106.4
 },
 "PCB panel": {
 "in": "Control module/Panel electronics/Panel board",

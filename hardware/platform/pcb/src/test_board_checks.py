@@ -1,4 +1,5 @@
 """Regression tests for the PCB acceptance and save paths. No CAD tools required."""
+import math
 import os
 from pathlib import Path
 import re
@@ -11,6 +12,41 @@ from board_checks import check_connections, check_rules
 
 
 class BoardChecks(unittest.TestCase):
+    def test_main_buzzer_and_menu_wiring(self):
+        from boards import B, KICAD, every, sexpr
+        main = {p['ref']: p for p in B['main'].parts}
+        pins = {ref: {pin: net for pin, _, net, *_ in part['pads']} for ref, part in main.items()}
+        self.assertEqual(pins['A1']['1'], 'BUZZER')  # Pico GP0
+        self.assertEqual(pins['A1']['15'], 'MENU_SW')  # Pico GP11
+        self.assertEqual(pins['J6']['15'], 'MENU_SW')
+        self.assertEqual(pins['J6']['8'], 'TFT_RST')
+        self.assertEqual(set(pins['R83'].values()), {'+3V3', 'TFT_RST'})
+        self.assertEqual(set(pins['C63'].values()), {'TFT_RST', 'GND'})
+        self.assertEqual(set(pins['R81'].values()), {'BUZZER', 'BUZ_G'})
+        self.assertEqual(set(pins['R82'].values()), {'BUZ_G', 'GND'})
+        self.assertEqual(pins['Q3'], {'1': 'BUZ_G', '2': 'GND', '3': 'BUZ_N'})
+        self.assertEqual(pins['BZ1'], {'1': 'BUZ_P', '2': 'BUZ_N', '3': None, '4': None})
+        self.assertEqual(pins['D7'], {'1': 'BUZ_P', '2': 'BUZ_N'})  # cathode to +
+        self.assertEqual(set(pins['R80'].values()), {'+5V_PICO', 'BUZ_P'})
+        self.assertEqual(main['R80']['fields']['LCSC'], 'C2759213')  # 10 ohms, 500 mW
+        self.assertEqual(main['R80']['fields']['MPN'], 'HP06W2F100JT5E')
+        self.assertEqual(main['BZ1']['fields']['LCSC'], 'C94599')
+        # Keep the clamp beside the coil. These are pad centres in the installed orientation.
+        def position(ref, pin):
+            return next((x, y) for n, _, _, x, y, _ in main[ref]['pads'] if n == pin)
+
+        for pin in ('1', '2'):
+            self.assertLess(math.dist(position('D7', pin), position('BZ1', pin)), 5.0)
+        self.assertEqual(main['BZ1']['side'], 'F')
+        self.assertEqual(main['BZ1']['angle'], 180)
+        self.assertEqual(main['R83']['val'], '10k')
+        self.assertEqual(main['C63']['val'].split()[0], '1u')
+        self.assertEqual(pins['U2']['1'], 'V5_OK')
+        self.assertEqual(pins['U8']['10'], 'V5_OK')
+        self.assertEqual(set(pins['R84'].values()), {'+3V3', 'V5_OK'})
+        pcb = sexpr((KICAD / 'desk-main.kicad_pcb').read_text())
+        self.assertTrue(any(re.fullmatch(r'main r(9|[1-9][0-9]+)', t[1]) for t in every(pcb, 'gr_text')))
+
     def test_both_rule_checks_must_finish(self):
         erc = {'sheets': [{'violations': []}]}
         drc = dict(violations=[], unconnected_items=[], schematic_parity=[])

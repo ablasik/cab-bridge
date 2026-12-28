@@ -1,6 +1,30 @@
 {
     "seen": "2026-12-27",
     "boards": {
+        "HP06W2F100JT5E": [
+            "Buzzer series resistor, 10 Ω ±1%, 500 mW, 1206",
+            "JLCPCB",
+            null,
+            "fitted by JLCPCB"
+        ],
+        "Huaneng MLT-8530": [
+            "Magnetic buzzer, external drive, 2.7 kHz, side sound port",
+            "JLCPCB",
+            null,
+            "fitted by JLCPCB"
+        ],
+        "Alpha Omega AO3400A": [
+            "N-channel MOSFET, 30 V, logic-level gate",
+            "JLCPCB",
+            null,
+            "fitted by JLCPCB"
+        ],
+        "ST Semtech 1N4148W": [
+            "Switching diode, also used as the flyback clamp on main",
+            "JLCPCB",
+            null,
+            "fitted by JLCPCB"
+        ],
         "ONPOW GQ16F-10E/J/W/12V/A": [
             "Button 16 mm, black aluminium, white lit ring, 12 V (TME V16-10R-12W-A, 22.08 from 5 pieces, 23.24 below)",
             "TME",

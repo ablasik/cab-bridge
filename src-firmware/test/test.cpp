@@ -16,6 +16,7 @@
 #include "../firmware/protocol.h"
 #include "../firmware/settings.h"
 #include "../firmware/sound.h"
+#include "../firmware/alerts.h"
 #include "../firmware/telemetry.h"
 
 void checkMotors();  // motor.cpp
@@ -52,6 +53,7 @@ static bool has(const std::string& text, const char* part) { return text.find(pa
 
 /// The buzzer: the safety systems come first, a song keeps its beat, and a fault is heard once.
 static void checkSound() {
+  static_assert(PlatformPins::BUZZER == 0 && PlatformPins::MENU_SW == 11, "main r9 pin assignments");
   Sound::Player p;
   const Tune& song = Sound::SONGS[0];
   uint32_t length = 0;
@@ -74,6 +76,62 @@ static void checkSound() {
   assert(!w.update(1, 0) && !w.update(0, late - 1) && !w.update(1, late) && !w.update(1, 2 * late - 1) && w.update(1, 2 * late) && !w.update(1, 9 * late));
   assert(!w.update(3, 10 * late) && w.update(3, 11 * late));                                                      // another one
   assert(!w.update(0, 12 * late) && !w.update(0, 13 * late) && !w.update(1, 14 * late) && w.update(1, 15 * late));  // gone and back
+
+  // A noisy second input must not restart the first input's three-second timer.
+  Sound::FaultWatch independent;
+  int alerts = 0;
+  for (uint32_t t = 0; t <= 10000; t += 100) {
+    if (independent.update(1 | ((t / 1000) % 2) * 2, START + t)) {
+      assert(t == late);
+      ++alerts;
+    }
+  }
+  assert(alerts == 1);
+
+  // A fault arriving before or during a safety signal is still heard afterwards.
+  for (bool shp : {false, true}) {
+    Sound::Player alarm;
+    alarm.play(Sound::FAULT_TUNE, 0);
+    alarm.pitch(100, shp, !shp);
+    alarm.play(song, 200);
+    alarm.pitch(300, shp, !shp);
+    assert(alarm.pitch(400, false, false) == Sound::FAULT[0].hz);
+    assert(alarm.playing(Sound::FAULT_TUNE));
+    alarm.play(Sound::SAMPLE_TUNE, 450);
+    assert(alarm.playing(Sound::FAULT_TUNE));
+    assert(alarm.pitch(1200, false, false) == 0);
+    assert(alarm.pitch(1300, false, false) == 0);
+  }
+
+  Config config;
+  config.defaults(Layout::Platform);
+  config.levers[0].brake = true;
+  InputState state{};
+  state.lampSupply = true;
+  state.status[0] = LeverStatus::Searching;
+  assert(!Sound::faultKinds(state, config));
+  state.lampShort = true;
+  const auto lamp = Sound::faultKinds(state, config);
+  state.lampShort = false;
+  state.weakFive = true;
+  const auto five = Sound::faultKinds(state, config);
+  assert(lamp && five && !(lamp & five));
+  state.lost = 2;
+  assert(Sound::faultKinds(state, config) == (five | 2));
+  state.status[0] = LeverStatus::NoSensor;
+  assert(Sound::faultKinds(state, config) != (five | 2));
+  for (uint32_t period : {4687u, 6944u, 9375u, 12500u, 37500u, 65535u}) {
+    for (int v = 1; v <= 100; ++v) {
+      const auto high = Sound::level(period, v);
+      assert(high >= Sound::level(period, v - 1) && high > 0);
+      assert(2 * high <= period);
+      for (double r : {9.9, 10.1}) {
+        const double current = 5.25 / (13 + r);
+        assert(current * current * r * high / period < 0.262);
+      }
+    }
+  }
+  assert(Sound::level(6944, 1) > 0 && !Sound::level(0, 100));
 
   assert(Sound::level(10000, 0) == 0 && Sound::level(10000, 10) == 50 && Sound::level(10000, 100) == 5000);
   assert(Sound::level(65535, 100) == 32767);  // fits 32 bits
@@ -338,6 +396,7 @@ static void checkDiagnosis() {
   fault(Verdict::Bad, "Supply", "", "R3 and R4", [](Desk& d) { d.state.portMv = 100; });
   fault(Verdict::Bad, "Supply", "9.00 V", "C15", [](Desk& d) { d.state.portMv = 9000; });
   fault(Verdict::Bad, "12 V for the lamps", "GP7", "last one", [](Desk& d) { d.state.lampShort = true; });
+  fault(Verdict::Bad, "5 V for the Pico", "", "U2", [](Desk& d) { d.state.weakFive = true; });
   fault(Verdict::Bad, "12 V for the lamps", "GP7", "U3", [](Desk& d) { d.state.lampVolts = false; });
 
   // The angle sensor of the button panel.
@@ -892,6 +951,12 @@ int main() {
   assert(!see(FINE, 12, 2000) && !see(FAULT, 1, 2000) && !see(FAULT, 0, 2000) && !see(FAULT, 12, 300) && !see(FINE, 12, 100));
   assert(!see(FAULT, 12, 300) && see(FAULT, 12, 300));
   assert(see(FINE, 0, 2000) && !see(FINE, 12, 600));  // dark lamps prove nothing
+
+  // The 5 V: one bad reading is none, two are, and a dip stays to be seen. A 5 V charger proves nothing.
+  WeakFive five;
+  assert(!five.update(0, 5000, 0) && !five.update(0, 5000, 10) && !five.update(0, 20000, 20) && !five.update(BOARD_5V, 20000, 30));
+  assert(!five.update(0, 20000, 40) && five.update(0, 20000, 50) && five.update(BOARD_5V, 20000, 60));
+  assert(five.update(BOARD_5V, 20000, 49 + WeakFive::KEEP_MS) && !five.update(BOARD_5V, 20000, 50 + WeakFive::KEEP_MS));
 
   // The answer has to last before the lamps go on, and they go off soon after it is gone, or at once.
   Settled supply;

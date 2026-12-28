@@ -131,12 +131,13 @@ struct LampDriver {
 
 /// TCA9534A on the main board: P1 12 V are there, P3 low is a short of the lamps, P4 a computer is at DATA. The rest hangs on ground.
 struct BoardPins {
-  bool shorted = false;
-  uint8_t level() const { return 0x12 | !shorted << 3; }
+  bool shorted = false, weakFive = false;
+  uint8_t level() const { return 0x12 | !shorted << 3 | !weakFive << 5; }
 } boardPins;
 
 bool isDesk = true;
 uint16_t lampLevel = 0;  // of LAMP_EN
+uint32_t buzzerPeriod = 1, buzzerLevel = 0;
 
 bool busHangs = false;
 int vbusMv = 20000;
@@ -315,6 +316,7 @@ void command(const std::string& line) {
   else if (what == "pot" && in >> a >> b) pots[a] = b;
   else if (what == "vbus" && in >> a) vbusMv = a;
   else if (what == "short" && in >> a) boardPins.shorted = a;
+  else if (what == "weak-five" && in >> a) boardPins.weakFive = a;
   else if (what == "bus" && in >> a) busHangs = !a;
   else if (what == "wifi" && in >> a) radio = a;
   else if (what == "stall" && in >> a) stallMs = a;
@@ -333,6 +335,8 @@ void command(const std::string& line) {
     for (int m = 0; m < 8; m++) snprintf(part, sizeof(part), " %x", chipOf(m) ? chipOf(m)->lamps : 0), rest += part;
     // The game can light a lamp at any time, so 2 is dim and not dark.
     say("lamps %d %04x%s\n", !lampLevel ? 0 : lampLevel < 10000 ? 2 : 1, lampDrivers[0].lit() | lampDrivers[1].lit() << 8, rest.c_str());
+  } else if (what == "buzzer") {
+    say("buzzer %u %u\n", buzzerLevel ? (unsigned)(F_CPU / 8 / buzzerPeriod) : 0u, (unsigned)(buzzerLevel * 1000 / buzzerPeriod));  // pitch, thousandths of the time it is on
   } else if (what == "screen") {
     std::string text;
     int y = -1;
@@ -527,6 +531,11 @@ char uart_getc(uart_inst_t* uart) {
 void pwm_set_gpio_level(uint pin, uint16_t level) {
   Guard g(chips);
   if (pin == 7) lampLevel = level;
+  if (pin == 0) buzzerLevel = level;
+}
+void pwm_set_wrap(uint slice, uint16_t wrap) {
+  Guard g(chips);
+  if (slice == 0) buzzerPeriod = wrap + 1;
 }
 
 void Rp2040::idleOtherCore() {

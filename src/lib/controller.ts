@@ -37,7 +37,7 @@ export type ControllerLive = z.output<typeof stateSchema>
 export type LeverPoint = 'low' | 'neutral' | 'high'
 
 /** FIRMWARE_VERSION in src-firmware/firmware/app.h: what this app was made for. */
-export const DESK_FIRMWARE = '3.0.0'
+export const DESK_FIRMWARE = '3.1.0'
 
 export function versionProblem(firmware: string) {
     const [theirs, ours] = [firmware, DESK_FIRMWARE].map((v) =>

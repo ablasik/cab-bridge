@@ -20,6 +20,7 @@ pub const ALL: &[(&str, Scenario)] = &[
     ("drive", drive),
     ("screen", screen),
     ("lamp-supply", lamp_supply),
+    ("buzzer", buzzer),
     ("power-lost", power_lost),
     ("silent-cable", silent_cable),
     ("port-closed", port_closed),
@@ -229,6 +230,65 @@ fn lamp_supply() -> String {
             .ask("/api/config", "")
             .contains("\"brightness\":5,\"dimLamps\":0")
     );
+    w.done(String::new())
+}
+
+/// The buzzer: SHP, the volume with a sample at every step, a song that SHP ends, and the fault of the 5 V supply.
+fn buzzer() -> String {
+    const SHP: &str = "physics_output_impuls/shp";
+    let second = Duration::from_secs(1);
+    let mut w = world();
+    sleep(4000);
+    assert_eq!(w.desk.buzzer().0, 0, "a healthy desk is silent");
+    w.game.report(SHP, 1.0);
+    wait("SHP sounds", 2 * second, || w.desk.buzzer().0 > 2600);
+    let half = w.desk.buzzer().1;
+    w.game.report(SHP, 0.0);
+    wait("silence", 2 * second, || w.desk.buzzer().0 == 0);
+
+    // From the end of the settings: restart, two songs, Wi-Fi, gamepad, glow, lamps, volume.
+    w.desk.turn(9);
+    w.desk.push();
+    w.desk.turn(40);
+    w.desk.turn(-7);
+    shows(&mut w.desk, "> Volume 50%");
+    w.desk.push();
+    w.desk.turn(5);
+    wait("a sample", second, || w.desk.buzzer().0 > 0);
+    shows(&mut w.desk, "> Volume 100%");
+    w.game.report(SHP, 1.0);
+    wait("louder", 2 * second, || w.desk.buzzer().1 > 3 * half);
+    assert!((499..=500).contains(&w.desk.buzzer().1));
+    w.desk.turn(-10);
+    shows(&mut w.desk, "> Volume: silent");
+    wait("silent", second, || w.desk.buzzer().0 == 0);
+    w.desk.turn(3);
+    w.desk.push();
+    assert!(w.desk.ask("/api/config", "").contains("\"volume\":30"));
+    w.game.report(SHP, 0.0);
+    wait("silence", 2 * second, || w.desk.buzzer().0 == 0);
+
+    w.desk.turn(5);
+    shows(&mut w.desk, "> Play Merry Christmas");
+    w.desk.push();
+    shows(&mut w.desk, "> Stop Merry Christmas");
+    wait("the song", second, || w.desk.buzzer().0 > 1000);
+    w.game.report(SHP, 1.0);
+    shows(&mut w.desk, "> Play Merry Christmas");
+    w.game.report(SHP, 0.0);
+    wait("silence", 2 * second, || w.desk.buzzer().0 == 0);
+
+    // Keep SHP on while the fault passes the three-second threshold.
+    w.game.report(SHP, 1.0);
+    wait("SHP before fault", 2 * second, || w.desk.buzzer().0 > 2600);
+    w.desk.tell("weak-five 1");
+    sleep(5000);
+    assert!(w.desk.buzzer().0 > 2600);
+    w.game.report(SHP, 0.0);
+    wait("deferred fault", 2 * second, || {
+        (1400..=2100).contains(&w.desk.buzzer().0)
+    });
+    shows(&mut w.desk, "Fault of the 5 V supply");
     w.done(String::new())
 }
 

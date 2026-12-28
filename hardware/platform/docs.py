@@ -181,6 +181,7 @@ def bom_boards():
             n.setdefault(m, Counter())[MODULE[b.name]] += 1 + (p['fp'] == 'PICO_SOCKET')
             fields = p['fields']
             fit[m] = ('by hand', '') if fields['Assembly'] == 'Manual' else (fields['LCSC'], fields['MPN'])
+    passives = {order_no(p) for b in B.values() for p in b.parts if p['fp'].startswith(('R_', 'C_'))}
     crimped = set()  # only for way B of CABLES.md
 
     def add(part, module, k):
@@ -209,6 +210,8 @@ def bom_boards():
     rows = []
     tot = Counter()
     for m in sorted(n, key=lambda m: (m not in T, m)):
+        if m not in T and m not in passives:
+            faults.append(f'Missing BOM description in parts.json for {m}')
         d, shop, price, life = T.get(m, ['resistor or capacitor', 'TME', None, ''])
         c, l = (n[m][k] for k in ('control', 'lever'))
         desk = c + 2 * l

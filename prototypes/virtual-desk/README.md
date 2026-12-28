@@ -36,6 +36,7 @@ while the lever looks for its zero. The motor chip aligns its motor in 0.05 s an
 | ------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | `drive`, `screen`                           | every kind of control, gauges, lamps and a function chosen on the screen                                |
 | `lamp-supply`                               | the lamps dim on their own, not with the screen, a short of their supply is named and goes away again   |
+| `buzzer`                                    | Volume and mute work, SHP stops a song, a 5 V fault during SHP sounds once SHP clears                   |
 | `power-lost`, `silent-cable`, `port-closed` | the link is lost in power with the horn on, and comes back                                              |
 | `wifi-drop`                                 | the same on Wi-Fi, with a long and a short gap                                                          |
 | `wifi-password`                             | the desk wants its password on port 7070 and on every page, and the app learns a new one over the cable |

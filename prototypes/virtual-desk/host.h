@@ -114,7 +114,7 @@ inline uint32_t time_us_32() { return micros(); }
 
 inline uint pwm_gpio_to_slice_num(uint pin) { return pin / 2 % 8; }
 inline void pwm_set_clkdiv_int_frac(uint, uint8_t, uint8_t) {}
-inline void pwm_set_wrap(uint, uint16_t) {}
+void pwm_set_wrap(uint slice, uint16_t wrap);
 inline void pwm_set_enabled(uint, bool) {}
 void pwm_set_gpio_level(uint pin, uint16_t level);
 

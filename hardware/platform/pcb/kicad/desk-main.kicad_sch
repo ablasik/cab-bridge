@@ -8,6 +8,203 @@
 		(title "Control module, main board with supply and Pico")
 	)
 	(lib_symbols
+		(symbol "JLCPCB:C2759213_HP06W2F100JT5E"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "R"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "10"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" "dragon-main:R80"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" "https://www.lcsc.com/datasheet/C2759213.pdf"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Manufacturer" "UNI ROYAL Uniroyal Elec"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "MPN" "HP06W2F100JT5E"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Package" "R_1206"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Assembly" "JLCPCB"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "LCSC" "C2759213"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "JLCPCB" "https://jlcpcb.com/parts/componentSearch?searchTxt=C2759213"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "LCSC URL" "https://www.lcsc.com/product-detail/C2759213.html"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "C2759213_HP06W2F100JT5E_0_1"
+				(polyline
+					(pts
+						(xy -0.9 2.54) (xy -0.9 -2.54) (xy 0.9 -2.54) (xy 0.9 2.54) (xy -0.9 2.54)
+					)
+					(stroke
+						(width 0.2)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "C2759213_HP06W2F100JT5E_1_1"
+				(pin passive line
+					(at 0 -3.81 90)
+					(length 1.27)
+					(name "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1 1)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 0 3.81 270)
+					(length 1.27)
+					(name "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1 1)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
 		(symbol "dragon-main:+12V"
 			(power global)
 			(pin_numbers
@@ -23638,203 +23835,6 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "dragon-main:R80"
-			(pin_numbers
-				(hide yes)
-			)
-			(pin_names
-				(offset 0)
-				(hide yes)
-			)
-			(exclude_from_sim no)
-			(in_bom yes)
-			(on_board yes)
-			(in_pos_files yes)
-			(duplicate_pin_numbers_are_jumpers no)
-			(property "Reference" "R"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Value" "10"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Footprint" "dragon-main:R80"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Datasheet" "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8579705879345881088"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Description" ""
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Manufacturer" "UNI ROYAL Uniroyal Elec"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "MPN" "1206W4F100JT5E"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Package" "R_1206"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Assembly" "JLCPCB"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "LCSC" "C17903"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "JLCPCB" "https://jlcpcb.com/parts/componentSearch?searchTxt=C17903"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "LCSC URL" "https://www.lcsc.com/product-detail/C17903.html"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(symbol "R80_0_1"
-				(polyline
-					(pts
-						(xy -0.9 2.54) (xy -0.9 -2.54) (xy 0.9 -2.54) (xy 0.9 2.54) (xy -0.9 2.54)
-					)
-					(stroke
-						(width 0.2)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-			)
-			(symbol "R80_1_1"
-				(pin passive line
-					(at 0 -3.81 90)
-					(length 1.27)
-					(name "1"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "1"
-						(effects
-							(font
-								(size 1 1)
-							)
-						)
-					)
-				)
-				(pin passive line
-					(at 0 3.81 270)
-					(length 1.27)
-					(name "2"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "2"
-						(effects
-							(font
-								(size 1 1)
-							)
-						)
-					)
-				)
-			)
-			(embedded_fonts no)
-		)
 		(symbol "dragon-main:R81"
 			(pin_numbers
 				(hide yes)
@@ -24387,6 +24387,203 @@
 				)
 			)
 			(symbol "R83_1_1"
+				(pin passive line
+					(at -3.81 0 0)
+					(length 1.27)
+					(name "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1 1)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 3.81 0 180)
+					(length 1.27)
+					(name "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1 1)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "dragon-main:R84"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "R"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "10k"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" "dragon-main:R84"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8562006748401074176"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Manufacturer" "UNI ROYAL Uniroyal Elec"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "MPN" "0805W8F1002T5E"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Package" "R_0805"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Assembly" "JLCPCB"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "LCSC" "C17414"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "JLCPCB" "https://jlcpcb.com/parts/componentSearch?searchTxt=C17414"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "LCSC URL" "https://www.lcsc.com/product-detail/C17414.html"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "R84_0_1"
+				(polyline
+					(pts
+						(xy -2.54 -0.9) (xy 2.54 -0.9) (xy 2.54 0.9) (xy -2.54 0.9) (xy -2.54 -0.9)
+					)
+					(stroke
+						(width 0.2)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "R84_1_1"
 				(pin passive line
 					(at -3.81 0 0)
 					(length 1.27)
@@ -29746,30 +29943,6 @@
 		)
 	)
 	(rectangle
-		(start 381 20.32)
-		(end 421.64 193.04)
-		(stroke
-			(width 0.15)
-			(type dash)
-		)
-		(fill
-			(type none)
-		)
-		(uuid "b203d067-4762-4e26-bdf2-d51b583b76da")
-	)
-	(rectangle
-		(start 381 195.58)
-		(end 421.64 243.84)
-		(stroke
-			(width 0.15)
-			(type dash)
-		)
-		(fill
-			(type none)
-		)
-		(uuid "2ce24282-b85b-490b-9a35-09ebac5be36d")
-	)
-	(rectangle
 		(start 20.32 20.32)
 		(end 96.52 121.92)
 		(stroke
@@ -29792,6 +29965,18 @@
 			(type none)
 		)
 		(uuid "2a0a5fd2-18bd-535d-a34f-1720ebc184c1")
+	)
+	(rectangle
+		(start 381 195.58)
+		(end 421.64 243.84)
+		(stroke
+			(width 0.15)
+			(type dash)
+		)
+		(fill
+			(type none)
+		)
+		(uuid "2ce24282-b85b-490b-9a35-09ebac5be36d")
 	)
 	(rectangle
 		(start 132.08 220.98)
@@ -29914,6 +30099,18 @@
 		(uuid "ac36bb9f-7fc1-55fb-b48d-3c7d4edec680")
 	)
 	(rectangle
+		(start 381 20.32)
+		(end 421.64 193.04)
+		(stroke
+			(width 0.15)
+			(type dash)
+		)
+		(fill
+			(type none)
+		)
+		(uuid "b203d067-4762-4e26-bdf2-d51b583b76da")
+	)
+	(rectangle
 		(start 132.08 119.38)
 		(end 205.74 215.9)
 		(stroke
@@ -29973,32 +30170,6 @@
 		)
 		(uuid "ec19b9f5-1dad-5f18-8d38-b5517bfc17d9")
 	)
-	(text "Buzzer"
-		(exclude_from_sim no)
-		(at 383.54 23.368 0)
-		(effects
-			(font
-				(size 2.2 2.2)
-				(thickness 0.2188)
-				(bold yes)
-			)
-			(justify left)
-		)
-		(uuid "ac272288-a0e1-4d20-b620-c4424500c23a")
-	)
-	(text "Reset of the display"
-		(exclude_from_sim no)
-		(at 383.54 198.628 0)
-		(effects
-			(font
-				(size 2.2 2.2)
-				(thickness 0.2188)
-				(bold yes)
-			)
-			(justify left)
-		)
-		(uuid "34420a16-baf5-4335-a91f-7d6b9f2c8b72")
-	)
 	(text "12 V for the lamps"
 		(exclude_from_sim no)
 		(at 22.86 325.628 0)
@@ -30050,6 +30221,19 @@
 			(justify left)
 		)
 		(uuid "30c68f2f-5792-5dad-9d41-554c1e81602e")
+	)
+	(text "Reset of the display"
+		(exclude_from_sim no)
+		(at 383.54 198.628 0)
+		(effects
+			(font
+				(size 2.2 2.2)
+				(thickness 0.2188)
+				(bold yes)
+			)
+			(justify left)
+		)
+		(uuid "34420a16-baf5-4335-a91f-7d6b9f2c8b72")
 	)
 	(text "3.3 V for the card"
 		(exclude_from_sim no)
@@ -30115,6 +30299,19 @@
 			(justify left)
 		)
 		(uuid "81ab3405-01d2-5941-9428-e607dee9c479")
+	)
+	(text "Buzzer"
+		(exclude_from_sim no)
+		(at 383.54 23.368 0)
+		(effects
+			(font
+				(size 2.2 2.2)
+				(thickness 0.2188)
+				(bold yes)
+			)
+			(justify left)
+		)
+		(uuid "ac272288-a0e1-4d20-b620-c4424500c23a")
 	)
 	(text "Reports of the supply"
 		(exclude_from_sim no)
@@ -30231,12 +30428,6 @@
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "0136371e-76f0-5f5e-857b-69387ff9417f")
-	)
-	(junction
-		(at 314.96 53.34)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "01aebbc1-02d6-58d6-83b5-61d42ade0025")
 	)
 	(junction
 		(at 210.82 58.42)
@@ -30429,12 +30620,6 @@
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "4d31d298-9536-5a3f-9cea-d7ea91410151")
-	)
-	(junction
-		(at 314.96 55.88)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "4dabfa96-839f-53fe-ac92-70562f2a8f62")
 	)
 	(junction
 		(at 38.1 88.9)
@@ -30973,10 +31158,6 @@
 	(no_connect
 		(at 73.66 518.16)
 		(uuid "d344f6aa-37a2-5767-b0c7-8bc1ff226fd6")
-	)
-	(no_connect
-		(at 73.66 520.7)
-		(uuid "e243d521-3989-5be5-b679-750f06f47569")
 	)
 	(no_connect
 		(at 152.4 210.82)
@@ -31635,16 +31816,6 @@
 			(type default)
 		)
 		(uuid "477d27e7-9723-5181-8793-a75a4ce7ff92")
-	)
-	(wire
-		(pts
-			(xy 314.96 53.34) (xy 314.96 55.88)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "4ae7180f-ba29-5d31-a1de-1062ed787edc")
 	)
 	(wire
 		(pts
@@ -32778,16 +32949,6 @@
 	)
 	(wire
 		(pts
-			(xy 314.96 50.8) (xy 314.96 53.34)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "ca05cb24-dc03-5cad-a2db-30e18ebec83b")
-	)
-	(wire
-		(pts
 			(xy 342.9 287.02) (xy 342.9 289.56)
 		)
 		(stroke
@@ -33266,6 +33427,16 @@
 		)
 		(uuid "ff1ca1b1-dc91-5b99-8711-394b2d062aa6")
 	)
+	(label "BUZ_P"
+		(at 398.78 107.95 90)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "037190d9-9479-46c9-9deb-4f85ac52ca80")
+	)
 	(label "RUN1_L"
 		(at 302.26 187.96 0)
 		(effects
@@ -33335,6 +33506,16 @@
 			(justify right bottom)
 		)
 		(uuid "2ff13e27-9b5a-5ff1-b204-e4d839f33456")
+	)
+	(label "V5_OK"
+		(at 73.66 520.7 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "41429b20-448f-43ad-aa10-131cb25d1705")
 	)
 	(label "BUZ_N"
 		(at 400.05 86.36 180)
@@ -33435,16 +33616,6 @@
 			(justify left bottom)
 		)
 		(uuid "80fe3fb8-24db-5dc8-bc9c-8a64f4d292f4")
-	)
-	(label "BUZ_P"
-		(at 398.78 107.95 90)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "83777ff9-db5c-4696-8e2d-dac63c7c4225")
 	)
 	(label "RUN1_R"
 		(at 342.9 264.16 0)
@@ -33576,6 +33747,16 @@
 		)
 		(uuid "b8e3d416-ce4b-4eb7-ba64-79a93f2bd1eb")
 	)
+	(label "V5_OK"
+		(at 458.47 33.02 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "c900d490-759c-4157-ba59-f41fbbc7f7e9")
+	)
 	(label "V2V7"
 		(at 73.66 185.42 180)
 		(effects
@@ -33685,6 +33866,16 @@
 			(justify left bottom)
 		)
 		(uuid "ead942a9-cfc7-4d1a-b0a4-54eafc34a63c")
+	)
+	(label "V5_OK"
+		(at 314.96 53.34 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "f217d193-792d-409b-a2b2-701a583c5ab4")
 	)
 	(label "BUZ_G"
 		(at 398.78 60.96 180)
@@ -40055,6 +40246,11 @@
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
 		)
 		(pin "1"
 			(uuid "07c905f4-ee6a-4188-b67f-7396df83089b")
@@ -42749,6 +42945,11 @@
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
 		)
 		(pin "1"
 			(uuid "3d0294f4-db12-4e9e-8487-de82a58f705a")
@@ -43391,6 +43592,171 @@
 			(project "desk-main"
 				(path "/65706140-17b8-534a-8979-d297e6f6e233"
 					(reference "#PWR267")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "JLCPCB:C2759213_HP06W2F100JT5E")
+		(at 398.78 111.76 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "333d9199-5f33-41de-ab9b-854293968eba")
+		(property "Reference" "R80"
+			(at 401.32 110.4899 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "10"
+			(at 401.32 113.0299 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "dragon-main:R80"
+			(at 398.78 111.76 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" "https://www.lcsc.com/datasheet/C2759213.pdf"
+			(at 398.78 111.76 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 398.78 111.76 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Manufacturer" "UNI ROYAL Uniroyal Elec"
+			(at 398.78 111.76 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "HP06W2F100JT5E"
+			(at 398.78 111.76 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Package" "R_1206"
+			(at 398.78 111.76 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Assembly" "JLCPCB"
+			(at 398.78 111.76 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C2759213"
+			(at 398.78 111.76 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "JLCPCB" "https://jlcpcb.com/parts/componentSearch?searchTxt=C2759213"
+			(at 398.78 111.76 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC URL" "https://www.lcsc.com/product-detail/C2759213.html"
+			(at 398.78 111.76 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Block" "main"
+			(at 398.78 111.76 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+		)
+		(pin "1"
+			(uuid "95bf2aca-79e7-49db-8b0b-3ccd438ab71d")
+		)
+		(pin "2"
+			(uuid "371545c4-6d2b-4303-96ab-9bd6ec5b3942")
+		)
+		(instances
+			(project "desk-main"
+				(path "/65706140-17b8-534a-8979-d297e6f6e233"
+					(reference "R80")
 					(unit 1)
 				)
 			)
@@ -44090,6 +44456,11 @@
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
 		)
 		(pin "1"
 			(uuid "a98f2211-df74-4a7a-bd50-f604ecde353c")
@@ -45410,6 +45781,11 @@
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
 		)
 		(pin "1"
 			(uuid "579adc8d-9671-465e-a3fe-7c67ac667186")
@@ -46685,6 +47061,11 @@
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
 		)
 		(pin "1"
 			(uuid "2fef4414-85fe-43e0-8552-8760db2e665a")
@@ -49966,6 +50347,11 @@
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
 		)
 		(pin "1"
 			(uuid "f87b5312-cde3-4c2c-97a5-d1de7e3bc349")
@@ -50335,6 +50721,84 @@
 			(project "desk-main"
 				(path "/65706140-17b8-534a-8979-d297e6f6e233"
 					(reference "J1")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 314.96 50.8 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "76943cb7-a24c-4139-a7ca-9228ab7aa125")
+		(property "Reference" "#PWR09"
+			(at 314.96 57.15 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "GND"
+			(at 314.96 55.88 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 314.96 50.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 314.96 50.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
+			(at 314.96 50.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "1b3c6e05-e87f-4619-989e-72a2f37ae037")
+		)
+		(instances
+			(project "desk-main"
+				(path "/65706140-17b8-534a-8979-d297e6f6e233"
+					(reference "#PWR09")
 					(unit 1)
 				)
 			)
@@ -52839,84 +53303,6 @@
 		)
 	)
 	(symbol
-		(lib_id "power:VCC")
-		(at 398.78 115.57 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "94d88412-e713-4d97-8f63-74aaba6354c5")
-		(property "Reference" "#PWR02"
-			(at 398.78 119.38 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "+5V_PICO"
-			(at 398.78 110.49 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at 398.78 115.57 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 398.78 115.57 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Power symbol creates a global label with name \"VCC\""
-			(at 398.78 115.57 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "94353f17-4b5c-45ee-bbca-a9c8f310c4bf")
-		)
-		(instances
-			(project "desk-main"
-				(path "/65706140-17b8-534a-8979-d297e6f6e233"
-					(reference "#PWR02")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "dragon-main:GND")
 		(at 104.14 411.48 0)
 		(unit 1)
@@ -53223,6 +53609,84 @@
 			(project "desk-main"
 				(path "/65706140-17b8-534a-8979-d297e6f6e233"
 					(reference "#PWR492")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:+3V3")
+		(at 450.85 33.02 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "97df518c-13a4-4b73-bd7b-1e465f746527")
+		(property "Reference" "#PWR08"
+			(at 450.85 36.83 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "+3V3"
+			(at 450.85 27.94 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 450.85 33.02 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 450.85 33.02 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"+3V3\""
+			(at 450.85 33.02 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "bcefefd3-46a9-46b4-9a23-e819e080c98f")
+		)
+		(instances
+			(project "desk-main"
+				(path "/65706140-17b8-534a-8979-d297e6f6e233"
+					(reference "#PWR08")
 					(unit 1)
 				)
 			)
@@ -57048,171 +57512,6 @@
 		)
 	)
 	(symbol
-		(lib_id "dragon-main:R80")
-		(at 398.78 111.76 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "bacd06e5-9f06-4de5-ba0b-8aa02013866d")
-		(property "Reference" "R80"
-			(at 401.32 110.4899 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "10"
-			(at 401.32 113.0299 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "dragon-main:R80"
-			(at 398.78 111.76 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8579705879345881088"
-			(at 398.78 111.76 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" ""
-			(at 398.78 111.76 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Manufacturer" "UNI ROYAL Uniroyal Elec"
-			(at 398.78 111.76 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "1206W4F100JT5E"
-			(at 398.78 111.76 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Package" "R_1206"
-			(at 398.78 111.76 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Assembly" "JLCPCB"
-			(at 398.78 111.76 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" "C17903"
-			(at 398.78 111.76 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "JLCPCB" "https://jlcpcb.com/parts/componentSearch?searchTxt=C17903"
-			(at 398.78 111.76 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC URL" "https://www.lcsc.com/product-detail/C17903.html"
-			(at 398.78 111.76 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Block" "main"
-			(at 398.78 111.76 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-		)
-		(pin "1"
-			(uuid "82b06e19-e1e9-4674-bc92-06c32a198185")
-		)
-		(pin "2"
-			(uuid "b94f9910-33e0-43cc-93f3-2eb73e22e006")
-		)
-		(instances
-			(project "desk-main"
-				(path "/65706140-17b8-534a-8979-d297e6f6e233"
-					(reference "R80")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "dragon-main:C61")
 		(at 180.34 148.59 0)
 		(unit 1)
@@ -58061,6 +58360,11 @@
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
 		)
 		(pin "1"
 			(uuid "5719dc8c-7090-496f-bd8b-67c53109a46b")
@@ -59409,6 +59713,84 @@
 			(project "desk-main"
 				(path "/65706140-17b8-534a-8979-d297e6f6e233"
 					(reference "F3")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:VCC")
+		(at 398.78 115.57 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "ccca0ef1-e5b1-43a1-b68d-a69f18424316")
+		(property "Reference" "#PWR010"
+			(at 398.78 119.38 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "+5V_PICO"
+			(at 398.78 110.49 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 398.78 115.57 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 398.78 115.57 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"VCC\""
+			(at 398.78 115.57 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "97d4cc30-7692-47a6-941d-7ae540d7dc3a")
+		)
+		(instances
+			(project "desk-main"
+				(path "/65706140-17b8-534a-8979-d297e6f6e233"
+					(reference "#PWR010")
 					(unit 1)
 				)
 			)
@@ -61979,6 +62361,11 @@
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
 		)
 		(pin "1"
 			(uuid "0cfbbf5d-5295-4e3f-adf6-00d0306d192c")
@@ -62900,6 +63287,174 @@
 			(project "desk-main"
 				(path "/65706140-17b8-534a-8979-d297e6f6e233"
 					(reference "#PWR712")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "dragon-main:R84")
+		(at 454.66 33.02 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "e73f9cbf-fa6f-4eee-82f8-e5099eb16d3b")
+		(property "Reference" "R84"
+			(at 454.66 26.67 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "10k"
+			(at 454.66 29.21 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "dragon-main:R84"
+			(at 454.66 33.02 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8562006748401074176"
+			(at 454.66 33.02 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 454.66 33.02 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Manufacturer" "UNI ROYAL Uniroyal Elec"
+			(at 454.66 33.02 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "0805W8F1002T5E"
+			(at 454.66 33.02 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Package" "R_0805"
+			(at 454.66 33.02 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Assembly" "JLCPCB"
+			(at 454.66 33.02 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C17414"
+			(at 454.66 33.02 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "JLCPCB" "https://jlcpcb.com/parts/componentSearch?searchTxt=C17414"
+			(at 454.66 33.02 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC URL" "https://www.lcsc.com/product-detail/C17414.html"
+			(at 454.66 33.02 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Block" "main"
+			(at 454.66 33.02 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "dfaace40-05cf-4284-9d54-9373ad2bd6f7")
+		)
+		(pin "2"
+			(uuid "8d4da973-722d-4c43-a384-2c0da6458e39")
+		)
+		(instances
+			(project "desk-main"
+				(path "/65706140-17b8-534a-8979-d297e6f6e233"
+					(reference "R84")
 					(unit 1)
 				)
 			)

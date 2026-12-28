@@ -271,6 +271,8 @@ bool lightsKnown = false;  // nobody turned the headlight knob yet: a restart mu
 PortRegisters portRegisters;
 Settled lampSupply;
 LampShort lampShort;
+WeakFive weakFive;
+int vbusMv = 0;  // of the last pass
 int lampsLit = 0;
 uint8_t modulesLost = 0;
 bool dataSocketEmpty = false, lampVolts = false;  // only a main board that answers can say so
@@ -407,7 +409,7 @@ void readController(uint32_t now) {
       const bool answers = readRegs(SUPPLY_PINS, 0x00, &pins, 1);
       dataSocketEmpty = answers && !(pins & BOARD_COMPUTER);
       lampVolts = answers && pins & BOARD_12V;
-      if (answers) lampShort.update(pins, lampSupply.on && !dimWanted ? lampsLit : 0, now);
+      if (answers) lampShort.update(pins, lampSupply.on && !dimWanted ? lampsLit : 0, now), weakFive.update(pins, vbusMv, now);
       break;
     }
     case PortRead::None: break;
@@ -419,7 +421,7 @@ void readController(uint32_t now) {
 /// makes no 12 V, and the lever boards are dead, whatever this says.
 int readPort(uint32_t now) {
   readController(now);
-  const int vbus = vbusFromPin(readPot(PlatformPins::VBUS_SENSE) * 3300 / 16383);
+  const int vbus = vbusMv = vbusFromPin(readPot(PlatformPins::VBUS_SENSE) * 3300 / 16383);
   if (vbus > MAX_VBUS_MV) lampSupply.drop(now);
   const bool enough = fullPower(portRegisters, vbus);
   if (enough) {  // one failed reading is no weaker charger
@@ -627,6 +629,7 @@ void Inputs::loop() {
   s.lampSupply = lampSupply.on;
   s.lampVolts = lampVolts;
   s.lampShort = lampShort.on;
+  s.weakFive = weakFive.on;
   s.dataSocketEmpty = dataSocketEmpty;
   s.powerBoard = portRegisters.isSetUp();
   for (int i = 0; i < LEVERS; i++) healthNow.levers[i] = levers[i].watch;

@@ -188,6 +188,13 @@ impl Desk {
         self.answer("lamps", "lamps ")
     }
 
+    /// Pitch of the buzzer in Hz, 0 when it is silent, and the thousandths of the time its pin is high.
+    pub fn buzzer(&mut self) -> (u32, u32) {
+        let answer = self.answer("buzzer", "buzzer ");
+        let (hz, on) = answer.split_once(' ').unwrap();
+        (hz.parse().unwrap(), on.trim().parse().unwrap())
+    }
+
     /// Until both levers have found their zero and have this status: 1 in use, 4 without a range.
     pub fn wait_levers(&mut self, status: u8) {
         let status = format!("\"status\":{status}");

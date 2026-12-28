@@ -10,6 +10,7 @@
 #include "polish.h"
 #include "protocol.h"
 #include "sound.h"
+#include "alerts.h"
 #include "telemetry.h"
 
 namespace {
@@ -213,20 +214,6 @@ uint16_t statusColor(LeverStatus s) {
   return s == LeverStatus::Ok ? GREEN : s == LeverStatus::Off ? GREY : s == LeverStatus::NotCalibrated || s == LeverStatus::Searching ? AMBER : RED;
 }
 
-/// The emergency brake at the end of a lever is the only one on a small desk: say so when it is off, or when no lever
-/// has one. The last position of a train brake counts as well.
-bool emergencyLost(const InputState& s) {
-  bool any = false;
-  for (int i = 0; i < LEVERS; i++) {
-    const LeverConfig& cfg = App::config.levers[i];
-    if (cfg.source == Source::Off || (!cfg.brake && !cfg.emergency)) continue;
-    const bool works = s.status[i] == LeverStatus::Ok && (cfg.brake || cfg.has(CAL_NEUTRAL));
-    if (!cfg.brake && !works) return true;
-    any |= works;
-  }
-  return !any;
-}
-
 /// The charger is read a moment after the start.
 bool weakCharger(const InputState& s) { return !s.lampSupply && millis() > 3000; }
 
@@ -265,15 +252,6 @@ bool controlFault(const InputState& s, char* out, int size) {
   return false;
 }
 
-/// Kinds of faults the driver has to know of, one bit each. A lever on its way to its zero is none.
-uint8_t faultKinds(const InputState& s) {
-  for (LeverStatus status : s.status) {
-    if (status == LeverStatus::Searching) return 0;
-  }
-  char text[LINE + 2];
-  return controlFault(s, text, sizeof(text)) | s.lampShort << 1 | emergencyLost(s) << 2;
-}
-
 /// The line on top: the page, or what is more important now. The rest of the screen stays live.
 void drawTop(const InputState& s, bool again = false) {
   constexpr uint32_t SHOW_MS = 2000;
@@ -282,12 +260,13 @@ void drawTop(const InputState& s, bool again = false) {
   char line[LINE + 2] = "";
   uint16_t back = NAVY, color = WHITE;
   // Each warning takes its turn with the title of the page.
-  const char* turns[6] = {nullptr};
+  const char* turns[7] = {nullptr};
   int count = 1;
   char fault[LINE + 2];
   if (controlFault(s, fault, sizeof(fault))) turns[count++] = fault;
+  if (s.weakFive) turns[count++] = tr("Awaria zasilania 5 V", "Fault of the 5 V supply");
   if (s.lampShort) turns[count++] = tr("Zwarcie zasilania lampek", "Short in the lamp supply");
-  if (emergencyLost(s)) turns[count++] = tr("Brak hamulca nagłego!", "No emergency brake!");
+  if (Sound::emergencyLost(s, App::config)) turns[count++] = tr("Brak hamulca nagłego!", "No emergency brake!");
   if (weakCharger(s)) {
     turns[count++] = weakChargerText(s);
     turns[count++] = weakChargerHelp(s);
@@ -907,6 +886,13 @@ void Display::loop() {
   Inputs::setLamps(telemetry.lamps(millis()));
   Inputs::setLight(App::config.dimLamps, App::config.glow);
   if (telemetry.knobPositions) Inputs::setKnobPositions(telemetry.knobPositions);
+  // Faults must still be heard during a display test or if the screen cannot draw.
+  static uint32_t faultsMs = 0;
+  const uint32_t now = millis();
+  if (now - faultsMs >= REFRESH_MS) {
+    faultsMs = now;
+    if (faultWatch.update(Sound::faultKinds(Inputs::snapshot(), App::config), now)) player.play(Sound::FAULT_TUNE, now);
+  }
   sound();
   // The picture must not change while it is on its way: everything that draws comes after this line.
   if (!tft.getBuffer() || !flush()) return;
@@ -946,7 +932,6 @@ void Display::loop() {
   drawnMs = millis();
   const InputState s = Inputs::snapshot();
   rest(s);
-  if (faultWatch.update(faultKinds(s), millis())) player.play(Sound::FAULT_TUNE, millis());
   drawTop(s);
   switch (page) {
     case DRIVE: drawDrive(); break;

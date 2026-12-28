@@ -5,8 +5,8 @@ from itertools import combinations
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from build123d import Pos, Rot, import_step
-from board_parts import A
+from build123d import Box, Pos, Rot, import_step
+from board_parts import A, PLACE
 from boards import B
 from models import model
 from solidcraft import MODEL, SC
@@ -24,7 +24,7 @@ def separate(a, b, label):
 
 
 def packages():
-    for fp in ('JST_B4B_XH', 'JST_B8B_XH', 'GCT_USB4105', 'SOT223', 'CP_63x77', 'BOURNS_PEC11R_4'):
+    for fp in ('JST_B4B_XH', 'JST_B8B_XH', 'GCT_USB4105', 'SOT223', 'CP_63x77', 'BOURNS_PEC11R_4', 'MLT_8530'):
         parts = model(fp)
         for (na, _, a), (nb, _, b) in combinations(parts, 2):
             separate(a, b, (fp, na, nb))
@@ -65,6 +65,25 @@ def encoders(get):
             print(ref, travel, 'mm, gaps to plate, nut and washer', [round(g, 3) for g in gaps])
 
 
+def buzzer(get, bodies):
+    # The port opens along local +Y. Test the first 12 mm of the path,
+    # including the opening in the moulding, against the assembled desk.
+    part = next(p for p in B['main'].parts if p['ref'] == 'BZ1')
+    x, y, z = PLACE['main-board'][3]
+    place = Pos(x + part['x'], y + part['y'], z) * Rot(0, 0, part['angle'])
+    sound = place * Pos(0, 4.25 + 6, 1.85) * Box(3, 12, 0.9)
+    opening = place * Pos(0, 4, 1.85) * Box(2.9, 0.6, 0.8)
+    body = get('Main BZ1')
+    separate(body, opening, 'BZ1 port orientation')
+    separate(body, get('Control housing'), 'BZ1 housing')
+    bounds = sound.bounding_box()
+    for name, info in bodies.items():
+        box = info['bbox']
+        if all(a < hi and lo < b for a, b, lo, hi in zip(box['min'], box['max'], bounds.min, bounds.max)):
+            separate(sound, get(name), f'BZ1 port and {name}')
+    print('BZ1 port clear, housing gap', round(body.distance_to(get('Control housing')), 3), 'mm')
+
+
 def desk():
     session = SC(MODEL)
     with TemporaryDirectory(dir='build') as folder:
@@ -77,6 +96,7 @@ def desk():
             solid, = import_step(path).solids()
             return solid
 
+        buzzer(get, session.bodies())
         encoders(get)
         for side in ('left', 'right'):
             for height in ('low', 'high'):

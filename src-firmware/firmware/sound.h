@@ -42,16 +42,34 @@ constexpr Tune FAULT_TUNE = tune("", FAULT), SAMPLE_TUNE = tune("", SAMPLE);
 
 class Player {
 public:
-  void play(const Tune& next, uint32_t now) { tune = &next, startMs = now; }
+  void play(const Tune& next, uint32_t now) {
+    if (&next == &FAULT_TUNE) {
+      if (playing(FAULT_TUNE)) {
+        pendingFault = true;
+        return;
+      }
+    } else if (pendingFault || playing(FAULT_TUNE)) {
+      return;
+    }
+    tune = &next;
+    startMs = now;
+  }
   void stop() { tune = nullptr; }
   bool playing(const Tune& which) const { return tune == &which; }
 
   /// The pitch now, or 0 for silence. SHP is a steady tone, the alerter (CA) a broken one. Both end what else plays.
   /// By the time since the start: a slow moment of the desk shortens a note, but the song keeps its beat.
   uint16_t pitch(uint32_t now, bool shp, bool ca) {
-    if (shp || ca) stop();
+    if (shp || ca) {
+      if (playing(FAULT_TUNE)) pendingFault = true;
+      stop();
+    }
     if (shp) return LOUDEST;
     if (ca) return now / 200 % 2 ? 0 : 2000;
+    if (!tune && pendingFault) {
+      pendingFault = false;
+      play(FAULT_TUNE, now);
+    }
     if (!tune) return 0;
     uint32_t at = now - startMs;
     for (int i = 0; i < tune->count; i++) {
@@ -64,6 +82,7 @@ public:
   }
 
 private:
+  bool pendingFault = false;
   const Tune* tune = nullptr;
   uint32_t startMs = 0;
 };
@@ -73,21 +92,32 @@ class FaultWatch {
 public:
   static constexpr uint32_t LASTS_MS = 3000;
 
-  /// One bit per kind of fault. True when a kind is there that was not reported yet.
-  bool update(uint8_t faults, uint32_t now) {
-    if (faults != seen) seen = faults, sinceMs = now;
-    if (now - sinceMs < LASTS_MS) return false;
-    const bool isNew = faults & ~reported;
-    reported = faults;
-    return isNew;
+  // Debounce both edges separately for each input, even across millis() wrap.
+  bool update(uint64_t faults, uint32_t now) {
+    const uint64_t changed = faults ^ seen;
+    seen = faults;
+    bool alert = false;
+    for (uint64_t bits = changed | (seen ^ reported); bits; bits &= bits - 1) {
+      const int i = __builtin_ctzll(bits);
+      const uint64_t bit = uint64_t{1} << i;
+      if (changed & bit) sinceMs[i] = now;
+      if (now - sinceMs[i] < LASTS_MS) continue;
+      reported ^= bit;
+      if (seen & bit) alert = true;
+    }
+    return alert;
   }
 
 private:
-  uint8_t seen = 0, reported = 0;
-  uint32_t sinceMs = 0;
+  uint64_t seen = 0, reported = 0;
+  uint32_t sinceMs[64] = {};
 };
 
-/// How long the pin is high out of `period` steps. The square makes the steps of the volume sound alike, half of the period is the loudest.
-constexpr uint32_t level(uint32_t period, uint8_t volume) { return period * volume * volume / 20000; }
+// 50% is the acoustic maximum. With R80 rated 500 mW, continuous SHP
+// stays below 262 mW even at 5.25 V and 13 ohms minimum coil resistance.
+constexpr uint32_t level(uint32_t period, uint8_t volume) {
+  const uint32_t high = period * volume * volume / 20000;
+  return !high && period && volume ? 1 : high;
+}
 
 }  // namespace Sound

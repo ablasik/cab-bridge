@@ -28,6 +28,7 @@ struct InputState {
   bool lampSupply;      // desk: a charger with 20 V feeds the button lamps and the motors
   bool lampVolts;       // desk: the converter for the 12 V works
   bool lampShort;       // desk: their supply is shorted or overloaded
+  bool weakFive;        // desk: the converter for the 5 V does not hold its voltage
   bool dataSocketEmpty; // desk: no computer at the socket DATA
   bool powerBoard;      // desk: the USB-C controller answers and is set up
   uint16_t portMv;      // desk: voltage at the USB-C socket

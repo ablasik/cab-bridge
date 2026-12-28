@@ -94,11 +94,11 @@ U1 on `main` (STUSB4500) talks to the charger. It needs no Pico for that and car
 | weaker charger, or a computer | 0.64 V  | off, the screen names the charger. Screen, knobs and button panel work, the lever boards are dead |
 
 - **The main switch Q2** connects the board only while U1 sees a charger, and opens slowly. In front of it are the resettable fuse F1 (3 A) and the surge clamp D3.
-- **5 V** for the Pico comes from U2, a step-down module with its coil inside, the display and the knobs take their 3.3 V from the Pico.
+- **5 V** for the Pico comes from U2, a step-down module with its coil inside, the display and the knobs take their 3.3 V from the Pico. Its output V5_OK (R84 pulls it up to 3.3 V) goes low when the 5 V sag, and the display names it as long as the Pico still runs. Without any 5 V the Pico is dark: then the lamp 5V on the board tells.
 - **12 V** for the lamps comes from U3, the same circuit. R7 and R8 let it start only above 15.9 to 18.5 V, so there is no 12 V from a weaker supply. Once running it stops at 10.4 to 14.6 V, the program switches the lamps off before. Its output V20_OK reports it. When the charger is pulled out, D6 lets its output capacitors empty into the 20 V.
 - **A short of the 12 V** ends at U4 (TPS1H200A): it limits the current to 0.68 to 0.94 A, then switches off and tries again about every second. The display names it once at least four lamps are lit and not dimmed: with fewer or dim lamps the switch reports the same as without a load, so the last answer stays. Everything else keeps running.
 - **Dim lamps:** the Pico switches U4 on and off 200 times a second with LAMP_EN (GP7). All 24 lamps get darker together.
-- **U8** (TCA9534A) carries the signals that need no pin of the Pico: P0 selects the microSD card (the only output, direction register 0xFE), P1 V20_OK, P3 LAMP_FAULT (low: U4 limits the current or misses its load), P4 "a computer is at DATA".
+- **U8** (TCA9534A) carries the signals that need no pin of the Pico: P0 selects the microSD card (the only output, direction register 0xFE), P1 V20_OK, P3 LAMP_FAULT (low: U4 limits the current or misses its load), P4 "a computer is at DATA", P5 V5_OK.
 - **The microSD card** (J8, between POWER and DATA) has its own 3.3 V from U9 and shares SPI1 with the display: clock and data behind R47 and R48, data back on GP12. RN1 holds its lines, U10 protects them. The firmware does not use it yet. When it does: the card only with 20 V, and never while a picture is on its way to the screen.
 - **Each lever board** takes its 20 V through U6 (TPS26625), an electronic fuse: 0.51 A at most, on only above 17 V. The motor chip makes 5.8 V for itself, U5 makes 3.3 V out of them.
 - **What a pushed lever sends back** is burned on the lever board: from about 22.5 V on the motor chip switches R45, R42 and R43 on through U7 and Q10 (brake chopper), D1 is the second line behind it.
@@ -230,7 +230,7 @@ A lever board has no fixed address: at the start the Pico releases one module af
 
 ## Where every part goes
 
-The front of a board is the side with the printed name (`DragonBridge main r7` and so on), the back is the other side. The reference (R1, C3, U2) is printed next to each part, a dot marks pin 1 of parts
+The front of a board is the side with the printed name (`DragonBridge main r9` and so on), the back is the other side. The reference (R1, C3, U2) is printed next to each part, a dot marks pin 1 of parts
 with more than two pins. Where the direction matters, the table says it.
 
 The `lid` board is used twice. Its values name the direction buttons (TYL, 0, PRZOD, left to right). On the start plate the same three places are PANTO ▲, WS and PANTO ▼.
@@ -344,8 +344,8 @@ The bar on the body of a diode is its cathode.
 | R37, R38, R47, R48, R81                     | 150               | 0805W8F1500T5E                     | front | either way                                                                       |
 | R40, R41                                    | 120               | 0805W8F1200T5E                     | front | either way                                                                       |
 | R50, R51, R60, R61                          | 330               | 0805W8F3300T5E                     | front | either way                                                                       |
-| R71, R72, R83                               | 10k               | 0805W8F1002T5E                     | front | either way                                                                       |
-| R80                                         | 10                | 1206W4F100JT5E                     | front | either way                                                                       |
+| R71, R72, R83, R84                          | 10k               | 0805W8F1002T5E                     | front | either way                                                                       |
+| R80                                         | 10                | HP06W2F100JT5E                     | front | either way                                                                       |
 | RN1, RN2                                    | 4x 10k            | UNI-ROYAL 4D03WGJ0103T5E           | front | either way                                                                       |
 | U1                                          | STUSB4500         | STMicroelectronics STUSB4500QTR    | front | pin 1 mark of the chip at the printed dot                                        |
 | U2, U3                                      | TPSM33615         | Texas Instruments TPSM33615RDNR    | front | pin 1 mark of the module at the printed dot                                      |
