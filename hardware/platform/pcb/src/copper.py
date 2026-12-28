@@ -12,7 +12,7 @@ from shapely.ops import nearest_points, unary_union
 from shapely.strtree import STRtree
 
 n = sys.argv[1]
-b, z, bad = B[n], zipfile.ZipFile(f'../gerber/desk-{n}.zip'), []
+b, z, bad = B[n], zipfile.ZipFile(sys.argv[2] if len(sys.argv) > 2 else f'../gerber/desk-{n}.zip'), []
 for side in ('.GTL', '.GBL', *(f'.{e}' for e in b.inner.values())):
     G, w = [], []
     for o in GerberFile.open(z.extract(f'desk-{n}{side}', tempfile.mkdtemp())).objects:

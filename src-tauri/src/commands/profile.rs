@@ -55,7 +55,10 @@ pub fn set_active_profile<R: Runtime>(
     state: State<'_, Mutex<AppState>>,
 ) -> Result<ControllerProfile, String> {
     let (dirs, language) = dirs_and_language(&state);
-    let p = profile::load_profile_by_name(&dirs, &name)?.localized(&language);
+    let p = profile::load_profile_by_name(&dirs, &name)?;
+    // A JSON file may have changed outside the editor. Keep the current vehicle on failure.
+    ensure_valid(&p)?;
+    let p = p.localized(&language);
 
     let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
     mqtt::link_lost(&mut s);
@@ -84,6 +87,15 @@ pub fn get_last_profile(state: State<'_, Mutex<AppState>>) -> Option<String> {
     s.user_settings.last_profile.clone()
 }
 
+fn ensure_valid(profile: &ControllerProfile) -> Result<(), String> {
+    let result = profile::validate(profile);
+    if result.is_valid {
+        Ok(())
+    } else {
+        Err(result.errors.join("; "))
+    }
+}
+
 /// `original_name` is the name it was loaded with, None for a new profile. Another name renames it.
 #[tauri::command]
 pub fn save_profile(
@@ -91,10 +103,7 @@ pub fn save_profile(
     original_name: Option<String>,
     state: State<'_, Mutex<AppState>>,
 ) -> Result<(), String> {
-    let result = profile::validate(&profile_data);
-    if !result.is_valid {
-        return Err(result.errors.join("; "));
-    }
+    ensure_valid(&profile_data)?;
     let (dirs, _) = dirs_and_language(&state);
     profile::store(&dirs, &profile_data, original_name.as_deref())?;
 
@@ -158,10 +167,7 @@ pub fn import_profile(
     state: State<'_, Mutex<AppState>>,
 ) -> Result<ControllerProfile, String> {
     let mut p = profile::load_profile_from_path(std::path::Path::new(&path))?;
-    let result = profile::validate(&p);
-    if !result.is_valid {
-        return Err(result.errors.join("; "));
-    }
+    ensure_valid(&p)?;
     let (dirs, language) = dirs_and_language(&state);
     p.name = profile::free_name(&dirs, &p.name);
     profile::store(&dirs, &p, None)?;
@@ -178,4 +184,46 @@ pub fn export_profile(
     let p = profile::load_profile_by_name(&dirs, &name)?;
     let json = serde_json::to_string_pretty(&p).map_err(|e| e.to_string())?;
     std::fs::write(&path, json).map_err(|e| format!("Failed to export: {e}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tauri::Manager;
+    use tauri::test::{mock_builder, mock_context, noop_assets};
+
+    #[test]
+    fn refusing_a_manually_edited_profile_preserves_the_active_vehicle() {
+        let dir = std::env::temp_dir().join(format!("dragon-invalid-{}", std::process::id()));
+        std::fs::create_dir(&dir).unwrap();
+        let current: ControllerProfile =
+            serde_json::from_str(include_str!("../../../profiles/impuls2-desk.json")).unwrap();
+        let mut edited = current.clone();
+        edited.name = "edited".into();
+        edited.axes[1].mqtt_topic = edited.axes[0].mqtt_topic.clone();
+        std::fs::write(
+            dir.join("edited.json"),
+            serde_json::to_vec(&edited).unwrap(),
+        )
+        .unwrap();
+        let state = AppState {
+            active_profile: Some(current.clone()),
+            profile_dirs: ProfileDirs {
+                user: dir.clone(),
+                bundled: dir.clone(),
+            },
+            settings_dir: dir.clone(),
+            bridge_mode: "Disabled".into(),
+            ..Default::default()
+        };
+        let app = mock_builder()
+            .manage(Mutex::new(state))
+            .build(mock_context(noop_assets()))
+            .unwrap();
+        let result = set_active_profile(edited.name, app.handle().clone(), app.state());
+        let active = get_active_profile(app.state()).unwrap().unwrap();
+        std::fs::remove_dir_all(dir).unwrap();
+        assert!(result.unwrap_err().contains("Duplicate axis topic"));
+        assert_eq!(active.name, current.name);
+    }
 }

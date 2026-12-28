@@ -8,8 +8,8 @@ use std::time::Duration;
 use crate::{sleep, wait};
 
 /// Travel of both levers in degrees from the first end, and the place of neutral on the drive lever.
-const FIRST_END: f64 = -40.0;
-const TRAVEL: f64 = 80.0;
+pub const FIRST_END: f64 = -44.3;
+const TRAVEL: f64 = -2.0 * FIRST_END;
 const NEUTRAL: f64 = 0.55;
 /// The brake lever is the first module on the right.
 const MODULES: [usize; 2] = [0, 4];
@@ -43,6 +43,13 @@ pub fn prepare() {
     wait("stored Wi-Fi", Duration::from_secs(5), || {
         desk.ask("/api/config", "").contains("\"ssid\":\"home\"")
     });
+    // A readable encoder alone does not mean that haptic feedback is available.
+    let state = desk.ask("/api/state", "");
+    assert_eq!(
+        state.matches(r#""motor":3,"fault":0"#).count(),
+        MODULES.len(),
+        "{state}"
+    );
     READY.set(std::fs::read(&desk.flash).unwrap()).unwrap();
 }
 

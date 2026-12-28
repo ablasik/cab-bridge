@@ -8,12 +8,13 @@ from shapely.strtree import STRtree
 
 sys.path.insert(0, '.')
 from boards import B
+from board_checks import check_connections
 
 n = sys.argv[1]
 b = B[n]
 x0, y0, x1, y1 = b.box
 t = tempfile.mkdtemp()
-zipfile.ZipFile(f'p/gerber-{n}.zip').extractall(t)
+zipfile.ZipFile(sys.argv[2] if len(sys.argv) > 2 else f'p/gerber-{n}.zip').extractall(t)
 L = []
 
 
@@ -106,18 +107,14 @@ for net, s in G.items():
         if i in own:
             short.append((net, own[i]))
         own[i] = net
-ant = [
-    round(
-        sum(
-            g.intersection(Polygon([(100 + u - x0 + dx, v + dy) for u, v in ((a[0], a[1]), (a[2], a[1]), (a[2], a[3]), (a[0], a[3]))])).area
-            for z, g in N
-            if z == l
-        ),
-        2,
-    )
-    for a in b.keep
-    for l in (0, 1)
-]
+# Align the keepout to the Gerber coordinate precision before intersecting it.
+# Rounding the resulting area instead would hide a track cutting across a corner.
+ant = []
+for left, bottom, right, top in b.keep:
+    zone = Polygon([(round(100 + x - x0 + dx, 6), round(y + dy, 6))
+                    for x, y in ((left, bottom), (right, bottom), (right, top), (left, top))])
+    for layer in (0, 1):
+        ant.append(sum(g.intersection(zone).area for z, g in N if z == layer))
 print(n, 'copper in the antenna zone, top and bottom:', ant) if ant else None
 print(
     n,
@@ -135,3 +132,4 @@ print(
     '| shorts',
     short,
 )
+check_connections(miss, G, short, ant)

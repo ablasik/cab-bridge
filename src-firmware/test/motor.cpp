@@ -33,6 +33,8 @@ double tableForce(const Feel& f, double degrees) {
 }
 
 void checkFrames() {
+  assert(!Drive::goodTravel(rawAt(-40), rawAt(40)));
+  assert(Drive::goodTravel(rawAt(-44.3), rawAt(44.3)));
   using namespace Tmc;
   // The examples of the manuals: DS p. 93 and 94, PM p. 160.
   uint8_t f[BYTES];

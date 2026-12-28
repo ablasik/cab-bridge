@@ -7,8 +7,8 @@ import type {
 import type { Language } from '@/lib/i18n'
 import type { SerialStatus } from '@/types/serial'
 
-/** Stands in for a serial port: a W board connected over Wi-Fi (serial/wifi.rs). */
-export const WIFI_PORT = 'dragonbridge.local'
+import { WIFI_PORT } from '@/lib/auto-connect'
+export { WIFI_PORT }
 
 /** The controller's own settings page, on its USB network or on Wi-Fi. */
 export const controllerSettingsUrl = (port: string | null) =>

@@ -59,7 +59,8 @@ impl AxisCalibration {
                     }
                 } else {
                     // Moving down: need raw past boundary - hysteresis
-                    let bi = step.min(boundaries.len() - 1);
+                    // Cross one boundary at a time, even when the sample skipped stops.
+                    let bi = last - 1;
                     let thresh = if ascending {
                         boundaries[bi] - self.hysteresis
                     } else {
@@ -93,6 +94,28 @@ mod tests {
         AxisCalibration {
             step_thresholds: thresholds,
             hysteresis,
+        }
+    }
+
+    #[test]
+    fn a_large_jump_uses_the_boundary_next_to_the_previous_step() {
+        for descending in [false, true] {
+            let raw = |x| if descending { 16000 - x } else { x };
+            let cal = stepped_cal([0, 4000, 8000, 12000, 16000].map(raw).to_vec(), 1333);
+            let mut last = 4;
+            for (sample, expected) in [
+                (5500, 3),
+                (5500, 2),
+                (5500, 2),
+                (4667, 2),
+                (4666, 1),
+                (15000, 2),
+                (15000, 3),
+                (15334, 4),
+            ] {
+                last = cal.step_at(raw(sample), Some(last));
+                assert_eq!(last, expected);
+            }
         }
     }
 

@@ -14,7 +14,7 @@ try:
     d = json.loads(t)
 except Exception:
     print(n, 'export:', t[:700])
-    sys.exit()
+    sys.exit(1)
 
 
 def files(o):
@@ -30,9 +30,10 @@ def files(o):
 
 F = [{'name': f['name'], 'contents': f['contents']} for f in files(d)]
 print(n, 'files', [f['name'] for f in F] or t[:600])
-if F:
-    print('   read back:', s.call('execute', command='pcb.check_fabrication_connectivity', params={'files': F})[:500])
-    with zipfile.ZipFile(f'p/gerber-{n}.zip', 'w', zipfile.ZIP_DEFLATED) as z:
-        for f in F:
-            z.writestr(named(B[n], f['name']), slots(f['contents']) if f['name'].endswith('.drl') else f['contents'])
+if not F:
+    raise SystemExit('No fabrication files')
+print('   read back:', s.call('execute', command='pcb.check_fabrication_connectivity', params={'files': F})[:500])
+with zipfile.ZipFile(f'p/gerber-{n}.zip', 'w', zipfile.ZIP_DEFLATED) as z:
+    for f in F:
+        z.writestr(named(B[n], f['name']), slots(f['contents']) if f['name'].endswith('.drl') else f['contents'])
 s.close()

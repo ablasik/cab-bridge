@@ -3,16 +3,23 @@
 `boards.py` describes the parts, nets, plugs and cables of all five boards. The other scripts turn it into the files one folder up. Run everything in this folder; working files go to `p/` and `k/` and are
 not in git.
 
-| Script                         | Does                                                                                                                             |
-| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| `boards.py`                    | the design itself; run it to list the boards and pads that are too close                                                         |
-| `spacing.py`                   | room between solder joints, and no part under or inside another one                                                              |
-| `hunt.sh NAME SECONDS SEED...` | routes several two-digit seeds side by side and runs every check on each. Use this one                                           |
-| `rt.sh NAME SECONDS SEED`      | one seed: `route.py`, `snap.py`, `stitch.py`, `verify.py`. The result has the number SEED+100                                    |
-| `check.sh NAME SEED+100 [OFF]` | `fin.py` (KiCad files, import into PCBCraft, electrical and design rules), `fab.py` (Gerber), `gread.py` (reads the Gerber back) |
+| Script                         | Does                                                                                                     |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| `boards.py`                    | the design itself; run it to list the boards and pads that are too close                                 |
+| `spacing.py`                   | room between solder joints, and no part under or inside another one                                      |
+| `hunt.sh NAME SECONDS SEED...` | routes several two-digit seeds side by side and runs every check on each. Use this one                   |
+| `rt.sh NAME SECONDS SEED`      | one seed: `route.py`, `snap.py`, `stitch.py`, `verify.py`. The result has the number SEED+100            |
+| `check.sh NAME SEED+100 [OFF]` | `fin.py` (KiCad, PCBCraft), `fab.py` (Gerber), `board_checks.py` (ERC, DRC, Gerber read-back and copper) |
 
-A board is saved only when `hunt.sh` prints CLEAN: 0 errors in both rule checks, no missing pad, no open net and no short in the Gerber files, no copper under the antenna of the Pico 2 W.
-`save.sh NAME SEED` then copies its files one folder up. `populate.py` puts the parts with their 3D models into the PCBCraft file, so "3D render" shows the finished board; run `../../cad/models.py` once before. PCBCraft 0.3.0 keeps the colour of the solder mask on the own computer, not in the file: run `black.py` after a new route. It also runs `jlc.py`, which writes the parts lists and the placement files for JLCPCB to `../assembly/`, and `copper.py`, which measures tracks and gaps in the Gerber files.
+Only a complete run of `check.sh` can mark a candidate CLEAN. `save.sh NAME SEED` prepares the files in a temporary directory, repeats the rule checks on the populated board and checks the Gerber archive again before replacing any files. Run `../../cad/models.py` once first so `populate.py` can embed the 3D models. The assembly lists and placement files come from `jlc.py`. PCBCraft 0.3.0 stores the solder mask colour locally. Run `black.py` after a new route.
+
+Run `python3 test_board_checks.py` for regression tests. To check a saved board without routing it again, run:
+
+```bash
+uv run --no-project --with gerbonara --with shapely python board_checks.py main ../desk-main.pc ../gerber/desk-main.zip
+```
+
+PCBCraft can report incomplete fabrication connectivity on large copper pours. The independent read-back in `gread.py` checks for missing pads and holes, open nets, shorts and copper inside keepouts. `copper.py` checks widths and clearances. Both must pass.
 
 **Names of the files:** `gerber.py` gives the Gerber files the endings that JLCPCB lists (GTL, GBL, GTS, GBS, GTO, GBO, GTP, GBP, GKO, inside G2L and G3L) and writes slots as G85, its "alternate drill mode".
 
@@ -37,6 +44,8 @@ Environment variables, as used for the saved boards:
 | `lid`   | 72   |                                                 | 1     | `tidy` 0, `viac` 50, `back` -9 |
 
 A pad in OFF gets no spokes to the pour, so it needs a ground track drawn in `boards.py`. The prices stand in `boards.py`; `TIDY`, `VIAC` and `BACK` in the environment replace them for a trial.
+
+On `main`, the diagonal of TX0 was moved 0.1 mm to the right after routing to clear the antenna corner.
 
 The saved `lever` is a finished route laid once more (`KEEP=1`, last seed 63). The legs of its motor chip are drawn by hand in `boards.py`: without that the router finds no way round the chip.
 

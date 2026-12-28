@@ -51,7 +51,11 @@ pub fn validate(profile: &ControllerProfile) -> ValidationResult {
     }
 
     let mut seen = HashSet::new();
+    let mut axis_topics = HashSet::new();
     for axis in &profile.axes {
+        if !axis.mqtt_topic.is_empty() && !axis_topics.insert(&axis.mqtt_topic) {
+            errors.push(format!("Duplicate axis topic: {}", axis.mqtt_topic));
+        }
         let (name, idx) = (&axis.name, axis.index);
         if !seen.insert(idx) {
             errors.push(format!("Duplicate axis index: {idx}"));
@@ -89,7 +93,16 @@ pub fn validate(profile: &ControllerProfile) -> ValidationResult {
         }
     }
 
+    // Lamp state is shared by MQTT topic in the simulator and on the desk.
+    let mut thresholds = std::collections::HashMap::new();
     for led in &profile.leds {
+        if !led.mqtt_topic.is_empty()
+            && thresholds
+                .insert(&led.mqtt_topic, led.threshold)
+                .is_some_and(|old| old != led.threshold)
+        {
+            errors.push(format!("Conflicting LED thresholds for {}", led.mqtt_topic));
+        }
         let (name, idx) = (&led.name, led.index);
         if name.is_empty() {
             errors.push(format!("LED {idx} needs a name"));
@@ -221,9 +234,20 @@ mod tests {
     }
 
     #[test]
+    fn unassigned_axes_and_lamps_with_the_same_threshold_can_coexist() {
+        let mut p: ControllerProfile =
+            serde_json::from_str(include_str!("../../../profiles/impuls2-desk.json")).unwrap();
+        p.axes[0].mqtt_topic.clear();
+        p.axes[1].mqtt_topic.clear();
+        p.leds[1].mqtt_topic = p.leds[0].mqtt_topic.clone();
+        p.leds[1].threshold = p.leds[0].threshold;
+        assert!(validate(&p).is_valid);
+    }
+
+    #[test]
     fn each_fault_is_found() {
         type Break = fn(&mut ControllerProfile);
-        let faults: [(&str, Break); 14] = [
+        let faults: [(&str, Break); 16] = [
             ("Locomotive required", |p| p.locomotive.clear()),
             ("Profile must have", |p| {
                 p.axes.clear();
@@ -232,6 +256,14 @@ mod tests {
             ("Axis 0 needs", |p| p.axes[0].name.clear()),
             ("Button 0 needs", |p| p.buttons[0].name.clear()),
             ("Duplicate axis", |p| p.axes[1].index = p.axes[0].index),
+            ("Duplicate axis topic", |p| {
+                p.axes[1].mqtt_topic = p.axes[0].mqtt_topic.clone()
+            }),
+            ("Conflicting LED thresholds", |p| {
+                p.leds[1].mqtt_topic = p.leds[0].mqtt_topic.clone();
+                p.leds[1].threshold = 0.8;
+                p.leds[0].threshold = 0.2;
+            }),
             ("Duplicate button", |p| {
                 p.buttons[1].index = p.buttons[0].index
             }),

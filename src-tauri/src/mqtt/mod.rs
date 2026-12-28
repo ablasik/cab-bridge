@@ -164,17 +164,9 @@ fn connected(s: &mut AppState) {
             .filter(|b| b.button_type == ButtonType::Momentary);
         momentary.any(|b| b.topics().any(|t| t == topic) && b.value_on as f32 == *sent)
     });
-    let axes = profile.map(|p| &p.axes[..]).unwrap_or_default();
-    let drives = axes.iter().filter(|a| a.power_off().is_some());
-    s.drive_held.extend(
-        drives
-            .map(|a| a.mqtt_topic.clone())
-            .filter(|t| !t.is_empty()),
-    );
     s.last_buttons = None;
     s.switched_on.clear();
-    // A game that hung may still read old values of the last connection beside the first of this one.
-    s.resend_levers = Some(Instant::now() + RESEND);
+    cab_changed(s);
     s.mqtt_connected = true;
 }
 
@@ -193,14 +185,16 @@ pub fn publish(s: &mut AppState, controls: &ControllerState) {
         .as_ref()
         .filter(|_| !s.drive_held.is_empty())
     {
-        let now = outputs(profile, controls);
-        let powered = |topic: &String| {
-            let axis = profile.axes.iter().find(|a| &a.mqtt_topic == topic);
-            let sent = now.iter().find(|o| o.is_axis && &o.topic == topic);
-            // A lever that is not there was not at zero either.
-            axis.is_some_and(|a| sent.is_none_or(|o| a.has_power(o.value)))
-        };
-        s.drive_held.retain(powered);
+        // A button can override the published value, but cannot move the physical lever.
+        s.drive_held.retain(|topic| {
+            profile
+                .axes
+                .iter()
+                .find(|a| a.mqtt_topic == *topic)
+                .is_some_and(|axis| {
+                    axis_value(axis, controls).is_none_or(|value| axis.has_power(value))
+                })
+        });
     }
     if !s.mqtt_connected {
         return;
@@ -240,7 +234,7 @@ pub fn publish(s: &mut AppState, controls: &ControllerState) {
     }
     let mut cab = false;
     for output in outputs(profile, controls) {
-        if s.drive_held.contains(&output.topic) && !output.pressed {
+        if s.drive_held.contains(&output.topic) && !output.emergency {
             continue;
         }
         let previous = s.mqtt_sent.get(&output.topic).copied();
@@ -251,8 +245,7 @@ pub fn publish(s: &mut AppState, controls: &ControllerState) {
         if output.on.is_some() && !output.pressed && previous != output.on {
             continue;
         }
-        let emergency = output.pressed && output.topic.contains("emergency_brake");
-        let baseline = previous.is_none() && !output.is_axis && !emergency;
+        let baseline = previous.is_none() && !output.is_axis && !output.emergency;
         if baseline || try_send(client, &output.topic, output.value) {
             if !baseline && is_cab(&output.topic) {
                 cab = true;
@@ -276,15 +269,12 @@ fn is_cab(topic: &str) -> bool {
 /// The other cab does not know the levers yet: send them again soon. Power only after the lever was at zero.
 fn cab_changed(s: &mut AppState) {
     s.resend_levers = Some(Instant::now() + RESEND);
-    let Some(profile) = &s.active_profile else {
-        return;
-    };
-    for axis in &profile.axes {
-        let sent = s.mqtt_sent.get(&axis.mqtt_topic);
-        if sent.is_some_and(|v| axis.has_power(*v)) {
-            s.drive_held.insert(axis.mqtt_topic.clone());
-        }
-    }
+    // The last publication can be a brake override. Only a fresh axis sample can unlock power.
+    let axes = s.active_profile.iter().flat_map(|p| &p.axes);
+    s.drive_held.extend(
+        axes.filter(|a| a.power_off().is_some() && !a.mqtt_topic.is_empty())
+            .map(|a| a.mqtt_topic.clone()),
+    );
 }
 
 fn try_send(client: &Client, topic: &str, value: f32) -> bool {
@@ -422,8 +412,17 @@ struct Output {
     is_axis: bool,
     /// A button gives the value.
     pressed: bool,
+    emergency: bool,
     /// Value of the pressed button, on the topic of a lever that is not there.
     on: Option<f32>,
+}
+
+fn axis_value(axis: &crate::models::AxisMapping, controls: &ControllerState) -> Option<f32> {
+    let raw = *controls
+        .axes
+        .get(axis.index as usize)
+        .filter(|v| **v >= 0)?;
+    Some(axis.output_value(f64::from(raw) / 16383.0) as f32)
 }
 
 /// One value per topic. Buttons that share a topic (horn low/high, a 3-position
@@ -434,12 +433,12 @@ fn outputs(profile: &ControllerProfile, controls: &ControllerState) -> Vec<Outpu
         .iter()
         .filter(|a| !a.mqtt_topic.is_empty())
         .filter_map(|a| {
-            let raw = *controls.axes.get(a.index as usize).filter(|v| **v >= 0)?;
             Some(Output {
                 topic: a.mqtt_topic.clone(),
-                value: a.output_value(f64::from(raw) / 16383.0) as f32,
+                value: axis_value(a, controls)?,
                 is_axis: true,
                 pressed: false,
+                emergency: false,
                 on: None,
             })
         })
@@ -457,6 +456,7 @@ fn outputs(profile: &ControllerProfile, controls: &ControllerState) -> Vec<Outpu
                     if let Some(b) = pressed {
                         lever.value = b.value_on as f32;
                         lever.pressed = true;
+                        lever.emergency = brakes(profile, b, topic);
                     }
                 }
                 Some(_) => {}
@@ -465,6 +465,7 @@ fn outputs(profile: &ControllerProfile, controls: &ControllerState) -> Vec<Outpu
                     value: pressed.map_or(button.value_off, |b| b.value_on) as f32,
                     is_axis: false,
                     pressed: pressed.is_some(),
+                    emergency: pressed.is_some_and(|b| brakes(profile, b, topic)),
                     on: (profile.axes.iter().any(|a| &a.mqtt_topic == topic))
                         .then_some(button.value_on as f32),
                 }),
@@ -666,6 +667,81 @@ mod tests {
             axes: vec![lever, -1],
             buttons,
             timestamp: 0,
+        }
+    }
+
+    #[test]
+    fn emergency_without_a_lever_reaches_the_mqtt_queue() {
+        for name in [
+            "eu07-desk",
+            "ep08-desk",
+            "cd163-desk",
+            "en57-desk",
+            "elf-desk",
+        ] {
+            for held_at_start in [false, true] {
+                let (mut s, mut connection) = playing(name);
+                let profile = s.active_profile.as_ref().unwrap();
+                let button = profile
+                    .buttons
+                    .iter()
+                    .find(|b| b.index == 9)
+                    .unwrap()
+                    .clone();
+                let lever = if name == "elf-desk" { -1 } else { 8192 };
+                if !held_at_start {
+                    publish(&mut s, &frame(lever, 0));
+                }
+                for mask in [1 << 9, 1 << 9, 0] {
+                    publish(&mut s, &frame(lever, mask));
+                }
+                // Drain the client channel without a broker. A baseline in mqtt_sent is not a publish.
+                connection.eventloop.clean();
+                let values: Vec<_> = connection
+                    .eventloop
+                    .pending
+                    .iter()
+                    .filter_map(|r| match r {
+                        rumqttc::Request::Publish(p) if p.topic == button.mqtt_topic => {
+                            Some(f32::from_le_bytes(p.payload[..].try_into().unwrap()))
+                        }
+                        _ => None,
+                    })
+                    .collect();
+                assert_eq!(
+                    values,
+                    [button.value_on as f32, button.value_off as f32],
+                    "{name}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn changing_cab_while_braking_still_requires_neutral() {
+        let (mut s, _connection) = playing("elf-desk");
+        publish(&mut s, &frame(16383, 1 << 9));
+        cab_changed(&mut s);
+        publish(&mut s, &frame(16383, 0));
+        assert!(waits_for_zero(&s, &frame(16383, 0)));
+        assert_ne!(s.mqtt_sent["physics_input_general/drive_handle"], 5.0);
+    }
+
+    #[test]
+    fn emergency_override_cannot_unlock_traction() {
+        for reset in [link_lost, cab_changed, connected] {
+            let (mut s, _connection) = playing("elf-desk");
+            let topic = "physics_input_general/drive_handle";
+            publish(&mut s, &frame(16383, 0));
+            reset(&mut s);
+            publish(&mut s, &frame(16383, 1 << 9));
+            assert_eq!(s.mqtt_sent[topic], 0.0);
+            publish(&mut s, &frame(16383, 0));
+            assert!(s.drive_held.contains(topic));
+            assert!(!s.active_profile.as_ref().unwrap().axes[0].has_power(s.mqtt_sent[topic]));
+            publish(&mut s, &frame(8192, 0));
+            publish(&mut s, &frame(16383, 0));
+            assert_eq!(s.mqtt_sent[topic], 5.0);
         }
     }
 

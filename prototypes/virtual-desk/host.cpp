@@ -710,7 +710,7 @@ int main(int argc, char** argv) {
   isDesk = !getenv("VIRTUAL_PANEL");
   // The first module on the left has the drive lever and the direction buttons, the first on the right the brake lever and the start buttons.
   for (int m : {0, 4}) hands[m].there = isDesk;
-  hands[4].wanted = hands[4].degrees = -40;  // released
+  hands[4].wanted = hands[4].degrees = -44.3;  // released
   port.start();
   for (int& pin : pins) pin = 1;
 

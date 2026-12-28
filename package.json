@@ -28,7 +28,7 @@
         "licenses:check": "node scripts/licenses-check.mjs",
         "release:bundle": "node scripts/release-bundle.mjs",
         "release:verify": "node scripts/release-verify.mjs",
-        "check": "prettier --check . && pnpm lint && pnpm build && pnpm test:ui && pnpm licenses:check && pnpm lint:rust && pnpm test",
+        "check": "prettier --check . && pnpm lint && pnpm build && pnpm test:ui && pnpm licenses:check && pnpm lint:rust && pnpm test && pnpm test:firmware",
         "update:packages": "pnpm update --latest --interactive",
         "format": "prettier --write ."
     },

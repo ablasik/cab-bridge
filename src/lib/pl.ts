@@ -453,6 +453,9 @@ export const messages = {
         'Oś „{name}” ma położenie neutralne poza zakresem',
     'Max {max} screen controls allowed, found {n}':
         'Dozwolonych funkcji ekranu: {max}, jest {n}',
+    'Duplicate axis topic: {topic}': 'Powtórzony temat MQTT osi: {topic}',
+    'Conflicting LED thresholds for {topic}':
+        'Różne progi lampek dla tematu MQTT {topic}',
     'Duplicate axis index: {n}': 'Powtórzony indeks osi: {n}',
     "Axis '{name}' has invalid manipulatorType '{type}'. Valid: {valid}":
         'Oś „{name}” ma zły typ dźwigni „{type}”. Dozwolone: {valid}',

@@ -128,7 +128,7 @@ You can also start small. A Pico 2, a potentiometer and a few buttons are enough
 | [`docs`](docs)                                     | [serial protocol](docs/SERIAL-PROTOCOL.md) and [MQTT fields](docs/SIMRAIL-MQTT-FIELDS.md) |
 
 ```bash
-pnpm check            # format, lint, build, interface and Rust tests
+pnpm check            # format, lint, build, interface, Rust and firmware tests
 pnpm test:firmware    # firmware logic, runs on the computer
 pnpm build:firmware   # firmware for the Pico 2 and the Pico 2 W, needs arduino-cli
 pnpm virtual-desk     # firmware, app logic and a fake game together, see prototypes/virtual-desk

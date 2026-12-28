@@ -9,6 +9,7 @@ import {
 } from 'react'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 import { toast } from 'sonner'
+import { autoConnect } from '@/lib/auto-connect'
 import { api, WIFI_PORT } from '@/lib/tauri'
 import { MAX_AXES } from '@/types/controller'
 import type { ControllerProfile, ProfileSummary } from '@/types/profile'
@@ -110,35 +111,6 @@ function waitForEvent(event: string, timeoutMs: number): Promise<boolean> {
     })
 }
 
-/**
- * Connect to serial with a health check. After a hard kill the Pico's
- * CDC session may be stale — port opens fine but no frames arrive.
- * If no data arrives within 2 s we do a disconnect→reconnect cycle
- * (same thing the user does manually, which always fixes it).
- */
-async function autoConnectWithRetry(port: string, baud: number) {
-    try {
-        await api.serialConnect(port, baud)
-    } catch (error) {
-        // The port is there, or this is Wi-Fi: without a word it would look as if the desk was not plugged in.
-        toast.error(tMessage(String(error)))
-        return
-    }
-
-    if (await waitForEvent('controller-state-updated', 2000)) return
-
-    console.warn('Auto-connect: no data after 2 s — resetting connection')
-    try {
-        await api.serialDisconnect()
-        await new Promise((r) => setTimeout(r, 500))
-    } finally {
-        // Also after an error: a disconnect turns the automatic connection off, a connect on.
-        await api
-            .serialConnect(port, baud)
-            .catch((error) => toast.error(tMessage(String(error))))
-    }
-}
-
 // ── Provider ─────────────────────────────────────────────────────────
 
 export function BridgeProvider({ children }: { children: ReactNode }) {
@@ -165,6 +137,8 @@ export function BridgeProvider({ children }: { children: ReactNode }) {
     const [receiving, setReceiving] = useState(false)
     const [reconnecting, setReconnecting] = useState(false)
     const heardRef = useRef(0)
+
+    const startup = useRef<AbortController | null>(null)
 
     // Auto-reconnect refs
     const userDisconnectedRef = useRef(false)
@@ -251,6 +225,7 @@ export function BridgeProvider({ children }: { children: ReactNode }) {
             if (!port || userDisconnectedRef.current || reconnectingRef.current)
                 return
 
+            startup.current?.abort()
             reconnectingRef.current = true
             setReconnecting(true)
             cancelReconnectRef.current = false
@@ -295,6 +270,10 @@ export function BridgeProvider({ children }: { children: ReactNode }) {
     // ── Initial data load ────────────────────────────────────────────
 
     useEffect(() => {
+        let disposed = false
+        const attempt = new AbortController()
+        startup.current = attempt
+        const { signal } = attempt
         const init = async () => {
             try {
                 const [profs, active, mode, status, mqtt] = await Promise.all([
@@ -304,16 +283,21 @@ export function BridgeProvider({ children }: { children: ReactNode }) {
                     api.serialStatus(),
                     api.mqttStatus()
                 ])
+                if (disposed) return
                 setProfiles(profs)
                 setBridgeModeState(mode as BridgeMode)
-                setSerialConnected(status.connected)
-                setSerialPort(status.port)
+                if (!signal.aborted) {
+                    setSerialConnected(status.connected)
+                    setSerialPort(status.port)
+                }
                 setMqttConnected(mqtt)
 
                 if (active) {
                     setActiveProfileState(active)
                 } else {
-                    await restoreLastProfile(profs)
+                    await restoreLastProfile(profs).catch((error) =>
+                        toast.error(tMessage(String(error)))
+                    )
                 }
 
                 if (!status.connected) {
@@ -326,6 +310,7 @@ export function BridgeProvider({ children }: { children: ReactNode }) {
 
         async function restoreLastProfile(profs: ProfileSummary[]) {
             const lastName = await api.getLastProfile()
+            if (disposed) return
             const name =
                 lastName && profs.some((p) => p.name === lastName)
                     ? lastName
@@ -340,20 +325,21 @@ export function BridgeProvider({ children }: { children: ReactNode }) {
 
         async function tryAutoConnect() {
             const lastSerial = await api.getLastSerial()
-            if (!lastSerial?.autoConnect) return
-
-            // Wait for Pico CDC to settle after USB enumeration
-            await new Promise((r) => setTimeout(r, 800))
-            const ports = await api.listSerialPorts()
-            if (
-                lastSerial.port === WIFI_PORT ||
-                ports.includes(lastSerial.port)
-            ) {
-                await autoConnectWithRetry(lastSerial.port, lastSerial.baud)
+            if (!lastSerial?.autoConnect || signal.aborted) return
+            try {
+                await autoConnect(api, lastSerial, signal, (ms) =>
+                    waitForEvent('controller-state-updated', ms)
+                )
+            } catch (error) {
+                if (!signal.aborted) toast.error(tMessage(String(error)))
             }
         }
 
         init()
+        return () => {
+            disposed = true
+            attempt.abort()
+        }
     }, [])
 
     // ── Actions ──────────────────────────────────────────────────────
@@ -388,12 +374,14 @@ export function BridgeProvider({ children }: { children: ReactNode }) {
     )
 
     const serialConnect = useCallback(async (port: string, baud: number) => {
+        startup.current?.abort()
         userDisconnectedRef.current = false
         cancelReconnectRef.current = true
         await api.serialConnect(port, baud)
     }, [])
 
     const serialDisconnect = useCallback(async () => {
+        startup.current?.abort()
         userDisconnectedRef.current = true
         cancelReconnectRef.current = true
         await api.serialDisconnect()

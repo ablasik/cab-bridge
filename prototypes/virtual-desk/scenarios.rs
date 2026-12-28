@@ -33,6 +33,7 @@ pub const ALL: &[(&str, Scenario)] = &[
     ("stuck-button", stuck_button),
     ("pulse-and-disconnect", pulse_and_disconnect),
     ("module-failure", module_failure),
+    ("brake-without-lever", brake_without_lever),
     ("motor-fault", motor_fault),
     ("restart-in-power", restart_in_power),
     ("press-in-a-gap", press_in_a_gap),
@@ -512,6 +513,29 @@ fn emergency_brake() -> String {
     ))
 }
 
+/// The first application must reach the broker even when the brake topic has no baseline.
+fn brake_without_lever() -> String {
+    let mut desk = Desk::new();
+    desk.drive(0.0);
+    desk.wait_levers(1);
+    // Losing an already calibrated brake retains its last position. Start without one instead.
+    assert_eq!(desk.ask("/api/calibrate", "lever=1&point=reset"), "200 OK");
+    let mut game = Game::new();
+    game.start();
+    let app = App::new(game.port, "eu07-desk");
+    app.connect_usb(&desk);
+    app.wait_game();
+    game.expect("physics_input_general/drive_handle", 0.0, 2000);
+    let topic = "physics_input_general/main_brake";
+    assert_eq!(game.last(topic), None);
+    desk.emergency();
+    game.expect(topic, 8.0, 1000);
+    desk.drive(0.0);
+    game.expect(topic, 2.0, 1000);
+    desk.check();
+    String::new()
+}
+
 fn sensor_failure() -> String {
     let mut w = world();
     let mut notes = String::new();
@@ -886,9 +910,10 @@ fn calibrate_without_bus() -> String {
     desk.wait_levers(4);
     let answer = desk.ask("/api/calibrate", "lever=0&point=low");
     assert_eq!(answer, "200 OK");
-    // 50 degrees below the zero mark of this lever: 8192 - 2222.
+    // The encoder mark is at +10 degrees, with 16000 counts per turn of the lever.
+    let expected = 8192 + ((crate::desk::FIRST_END - 10.0) * 16000.0 / 360.0).round() as i32;
     let config = desk.ask("/api/config", "");
-    let low = (5968..=5972).any(|raw| config.contains(&format!("\"low\":{raw},")));
+    let low = (expected - 2..=expected + 2).any(|raw| config.contains(&format!("\"low\":{raw},")));
     assert!(low, "{config}");
     desk.check();
     String::new()

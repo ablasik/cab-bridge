@@ -41,6 +41,7 @@ while the lever looks for its zero. The motor chip aligns its motor in 0.05 s an
 | `wifi-password`                             | the desk wants its password on port 7070 and on every page, and the app learns a new one over the cable |
 | `game-start`, `game-restart`, `game-hangs`  | the game starts with the lever in power or in the emergency zone, restarts, stops reading               |
 | `cab-change`                                | another cab in power                                                                                    |
+| `brake-without-lever`                       | EU07 sends the first emergency command even without a separate brake lever                              |
 | `emergency-brake`                           | end of the travel, with a lost link and a dead lever module on top                                      |
 | `sensor-failure`, `module-failure`          | a cut ribbon, no module, a hanging I2C bus, and a lever that looks for its zero meanwhile               |
 | `motor-fault`                               | a shorted motor: no force, but the lever goes on. Settings are saved while the other motor works        |

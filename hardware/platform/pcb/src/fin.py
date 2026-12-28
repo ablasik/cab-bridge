@@ -16,6 +16,7 @@ for p in (src, f'p/fin-{n}.pc', f'p/{n}.json'):
 subprocess.run(['uv', 'run', '-q', '--no-project', '--with', 'shapely', 'python', 'kicad.py', n, sd, f'k/{n}'], check=True)
 r = subprocess.run([CLI, 'import-kicad', '--board', f'k/{n}/desk-{n}.kicad_pcb', f'k/{n}/desk-{n}.kicad_sch', src], capture_output=True, text=True)
 print('==', n, 'import', r.returncode, [x for x in r.stderr.split('\n') if x.startswith('- ')][:3])
+r.check_returncode()
 s = S('--project', src)
 info = lambda: json.loads(s.call('inspect_project'))
 
@@ -57,7 +58,7 @@ r = ex(
     hole_spacing=dict(hole_to_hole_nm=mm(0.2), hole_to_copper_nm=mm(0.28)),
 )
 if 'revision' not in r[:4000]:
-    print('error: rules not set', r[:900])
+    raise SystemExit('error: rules not set ' + r[:900])
 i = s.call('inspect_project')
 fp = sorted(set(re.findall(r'"(footprint-\d+)"', i)))
 print('   footprints', len(fp))
@@ -67,5 +68,3 @@ print('  ', s.call('execute', command='file.save_as', params={'path': f'{W}/p/fi
 d = json.loads(s.call('execute', command='schematic.export_pdf', params={'style': 'color'}))
 open(f'p/{n}.pdf', 'wb').write(base64.b64decode(d['file']['contents']))
 s.close()
-r = subprocess.run([CLI, 'check', f'p/fin-{n}.pc', '--json', f'p/{n}.json'], capture_output=True, text=True, timeout=90)  # PCBCraft 0.3.0 never ends on some shapes of copper: take another seed
-print(r.stdout[-1500:], r.stderr[-300:])
