@@ -8,7 +8,7 @@ not in git.
 | `boards.py`                    | the design itself; run it to list the boards and pads that are too close                                 |
 | `spacing.py`                   | room between solder joints, and no part under or inside another one                                      |
 | `hunt.sh NAME SECONDS SEED...` | routes several two-digit seeds side by side and runs every check on each. Use this one                   |
-| `rt.sh NAME SECONDS SEED`      | one seed: `route.py`, `snap.py`, `stitch.py`, `verify.py`. The result has the number SEED+100            |
+| `rt.sh NAME SECONDS SEED`      | one seed: `route.py`, `snap.py`, `stitch.py`, `join.py`, `verify.py`. The result has the number SEED+100 |
 | `check.sh NAME SEED+100 [OFF]` | `fin.py` (KiCad, PCBCraft), `fab.py` (Gerber), `board_checks.py` (ERC, DRC, Gerber read-back and copper) |
 
 Only a complete run of `check.sh` can mark a candidate CLEAN. `save.sh NAME SEED` prepares the files in a temporary directory, repeats the rule checks on the populated board and checks the Gerber archive again before replacing any files. Run `../../cad/models.py` once first so `populate.py` can embed the 3D models. The assembly lists and placement files come from `jlc.py`. PCBCraft 0.3.0 stores the solder mask colour locally. Run `black.py` after a new route.
@@ -37,17 +37,19 @@ Environment variables, as used for the saved boards:
 
 | Board   | Seed | OFF, ground pads with a track instead of spokes | LOOSE | Prices                         |
 | ------- | ---- | ----------------------------------------------- | ----- | ------------------------------ |
-| `main`  | 65   |                                                 | 1     | in `boards.py`                 |
-| `lever` | 63   |                                                 | 1     | in `boards.py`                 |
+| `main`  | 18   |                                                 | 1     | in `boards.py`                 |
+| `lever` | 74   |                                                 | 1     | in `boards.py`                 |
 | `panel` | 72   |                                                 | 1     | in `boards.py`                 |
-| `knobs` | 72   |                                                 | 1     | in `boards.py`                 |
+| `knobs` | 33   |                                                 | 1     | in `boards.py`                 |
 | `lid`   | 72   |                                                 | 1     | `tidy` 0, `viac` 50, `back` -9 |
 
 A pad in OFF gets no spokes to the pour, so it needs a ground track drawn in `boards.py`. The prices stand in `boards.py`; `TIDY`, `VIAC` and `BACK` in the environment replace them for a trial.
 
-On `main`, the diagonal of TX0 was moved 0.1 mm to the right after routing to clear the antenna corner.
+On `main`, the track of RX0 beside the antenna was moved 0.1 mm to the right after routing to clear its corner. The saved route grew in steps with `KEEP=1`: what the router could not solve is drawn by hand in `boards.py`.
 
-The saved `lever` is a finished route laid once more (`KEEP=1`, last seed 63). The legs of its motor chip are drawn by hand in `boards.py`: without that the router finds no way round the chip.
+**One seed at a time** is usually faster than many: a try takes 10 to 60 seconds, the check 20 to 50. When the pour of PCBCraft runs for minutes, two copper areas of different nets stand closer than 0.25 mm: it never ends then. It also fills no area with more than 8192 edges, so the front of `main` is poured in two (`split`), and it writes no corner sharper than its Gerber limit: `cuts` takes such places out.
+
+The saved `lever` is a finished route laid once more (`KEEP=1`, last seed 74). The legs of its motor chip are drawn by hand in `boards.py`: without that the router finds no way round the chip.
 
 **Schematic:** `kicad.py` draws it from the plans at its end (`PLAN`): blocks with a title, in them chips with the order of their legs and the parts at each leg. `R1` lies in the line, `vC1` hangs from it to ground, `^R2` stands on it, `_` before a leg leaves a gap. What is joined to what comes from `boards.py` alone. A part that is missing in the plan stops the script. `save.sh` puts the drawing as PDF into `../schematics/`. PCBCraft imports at most 256 labels, symbols of supplies and ground do not count; `lever` has the most, 153.
 

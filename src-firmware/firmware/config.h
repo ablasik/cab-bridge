@@ -21,11 +21,11 @@ constexpr uint8_t CALIBRATE = 17;
 namespace PlatformPins {
 constexpr uint8_t MENU_A = 2, MENU_B = 1, LIGHT_A = 9, LIGHT_B = 8;
 constexpr uint8_t MENU_SW = 0, LIGHT_SW = 6;
-constexpr uint8_t TFT_BL = 10, TFT_RST = 11, TFT_CS = 12, TFT_DC = 13, TFT_SCK = 26, TFT_MOSI = 27;  // SPI1
+constexpr uint8_t TFT_BL = 10, TFT_RST = 11, TFT_CS = 19, TFT_DC = 13, TFT_SCK = 26, TFT_MOSI = 27;  // SPI1
 constexpr uint8_t TX[] = {16, 4}, RX[] = {17, 5}, DE[] = {18, 3};  // RS-485 of the left side on UART0, of the right side on UART1
 constexpr uint8_t RUN[] = {14, 15};  // high = the first, the second module of both sides may run
 constexpr uint8_t PANEL_INT = 22;    // low = a contact of the button panel changed
-constexpr uint8_t FREE = 19;
+constexpr uint8_t SD_DO = 12;        // data from the microSD card, which shares SPI1 with the screen
 constexpr uint8_t LAMP_EN = 7;       // high = 12 V on, switched 200 times a second to dim them
 constexpr uint8_t VBUS_SENSE = 28;   // voltage at the USB-C socket through 68k and 10k
 }

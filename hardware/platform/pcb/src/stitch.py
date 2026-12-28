@@ -44,10 +44,10 @@ for zn, zl, *zb in b.zones:
     put('FB'.index(zl), zn, box(*zb))
 V = [Point(a[1], a[2]) for sg in d['routes'].values() for a in sg if a[0] == 'v']
 P += [v.buffer(b.drill + 0.26) for v in V]  # drills of two vias stay apart
-H = [Point(x, y).buffer(free + 0.3) for x, y, _, free in b.bores()] + [box(*a) for a in b.keep]
+H = [Point(x, y).buffer(free + 0.3) for x, y, _, free in b.bores()]
 isl = []
 for l in (0, 1):
-    g = box(x0 + 0.5, y0 + 0.5, x1 - 0.5, y1 - 0.5).difference(unary_union(F[l] + H)).buffer(-0.02 - b.clr / 2 if b.clr > 0.2 else -0.13).buffer(0.02 + b.clr / 2 if b.clr > 0.2 else 0.13)
+    g = box(x0 + 0.5, y0 + 0.5, x1 - 0.5, y1 - 0.5).difference(unary_union(F[l] + H + [box(*a[:4]) for a in b.keep if a[4:] in ((), ('FB'[l],))])).buffer(-0.02 - b.clr / 2 if b.clr > 0.2 else -0.13).buffer(0.02 + b.clr / 2 if b.clr > 0.2 else 0.13)
     isl += [(l, q) for q in (g.geoms if g.geom_type != 'Polygon' else [g]) if q.area > 0.3]
 N = [(l, g) for l, g, *_ in I] + isl
 par = list(range(len(N)))

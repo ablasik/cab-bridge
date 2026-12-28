@@ -1,5 +1,6 @@
 // Frame format, see docs/SERIAL-PROTOCOL.md.
 #pragma once
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <initializer_list>
@@ -174,6 +175,16 @@ constexpr int PORT_TURNS = sizeof(PORT_ROUND);
 constexpr int NEEDED_MA = 1500;
 /// Two motors with 1.5 A, a third one with 2.25 A (hardware/platform/WIRING.md), a fourth one with 3 A by the same count.
 inline int motorsFor(int milliamps) { return milliamps >= 3000 ? 4 : milliamps >= 2250 ? 3 : milliamps >= NEEDED_MA ? 2 : 0; }
+/// W for each of `motors` motors, so that the desk stays within the current of its charger when the voltage is low: 11.5 W for lamps,
+/// screen and Pico behind converters of 85 %, 0.04 A for each lever board. Two modules on a side also have to stay below the 0.83 A
+/// that the fuse of their ribbon holds at 50 degrees. The same count is in hardware/platform/pcb/src/power_calc.py.
+/// Never more than fuse F1 of the main board carries: 2.22 A in air of 50 degrees (Bel 0ZCF, page 3).
+constexpr int FUSE_MA = 2200;
+inline float motorWatts(int milliamps, int vbusMv, int motors) {
+  if (milliamps > FUSE_MA) milliamps = FUSE_MA;
+  const float volt = vbusMv / 1000.f, desk = 11.5f / 0.85f, board = 0.04f * volt;
+  return fmaxf(0, fminf(0.355f * volt, motors > 0 ? (milliamps / 1000.f * volt - desk) / motors - board : 0));
+}
 inline bool fullPower(const PortRegisters& port, int vbusMv) {
   return port.isSetUp() && port.milliamps() >= NEEDED_MA && vbusMv >= MIN_VBUS_MV && vbusMv <= MAX_VBUS_MV;
 }

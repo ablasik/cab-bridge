@@ -17,7 +17,34 @@ const char HTMX[] =
 #include "htmx.js.h"
     ;
 
-WebServer server(80);
+/// The library waits up to 5 s for every single byte, so a slow or broken client could hold this core until the watchdog restarts the
+/// desk. This one hangs up 8 s after the first byte: with one last wait of the library that is still less than WATCHDOG_MS.
+struct Visitor : WiFiClient {
+  static constexpr uint32_t PATIENCE_MS = 8000;
+  Visitor(const WiFiClient& c) : WiFiClient(c) {}
+  int available() override {
+    const int n = WiFiClient::available();
+    if (n > 0 && !came) came = true, sinceMs = millis();
+    return late() ? 0 : n;
+  }
+  int read() override { return late() ? -1 : WiFiClient::read(); }
+  uint8_t connected() override { return !late() && WiFiClient::connected(); }
+  size_t write(const uint8_t* data, size_t length) override { return late() ? 0 : WiFiClient::write(data, length); }
+
+private:
+  bool came = false;
+  uint32_t sinceMs = 0;
+  bool late() {
+    if (!came || millis() - sinceMs < PATIENCE_MS) return false;
+    setTimeout(0);  // or every line that is still missing would take another wait
+    return true;
+  }
+};
+struct Reception : WiFiServer {
+  using WiFiServer::WiFiServer;
+  using ClientType = Visitor;
+};
+WebServerTemplate<Reception> server(80);
 
 String jsonText(const char* text) {
   String out = "\"";

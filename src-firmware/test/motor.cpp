@@ -84,6 +84,13 @@ void checkLimits() {
       assert(sum / 120000 < Drive::HEAT_MAX && h.heat < Drive::HEAT_MAX * 1.02);
     }
   }
+  // A weak supply gives less than 7 W.
+  h = Haptic(), h.choose(1);
+  for (int i = 0; i < 20000; i++) {
+    const double t = i * 0.002, w = 3 * cos(3 / 0.7 * t);
+    h.step((float)(0.7 * sin(3 / 0.7 * t)), 0.002f, 1, 2);
+    assert(h.force * h.force * Drive::WATT_PER_NM2 + fmax(0, h.force * w) < 2 * 1.05);
+  }
   // A warm motor gets less, a hot one nothing.
   using namespace Heat;
   assert(share(13216) == 1 && share(FADE) == 1 && share((FADE + STOP) / 2) > 0.4f && share(STOP) == 0);

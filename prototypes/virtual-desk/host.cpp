@@ -584,7 +584,7 @@ bool WiFiClient::stop(unsigned) {
   }
   return true;
 }
-bool WiFiClient::connected() {
+uint8_t WiFiClient::connected() {
   Guard g(links);
   if (!socket || socket->closed) return false;
   socket->send();

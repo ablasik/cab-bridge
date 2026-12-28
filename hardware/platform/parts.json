@@ -38,7 +38,7 @@
             "in the TME catalogue"
         ],
         "ProTek SRV05-4-P-T7": [
-            "ESD protection of the USB lines",
+            "ESD protection of the USB lines and of the card",
             "JLCPCB",
             null,
             "fitted by JLCPCB"
@@ -139,14 +139,20 @@
             null,
             "fitted by JLCPCB"
         ],
-        "Bourns SRP1265A-150M": [
-            "Coil 15 µH, 9 A",
+        "UNI-ROYAL 4D03WGJ0103T5E": [
+            "Resistor array 4 × 10 kΩ",
             "JLCPCB",
             null,
             "fitted by JLCPCB"
         ],
-        "Texas Instruments LMR33630ADDAR": [
-            "Step-down converter 3 A, 5 V for the Pico and 12 V for the lamps",
+        "Hirose DM3AT-SF-PEJM5": [
+            "microSD card socket, push to eject",
+            "JLCPCB",
+            null,
+            "fitted by JLCPCB"
+        ],
+        "Texas Instruments TPSM33615RDNR": [
+            "Step-down module 1.5 A with its coil, 5 V for the Pico and 12 V for the lamps",
             "JLCPCB",
             null,
             "fitted by JLCPCB"
@@ -194,7 +200,7 @@
             "fitted by JLCPCB"
         ],
         "Texas Instruments SN74LVC2G17DBVR": [
-            "Buffer with wide threshold, clock and data of the display",
+            "Buffer with wide threshold: lines of the display, gate of the brake transistor",
             "JLCPCB",
             null,
             "fitted by JLCPCB"
@@ -298,8 +304,8 @@
             null,
             "fitted by JLCPCB"
         ],
-        "FOJAN FRP2512J470TS": [
-            "Brake resistor 47 Ω, 2 W",
+        "YAGEO RC2512FK-7W33RL": [
+            "Brake resistor 33 Ω, 2 W",
             "JLCPCB",
             null,
             "fitted by JLCPCB"

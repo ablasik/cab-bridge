@@ -46,7 +46,7 @@ One 10-wire ribbon, 1.27 mm pitch, red wire on pin 1. The same pinout on every b
 
 <!-- end: ribbon -->
 
-- **20 V** feed the motor and everything on the lever board. Each side has its own resettable fuse on `main` (F2 left, F3 right, 0.75 A). It protects the ribbon against a lasting overload. A hard short is faster than the fuse: the charger switches off then, and the whole desk with it.
+- **20 V** feed the motor and everything on the lever board. Each side has its own resettable fuse on `main` (F2 left, F3 right, 1.1 A at 23 °C, about 0.8 A in a warm housing). It protects the ribbon against a lasting overload. A hard short is faster than the fuse: the charger switches off then, and the whole desk with it.
 - **12 V** are only for the lamps. `main` switches and dims them.
 - **A and B** carry RS-485, the only signals between the modules. Each side has its own transceiver on `main` (U6 left, U7 right), so a fault on one side leaves the other one alone. The Pico asks, a module answers only then.
 - **RUN1 and RUN2** are the reset lines of the first and the second module on a side. A module without a high line stands still, and only the Pico makes a line high: resistors on `main` hold both at ground.
@@ -94,13 +94,14 @@ U1 on `main` (STUSB4500) talks to the charger. It needs no Pico for that and car
 | weaker charger, or a computer | 0.64 V  | off, the screen names the charger. Screen, knobs and button panel work, the lever boards are dead |
 
 - **The main switch Q2** connects the board only while U1 sees a charger, and opens slowly. In front of it are the resettable fuse F1 (3 A) and the surge clamp D3.
-- **5 V** for the Pico comes from the step-down converter U2, the display and the knobs take their 3.3 V from the Pico.
-- **12 V** for the lamps comes from U3, the same circuit. R7 and R8 let it start only between 16.5 and 18 V, so there is no 12 V from a weaker supply. Its output V20_OK reports it.
-- **A short of the 12 V** ends at U4 (TPS1H200A): it limits the current to 0.68 to 0.94 A, then switches off and tries again about every second. The display names it, and everything else keeps running.
+- **5 V** for the Pico comes from U2, a step-down module with its coil inside, the display and the knobs take their 3.3 V from the Pico.
+- **12 V** for the lamps comes from U3, the same circuit. R7 and R8 let it start only above 15.9 to 18.5 V, so there is no 12 V from a weaker supply. Once running it stops at 10.4 to 14.6 V, the program switches the lamps off before. Its output V20_OK reports it. When the charger is pulled out, D6 lets its output capacitors empty into the 20 V.
+- **A short of the 12 V** ends at U4 (TPS1H200A): it limits the current to 0.68 to 0.94 A, then switches off and tries again about every second. The display names it once at least four lamps are lit and not dimmed: with fewer or dim lamps the switch reports the same as without a load, so the last answer stays. Everything else keeps running.
 - **Dim lamps:** the Pico switches U4 on and off 200 times a second with LAMP_EN (GP7). All 24 lamps get darker together.
-- **U8** (TCA9534A) carries the signals that need no pin of the Pico: P1 V20_OK, P3 LAMP_FAULT (low: U4 limits the current or misses its load), P4 "a computer is at DATA".
+- **U8** (TCA9534A) carries the signals that need no pin of the Pico: P0 selects the microSD card (the only output, direction register 0xFE), P1 V20_OK, P3 LAMP_FAULT (low: U4 limits the current or misses its load), P4 "a computer is at DATA".
+- **The microSD card** (J8, between POWER and DATA) has its own 3.3 V from U9 and shares SPI1 with the display: clock and data behind R47 and R48, data back on GP12. RN1 holds its lines, U10 protects them. The firmware does not use it yet. When it does: the card only with 20 V, and never while a picture is on its way to the screen.
 - **Each lever board** takes its 20 V through U6 (TPS26625), an electronic fuse: 0.51 A at most, on only above 17 V. The motor chip makes 5.8 V for itself, U5 makes 3.3 V out of them.
-- **What a pushed lever sends back** is burned on the lever board: from about 22 V on the motor chip switches R42 and R43 on (brake chopper), D1 is the second line behind it.
+- **What a pushed lever sends back** is burned on the lever board: from about 22.5 V on the motor chip switches R45, R42 and R43 on through U7 and Q10 (brake chopper), D1 is the second line behind it.
 - `pcb/src/power_calc.py` calculates the limits of `main`, nothing is measured yet.
 - D1 keeps the voltage of a cable in the socket of the Pico away from the desk.
 
@@ -125,13 +126,13 @@ U1 on `main` (STUSB4500) talks to the charger. It needs no Pico for that and car
 | GP3  | DE1      | GP16 | TX0        |
 | GP4  | TX1      | GP17 | RX0        |
 | GP5  | RX1      | GP18 | DE0        |
-| GP6  | LIGHT_SW | GP19 | free       |
+| GP6  | LIGHT_SW | GP19 | TFT_CS     |
 | GP7  | LAMP_EN  | GP20 | SDA0       |
 | GP8  | LIGHT_B  | GP21 | SCL0       |
 | GP9  | LIGHT_A  | GP22 | PANEL_INT  |
 | GP10 | TFT_BL   | GP26 | PICO_CLK   |
 | GP11 | TFT_RST  | GP27 | PICO_DIN   |
-| GP12 | TFT_CS   | GP28 | VBUS_SENSE |
+| GP12 | SD_DO    | GP28 | VBUS_SENSE |
 
 <!-- end: pins -->
 
@@ -294,117 +295,119 @@ The bar on the body of a diode is its cathode.
 
 **main**
 
-| Ref                                             | Value             | Order number                       | Side  | Which way round                                                          |
-| ----------------------------------------------- | ----------------- | ---------------------------------- | ----- | ------------------------------------------------------------------------ |
-| J1                                              | POWER             | GCT USB4105-GF-A-060               | front | fits one way only                                                        |
-| F1                                              | 3A 24V            | Bel Fuse 0ZCF0300BF2C              | front | either way                                                               |
-| D3                                              | SMBJ20A           | Littelfuse SMBJ20A                 | front | bar of the diode at the printed bar                                      |
-| D4                                              | ESDA25L           | STMicroelectronics ESDA25L         | front | fits one way only                                                        |
-| U1                                              | STUSB4500         | STMicroelectronics STUSB4500QTR    | front | pin 1 mark of the chip at the printed dot                                |
-| Q2                                              | SI4435DDY         | Vishay SI4435DDY-T1-GE3            | front | pin 1 mark of the chip (dot or notch) at the printed dot                 |
-| U3, U2                                          | LMR33630A         | Texas Instruments LMR33630ADDAR    | front | pin 1 mark of the chip at the printed dot                                |
-| C4, C3                                          | 10u 50V           | Murata GRM32ER71H106KA12L          | front | either way                                                               |
-| L2, L1                                          | 15u 9A            | Bourns SRP1265A-150M               | front | either way                                                               |
-| C7, C8, C25, C26, C10, C11, C22, C23            | 22u 25V           | Murata GRM32ER71E226KE15L          | front | either way                                                               |
-| U4                                              | TPS1H200A         | Texas Instruments TPS1H200AQDGNRQ1 | front | pin 1 mark of the chip at the printed dot                                |
-| U8                                              | TCA9534A          | Texas Instruments TCA9534APWR      | front | pin 1 mark of the chip at the printed dot                                |
-| J4                                              | DATA              | GCT USB4105-GF-A-060               | front | fits one way only                                                        |
-| U5                                              | SRV05-4           | ProTek SRV05-4-P-T7                | front | pin 1 mark of the chip at the printed dot                                |
-| R1                                              | 470               | 0805W8F4700T5E                     | front | either way                                                               |
-| R2                                              | 1k                | 0805W8F1001T5E                     | front | either way                                                               |
-| R3                                              | 68k 1%            | 0805W8F6802T5E                     | front | either way                                                               |
-| R4, R20, R16, R33                               | 10k 1%            | 0805W8F1002T5E                     | front | either way                                                               |
-| R5, R35, R15                                    | 100k              | 0805W8F1003T5E                     | front | either way                                                               |
-| R6, R34                                         | 22k               | 0805W8F2202T5E                     | front | either way                                                               |
-| R7                                              | 56k 1%            | 0805W8F5602T5E                     | front | either way                                                               |
-| R8                                              | 4k3 1%            | 0805W8F4301T5E                     | front | either way                                                               |
-| R9                                              | 100k 1%           | 0805W8F1003T5E                     | front | either way                                                               |
-| R10                                             | 9k1 1%            | 0805W8F9101T5E                     | front | either way                                                               |
-| R12                                             | 30k 1%            | 0805W8F3002T5E                     | front | either way                                                               |
-| R13                                             | 7k5 1%            | 0805W8F7501T5E                     | front | either way                                                               |
-| R14, R73, R27, R30, R23, R24                    | 3k3               | 0805W8F3301T5E                     | front | either way                                                               |
-| R17                                             | 47k 1%            | 0805W8F4702T5E                     | front | either way                                                               |
-| R36, R18                                        | 4k7               | 0805W8F4701T5E                     | front | either way                                                               |
-| R31, R32                                        | 5k1 1%            | 0805W8F5101T5E                     | front | either way                                                               |
-| C1, C2, C15, C20, C6, C21                       | 1u 50V            | CL21B105KBFNNNE                    | front | either way                                                               |
-| C14, C18, C16, C9, C12, C17, C31, C30, C40, C41 | 100n              | CC0805KRX7R9BB104                  | front | either way                                                               |
-| C19, C36                                        | 10n               | CL21B103KBANNNC                    | front | either way                                                               |
-| C5, C24                                         | 220n              | CL21B224KBFNNNE                    | front | either way                                                               |
-| C28                                             | 2u2 50V           | CL21A225KBQNNNE                    | front | either way                                                               |
-| A1                                              | Pico 2            | Harwin M20-7822046                 | front | two strips of 20; the USB socket of the Pico at the printed USB          |
-| X1                                              | USB D+            | Xinyangze YZP0662-20138-01         | front | either way, the spring side up                                           |
-| X2                                              | USB D-            | Xinyangze YZP0662-20138-01         | front | either way, the spring side up                                           |
-| D1                                              | SS34              | hongjiacheng SS34B                 | front | bar of the diode at the printed bar                                      |
-| D5                                              | SMBJ5.0A          | hongjiacheng SMBJ5.0A              | front | bar of the diode at the printed bar                                      |
-| C60                                             | 10u 25V           | CL21A106KAYNNNE                    | front | either way                                                               |
-| C61                                             | 10u               | CL21A106KAYNNNE                    | front | either way                                                               |
-| D11, D12, D13, D14                              | LED green         | Kento KT-0805G                     | front | bar of the diode at the printed bar                                      |
-| R71, R72, R25, R26, R28, R29                    | 10k               | 0805W8F1002T5E                     | front | either way                                                               |
-| R74, R21, R22                                   | 1k5               | 0805W8F1501T5E                     | front | either way                                                               |
-| J2                                              | BUS LEFT          | Amphenol T821110A1S100CEU          | front | slot of the box at the gap in the printed outline                        |
-| J7                                              | BUS RIGHT         | Amphenol T821110A1S100CEU          | front | slot of the box at the gap in the printed outline                        |
-| J6                                              | DISPLAY AND KNOBS | Amphenol T821116A1S100CEU          | front | slot of the box at the gap in the printed outline                        |
-| J5                                              | BUTTON PANEL      | JST B9B-PH-K-S                     | front | pin 1 at the printed dot, the deeper side of the plug at the double line |
-| F2, F3                                          | 1.1A 33V          | Littelfuse 1812L110/33MR           | front | either way                                                               |
-| U6, U7                                          | SN65HVD75         | Texas Instruments SN65HVD75DR      | front | pin 1 mark of the chip (dot or notch) at the printed dot                 |
-| R50, R60, R51, R61                              | 330               | 0805W8F3300T5E                     | front | either way                                                               |
-| R40, R41                                        | 120               | 0805W8F1200T5E                     | front | either way                                                               |
-| R37, R38                                        | 150               | 0805W8F1500T5E                     | front | either way                                                               |
+| Ref                                         | Value             | Order number                       | Side  | Which way round                                                          |
+| ------------------------------------------- | ----------------- | ---------------------------------- | ----- | ------------------------------------------------------------------------ |
+| J1                                          | POWER             | GCT USB4105-GF-A-060               | front | fits one way only                                                        |
+| F1                                          | 3A 24V            | Bel Fuse 0ZCF0300BF2C              | front | either way                                                               |
+| D3                                          | SMBJ20A           | Littelfuse SMBJ20A                 | front | bar of the diode at the printed bar                                      |
+| D4                                          | ESDA25L           | STMicroelectronics ESDA25L         | front | fits one way only                                                        |
+| U1                                          | STUSB4500         | STMicroelectronics STUSB4500QTR    | front | pin 1 mark of the chip at the printed dot                                |
+| Q2                                          | SI4435DDY         | Vishay SI4435DDY-T1-GE3            | front | pin 1 mark of the chip (dot or notch) at the printed dot                 |
+| U3, U2                                      | TPSM33615         | Texas Instruments TPSM33615RDNR    | front | pin 1 mark of the module at the printed dot                              |
+| C4, C3                                      | 10u 50V           | Murata GRM32ER71H106KA12L          | front | either way                                                               |
+| C7, C8, C10, C11                            | 22u 25V           | Murata GRM32ER71E226KE15L          | front | either way                                                               |
+| D6, D1                                      | SS34              | hongjiacheng SS34B                 | front | bar of the diode at the printed bar                                      |
+| U4                                          | TPS1H200A         | Texas Instruments TPS1H200AQDGNRQ1 | front | pin 1 mark of the chip at the printed dot                                |
+| U8                                          | TCA9534A          | Texas Instruments TCA9534APWR      | front | pin 1 mark of the chip at the printed dot                                |
+| J4                                          | DATA              | GCT USB4105-GF-A-060               | front | fits one way only                                                        |
+| J8                                          | CARD              | Hirose DM3AT-SF-PEJM5              | front | the opening for the card at the edge of the board                        |
+| U10, U5                                     | SRV05-4           | ProTek SRV05-4-P-T7                | front | pin 1 mark of the chip at the printed dot                                |
+| C32, C34, C61                               | 10u               | CL21A106KAYNNNE                    | front | either way                                                               |
+| C33, C14, C18, C16, C17, C31, C30, C40, C41 | 100n              | CC0805KRX7R9BB104                  | front | either way                                                               |
+| RN1, RN2                                    | 4x 10k            | UNI-ROYAL 4D03WGJ0103T5E           | front | either way                                                               |
+| R47, R48, R37, R38                          | 150               | 0805W8F1500T5E                     | front | either way                                                               |
+| U9                                          | AMS1117-3.3       | AMS AMS1117-3.3                    | front | fits one way only                                                        |
+| C35                                         | 22u 10V           | Kyocera AVX TAJA226K010RNJ         | front | bar of the part at the printed +                                         |
+| R1                                          | 470               | 0805W8F4700T5E                     | front | either way                                                               |
+| R2                                          | 1k                | 0805W8F1001T5E                     | front | either way                                                               |
+| R3                                          | 68k 1%            | 0805W8F6802T5E                     | front | either way                                                               |
+| R4, R8, R20, R16, R17, R33                  | 10k 1%            | 0805W8F1002T5E                     | front | either way                                                               |
+| R5, R35, R15                                | 100k              | 0805W8F1003T5E                     | front | either way                                                               |
+| R6, R34                                     | 22k               | 0805W8F2202T5E                     | front | either way                                                               |
+| R9                                          | 100k 1%           | 0805W8F1003T5E                     | front | either way                                                               |
+| R10                                         | 9k1 1%            | 0805W8F9101T5E                     | front | either way                                                               |
+| R12                                         | 30k 1%            | 0805W8F3002T5E                     | front | either way                                                               |
+| R13                                         | 7k5 1%            | 0805W8F7501T5E                     | front | either way                                                               |
+| R14, R73, R27, R30, R23, R24                | 3k3               | 0805W8F3301T5E                     | front | either way                                                               |
+| R36, R18                                    | 4k7               | 0805W8F4701T5E                     | front | either way                                                               |
+| R31, R32                                    | 5k1 1%            | 0805W8F5101T5E                     | front | either way                                                               |
+| C1, C2, C15, C20, C6, C21                   | 1u 50V            | CL21B105KBFNNNE                    | front | either way                                                               |
+| C19, C36                                    | 10n               | CL21B103KBANNNC                    | front | either way                                                               |
+| C5, C24                                     | 220n              | CL21B224KBFNNNE                    | front | either way                                                               |
+| C28                                         | 2u2 50V           | CL21A225KBQNNNE                    | front | either way                                                               |
+| R7                                          | 130k 1%           | 0603WAF1303T5E                     | front | either way                                                               |
+| A1                                          | Pico 2            | Harwin M20-7822046                 | front | two strips of 20; the USB socket of the Pico at the printed USB          |
+| X1                                          | USB D+            | Xinyangze YZP0662-20138-01         | front | either way, the spring side up                                           |
+| X2                                          | USB D-            | Xinyangze YZP0662-20138-01         | front | either way, the spring side up                                           |
+| D5                                          | SMBJ5.0A          | hongjiacheng SMBJ5.0A              | front | bar of the diode at the printed bar                                      |
+| C60                                         | 10u 25V           | CL21A106KAYNNNE                    | front | either way                                                               |
+| D11, D12, D13, D14                          | LED green         | Kento KT-0805G                     | front | bar of the diode at the printed bar                                      |
+| R71, R72                                    | 10k               | 0805W8F1002T5E                     | front | either way                                                               |
+| R74, R21, R22                               | 1k5               | 0805W8F1501T5E                     | front | either way                                                               |
+| J2                                          | BUS LEFT          | Amphenol T821110A1S100CEU          | front | slot of the box at the gap in the printed outline                        |
+| J7                                          | BUS RIGHT         | Amphenol T821110A1S100CEU          | front | slot of the box at the gap in the printed outline                        |
+| J6                                          | DISPLAY AND KNOBS | Amphenol T821116A1S100CEU          | front | slot of the box at the gap in the printed outline                        |
+| J5                                          | BUTTON PANEL      | JST B9B-PH-K-S                     | front | pin 1 at the printed dot, the deeper side of the plug at the double line |
+| F2, F3                                      | 1.1A 33V          | Littelfuse 1812L110/33MR           | front | either way                                                               |
+| U6, U7                                      | SN65HVD75         | Texas Instruments SN65HVD75DR      | front | pin 1 mark of the chip (dot or notch) at the printed dot                 |
+| R50, R60, R51, R61                          | 330               | 0805W8F3300T5E                     | front | either way                                                               |
+| R40, R41                                    | 120               | 0805W8F1200T5E                     | front | either way                                                               |
 
 **lever**
 
-| Ref                               | Value       | Order number                     | Side  | Which way round                                                          |
-| --------------------------------- | ----------- | -------------------------------- | ----- | ------------------------------------------------------------------------ |
-| U1                                | TMC9660     | Analog Devices TMC9660ATB+T      | front | pin 1 mark of the chip at the printed dot                                |
-| Y1                                | 16 MHz      | YXC X322516MLB4SI                | front | long side as printed, turned by 180° it is the same                      |
-| C29, C33                          | 12p         | CL10C120JB8NNNC                  | front | either way                                                               |
-| U8                                | M24C64      | STMicroelectronics M24C64-RMN6TP | front | pin 1 mark of the chip (dot or notch) at the printed dot                 |
-| C35, C1, C24, C25, C34            | 100n        | CC0603KRX7R9BB104                | front | either way                                                               |
-| R26, R27, R30, R31                | 2k2 1%      | 0603WAF2201T5E                   | front | either way                                                               |
-| J5                                | ENCODER     | JST B8B-XH-A                     | front | pin 1 at the printed dot, the deeper side of the plug at the double line |
-| C2, C3, C4, C5, C6, C14, C16, C19 | 1u          | CL10A105KB8NNNC                  | front | either way                                                               |
-| U3                                | AM26LV32E   | Texas Instruments AM26LV32EIPWR  | front | pin 1 mark of the chip at the printed dot                                |
-| Q1, Q2, Q3, Q4                    | AO4882      | Alpha Omega AO4882               | front | pin 1 mark of the chip (dot or notch) at the printed dot                 |
-| R1, R2, R3, R4                    | 50m 1%      | TA-I RLM12FTCMR050               | front | either way                                                               |
-| Q8                                | IRLML0060   | Infineon IRLML0060TRPBF          | front | fits one way only                                                        |
-| D2                                | B5819W      | JSCJ B5819W SL                   | front | bar at the printed bar                                                   |
-| C7, C8, C15, C12                  | 10u 50V     | Murata GRM32ER71H106KA12L        | front | either way                                                               |
-| D1                                | SMBJ20A     | Littelfuse SMBJ20A               | front | bar of the diode at the printed bar                                      |
-| C27                               | 100u 35V    | KNSCHA RVE100UF35V67RV0072       | front | black half of the can on the side away from the printed +                |
-| J4                                | MOTOR       | JST B4B-XH-A                     | front | pin 1 at the printed dot, the deeper side of the plug at the double line |
-| L1                                | 33u 1.8A    | Bourns SRN6045TA-330M            | front | either way                                                               |
-| C9, C10                           | 10u 25V     | CL21A106KAYNNNE                  | front | either way                                                               |
-| C13, C20, C21                     | 4u7         | CL10A475KO8NNNC                  | front | either way                                                               |
-| C11                               | 220n        | CL10B224KA8NNNC                  | front | either way                                                               |
-| C17, C18                          | 10u         | CL10A106KP8NNNC                  | front | either way                                                               |
-| U5                                | AMS1117-3.3 | AMS AMS1117-3.3                  | front | fits one way only                                                        |
-| C22                               | 22u 10V     | Kyocera AVX TAJA226K010RNJ       | front | bar of the part at the printed +                                         |
-| C23                               | 10u         | CL21A106KAYNNNE                  | front | either way                                                               |
-| U6                                | TPS26625    | Texas Instruments TPS26625DRCR   | front | pin 1 mark of the chip at the printed dot                                |
-| R6                                | 130k 1%     | 0603WAF1303T5E                   | front | either way                                                               |
-| R7, R34, R35, R36, R40            | 10k 1%      | 0603WAF1002T5E                   | front | either way                                                               |
-| R8                                | 13k 1%      | 0603WAF1302T5E                   | front | either way                                                               |
-| J1                                | BUS LEFT    | Amphenol T821110A1S100CEU        | front | slot of the box at the gap in the printed outline                        |
-| J2                                | BUS RIGHT   | Amphenol T821110A1S100CEU        | front | slot of the box at the gap in the printed outline                        |
-| U4                                | SN65HVD75   | Texas Instruments SN65HVD75DR    | front | pin 1 mark of the chip (dot or notch) at the printed dot                 |
-| C26, C30, C31, C32                | 100n        | CC0805KRX7R9BB104                | front | either way                                                               |
-| R9, R71                           | 10k         | 0805W8F1002T5E                   | front | either way                                                               |
-| D11, D12                          | LED green   | Kento KT-0805G                   | front | bar of the diode at the printed bar                                      |
-| R72, R73, R74                     | 1k5         | 0805W8F1501T5E                   | front | either way                                                               |
-| D13                               | LED red     | NationStar NCD0805R1             | front | bar of the diode at the printed bar                                      |
-| D14                               | LED yellow  | Kento KT-0805Y                   | front | bar of the diode at the printed bar                                      |
-| SW1                               | MODULE NO   | Omron A6T-2104                   | front | the word ON on the switch on the side away from the dot                  |
-| R33                               | 1k 1%       | 0603WAF1001T5E                   | front | either way                                                               |
-| C28                               | 10n         | 0603B103K500NT                   | front | either way                                                               |
-| J6                                | MOTOR TEMP  | JST B2B-PH-K-S                   | front | pin 1 at the printed dot, the deeper side of the plug at the double line |
-| Q10                               | SI2356DS    | Vishay SI2356DS-T1-GE3           | front | fits one way only                                                        |
-| R41                               | 3k3 1%      | 0603WAF3301T5E                   | front | either way                                                               |
-| R42, R43                          | 47 2W       | FOJAN FRP2512J470TS              | front | either way                                                               |
-| J3                                | BUTTONS     | JST B8B-PH-K-S                   | front | pin 1 at the printed dot, the deeper side of the plug at the double line |
-| R20, R21, R22                     | 3k3         | 0805W8F3301T5E                   | front | either way                                                               |
-| R23, R24, R25                     | 330         | 0805W8F3300T5E                   | front | either way                                                               |
-| R37, R38, R39                     | 47k 1%      | 0603WAF4702T5E                   | front | either way                                                               |
-| Q5, Q6, Q7, Q9                    | NX3020NAK   | Nexperia NX3020NAK               | front | fits one way only                                                        |
+| Ref                               | Value       | Order number                      | Side  | Which way round                                                          |
+| --------------------------------- | ----------- | --------------------------------- | ----- | ------------------------------------------------------------------------ |
+| U1                                | TMC9660     | Analog Devices TMC9660ATB+T       | front | pin 1 mark of the chip at the printed dot                                |
+| Y1                                | 16 MHz      | YXC X322516MLB4SI                 | front | long side as printed, turned by 180° it is the same                      |
+| C29, C33                          | 12p         | CL10C120JB8NNNC                   | front | either way                                                               |
+| U8                                | M24C64      | STMicroelectronics M24C64-RMN6TP  | front | pin 1 mark of the chip (dot or notch) at the printed dot                 |
+| C35, C1, C24, C25, C34, C36       | 100n        | CC0603KRX7R9BB104                 | front | either way                                                               |
+| R26, R27, R30, R31                | 2k2 1%      | 0603WAF2201T5E                    | front | either way                                                               |
+| J5                                | ENCODER     | JST B8B-XH-A                      | front | pin 1 at the printed dot, the deeper side of the plug at the double line |
+| C2, C3, C4, C5, C6, C14, C16, C19 | 1u          | CL10A105KB8NNNC                   | front | either way                                                               |
+| U3                                | AM26LV32E   | Texas Instruments AM26LV32EIPWR   | front | pin 1 mark of the chip at the printed dot                                |
+| Q1, Q2, Q3, Q4                    | AO4882      | Alpha Omega AO4882                | front | pin 1 mark of the chip (dot or notch) at the printed dot                 |
+| R1, R2, R3, R4                    | 50m 1%      | TA-I RLM12FTCMR050                | front | either way                                                               |
+| Q8                                | IRLML0060   | Infineon IRLML0060TRPBF           | front | fits one way only                                                        |
+| D2                                | B5819W      | JSCJ B5819W SL                    | front | bar at the printed bar                                                   |
+| C7, C8, C15, C12                  | 10u 50V     | Murata GRM32ER71H106KA12L         | front | either way                                                               |
+| D1                                | SMBJ20A     | Littelfuse SMBJ20A                | front | bar of the diode at the printed bar                                      |
+| C27                               | 100u 35V    | KNSCHA RVE100UF35V67RV0072        | front | black half of the can on the side away from the printed +                |
+| J4                                | MOTOR       | JST B4B-XH-A                      | front | pin 1 at the printed dot, the deeper side of the plug at the double line |
+| L1                                | 33u 1.8A    | Bourns SRN6045TA-330M             | front | either way                                                               |
+| C9, C10                           | 10u 25V     | CL21A106KAYNNNE                   | front | either way                                                               |
+| C13, C20, C21                     | 4u7         | CL10A475KO8NNNC                   | front | either way                                                               |
+| C11                               | 220n        | CL10B224KA8NNNC                   | front | either way                                                               |
+| C17, C18                          | 10u         | CL10A106KP8NNNC                   | front | either way                                                               |
+| U5                                | AMS1117-3.3 | AMS AMS1117-3.3                   | front | fits one way only                                                        |
+| C22                               | 22u 10V     | Kyocera AVX TAJA226K010RNJ        | front | bar of the part at the printed +                                         |
+| C23                               | 10u         | CL21A106KAYNNNE                   | front | either way                                                               |
+| U6                                | TPS26625    | Texas Instruments TPS26625DRCR    | front | pin 1 mark of the chip at the printed dot                                |
+| R6                                | 130k 1%     | 0603WAF1303T5E                    | front | either way                                                               |
+| R7, R34, R35, R36, R40            | 10k 1%      | 0603WAF1002T5E                    | front | either way                                                               |
+| R8                                | 13k 1%      | 0603WAF1302T5E                    | front | either way                                                               |
+| J1                                | BUS LEFT    | Amphenol T821110A1S100CEU         | front | slot of the box at the gap in the printed outline                        |
+| J2                                | BUS RIGHT   | Amphenol T821110A1S100CEU         | front | slot of the box at the gap in the printed outline                        |
+| U4                                | SN65HVD75   | Texas Instruments SN65HVD75DR     | front | pin 1 mark of the chip (dot or notch) at the printed dot                 |
+| C26, C30, C31, C32                | 100n        | CC0805KRX7R9BB104                 | front | either way                                                               |
+| R9, R71                           | 10k         | 0805W8F1002T5E                    | front | either way                                                               |
+| D11, D12                          | LED green   | Kento KT-0805G                    | front | bar of the diode at the printed bar                                      |
+| R72, R73, R74                     | 1k5         | 0805W8F1501T5E                    | front | either way                                                               |
+| D13                               | LED red     | NationStar NCD0805R1              | front | bar of the diode at the printed bar                                      |
+| D14                               | LED yellow  | Kento KT-0805Y                    | front | bar of the diode at the printed bar                                      |
+| SW1                               | MODULE NO   | Omron A6T-2104                    | front | the word ON on the switch on the side away from the dot                  |
+| R33                               | 1k 1%       | 0603WAF1001T5E                    | front | either way                                                               |
+| C28                               | 10n         | 0603B103K500NT                    | front | either way                                                               |
+| J6                                | MOTOR TEMP  | JST B2B-PH-K-S                    | front | pin 1 at the printed dot, the deeper side of the plug at the double line |
+| Q10                               | SI2356DS    | Vishay SI2356DS-T1-GE3            | front | fits one way only                                                        |
+| R44, R41                          | 3k3 1%      | 0603WAF3301T5E                    | front | either way                                                               |
+| U7                                | 74LVC2G17   | Texas Instruments SN74LVC2G17DBVR | front | pin 1 mark of the chip at the printed dot                                |
+| R45, R42, R43                     | 33 2W       | YAGEO RC2512FK-7W33RL             | front | either way                                                               |
+| J3                                | BUTTONS     | JST B8B-PH-K-S                    | front | pin 1 at the printed dot, the deeper side of the plug at the double line |
+| R20, R21, R22                     | 3k3         | 0805W8F3301T5E                    | front | either way                                                               |
+| R23, R24, R25                     | 330         | 0805W8F3300T5E                    | front | either way                                                               |
+| R37, R38, R39                     | 47k 1%      | 0603WAF4702T5E                    | front | either way                                                               |
+| Q5, Q6, Q7, Q9                    | NX3020NAK   | Nexperia NX3020NAK                | front | fits one way only                                                        |
 
 <!-- end: placement -->
 
@@ -427,6 +430,6 @@ The control lamps of `main` show the supplies: 20V, 12V, 5V and 3V3 (the last on
 6. Knob board with the display, then one lever board after the other **without its motor**, unplugged while you connect. Before the ribbon goes in, look at both of its headers: the slot of the box must be at the gap in the printed outline. A header soldered half a turn round takes the plug the wrong way and puts 20 V on the bus. On the lever board the lamps 20V and 3V3 are on. The steps from here on belong to the desk that is half built: see `ASSEMBLY.md`.
 7. **Motor, encoder and sensor last**, the lever unit still on the bench and its grip free to move. Before the plugs go in: about 2.3 Ω between red and black and between yellow and blue of MOTOR, 8 to 15 kΩ between the two wires of MOTOR TEMP. Warm the sensor with your hand: its value must fall.
    **First motor only:** if the lever does not move freely to its zero mark and the display says "let go of the lever" or "moves the wrong way" although nobody touches it, and the plugs are right, the encoder may count against the motor. Set `ENCODER_INVERTED` in `src-firmware/firmware/motor.h` to 1 and build the firmware again. All motors of this type then need the same value.
-8. **Back current:** push the lever fast to and fro with the motor on. Pin 1 of the ribbon plug must not rise above 24 V. The peak is short: it takes an oscilloscope or a multimeter that holds peaks of 1 ms, an ordinary one is too slow.
+8. **Back current:** push the lever fast to and fro with the motor on. Measure **on the lever board across D1**: its leg at the bar is the 20 V of the motor, the other one is ground. Pin 1 of the ribbon shows nothing of this, because U6 lets no current back. It must stay below 24 V. R45, R42 and R43 start to work at about 22.5 V. The peak is short: it takes an oscilloscope, a multimeter that holds peaks of 1 ms can still miss one.
 9. **Lamps:** a USB-C power meter shows about 0.37 A at 20 V with all 18 lamps on (calculated, 14 mA for each lamp).
 10. **Short of the 12 V, on purpose.** It takes one more PHR-9 housing with two contacts than the parts list has, and a crimping tool. Unplug. Join contacts 1 and 2 of a spare PHR-9 plug with a short crimped wire and put it into BUTTON PANEL (J5), +12 V and ground lie there. No clip: it slips onto the 3.3 V beside them. Plug in and switch the lamps on: they stay dark, the display stays on and names the short, and nothing gets hot. Unplug and take the plug out.

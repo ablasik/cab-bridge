@@ -72,7 +72,7 @@ between ADC_VREF (pin 35) and AGND (pin 33), never 5 V. In the desk the encoder 
 | Calibrate levers | GP17, hold 3 s, then move every lever end to end in 5 s | on the screen                                                                                                 |
 | Menu knob        |                                                         | A GP2, B GP1, push GP0                                                                                        |
 | Headlight knob   |                                                         | A GP9, B GP8, push GP6, an axis of its own                                                                    |
-| Screen (ST7796S) |                                                         | SCK GP26, MOSI GP27, CS GP12, DC GP13, RST GP11, BL GP10                                                      |
+| Screen (ST7796S) |                                                         | SCK GP26, MOSI GP27, CS GP19, DC GP13, RST GP11, BL GP10                                                      |
 | Supply           |                                                         | GP7 switches the 12 V of the lamps, GP28 reads the voltage at the socket, STUSB4500 at 0x28, TCA9534A at 0x38 |
 
 The desk pins are those of the main board in `hardware/platform/WIRING.md`. The two layouts use the same pins

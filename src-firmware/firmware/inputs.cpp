@@ -78,6 +78,7 @@ DeskWires wires;
 Motors motors(wires);
 bool motorPower = false;
 int motorsAllowed = 0;
+int supplyMa = 0, supplyMv = 0;  // of the last good reading
 volatile bool pauseWanted = false, standing = false, running = false;  // of core 1
 
 struct LeverInput {
@@ -310,7 +311,9 @@ void meanwhile() {
 /// What every lever module should do now.
 void orderModules(const LeverConfig* cfg, Source direction, uint64_t lit, bool glow) {
   uint8_t used = isModule(direction) ? 1u << moduleOf(direction) : 0;
-  int allowed = motorsAllowed;
+  int allowed = motorsAllowed, count = 0;
+  for (int i = 0; i < LEVERS; i++) count += isModule(cfg[i].source);
+  const float watt = lampSupply.on ? motorWatts(supplyMa, supplyMv, min(count, allowed)) : 0;
   for (int m = 0; m < MODULES; m++) {
     LeverModule* module = motors.module(m);
     if (!module) continue;
@@ -320,6 +323,7 @@ void orderModules(const LeverConfig* cfg, Source direction, uint64_t lit, bool g
       used |= 1u << m;
       o.wanted = true;
       o.power = !lampSupply.on || allowed-- > 0;
+      o.watt = watt;
       o.feel = cfg[i].feel;
       if (cfg[i].calibrated()) o.low = cfg[i].low, o.high = cfg[i].high;
     }
@@ -341,7 +345,7 @@ void deskPins() {
   pwm_set_gpio_level(PlatformPins::LAMP_EN, 0);
   pwm_set_enabled(slice, true);
   gpio_set_function(PlatformPins::LAMP_EN, GPIO_FUNC_PWM);
-  for (uint8_t pin : {PlatformPins::PANEL_INT, PlatformPins::FREE}) pinMode(pin, INPUT_PULLUP);
+  for (uint8_t pin : {PlatformPins::PANEL_INT, PlatformPins::SD_DO}) pinMode(pin, INPUT_PULLUP);
   for (uint8_t pin : {PlatformPins::MENU_A, PlatformPins::MENU_B, PlatformPins::MENU_SW, PlatformPins::LIGHT_A, PlatformPins::LIGHT_B, PlatformPins::LIGHT_SW}) {
     pinMode(pin, INPUT_PULLUP);
   }
@@ -418,7 +422,10 @@ int readPort(uint32_t now) {
   const int vbus = vbusFromPin(readPot(PlatformPins::VBUS_SENSE) * 3300 / 16383);
   if (vbus > MAX_VBUS_MV) lampSupply.drop(now);
   const bool enough = fullPower(portRegisters, vbus);
-  if (enough) motorsAllowed = motorsFor(portRegisters.milliamps());  // one failed reading is no weaker charger
+  if (enough) {  // one failed reading is no weaker charger
+    supplyMa = portRegisters.milliamps(), supplyMv = vbus;
+    motorsAllowed = motorsFor(supplyMa);
+  }
   const bool on = lampSupply.update(enough, now);
   pwm_set_gpio_level(PlatformPins::LAMP_EN, !on ? 0 : dimWanted ? LAMP_DIM : LAMP_STEPS);
   motorPower = on;
@@ -526,6 +533,8 @@ void Inputs::begin(const Config& cfg) {
     for (uint8_t pin : PanelPins::BUTTONS) pinMode(pin, INPUT_PULLUP);
     pinMode(PanelPins::CALIBRATE, INPUT_PULLUP);
   } else {
+    // P0 selects the microSD card and rests high. Never another bit: the other pins hang on ground or are driven from outside.
+    writeReg(SUPPLY_PINS, 0x01, 0xFF) && writeReg(SUPPLY_PINS, 0x03, 0xFE);
     deskPins();
     setUpPort();
   }

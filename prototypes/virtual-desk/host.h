@@ -247,14 +247,16 @@ struct {
 struct WiFiClient {
   struct Socket;
   std::shared_ptr<Socket> socket;
+  virtual ~WiFiClient() {}
   explicit operator bool() const { return socket != nullptr; }
   void setNoDelay(bool) {}
+  void setTimeout(unsigned) {}
   bool stop(unsigned maxWaitMs);
-  bool connected();
-  int available();
-  int read();
+  virtual uint8_t connected();
+  virtual int available();
+  virtual int read();
   int availableForWrite();
-  size_t write(const uint8_t* data, size_t length);
+  virtual size_t write(const uint8_t* data, size_t length);
 };
 struct WiFiServer {
   explicit WiFiServer(int) {}
@@ -294,6 +296,7 @@ struct WebServer {
   std::map<std::string, std::function<void()>> handlers;
   std::map<std::string, std::string> args;
 };
+template <typename Server> using WebServerTemplate = WebServer;
 
 // ---- Screen: keeps the letters, not the pixels
 

@@ -607,6 +607,14 @@ int main() {
   }
   assert(rawDelta(fromModule(0), 11000, 5000) == -6000 && !isAngle(fromModule(0)));
 
+  // Ends 90 degrees apart or more are ambiguous on a lever module: no position, no power. Shorter ones only cost the feel.
+  const int quarter = MODULE_TURN / 4;
+  for (int high : {5000 + quarter, 5000 + quarter + 44}) {
+    assert(!lever(fromModule(0), 5000, 7000, high).calibrated() && !lever(fromModule(0), high, 7000, 5000).calibrated());
+    assert(lever(fromModule(0), 5000, 7000, high).position(high) == OUT_CENTER);
+  }
+  assert(lever(fromModule(0), 5000, 7000, 5000 + quarter - 1).calibrated() && lever(Source::PotGp26, 0, 8000, 16383).calibrated());
+
   // Sweep: ends found in any order across the wrap; hardly moved means no change.
   LeverConfig swept;
   swept.reset(Source::Angle);
@@ -817,6 +825,16 @@ int main() {
   contract(1350);
   assert(!fullPower(port, 20000));  // 27 W
   assert(motorsFor(1490) == 0 && motorsFor(1500) == 2 && motorsFor(2250) == 3 && motorsFor(3000) == 4);
+  // Never more than the charger promised, whatever the voltage: at 20 V every motor has its full 7 W.
+  for (int mv = MIN_VBUS_MV; mv <= MAX_VBUS_MV; mv += 100) {
+    for (int ma : {1500, 2250, 3000}) {
+      const int motors = motorsFor(ma);
+      const float volt = mv / 1000.f, watt = fminf(Drive::WATT_MAX, motorWatts(ma, mv, motors));
+      assert(watt > 5 && 11.5f / 0.85f / volt + motors * (watt / volt + 0.04f) <= (ma < FUSE_MA ? ma : FUSE_MA) / 1000.f + 1e-4f && 2 * (watt / volt + 0.04f) <= 0.791f);
+      if (mv >= 20000 && motors < 4) assert(watt == Drive::WATT_MAX);
+    }
+  }
+  assert(motorWatts(1500, 17000, 2) < 5.5f && motorWatts(1500, 20000, 0) == 0);
   contract(3000);
   port.policy = 0;  // 5 V from a computer, whatever current it announces
   assert(port.milliamps() == 0 && !fullPower(port, 5000) && !fullPower(port, 20000));

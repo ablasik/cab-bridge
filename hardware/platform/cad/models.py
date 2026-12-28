@@ -154,6 +154,17 @@ def model(fp):  # [(name behind the reference, colour, solid)]
     if fp == 'SRP1265A':
         caps = [(' end', 'tin', bx(min(k * 6.78, k * 4.4), -2.35, 0, max(k * 6.78, k * 4.4), 2.35, 2.4)) for k in (-1, 1)]
         return turned([('', 'coil', soft(bx(-6.75, -6.25, 0.1, 6.75, 6.25, 6.2), 0.5) - [s for _, _, s in caps])] + caps, 90 if abs(P[0][2]) > abs(P[0][1]) else 0)
+    if fp == 'TPSM33615':  # moulded block, its pads flat below
+        body = soft(bx(-1.75, -2.25, 0.02, 1.75, 2.25, 2.0), 0.1) - Pos(-1.35, 1.85, 2.0) * Cylinder(0.2, 0.12)
+        pads = [bx(max(x - w / 2, -1.76), max(y - h / 2, -2.26), 0, min(x + w / 2, 1.76), min(y + h / 2, 2.26), 0.2) for _, x, y, _, (_, w, h) in P]
+        return [('', 'blk', body - pads)] + [(' lead', 'tin', s) for s in pads]
+    if fp == 'R_ARRAY_0603X4':
+        ends = [(' end', 'tin', bx(x - 0.2, min(y * 0.95, y * 0.55), 0, x + 0.2, max(y * 0.95, y * 0.55), 0.5)) for _, x, y, *_ in P]
+        return [('', 'blk', bx(-1.6, -0.8, 0.02, 1.6, 0.8, 0.48) - [s for *_, s in ends])] + ends
+    if fp == 'MICROSD_DM3AT':  # steel shell, the card goes in at y +
+        can = bx(-6.92, -7.97, 0.05, 6.92, 7.97, 1.68)
+        slot = bx(-5.175, -6.5, 0.45, 6.025, 8.1, 1.45)  # the middle of the card lies 0.425 mm beside the middle of the shell
+        return [(' shell', 'tin', can - slot)] + [(' lead', 'gold', bx(x - 0.2, -8.3, 0, x + 0.2, -7.97, 0.15)) for n, x, y, *_ in P if n not in ('SHELL', 'DET_A')]
     if fp == 'SOIC8':
         return chip(P, 3.9, 4.9, 1.6, 0.4, 6.0)
     if fp in ('SOIC28', 'SOIC18'):

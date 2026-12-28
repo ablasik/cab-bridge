@@ -6,6 +6,7 @@ G = 0.1
 _b = B[sys.argv[1]] if len(sys.argv) > 1 else B['main']
 CLR, WS, WP, VIA = _b.clr + 0.01, _b.ws, _b.wp, (_b.via, _b.drill)
 POWER = {'+12V', '+5V_PICO', 'VBUS_IN', 'VBUS', 'VMAIN', 'SW12', 'BOOST12', 'SW5'} | _b.power
+SHY = 8.0
 VIAC, TIDY, BACK, LINE = (float(os.environ.get(k, v)) for k, v in (('VIAC', _b.viac), ('TIDY', _b.tidy), ('BACK', _b.back), ('LINE', 0.15)))  # prices in steps of 0.1 mm: a via, a step across the direction of the layer, a step on the back (below 0: on the front), a step beside the common lines
 
 
@@ -163,6 +164,9 @@ class R:
                 )
         k = round((WS + CLR + 0.09) / G)  # the common lines stand one track and one gap apart
         s.off = np.concatenate([np.repeat((np.arange(s.NY) % k > 0) * LINE, s.NX), np.tile((np.arange(s.NX) % k > 0) * LINE, s.NY)])
+        for a in b.shy:
+            c = np.flatnonzero(((s.gx[None, :] > a[0]) & (s.gx[None, :] < a[2]) & (s.gy[:, None] > a[1]) & (s.gy[:, None] < a[3])).ravel())
+            s.off[c + (0 if b.name == 'knobs' else s.N)] += SHY  # the parts of knobs stand on the back, its ground is the front
         s.H = [WS / 2, WP / 2, VIA[0] / 2, 0.15]
         s.hard = [np.zeros(2 * s.N, np.int32) for _ in s.H]
         s.netpad = {}
@@ -173,7 +177,11 @@ class R:
             for hx, hy, _, free in b.bores():
                 e |= (s.gx[None, :] - hx) ** 2 + (s.gy[:, None] - hy) ** 2 < (free + h) ** 2
             for a in b.keep:
-                e |= (s.gx[None, :] > a[0] - h) & (s.gx[None, :] < a[2] + h) & (s.gy[:, None] > a[1] - h) & (s.gy[:, None] < a[3] + h)
+                e_ = (s.gx[None, :] > a[0] - h) & (s.gx[None, :] < a[2] + h) & (s.gy[:, None] > a[1] - h) & (s.gy[:, None] < a[3] + h)
+                if a[4:]:  # on one side only
+                    s.hard[i][np.flatnonzero(e_.ravel()) + (0 if a[4] == 'F' else s.N)] += 1000
+                else:
+                    e |= e_
             f = np.flatnonzero(e.ravel())
             s.hard[i][f] += 1000
             s.hard[i][f + s.N] += 1000

@@ -16,6 +16,8 @@ CLAUDE.local.md
 # Settings and skills of AI tools
 .agents/
 .claude/
+.codex/
+.konnect/
 .impeccable.md
 skills-lock.json
 
@@ -27,6 +29,9 @@ skills-lock.json
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Local view settings of KiCad
+*.kicad_prl
 
 # Python scripts of the hardware folder
 __pycache__/

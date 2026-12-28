@@ -63,7 +63,11 @@ struct LeverConfig {
   uint8_t feel = 0;    // desk: which lever its motor imitates, a number of feels.h, 0 = no force
 
   bool has(CalPoint p) const { return points & p; }
-  bool calibrated() const { return has(CAL_LOW) && has(CAL_HIGH); }
+  /// From 90 degrees on two zero marks of the encoder could lie in the travel, so the angle could be a turn of the motor off:
+  /// such ends count for nothing, and the lever gives no position.
+  bool calibrated() const {
+    return has(CAL_LOW) && has(CAL_HIGH) && !(isModule(source) && abs(high - low) >= MODULE_TURN / 4);
+  }
   /// The levers of the Impuls, until the user chooses.
   uint8_t usualFeel() const { return !isModule(source) ? 0 : brake ? FEEL_BRAKE : FEEL_DRIVE; }
 
@@ -241,7 +245,7 @@ struct LeverSweep {
   bool finish(LeverConfig& cfg) const {
     if (max - min < rawRange(cfg.source) / 20) return false;
     // A calibrated lever keeps its direction. Otherwise the raw angle falls towards throttle, with DIR on GND.
-    const bool rises = cfg.calibrated() ? rawDelta(cfg.source, cfg.low, cfg.high) > 0 : !isAngle(cfg.source);
+    const bool rises = cfg.has(CAL_LOW) && cfg.has(CAL_HIGH) ? rawDelta(cfg.source, cfg.low, cfg.high) > 0 : !isAngle(cfg.source);
     const int mask = isAngle(cfg.source) ? 4095 : 0xFFFF;
     cfg.low = (start + (rises ? min : max)) & mask;
     cfg.high = (start + (rises ? max : min)) & mask;

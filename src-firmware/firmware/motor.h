@@ -103,8 +103,9 @@ public:
   void restart() { known = false, ramp = 0, line = 0; }
 
   /// From the angle now (rad from the middle, positive away from the driver) to the place of the target of the spring in the chip.
-  /// `dt` is the time since the last sample in seconds, `share` lowers the force of a warm motor.
-  float step(float x, float dt, float share) {
+  /// `dt` is the time since the last sample in seconds, `share` lowers the force of a warm motor,
+  /// `most` is what the supply has for it in W.
+  float step(float x, float dt, float share, float most = Drive::WATT_MAX) {
     if (!known || dt > 0.01f) seen = x, speed = 0, ramp = 0, known = true;  // after a pause the old speed says nothing
     const float blend = 300 * dt;
     speed += blend / (1 + blend) * ((x - seen) / dt - speed);
@@ -121,7 +122,8 @@ public:
     const float warm = fminf(1, fmaxf(0, 4 * (heat / Drive::HEAT_MAX - 0.75f)));
     f = clamp(f, (Drive::FORCE_MAX - warm * (Drive::FORCE_MAX - held)) * share);
     const float copper = f * f * Drive::WATT_PER_NM2, watt = copper + fmaxf(0, f * speed);
-    if (watt > Drive::WATT_MAX) f *= Drive::WATT_MAX / watt;
+    most = fminf(most, Drive::WATT_MAX);
+    if (watt > most) f *= most / watt;
     heat += (copper - heat) * dt / Drive::HEAT_S;
     force = f;
     // The spring lags behind a moving lever, and its damper brakes more than most feels want: both taken off again.
@@ -151,6 +153,7 @@ enum class MotorFault : uint8_t { None, Silent, Garbled, Refused, Driver, MotorH
 struct MotorOrders {
   bool wanted = false;  // a lever in the settings uses it
   bool power = true;    // the charger is strong enough for this motor too
+  float watt = Drive::WATT_MAX;  // what the supply has for this motor
   int feel = 0;         // 0: no force
   int low = 0, high = 0;  // raw values of the stored ends, both 0: not calibrated
   uint8_t outputs = 0;  // bits 0 to 2 are the lamps, bit 3 is the glow of all three
@@ -364,7 +367,7 @@ private:
       {Tmc::SAP, Tmc::COMMUTATION_MODE, Tmc::MODE_OFF},
       {Tmc::SAP, Tmc::EXTERNAL_TEMPERATURE_SHUTDOWN, Heat::CHIP},
       {Tmc::SAP, Tmc::CHIP_TEMPERATURE_SHUTDOWN, 24344},  // 125 degrees, PM p. 84
-      {Tmc::SAP, Tmc::BRAKE_CHOPPER_VOLTAGE_LIMIT, 220},  // 22.0 V
+      {Tmc::SAP, Tmc::BRAKE_CHOPPER_VOLTAGE_LIMIT, 225},  // 22.5 V, measured with 3 %: it also lets go above the 21 V of a charger, 0.5 V lower
       {Tmc::SAP, Tmc::BRAKE_CHOPPER_ENABLE, 1},
       {Tmc::SAP, Tmc::MOTOR_TYPE, 2},  // stepper
       {Tmc::SAP, Tmc::MOTOR_POLE_PAIRS, Drive::POLES},
@@ -611,7 +614,7 @@ private:
     const float sign = (orders.high > orders.low) != FEELS[orders.feel - 1].releasedAway ? 1 : -1;
     const int32_t zero = Drive::units(middle);
     const float x = sign * (now - zero) / Drive::UNITS_PER_RAD;
-    target = zero + (int32_t)(sign * haptic.step(x, dt < 0.0002f ? 0.0002f : dt, Heat::share(view.temperature)) * Drive::UNITS_PER_RAD);
+    target = zero + (int32_t)(sign * haptic.step(x, dt < 0.0002f ? 0.0002f : dt, Heat::share(view.temperature), orders.watt) * Drive::UNITS_PER_RAD);
   }
   MotorFault sensorFault() const {
     const int t = view.temperature;

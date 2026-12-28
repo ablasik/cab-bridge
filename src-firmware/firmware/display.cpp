@@ -826,7 +826,7 @@ void rest(const InputState& s) {
 }  // namespace
 
 void Display::begin() {
-  SPI1.setRX(NOPIN);  // every pin it could use has another job
+  SPI1.setRX(SD_DO);  // the screen sends nothing back, the microSD card does
   SPI1.setSCK(TFT_SCK);
   SPI1.setTX(TFT_MOSI);
   panel.init(HEIGHT, WIDTH, 0, 0, ST7796S_BGR);

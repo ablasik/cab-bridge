@@ -110,12 +110,12 @@ for net, s in G.items():
 # Align the keepout to the Gerber coordinate precision before intersecting it.
 # Rounding the resulting area instead would hide a track cutting across a corner.
 ant = []
-for left, bottom, right, top in b.keep:
+for left, bottom, right, top, *side in b.keep:
     zone = Polygon([(round(100 + x - x0 + dx, 6), round(y + dy, 6))
                     for x, y in ((left, bottom), (right, bottom), (right, top), (left, top))])
-    for layer in (0, 1):
+    for layer in ('FB'.index(side[0]),) if side else (0, 1):
         ant.append(sum(g.intersection(zone).area for z, g in N if z == layer))
-print(n, 'copper in the antenna zone, top and bottom:', ant) if ant else None
+print(n, 'copper in the keepouts:', ant) if ant else None
 print(
     n,
     'pads',
