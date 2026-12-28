@@ -198,22 +198,22 @@ fn lamp_supply() -> String {
     sleep(3000);
     assert!(!w.desk.screen().contains("Short in the lamp supply"));
 
-    w.desk.tell("gpio 0 0");
+    w.desk.tell("gpio 11 0");
     sleep(60);
     w.desk.turn(-20);
     shows(&mut w.desk, "Screen brightness 5%");
-    w.desk.tell("gpio 0 1");
+    w.desk.tell("gpio 11 1");
     sleep(500);
     assert!(
         w.desk.lamps().starts_with('1'),
         "the lamps followed the screen"
     );
 
-    // Settings are the last page. From the end of the list: restart, Wi-Fi, gamepad, glow, lamps.
+    // Settings are the last page. From the end of the list: restart, two songs, Wi-Fi, gamepad, glow, lamps.
     w.desk.turn(9);
     w.desk.push();
     w.desk.turn(40);
-    w.desk.turn(-4);
+    w.desk.turn(-6);
     shows(&mut w.desk, "> Lamps: bright");
     w.desk.push();
     shows(&mut w.desk, "> Lamps: dim");

@@ -120,7 +120,7 @@ U1 on `main` (STUSB4500) talks to the charger. It needs no Pico for that and car
 
 | Pin  | Net      | Pin  | Net        |
 | ---- | -------- | ---- | ---------- |
-| GP0  | MENU_SW  | GP13 | TFT_DC     |
+| GP0  | BUZZER   | GP13 | TFT_DC     |
 | GP1  | MENU_B   | GP14 | RUN1       |
 | GP2  | MENU_A   | GP15 | RUN2       |
 | GP3  | DE1      | GP16 | TX0        |
@@ -131,14 +131,14 @@ U1 on `main` (STUSB4500) talks to the charger. It needs no Pico for that and car
 | GP8  | LIGHT_B  | GP21 | SCL0       |
 | GP9  | LIGHT_A  | GP22 | PANEL_INT  |
 | GP10 | TFT_BL   | GP26 | PICO_CLK   |
-| GP11 | TFT_RST  | GP27 | PICO_DIN   |
+| GP11 | MENU_SW  | GP27 | PICO_DIN   |
 | GP12 | SD_DO    | GP28 | VBUS_SENSE |
 
 <!-- end: pins -->
 
 **For the program:** pull-ups on GP5, GP17 and GP22, never a pull-down on any pin (erratum E9 of the RP2350), and the digital input of GP28 off. The watchdog of the RP2350 runs always. In every motor chip the first settings are the RS-485 driver (`BOOTSTRAP_RS485`, `BL_UART_TXEN`), then the heartbeat of 20 to 30 ms, the crystal of 16 MHz, the temperature input AIN3 and the brake chopper at GPIO18.
 
-GP0 to GP2, GP6, GP8 and GP9 read the knobs. GP4, GP5 and GP3 are the RS-485 of the right side, GP16 to GP18 of the left side. RUN1 and RUN2 go to both sides.
+GP1, GP2, GP6, GP8, GP9 and GP11 read the knobs. GP0 gives the tone of the buzzer BZ1 as PWM. The display gets its reset pulse from R83 and C63 at power-up, not from the Pico. GP4, GP5 and GP3 are the RS-485 of the right side, GP16 to GP18 of the left side. RUN1 and RUN2 go to both sides.
 
 ## Button panel
 
@@ -295,63 +295,67 @@ The bar on the body of a diode is its cathode.
 
 **main**
 
-| Ref                                         | Value             | Order number                       | Side  | Which way round                                                          |
-| ------------------------------------------- | ----------------- | ---------------------------------- | ----- | ------------------------------------------------------------------------ |
-| A1                                          | Pico 2            | Harwin M20-7822046                 | front | two strips of 20; the USB socket of the Pico at the printed USB          |
-| C1, C2, C6, C15, C20, C21                   | 1u 50V            | CL21B105KBFNNNE                    | front | either way                                                               |
-| C3, C4                                      | 10u 50V           | Murata GRM32ER71H106KA12L          | front | either way                                                               |
-| C5, C24                                     | 220n              | CL21B224KBFNNNE                    | front | either way                                                               |
-| C7, C8, C10, C11                            | 22u 25V           | Murata GRM32ER71E226KE15L          | front | either way                                                               |
-| C14, C16, C17, C18, C30, C31, C33, C40, C41 | 100n              | CC0805KRX7R9BB104                  | front | either way                                                               |
-| C19, C36                                    | 10n               | CL21B103KBANNNC                    | front | either way                                                               |
-| C28                                         | 2u2 50V           | CL21A225KBQNNNE                    | front | either way                                                               |
-| C32, C34, C61                               | 10u               | CL21A106KAYNNNE                    | front | either way                                                               |
-| C35                                         | 22u 10V           | Kyocera AVX TAJA226K010RNJ         | front | bar of the part at the printed +                                         |
-| C60                                         | 10u 25V           | CL21A106KAYNNNE                    | front | either way                                                               |
-| D1, D6                                      | SS34              | hongjiacheng SS34B                 | front | bar of the diode at the printed bar                                      |
-| D3                                          | SMBJ20A           | Littelfuse SMBJ20A                 | front | bar of the diode at the printed bar                                      |
-| D4                                          | ESDA25L           | STMicroelectronics ESDA25L         | front | fits one way only                                                        |
-| D5                                          | SMBJ5.0A          | hongjiacheng SMBJ5.0A              | front | bar of the diode at the printed bar                                      |
-| D11, D12, D13, D14                          | LED green         | Kento KT-0805G                     | front | bar of the diode at the printed bar                                      |
-| F1                                          | 3A 24V            | Bel Fuse 0ZCF0300BF2C              | front | either way                                                               |
-| F2, F3                                      | 1.1A 33V          | Littelfuse 1812L110/33MR           | front | either way                                                               |
-| J1                                          | POWER             | GCT USB4105-GF-A-060               | front | fits one way only                                                        |
-| J2                                          | BUS LEFT          | Amphenol T821110A1S100CEU          | front | slot of the box at the gap in the printed outline                        |
-| J4                                          | DATA              | GCT USB4105-GF-A-060               | front | fits one way only                                                        |
-| J5                                          | BUTTON PANEL      | JST B9B-PH-K-S                     | front | pin 1 at the printed dot, the deeper side of the plug at the double line |
-| J6                                          | DISPLAY AND KNOBS | Amphenol T821116A1S100CEU          | front | slot of the box at the gap in the printed outline                        |
-| J7                                          | BUS RIGHT         | Amphenol T821110A1S100CEU          | front | slot of the box at the gap in the printed outline                        |
-| J8                                          | CARD              | Hirose DM3AT-SF-PEJM5              | front | the opening for the card at the edge of the board                        |
-| Q2                                          | SI4435DDY         | Vishay SI4435DDY-T1-GE3            | front | pin 1 mark of the chip (dot or notch) at the printed dot                 |
-| R1                                          | 470               | 0805W8F4700T5E                     | front | either way                                                               |
-| R2                                          | 1k                | 0805W8F1001T5E                     | front | either way                                                               |
-| R3                                          | 68k 1%            | 0805W8F6802T5E                     | front | either way                                                               |
-| R4, R8, R16, R17, R20, R33                  | 10k 1%            | 0805W8F1002T5E                     | front | either way                                                               |
-| R5, R15, R35                                | 100k              | 0805W8F1003T5E                     | front | either way                                                               |
-| R6, R34                                     | 22k               | 0805W8F2202T5E                     | front | either way                                                               |
-| R7                                          | 130k 1%           | 0603WAF1303T5E                     | front | either way                                                               |
-| R9                                          | 100k 1%           | 0805W8F1003T5E                     | front | either way                                                               |
-| R10                                         | 9k1 1%            | 0805W8F9101T5E                     | front | either way                                                               |
-| R12                                         | 30k 1%            | 0805W8F3002T5E                     | front | either way                                                               |
-| R13                                         | 7k5 1%            | 0805W8F7501T5E                     | front | either way                                                               |
-| R14, R23, R24, R27, R30, R73                | 3k3               | 0805W8F3301T5E                     | front | either way                                                               |
-| R18, R36                                    | 4k7               | 0805W8F4701T5E                     | front | either way                                                               |
-| R21, R22, R74                               | 1k5               | 0805W8F1501T5E                     | front | either way                                                               |
-| R31, R32                                    | 5k1 1%            | 0805W8F5101T5E                     | front | either way                                                               |
-| R37, R38, R47, R48                          | 150               | 0805W8F1500T5E                     | front | either way                                                               |
-| R40, R41                                    | 120               | 0805W8F1200T5E                     | front | either way                                                               |
-| R50, R51, R60, R61                          | 330               | 0805W8F3300T5E                     | front | either way                                                               |
-| R71, R72                                    | 10k               | 0805W8F1002T5E                     | front | either way                                                               |
-| RN1, RN2                                    | 4x 10k            | UNI-ROYAL 4D03WGJ0103T5E           | front | either way                                                               |
-| U1                                          | STUSB4500         | STMicroelectronics STUSB4500QTR    | front | pin 1 mark of the chip at the printed dot                                |
-| U2, U3                                      | TPSM33615         | Texas Instruments TPSM33615RDNR    | front | pin 1 mark of the module at the printed dot                              |
-| U4                                          | TPS1H200A         | Texas Instruments TPS1H200AQDGNRQ1 | front | pin 1 mark of the chip at the printed dot                                |
-| U5, U10                                     | SRV05-4           | ProTek SRV05-4-P-T7                | front | pin 1 mark of the chip at the printed dot                                |
-| U6, U7                                      | SN65HVD75         | Texas Instruments SN65HVD75DR      | front | pin 1 mark of the chip (dot or notch) at the printed dot                 |
-| U8                                          | TCA9534A          | Texas Instruments TCA9534APWR      | front | pin 1 mark of the chip at the printed dot                                |
-| U9                                          | AMS1117-3.3       | AMS AMS1117-3.3                    | front | fits one way only                                                        |
-| X1                                          | USB D+            | Xinyangze YZP0662-20138-01         | front | either way, the spring side up                                           |
-| X2                                          | USB D-            | Xinyangze YZP0662-20138-01         | front | either way, the spring side up                                           |
+| Ref                                         | Value             | Order number                       | Side  | Which way round                                                                  |
+| ------------------------------------------- | ----------------- | ---------------------------------- | ----- | -------------------------------------------------------------------------------- |
+| A1                                          | Pico 2            | Harwin M20-7822046                 | front | two strips of 20; the USB socket of the Pico at the printed USB                  |
+| BZ1                                         | MLT-8530          | Huaneng MLT-8530                   | front | the leg + at the printed dot, the opening for the sound on the side away from it |
+| C1, C2, C6, C15, C20, C21, C63              | 1u 50V            | CL21B105KBFNNNE                    | front | either way                                                                       |
+| C3, C4                                      | 10u 50V           | Murata GRM32ER71H106KA12L          | front | either way                                                                       |
+| C5, C24                                     | 220n              | CL21B224KBFNNNE                    | front | either way                                                                       |
+| C7, C8, C10, C11                            | 22u 25V           | Murata GRM32ER71E226KE15L          | front | either way                                                                       |
+| C14, C16, C17, C18, C30, C31, C33, C40, C41 | 100n              | CC0805KRX7R9BB104                  | front | either way                                                                       |
+| C19, C36                                    | 10n               | CL21B103KBANNNC                    | front | either way                                                                       |
+| C28                                         | 2u2 50V           | CL21A225KBQNNNE                    | front | either way                                                                       |
+| C32, C34, C61, C62                          | 10u               | CL21A106KAYNNNE                    | front | either way                                                                       |
+| C35                                         | 22u 10V           | Kyocera AVX TAJA226K010RNJ         | front | bar of the part at the printed +                                                 |
+| C60                                         | 10u 25V           | CL21A106KAYNNNE                    | front | either way                                                                       |
+| D1, D6                                      | SS34              | hongjiacheng SS34B                 | front | bar of the diode at the printed bar                                              |
+| D3                                          | SMBJ20A           | Littelfuse SMBJ20A                 | front | bar of the diode at the printed bar                                              |
+| D4                                          | ESDA25L           | STMicroelectronics ESDA25L         | front | fits one way only                                                                |
+| D5                                          | SMBJ5.0A          | hongjiacheng SMBJ5.0A              | front | bar of the diode at the printed bar                                              |
+| D7                                          | 1N4148W           | ST Semtech 1N4148W                 | front | bar at the printed bar                                                           |
+| D11, D12, D13, D14                          | LED green         | Kento KT-0805G                     | front | bar of the diode at the printed bar                                              |
+| F1                                          | 3A 24V            | Bel Fuse 0ZCF0300BF2C              | front | either way                                                                       |
+| F2, F3                                      | 1.1A 33V          | Littelfuse 1812L110/33MR           | front | either way                                                                       |
+| J1                                          | POWER             | GCT USB4105-GF-A-060               | front | fits one way only                                                                |
+| J2                                          | BUS LEFT          | Amphenol T821110A1S100CEU          | front | slot of the box at the gap in the printed outline                                |
+| J4                                          | DATA              | GCT USB4105-GF-A-060               | front | fits one way only                                                                |
+| J5                                          | BUTTON PANEL      | JST B9B-PH-K-S                     | front | pin 1 at the printed dot, the deeper side of the plug at the double line         |
+| J6                                          | DISPLAY AND KNOBS | Amphenol T821116A1S100CEU          | front | slot of the box at the gap in the printed outline                                |
+| J7                                          | BUS RIGHT         | Amphenol T821110A1S100CEU          | front | slot of the box at the gap in the printed outline                                |
+| J8                                          | CARD              | Hirose DM3AT-SF-PEJM5              | front | the opening for the card at the edge of the board                                |
+| Q2                                          | SI4435DDY         | Vishay SI4435DDY-T1-GE3            | front | pin 1 mark of the chip (dot or notch) at the printed dot                         |
+| Q3                                          | AO3400A           | Alpha Omega AO3400A                | front | fits one way only                                                                |
+| R1                                          | 470               | 0805W8F4700T5E                     | front | either way                                                                       |
+| R2                                          | 1k                | 0805W8F1001T5E                     | front | either way                                                                       |
+| R3                                          | 68k 1%            | 0805W8F6802T5E                     | front | either way                                                                       |
+| R4, R8, R16, R17, R20, R33                  | 10k 1%            | 0805W8F1002T5E                     | front | either way                                                                       |
+| R5, R15, R35                                | 100k              | 0805W8F1003T5E                     | front | either way                                                                       |
+| R6, R34                                     | 22k               | 0805W8F2202T5E                     | front | either way                                                                       |
+| R7                                          | 130k 1%           | 0603WAF1303T5E                     | front | either way                                                                       |
+| R9                                          | 100k 1%           | 0805W8F1003T5E                     | front | either way                                                                       |
+| R10                                         | 9k1 1%            | 0805W8F9101T5E                     | front | either way                                                                       |
+| R12                                         | 30k 1%            | 0805W8F3002T5E                     | front | either way                                                                       |
+| R13                                         | 7k5 1%            | 0805W8F7501T5E                     | front | either way                                                                       |
+| R14, R23, R24, R27, R30, R73, R82           | 3k3               | 0805W8F3301T5E                     | front | either way                                                                       |
+| R18, R36                                    | 4k7               | 0805W8F4701T5E                     | front | either way                                                                       |
+| R21, R22, R74                               | 1k5               | 0805W8F1501T5E                     | front | either way                                                                       |
+| R31, R32                                    | 5k1 1%            | 0805W8F5101T5E                     | front | either way                                                                       |
+| R37, R38, R47, R48, R81                     | 150               | 0805W8F1500T5E                     | front | either way                                                                       |
+| R40, R41                                    | 120               | 0805W8F1200T5E                     | front | either way                                                                       |
+| R50, R51, R60, R61                          | 330               | 0805W8F3300T5E                     | front | either way                                                                       |
+| R71, R72, R83                               | 10k               | 0805W8F1002T5E                     | front | either way                                                                       |
+| R80                                         | 10                | 1206W4F100JT5E                     | front | either way                                                                       |
+| RN1, RN2                                    | 4x 10k            | UNI-ROYAL 4D03WGJ0103T5E           | front | either way                                                                       |
+| U1                                          | STUSB4500         | STMicroelectronics STUSB4500QTR    | front | pin 1 mark of the chip at the printed dot                                        |
+| U2, U3                                      | TPSM33615         | Texas Instruments TPSM33615RDNR    | front | pin 1 mark of the module at the printed dot                                      |
+| U4                                          | TPS1H200A         | Texas Instruments TPS1H200AQDGNRQ1 | front | pin 1 mark of the chip at the printed dot                                        |
+| U5, U10                                     | SRV05-4           | ProTek SRV05-4-P-T7                | front | pin 1 mark of the chip at the printed dot                                        |
+| U6, U7                                      | SN65HVD75         | Texas Instruments SN65HVD75DR      | front | pin 1 mark of the chip (dot or notch) at the printed dot                         |
+| U8                                          | TCA9534A          | Texas Instruments TCA9534APWR      | front | pin 1 mark of the chip at the printed dot                                        |
+| U9                                          | AMS1117-3.3       | AMS AMS1117-3.3                    | front | fits one way only                                                                |
+| X1                                          | USB D+            | Xinyangze YZP0662-20138-01         | front | either way, the spring side up                                                   |
+| X2                                          | USB D-            | Xinyangze YZP0662-20138-01         | front | either way, the spring side up                                                   |
 
 **lever**
 

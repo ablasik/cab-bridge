@@ -151,6 +151,7 @@ WAY = [
     ('BOURNS', 'fits one way only'),
     ('GCT', 'fits one way only'),
     ('TPSM33615', 'pin 1 mark of the module at the printed dot'),
+    ('MLT_8530', 'the leg + at the printed dot, the opening for the sound on the side away from it'),
     ('MICROSD', 'the opening for the card at the edge of the board'),
     ('SMA', 'bar of the diode at the printed bar'),
     ('XP_', 'fits one way only, pin 1 at the printed dot'),

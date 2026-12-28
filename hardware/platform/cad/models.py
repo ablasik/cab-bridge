@@ -262,6 +262,10 @@ def model(fp):  # [(name behind the reference, colour, solid)]
             else:
                 out.append((' pin', 'tin', bx(x - 0.4, y - 0.15, -3.7, x + 0.4, y + 0.15, 0.8)))
         return out
+    if fp == 'MLT_8530':  # magnetic buzzer, Huaneng 2017 p. 2 and 4: 8.5 x 8.5 x 3 mm on four corner plates, the sound leaves through the side away from pins 1 and 2
+        port = bx(-1.5, 3.4, 1.4, 1.5, 4.3, 2.3)
+        ends = [bx(min(k * 3.1, k * 4.25), min(j * 3.1, j * 4.25), 0, max(k * 3.1, k * 4.25), max(j * 3.1, j * 4.25), 0.3) for k in (-1, 1) for j in (-1, 1)]
+        return [('', 'blk', soft(bx(-4.25, -4.25, 0.05, 4.25, 4.25, 3.0), 0.3) - port - ends)] + [(' end', 'tin', e) for e in ends]
     sys.exit('no model for ' + fp)
 
 

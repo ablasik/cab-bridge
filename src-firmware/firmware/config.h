@@ -20,8 +20,9 @@ constexpr uint8_t CALIBRATE = 17;
 /// Main board of the modular desk, hardware/platform/WIRING.md.
 namespace PlatformPins {
 constexpr uint8_t MENU_A = 2, MENU_B = 1, LIGHT_A = 9, LIGHT_B = 8;
-constexpr uint8_t MENU_SW = 0, LIGHT_SW = 6;
-constexpr uint8_t TFT_BL = 10, TFT_RST = 11, TFT_CS = 19, TFT_DC = 13, TFT_SCK = 26, TFT_MOSI = 27;  // SPI1
+constexpr uint8_t MENU_SW = 11, LIGHT_SW = 6;
+constexpr uint8_t BUZZER = 0;  // a PWM slice of its own: GP1, the other pin of the slice, only reads
+constexpr uint8_t TFT_BL = 10, TFT_CS = 19, TFT_DC = 13, TFT_SCK = 26, TFT_MOSI = 27;  // SPI1
 constexpr uint8_t TX[] = {16, 4}, RX[] = {17, 5}, DE[] = {18, 3};  // RS-485 of the left side on UART0, of the right side on UART1
 constexpr uint8_t RUN[] = {14, 15};  // high = the first, the second module of both sides may run
 constexpr uint8_t PANEL_INT = 22;    // low = a contact of the button panel changed
@@ -38,6 +39,7 @@ struct Config {
   uint8_t brightness = 80;  // of the screen, percent
   uint8_t dimLamps = 0;     // desk: the button lamps get their 12 V only a part of the time
   uint8_t glow = 0;         // desk: idle lamps glow faintly
+  uint8_t volume = 50;      // desk: of the buzzer, percent, 0 = silent
   Language language = Language::Polish;
   LeverConfig levers[LEVERS];
   Source direction = Source::Off;  // desk: lever module with the direction buttons
@@ -83,6 +85,7 @@ struct Config {
     if (old.brightness <= 100) brightness = old.brightness;
     dimLamps = old.dimLamps;
     glow = old.glow;
+    if (old.volume <= 100) volume = old.volume;
     language = old.language;
     memcpy(ssid, old.ssid, sizeof(ssid));
     memcpy(pass, old.pass, sizeof(pass));
@@ -100,6 +103,7 @@ struct Config {
   const char* problem() const {
     if (layout >= Layout::Count) return "Unknown layout";
     if (brightness > 100) return "Brightness is 0 to 100";
+    if (volume > 100) return "The volume is 0 to 100";
     for (int i = 0; i < LEVERS; i++) {
       if (levers[i].zone > MAX_ZONE) return "The neutral zone is 0 to 15 %";
       if (levers[i].emergency > MAX_EMERGENCY) return "The emergency brake zone is 0 to 25 %";

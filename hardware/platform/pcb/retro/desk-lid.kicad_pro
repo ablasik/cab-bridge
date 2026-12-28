@@ -1,0 +1,16 @@
+{
+  "erc": {
+    "rule_severities": {
+      "lib_symbol_issues": "ignore"
+    }
+  },
+  "meta": {
+    "filename": "desk-lid.kicad_pro",
+    "version": 3
+  },
+  "schematic": {
+    "drawing": {
+      "default_line_thickness": 9.0
+    }
+  }
+}

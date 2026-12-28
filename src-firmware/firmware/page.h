@@ -68,6 +68,7 @@ public:
       h += item("Direction buttons", "Lever modules are counted from the control module, as set on their switch MODULE NO.") + select("direction") + option(0, c.direction, t("Not used"));
       for (int m = 0; m < MODULES; m++) h += !hasPlace(m) ? "" : option((int)fromModule(m), c.direction, sourceName(fromModule(m)));
       h += "</select></label>" + item("Screen brightness") + slider("brightness", c.brightness, 5, 100, 5) + "</label>";
+      h += item("Volume of the buzzer", "It sounds with the lamps SHP and CA and at a new fault. 0 is silent.") + slider("volume", c.volume, 0, 100, 10) + "</label>";
       h += item("Button lamps") + select("dimLamps") + option(0, c.dimLamps, t("Bright")) + option(1, c.dimLamps, t("Dim")) + "</select></label>";
       h += item("Night glow", "Buttons whose lamp is off glow faintly, to find them in the dark.") + "<input type=\"checkbox\" class=\"switch\" name=\"glow\" value=\"1\"" + std::string(c.glow ? " checked" : "") + "></label>";
     }

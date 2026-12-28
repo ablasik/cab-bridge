@@ -15,6 +15,7 @@
 #include "../firmware/picture.h"
 #include "../firmware/protocol.h"
 #include "../firmware/settings.h"
+#include "../firmware/sound.h"
 #include "../firmware/telemetry.h"
 
 void checkMotors();  // motor.cpp
@@ -48,6 +49,35 @@ static void checkMonotonic(const LeverConfig& c) {
 }
 
 static bool has(const std::string& text, const char* part) { return text.find(part) != std::string::npos; }
+
+/// The buzzer: the safety systems come first, a song keeps its beat, and a fault is heard once.
+static void checkSound() {
+  Sound::Player p;
+  const Tune& song = Sound::SONGS[0];
+  uint32_t length = 0;
+  for (const Tune& t : Sound::SONGS) {
+    for (int i = 0; i < t.count; i++) assert(t.notes[i].hz >= 500 && t.notes[i].hz <= 4000 && t.notes[i].ms > Sound::GAP_MS);
+  }
+  for (int i = 0; i < song.count; i++) length += song.notes[i].ms;
+  constexpr uint32_t START = UINT32_MAX - 1000;  // the clock wraps in the middle
+  assert(!p.pitch(START, false, false));
+  p.play(song, START);
+  assert(p.pitch(START, false, false) == Sound::D6 && !p.pitch(START + Sound::QUARTER - 1, false, false) && p.pitch(START + Sound::QUARTER, false, false) == Sound::G6);
+  assert(p.pitch(START + length - Sound::HALF, false, false) == Sound::G6 && p.playing(song));
+  assert(!p.pitch(START + length, false, false) && !p.playing(song));
+  p.play(song, 0);
+  assert(p.pitch(10, true, true) == Sound::LOUDEST && !p.playing(song) && !p.pitch(20, false, false));
+  assert(p.pitch(0, false, true) && !p.pitch(200, false, true) && p.pitch(400, false, true));
+
+  Sound::FaultWatch w;
+  const uint32_t late = Sound::FaultWatch::LASTS_MS;
+  assert(!w.update(1, 0) && !w.update(0, late - 1) && !w.update(1, late) && !w.update(1, 2 * late - 1) && w.update(1, 2 * late) && !w.update(1, 9 * late));
+  assert(!w.update(3, 10 * late) && w.update(3, 11 * late));                                                      // another one
+  assert(!w.update(0, 12 * late) && !w.update(0, 13 * late) && !w.update(1, 14 * late) && w.update(1, 15 * late));  // gone and back
+
+  assert(Sound::level(10000, 0) == 0 && Sound::level(10000, 10) == 50 && Sound::level(10000, 100) == 5000);
+  assert(Sound::level(65535, 100) == 32767);  // fits 32 bits
+}
 
 static void checkPage() {
   Config saved;
@@ -126,7 +156,7 @@ static void checkPage() {
   for (const Feel& f : FEELS) assert(letters(f.polish) <= 22 && letters(f.english) <= 22);
 
   // The motor of a lever: its feel in the form, its fault with what to do, live as well.
-  assert(has(page, "name=\"feel0\"") && has(page, "S1 Impuls, jazda</option>") && has(page, "Silnik jest wyłączony") && has(page, "name=\"glow\""));
+  assert(has(page, "name=\"feel0\"") && has(page, "S1 Impuls, jazda</option>") && has(page, "Silnik jest wyłączony") && has(page, "name=\"glow\"") && has(page, "name=\"volume\"") && has(page, "Głośność brzęczyka"));
   s.motors[0].state = MotorState::Resting, s.motors[0].fault = MotorFault::SensorBroken;
   const std::string broken = Page(saved, saved, s, info).live();
   assert(has(broken, "id=\"motor0\" hx-swap-oob") && has(broken, "czujnika temperatury") && has(broken, "MOTOR TEMP"));
@@ -430,6 +460,7 @@ int main() {
   checkMotors();
   checkDoor();
   checkPicture();
+  checkSound();
   checkPage();
   checkDiagnosis();
   // Potentiometer both ways, magnet falling towards throttle, magnet across 4095/0.
@@ -668,10 +699,10 @@ int main() {
 
   // Every setting comes back, and the numbers of the records never change.
   static_assert(Settings::LAYOUT == 1 && Settings::GAMEPAD == 2 && Settings::BRIGHTNESS == 3 && Settings::LANGUAGE == 4 && Settings::DIRECTION == 5 && Settings::SSID == 6 &&
-                    Settings::PASSWORD == 7 && Settings::KEY == 8 && Settings::DIM_LAMPS == 9 && Settings::GLOW == 10 && Settings::ASSIGNED == 11 && Settings::LEVER == 32,
+                    Settings::PASSWORD == 7 && Settings::KEY == 8 && Settings::DIM_LAMPS == 9 && Settings::GLOW == 10 && Settings::ASSIGNED == 11 && Settings::VOLUME == 12 && Settings::LEVER == 32,
                 "an update must find the settings");
   Config every;
-  every.layout = Layout::Platform, every.gamepad = 1, every.brightness = 35, every.dimLamps = 1, every.glow = 1, every.assigned = true, every.language = Language::English, every.direction = fromModule(5);
+  every.layout = Layout::Platform, every.gamepad = 1, every.brightness = 35, every.dimLamps = 1, every.glow = 1, every.volume = 30, every.assigned = true, every.language = Language::English, every.direction = fromModule(5);
   strcpy(every.ssid, "depot"), strcpy(every.pass, "12345678"), strcpy(every.key, "abcdefghjkmn");
   for (int i = 0; i < LEVERS; i++) {
     LeverConfig& l = every.levers[i];
@@ -681,7 +712,7 @@ int main() {
   const int length = Settings::write(every, first, 0x01020304);
   assert(Settings::age(first) == 0x01020304 && Settings::read(b, first));
   assert(Settings::write(b, again, 0x01020304) == length && !memcmp(first, again, length));
-  assert(!strcmp(b.key, "abcdefghjkmn") && !strcmp(b.pass, "12345678") && b.gamepad == 1 && b.dimLamps == 1 && b.glow == 1 && b.assigned && b.direction == fromModule(5) && b.levers[4].feel == 4 && b.levers[6].high == 3006 && b.levers[7].brake && b.levers[5].emergency == 105);
+  assert(!strcmp(b.key, "abcdefghjkmn") && !strcmp(b.pass, "12345678") && b.gamepad == 1 && b.dimLamps == 1 && b.glow == 1 && b.volume == 30 && b.assigned && b.direction == fromModule(5) && b.levers[4].feel == 4 && b.levers[6].high == 3006 && b.levers[7].brake && b.levers[5].emergency == 105);
   // The same desk as firmware 2.3.0 stored it, 11 bytes for each lever and modules in places that are gone: the levers keep type and
   // zones, but nothing of the old range, and no motor gets a force from it.
   {
@@ -712,7 +743,11 @@ int main() {
   every.levers[0].zone = MAX_ZONE + 1;
   assert(every.problem());
   every.repair(Layout::Platform);
-  assert(!every.problem() && !strcmp(every.ssid, "depot") && !strcmp(every.pass, "12345678") && !strcmp(every.key, "abcdefghjkmn") && every.brightness == 35 && every.dimLamps && every.glow && every.language == Language::English && !every.levers[0].points);
+  assert(!every.problem() && !strcmp(every.ssid, "depot") && !strcmp(every.pass, "12345678") && !strcmp(every.key, "abcdefghjkmn") && every.brightness == 35 && every.dimLamps && every.glow && every.volume == 30 && every.language == Language::English && !every.levers[0].points);
+  every.volume = 101;
+  assert(every.problem());
+  every.volume = 0;
+  assert(!every.problem());
   every.levers[0].zone = 0, every.levers[0].emergency = MAX_EMERGENCY + 1;
   assert(every.problem());
 

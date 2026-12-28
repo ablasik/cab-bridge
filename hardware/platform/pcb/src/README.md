@@ -7,6 +7,7 @@ The boards are designed in KiCad: the projects in [../kicad](../kicad/README.md)
 | `save.sh NAME`    | checks the saved board and writes its Gerber files, schematic PDF and assembly files. Replaces nothing until every check passes |
 | `boards.py`       | reads the KiCad projects for all other scripts, the documents and the desk model. Also holds the cables                         |
 | `spacing.py`      | room between solder joints, and no part under or inside another one. Read its list after a change of the placement              |
+| `retro.py`        | draws the [schematics in the old style](../retro/README.md) again, and refuses one whose connections differ from its source     |
 | `power_calc.py`   | calculates the supplies                                                                                                         |
 | `parts.py`        | the parts catalogue of JLCPCB                                                                                                   |
 | `board_checks.py` | ERC, DRC, schematic parity and the read-back of a finished Gerber archive                                                       |

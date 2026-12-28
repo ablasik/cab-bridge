@@ -1,6 +1,7 @@
 #include "display.h"
 #include <Adafruit_ST7796S.h>
 #include <SPI.h>
+#include <hardware/pwm.h>
 #include "app.h"
 #include "inputs.h"
 #include "motor_text.h"
@@ -8,6 +9,7 @@
 #include "picture.h"
 #include "polish.h"
 #include "protocol.h"
+#include "sound.h"
 #include "telemetry.h"
 
 namespace {
@@ -60,7 +62,7 @@ public:
 };
 
 struct Panel : Adafruit_ST7796S {
-  Panel() : Adafruit_ST7796S(&SPI1, TFT_CS, TFT_DC, TFT_RST) {}
+  Panel() : Adafruit_ST7796S(&SPI1, TFT_CS, TFT_DC, -1) {}  // its reset pin has a capacitor on the main board
   void begin(uint32_t) override { Adafruit_ST7796S::begin(SPI_HZ); }  // init() would send its commands at 32 MHz
 } panel;
 Screen tft;
@@ -113,10 +115,10 @@ bool pictureWanted = false;
 const char* notice = "";
 
 /// A line of the settings. The first four exist once per lever.
-enum Item : uint8_t { CALIBRATE, MODULE, KIND, FEEL, DIRECTION, LANGUAGE, BRIGHTNESS, LAMPS, GLOW, GAMEPAD, WIFI, RESTART };
+enum Item : uint8_t { CALIBRATE, MODULE, KIND, FEEL, DIRECTION, LANGUAGE, BRIGHTNESS, VOLUME, LAMPS, GLOW, GAMEPAD, WIFI, SONG, RESTART };
 struct Line {
   Item item;
-  int lever;
+  int lever;  // or the number of the song
 };
 
 /// Lines for the levers in use and one more, so another lever can be added.
@@ -135,10 +137,12 @@ int settingsLines(Line* out) {
   for (int i = 0; i < LEVERS; i++) {
     if (App::config.levers[i].source != Source::Off) out[n++] = {FEEL, i};
   }
-  for (Item item : {DIRECTION, LANGUAGE, BRIGHTNESS, LAMPS, GLOW, GAMEPAD, WIFI, RESTART}) out[n++] = {item, 0};
+  for (Item item : {DIRECTION, LANGUAGE, BRIGHTNESS, VOLUME, LAMPS, GLOW, GAMEPAD, WIFI}) out[n++] = {item, 0};
+  for (int i = 0; i < Sound::SONG_COUNT; i++) out[n++] = {SONG, i};
+  out[n++] = {RESTART, 0};
   return n;
 }
-constexpr int MAX_LINES = 4 * LEVERS + 8;
+constexpr int MAX_LINES = 4 * LEVERS + 9 + Sound::SONG_COUNT;
 
 int language() { return (int)App::config.language; }
 /// The text in the language of the screen.
@@ -154,6 +158,39 @@ void backlight() { analogWrite(TFT_BL, resting ? 0 : App::config.brightness * 25
 void changeBrightness(int steps) {
   App::config.brightness = constrain(App::config.brightness + steps * 5, 5, 100);
   backlight();
+}
+
+Sound::Player player;
+Sound::FaultWatch faultWatch;
+
+constexpr uint32_t SOUND_DIVIDER = 8;  // reaches down to 286 Hz
+
+/// Core 0 sets the pitch, the PWM makes the tone alone.
+void sound() {
+  static uint16_t last = 0;
+  static uint8_t lastVolume = 0;
+  const auto &shp = telemetry.warnings[0], &ca = telemetry.warnings[1];
+  const uint16_t hz = player.pitch(millis(), shp.known && shp.on, ca.known && ca.on);
+  const uint8_t volume = App::config.volume;
+  if (hz == last && volume == lastVolume) return;
+  last = hz;
+  lastVolume = volume;
+  const uint32_t period = hz ? F_CPU / SOUND_DIVIDER / hz : 0;
+  if (hz) pwm_set_wrap(pwm_gpio_to_slice_num(BUZZER), period - 1);
+  pwm_set_gpio_level(BUZZER, Sound::level(period, volume));
+}
+
+void beginSound() {
+  const uint slice = pwm_gpio_to_slice_num(BUZZER);
+  pwm_set_clkdiv_int_frac(slice, SOUND_DIVIDER, 0);
+  pwm_set_gpio_level(BUZZER, 0);
+  pwm_set_enabled(slice, true);
+  gpio_set_function(BUZZER, GPIO_FUNC_PWM);
+}
+
+void changeVolume(int steps) {
+  App::config.volume = constrain(App::config.volume + steps * 10, 0, 100);
+  player.play(Sound::SAMPLE_TUNE, millis());
 }
 
 /// Text over its own background, padded so older text disappears without flicker.
@@ -226,6 +263,15 @@ bool controlFault(const InputState& s, char* out, int size) {
     return true;
   }
   return false;
+}
+
+/// Kinds of faults the driver has to know of, one bit each. A lever on its way to its zero is none.
+uint8_t faultKinds(const InputState& s) {
+  for (LeverStatus status : s.status) {
+    if (status == LeverStatus::Searching) return 0;
+  }
+  char text[LINE + 2];
+  return controlFault(s, text, sizeof(text)) | s.lampShort << 1 | emergencyLost(s) << 2;
 }
 
 /// The line on top: the page, or what is more important now. The rest of the screen stays live.
@@ -581,6 +627,15 @@ void drawSettings() {
       case DIRECTION: text(10, y, LINE, color, tr("%c Kierunek: %s", "%c Direction: %s"), mark, module().c_str()); break;
       case LANGUAGE: text(10, y, LINE, color, "%c Język / Language: %s", mark, tr("polski", "English")); break;  // found in both languages
       case BRIGHTNESS: text(10, y, LINE, color, tr("%c Jasność ekranu %d%%", "%c Screen brightness %d%%"), mark, App::config.brightness); break;
+      case VOLUME:
+        if (App::config.volume) text(10, y, LINE, color, tr("%c Głośność %d%%", "%c Volume %d%%"), mark, App::config.volume);
+        else text(10, y, LINE, color, tr("%c Głośność: cisza", "%c Volume: silent"), mark);
+        break;
+      case SONG: {
+        const Tune& song = Sound::SONGS[line.lever];
+        text(10, y, LINE, color, "%c %s %s", mark, player.playing(song) ? tr("Zatrzymaj", "Stop") : tr("Zagraj", "Play"), song.name);
+        break;
+      }
       case LAMPS: text(10, y, LINE, color, tr("%c Lampki: %s", "%c Lamps: %s"), mark, App::config.dimLamps ? tr("ciemne", "dim") : tr("jasne", "bright")); break;
       case GLOW: text(10, y, LINE, color, tr("%c Poświata przycisków %s", "%c Glow of the buttons %s"), mark, App::config.glow ? tr("wł.", "on") : tr("wył.", "off")); break;
       case GAMEPAD: text(10, y, LINE, color, tr("%c Gamepad USB %s", "%c USB gamepad %s"), mark, App::config.gamepad ? tr("wł.", "on") : tr("wył.", "off")); break;
@@ -665,9 +720,13 @@ void push() {
     App::config.language = App::config.language == Language::Polish ? Language::English : Language::Polish;
     App::save();
     frame();
-  } else if (line.item == BRIGHTNESS) {
+  } else if (line.item == BRIGHTNESS || line.item == VOLUME) {
     editing = !editing;
     if (!editing) App::save();
+  } else if (line.item == SONG) {
+    const Tune& song = Sound::SONGS[line.lever];
+    if (player.playing(song)) player.stop();
+    else player.play(song, millis());
   } else if (line.item == LAMPS) {
     App::config.dimLamps = !App::config.dimLamps;
     App::save();
@@ -696,7 +755,7 @@ void back() {
     leaveSetup();
   } else if (editing) {
     editing = false;
-    if (selectedLine().item == BRIGHTNESS) App::save();
+    if (selectedLine().item == BRIGHTNESS || selectedLine().item == VOLUME) App::save();
   } else {
     inMenu = false;
   }
@@ -787,6 +846,8 @@ void handleInput() {
       const Line line = selectedLine();
       if (line.item == BRIGHTNESS) {
         changeBrightness(steps);
+      } else if (line.item == VOLUME) {
+        changeVolume(steps);
       } else if (line.item == KIND) {
         choiceBrake = !choiceBrake;
       } else if (line.item == FEEL) {
@@ -829,6 +890,7 @@ void Display::begin() {
   SPI1.setRX(SD_DO);  // the screen sends nothing back, the microSD card does
   SPI1.setSCK(TFT_SCK);
   SPI1.setTX(TFT_MOSI);
+  beginSound();
   panel.init(HEIGHT, WIDTH, 0, 0, ST7796S_BGR);
   panel.setRotation(1);
   if (!tft.begin()) return;
@@ -845,6 +907,7 @@ void Display::loop() {
   Inputs::setLamps(telemetry.lamps(millis()));
   Inputs::setLight(App::config.dimLamps, App::config.glow);
   if (telemetry.knobPositions) Inputs::setKnobPositions(telemetry.knobPositions);
+  sound();
   // The picture must not change while it is on its way: everything that draws comes after this line.
   if (!tft.getBuffer() || !flush()) return;
   if (telemetry.language >= 0 && telemetry.language != language()) {
@@ -883,6 +946,7 @@ void Display::loop() {
   drawnMs = millis();
   const InputState s = Inputs::snapshot();
   rest(s);
+  if (faultWatch.update(faultKinds(s), millis())) player.play(Sound::FAULT_TUNE, millis());
   drawTop(s);
   switch (page) {
     case DRIVE: drawDrive(); break;

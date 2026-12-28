@@ -236,7 +236,7 @@ private:
       }
     }
     contact(t("Menu knob, turn"), "GP2, GP1", h.knobs, 1u << KNOB_MENU_A | 1u << KNOB_MENU_B, -1, "Turn it.");
-    contact(t("Menu knob, push"), "GP0", h.knobs, 1u << KNOB_MENU_SW);
+    contact(t("Menu knob, push"), "GP11", h.knobs, 1u << KNOB_MENU_SW);
     contact(t("Headlight knob, turn"), "GP9, GP8", h.knobs, 1u << KNOB_LIGHT_A | 1u << KNOB_LIGHT_B, -1, "Turn it.");
     contact(t("Headlight knob, push"), "GP6", h.knobs, 1u << KNOB_LIGHT_SW);
   }

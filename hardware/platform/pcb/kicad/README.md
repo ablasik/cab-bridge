@@ -10,6 +10,8 @@ Open a project in KiCad, then open its Schematic Editor or PCB Editor from the p
 | [desk-knobs](desk-knobs.kicad_pro) | Display interface and two encoders                   |
 | [desk-lid](desk-lid.kicad_pro)     | Three buttons on the lever module                    |
 
+Engineers who learned on valves find the same circuits drawn their way in [retro](../retro/README.md).
+
 Keep this directory together. The library tables use `${KIPRJMOD}` for the local symbol libraries, footprints and the STEP models in `3dmodels/`. Some footprints have placement-specific artwork and pad orientation. Open the 3D Viewer with Alt+3 and use the board stackup colours.
 
 [Konnect-EDA](https://github.com/Orchis-ai-LLC/Konnect-EDA/releases) is optional. Start Konnect from the PCB Editor for the board you are working on. Its local session files are not part of the project. Checks and fabrication exports use KiCad CLI directly.

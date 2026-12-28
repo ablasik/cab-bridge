@@ -14,7 +14,7 @@ namespace Settings {
 constexpr int SIZE = 512;
 constexpr char MARK[] = {'D', 'B', 'S', '1'};
 constexpr int HEADER = 14;  // mark, length of the records, checksum, count
-enum Id : uint8_t { LAYOUT = 1, GAMEPAD, BRIGHTNESS, LANGUAGE, DIRECTION, SSID, PASSWORD, KEY, DIM_LAMPS, GLOW, ASSIGNED, LEVER = 32 };  // LEVER + number
+enum Id : uint8_t { LAYOUT = 1, GAMEPAD, BRIGHTNESS, LANGUAGE, DIRECTION, SSID, PASSWORD, KEY, DIM_LAMPS, GLOW, ASSIGNED, VOLUME, LEVER = 32 };  // LEVER + number
 
 inline uint32_t checksum(const uint8_t* data, int length) {
   uint32_t h = 2166136261u;  // FNV-1a
@@ -38,6 +38,7 @@ inline int write(const Config& c, uint8_t* out, uint32_t count = 0) {
   value(BRIGHTNESS, c.brightness);
   value(DIM_LAMPS, c.dimLamps);
   value(GLOW, c.glow);
+  value(VOLUME, c.volume);
   value(ASSIGNED, c.assigned);
   value(LANGUAGE, (uint8_t)c.language);
   value(DIRECTION, (uint8_t)c.direction);
@@ -108,6 +109,7 @@ inline bool read(Config& c, const uint8_t* in) {
       if (id == BRIGHTNESS) c.brightness = d[0];
       if (id == DIM_LAMPS) c.dimLamps = d[0];
       if (id == GLOW) c.glow = d[0];
+      if (id == VOLUME) c.volume = d[0];
       if (id == ASSIGNED) c.assigned = d[0];
       if (id == LANGUAGE) c.language = d[0] ? Language::English : Language::Polish;
       if (id == DIRECTION && (d[0] == 0 || hasPlace(moduleOf((Source)d[0])))) c.direction = (Source)d[0];

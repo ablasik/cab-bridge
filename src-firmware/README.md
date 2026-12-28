@@ -70,9 +70,10 @@ between ADC_VREF (pin 35) and AGND (pin 33), never 5 V. In the desk the encoder 
 | Direct buttons   | GP2 to GP14, GP16, GP18, GP19                           | none                                                                                                          |
 | Buttons on I2C   | MCP23017 at 0x20 on GP20 and GP21: 14 more buttons      | MCP23017 at 0x20 with its interrupt on GP22, lamps on two TLC59108F at 0x44 and 0x45                          |
 | Calibrate levers | GP17, hold 3 s, then move every lever end to end in 5 s | on the screen                                                                                                 |
-| Menu knob        |                                                         | A GP2, B GP1, push GP0                                                                                        |
+| Menu knob        |                                                         | A GP2, B GP1, push GP11                                                                                       |
 | Headlight knob   |                                                         | A GP9, B GP8, push GP6, an axis of its own                                                                    |
-| Screen (ST7796S) |                                                         | SCK GP26, MOSI GP27, CS GP19, DC GP13, RST GP11, BL GP10                                                      |
+| Screen (ST7796S) |                                                         | SCK GP26, MOSI GP27, CS GP19, DC GP13, BL GP10                                                                |
+| Buzzer           |                                                         | GP0, PWM                                                                                                      |
 | Supply           |                                                         | GP7 switches the 12 V of the lamps, GP28 reads the voltage at the socket, STUSB4500 at 0x28, TCA9534A at 0x38 |
 
 The desk pins are those of the main board in `hardware/platform/WIRING.md`. The two layouts use the same pins
@@ -187,14 +188,18 @@ purpose: they need a real button.
 SHP and CA, the first two lamps, appear in red on top of every other page while they are lit. Messages
 use the same line, so the pressures below stay live.
 
-| Page     | Shows                                                                                                                         |
-| -------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Drive    | pressures and warning lamps from the game, such as SHP and CA                                                                 |
-| Controls | rarely used vehicle functions from the profile, such as wipers, spring brake or isolation                                     |
-| Status   | levers, headlight knob, link to DragonBridge, Wi-Fi, lamp supply                                                              |
-| Levers   | state, motor and its temperature for every lever                                                                              |
-| Buttons  | every button                                                                                                                  |
-| Settings | calibration, lever types, modules and feels, brightness of the screen, bright or dim lamps, glow, USB gamepad, Wi-Fi, restart |
+The buzzer sounds with them: a steady tone for SHP, a broken one for CA, as long as the lamp is lit. Four short notes report
+a new fault of the desk, once, when it has lasted three seconds. The volume is in the settings, 0 is silent. "Play Merry
+Christmas" and "Play Jingle Bells" stand there too, SHP and CA end a song. More songs go into `firmware/sound.h`.
+
+| Page     | Shows                                                                                                                                        |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Drive    | pressures and warning lamps from the game, such as SHP and CA                                                                                |
+| Controls | rarely used vehicle functions from the profile, such as wipers, spring brake or isolation                                                    |
+| Status   | levers, headlight knob, link to DragonBridge, Wi-Fi, lamp supply                                                                             |
+| Levers   | state, motor and its temperature for every lever                                                                                             |
+| Buttons  | every button                                                                                                                                 |
+| Settings | calibration, lever types, modules and feels, brightness of the screen, volume, bright or dim lamps, glow, USB gamepad, Wi-Fi, songs, restart |
 
 ## Settings and updates
 

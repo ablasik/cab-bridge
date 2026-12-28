@@ -254,7 +254,7 @@ impl Desk {
     }
     /// Push the menu knob for a moment.
     pub fn push(&mut self) {
-        self.answer("push 0", "hand");
+        self.answer("push 11", "hand");
     }
 
     /// Memory of the process in KB.
