@@ -40,7 +40,9 @@ A pad in OFF gets no spokes to the pour, so it needs a ground track drawn in `bo
 
 The saved `lever` is a finished route laid once more (`KEEP=1`, last seed 63). The legs of its motor chip are drawn by hand in `boards.py`: without that the router finds no way round the chip.
 
-PCBCraft imports at most 256 labels of a schematic, so neighbours with the same net share one. `lever` has 254.
+**Schematic:** `kicad.py` draws it from the plans at its end (`PLAN`): blocks with a title, in them chips with the order of their legs and the parts at each leg. `R1` lies in the line, `vC1` hangs from it to ground, `^R2` stands on it, `_` before a leg leaves a gap. What is joined to what comes from `boards.py` alone. A part that is missing in the plan stops the script. `save.sh` puts the drawing as PDF into `../schematics/`. PCBCraft imports at most 256 labels, symbols of supplies and ground do not count; `lever` has the most, 153.
+
+The part numbers printed on `knobs` stand where an older rule put them. A new export moves four of them away from the holes of vias.
 
 Ground legs next to a pad under a chip are tied to it by fixed tracks (`ties`, `tied` in `boards.py`). `power_calc.py` calculates the lamp supply.
 

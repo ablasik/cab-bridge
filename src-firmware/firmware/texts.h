@@ -231,7 +231,7 @@ constexpr const char* POLISH[][2] = {
     {"Night glow", "Nocna poświata"},
     {"Buttons whose lamp is off glow faintly, to find them in the dark.", "Przyciski ze zgaszoną lampką lekko się żarzą, by można je było znaleźć po ciemku."},
     {"Feel of the lever", "Opór dźwigni"},
-    {"Its motor imitates this lever. It needs the range between the two hard stops.", "Silnik naśladuje tę dźwignię. Potrzebuje zakresu między dwoma twardymi oporami."},
+    {"Its motor imitates this lever. It needs the range between the two hard stops. Another feel also sets the travel past full braking.", "Silnik naśladuje tę dźwignię. Potrzebuje zakresu między dwoma twardymi oporami. Zmiana odczucia ustawia też ruch za pełnym hamowaniem."},
     {"No force", "Bez siły"},
     {"Looks for its zero, let go of it", "Szuka zera, puść ją"},
     {"No 20 V for its motor", "Brak 20 V dla jej silnika"},

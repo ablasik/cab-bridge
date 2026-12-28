@@ -51,11 +51,10 @@ struct Config {
     layout = wiring;
     for (int i = 1; i < LEVERS; i++) levers[i].brake = true;  // the first one drives
     if (wiring == Layout::Platform) {
-      // The Impuls lever: detent 5.6 degrees to each side, emergency brake behind a ridge.
+      // The Impuls lever: detent 5.6 degrees to each side. Its emergency brake zone comes with its feel.
       levers[0].reset(Source::Module);
       direction = Source::Module;
       levers[0].zone = 70;
-      levers[0].emergency = 145;
       return;
     }
     levers[0].reset(Source::PotGp26);

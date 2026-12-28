@@ -238,8 +238,10 @@ Config fromForm() {
     const bool brake = server.arg("brake" + n) == "1";
     if (brake != l.brake) l.setBrake(brake);
     l.zone = tenths("zone" + n);
-    l.emergency = tenths("emergency" + n);
-    if (server.hasArg("feel" + n) && !turned) l.feel = constrain(server.arg("feel" + n).toInt(), 0, 255);
+    if (server.hasArg("feel" + n) && !turned) l.setFeel(constrain(server.arg("feel" + n).toInt(), 0, 255));
+    // The form still shows the zone of the feel before: only one that the user moved counts.
+    const uint8_t emergency = tenths("emergency" + n);
+    if (emergency != App::config.levers[i].emergency) l.emergency = emergency;
   }
   // Only the desk has a fixed emergency button for the end of a lever.
   if (next.layout != Layout::Platform) {

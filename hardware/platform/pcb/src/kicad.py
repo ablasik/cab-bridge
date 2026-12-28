@@ -51,6 +51,8 @@ def export(n, sd, out):
     for l in 'FB':
         OB[l] += [Point(x, y).buffer(d / 2 + 0.5) for x, y, d, _ in b.bores()]
 
+    VIAS = [Point(a[1], a[2]).buffer(b.drill / 2 + 0.1) for sg in R.values() for a in sg if a[0] != 's']
+
     def line(l, *pts):  # printed line, interrupted where a pad is
         from shapely.ops import unary_union
 
@@ -138,16 +140,25 @@ def export(n, sd, out):
         C.sort()
         seen = {}  # places tried before: the same answer for a weaker limit
         O = [o for o in OB[l] if o.bounds[0] < c0[0] + 15 + w and o.bounds[2] > c0[0] - 15 - w and o.bounds[1] < c0[1] + 16 and o.bounds[3] > c0[1] - 16]
-        for lim in (0.4, 0.1) + ((-0.4,) if last else ()) :
-            for _, u, v, d in C:
+        for lim in (0.4, 0.1) + ((-0.4,) if last else ()):
+            best = None  # the nearest place, or one at most 0.6 mm farther that is not over the hole of a via
+            for e, u, v, d in C:
+                if best and e > best[0] + 0.6:
+                    break
                 if min([dist(k, u, v) for k in near] or [99]) < d + lim:
                     continue
                 g = box(u - w / 2, v - 0.65 * z, u + w / 2, v + 0.65 * z)
                 if (u, v) not in seen:
                     seen[u, v] = g.within(inside) and not any(g.intersects(o) for o in O)
                 if seen[u, v]:
-                    OB[l].append(g.buffer(0.15))
-                    return u, v
+                    clear = not any(g.intersects(o) for o in VIAS)
+                    if clear or not best:
+                        best = (e, u, v, g)
+                    if clear:
+                        break
+            if best:
+                OB[l].append(best[3].buffer(0.15))
+                return best[1:3]
         if last:
             print(n, 'no clear place for', t, ref)
 
@@ -217,7 +228,7 @@ def export(n, sd, out):
         C = sorted(((math.hypot(i, j), u + i * 0.5, v + j * 0.5) for i in range(-90, 91) for j in range(-90, 91)))
         for _, a, c in C:
             g = box(a - w / 2, c - 0.65, a + w / 2, c + 0.65)
-            if ok(l, g):
+            if ok(l, g) and not any(g.intersects(o) for o in VIAS):
                 OB[l].append(g.buffer(0.15))
                 ST.append((l, t, a, c, 1.0))
                 break
@@ -255,7 +266,7 @@ def export(n, sd, out):
                     f'(pad "{a[0]}" thru_hole circle {at} (size {a[5][2]} {a[5][2]}) (drill {a[5][1]}) (layers "*.Cu" "*.Mask") (remove_unused_layers no){net}{TH(n, q["ref"], a)}{u})'
                 )
             else:
-                p.append(f'(pad "{a[0]}" smd rect {at} (size {a[5][1]} {a[5][2]}) (layers "{s}.Cu" "{s}.Paste" "{s}.Mask"){net}{SM(b, q["ref"], a)}{f" (solder_paste_margin {-0.2 if q['fp'] == 'HVSSOP8' else -0.25})" if a[1] == "EP" else ""}{u})')
+                p.append(f'(pad "{a[0]}" smd rect {at} (size {a[5][1]} {a[5][2]}) (layers "{s}.Cu" "{s}.Paste" "{s}.Mask"){net}{SM(b, q["ref"], a)}{f" (solder_paste_margin {-0.65 if q['fp'] == 'QFN64_9x9' else -0.2 if q['fp'] == 'HVSSOP8' else -0.25})" if a[1] == "EP" else ""}{u})')
         for i, (rf, l, c) in enumerate(LN):
             if rf == q['ref']:
                 p += [
@@ -339,65 +350,7 @@ def export(n, sd, out):
         )
     p.append(')')
     open(f'{out}/{name}.kicad_pcb', 'w').write('\n'.join(p))
-    # schematic: one box per part, a global label on every pin; neighbours with the same net share a wire and one label, because PCBCraft imports at most 256 labels
-    e = '(effects (font (size 1.27 1.27))%s)'
-    lib = []
-    sym = []
-    G = 2.54
-    cx, cy, colw, rowh = 0, 0, 0, 0
-    X, Y = 25.4, 30.48
-    last = {}
-    order = sorted((q for q in b.parts if len(q['pads']) != 2), key=lambda q: -len(q['pads']))
-    rest = [q for q in b.parts if len(q['pads']) == 2]
-    while rest:  # after each part of two poles the one that shares most of its nets, on the same sides
-        order.append(max(rest, key=lambda q: sum(u[2] == v[2] for u, v in zip(order[-1]['pads'], q['pads'])) if len(order[-1]['pads']) == 2 else 0))
-        rest.remove(order[-1])
-    for q in order:
-        PD = list({a[0]: a for a in q['pads']}.values())
-        PD.sort(key=lambda a: [z[2] for z in q['pads']].index(a[2]) if a[2] and len(q['pads']) > 2 else 0 if len(q['pads']) == 2 else 999)  # legs with one net side by side, open ones last: they share a label
-        N = len(PD)
-        L = (N + 1) // 2
-        h = (L + 1) * G
-        wd = max(7.62, 2 * G * math.ceil((max(len(a[1]) for a in PD) * 1.1 + 2) / G))
-        left = PD[:L]
-        right = PD[L:]
-        ln = 'dragon:' + q['ref']
-        P = [(a, -(wd / 2 + G), h / 2 - G * (i + 1), 0) for i, a in enumerate(left)] + [(a, wd / 2 + G, h / 2 - G * (i + 1), 180) for i, a in enumerate(right)]
-        lib.append(
-            f'(symbol "{ln}" (pin_names (offset 1.016)) (exclude_from_sim no) (in_bom yes) (on_board yes) (property "Reference" "{q["ref"][0]}" (at 0 {f(h / 2 + 1.27)} 0) {e % ""}) (property "Value" "{q["val"]}" (at 0 {f(-h / 2 - 1.27)} 0) {e % ""}) (property "Footprint" "dragon:{q["fp"]}" (at 0 0 0) {e % " hide"}) (property "Datasheet" "" (at 0 0 0) {e % " hide"}) (property "Description" "{q["mpn"]}" (at 0 0 0) {e % " hide"}) (symbol "{q["ref"]}_0_1" (rectangle (start {f(-wd / 2)} {f(h / 2)}) (end {f(wd / 2)} {f(-h / 2)}) (stroke (width 0.254) (type default)) (fill (type background)))) (symbol "{q["ref"]}_1_1" '
-            + ' '.join(f'(pin passive line (at {f(x)} {f(y)} {r}) (length {G}) (name "{a[1]}" {e % ""}) (number "{a[0]}" {e % ""}))' for a, x, y, r in P)
-            + '))'
-        )
-        if Y + h + 10 > 400:
-            X += 100 * G / 2.54 * 0.8
-            X = round(X / G) * G
-            Y = 30.48
-        ox, oy = round((X + 30) / G) * G, round((Y + h / 2) / G) * G + (0 if round(h / G) % 2 == 0 else G / 2)
-        Y += h + 15.24
-        sym.append(
-            f'(symbol (lib_id "{ln}") (at {f(ox)} {f(oy)} 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "{U(n, q["ref"], "sym")}") (property "Reference" "{q["ref"]}" (at {f(ox)} {f(oy - h / 2 - 1.27)} 0) {e % ""}) (property "Value" "{q["val"]}" (at {f(ox)} {f(oy + h / 2 + 1.27)} 0) {e % ""}) (property "Footprint" "dragon:{q["fp"]}" (at {f(ox)} {f(oy)} 0) {e % " hide"}) (property "Datasheet" "" (at {f(ox)} {f(oy)} 0) {e % " hide"}) (property "Description" "{q["mpn"]}" (at {f(ox)} {f(oy)} 0) {e % " hide"}) '
-            + ' '.join(f'(pin "{a[0]}" (uuid "{U(n, q["ref"], a[0], "pin")}"))' for a, *_ in P)
-            + f' (instances (project "{name}" (path "/{root}" (reference "{q["ref"]}") (unit 1)))))'
-        )
-        for a, x, y, r in P:
-            u, v = f(ox + x), f(oy - y)
-            w = last.get(u)
-            last[u] = (v, a[2], q['ref'], N)
-            if a[2] and w and w[1] == a[2] and (w[2] == q['ref'] or w[3] == N == 2):
-                sym.append(f'(wire (pts (xy {u} {w[0]}) (xy {u} {v})) (stroke (width 0) (type default)) (uuid "{U(n, q["ref"], a[0], "wire")}"))')
-            elif a[2]:
-                sym.append(
-                    f'(global_label "{a[2]}" (shape passive) (at {f(ox + x)} {f(oy - y)} {180 if r == 0 else 0}) (fields_autoplaced yes) {e % (" (justify right)" if r == 0 else " (justify left)")} (uuid "{U(n, q["ref"], a[0], "lab")}"))'
-                )
-            else:
-                sym.append(f'(no_connect (at {f(ox + x)} {f(oy - y)}) (uuid "{U(n, q["ref"], a[0], "nc")}"))')
-    open(f'{out}/{name}.kicad_sch', 'w').write(
-        f'(kicad_sch (version 20231120) (generator "eeschema") (generator_version "8.0") (uuid "{root}") (paper "A2") (title_block (title "{b.title}")) (lib_symbols '
-        + '\n'.join(lib)
-        + ')\n'
-        + '\n'.join(sym)
-        + '\n(sheet_instances (path "/" (page "1"))))'
-    )
+    open(f'{out}/{name}.kicad_sch', 'w').write(schematic(n, name, root))
     open(f'{out}/{name}.kicad_pro', 'w').write(
         json.dumps(
             {
@@ -421,6 +374,476 @@ def export(n, sd, out):
             }
         )
     )
+
+
+# ---- schematic: blocks by function, drawn from the plans below. A plan only says where a part stands, what it is joined to comes from boards.py
+G = 2.54
+FONT = lambda z=1.27, x='': f'(effects (font (size {z} {z})){x})'
+SUPPLY = {'+3V3', '+12V', 'VBUS_IN', 'VBUS', 'VMAIN', 'BOOST12', '+5V_PICO', 'VSYS', '+20V_L', '+20V_R', 'USB_5V', 'VIN20', 'VM', 'VBUCK', 'VENC', 'VDRV'}
+
+
+def flat(kind, k):  # what is drawn between the two ends of a part that lies flat, k = -1 when its anode or plus is at the right; and the length of its legs
+    turn = lambda *q: [(x * k, y) for x, y in q]
+    if kind == 'C':
+        return [[(-0.45, -1.9), (-0.45, 1.9)], [(0.45, -1.9), (0.45, 1.9)]], 3.36
+    if kind == 'CP':
+        return [[(-0.45, -1.9), (-0.45, 1.9)], [(0.45, -1.9), (0.45, 1.9)], turn((-2, 1.3), (-1, 1.3)), turn((-1.5, 0.8), (-1.5, 1.8))], 3.36
+    if kind == 'L':
+        return [[(-2.54 + 1.27 * i + 0.635 * (1 - math.cos(math.pi * j / 8)), 0.8 * math.sin(math.pi * j / 8)) for i in range(4) for j in range(9)]], 1.27
+    box_ = [(-2.54, -0.9), (2.54, -0.9), (2.54, 0.9), (-2.54, 0.9), (-2.54, -0.9)]
+    if kind in ('R', 'F'):
+        return [box_] + ([[(-2.54, 0), (2.54, 0)]] if kind == 'F' else []), 1.27
+    if kind == 'Y':
+        return [[(-1.2, -1.6), (-1.2, 1.6)], [(1.2, -1.6), (1.2, 1.6)], [(-0.6, -1.4), (0.6, -1.4), (0.6, 1.4), (-0.6, 1.4), (-0.6, -1.4)]], 2.61
+    bar = {'D': [(1.27, 1.27), (1.27, -1.27)], 'Z': [(1.9, 1.6), (1.27, 1.27), (1.27, -1.27), (0.64, -1.6)], 'S': [(0.7, 0.9), (0.7, 1.27), (1.27, 1.27), (1.27, -1.27), (1.84, -1.27), (1.84, -0.9)]}
+    o = [turn((-1.27, 1.27), (-1.27, -1.27), (1.27, 0), (-1.27, 1.27)), turn(*bar.get(kind, bar['D'])), [(-1.27, 0), (1.27, 0)]]
+    if kind == 'LED':
+        for d in (0, 1):
+            o += [turn((-0.3 + d, 1.5), (0.7 + d, 2.5)), turn((0.25 + d, 2.45), (0.7 + d, 2.5), (0.65 + d, 2.05))]
+    return o, 2.54
+
+
+def kind(q):
+    r = q['ref'][0]
+    if r == 'D':
+        return 'LED' if q['fp'].startswith('LED') else 'Z' if 'SMBJ' in q['val'] else 'S'
+    return 'CP' if r == 'C' and q['pads'][0][1] == '+' else r
+
+
+FET = lambda x, y, p=False: [  # its gate at x, y - 2, drain up, source down
+    [(x, y), (x + 1, y)], [(x + 1, y + 1.6), (x + 1, y - 1.6)], *[[(x + 1.6, y + v + 0.45), (x + 1.6, y + v - 0.45)] for v in (-1.3, 0, 1.3)],
+    [(x + 1.6, y + 1.3), (x + 3.2, y + 1.3), (x + 3.2, y + 2.54)], [(x + 1.6, y - 1.3), (x + 3.2, y - 1.3), (x + 3.2, y - 2.54)], [(x + 1.6, y), (x + 3.2, y), (x + 3.2, y - 1.3)],
+    [(x + 2.4, y + 0.4), (x + 3, y), (x + 2.4, y - 0.4)] if p else [(x + 2.4, y + 0.4), (x + 1.8, y), (x + 2.4, y - 0.4)],
+]
+
+
+class Sheet:
+    def __init__(s, n):
+        s.n, s.b = n, B[n]
+        s.P = {q['ref']: q for q in s.b.parts}
+        s.size = {}
+        for q in s.b.parts:
+            for a in q['pads']:
+                s.size.setdefault(a[2], set()).add((q['ref'], a[0]))
+        s.inline = set()  # nets that no terminal names: their name is written on a wire
+        s.lib, s.done, s.out = [], set(), []
+        s.ends = 0
+
+    # -- what is drawn goes into s.op with the coordinates of its block, y down
+    def line(s, *pts):
+        for p, q in zip(pts, pts[1:]):
+            if p != q:
+                s.op.append(('wire', p, q))
+
+    def see(s, *pts):
+        s.ext += pts
+
+    def terminal(s, x, y, net, way):  # way: l, r, u, d = where its text goes
+        s.named.add(net)
+        if net == 'GND' or net in SUPPLY:
+            s.op.append(('power', x, y, net))
+            s.see((x - 2, y - (0 if net == 'GND' else 5)), (x + max(2, 0.6 * len(net)), y + (3 if net == 'GND' else 0)))
+        else:
+            s.op.append(('label', x, y, net, way))
+            w = 1.15 * len(net) + 3
+            s.see((x, y), {'l': (x - w, y - 1), 'r': (x + w, y + 1), 'u': (x + 1, y - w), 'd': (x + 1, y + w)}[way])
+
+    def two(s, ref, x, y, net, way):  # way r or l: flat, from x, y on; u or d: upright. Gives back the net of the other end
+        q = s.P[ref]
+        if ref in s.done:
+            sys.exit(f'{s.n} {ref} twice in the plan')
+        s.done.add(ref)
+        a, c = q['pads'][0], q['pads'][-1]
+        if kind(q) == 'Y':
+            a, c = [z for z in q['pads'] if z[2] != 'GND']
+        if a[2] != net:
+            a, c = c, a
+        if a[2] != net:
+            sys.exit(f'{s.n} {ref} has no end at {net}')
+        first, last = (a, c) if way in 'rd' else (c, a)  # at the left or at the top
+        k = -1 if first[1] in 'K-' and first[1] else 1
+        art, leg = flat(kind(q), k)
+        up = way in 'ud'
+        m = lambda p: (p[1], -p[0]) if up else p
+        pins = [(first, *m((-3.81, 0)), 270 if up else 0, leg), (last, *m((3.81, 0)), 90 if up else 180, leg)]
+        cx, cy = {'r': (x + 3.81, y), 'l': (x - 3.81, y), 'd': (x, y + 3.81), 'u': (x, y - 3.81)}[way]
+        extra = [z for z in q['pads'] if kind(q) == 'Y' and z[2] == 'GND']
+        for i, z in enumerate(extra):
+            pins.append((z, -1.27 + 2.54 * i, -5.08, 90, 2.5))
+        s.part(q, cx, cy, [[m(p) for p in l] for l in art], pins, False)
+        t = 0.62 * 1.27 * max(len(ref), len(q['val']))
+        if up:
+            s.op += [('ref', ref, cx + 2.4, cy - 1.1, 'left'), ('val', ref, cx + 2.4, cy + 1.1, 'left')]
+            s.see((cx - 2, cy - 3.81), (cx + 3 + 2 * t, cy + 3.81))
+        else:
+            v = 3.3 if kind(q) == 'LED' else 2.6
+            s.op += [('ref', ref, cx, cy - v, ''), ('val', ref, cx, cy + 2.6, '')]
+            s.see((cx - t, cy - v - 1), (cx + t, cy + 3.5))
+        if extra:
+            s.line((cx - 1.27, cy + 5.08), (cx + 1.27, cy + 5.08))
+            s.terminal(cx - 1.27, cy + 5.08, 'GND', 'd')
+        return c[2]
+
+    def part(s, q, cx, cy, art, pins, names, size=None):
+        poly = f'(rectangle (start 0 0) (end {f(size[0])} {f(-size[1])}) (stroke (width 0.2) (type default)) (fill (type none))) ' if size else ''
+        poly += ' '.join(f'(polyline (pts {" ".join(f"(xy {f(u)} {f(v)})" for u, v in l)}) (stroke (width 0.2) (type default)) (fill (type none)))' for l in art if l)
+        ln = 'dragon:' + q['ref']
+        s.lib.append(
+            f'(symbol "{ln}" {"" if names else "(pin_numbers hide) "}(pin_names (offset {"0.8" if names else "0"}){"" if names else " hide"}) (exclude_from_sim no) (in_bom yes) (on_board yes) (property "Reference" "{q["ref"].rstrip("0123456789")}" (at 0 0 0) {FONT()}) (property "Value" "{q["val"]}" (at 0 0 0) {FONT()}) (property "Footprint" "dragon:{q["fp"]}" (at 0 0 0) {FONT(x=" hide")}) (property "Datasheet" "" (at 0 0 0) {FONT(x=" hide")}) (property "Description" "{q["mpn"]}" (at 0 0 0) {FONT(x=" hide")}) (symbol "{q["ref"]}_0_1" {poly}) (symbol "{q["ref"]}_1_1" '
+            + ' '.join(f'(pin passive line (at {f(x)} {f(y)} {r}) (length {f(l)}) (name "{a[1]}" {FONT()}) (number "{a[0]}" {FONT(1)}))' for a, x, y, r, l in pins)
+            + '))'
+        )
+        s.op.append(('part', q, cx, cy, [a[0] for a, *_ in pins]))
+        for a, x, y, *_ in pins:
+            s.hit.append((round(cx + x, 2), round(cy - y, 2)))
+            s.drawn.setdefault(a[2], set()).add((q['ref'], a[0]))
+
+    # -- a row: from x, y on to the right (k = 1) or to the left; "R1" lies in it, "vC1" hangs from it, "^R2" stands on it
+    def need(s, net, row, named):  # lines free above and below
+        up, dn = (0, 0)
+        for t in row.split():
+            up, dn = max(up, 5 if t[0] == '^' else 1 if t[0] != 'v' else 0), max(dn, 5 if t[0] == 'v' else 1 if t[0] != '^' else 0)
+            if t[0] == '^' and s.other(t[1:], net) not in SUPPLY:
+                up = max(up, 4 + math.ceil((1.15 * len(s.other(t[1:], net)) + 3) / G))
+            if t[0] not in '^v':
+                net = s.other(t, net)
+        return up, dn
+
+    def other(s, ref, net):
+        a = [z[2] for z in s.P[ref]['pads']]
+        return a[-1] if a[0] == net else a[0]
+
+    def row(s, x, y, k, net, row, named=False, own=()):
+        T = row.split()
+        node = set(own)
+        begin = x
+        i = 0
+
+        def close(last):  # the name of a net, when parts elsewhere hang on it as well
+            nonlocal named, x
+            if s.size[net] - node and not named:
+                if last:
+                    if net == 'GND' or net in SUPPLY:
+                        s.line((x, y), (x + k * G, y))
+                        x += k * G
+                    s.terminal(x, y, net, 'r' if k > 0 else 'l')
+                else:
+                    s.terminal(x, y, net, 'u')
+            elif not named and net in s.inline and net not in s.named:
+                w = math.ceil((1.15 * len(net) + 1) / G) * G
+                end = k > 0 and last  # the name holds the open end of the wire
+                s.op.append(('name', x + w if end else x if k > 0 else x - w, y, net, end))
+                s.named.add(net)
+                s.see((x, y - 2))
+                s.line((x, y), (x + k * w, y))
+                x += k * w
+
+        for t in T:
+            rest = T[T.index(t) + 1 :]
+            if t[0] in '^v':
+                w = math.ceil((2.4 + 1.1 * max(len(t) - 1, len(s.P[t[1:]]['val']))) / G) * G  # its text stands at its right
+                d = G if k > 0 else w + G
+                s.line((x, y), (x + k * d, y))
+                x += k * d
+                far = s.two(t[1:], x, y, net, 'u' if t[0] == '^' else 'd')
+                node |= {(t[1:], z[0]) for z in s.P[t[1:]]['pads'] if z[2] == net}
+                s.terminal(x, y + (-7.62 if t[0] == '^' else 7.62), far, 'u' if t[0] == '^' else 'd')
+                if k > 0 and (rest or s.size[net] - node and not named):
+                    s.line((x, y), (x + w, y))
+                    x += w
+            else:
+                node |= {(t, z[0]) for z in s.P[t]['pads'] if z[2] == net}
+                close(False)
+                s.line((x, y), (x + k * G, y))
+                x += k * G
+                net = s.two(t, x, y, net, 'r' if k > 0 else 'l')
+                x += k * 7.62
+                named, node = False, {(t, z[0]) for z in s.P[t]['pads'] if z[2] == net}
+                if rest or net in s.inline:
+                    s.line((x, y), (x + k * G, y))
+                    x += k * G
+        if s.size[net] - node and not named or net in s.inline:
+            if x == begin and (net == 'GND' or net in SUPPLY):
+                pass
+            close(True)
+
+    # -- a box with its legs in the order of the plan, "SW: L1 vC2" gives a leg a row of its own
+    def chip(s, ref, left, right, art=None, wide=0, level=False):
+        q = s.P[ref]
+        s.done.add(ref)
+        by = {}
+        for a in {z[0]: z for z in q['pads']}.values():
+            by.setdefault(a[1], []).append(a)
+        sides = []
+        for side in (left, right):
+            groups = []  # legs of one net next to each other share a wire
+            for e in side:
+                nm, _, row = e.partition(':')
+                gap = nm.startswith('_')
+                pads = by.pop(nm.strip(' ').lstrip('_'), None)
+                if pads is None:
+                    sys.exit(f'{s.n} {ref} has no leg {nm}, left: {list(by)}')
+                for a in pads:
+                    if groups and groups[-1][0] == a[2] is not None and not gap and not (row and groups[-1][2]):
+                        groups[-1][1].append(a)
+                        groups[-1][2] = groups[-1][2] or row.strip()
+                    else:
+                        groups.append([a[2], [a], row.strip(), gap])
+                    row, gap = '', False
+            y, low, at = 0, 0, []
+            for net, pads, row, gap in groups:
+                up, dn = s.need(net, row, False) if row else (0, 0)
+                if not row and net:
+                    up, dn = (2, 0) if net in SUPPLY else (0, 2) if net == 'GND' else (0, 0)
+                top = low + 1 + up + (1 if gap else 0)
+                end = top + len(pads) - 1
+                at.append((net, pads, row, top, end))
+                low = end + dn
+            sides.append((at, low))
+        if by:
+            sys.exit(f'{s.n} {ref}: legs not in the plan: {list(by)}')
+        if level:
+            sides = [([(*u[:3], max(u[3], v[3]), max(u[4], v[4])) for u, v in zip(sides[i][0], sides[1 - i][0])], 0) for i in (0, 1)]
+        rows = max(max((a[4] for a in at), default=0) for at, _ in sides)
+        w = [max((len(z[1]) for a in at for z in a[1]), default=0) for at, _ in sides]
+        W = max(4 * G, G * math.ceil((1.05 * (w[0] + w[1]) + 3 + wide) / G), G * math.ceil(1.0 * len(q['val']) / G))
+        W = W if round(W / G) % 2 == 0 else W + G
+        H = (rows + 1) * G
+        s.op += [('ref', ref, 0, -2.6 if q['val'] else -1, 'left'), ('val', ref, 0, -0.9, 'left')]
+        s.see((0, -4), (W, H))
+        pins = []
+        for j, (at, _) in enumerate(sides):
+            for net, pads, row, top, end in at:
+                for i, a in enumerate(pads):
+                    pins.append((a, -G if j == 0 else W + G, -(top + i) * G, 0 if j == 0 else 180, G))
+        s.part(q, 0, 0, art(W, H, {a[1]: -y for a, x, y, *_ in pins}) if art else [], pins, True, (W, H))
+        for j, (at, _) in enumerate(sides):
+            k = 1 if j else -1
+            x = W + G if j else -G
+            for net, pads, row, top, end in at:
+                own = {(ref, a[0]) for a in pads}
+                for i in range(top, end):
+                    s.line((x, i * G), (x, (i + 1) * G))
+                if net is None:
+                    s.op.append(('open', x, top * G))
+                    s.see((x + k, top * G))
+                    continue
+                if row:
+                    s.row(x, (end if 'v' in row and '^' not in row else top) * G, k, net, row, own=own)
+                elif s.size[net] - own or net in SUPPLY or net == 'GND':
+                    yy = (end if net == 'GND' else top) * G
+                    if net == 'GND' or net in SUPPLY:
+                        s.line((x, yy), (x + k * G, yy))
+                        s.terminal(x + k * G, yy, net, 'd')
+                    else:
+                        s.terminal(x, yy, net, 'r' if j else 'l')
+                else:
+                    s.line((x, top * G), (x + k * G, top * G))
+
+    def fet(s, ref, gate='', drain='', source=''):
+        q = s.P[ref]
+        s.done.add(ref)
+        a = {z[1]: z for z in q['pads']}
+        s.part(q, 0, 0, FET(-2.2, 0), [(a['G'], -5.08, 0, 0, 2.88), (a['D'], 1.0, 5.08, 270, 2.54), (a['S'], 1.0, -5.08, 90, 2.54)], False)
+        s.op += [('ref', ref, 3.2, -1, 'left'), ('val', ref, 3.2, 1.2, 'left')]
+        s.see((-5, -5), (3.5 + 1.1 * len(q['val']), 5))
+        s.row(-5.08, 0, -1, a['G'][2], gate, own={(ref, 'G'), (ref, a['G'][0])})
+        for nm, y, row in (('D', -5.08, drain), ('S', 5.08, source)):
+            net, own = a[nm][2], {(ref, a[nm][0])}
+            if row:
+                s.row(1.0, y, 1, net, row, own=own)
+            else:
+                s.terminal(1.0, y, net, 'u' if nm == 'D' and net not in SUPPLY else 'd')
+
+    # -- one item of a plan in coordinates of its own
+    def item(s, it):
+        s.op, s.ext, s.hit = [], [], []
+        if isinstance(it, str):
+            net, _, row = it.partition(':')
+            up, dn = s.need(net, row, True)
+            s.terminal(0, 0, net, 'l')
+            s.row(0, 0, 1, net, row.strip(), named=True, own=())
+        elif it[0] == 'fet':
+            s.fet(*it[1:])
+        else:
+            s.chip(*it)
+        xs, ys = [p[0] for p in s.ext], [p[1] for p in s.ext]
+        for o in s.op:
+            if o[0] == 'wire':
+                xs += [o[1][0], o[2][0]]
+                ys += [o[1][1], o[2][1]]
+        r = lambda v, g=G: math.floor(v / g) * g
+        return s.op, s.hit, (r(min(xs)), r(min(ys)), -r(-max(xs)), -r(-max(ys)))
+
+    def plan(s, blocks):
+        s.lib, s.done, s.named, s.drawn, s.sheet = [], set(), set(), {}, []
+        made = []
+        for title, *columns in blocks:
+            cx, deep, ops = 2 * G, 0, []
+            for col in columns:
+                cy, w = 4 * G, 0
+                for it in col:
+                    op, hit, (a, b_, c, d) = s.item(it)
+                    ops.append((op, hit, cx - a, cy - b_))
+                    cy += d - b_ + G
+                    w = max(w, c - a)
+                cx += w + 2 * G
+                deep = max(deep, cy)
+            made.append((title, ops, math.ceil(max(cx, 1.75 * len(title) + 8) / G) * G, deep))
+        for s.paper, w, h in (('A4', 297, 210), ('A3', 420, 297), ('A2', 594, 420), ('A1', 841, 594)):
+            x, y, broad, s.sheet = 8 * G, 8 * G, 0, []
+            for title, ops, bw, bh in made:
+                if y > 8 * G and y + bh > h - 18 - (32 if x + bw > w - 130 else 0):
+                    x, y, broad = x + broad + 2 * G, 8 * G, 0
+                s.sheet += [(op, hit, x + a, y + b_) for op, hit, a, b_ in ops] + [([('frame', x, y, x + bw, y + bh, title)], [], 0, 0)]
+                y += bh + 2 * G
+                broad = max(broad, bw)
+            if x + broad < w - 14 and max(b[3] for b in made) < h - 40:
+                break
+
+
+def schematic(n, name, root):
+    s = Sheet(n)
+    s.plan(PLAN[n])
+    s.inline = {k for k in s.size if k and k not in s.named and len(s.size[k]) > 1}
+    s.plan(PLAN[n])
+    left = [q['ref'] for q in s.b.parts if q['ref'] not in s.done]
+    if left:
+        sys.exit(f'{n}: not in the plan: {left}')
+    nameless = {k for k in s.size if k and k not in s.named and len(s.size[k]) > 1}
+    if nameless:
+        sys.exit(f'{n}: nets without a name: {nameless}')
+    o, labels, pw = [], 0, {}
+    for op, hit, dx, dy in s.sheet:
+        t = lambda p: (round(p[0] + dx, 2), round(p[1] + dy, 2))
+        many = {}
+        for p in hit:
+            many[p] = many.get(p, 0) + 1
+        for a in op:
+            if a[0] == 'wire':
+                for p in a[1:]:
+                    p = (round(p[0], 2), round(p[1], 2))
+                    many[p] = many.get(p, 0) + 1
+        for p, c in many.items():
+            if c > 2:
+                x, y = t(p)
+                o.append(f'(junction (at {f(x)} {f(y)}) (diameter 0) (color 0 0 0 0) (uuid "{U(n, "j", x, y)}"))')
+        txt = {(a[0], a[1]): a for a in op if a[0] in ('ref', 'val')}
+        for a in op:
+            i = len(o)
+            if a[0] == 'wire':
+                (x, y), (u, v) = t(a[1]), t(a[2])
+                o.append(f'(wire (pts (xy {f(x)} {f(y)}) (xy {f(u)} {f(v)})) (stroke (width 0) (type default)) (uuid "{U(n, "w", i)}"))')
+            elif a[0] == 'open':
+                x, y = t(a[1:])
+                o.append(f'(no_connect (at {f(x)} {f(y)}) (uuid "{U(n, "nc", i)}"))')
+            elif a[0] == 'label':
+                x, y = t(a[1:3])
+                labels += 1
+                r, j = {'r': (0, 'left'), 'l': (180, 'right'), 'u': (90, 'left'), 'd': (270, 'right')}[a[4]]
+                o.append(f'(global_label "{a[3]}" (shape passive) (at {f(x)} {f(y)} {r}) (fields_autoplaced yes) {FONT(x=f" (justify {j})")} (uuid "{U(n, "lab", i)}"))')
+            elif a[0] == 'name':
+                x, y = t(a[1:3])
+                labels += 1
+                o.append(f'(label "{a[3]}" (at {f(x)} {f(y)} {180 if a[4] else 0}) (fields_autoplaced yes) {FONT(x=f" (justify {'right' if a[4] else 'left'} bottom)")} (uuid "{U(n, "name", i)}"))')
+            elif a[0] == 'power':
+                x, y = t(a[1:3])
+                net = a[3]
+                pw[net] = 1
+                k = len(o)
+                o.append(
+                    f'(symbol (lib_id "power:{net}") (at {f(x)} {f(y)} 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "{U(n, "p", k)}") (property "Reference" "#PWR{k}" (at {f(x)} {f(y)} 0) {FONT(x=" hide")}) (property "Value" "{net}" (at {f(x)} {f(y + (3.8 if net == "GND" else -3.4))} 0) {FONT(x=" hide" if net == "GND" else "")}) (property "Footprint" "" (at {f(x)} {f(y)} 0) {FONT(x=" hide")}) (property "Datasheet" "" (at {f(x)} {f(y)} 0) {FONT(x=" hide")}) (pin "1" (uuid "{U(n, "pp", k)}")) (instances (project "{name}" (path "/{root}" (reference "#PWR{k}") (unit 1)))))'
+                )
+            elif a[0] == 'part':
+                q, (x, y) = a[1], t(a[2:4])
+                r = q['ref']
+                place = lambda z: (lambda e, p: f'(at {f(p[0])} {f(p[1])} 0) {FONT(x=f" (justify {e[4]})" if e[4] else "")}')(txt[z, r], t(txt[z, r][2:4]))
+                o.append(
+                    f'(symbol (lib_id "dragon:{r}") (at {f(x)} {f(y)} 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "{U(n, r, "sym")}") (property "Reference" "{r}" {place("ref")}) (property "Value" "{q["val"]}" {place("val")}) (property "Footprint" "dragon:{q["fp"]}" (at {f(x)} {f(y)} 0) {FONT(x=" hide")}) (property "Datasheet" "" (at {f(x)} {f(y)} 0) {FONT(x=" hide")}) (property "Description" "{q["mpn"]}" (at {f(x)} {f(y)} 0) {FONT(x=" hide")}) '
+                    + ' '.join(f'(pin "{z}" (uuid "{U(n, r, z, "pin")}"))' for z in a[4])
+                    + f' (instances (project "{name}" (path "/{root}" (reference "{r}") (unit 1)))))'
+                )
+            elif a[0] == 'frame':
+                x, y, u, v, ti = a[1:]
+                o.append(f'(rectangle (start {f(x)} {f(y)}) (end {f(u)} {f(v)}) (stroke (width 0.15) (type dash)) (fill (type none)) (uuid "{U(n, "fr", i)}"))')
+                o.append(f'(text "{ti}" (exclude_from_sim no) (at {f(x + G)} {f(y + G * 1.2)} 0) (effects (font (size 2.2 2.2) (thickness 0.35) bold) (justify left)) (uuid "{U(n, "ti", i)}"))')
+    lib = list(s.lib)
+    for net in pw:
+        art = '(polyline (pts (xy 0 0) (xy 0 -1.27) (xy 1.27 -1.27) (xy 0 -2.54) (xy -1.27 -1.27) (xy 0 -1.27)) (stroke (width 0.2) (type default)) (fill (type none)))' if net == 'GND' else '(polyline (pts (xy -0.762 1.27) (xy 0 2.54) (xy 0.762 1.27)) (stroke (width 0.2) (type default)) (fill (type none))) (polyline (pts (xy 0 0) (xy 0 2.54)) (stroke (width 0.2) (type default)) (fill (type none)))'
+        lib.append(
+            f'(symbol "power:{net}" (power) (pin_numbers hide) (pin_names (offset 0) hide) (exclude_from_sim no) (in_bom yes) (on_board yes) (property "Reference" "#PWR" (at 0 0 0) {FONT(x=" hide")}) (property "Value" "{net}" (at 0 3.4 0) {FONT()}) (property "Footprint" "" (at 0 0 0) {FONT(x=" hide")}) (property "Datasheet" "" (at 0 0 0) {FONT(x=" hide")}) (symbol "{net}_0_1" {art}) (symbol "{net}_1_1" (pin power_in line (at 0 0 {270 if net == "GND" else 90}) (length 0) (name "{net}" {FONT()}) (number "1" {FONT()}))))'
+        )
+    print(f'{n} schematic on {s.paper}, {labels} labels')
+    return f'(kicad_sch (version 20231120) (generator "eeschema") (generator_version "8.0") (uuid "{root}") (paper "{s.paper}") (title_block (title "{s.b.title}")) (lib_symbols ' + '\n'.join(lib) + ')\n' + '\n'.join(o) + '\n(sheet_instances (path "/" (page "1"))))'
+
+
+def button(W, H, y):  # a lit button: its contact above, its lamp below
+    a, b, m = -y['NO1'], -y['LED+'], W / 2
+    return [[(5.4, a), (m - 1.5, a), (m + 1.6, a + 1.6)], [(m + 1.5, a), (W - 5.4, a)], [(5.8, b), (m - 1.2, b)], [(m - 1.2, b + 1.2), (m - 1.2, b - 1.2), (m + 1.2, b), (m - 1.2, b + 1.2)], [(m + 1.2, b + 1.2), (m + 1.2, b - 1.2)], [(m + 1.2, b), (W - 5.6, b)]]
+
+
+def lit(b, ref, row, lamp=''):
+    gnd = next(a[1] for a in next(q for q in B[b].parts if q['ref'] == ref)['pads'] if a[2] == 'GND')
+    return (ref, [gnd, 'LED+'], [f'{"NO1" if gnd == "NO2" else "NO2"}: {row}', f'LED-: {lamp}'], button, 8, True)
+
+
+BUTTONS = lambda ks: [lit('panel', f'SW{k}', f'^R{k} vC{k + 10} R{k + 20}') for k in ks]
+KNOB = lambda k: (f'SW{k}', ['C', 'S2', 'M1', 'M2'], [f'A: R{k}1 vC{k}1', f'B: R{k}2 vC{k}2', f'S1: R{k}3 vC{k}3'])
+IDC16 = ['3V3', 'GND', 'CLK', 'DIN', 'DC', 'CS', 'RST', 'BL', '_LIGHT_A', 'LIGHT_B', 'LIGHT_SW', '_MENU_A', 'MENU_B', 'MENU_SW']
+BUS_ = ['20V', '12V', 'RUN1', 'RUN2', '_A', 'B', 'GND']
+
+
+def half(q, shunt, first):  # a half bridge: transistor 1 or 2 of the pair is the lower one
+    lo, hi = ('1', '2') if first else ('2', '1')
+    return (q, [f'G{hi}', f'_G{lo}'], [f'D{hi}', f'_S{hi}', f'D{lo}', f'S{lo}: v{shunt}'], lambda W, H, y: FET(W / 2 - 2, -y[f'G{hi}']) + FET(W / 2 - 2, -y[f'G{lo}']))
+
+
+PLAN = {
+    'lid': [('Plug to the lever board', [('J1', [], ['12V', 'IN1', 'IN2', 'IN3', '_LED1', 'LED2', 'LED3', 'GND'])]), ('Three lit buttons', [lit('lid', f'SW{k}', '') for k in (1, 2, 3)])],
+    'panel': [
+        ('Plug to the main board', [('J1', [], ['12V', '3V3', 'SDA', 'SCL', 'INT', 'GND'])]),
+         ('Reads the buttons', [('U1', ['VDD: vC1 vC4', 'RESET', '_SCL', 'SDA', 'INTA', 'INTB', '_A0', 'A1', 'A2', 'VSS', '_NC1', 'NC2'], ['GPA0', 'GPA1', 'GPA2', 'GPA3', 'GPA4', 'GPA5', 'GPA6', 'GPA7', '_GPB0', 'GPB1', 'GPB2', 'GPB3', 'GPB4', 'GPB5', 'GPB6', 'GPB7'])]),
+         ('Lamps, left half', [('U2', ['VCC: vC2', 'RESET', 'A2', '_SCL', 'SDA', '_A0', 'A1', 'A3', 'GND', '_NC'], ['OUT0', 'OUT2', 'OUT3', 'OUT4', 'OUT5', 'OUT7', '_OUT1', 'OUT6'])]),
+         ('Lamps, right half', [('U3', ['VCC: vC3', 'RESET', 'A0', 'A2', '_SCL', 'SDA', '_A1', 'A3', 'GND', '_NC'], ['OUT0', 'OUT2', 'OUT3', 'OUT4', 'OUT5', 'OUT7', '_OUT1', 'OUT6']), '+3V3: R71 D11']),
+        ('Twelve lit buttons, in the rows of the panel', BUTTONS((9, 5, 1)), BUTTONS((10, 6, 2)), BUTTONS((11, 7, 3)), BUTTONS((12, 8, 4)))
+    ],
+    'main': [
+        ('Charger: USB-C, 20 V', [('J1', [], ['VBUS: vD3 F1 vC15', '_CC1', 'CC2', '_D+', 'D-', 'SBU1', 'SBU2', '_GND', 'SHELL']), ('D4', ['K1', 'K2'], ['A'])]),
+         ('Asks the charger for 20 V', [('U1', ['CC1', 'CC1DB', '_CC2', 'CC2DB', '_SCL', 'SDA', '_RESET', 'ADDR0', 'ADDR1', 'GND', 'EP', '_NC'], ['VDD', 'VSYS: vC14', 'VBUS_VS_DISCH: R2 vC20 R1', 'VREG_2V7: vC1', 'VREG_1V2: vC2', 'VBUS_EN_SNK', '_DISCH', 'ATTACH', 'A_B_SIDE', 'ALERT', 'GPIO', 'POWER_OK2', 'POWER_OK3'])]),
+         ('Main switch', [('Q2', ['S', 'G: ^R5 ^C18 ^C19 R6'], ['D'], lambda W, H, y: FET(W / 2 - 2, -H / 2, True)), 'VBUS: R3 vR4 vC16']),
+        ('12 V for the lamps', [('U3', ['VIN: vC4 vC5', 'EN: ^R7 vR8 vC36', 'VCC: vC6', 'PGND', 'EP'], ['BOOT: C9', 'SW: L2 vC7 vC8 vC25 vC26', 'FB: ^R9 vR10', 'PG: ^R17 vR35'])]),
+         ('5 V for the Pico', [('U2', ['VIN: vC3 vC24', 'EN', 'VCC: vC21', 'PG', 'PGND', 'EP'], ['BOOT: C12', 'SW: L1 vC10 vC11 vC22 vC23', 'FB: ^R12 vR13']), '+5V_PICO: vD5 D1 vC60']),
+        ('Switch and fuse of the lamps', [('U4', ['VS: vC17', 'DIAG_EN', 'IN: R36 vR18', 'CL: vR14 vR16', 'DELAY: ^R15', 'GND', 'EP'], ['OUT', 'FAULT: ^R20'])]),
+         ('Pico', [('A1', ['GP0', 'GP1', 'GP2', 'GP6', 'GP8', 'GP9', '_GP16', 'GP17', 'GP18', '_GP4', 'GP5', 'GP3', '_GP14', 'GP15', '_GP20', 'GP21', 'GP22', '_GP7', 'GP28', '_GP19', 'RUN', 'VREF', '3V3_EN', 'VBUS'], ['VSYS', '3V3: vC61', 'GP26: R37', 'GP27: R38', 'GP10', 'GP11', 'GP12', 'GP13', '_GND', 'AGND'])]),
+         ('Resistors that hold the lines', ['+3V3: R21', '+3V3: R22', '+3V3: R25', '+3V3: R26', '+3V3: R27', '+3V3: R28', '+3V3: R29', '+3V3: R30', 'RUN1: R23', 'RUN2: R24']),
+        ('Computer: USB-C, data only', [('J4', [], ['VBUS: vC28 R33 vR34', 'CC1: vR31', 'CC2: vR32', '_D+', 'D-', 'SBU1', 'SBU2', '_GND', 'SHELL'])], [('U5', ['IO2', 'IO3', '_IO1', 'IO4'], ['VBUS: vC31', 'GND']), ('X1', [], ['D+']), ('X2', [], ['D-'])]),
+         ('Reports of the supply', [('U8', ['VCC: vC30', '_SCL', 'SDA', 'INT', '_A0', 'A1', 'A2', 'GND'], ['P1', 'P3', 'P4', '_P0', 'P2', 'P5', 'P6', 'P7'])]),
+         ('Control lamps', ['VMAIN: R71 D11', 'BOOST12: R72 D12', '+5V_PICO: R73 D13', '+3V3: R74 D14']),
+        ('Lever modules, left side', [('J2', ['20V: F2', '12V', 'RUN1: R50', 'RUN2: R60', '_A', 'B', 'GND'], [])], [('U6', ['VCC: vC40', '_R', 'RE', 'DE', 'D', 'GND'], ['A', 'B']), 'RS_A0: R40']),
+         ('Lever modules, right side', [('U7', ['VCC: vC41', '_R', 'RE', 'DE', 'D', 'GND'], ['A', 'B']), 'RS_A1: R41'], [('J7', [], ['20V: F3', '12V', 'RUN1: R51', 'RUN2: R61', '_A', 'B', 'GND'])]),
+         ('Display and knobs', [('J6', [], IDC16)]), ('Button panel', [('J5', [], ['12V', '3V3', 'SDA', 'SCL', 'INT', 'GND'])])
+    ],
+    'lever': [
+        ('Ribbons: 20 V, 12 V and RS-485', [('J1', [], BUS_)], [('J2', [], BUS_)]),
+         ('Fuse of the module, 0.5 A', [('U6', ['IN: vC24', 'UVLO: ^R6 vR7', 'SHDN', '_OVP', 'RTN', 'GND', 'EP'], ['OUT: vC27 vD1', 'ILIM: vR8', 'dVdT: vC25', 'FLT'])]),
+         ('3.3 V', [('U5', ['IN: vC23', 'GND'], ['OUT: vC22', 'TAB'])]),
+         ('RS-485', [('U4', ['VCC: vC26', '_R', 'RE: vR9', 'DE', 'D', 'GND'], ['A', 'B'])]),
+        ('Motor chip', [('U1', ['VSA: vC14 vC15', 'WAKE', 'VS: vC16', 'VCC_IO: vC19', 'DRV_EN', '1V8: vC18', 'A1V8: vC17', '_GPIO7', 'GPIO6', 'GPIO8', 'RSTN', 'FAULTN', 'GPIO0', 'GPIO1', '_GPIO17', 'GPIO13', 'GPIO14', 'AIN3', '_GPIO11', 'GPIO12', '_GPIO10', 'GPIO15', 'GPIO16', 'GPIO2', 'GPIO3', 'GPIO4', 'GPIO9', 'GPIO18', '_GND', 'GNDP', 'GNDA', 'EP', '_DNC1', 'DNC2'],
+             ['SW: L1 vC9 vC10', 'VBUCK: vC13', 'VEXT1: vC20', 'VEXT2: vC21', 'VDRV: vC12', 'CPO: C11', 'CPI', 'BS_UX1: C3', 'HS_UX1', 'BM_UX1', 'LS_UX1', 'CSP0', 'CSN0', 'BS_VX2: C4', 'HS_VX2', 'BM_VX2', 'LS_VX2', 'CSP1', 'CSN1', 'BS_WY1: C5', 'HS_WY1', 'BM_WY1', 'LS_WY1', 'CSP2', 'CSN2', 'BS_Y2: C6', 'HS_Y2', 'BM_Y2', 'LS_Y2', 'CSP3', 'CSN3'])]),
+         ('Coil A', [half('Q1', 'R1', True), half('Q2', 'R2', False)], ), ('Coil B', [half('Q3', 'R3', True), half('Q4', 'R4', False), ('fet', 'Q8'), 'Y2: D2']),
+         ('Motor and brake resistor', [('J4', [], ['A+', 'A-', '_B+', 'B-']), 'VM: vC7 vC8', ('fet', 'Q10', 'vR41', 'R43 R42')]),
+        ('Encoder of the motor', [('J5', [], ['5V: vC2', 'A+', 'A-', '_B+', 'B-', '_Z+', 'Z-', '_GND'])], [('U3', ['VCC: vC1', 'G', '4A', '_3A', '3B', '_1A', '1B', '_2A', '2B', '_4B', '/G', 'GND'], ['3Y', '1Y', '2Y', '4Y'])]),
+         ('Crystal, reset, memory', ['XIN: vC29 Y1 vC33', ('SW1', ['1', '2'], ['ON1: R33 vC28', 'ON2']), ('U8', ['VCC: vC35', '_SDA: ^R26', 'SCL: ^R27', '_E0', 'E1', 'E2', 'WC', 'VSS'], [])]),
+         ('Motor temperature', [('J6', [], ['3V3', 'NTC: R30 vR31 vC34'])]),
+         ('Control lamps', ['VIN20: R71 D11', '+3V3: R72 D12', '+3V3: R73 D13', 'DE: R74 D14']),
+        ('Three lit buttons', [('J3', ['12V', 'IN1', 'IN2', 'IN3', '_LED1', 'LED2', 'LED3', 'GND'], [])], ['+3V3: R20 vC30 R23', '+3V3: R21 vC31 R24', '+3V3: R22 vC32 R25']),
+         ('Lamps of the buttons and their glow', [('fet', 'Q5', 'vR34'), ('fet', 'Q6', 'vR35')], [('fet', 'Q7', 'vR36'), ('fet', 'Q9', 'vR40')], ['OUT1: R37', 'OUT2: R38', 'OUT3: R39'])
+    ],
+    'knobs': [
+        ('Plug to the main board', [('J1', [], IDC16)]), ('Buffer of the display lines', [('U1', ['1A', '2A', 'GND'], ['VCC: vC1 vC2', '1Y: R1', '2Y: R2']), '+3V3: R71 D11']), ('Display', [('J2', [], ['VCC', 'CLK', 'DIN', 'DC', 'CS', 'RST', 'BL', 'GND'])]),
+        ('Upper knob: LIGHTS', [KNOB(1)]), ('Lower knob: MENU', [KNOB(2)])
+    ],
+}
 
 
 if __name__ == '__main__':

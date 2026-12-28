@@ -84,7 +84,10 @@ void statusLed() {
   bool problem = false;
   for (auto status : s.status) problem |= status > LeverStatus::Ok;
   const uint32_t period = sweepActive ? 100 : problem ? 500 : 0;
-  digitalWrite(LED_BUILTIN, period && (millis() / period) % 2);
+  // On the Pico 2 W the lamp hangs on the radio chip: ask it only for a change.
+  static bool lit = false;
+  const bool on = period && (millis() / period) % 2;
+  if (on != lit) digitalWrite(LED_BUILTIN, lit = on);
 }
 
 /// A new desk takes the modules it finds as its levers, as soon as they have power. The next save makes that final.

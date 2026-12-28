@@ -67,16 +67,24 @@ struct LeverConfig {
   /// The levers of the Impuls, until the user chooses.
   uint8_t usualFeel() const { return !isModule(source) ? 0 : brake ? FEEL_BRAKE : FEEL_DRIVE; }
 
+  /// Another feel brings its own emergency brake zone: the end of most levers is a normal position.
+  void setFeel(uint8_t f) {
+    if (f == feel) return;
+    feel = f;
+    if (f && f <= FEEL_COUNT) emergency = FEELS[f - 1].emergency;
+  }
+
   /// A potentiometer works without calibration, a magnet does not.
   void reset(Source s) {
-    const uint8_t width = zone, last = emergency;
+    const uint8_t width = zone, last = emergency, before = feel;
     const bool ends = brake;
     *this = LeverConfig();
     source = s;
     zone = width;
     emergency = last;
     brake = ends;
-    feel = usualFeel();
+    feel = before;
+    setFeel(usualFeel());
     if (isPot(s)) {
       high = 16383;
       points = CAL_LOW | CAL_HIGH;

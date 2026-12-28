@@ -24,20 +24,21 @@ struct Feel {
   const char *polish, *english;
   const FeelPoint* points;
   int count;
+  uint8_t emergency = 0;      // travel past full service, 0.1 %, that this lever has for the emergency brake
   bool releasedAway = false;  // the stored low end of this lever is the one away from the driver: a brake that is pulled
 };
 /// In the order of the numbers: feel 1 is S1. 0 in the settings is a lever without force.
 constexpr Feel FEELS[] = {
-    {"S1 Impuls, jazda", "S1 Impuls, drive", FEEL_S1, sizeof(FEEL_S1) / sizeof(FeelPoint)},
-    {"S2 hamulec lokalny", "S2 local brake", FEEL_S2, sizeof(FEEL_S2) / sizeof(FeelPoint), true},
-    {"S3 zawór EU07", "S3 EU07 brake valve", FEEL_S3, sizeof(FEEL_S3) / sizeof(FeelPoint), true},
+    {"S1 Impuls, jazda", "S1 Impuls, drive", FEEL_S1, sizeof(FEEL_S1) / sizeof(FeelPoint), 145},
+    {"S2 hamulec lokalny", "S2 local brake", FEEL_S2, sizeof(FEEL_S2) / sizeof(FeelPoint), 0, true},
+    {"S3 zawór EU07", "S3 EU07 brake valve", FEEL_S3, sizeof(FEEL_S3) / sizeof(FeelPoint), 0, true},
     {"S4 Dragon, tempomat", "S4 Dragon, cruise", FEEL_S4, sizeof(FEEL_S4) / sizeof(FeelPoint)},
     {"S5 Traxx, jazda", "S5 Traxx, drive", FEEL_S5, sizeof(FEEL_S5) / sizeof(FeelPoint)},
     {"S6 Dragon 2, jazda", "S6 Dragon 2, drive", FEEL_S6, sizeof(FEEL_S6) / sizeof(FeelPoint)},
     {"S7 Pendolino, jazda", "S7 Pendolino, drive", FEEL_S7, sizeof(FEEL_S7) / sizeof(FeelPoint)},
-    {"S8 Elf, jazda", "S8 Elf, drive", FEEL_S8, sizeof(FEEL_S8) / sizeof(FeelPoint)},
+    {"S8 Elf, jazda", "S8 Elf, drive", FEEL_S8, sizeof(FEEL_S8) / sizeof(FeelPoint), 145},
     {"S9 Traxx, tempomat", "S9 Traxx, cruise", FEEL_S9, sizeof(FEEL_S9) / sizeof(FeelPoint)},
-    {"S10 Impuls 2, hamulec", "S10 Impuls 2, brake", FEEL_S10, sizeof(FEEL_S10) / sizeof(FeelPoint), true},
+    {"S10 Impuls 2, hamulec", "S10 Impuls 2, brake", FEEL_S10, sizeof(FEEL_S10) / sizeof(FeelPoint), 0, true},
 };
 constexpr int FEEL_COUNT = sizeof(FEELS) / sizeof(Feel);
 constexpr uint8_t FEEL_DRIVE = 1, FEEL_BRAKE = 10;  // the levers of the Impuls, as in hardware/platform/DESIGN.md

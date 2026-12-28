@@ -657,7 +657,7 @@ void push() {
     if (editing) {
       choiceFeel = cfg.feel;
     } else if (choiceFeel != cfg.feel) {
-      cfg.feel = choiceFeel;
+      cfg.setFeel(choiceFeel);
       Inputs::setLever(line.lever, cfg);
       App::save();
     }

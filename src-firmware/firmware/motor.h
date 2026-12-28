@@ -18,6 +18,8 @@ constexpr float OHM = 1.3f * 2.3f;   // of a coil, 75 degrees warmer than its da
 constexpr float INERTIA = 7.2e-4f + 57e-7f * RATIO * RATIO;  // kg m2 at the axle: the lever, and the motor through the belt
 constexpr float WEIGHT = 0.097f;     // Nm, the lever lying flat
 constexpr int POLES = 50, COUNTS = ENCODER_STEPS;  // pole pairs, steps in one turn of the motor
+/// 1 when the encoder counts against the phases of the motor: to be found out on the first motor, hardware/platform/WIRING.md.
+constexpr int ENCODER_INVERTED = 0;
 
 // Limits
 constexpr float FORCE_MAX = 8 * GRIP;  // Nm at the axle
@@ -376,6 +378,7 @@ private:
       {Tmc::SAP, Tmc::TORQUE_P, 352},  // for 2.3 Ohm and 4.4 mH, settles in 0.2 ms
       {Tmc::SAP, Tmc::TORQUE_I, 2355},
       {Tmc::SAP, Tmc::ABN_1_STEPS, Drive::COUNTS},
+      {Tmc::SAP, Tmc::ABN_1_DIRECTION, Drive::ENCODER_INVERTED},
       {Tmc::SAP, Tmc::ABN_1_INIT_METHOD, 1},  // pull the rotor to one place and to the next, without the swing of method 0
       {Tmc::SAP, Tmc::VELOCITY_LOOP_DOWNSAMPLING, 0},
       {Tmc::SAP, Tmc::VELOCITY_METER_SWITCH_THRESHOLD, 265306},  // PM p. 66 for 20 kHz

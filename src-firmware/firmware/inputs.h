@@ -1,5 +1,6 @@
 // Levers, buttons and the USB report. Runs on core 1, so web traffic cannot delay the controls.
 #pragma once
+#include <climits>
 #include "config.h"
 #include "health.h"
 #include "protocol.h"
@@ -38,6 +39,9 @@ struct InputState {
 struct GamepadReport {
   int axes[AXES] = {};
   uint64_t buttons = 0;
+
+  /// The PC went away and knows nothing any more: the next report goes out whatever it says.
+  void forget() { axes[0] = INT_MIN; }
 
   bool due(const int (&newAxes)[AXES], uint64_t newButtons, bool ready) {
     if (!ready || (!memcmp(axes, newAxes, sizeof(axes)) && buttons == newButtons)) return false;

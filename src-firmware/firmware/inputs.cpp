@@ -483,6 +483,9 @@ void report(const InputState& s) {
 
   if (!config.gamepad) return;
   static GamepadReport sent;
+#if CFG_TUD_HID
+  if (!tud_ready()) sent.forget();
+#endif
   if (!sent.due(s.axes, s.buttons, gamepadReady())) return;
   // A gamepad has six axes: five levers and the headlight knob, and 32 buttons.
   auto full = [](int v) { return v == NO_AXIS ? 0 : v * 4 - 32767 < 32767 ? v * 4 - 32767 : 32767; };

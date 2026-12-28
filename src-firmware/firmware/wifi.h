@@ -31,13 +31,14 @@ struct WifiView {
   std::vector<WifiNetwork> found;
 };
 
-/// The networks as a phone lists them: every name once, the strongest first, hidden ones left out.
+/// The networks as a phone lists them: every name once, the strongest first, hidden ones left out. Only eight: the page with
+/// all of them has to fit into the memory beside the picture of the display.
 inline std::vector<WifiNetwork> tidy(std::vector<WifiNetwork> all) {
   std::sort(all.begin(), all.end(), [](const WifiNetwork& a, const WifiNetwork& b) { return a.rssi > b.rssi; });
   std::vector<WifiNetwork> out;
   for (const WifiNetwork& n : all) {
     const bool known = std::any_of(out.begin(), out.end(), [&](const WifiNetwork& o) { return o.name == n.name; });
-    if (!n.name.empty() && !known && out.size() < 20) out.push_back(n);
+    if (!n.name.empty() && !known && out.size() < 8) out.push_back(n);
   }
   return out;
 }

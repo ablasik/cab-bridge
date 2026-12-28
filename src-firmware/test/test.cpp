@@ -61,6 +61,9 @@ static void checkPage() {
   wifi.problem = WifiProblem::WrongPassword, wifi.failed = "\"><script>&";
   wifi.found = tidy({{"far", -80, false}, {"", -30, false}, {"far", -90, false}, {wifi.failed, -50, false}, {"cafe", -60, true}});
   assert(wifi.found.size() == 3 && wifi.found[0].name == wifi.failed && wifi.found[2].rssi == -80);
+  std::vector<WifiNetwork> many;
+  for (int i = 0; i < 20; i++) many.push_back({"net" + std::to_string(i), -90 + i, false});
+  assert(tidy(many).size() == 8 && tidy(many)[0].name == "net19");  // the strongest
   assert(WifiNetwork::bars(-50) == 4 && WifiNetwork::bars(-90) == 1);
   const PageInfo info = {"Pico 2 W", "1", false, wifi, 7, 0, 0};
 
@@ -110,6 +113,8 @@ static void checkPage() {
   GamepadReport pad;
   int stick[AXES] = {5};
   assert(!pad.due(stick, 0, false) && pad.due(stick, 0, true) && !pad.due(stick, 0, true) && !pad.due(stick, 1, false) && pad.due(stick, 1, true));
+  pad.forget();
+  assert(!pad.due(stick, 1, false) && pad.due(stick, 1, true) && !pad.due(stick, 1, true));
 
   // What the motors say fits behind "Dźwignia 1: " on the screen.
   const auto letters = [](const char* text) {
@@ -474,6 +479,25 @@ int main() {
     impuls.reset(Source::Angle);
     assert(impuls.emergency == 145 && !impuls.atEmergency(at(40), true));
   }
+
+  // The feel brings the emergency brake zone: only the levers of the Impuls and the Elf have one at their end.
+  LeverConfig feels;
+  feels.reset(Source::Module);
+  assert(feels.feel == FEEL_DRIVE && feels.emergency == 145);
+  for (int f = 1; f <= FEEL_COUNT; f++) {
+    feels.setFeel(f);
+    assert(feels.emergency == (f == 1 || f == 8 ? 145 : 0));
+  }
+  feels.setFeel(8), feels.emergency = 100;
+  feels.setFeel(8);  // nothing new: what the user set stays
+  assert(feels.emergency == 100);
+  feels.setFeel(6);
+  feels.reset(feels.source);  // back to the Impuls, with its zone
+  assert(feels.feel == FEEL_DRIVE && feels.emergency == 145);
+  feels.setBrake(true);
+  assert(feels.feel == FEEL_BRAKE && feels.emergency == 0);
+  feels.setBrake(false);
+  assert(feels.feel == FEEL_DRIVE && feels.emergency == 145);
 
   // The desk itself: stops at 40.3 degrees, the ridge holds the lever from 28.9 on, its crest is at 33.8.
   LeverConfig desk = lever(Source::Angle, 3000, 3000 - 459, 3000 - 917);

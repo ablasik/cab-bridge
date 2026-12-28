@@ -1,4 +1,4 @@
-import json, os, re, shutil, subprocess, sys
+import base64, json, os, re, shutil, subprocess, sys
 from boards import B
 from mcp import S, CLI
 
@@ -64,6 +64,8 @@ print('   footprints', len(fp))
 if 0:
     ex('pcb.tidy_footprint_references', footprints=fp, include_moved=True)
 print('  ', s.call('execute', command='file.save_as', params={'path': f'{W}/p/fin-{n}.pc', 'format': 'archive'})[:200])
+d = json.loads(s.call('execute', command='schematic.export_pdf', params={'style': 'color'}))
+open(f'p/{n}.pdf', 'wb').write(base64.b64decode(d['file']['contents']))
 s.close()
 r = subprocess.run([CLI, 'check', f'p/fin-{n}.pc', '--json', f'p/{n}.json'], capture_output=True, text=True, timeout=90)  # PCBCraft 0.3.0 never ends on some shapes of copper: take another seed
 print(r.stdout[-1500:], r.stderr[-300:])

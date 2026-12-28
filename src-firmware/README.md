@@ -137,7 +137,7 @@ the game gets nothing from it. A hand that holds it stops it, and it tries again
 16 teeth of the small pulley the mark lies outside the travel. The lever then goes from stop to stop, gives up after three tries and the screen
 says "no zero mark": move the belt by two teeth, and store the range of the lever again, because it counts from the mark. That is more than the gap of 9.4 degrees, so it is always enough.
 
-**The force** follows a table of points for each feel, S1 to S10 (`feels.h`), and is chosen for each lever in the settings. The spring that
+**The force** follows a table of points for each feel, S1 to S10 (`feels.h`), and is chosen for each lever in the settings. Choosing one also sets the share for the emergency brake: 14.5 % for S1 and S8, 0 for the others. The spring that
 holds the lever runs in the motor chip, 20000 times a second. The Pico only moves its other end, about every millisecond, and takes the weight of the lever off. Limits:
 8 N at the grip, 7 W for copper and push together, 2 W in the copper on average over a minute, and less force from 60 to 70 degrees of the
 motor. The belt has 64 and 16 teeth: both numbers stand in `lever.h`, and current, speed, power and angle follow from them.
