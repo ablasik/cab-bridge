@@ -12,12 +12,13 @@ Drawings: [drawings/dragonbridge-desk.pdf](drawings/dragonbridge-desk.pdf).
 ## Build order
 
 1. **Print the test pieces**, buy the few parts to try them with, and try the feet on your table: [print/README.md](print/README.md#print-the-test-pieces-first).
-2. **Print** the parts: [ASSEMBLY.md](ASSEMBLY.md#printing).
-3. **Buy** the parts and **order the boards**: [BOM.md](BOM.md).
-4. **Solder** the DIP switches (buttons and encoders come later, in their panels; JLCPCB fits all the rest) and **make the cables**: [WIRING.md](WIRING.md#where-every-part-goes), [CABLES.md](CABLES.md).
-5. **First power-up** on the bench, along with the assembly: [WIRING.md](WIRING.md#first-power-up).
-6. **Assemble**: [ASSEMBLY.md](ASSEMBLY.md#order-of-the-whole-desk).
-7. **First use**: [ASSEMBLY.md](ASSEMBLY.md#first-use).
+2. **Build one lever mechanism as a trial**, before you order boards: print `frame`, `rotor`, `stem-h60`, the spacers, the friction pad and one grip, buy the parts of one lever ([BOM.md](BOM.md)) and follow steps 1 to 8 and 10 of [ASSEMBLY.md](ASSEMBLY.md#lever-mechanism-twice). It needs no board. Check that the belt goes over the pulley and can be tightened, that the lever turns freely with the friction set, and, with the grip about 17 cm above the table, that your hand and wrist are comfortable.
+3. **Print** the other parts: [ASSEMBLY.md](ASSEMBLY.md#printing).
+4. **Buy** the other parts and **order the boards**: [BOM.md](BOM.md).
+5. **Solder** the DIP switches (buttons and encoders come later, in their panels; JLCPCB fits all the rest) and **make the cables**: [WIRING.md](WIRING.md#where-every-part-goes), [CABLES.md](CABLES.md). Load the [firmware](../../src-firmware/README.md) into the Pico.
+6. **First power-up** on the bench, along with the assembly: [WIRING.md](WIRING.md#first-power-up).
+7. **Assemble**: [ASSEMBLY.md](ASSEMBLY.md#order-of-the-whole-desk).
+8. **First use**: [ASSEMBLY.md](ASSEMBLY.md#first-use).
 
 Why the desk is built this way: [DESIGN.md](DESIGN.md). Which lever copies which vehicle: [LEVERS.md](LEVERS.md).
 

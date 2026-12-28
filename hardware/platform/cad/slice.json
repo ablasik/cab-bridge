@@ -1,7 +1,7 @@
 {
 "housing-x2": {
-"g": 333.4,
-"min": 474,
+"g": 333.3,
+"min": 475,
 "warn": [],
 "brim": 4,
 "support": false,
@@ -72,7 +72,7 @@
 "solid": true
 },
 "test-t2-stem-sockets": {
-"g": 19.1,
+"g": 19.7,
 "min": 38,
 "warn": [],
 "brim": 0,
@@ -81,8 +81,8 @@
 "solid": true
 },
 "test-t3-nuts-and-inserts": {
-"g": 19.1,
-"min": 37,
+"g": 25.3,
+"min": 46,
 "warn": [],
 "brim": 0,
 "support": false,
@@ -90,17 +90,18 @@
 "solid": true
 },
 "frame-x2": {
-"g": 139.6,
-"min": 210,
+"g": 191.8,
+"min": 292,
 "warn": [],
-"brim": 0,
+"brim": 5,
 "support": true,
+"infill": 50,
 "part": "Frame",
 "solid": true
 },
 "rotor-x2": {
-"g": 131.0,
-"min": 147,
+"g": 204.6,
+"min": 193,
 "warn": [],
 "brim": 0,
 "support": false,
@@ -109,7 +110,7 @@
 "solid": true
 },
 "guide-x2": {
-"g": 9.1,
+"g": 9.3,
 "min": 15,
 "warn": [],
 "brim": 0,
@@ -136,8 +137,8 @@
 "solid": true
 },
 "stem-h60-x2": {
-"g": 13.1,
-"min": 66,
+"g": 12.8,
+"min": 65,
 "warn": [],
 "brim": 5,
 "support": false,
@@ -145,8 +146,8 @@
 "solid": true
 },
 "grip-g3-t": {
-"g": 38.5,
-"min": 65,
+"g": 38.7,
+"min": 64,
 "warn": [],
 "brim": 4,
 "support": true,
@@ -164,7 +165,7 @@
 },
 "grip-g2-ball": {
 "g": 24.0,
-"min": 44,
+"min": 43,
 "warn": [],
 "brim": 4,
 "support": false,
@@ -181,8 +182,8 @@
 "solid": true
 },
 "panel-n1-impuls-drive": {
-"g": 33.7,
-"min": 58,
+"g": 32.8,
+"min": 56,
 "warn": [],
 "brim": 0,
 "support": false,
@@ -190,8 +191,8 @@
 "solid": true
 },
 "panel-n7-train-brake": {
-"g": 33.7,
-"min": 58,
+"g": 32.8,
+"min": 56,
 "warn": [],
 "brim": 0,
 "support": false,
@@ -254,7 +255,7 @@
 },
 "display-plate": {
 "g": 25.3,
-"min": 54,
+"min": 53,
 "warn": [],
 "brim": 0,
 "support": false,

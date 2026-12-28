@@ -15,8 +15,8 @@ constexpr float GRIP = 0.105f;       // m from the axle to the middle of the gri
 constexpr float RATIO = (float)ROTOR_TEETH / MOTOR_TEETH;
 constexpr float KT = 0.212f;         // Nm per A of current vector: 0.45 Nm with 1.5 A in both coils
 constexpr float OHM = 1.3f * 2.3f;   // of a coil, 75 degrees warmer than its data sheet says
-constexpr float INERTIA = 7.2e-4f + 57e-7f * RATIO * RATIO;  // kg m2 at the axle: the lever, and the motor through the belt
-constexpr float WEIGHT = 0.097f;     // Nm, the lever lying flat
+constexpr float INERTIA = 8.6e-4f + 57e-7f * RATIO * RATIO;  // kg m2 at the axle: the lever, and the motor through the belt
+constexpr float WEIGHT = 0.094f;     // Nm, the lever lying flat
 constexpr int POLES = 50, COUNTS = ENCODER_STEPS;  // pole pairs, steps in one turn of the motor
 /// 1 when the encoder counts against the phases of the motor: to be found out on the first motor, hardware/platform/WIRING.md.
 constexpr int ENCODER_INVERTED = 0;
@@ -48,10 +48,11 @@ constexpr float UNITS_PER_RAW = 65536.f * POLES / COUNTS;
 constexpr int raw(int32_t units) { return RAW_ZERO + (int)((float)units / UNITS_PER_RAW + (units < 0 ? -0.5f : 0.5f)); }
 constexpr int32_t units(int raw) { return (int32_t)((raw - RAW_ZERO) * UNITS_PER_RAW); }
 
-/// The travel between the hard stops is 80.6 degrees. A stored range far from it gives the feel no middle to start from.
+/// The travel between the hard stops is 88.6 degrees. A stored range far from it gives the feel no middle to start from. From 90 on
+/// two zero marks could lie in the travel, and the angle could be a turn of the motor off.
 constexpr bool goodTravel(int low, int high) {
   const int steps = high > low ? high - low : low - high;
-  return steps > 74 * RAW_TURN / 360 && steps < 87 * RAW_TURN / 360;
+  return steps > 82 * RAW_TURN / 360 && steps < 90 * RAW_TURN / 360;
 }
 }  // namespace Drive
 
@@ -114,7 +115,7 @@ public:
     while (line > 0 && ahead < at[line]) line--;
     float f = ahead <= at[0] ? torque[0] : ahead >= at[n - 1] ? torque[n - 1] : torque[line] + slope[line] * (ahead - at[line]);
     ramp = fminf(1, ramp + dt / Drive::RAMP_S);
-    f = (f - Drive::WEIGHT * ahead) * ramp;  // sin(x) = x, 8 % off at 40 degrees
+    f = (f - Drive::WEIGHT * ahead) * ramp;  // sin(x) = x, 10 % off at 44 degrees
 
     // What the motor may hold for ever takes over from what it may give for some seconds.
     const float warm = fminf(1, fmaxf(0, 4 * (heat / Drive::HEAT_MAX - 0.75f)));
@@ -588,7 +589,7 @@ private:
 
   void drive(int32_t now, uint32_t us) {
     const float dt = (us - sampledUs) * 1e-6f;
-    // The travel is 81 degrees and the mark lies in it. No hand is faster than 100 rad/s, and 25 degrees are for a pause of this core
+    // The travel is 89 degrees and the mark lies in it. No hand is faster than 100 rad/s, and 25 degrees are for a pause of this core
     // between the sample and here.
     if (now > 95 * DEGREE || now < -95 * DEGREE || (angleKnown && fabsf((float)(now - position)) > (25 * Drive::UNITS_PER_DEGREE + 100 * Drive::UNITS_PER_RAD * dt))) return give(MotorFault::Restarted, 0, us, 1000000);
     position = now, sampledUs = us;

@@ -1,4 +1,4 @@
-# Every body of the desk against every other one, and both levers turned from -40 to 40 degrees against what stands still. Prints every overlap of more than 0.8 mm3 that is not meant (list MEANT in collisions.py).
+# Every body of the desk against every other one, and both levers turned from -44 to 44 degrees against what stands still. Prints every overlap of more than 0.8 mm3 that is not meant (list MEANT in collisions.py).
 # overlaps.py all     exports the saved model (three shares side by side), then checks and sweeps; about 80 s (plain python3)
 # overlaps.py export K N | check | sweep   the single steps, on the meshes in build/colobj/
 import sys, os, json, re, glob
@@ -126,7 +126,7 @@ if __name__ == '__main__':
         ang = json.load(open(D + 'angle.json'))
         for a in A:
             M[a].apply_transform(turn(ang['Brake lever' if M[a].bounds[0][0] > 150 else 'Drive lever']))
-        for t in range(-40, 41, 8):
+        for t in range(-44, 45, 8):
             R = turn(t)
             for n in pads:
                 lo, hi = M[n].bounds
@@ -147,15 +147,15 @@ if __name__ == '__main__':
         print(len(A), 'bodies move,', len(J), 'pairs, overlaps:', len(O))
         [print('  ', k, v[:6]) for k, v in O.items()]
         for n, v in backed.items():
-            print('  ', n[:12], 'backed by the rotor from -40 to 40:', v, 'ok' if min(v) > 0.98 else 'NOT BACKED')
+            print('  ', n[:12], 'backed by the rotor from -44 to 44:', v, 'ok' if min(v) > 0.98 else 'NOT BACKED')
         G = [n for n in A if n.startswith('Grip')]
         for g in G:  # smallest distance of the pushed grip to what stands still
             m = M[g].copy()
-            m.apply_transform(trimesh.transformations.rotation_matrix(np.radians(-40), [1, 0, 0], [0, -16, 0]))
+            m.apply_transform(trimesh.transformations.rotation_matrix(np.radians(-44), [1, 0, 0], [0, -16, 0]))
             v = m.sample(1500)
             f = M[g].copy()
-            f.apply_transform(trimesh.transformations.rotation_matrix(np.radians(40), [1, 0, 0], [0, -16, 0]))
-            for d, x in ((-40, m), (40, f)):
+            f.apply_transform(trimesh.transformations.rotation_matrix(np.radians(44), [1, 0, 0], [0, -16, 0]))
+            for d, x in ((-44, m), (44, f)):
                 p = x.sample(1200)
                 print(
                     '  ',

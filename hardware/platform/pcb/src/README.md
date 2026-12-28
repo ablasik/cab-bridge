@@ -30,7 +30,7 @@ Environment variables, as used for the saved boards:
 
 | Board   | Seed | OFF, ground pads with a track instead of spokes | LOOSE | Prices                         |
 | ------- | ---- | ----------------------------------------------- | ----- | ------------------------------ |
-| `main`  | 69   |                                                 | 1     | in `boards.py`                 |
+| `main`  | 65   |                                                 | 1     | in `boards.py`                 |
 | `lever` | 63   |                                                 | 1     | in `boards.py`                 |
 | `panel` | 72   |                                                 | 1     | in `boards.py`                 |
 | `knobs` | 72   |                                                 | 1     | in `boards.py`                 |

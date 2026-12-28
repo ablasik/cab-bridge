@@ -81,14 +81,14 @@ layout by itself.
 
 Store the neutral position of a drive lever, or it can send a little power at rest. The configurator
 then asks for the neutral zone: set it as wide as the detent, so that power starts at its edge. For a
-detent of 5 degrees to each side on 80 degrees of travel that is 6.2 %.
+detent of 5.5 degrees to each side on 88.6 degrees of travel that is 6.2 %.
 
 A drive lever of the desk can have the emergency brake at its end, as the Impuls has behind a ridge. Set
 the share of the travel past full service: the lever then reaches full service there, and in the last 60 % of that
 share the controller also presses the emergency brake (bit 9). Full service alone never does. Full service has to come
-a little before the ridge, or a lever that rests at it brakes less than fully. The desk has its ridge at 29 degrees
-with the crest at about 34 and its stops at 40.3: a share of 14.5 % gives full service at 27.8 degrees and the emergency
-brake at 33.3.
+a little before the ridge, or a lever that rests at it brakes less than fully. The desk has its ridge at 32 degrees
+with the crest at about 37 and its stops at 44.3: a share of 14.5 % gives full service at 30.6 degrees and the emergency
+brake at 36.6.
 
 The screen and the configurator speak Polish and English. DragonBridge sets the language while it is
 connected, otherwise choose it in the configurator.
@@ -133,9 +133,9 @@ calibrate that lever again.
 moves by itself, 20 degrees in a second and with at most 2.5 N, up to one stop and then the other way, and back to where it stood. Until then
 the game gets nothing from it. A hand that holds it stops it, and it tries again after ten seconds.
 
-**The zero mark comes once in a turn of the motor, that is every 90 degrees of the lever**, and the travel has 80.6. So on one or two of the
-16 teeth of the small pulley the mark lies outside the travel. The lever then goes from stop to stop, gives up after three tries and the screen
-says "no zero mark": move the belt by two teeth, and store the range of the lever again, because it counts from the mark. That is more than the gap of 9.4 degrees, so it is always enough.
+**The zero mark comes once in a turn of the motor, that is every 90 degrees of the lever**, and the travel has 88.6. So on one of the
+16 teeth of the small pulley the mark can lie outside the travel. The lever then goes from stop to stop, gives up after three tries and the screen
+says "no zero mark": move the belt by one tooth, and store the range of the lever again, because it counts from the mark. That is 5.6 degrees, more than the gap of 1.4, so it is always enough. The travel stays below 90 degrees on purpose: with two marks in it the angle could be 90 degrees off.
 
 **The force** follows a table of points for each feel, S1 to S10 (`feels.h`), and is chosen for each lever in the settings. Choosing one also sets the share for the emergency brake: 14.5 % for S1 and S8, 0 for the others. The spring that
 holds the lever runs in the motor chip, 20000 times a second. The Pico only moves its other end, about every millisecond, and takes the weight of the lever off. Limits:

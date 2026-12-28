@@ -259,8 +259,8 @@
             null,
             "fitted by JLCPCB"
         ],
-        "Littelfuse 1812L075/33DR": [
-            "Resettable fuse 0.75 A, 33 V",
+        "Littelfuse 1812L110/33MR": [
+            "Resettable fuse 1.1 A, 33 V",
             "JLCPCB",
             null,
             "fitted by JLCPCB"
@@ -328,17 +328,20 @@
         ["LCD 3.5 PCB", "Display Waveshare 29318, 3.5 inch, 480 × 320"],
         ["Screw M3x10 DIN912", "M3×10 DIN 912 socket head"],
         ["Screw M3x12 DIN912", "M3×12 DIN 912 socket head"],
-        ["Screw M8x100 DIN912", "M8×100 DIN 912, class 8.8"],
+        ["Screw M8x100 DIN912", "M8×100 DIN 912"],
         ["Screw M3x10 DIN7991", "M3×10 DIN 7991 countersunk"],
         ["Screw M3x14 DIN7991", "M3×14 DIN 7991 countersunk"],
         ["Screw M2x6", "M2×6 DIN 912 socket head"],
         ["Set screw M3x10", "M3×10 DIN 914 set screw, cone point"],
+        ["Screw M5x25", "M5×25 DIN 933 hexagon head, thread to the head"],
+        ["Nut M5 ", "M5 DIN 934 nut"],
         ["Washer M2 ", "M2 DIN 125 washer"],
+        ["Washer M3 DIN9021", "M3 DIN 9021 washer, 9 mm wide"],
         ["Washer M3 ", "M3 DIN 125 washer"],
         ["Washer M8 ", "M8 DIN 125 washer"],
-        ["Nut M3 ", "M3 DIN 934 nut"],
         ["Lock nut M3 ", "M3 DIN 985 lock nut"],
         ["Insert M3 ", "Heat-set insert M3×5.7, hole 4.0"],
+        ["Insert M8 ", "Heat-set insert M8×12.7, hole 9.6"],
         ["608-2RS bearing", "Bearing 608-2RS"],
         ["Disc spring", "Disc spring DIN 2093, 16×8.2×0.9"],
         [
@@ -362,8 +365,7 @@
         [
             "Motor stack",
             "Stepper motor with encoder StepperOnline 17HS15-1504-ME1K"
-        ],
-        ["Lock nut M8 ", "M8 DIN 985 lock nut"]
+        ]
     ],
     "contact": ["JST SPH-002T-P0.5S", 0.12],
     "helpers": "Lock nut nylon|Lock nut collar core",
@@ -483,10 +485,10 @@
             "joints of the display cable, and of the motor leads in way A"
         ],
         [
-            "Temperature sensor Vishay NTCALUG02A103GA, 10 kΩ, lug, 193 in stock at TME on 2026-12-27",
+            "Temperature sensor Vishay NTCALUG02A103GA, 10 kΩ, lug, 693 in stock at TME on 2026-12-28",
             "2",
             "TME",
-            5.41,
+            5.46,
             "on the side of each motor"
         ],
         [
@@ -502,6 +504,13 @@
             "open",
             null,
             "set screws of the pulleys"
+        ],
+        [
+            "Foam sheet, EVA, 2 mm thick, self-adhesive",
+            "1",
+            "at hand",
+            null,
+            "end stops of the levers, four strips of 16 × 8 mm"
         ],
         [
             "Closed-cell foam tape, 0.5 mm thick, 4 to 5 mm wide, 0.3 m",
@@ -578,14 +587,14 @@
             "1",
             "open",
             null,
-            "all other printed parts but the frame, and the test pieces: about 0.75 kg"
+            "all other printed parts but the frame, and the test pieces T2 and T3: about 0.75 kg"
         ],
         [
             "Filament ASA, black, 1 kg",
             "1",
             "open",
             null,
-            "frame of both levers"
+            "frame of both levers, and the test pieces T1 and T3"
         ],
         [
             "Filament PETG, a little white, red and yellow",
@@ -623,12 +632,7 @@
     "mech": {
         "M3×10 DIN 912 socket head": ["M3X10/D912-A2", "TME", 0.0604, 100],
         "M3×12 DIN 912 socket head": ["M3X12/D912-A4", "TME", 0.1021, 100],
-        "M8×100 DIN 912, class 8.8": [
-            "any brand, 8.8 zinc",
-            "screw shop",
-            1.79,
-            2
-        ],
+        "M8×100 DIN 912": ["M8X100 DIN 912, A2", "sklep-sruby.pl", 0.8, 1],
         "M3×10 DIN 7991 countersunk": [
             "B3X10/BN20 Bossard, ISO 10642, black steel 10.9",
             "TME",
@@ -648,22 +652,49 @@
             0.2109,
             10
         ],
+        "M5×25 DIN 933 hexagon head, thread to the head": [
+            "M5X25 DIN 933, A2",
+            "sklep-sruby.pl",
+            0.106,
+            1
+        ],
+        "M5 DIN 934 nut": ["M5 DIN 934, A2", "sklep-sruby.pl", 0.033, 1],
         "M2 DIN 125 washer": ["any brand, A2", "screw shop", 0.0165, 200],
-        "M3 DIN 125 washer": ["any brand, A2", "screw shop", 0.017, 100],
-        "M8 DIN 125 washer": ["any brand, A2", "screw shop", 0.073, 25],
-        "M3 DIN 934 nut": ["M3/D934-A2", "TME", 0.0919, 100],
-        "M8 DIN 985 lock nut": ["M8/D985-A2", "TME", 0.198, 100],
+        "M3 DIN 125 washer": [
+            "3.2 x 7 DIN 125, A2",
+            "sklep-sruby.pl",
+            0.016,
+            1
+        ],
+        "M3 DIN 9021 washer, 9 mm wide": [
+            "3.2 x 9 DIN 9021, A2",
+            "sklep-sruby.pl",
+            0.024,
+            1
+        ],
+        "M8 DIN 125 washer": [
+            "8.4 x 16 DIN 125, A2",
+            "sklep-sruby.pl",
+            0.041,
+            1
+        ],
         "M3 DIN 985 lock nut": ["B3/BN161", "TME", 0.0625, 100],
+        "Heat-set insert M8×12.7, hole 9.6": [
+            "Ruthex RX-M8x12.7",
+            "3djake.pl",
+            1.95,
+            20
+        ],
         "Heat-set insert M3×5.7, hole 4.0": [
             "Ruthex RX-M3x5.7",
-            "printer shop",
-            0.33,
+            "3djake.pl",
+            0.35,
             100
         ],
         "Bearing 608-2RS": ["SKF608-2RSH", "TME", 17.9, 1],
         "Disc spring DIN 2093, 16×8.2×0.9": [
-            "any brand",
-            "screw shop",
+            "16×8.2×0.9, phosphated, 5 pieces",
+            "neronpila.pl",
             0.374,
             5
         ],
@@ -687,12 +718,17 @@
             0.0,
             1
         ],
-        "M6 DIN 125 washer": ["any brand, A2", "screw shop", null, 25],
+        "M6 DIN 125 washer": [
+            "6.4 x 12 DIN 125, A2",
+            "sklep-sruby.pl",
+            0.024,
+            1
+        ],
         "M6 DIN 985 lock nut": ["M6/D985-A2", "TME", 0.094, 100],
         "Shoulder screw ISO 7379, 8×50, M6, class 12.9": [
-            "06050737912",
-            "Brymorex",
-            2.88,
+            "ISO 7379-8-M6-50 Elesa+Ganter",
+            "TME",
+            7.31,
             1
         ],
         "Spring plunger M5×18, steel, hexagon 1.5 mm": [

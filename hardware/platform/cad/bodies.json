@@ -195,6 +195,20 @@
 ],
 "mm3": 78.9
 },
+"Screw M3x10 DIN7991 lever (Lever module:1/Screw M3x10 DIN7991 lever:14)": {
+"in": "Lever module/Screw M3x10 DIN7991 lever:14",
+"size": [
+6.7,
+6.7,
+10.0
+],
+"at": [
+5.0,
+62.0,
+-57.5
+],
+"mm3": 78.9
+},
 "Screw M3x10 DIN7991 lever (Lever module:1/Screw M3x10 DIN7991 lever:2)": {
 "in": "Lever module/Screw M3x10 DIN7991 lever:2",
 "size": [
@@ -372,6 +386,20 @@
 ],
 "at": [
 273.2,
+62.0,
+-57.5
+],
+"mm3": 78.9
+},
+"Screw M3x10 DIN7991 lever (Lever module:2/Screw M3x10 DIN7991 lever:14)": {
+"in": "Lever module:2/Screw M3x10 DIN7991 lever:14",
+"size": [
+6.7,
+6.7,
+10.0
+],
+"at": [
+256.2,
 62.0,
 -57.5
 ],
@@ -1385,173 +1413,173 @@
 ],
 "mm3": 78.9
 },
-"Screw M3x10 DIN912 motor": {
-"in": "Lever module/Lever mechanism/Screw M3x10 DIN912 motor",
+"Screw M3x12 DIN912 motor": {
+"in": "Lever module/Lever mechanism/Screw M3x12 DIN912 motor",
 "size": [
-13.0,
+15.0,
 5.5,
 5.5
 ],
 "at": [
-3.0,
+4.3,
 76.5,
 -19.5
 ],
-"mm3": 134.2
+"mm3": 148.3
 },
-"Screw M3x10 DIN912 motor (Lever module:1/Lever mechanism:1/Screw M3x10 DIN912 motor:2)": {
-"in": "Lever module/Lever mechanism/Screw M3x10 DIN912 motor:2",
+"Screw M3x12 DIN912 motor (Lever module:1/Lever mechanism:1/Screw M3x12 DIN912 motor:2)": {
+"in": "Lever module/Lever mechanism/Screw M3x12 DIN912 motor:2",
 "size": [
-13.0,
+15.0,
 5.5,
 5.5
 ],
 "at": [
-3.0,
+4.3,
 76.5,
 -50.5
 ],
-"mm3": 134.2
+"mm3": 148.3
 },
-"Screw M3x10 DIN912 motor (Lever module:1/Lever mechanism:1/Screw M3x10 DIN912 motor:3)": {
-"in": "Lever module/Lever mechanism/Screw M3x10 DIN912 motor:3",
+"Screw M3x12 DIN912 motor (Lever module:1/Lever mechanism:1/Screw M3x12 DIN912 motor:3)": {
+"in": "Lever module/Lever mechanism/Screw M3x12 DIN912 motor:3",
 "size": [
-13.0,
+15.0,
 5.5,
 5.5
 ],
 "at": [
-3.0,
+4.3,
 45.5,
 -50.5
 ],
-"mm3": 134.2
+"mm3": 148.3
 },
-"Screw M3x10 DIN912 motor (Lever module:2/Lever mechanism:1/Screw M3x10 DIN912 motor:1)": {
-"in": "Lever module:2/Lever mechanism/Screw M3x10 DIN912 motor",
+"Screw M3x12 DIN912 motor (Lever module:2/Lever mechanism:1/Screw M3x12 DIN912 motor:1)": {
+"in": "Lever module:2/Lever mechanism/Screw M3x12 DIN912 motor",
 "size": [
-13.0,
+15.0,
 5.5,
 5.5
 ],
 "at": [
-254.2,
+255.5,
 76.5,
 -19.5
 ],
-"mm3": 134.2
+"mm3": 148.3
 },
-"Screw M3x10 DIN912 motor (Lever module:2/Lever mechanism:1/Screw M3x10 DIN912 motor:2)": {
-"in": "Lever module:2/Lever mechanism/Screw M3x10 DIN912 motor:2",
+"Screw M3x12 DIN912 motor (Lever module:2/Lever mechanism:1/Screw M3x12 DIN912 motor:2)": {
+"in": "Lever module:2/Lever mechanism/Screw M3x12 DIN912 motor:2",
 "size": [
-13.0,
+15.0,
 5.5,
 5.5
 ],
 "at": [
-254.2,
+255.5,
 76.5,
 -50.5
 ],
-"mm3": 134.2
+"mm3": 148.3
 },
-"Screw M3x10 DIN912 motor (Lever module:2/Lever mechanism:1/Screw M3x10 DIN912 motor:3)": {
-"in": "Lever module:2/Lever mechanism/Screw M3x10 DIN912 motor:3",
+"Screw M3x12 DIN912 motor (Lever module:2/Lever mechanism:1/Screw M3x12 DIN912 motor:3)": {
+"in": "Lever module:2/Lever mechanism/Screw M3x12 DIN912 motor:3",
 "size": [
-13.0,
+15.0,
 5.5,
 5.5
 ],
 "at": [
-254.2,
+255.5,
 45.5,
 -50.5
 ],
-"mm3": 134.2
+"mm3": 148.3
 },
-"Washer M3 DIN125 motor": {
-"in": "Lever module/Lever mechanism/Washer M3 DIN125 motor",
+"Washer M3 DIN9021 motor": {
+"in": "Lever module/Lever mechanism/Washer M3 DIN9021 motor",
 "size": [
-0.5,
-7.0,
-7.0
+0.8,
+9.0,
+9.0
 ],
 "at": [
-6.2,
+8.4,
 76.5,
 -19.5
 ],
-"mm3": 15.2
+"mm3": 44.5
 },
-"Washer M3 DIN125 motor (Lever module:1/Lever mechanism:1/Washer M3 DIN125 motor:1)": {
-"in": "Lever module/Lever mechanism/Washer M3 DIN125 motor",
+"Washer M3 DIN9021 motor (Lever module:1/Lever mechanism:1/Washer M3 DIN9021 motor:1)": {
+"in": "Lever module/Lever mechanism/Washer M3 DIN9021 motor",
 "size": [
-0.5,
-7.0,
-7.0
+0.8,
+9.0,
+9.0
 ],
 "at": [
-6.2,
+8.4,
 45.5,
 -50.5
 ],
-"mm3": 15.2
+"mm3": 44.5
 },
-"Washer M3 DIN125 motor (Lever module:1/Lever mechanism:1/Washer M3 DIN125 motor:2)": {
-"in": "Lever module/Lever mechanism/Washer M3 DIN125 motor:2",
+"Washer M3 DIN9021 motor (Lever module:1/Lever mechanism:1/Washer M3 DIN9021 motor:2)": {
+"in": "Lever module/Lever mechanism/Washer M3 DIN9021 motor:2",
 "size": [
-0.5,
-7.0,
-7.0
+0.8,
+9.0,
+9.0
 ],
 "at": [
-6.2,
+8.4,
 76.5,
 -50.5
 ],
-"mm3": 15.2
+"mm3": 44.5
 },
-"Washer M3 DIN125 motor (Lever module:2/Lever mechanism:1/Washer M3 DIN125 motor:1)": {
-"in": "Lever module:2/Lever mechanism/Washer M3 DIN125 motor",
+"Washer M3 DIN9021 motor (Lever module:2/Lever mechanism:1/Washer M3 DIN9021 motor:1)": {
+"in": "Lever module:2/Lever mechanism/Washer M3 DIN9021 motor",
 "size": [
-0.5,
-7.0,
-7.0
+0.8,
+9.0,
+9.0
 ],
 "at": [
-257.4,
+259.6,
 45.5,
 -50.5
 ],
-"mm3": 15.2
+"mm3": 44.5
 },
-"Washer M3 DIN125 motor (Lever module:2/Lever mechanism:1/Washer M3 DIN125 motor:2)": {
-"in": "Lever module:2/Lever mechanism/Washer M3 DIN125 motor:2",
+"Washer M3 DIN9021 motor (Lever module:2/Lever mechanism:1/Washer M3 DIN9021 motor:2)": {
+"in": "Lever module:2/Lever mechanism/Washer M3 DIN9021 motor:2",
 "size": [
-0.5,
-7.0,
-7.0
+0.8,
+9.0,
+9.0
 ],
 "at": [
-257.4,
+259.6,
 76.5,
 -50.5
 ],
-"mm3": 15.2
+"mm3": 44.5
 },
-"Washer M3 DIN125 motor (Lever module:2/Lever mechanism:1/Washer M3 DIN125 motor:3)": {
-"in": "Lever module:2/Lever mechanism/Washer M3 DIN125 motor:3",
+"Washer M3 DIN9021 motor (Lever module:2/Lever mechanism:1/Washer M3 DIN9021 motor:3)": {
+"in": "Lever module:2/Lever mechanism/Washer M3 DIN9021 motor:3",
 "size": [
-0.5,
-7.0,
-7.0
+0.8,
+9.0,
+9.0
 ],
 "at": [
-257.4,
+259.6,
 76.5,
 -19.5
 ],
-"mm3": 15.2
+"mm3": 44.5
 },
 "Shoulder screw 8x50 M6 ISO7379 axle": {
 "in": "Lever module/Lever mechanism/Lever arm/Shoulder screw 8x50 M6 ISO7379 axle",
@@ -1608,34 +1636,6 @@
 0.0
 ],
 "mm3": 129.5
-},
-"Washer M8 DIN125 grip nut": {
-"in": "Lever module/Lever mechanism/Lever arm/Washer M8 DIN125 grip nut",
-"size": [
-16.0,
-16.0,
-1.6
-],
-"at": [
-0.0,
--16.0,
-21.7
-],
-"mm3": 233.0
-},
-"Washer M8 DIN125 grip nut (Brake kit:1/Lever arm:3/Washer M8 DIN125 grip nut:1)": {
-"in": "Brake kit/Lever arm:3/Washer M8 DIN125 grip nut",
-"size": [
-16.0,
-16.0,
-1.6
-],
-"at": [
-251.2,
--16.0,
-21.7
-],
-"mm3": 233.0
 },
 "Screw M2x6 DIN912 lever board": {
 "in": "Lever module/Screw M2x6 DIN912 lever board",
@@ -1767,13 +1767,13 @@
 "in": "Brake kit/Motor drive:2/Set screw M3x4 DIN913 pulley",
 "size": [
 3.0,
-3.0,
-4.0
+4.7,
+4.3
 ],
 "at": [
 271.6,
-61.0,
--31.0
+57.6,
+-33.0
 ],
 "mm3": 25.1
 },
@@ -1781,13 +1781,13 @@
 "in": "Brake kit/Motor drive:2/Set screw M3x4 DIN913 pulley:2",
 "size": [
 3.0,
-4.0,
-3.0
+4.3,
+4.7
 ],
 "at": [
 271.6,
-65.5,
--35.0
+63.3,
+-31.1
 ],
 "mm3": 25.1
 },
@@ -2370,7 +2370,7 @@
 "size": [
 16.0,
 16.0,
-1.3
+1.2
 ],
 "at": [
 0.0,
@@ -2383,13 +2383,13 @@
 "in": "Brake kit/Lever arm:3/Disc springs",
 "size": [
 16.0,
-16.0,
-1.3
+15.7,
+5.0
 ],
 "at": [
 251.2,
--16.0,
-110.2
+-44.5,
+106.3
 ],
 "mm3": 133.4
 },
@@ -2398,7 +2398,7 @@
 "size": [
 16.0,
 16.0,
-1.3
+1.2
 ],
 "at": [
 0.0,
@@ -2411,13 +2411,13 @@
 "in": "Brake kit/Lever arm:3/Disc springs",
 "size": [
 16.0,
-16.0,
-1.3
+15.7,
+5.0
 ],
 "at": [
 251.2,
--16.0,
-111.1
+-44.7,
+107.2
 ],
 "mm3": 133.4
 },
@@ -2775,29 +2775,29 @@
 "in": "Lever module/Lever mechanism/Frame",
 "size": [
 66.8,
-142.0,
+147.0,
 88.5
 ],
 "at": [
 0.0,
-18.0,
+15.5,
 -14.2
 ],
-"mm3": 194139.6
+"mm3": 200666.3
 },
 "Frame (Lever module:2/Lever mechanism:1/Frame:1)": {
 "in": "Lever module:2/Lever mechanism/Frame",
 "size": [
 66.8,
-142.0,
+147.0,
 88.5
 ],
 "at": [
 251.2,
-18.0,
+15.5,
 -14.2
 ],
-"mm3": 194139.6
+"mm3": 200666.3
 },
 "Friction pad": {
 "in": "Lever module/Lever mechanism/Friction pad",
@@ -3609,33 +3609,33 @@
 -16.0,
 106.3
 ],
-"mm3": 24398.5
+"mm3": 24524.9
 },
 "Grip G2 ball": {
 "in": "Brake kit/Grip G2",
 "size": [
 40.0,
 40.0,
-42.5
+46.5
 ],
 "at": [
 251.2,
--16.0,
-107.2
+-44.8,
+103.3
 ],
-"mm3": 28206.5
+"mm3": 28331.6
 },
 "Grip G2 cap": {
 "in": "Brake kit/Grip G2",
 "size": [
 17.7,
-17.7,
-5.5
+17.6,
+8.1
 ],
 "at": [
 251.2,
--16.0,
-128.2
+-49.1,
+123.2
 ],
 "mm3": 1060.7
 },
@@ -3651,7 +3651,7 @@
 -16.0,
 106.0
 ],
-"mm3": 48247.3
+"mm3": 48372.4
 },
 "Grip G3 cap": {
 "in": "Drive kit/Grip G3",
@@ -3693,13 +3693,13 @@
 -16.0,
 105.9
 ],
-"mm3": 20208.2
+"mm3": 20334.6
 },
 "Guide": {
 "in": "Lever module/Lever mechanism/Guide",
 "size": [
 35.0,
-106.0,
+114.0,
 6.4
 ],
 "at": [
@@ -3707,13 +3707,13 @@
 -16.0,
 33.2
 ],
-"mm3": 7518.2
+"mm3": 7732.1
 },
 "Guide (Lever module:2/Lever mechanism:1/Guide:1)": {
 "in": "Lever module:2/Lever mechanism/Guide",
 "size": [
 35.0,
-106.0,
+114.0,
 6.4
 ],
 "at": [
@@ -3721,7 +3721,7 @@
 -16.0,
 33.2
 ],
-"mm3": 7518.2
+"mm3": 7732.1
 },
 "Housing": {
 "in": "Lever module/Lever housing",
@@ -3735,7 +3735,7 @@
 -9.0,
 1.7
 ],
-"mm3": 321135.8
+"mm3": 321064.0
 },
 "Housing (Lever module:2/Lever housing:1)": {
 "in": "Lever module:2/Lever housing",
@@ -3749,7 +3749,7 @@
 -9.0,
 1.7
 ],
-"mm3": 321135.8
+"mm3": 321064.0
 },
 "Insert M3 control": {
 "in": "Control module/Insert M3 control",
@@ -4129,6 +4129,20 @@
 ],
 "mm3": 56.0
 },
+"Insert M3 lever (Lever module:1/Insert M3 lever:14)": {
+"in": "Lever module/Insert M3 lever:14",
+"size": [
+4.6,
+4.6,
+5.7
+],
+"at": [
+5.0,
+62.0,
+-55.6
+],
+"mm3": 56.0
+},
 "Insert M3 lever (Lever module:1/Insert M3 lever:15)": {
 "in": "Lever module/Insert M3 lever:15",
 "size": [
@@ -4362,6 +4376,20 @@
 ],
 "at": [
 273.2,
+62.0,
+-55.6
+],
+"mm3": 56.0
+},
+"Insert M3 lever (Lever module:2/Insert M3 lever:14)": {
+"in": "Lever module:2/Insert M3 lever:14",
+"size": [
+4.6,
+4.6,
+5.7
+],
+"at": [
+256.2,
 62.0,
 -55.6
 ],
@@ -4646,6 +4674,34 @@
 22.0
 ],
 "mm3": 56.0
+},
+"Insert M8 grip": {
+"in": "Lever module/Lever mechanism/Lever arm/Insert M8 grip",
+"size": [
+10.1,
+10.1,
+12.7
+],
+"at": [
+0.0,
+-16.0,
+23.4
+],
+"mm3": 522.1
+},
+"Insert M8 grip (Brake kit:1/Lever arm:3/Insert M8 grip:1)": {
+"in": "Brake kit/Lever arm:3/Insert M8 grip",
+"size": [
+10.1,
+12.5,
+14.7
+],
+"at": [
+251.2,
+-22.1,
+22.6
+],
+"mm3": 522.1
 },
 "Knob lights": {
 "in": "Control module/Display unit",
@@ -20289,8 +20345,8 @@
 "in": "Brake kit/Lever arm:3/Lock nut M6 DIN985 axle",
 "size": [
 6.0,
-11.5,
-10.0
+11.2,
+11.2
 ],
 "at": [
 223.2,
@@ -20298,90 +20354,6 @@
 0.0
 ],
 "mm3": 365.7
-},
-"Lock nut M8 DIN985 core": {
-"in": "Lever module/Lever mechanism/Lever arm/Lock nut M8 DIN985 core",
-"size": [
-15.0,
-13.0,
-6.8
-],
-"at": [
-0.0,
--16.0,
-17.5
-],
-"mm3": 640.5
-},
-"Lock nut M8 DIN985 core (Brake kit:1/Lever arm:3/Lock nut M8 DIN985 core:1)": {
-"in": "Brake kit/Lever arm:3/Lock nut M8 DIN985 core",
-"size": [
-15.0,
-13.0,
-6.8
-],
-"at": [
-251.2,
--16.0,
-17.5
-],
-"mm3": 640.5
-},
-"Lock nut collar core": {
-"in": "Lever module/Lever mechanism/Lever arm",
-"size": [
-11.5,
-11.5,
-1.4
-],
-"at": [
-0.0,
--16.0,
-13.5
-],
-"mm3": 42.5
-},
-"Lock nut collar core (Brake kit:1/Lever arm:3)": {
-"in": "Brake kit/Lever arm:3",
-"size": [
-11.5,
-11.5,
-1.4
-],
-"at": [
-251.2,
--16.0,
-13.5
-],
-"mm3": 42.5
-},
-"Lock nut nylon core": {
-"in": "Lever module/Lever mechanism/Lever arm",
-"size": [
-9.6,
-9.6,
-1.2
-],
-"at": [
-0.0,
--16.0,
-13.6
-],
-"mm3": 25.4
-},
-"Lock nut nylon core (Brake kit:1/Lever arm:3)": {
-"in": "Brake kit/Lever arm:3",
-"size": [
-9.6,
-9.6,
-1.2
-],
-"at": [
-251.2,
--16.0,
-13.6
-],
-"mm3": 25.4
 },
 "Main A1 header": {
 "in": "Control module/Main electronics/Main board",
@@ -22057,8 +22029,8 @@
 0.9
 ],
 "at": [
-159.2,
-68.6,
+158.9,
+58.3,
 -50.4
 ],
 "mm3": 1.4
@@ -22066,13 +22038,13 @@
 "Main C41 end": {
 "in": "Control module/Main electronics/Main board",
 "size": [
-1.2,
 0.4,
+1.2,
 1.0
 ],
 "at": [
-159.2,
-67.8,
+158.1,
+58.3,
 -50.4
 ],
 "mm3": 0.5
@@ -22080,13 +22052,13 @@
 "Main C41 end (2)": {
 "in": "Control module/Main electronics/Main board",
 "size": [
-1.2,
 0.4,
+1.2,
 1.0
 ],
 "at": [
-159.2,
-69.3,
+159.7,
+58.3,
 -50.4
 ],
 "mm3": 0.5
@@ -28377,33 +28349,33 @@
 ],
 "mm3": 33607.4
 },
-"Nut M3 DIN934 shank": {
-"in": "Lever module/Lever mechanism/Lever arm/Nut M3 DIN934 shank",
+"Nut M5 DIN934 belt": {
+"in": "Lever module/Lever mechanism/Nut M5 DIN934 belt",
 "size": [
-6.4,
-2.4,
-5.5
+9.2,
+4.7,
+8.0
 ],
 "at": [
-0.0,
--7.1,
-0.0
+-15.8,
+21.3,
+-43.0
 ],
-"mm3": 44.9
+"mm3": 165.2
 },
-"Nut M3 DIN934 shank (Brake kit:1/Lever arm:3/Nut M3 DIN934 shank:1)": {
-"in": "Brake kit/Lever arm:3/Nut M3 DIN934 shank",
+"Nut M5 DIN934 belt (Lever module:2/Lever mechanism:1/Nut M5 DIN934 belt:1)": {
+"in": "Lever module:2/Lever mechanism/Nut M5 DIN934 belt",
 "size": [
-6.4,
-2.4,
-5.5
+9.2,
+4.7,
+8.0
 ],
 "at": [
-251.2,
--7.1,
-0.0
+235.4,
+21.3,
+-43.0
 ],
-"mm3": 44.9
+"mm3": 165.2
 },
 "PCB direction": {
 "in": "Direction plate/Direction board",
@@ -29383,49 +29355,49 @@
 -16.0,
 24.3
 ],
-"mm3": 38248.0
+"mm3": 37188.9
 },
 "Panel N1 legend red": {
 "in": "Drive kit/Panel N1",
 "size": [
 4.5,
-6.8,
+8.3,
 0.6
 ],
 "at": [
 20.2,
--41.1,
+-44.7,
 33.7
 ],
-"mm3": 18.3
+"mm3": 22.3
 },
 "Panel N1 legend white": {
 "in": "Drive kit/Panel N1",
 "size": [
 4.5,
-25.2,
+29.2,
 0.6
 ],
 "at": [
 20.2,
--0.1,
+2.3,
 33.7
 ],
-"mm3": 37.8
+"mm3": 43.7
 },
 "Panel N1 legend white (2)": {
 "in": "Drive kit/Panel N1",
 "size": [
 4.5,
-16.3,
+18.4,
 0.6
 ],
 "at": [
 20.2,
--27.5,
+-28.9,
 33.7
 ],
-"mm3": 24.4
+"mm3": 27.6
 },
 "Panel N1 legend white (3)": {
 "in": "Drive kit/Panel N1",
@@ -29436,7 +29408,7 @@
 ],
 "at": [
 25.9,
-10.3,
+14.6,
 33.7
 ],
 "mm3": 3.9
@@ -29464,7 +29436,7 @@
 ],
 "at": [
 26.1,
--33.4,
+-35.8,
 33.7
 ],
 "mm3": 5.7
@@ -29478,7 +29450,7 @@
 ],
 "at": [
 30.0,
--33.4,
+-35.8,
 33.7
 ],
 "mm3": 5.3
@@ -29492,7 +29464,7 @@
 ],
 "at": [
 26.0,
--41.1,
+-44.7,
 33.7
 ],
 "mm3": 4.7
@@ -29506,7 +29478,7 @@
 ],
 "at": [
 29.6,
--41.1,
+-44.7,
 33.7
 ],
 "mm3": 5.7
@@ -29523,21 +29495,21 @@
 -16.0,
 24.3
 ],
-"mm3": 38263.0
+"mm3": 37208.9
 },
 "Panel N2 legend white": {
 "in": "Other levers (not in this desk)",
 "size": [
 4.5,
-24.2,
+28.2,
 0.6
 ],
 "at": [
 20.2,
-0.4,
+2.8,
 33.7
 ],
-"mm3": 36.3
+"mm3": 42.2
 },
 "Panel N2 legend white (10)": {
 "in": "Other levers (not in this desk)",
@@ -29548,7 +29520,7 @@
 ],
 "at": [
 33.8,
-11.4,
+15.7,
 33.7
 ],
 "mm3": 1.6
@@ -29562,7 +29534,7 @@
 ],
 "at": [
 35.1,
-10.2,
+14.5,
 33.7
 ],
 "mm3": 1.5
@@ -29576,7 +29548,7 @@
 ],
 "at": [
 36.3,
-9.0,
+13.3,
 33.7
 ],
 "mm3": 1.6
@@ -29590,7 +29562,7 @@
 ],
 "at": [
 25.8,
--0.1,
+2.3,
 33.7
 ],
 "mm3": 3.0
@@ -29599,15 +29571,15 @@
 "in": "Other levers (not in this desk)",
 "size": [
 4.5,
-24.2,
+28.2,
 0.6
 ],
 "at": [
 20.2,
--32.4,
+-34.8,
 33.7
 ],
-"mm3": 36.3
+"mm3": 42.2
 },
 "Panel N2 legend white (15)": {
 "in": "Other levers (not in this desk)",
@@ -29618,7 +29590,7 @@
 ],
 "at": [
 20.2,
--19.3,
+-19.7,
 33.7
 ],
 "mm3": 2.2
@@ -29632,7 +29604,7 @@
 ],
 "at": [
 25.6,
--19.4,
+-19.7,
 33.7
 ],
 "mm3": 4.0
@@ -29646,7 +29618,7 @@
 ],
 "at": [
 28.1,
--18.2,
+-18.5,
 33.7
 ],
 "mm3": 1.6
@@ -29660,7 +29632,7 @@
 ],
 "at": [
 29.4,
--19.4,
+-19.7,
 33.7
 ],
 "mm3": 1.5
@@ -29674,7 +29646,7 @@
 ],
 "at": [
 30.6,
--20.6,
+-20.9,
 33.7
 ],
 "mm3": 1.6
@@ -29688,7 +29660,7 @@
 ],
 "at": [
 20.2,
--12.7,
+-12.3,
 33.7
 ],
 "mm3": 2.2
@@ -29702,7 +29674,7 @@
 ],
 "at": [
 25.4,
--42.3,
+-46.6,
 33.7
 ],
 "mm3": 2.4
@@ -29716,7 +29688,7 @@
 ],
 "at": [
 28.5,
--42.3,
+-46.6,
 33.7
 ],
 "mm3": 4.0
@@ -29730,7 +29702,7 @@
 ],
 "at": [
 31.4,
--42.3,
+-46.6,
 33.7
 ],
 "mm3": 4.0
@@ -29744,7 +29716,7 @@
 ],
 "at": [
 33.8,
--41.1,
+-45.4,
 33.7
 ],
 "mm3": 1.6
@@ -29758,7 +29730,7 @@
 ],
 "at": [
 35.1,
--42.3,
+-46.6,
 33.7
 ],
 "mm3": 1.5
@@ -29772,7 +29744,7 @@
 ],
 "at": [
 36.3,
--43.5,
+-47.8,
 33.7
 ],
 "mm3": 1.6
@@ -29786,7 +29758,7 @@
 ],
 "at": [
 26.1,
--31.9,
+-34.3,
 33.7
 ],
 "mm3": 5.7
@@ -29842,7 +29814,7 @@
 ],
 "at": [
 25.6,
--12.7,
+-12.4,
 33.7
 ],
 "mm3": 4.0
@@ -29870,7 +29842,7 @@
 ],
 "at": [
 28.1,
--11.5,
+-11.2,
 33.7
 ],
 "mm3": 1.6
@@ -29884,7 +29856,7 @@
 ],
 "at": [
 29.4,
--12.7,
+-12.4,
 33.7
 ],
 "mm3": 1.5
@@ -29898,7 +29870,7 @@
 ],
 "at": [
 30.6,
--13.9,
+-13.6,
 33.7
 ],
 "mm3": 1.6
@@ -29912,7 +29884,7 @@
 ],
 "at": [
 25.4,
-10.3,
+14.6,
 33.7
 ],
 "mm3": 2.4
@@ -29926,7 +29898,7 @@
 ],
 "at": [
 28.5,
-10.3,
+14.6,
 33.7
 ],
 "mm3": 4.0
@@ -29940,7 +29912,7 @@
 ],
 "at": [
 31.4,
-10.3,
+14.6,
 33.7
 ],
 "mm3": 4.0
@@ -29957,13 +29929,13 @@
 -16.0,
 24.3
 ],
-"mm3": 38356.8
+"mm3": 37310.5
 },
 "Panel N3 legend white": {
 "in": "Other levers (not in this desk)",
 "size": [
 4.5,
-57.9,
+66.5,
 0.6
 ],
 "at": [
@@ -29971,7 +29943,7 @@
 -16.0,
 33.7
 ],
-"mm3": 32.5
+"mm3": 36.6
 },
 "Panel N3 legend white (2)": {
 "in": "Other levers (not in this desk)",
@@ -29982,7 +29954,7 @@
 ],
 "at": [
 25.4,
-12.5,
+16.8,
 33.7
 ],
 "mm3": 2.4
@@ -29996,7 +29968,7 @@
 ],
 "at": [
 28.5,
-12.5,
+16.8,
 33.7
 ],
 "mm3": 4.0
@@ -30010,7 +29982,7 @@
 ],
 "at": [
 31.4,
-12.5,
+16.8,
 33.7
 ],
 "mm3": 4.0
@@ -30024,7 +29996,7 @@
 ],
 "at": [
 33.8,
-13.7,
+18.0,
 33.7
 ],
 "mm3": 1.6
@@ -30038,7 +30010,7 @@
 ],
 "at": [
 35.1,
-12.5,
+16.8,
 33.7
 ],
 "mm3": 1.5
@@ -30052,7 +30024,7 @@
 ],
 "at": [
 36.3,
-11.3,
+15.6,
 33.7
 ],
 "mm3": 1.6
@@ -30066,7 +30038,7 @@
 ],
 "at": [
 26.3,
--30.7,
+-32.4,
 33.7
 ],
 "mm3": 6.8
@@ -30080,7 +30052,7 @@
 ],
 "at": [
 25.6,
--44.6,
+-48.9,
 33.7
 ],
 "mm3": 4.0
@@ -30097,7 +30069,7 @@
 -16.0,
 24.3
 ],
-"mm3": 38331.5
+"mm3": 37289.3
 },
 "Panel N4 legend red": {
 "in": "Other levers (not in this desk)",
@@ -30108,7 +30080,7 @@
 ],
 "at": [
 20.2,
--42.6,
+-46.4,
 33.7
 ],
 "mm3": 6.5
@@ -30122,7 +30094,7 @@
 ],
 "at": [
 20.2,
-12.5,
+16.8,
 33.7
 ],
 "mm3": 2.2
@@ -30136,7 +30108,7 @@
 ],
 "at": [
 20.2,
--7.5,
+-6.6,
 33.7
 ],
 "mm3": 2.2
@@ -30150,7 +30122,7 @@
 ],
 "at": [
 25.8,
--7.5,
+-6.6,
 33.7
 ],
 "mm3": 3.5
@@ -30164,7 +30136,7 @@
 ],
 "at": [
 28.9,
--7.6,
+-6.7,
 33.7
 ],
 "mm3": 1.3
@@ -30178,7 +30150,7 @@
 ],
 "at": [
 33.7,
--7.5,
+-6.6,
 33.7
 ],
 "mm3": 5.7
@@ -30192,7 +30164,7 @@
 ],
 "at": [
 37.0,
--6.9,
+-6.0,
 33.7
 ],
 "mm3": 1.2
@@ -30206,7 +30178,7 @@
 ],
 "at": [
 37.0,
--8.2,
+-7.3,
 33.7
 ],
 "mm3": 1.2
@@ -30220,7 +30192,7 @@
 ],
 "at": [
 20.2,
--15.4,
+-15.3,
 33.7
 ],
 "mm3": 2.2
@@ -30234,7 +30206,7 @@
 ],
 "at": [
 26.1,
--15.4,
+-15.3,
 33.7
 ],
 "mm3": 5.7
@@ -30262,7 +30234,7 @@
 ],
 "at": [
 20.2,
--23.2,
+-24.0,
 33.7
 ],
 "mm3": 2.2
@@ -30276,7 +30248,7 @@
 ],
 "at": [
 25.8,
-12.5,
+16.8,
 33.7
 ],
 "mm3": 3.5
@@ -30290,7 +30262,7 @@
 ],
 "at": [
 26.1,
--23.2,
+-24.0,
 33.7
 ],
 "mm3": 5.7
@@ -30304,7 +30276,7 @@
 ],
 "at": [
 30.2,
--23.8,
+-24.6,
 33.7
 ],
 "mm3": 4.8
@@ -30318,7 +30290,7 @@
 ],
 "at": [
 33.9,
--23.8,
+-24.6,
 33.7
 ],
 "mm3": 3.3
@@ -30332,7 +30304,7 @@
 ],
 "at": [
 36.8,
--23.8,
+-24.6,
 33.7
 ],
 "mm3": 2.9
@@ -30346,7 +30318,7 @@
 ],
 "at": [
 26.0,
--42.6,
+-46.4,
 33.7
 ],
 "mm3": 4.7
@@ -30360,7 +30332,7 @@
 ],
 "at": [
 29.6,
--42.6,
+-46.4,
 33.7
 ],
 "mm3": 5.7
@@ -30374,7 +30346,7 @@
 ],
 "at": [
 28.9,
-12.5,
+16.8,
 33.7
 ],
 "mm3": 2.2
@@ -30388,7 +30360,7 @@
 ],
 "at": [
 20.2,
-1.3,
+3.4,
 33.7
 ],
 "mm3": 2.2
@@ -30402,7 +30374,7 @@
 ],
 "at": [
 25.8,
-1.3,
+3.4,
 33.7
 ],
 "mm3": 3.5
@@ -30416,7 +30388,7 @@
 ],
 "at": [
 28.9,
-2.0,
+4.0,
 33.7
 ],
 "mm3": 1.2
@@ -30430,7 +30402,7 @@
 ],
 "at": [
 28.9,
-0.6,
+2.7,
 33.7
 ],
 "mm3": 1.2
@@ -30444,7 +30416,7 @@
 ],
 "at": [
 33.7,
-1.3,
+3.4,
 33.7
 ],
 "mm3": 5.7
@@ -30458,7 +30430,7 @@
 ],
 "at": [
 37.0,
-1.3,
+3.4,
 33.7
 ],
 "mm3": 1.3
@@ -30475,21 +30447,21 @@
 -16.0,
 24.3
 ],
-"mm3": 37796.2
+"mm3": 36675.0
 },
 "Panel N5 legend blue": {
 "in": "Other levers (not in this desk)",
 "size": [
 18.6,
-31.8,
+35.6,
 0.6
 ],
 "at": [
 27.3,
-0.5,
+2.9,
 33.7
 ],
-"mm3": 312.8
+"mm3": 355.8
 },
 "Panel N5 legend blue (2)": {
 "in": "Other levers (not in this desk)",
@@ -30500,7 +30472,7 @@
 ],
 "at": [
 29.1,
-11.3,
+15.6,
 33.7
 ],
 "mm3": 0.4
@@ -30514,7 +30486,7 @@
 ],
 "at": [
 24.5,
--4.9,
+-3.6,
 33.7
 ],
 "mm3": 1.3
@@ -30528,7 +30500,7 @@
 ],
 "at": [
 21.6,
-12.5,
+16.8,
 33.7
 ],
 "mm3": 3.0
@@ -30542,7 +30514,7 @@
 ],
 "at": [
 30.5,
--4.9,
+-3.6,
 33.7
 ],
 "mm3": 3.1
@@ -30556,7 +30528,7 @@
 ],
 "at": [
 32.9,
--4.4,
+-3.1,
 33.7
 ],
 "mm3": 2.3
@@ -30570,7 +30542,7 @@
 ],
 "at": [
 21.6,
--11.5,
+-11.1,
 33.7
 ],
 "mm3": 3.0
@@ -30584,7 +30556,7 @@
 ],
 "at": [
 24.7,
--11.6,
+-11.1,
 33.7
 ],
 "mm3": 1.3
@@ -30598,7 +30570,7 @@
 ],
 "at": [
 21.4,
--18.4,
+-18.6,
 33.7
 ],
 "mm3": 4.0
@@ -30612,7 +30584,7 @@
 ],
 "at": [
 25.4,
-11.9,
+16.3,
 33.7
 ],
 "mm3": 4.8
@@ -30626,7 +30598,7 @@
 ],
 "at": [
 29.2,
-11.9,
+16.2,
 33.7
 ],
 "mm3": 3.3
@@ -30640,7 +30612,7 @@
 ],
 "at": [
 32.0,
-11.9,
+16.2,
 33.7
 ],
 "mm3": 2.9
@@ -30654,7 +30626,7 @@
 ],
 "at": [
 21.6,
-3.2,
+5.6,
 33.7
 ],
 "mm3": 3.0
@@ -30668,7 +30640,7 @@
 ],
 "at": [
 24.7,
-3.2,
+5.6,
 33.7
 ],
 "mm3": 2.2
@@ -30682,7 +30654,7 @@
 ],
 "at": [
 21.5,
--4.9,
+-3.6,
 33.7
 ],
 "mm3": 2.7
@@ -30696,7 +30668,7 @@
 ],
 "at": [
 24.5,
--4.9,
+-3.6,
 33.7
 ],
 "mm3": 3.2
@@ -30710,7 +30682,7 @@
 ],
 "at": [
 27.6,
--4.9,
+-3.6,
 33.7
 ],
 "mm3": 3.1
@@ -30719,15 +30691,15 @@
 "in": "Other levers (not in this desk)",
 "size": [
 18.6,
-26.2,
+29.4,
 0.6
 ],
 "at": [
 27.3,
--35.3,
+-38.0,
 33.7
 ],
-"mm3": 261.3
+"mm3": 297.4
 },
 "Panel N5 legend yellow (2)": {
 "in": "Other levers (not in this desk)",
@@ -30738,7 +30710,7 @@
 ],
 "at": [
 24.5,
--35.5,
+-37.8,
 33.7
 ],
 "mm3": 1.3
@@ -30755,7 +30727,7 @@
 -16.0,
 24.3
 ],
-"mm3": 38370.7
+"mm3": 37328.5
 },
 "Panel N6 legend white": {
 "in": "Other levers (not in this desk)",
@@ -30766,7 +30738,7 @@
 ],
 "at": [
 21.7,
-10.6,
+14.4,
 33.7
 ],
 "mm3": 3.9
@@ -30808,7 +30780,7 @@
 ],
 "at": [
 21.7,
--28.4,
+-29.7,
 33.7
 ],
 "mm3": 3.9
@@ -30822,7 +30794,7 @@
 ],
 "at": [
 24.9,
--28.4,
+-29.8,
 33.7
 ],
 "mm3": 1.3
@@ -30836,7 +30808,7 @@
 ],
 "at": [
 21.4,
--42.6,
+-46.4,
 33.7
 ],
 "mm3": 4.0
@@ -30850,7 +30822,7 @@
 ],
 "at": [
 25.7,
-10.0,
+13.8,
 33.7
 ],
 "mm3": 4.8
@@ -30864,7 +30836,7 @@
 ],
 "at": [
 29.5,
-9.9,
+13.8,
 33.7
 ],
 "mm3": 3.3
@@ -30878,7 +30850,7 @@
 ],
 "at": [
 32.3,
-9.9,
+13.8,
 33.7
 ],
 "mm3": 2.9
@@ -30892,7 +30864,7 @@
 ],
 "at": [
 21.7,
--3.6,
+-2.3,
 33.7
 ],
 "mm3": 3.9
@@ -30906,7 +30878,7 @@
 ],
 "at": [
 24.9,
--3.7,
+-2.3,
 33.7
 ],
 "mm3": 2.2
@@ -30962,7 +30934,7 @@
 ],
 "at": [
 230.9,
--42.6,
+-46.4,
 33.7
 ],
 "mm3": 14.6
@@ -30976,7 +30948,7 @@
 ],
 "at": [
 230.9,
-12.5,
+16.8,
 33.7
 ],
 "mm3": 2.2
@@ -30990,7 +30962,7 @@
 ],
 "at": [
 225.5,
--10.6,
+-10.1,
 33.7
 ],
 "mm3": 2.8
@@ -31004,7 +30976,7 @@
 ],
 "at": [
 230.9,
--19.0,
+-19.3,
 33.7
 ],
 "mm3": 2.2
@@ -31018,7 +30990,7 @@
 ],
 "at": [
 225.5,
--19.0,
+-19.3,
 33.7
 ],
 "mm3": 4.0
@@ -31032,7 +31004,7 @@
 ],
 "at": [
 230.9,
--28.4,
+-29.7,
 33.7
 ],
 "mm3": 2.2
@@ -31046,7 +31018,7 @@
 ],
 "at": [
 221.5,
--28.4,
+-29.7,
 33.7
 ],
 "mm3": 5.7
@@ -31060,7 +31032,7 @@
 ],
 "at": [
 225.3,
--28.4,
+-29.7,
 33.7
 ],
 "mm3": 5.3
@@ -31074,7 +31046,7 @@
 ],
 "at": [
 221.6,
--42.6,
+-46.4,
 33.7
 ],
 "mm3": 4.7
@@ -31088,7 +31060,7 @@
 ],
 "at": [
 225.2,
--42.6,
+-46.4,
 33.7
 ],
 "mm3": 5.7
@@ -31102,7 +31074,7 @@
 ],
 "at": [
 222.1,
-12.5,
+16.8,
 33.7
 ],
 "mm3": 3.5
@@ -31116,7 +31088,7 @@
 ],
 "at": [
 225.2,
-12.5,
+16.8,
 33.7
 ],
 "mm3": 4.7
@@ -31130,7 +31102,7 @@
 ],
 "at": [
 230.9,
--0.9,
+0.9,
 33.7
 ],
 "mm3": 2.2
@@ -31144,7 +31116,7 @@
 ],
 "at": [
 221.9,
--0.9,
+0.9,
 33.7
 ],
 "mm3": 5.3
@@ -31158,7 +31130,7 @@
 ],
 "at": [
 225.4,
--0.9,
+0.9,
 33.7
 ],
 "mm3": 4.2
@@ -31172,7 +31144,7 @@
 ],
 "at": [
 230.9,
--10.6,
+-10.1,
 33.7
 ],
 "mm3": 2.2
@@ -31186,7 +31158,7 @@
 ],
 "at": [
 218.7,
--10.6,
+-10.1,
 33.7
 ],
 "mm3": 5.3
@@ -31200,7 +31172,7 @@
 ],
 "at": [
 222.2,
--10.6,
+-10.1,
 33.7
 ],
 "mm3": 4.7
@@ -31217,7 +31189,7 @@
 -16.0,
 24.3
 ],
-"mm3": 38276.6
+"mm3": 37230.5
 },
 "Panel N8 control": {
 "in": "Control module/Control panel/Panel N8 control",
@@ -34849,29 +34821,29 @@
 "in": "Lever module/Lever mechanism/Lever arm/Rotor",
 "size": [
 27.3,
-104.0,
-78.0
+114.0,
+91.2
 ],
 "at": [
 3.7,
 -16.0,
-13.0
+11.4
 ],
-"mm3": 107844.6
+"mm3": 168533.4
 },
 "Rotor (Brake kit:1/Lever arm:3/Rotor:1)": {
 "in": "Brake kit/Lever arm:3/Rotor",
 "size": [
 27.3,
-104.0,
-78.0
+113.9,
+98.4
 ],
 "at": [
-254.8,
+254.9,
 -16.0,
-13.0
+7.8
 ],
-"mm3": 107844.6
+"mm3": 168533.4
 },
 "Rubber foot outer": {
 "in": "Lever module/Lever housing",
@@ -35405,6 +35377,34 @@
 ],
 "mm3": 35.2
 },
+"Screw M5x25 DIN933 belt": {
+"in": "Lever module/Lever mechanism/Screw M5x25 DIN933 belt",
+"size": [
+9.2,
+28.5,
+8.0
+],
+"at": [
+-15.8,
+25.6,
+-43.0
+],
+"mm3": 683.1
+},
+"Screw M5x25 DIN933 belt (Lever module:2/Lever mechanism:1/Screw M5x25 DIN933 belt:1)": {
+"in": "Lever module:2/Lever mechanism/Screw M5x25 DIN933 belt",
+"size": [
+9.2,
+28.5,
+8.0
+],
+"at": [
+235.4,
+25.6,
+-43.0
+],
+"mm3": 683.1
+},
 "Screw M8x100 DIN912 core": {
 "in": "Lever module/Lever mechanism/Lever arm/Screw M8x100 DIN912 core",
 "size": [
@@ -35423,13 +35423,13 @@
 "in": "Brake kit/Lever arm:3/Screw M8x100 DIN912 core",
 "size": [
 13.0,
-13.0,
-108.0
+37.6,
+106.7
 ],
 "at": [
 251.2,
--16.0,
-65.9
+-34.4,
+64.0
 ],
 "mm3": 5699.5
 },
@@ -35563,13 +35563,13 @@
 "in": "Brake kit/Lever arm:3/Set screw M3x10 DIN913 shank",
 "size": [
 3.0,
-10.0,
-3.0
+10.3,
+5.2
 ],
 "at": [
 251.2,
--7.0,
-0.0
+-7.3,
+2.3
 ],
 "mm3": 54.8
 },
@@ -35969,43 +35969,43 @@
 "in": "Lever module/Lever mechanism/Lever arm/Stem H60",
 "size": [
 15.9,
-17.8,
+15.9,
 74.0
 ],
 "at": [
 0.0,
--15.1,
+-16.0,
 67.0
 ],
-"mm3": 10822.4
+"mm3": 10580.0
 },
 "Stem H60 (Brake kit:1/Lever arm:3/Stem H60:1)": {
 "in": "Brake kit/Lever arm:3/Stem H60",
 "size": [
 15.9,
-17.8,
-74.0
+34.3,
+75.3
 ],
 "at": [
 251.2,
--15.1,
-67.0
+-33.4,
+64.7
 ],
-"mm3": 10822.4
+"mm3": 10580.0
 },
 "Stem H80": {
 "in": "Other levers (not in this desk)",
 "size": [
 15.9,
-17.8,
+15.9,
 94.0
 ],
 "at": [
 0.0,
--15.1,
+-16.0,
 77.0
 ],
-"mm3": 13683.1
+"mm3": 13442.8
 },
 "Symbols: Boss-Extrude1": {
 "in": "Control module/Main electronics/Pico 2 W",
@@ -38391,13 +38391,13 @@
 "in": "Brake kit/Lever arm:3/Washer M8 DIN125 grip",
 "size": [
 16.0,
-16.0,
-1.6
+15.9,
+5.7
 ],
 "at": [
 251.2,
--16.0,
-108.8
+-44.2,
+105.1
 ],
 "mm3": 233.0
 }

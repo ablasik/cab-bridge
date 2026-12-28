@@ -31,6 +31,7 @@ class Board:
         s.wires = []  # (net, 'F' or 'B', [(x, y), ...], width): tracks drawn by hand. The router leaves them as they are and joins the rest of the net to them; their vias stand in s.vias
         s.tied = set()
         s.away = {}
+        s.quiet = []  # boxes where no track may lie on the back, so that the ground there stays whole
         B[name] = (
             s  # cut: 45 degree cut of the two upper corners, head: radius kept free round a screw, solid: ground pads without thermal spokes, texts: (side, text, x, y) near that place, away: net -> boxes its tracks keep out of
         )
@@ -703,9 +704,9 @@ row(w, 'J5', 'BUTTON PANEL', 'JST_B9B_PH', 'F', [(-27 + 2 * i, 25.9) for i in ra
 # each side of the desk has its own 20 V fuse, its own RS-485 and its own resistors in the reset lines: a fault on one side leaves the other one and the Pico alone
 for q, X, k_, (F_, V_) in (('L', -38.6, 1, ('F2', 'U6')), ('R', 38.6, -1, ('F3', 'U7'))):  # fuse behind the plug, transceiver in front of it, the small parts in one column beside it
     d_, x_ = '0' if q == 'L' else '1', -33.6 * k_
-    pair(F_, '0.75A 33V', 'PTC_1812', X, 95.6, 'VMAIN', '+20V_' + q, 2.615, (1.78, 3.15), 'Littelfuse 1812L075/33DR', (4.7, 3.4), up=True)
+    pair(F_, '1.1A 33V', 'PTC_1812', X, 95.6, 'VMAIN', '+20V_' + q, 2.615, (1.78, 3.15), 'Littelfuse 1812L110/33MR', (4.7, 3.4), up=True)
     spun(w, V_, 'SN65HVD75', 'SOIC8_485', 'F', -35.0 * k_, 60.4, 0 if k_ > 0 else 180, SO8(RS485('RX' + d_, 'DE' + d_, 'TX' + d_, 'RS_A' + d_, 'RS_B' + d_, '+3V3')), T_485, ('r', 3.9, 4.9))
-    two(w, 'C4' + d_, '100n', 'F', x_, 66.25, '+3V3', 'GND', 90, 'C_0805')
+    two(w, 'C4' + d_, '100n', 'F', *((x_, 66.25) if q == 'L' else (33.3, 56.0)), '+3V3', 'GND', 90 if q == 'L' else 0, 'C_0805')  # U7 is turned round, its supply leg lies below
     two(w, 'R5' + d_, '330', 'F', x_, 70.35, 'RUN1', 'RUN1_' + q, 90)
     two(w, 'R6' + d_, '330', 'F', x_, 74.45, 'RUN2', 'RUN2_' + q, 90)
     two(w, 'R4' + d_, '120', 'F', x_, 78.55, 'RS_A' + d_, 'RS_B' + d_, 90)
@@ -719,8 +720,9 @@ for i, (r_, v_, a_, c_) in enumerate([
 # the reset lines rest at ground: while the Pico does not drive them (in its own reset, during an update, after its watchdog) every motor chip stands in reset. 3.3 kOhm: an input of the RP2350 may leak 120 uA (erratum E9), that needs 8.2 kOhm or less
 for r_, n_, x in (('R23', 'RUN1', -21.8), ('R24', 'RUN2', -26.4)):  # beside their pins
     two(w, r_, '3k3', 'F', x, 60.2, n_, 'GND')
-w.cuts = [('F', 5.5, y) for y in (28.2, 28.85, 29.5)] + [('F', 5.4, 80.9), ('B', 2.6, 84.2)] + [('F', 4.55, 72.52)]
+w.cuts = [('F', 26.44, 35.9)]
 w.solid |= {(j, k) for j in ('J2', 'J7') for k in '2468'} | {('A1', '13'), ('J6', '2'), ('J6', '4'),  ('C40', '2'), ('C41', '2'), ('J5', '4'), ('J5', '8'), ('A1', '33'), ('C14', '2')}  # tracks on both sides leave them one spoke
+w.quiet = [(-34.0, 72.5, -20.0, 86.0), (11.5, 64.5, 18.5, 72.5), (11.5, 72.5, 23.5, 86.0)]  # the current of a converter runs back from its output capacitors to its chip
 w.power = {'+3V3', 'VSYS', '+20V_L', '+20V_R', '+12V'}
 # ground pins next to the pad under their chip go straight to it
 w.ties += [(0.1, 86.8, 1.1, 86.8), (2.3, 86.1, 2.3, 87.1), (3.3, 86.1, 3.3, 87.1), (4.0, 86.8, 3.0, 86.8), (-3.4, 69.175, -5.6, 69.175)]
@@ -744,7 +746,7 @@ w.holes = [(x, y, 2.4) for x in (-41.2, 41.2) for y in (25.8, 103.7)] + [(x, 58.
 w.solid |= {(j, k) for j in ('J1', 'J4') for k in ('A1', 'B1')} | {('C15', '2'), ('C1', '2'), ('C2', '2'), ('C28', '1')} | {('U8', k) for k in ('1', '2', '3', '6', '8', '10', '11', '12')} | {('C20', '1'), ('R35', '1')}
 for n_ in {p[2] for q in w.parts for p in q['pads']} - {None, 'GND'}:  # no tracks under the shells of the two sockets, only the data lines cross right behind their legs
     w.away.setdefault(n_, []).extend((x - 4.4, 102.6 if n_ in ('D+', 'D-') else 100.85, x + 4.4, 107.5) for x in (0.05, 20.95))
-for n_ in ('SDA0', 'SCL0', 'LAMP_EN', 'LAMP_FAULT', 'V20_OK', 'USB_OK', 'RUN1', 'RUN2', 'TX0', 'RX0', 'DE0', 'TX1', 'RX1', 'DE1', 'PANEL_INT', '+3V3'):  # no signal under a coil
+for n_ in ('SDA0', 'SCL0', 'LAMP_EN', 'LAMP_FAULT', 'V20_OK', 'USB_OK', 'RUN1', 'RUN2', 'TX0', 'RX0', 'DE0', 'TX1', 'RX1', 'DE1', 'RS_A0', 'RS_B0', 'RS_A1', 'RS_B1', 'PANEL_INT', '+3V3'):  # no signal under a coil
     w.away.setdefault(n_, []).extend((x - 6.75, 63.15, x + 6.75, 75.65) for x in (-18.0, 25.5))
 w.away['VBUS'].append((10.8, 60, 35.0, 107.5))  # never under the two data lines
 w.away['VMAIN'].append((-23.5, 95.0, 11.0, 107.5))  # to U2 the short way below F1, not round it along the edge

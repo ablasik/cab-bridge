@@ -286,7 +286,7 @@ static void checkDiagnosis() {
   motor(Verdict::Bad, MotorFault::SensorShorted, "MOTOR TEMP");
   motor(Verdict::Bad, MotorFault::MotorHot, "cool down");
   motor(Verdict::Bad, MotorFault::ChipHot, "cool down");
-  motor(Verdict::Bad, MotorFault::NoZeroMark, "two teeth");
+  motor(Verdict::Bad, MotorFault::NoZeroMark, "one tooth");
   motor(Verdict::Bad, MotorFault::Refused, "number");
   motor(Verdict::Warn, MotorFault::Charger, "45 W");
   fault(Verdict::Warn, "Left side, module 1", "RS-485", "loose", [](Desk& d) { d.state.motors[0].lost = 200; });
@@ -499,11 +499,11 @@ int main() {
   feels.setBrake(false);
   assert(feels.feel == FEEL_DRIVE && feels.emergency == 145);
 
-  // The desk itself: stops at 40.3 degrees, the ridge holds the lever from 28.9 on, its crest is at 33.8.
-  LeverConfig desk = lever(Source::Angle, 3000, 3000 - 459, 3000 - 917);
+  // The desk itself: stops at 44.3 degrees, the ridge holds the lever from 31.8 on, its crest is at 37.2.
+  LeverConfig desk = lever(Source::Angle, 3000, 3000 - 504, 3000 - 1008);
   desk.zone = 70, desk.emergency = 145;
-  auto brakeAt = [&](double degrees) { return (int)(3000 - 459 + degrees * 4096 / 360 + 0.5); };
-  assert(desk.position(brakeAt(28.5)) == 0 && !desk.atEmergency(brakeAt(33.0), false) && desk.atEmergency(brakeAt(33.5), false));
+  auto brakeAt = [&](double degrees) { return (int)(3000 - 504 + degrees * 4096 / 360 + 0.5); };
+  assert(desk.position(brakeAt(31.3)) == 0 && !desk.atEmergency(brakeAt(36.3), false) && desk.atEmergency(brakeAt(36.8), false));
 
   // Past the stops it stays at the ends, also across the wrap.
   assert(lever(Source::Angle, 300, 3940, 3485).position(340) == 0);

@@ -39,7 +39,7 @@ On the Pendolino the resting place 0 is a light braking, driving is RP. Not trie
 
 ## Emergency zone in the settings
 
-The emergency zone at the end of a drive lever belongs to S1 and S8. S5, S6 and S7 end in a normal position: set their emergency zone to 0 %, or the end of the travel presses the emergency brake.
+The emergency zone at the end of a drive lever belongs to S1 and S8. The other drive levers end in a normal position. Choosing a feel sets the zone with it: 14.5 % for S1 and S8, 0 % for all others. It can be changed afterwards in the settings, until another feel is chosen.
 
 ## Guesses
 
@@ -47,7 +47,7 @@ The emergency zone at the end of a drive lever belongs to S1 and S8. S5, S6 and 
 - All angles. They are measured in photos taken at an angle; no drawing of a controller was found.
 - The ridge before EB on S1. The plate shows EB as a separate position, not how the lever feels there.
 - EB on the Impuls 2. The wiki gives `drive_handle` "from -1.001 (brake) to 1.0" and does not name EB. The firmware keeps full service past the
-  ridge and presses the emergency brake button instead (full service is reached at 14.5 % of the travel, about -27.8°; the emergency brake covers the last 8.7 %, from about -33.3°, and is released at about -32.9°; neutral zone 7.0 %). The game has to confirm it.
+  ridge and presses the emergency brake button instead (full service is reached at 14.5 % of the travel, about -30.6°; the emergency brake covers the last 8.7 %, from about -36.7°, and is released at about -36.2°; neutral zone 7.0 %). The game has to confirm it.
 - The letters on the yellow field of the Traxx plate (E-, const, E+). They cannot be read in the picture; the order follows the game values. The game calls them decrease, maintain, increase.
 - The Elf, S5 and S9 forces are simulated, not felt. The spring-back positions of the Traxx are the game's; the real cab is not described.
 - The Dragon brakes copy the Traxx spring-back. Fill on the Dragon has no "drive" next to it and springs back through decrease (guess).

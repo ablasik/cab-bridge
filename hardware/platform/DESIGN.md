@@ -41,8 +41,8 @@ Calculated from the sliced weights by `cad/stability.py`, with motors and cables
 
 | Desk                                           | Weight | Tips at | Slides at, friction 0.5 | Slides at, friction 0.27 |
 | ---------------------------------------------- | ------ | ------- | ----------------------- | ------------------------ |
-| three modules                                  | 3.8 kg | 18.2 N  | 18.6 N                  | 10.0 N                   |
-| the same with the ballast box, 1.2 kg of balls | 5.1 kg | 29.5 N  | 25.0 N                  | 13.5 N                   |
+| three modules                                  | 4.1 kg | 19.7 N  | 19.9 N                  | 10.7 N                   |
+| the same with the ballast box, 1.2 kg of balls | 5.4 kg | 31.0 N  | 26.2 N                  | 14.2 N                   |
 
 The strongest detent needs 3.8 N. On a normal table the desk stands the 12 N without the ballast box, on a very smooth one (friction 0.27) only with it. The feet are tried on the own table before anything large is printed: [print/README.md](print/README.md#try-the-feet-on-your-table).
 
@@ -53,16 +53,23 @@ The strongest detent needs 3.8 N. On a normal table the desk stands the 12 N wit
 - **Friction comes from a spring, never from the position of a screw:** wear, creep and heat of a few hundredths of a millimetre must not change the feel.
 - **The motor is a bought one with its encoder inside:** StepperOnline 17HS15-1504-ME1K, 43.5 mm long, 0.45 Nm. No sensor board, magnet or bracket of our own. Broken, it is replaced as a whole.
 - The motor drives the rotor through a closed belt, 4:1 (Gates 252-2MGT3-6, pulleys with 16 and 64 teeth). The belt carries 0.88 Nm on 16 teeth at 100 rpm (Gates, Light Power and Precision Drive Design Manual, page 18), the motor gives 0.45 Nm. A larger ratio makes the magnets of the motor more noticeable in the hand and needs a larger wheel. The small pulley sits with its set screws at the end of the shaft: there the shaft is flat, and a key reaches them from the side.
-- **The belt is tightened by hand, on the bench:** the motor is pulled to the rear in its slots and held by its three screws. No tensioner and no screw for it: nobody could reach one inside the housing. Frame, rotor, motor and belt are one unit. Left and right are the same unit.
-- **The frame is one piece with as few features as the job needs:** two walls on one base, one pocket in the shape of the belt, one plate with one rib for the motor. No added plates, clamps or guards where plain plastic holds; it is a lever for a hand, not a machine tool.
-- **A motor never gets more than the desk stands:** 8 N at the grip by software, the desk stands 12 N. The motor chip holds this limit, but it is a setting, and a wrong program can change it. Behind it stands one that no program can change: the fuse chip U6 gives a motor 0.51 A at most, that is about 13 to 17 N. A desk of three modules tips at 18 N, but on a very smooth table it slides before.
+- **One M5 screw with its nut tightens the belt and keeps it tight:** it stands between the foot of the frame and the motor, and the nut pushes the motor to the rear. The three motor screws only clamp. So the belt stays tight when the plastic under them settles. The slots let the motor go far enough to the front that the closed belt slips over the flange of the pulley. Frame, rotor, motor and belt are one unit. Left and right are the same unit.
+- **The frame is one closed body like the case of a gearbox:** two walls on one plinth, the right one runs on into the seat of the motor. One room with one floor inside for rotor, wheel and belt, one straight hole for the motor. No steps, no sharp points, no added plates, clamps or guards; one family of radii. It is a lever for a hand, not a machine tool.
+- **The floor of the frame is the hard stop,** at 44.3° to either side, because the firmware counts on that travel. The flat sides of the rotor land on it with their whole face, some 29 mm long, not with an edge. Two strips of 2 mm EVA foam in the floor stand 0.5 mm out and take the noise, the plastic is the stop. The frame must catch the lever before the guide in the panel does.
+- **The travel stays below 90°,** stop to stop with all tolerances. The zero mark of the encoder comes once in 90° of the lever: with two marks in the travel the angle could be 90° off, and a brake lever would give power.
+- **The lever is simply screwed together:** a plain round stem stands in a plain round socket of the drum, and one long M8 screw pulls grip and stem into a heat-set insert at its bottom. No keys, no slots, no pockets for nuts. The clamping force keeps the grip straight.
+- **The drum is as large as the module allows:** radius 57 mm, 1.7 mm from the motor. More travel of the hand needs a taller housing.
+- **The upper strand of the belt stays open from above,** else its tension cannot be checked.
+- **The motor is held by three M3×12 with wide washers** (DIN 9021): the washers lie across slots, and narrow ones sink into warm plastic. Between two holes stay at least 1.6 mm of plastic.
+- **The frame is made for five years of a tight belt,** not only for the push of a hand: plastic gives way under a load that never stops. Calculated factor 2.5 with infill 50 %, 1.8 if the screws have come loose and lie against the ends of their slots, 2.7 for a hard knock from the side. An estimate, nothing has run yet.
+- **A motor never gets more than the desk stands:** 8 N at the grip by software, the desk stands 12 N. The motor chip holds this limit, but it is a setting, and a wrong program can change it. Behind it stands one that no program can change: the fuse chip U6 gives a motor 0.51 A at most, that is about 13 to 17 N. A desk of three modules tips at 19 N, but on a very smooth table it slides before.
 - **The program keeps every motor below 7 W** (copper and push together) and below 2 W on average. Without the first limit the supply breaks down when a lever is pushed along fast, and the lever goes limp (simulated).
 - **After power-on a lever finds its zero by itself.** It does not know its angle until the index of the encoder has passed once, so it moves slowly and with little force until then. A hand that holds it stops it, and it tries again later. The index comes every 90° of the lever and the travel is 80.6°, so with about one belt in ten it lies outside: then the belt is moved by two teeth, 5.6° of the lever each.
 - **Without power a lever may click a little**: the magnets of the motor do that, through the belt 0.5 to 0.8 N at the grip. Accepted, a motor without it would be weaker or much dearer.
 - **The frame is printed in ASA, not PETG.** It holds the motor, which gets to about 63 °C at its average of 2 W in a warm room and hotter while it holds its full force. The program lowers the force from 60 °C on and stops the motor at 70 °C, its sensor reads up to 76 °C. PETG turns soft at 66 °C, ASA at about 100 °C.
 - **One sensor on the motor, read by the motor chip,** which lowers the force in time and stops a motor that gets too hot. No second guard beside it: a chip that already does a job gets no helper.
 - The lever comes out upwards as one unit. Its frame stands on the floor of the housing, so a push goes straight into the desk.
-- Travel ±40° with a hard stop just behind it. The axle is an 8×50 shoulder screw (ISO 7379) in two 608 bearings.
+- Travel ±44° with a hard stop just behind it, 163 mm along the arc of the grip. The axle is an 8×50 shoulder screw (ISO 7379) in two 608 bearings.
 - S1 to S10 are the names of the feels in the firmware (S11 to S13 are planned), each a line through a few points (angle, force). Which real lever each feel copies: [LEVERS.md](LEVERS.md).
 - Calculated for all ten with this motor, its encoder and the supply of the board and the ratio of 4:1: the force at the grip is at most 0.3 N off at a normal speed and 0.5 N at a fast one, because the program does not cancel the cogging of the motor. Every lever comes to rest. Nothing has run on hardware yet.
 - The rotor is printed solid: it is the weakest part when the lever is pushed sideways.
@@ -95,7 +102,7 @@ The strongest detent needs 3.8 N. On a normal table the desk stands the 12 N wit
 | `lid`   | every lever module, on the slope     | carries these three buttons, has no chip                            |
 
 - **One processor:** the Pico on `main`. Every other board only carries out what it says.
-- **One supply comes in, 20 V.** `main` makes 12 V for the lamps and 5 V for the Pico. `lever` makes its own 3.3 V from the 20 V, so no module takes a small voltage out of a ribbon.
+- **One supply comes in, 20 V.** `main` makes 12 V for the lamps and 5 V for the Pico, whose 3.3 V feed the display, the button panel and the small chips. `lever` makes its own 3.3 V from the 20 V, so no module takes a small voltage out of a ribbon.
 - **One cable from module to module**, ten wires: 20 V, 12 V, ground, the RS-485 pair and two reset lines. The left and the right one are alike.
 - **One protocol between modules: RS-485**, a digital serial link on a pair of wires, which the motors do not disturb. The TMC9660 speaks nothing else reliably: its maker advises against SPI (manual, erratum PM-8). I2C and SPI stay inside the control module and on short ways on a board.
 - **Reset is the safe state.** A TMC9660 runs only while the Pico holds its reset line high. The resistors on `main` pull these lines to ground: a Pico that is in reset, being updated or without a program lets every motor go, and so does a cut ribbon or a pulled plug. Two watchdogs stand behind it: the one in the RP2350 restarts a program that hangs, and the motor chip stops its motor by itself when no message comes for 30 ms. At the start the Pico releases one module after the other and gives each its address; the switch on `lever` chooses the line.
@@ -115,7 +122,7 @@ The strongest detent needs 3.8 N. On a normal table the desk stands the 12 N wit
 - **A pushed lever makes a generator of its motor.** The fuse chip lets nothing back into the ribbon, so the chip burns that energy in R42 and R43 from about 22 V on, and D1 is the second line behind it. Both resistors survive a transistor that stays on.
 - **A lever has one angle sensor, the encoder in its motor.** It drives the motor and gives the angle to the game. A second one on the axle would only help while the motor is broken, and a broken motor is replaced. There is no sensor on the axle.
 - **One board in every lever module, on the rear wall.** It drives the motor, reads its encoder and the buttons and lights the lamps. No second board beside it. The ribbon plugs stand right in front of the slots in the side walls, so a ribbon goes from module to module without a fold. The plugs of motor, encoder and buttons stand in one row at the top, above the motor.
-- **Motor and encoder have JST XH plugs (2.5 mm), the buttons JST PH (2 mm):** they cannot be mixed up, and one kind of contact fits the wires of motor and encoder.
+- **Motor and encoder have JST XH plugs (2.5 mm), the buttons JST PH (2 mm):** a PH plug does not fit an XH header, and one kind of contact fits the wires of motor and encoder.
 - **The encoder signals travel as pairs** and meet in a line receiver on `lever`, because they run beside the wires of the motor. Its 5 V come from the motor chip, which survives a short of them.
 - **100 µF at the motor supply (C27) and 0.51 A for one motor (U6):** full force held takes 0.25 A. With the ceramic capacitors alone the supply broke down in the simulation when the force came in one step.
 - **No step-up converters.** The supply is 20 V, everything else is made from it by stepping down: less current, less heat.
@@ -142,5 +149,5 @@ The strongest detent needs 3.8 N. On a normal table the desk stands the 12 N wit
 - A module in the middle cannot be pulled out alone, the desk comes apart from the right end.
 - M2 screws have 3 mm of thread in the plates, the plates are too thin for more.
 - The seat of the side covers has a sharp inner corner. It is a stop of 1 mm and carries nothing.
-- The housing has no vents: the estimate stays below 25 K above the room with all lamps lit.
+- The housing has no vents. The estimate of 25 K above the room was made for the lamps alone, before the motors: with three motors at 2 W each some 22 W stay inside, calculated 17 to 30 K. Measure it for an hour with everything on.
 - A fall from 0.5 m breaks the joint of the grip or an edge of the display part.

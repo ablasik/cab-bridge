@@ -12,7 +12,7 @@
 #include "../firmware/motor.h"
 
 struct SimLever {
-  static constexpr double STEP = 50e-6, STOP = 40.3, COGGING = 0.015, MARKS = 360 / Drive::RATIO, UNITS = Drive::UNITS_PER_DEGREE;
+  static constexpr double STEP = 50e-6, STOP = 44.3, COGGING = 0.015, MARKS = 360 / Drive::RATIO, UNITS = Drive::UNITS_PER_DEGREE;
   double degrees = 0, speed = 0;   // rad/s
   double hand = NAN;               // where a stiff hand holds it, in degrees
   bool exact = false;              // the hand is as strong and quick as it takes, for the virtual desk

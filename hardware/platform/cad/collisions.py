@@ -16,7 +16,9 @@ MEANT = [
     ('Belt 252', 'Rotor|Pulley'),  # teeth in their grooves
     ('Set screw M3x4|Motor shaft', 'Pulley'),
     ('Spring plunger M5', 'Frame'),
-    ('Screw M3x1[04] DIN912 motor', 'Motor '),  # threads in the end bell
+    ('Screw M3x12 DIN912 motor', 'Motor '),  # threads in the end bell
+    ('Set screw M3x10', 'Rotor'),  # cuts its thread into the plastic
+    ('Screw M5x25', 'Motor '),  # its head rests on the motor
     ('(Screw|Set screw) M2', 'Housing|Control housing|Control top|Display plate|Direction plate|Start plate|Panel'),
     ('Lock nut|Nut |Shoulder|608', 'Lock nut|Nut |Shoulder|Screw|Set screw|608'),  # threads and seats of metal parts
     ('CON IDC .*socket', '(Main|Lever board|Knobs) J\\d( pin)?( \\(.*)?$|W (ribbon|knobs) '),  # ribbon sockets on their headers, wires pressed into them

@@ -301,6 +301,10 @@ class R:
             for i in range(3):
                 s.hard[i][c] -= sign
                 s.hard[i][c + s.N] -= sign
+        for a in s.b.quiet:  # the ground side stays whole there: no track on the back
+            c = np.flatnonzero(((s.gx[None, :] > a[0]) & (s.gx[None, :] < a[2]) & (s.gy[:, None] > a[1]) & (s.gy[:, None] < a[3])).ravel())
+            for i in range(2):
+                s.hard[i][c + s.N] -= sign
 
     def route(s, net, P):
         s.lift(net, -1)

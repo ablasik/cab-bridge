@@ -27,7 +27,7 @@ PARTS = {
 S = lambda deg: [0, -math.sin(math.radians(deg)), math.cos(math.radians(deg))]
 SL = math.degrees(math.atan(36.75 / 42))  # faces of the two slopes
 DESK = {
-    'frame-x2': (['Frame'], [0, 0, -1], 0, 0),
+    'frame-x2': (['Frame'], [0, 0, -1], 0, 5),
     'rotor-x2': (['Rotor'], [-1, 0, 0], 0, 0),
     'guide-x2': (['Guide'], [0, 0, -1], 0, 0),
     'friction-pad-x2': (['Friction pad'], [1, 0, 0], 0, 0),
@@ -54,7 +54,10 @@ SUP = ('control-top', 'grip-g3-t', 'frame-x2')
 SUPPORT = dict(
     enable_support='1', support_type='normal(auto)', support_on_build_plate_only='0', support_threshold_angle='20'
 )  # guides and window of the first, undersides of the arms of the second, two small edges at the bearings of the frame
-SOLID = {'rotor-x2': dict(sparse_infill_density='100%', sparse_infill_pattern='zig-zag')}  # the slicer refuses the grid of the profile at 100 %
+DENSE = {  # the slicer refuses the grid of the profile at 100 %
+    'rotor-x2': dict(sparse_infill_density='100%', sparse_infill_pattern='zig-zag'),
+    'frame-x2': dict(sparse_infill_density='50%'),
+}
 TILT = {'-x': ([0, 1, 0], '-90 deg'), 'x': ([0, 1, 0], '90 deg'), 'y': ([1, 0, 0], '-90 deg'), '-z': None}  # turns that side down
 W = 'build/print-check'
 a = sys.argv[1:]
@@ -193,7 +196,7 @@ def check():
             brim_width=str(br),
             **(SUPPORT if n in SUP else {}),
             **(dict(wall_generator='arachne') if re.match('panel|direction|start|display-plate', n) else {}),
-            **SOLID.get(n, {}),
+            **DENSE.get(n, {}),
         )
         r = slice3mf(f, n, w)
         g = open(w + '/plate_1.gcode').read() if r['g'] else ''
@@ -204,7 +207,7 @@ def check():
                 warn=r['warn'],
                 brim=br,
                 support=n in SUP,
-                **(dict(infill=100) if n in SOLID else {}),
+                **(dict(infill=int(DENSE[n]['sparse_infill_density'][:-1])) if n in DENSE else {}),
                 part=DESK[n][0][0] if n in DESK else PARTS[n][2],
                 solid=m.is_watertight or n in DESK and len(DESK[n][0]) > 1,
             ),

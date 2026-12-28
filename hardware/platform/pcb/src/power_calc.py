@@ -1,4 +1,4 @@
-# main board: 12 V for the lamps, 5 V for the Pico and the display, 20 V for the motors. Limits at the corners, from the data sheets (LMR33630 SNVSAN3F, TPS1H200A, TCA9534A). Run it after a change of any value
+# main board: 12 V for the lamps, 5 V for the Pico, which feeds the display from its 3.3 V, 20 V for the motors. Limits at the corners, from the data sheets (LMR33630 SNVSAN3F, TPS1H200A, TCA9534A). Run it after a change of any value
 # Every line is asserted, so the script stops at the first limit that does not hold
 import itertools
 
@@ -36,4 +36,6 @@ ok('current of the lamps', (0, 0.75), 0, round(track, 2), 'A')
 # the whole desk at 20 V: lamps, display and Pico 0.71 A, a motor 0.25 A while it holds its full force (simulated). A charger may be 5 % low, so 5 % stay free
 for levers, charger in ((1, 1.5), (2, 1.5), (3, 2.25)):
     ok(f'desk with {levers} motor levers', (0, 0.71 + 0.25 * levers), 0, round(charger * 0.95, 2), 'A')
-ok('two motors on one ribbon, fuse F2 or F3', (0, 0.25 * 2), 0, 0.75, 'A')
+# a side with two modules: 7 W is the most the firmware gives a motor (WATT_MAX), 0.04 A for the chips and lamps of a lever board (estimated). The fuse holds 1.1 A at 23 degrees and 72 % of it at 50
+# in a closed housing (bel-0zcf.pdf, the table of a fuse of the same kind). The ribbon stands 1 A, and U6 lets 0.51 A into a module
+ok('two lever modules on one ribbon, fuse F2 or F3 in a warm housing', (0, (7 / 20 + 0.04) * 2), 0, round(1.1 * 0.72, 2), 'A')

@@ -14,7 +14,7 @@ int rawAt(double degrees) { return Drive::raw((int32_t)((degrees - 5) * Drive::U
 void order(LeverModule& m, int feel) {
   const bool away = feel && FEELS[feel - 1].releasedAway;
   m.orders.wanted = true, m.orders.feel = feel;
-  m.orders.low = rawAt(away ? 40.3 : -40.3), m.orders.high = rawAt(away ? -40.3 : 40.3);
+  m.orders.low = rawAt(away ? 44.3 : -44.3), m.orders.high = rawAt(away ? -44.3 : 44.3);
 }
 
 struct Rig : SimDesk {
@@ -60,7 +60,7 @@ void checkFrames() {
 void checkLimits() {
   for (int i = 1; i <= FEEL_COUNT; i++) {
     Haptic h;
-    assert(h.choose(i) && FEELS[i - 1].count <= FEEL_POINTS && FEELS[i - 1].points[0].deg == -4040 && FEELS[i - 1].points[FEELS[i - 1].count - 1].deg == 4040);
+    assert(h.choose(i) && FEELS[i - 1].count <= FEEL_POINTS && FEELS[i - 1].points[0].deg == -4444 && FEELS[i - 1].points[FEELS[i - 1].count - 1].deg == 4444);
   }
   Haptic h;
   assert(!h.choose(0) && !h.choose(FEEL_COUNT + 1) && !h.ready());
@@ -114,10 +114,10 @@ void checkFeels() {
         }
         tremble = fmax(tremble, high - low);
         const double left = fabs(tableForce(FEELS[feel - 1], lever.degrees));
-        if (fabs(lever.degrees) < 40) worst = fmax(worst, left);
+        if (fabs(lever.degrees) < 44) worst = fmax(worst, left);
         assert(high - low < 0.1);
         // It rests where friction and the magnets of the motor can hold it, or at a stop.
-        assert(left < (lever.friction + Drive::RATIO * SimLever::COGGING) / Drive::GRIP + 0.05 || fabs(lever.degrees) > 39.5);
+        assert(left < (lever.friction + Drive::RATIO * SimLever::COGGING) / Drive::GRIP + 0.05 || fabs(lever.degrees) > 43.5);
         assert(abs(Drive::raw(d.left.position) - rawAt(lever.degrees)) <= 2);
       }
       assert(lever.most <= Drive::FORCE_MAX * 1.01);
@@ -128,7 +128,7 @@ void checkFeels() {
 
 void checkSearch() {
   // Wherever the lever and its mark are, it finds the mark, comes back and has the same angle.
-  for (double at : {-40., -10., 4., 5., 6., 39.}) {
+  for (double at : {-43., -30., -10., 4., 5., 6., 30., 43.}) {
     for (double mark : {5., -30.}) {
       Rig d;
       SimLever& lever = d.chips[0][0].lever;
@@ -142,7 +142,9 @@ void checkSearch() {
         fastest = fmax(fastest, fabs(lever.degrees - before) / 0.1);
         early |= d.left.angleKnown && fabs((lever.degrees - mark) * Drive::UNITS_PER_DEGREE - d.left.position) > 3000;
       }
-      assert(d.left.view.state == MotorState::Running && !early && fastest < 30 && fabs(lever.degrees - at) < 4);
+      assert(d.left.view.state == MotorState::Running && !early);
+      // Without a feel nothing takes its weight off: near an end it sinks onto the stop afterwards.
+      assert(fabs(at) > 40 ? fabs(lever.degrees - at) < 4 : fastest < 30 && fabs(lever.degrees - at) < 4);
       assert(lever.most <= Drive::WEAK * 1.01);
     }
   }

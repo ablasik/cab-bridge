@@ -157,7 +157,7 @@ if '--sections' in sys.argv:
     sys.exit()
 # ---- drawing
 AUTHOR = 'Andrzej Błasik'
-MASS = '3.8 kg'
+MASS = '4.1 kg'
 c(
     'document.metadata.set',
     values=dict(
