@@ -15,8 +15,8 @@ Set `KICAD_CLI` if KiCad is outside PATH and the standard macOS location. The ex
 
 | Board | BOM                           | CPL                                   | Placements per board |
 | ----- | ----------------------------- | ------------------------------------- | -------------------: |
-| main  | [Parts](desk-main-parts.csv)  | [Placement](desk-main-placement.csv)  |                  111 |
-| lever | [Parts](desk-lever-parts.csv) | [Placement](desk-lever-placement.csv) |                  102 |
+| main  | [Parts](desk-main-parts.csv)  | [Placement](desk-main-placement.csv)  |                  121 |
+| lever | [Parts](desk-lever-parts.csv) | [Placement](desk-lever-placement.csv) |                  105 |
 | panel | [Parts](desk-panel-parts.csv) | [Placement](desk-panel-placement.csv) |                   46 |
 | knobs | [Parts](desk-knobs-parts.csv) | [Placement](desk-knobs-placement.csv) |                   21 |
 | lid   | [Parts](desk-lid-parts.csv)   | [Placement](desk-lid-placement.csv)   |                    1 |
@@ -37,6 +37,18 @@ Export works offline. If `../src/p/jlc-db/parts.sqlite3` exists, each export che
 
 For a new order number, update the local KiCad library and verify the pin directions in `ZERO`. Only packages with interchangeable ends use the symmetric fallback.
 
-## Holes in pads
+## Motor controller
 
-The paste of a machine-soldered pad would run into an open hole. `src/jlc.py` stops when a part in these files has a hole within 0.2 mm of one of its pads, except thermal vias inside exposed pads. Vias near the chips are covered by solder mask, the normal way at JLCPCB (at most 0.4 mm).
+Use **exactly one** of these BOMs with the [lever CPL](desk-lever-placement.csv). Each contains U1 once. The [Analog Devices ordering table](https://www.analog.com/media/en/technical-documentation/data-sheets/tmc9660.pdf) lists TMC9660ATB+ and TMC9660ATB+T in the same 64-pin 9 × 9 mm package. T denotes tape and reel.
+
+1. [Reel BOM](desk-lever-parts.csv) for the public [C46628628](https://jlcpcb.com/partdetail/AnalogDevices-TMC9660ATBT/C46628628) only when available. The old local catalogue is a snapshot.
+2. [Tray BOM](desk-lever-tray-bom.csv) for TMC9660ATB+. Its U1 order code is blank on purpose. In [JLCPCB Global Sourcing](https://jlcpcb.com/help/article/how-to-use-jlcpcb-global-sourcing-parts-service) search for the full MPN including the plus sign. Request [DigiKey 175-TMC9660ATB+-ND](https://www.digikey.com/en/products/detail/maxim-integrated/TMC9660ATB-/25803460) if offered. On 2026-12-28 DigiKey listed 686 pieces, from one piece at USD 18.80. [ADI direct](https://www.analog.com/en/products/TMC9660/sample-buy.html) rounded a two-piece request up to a full tray of 260.
+
+Confirm minimum quantity, losses, handling of partial trays and the assembly fee. Wait for receipt in the private parts library, match U1 manually to that inventory, then check the pin-1 dot in the preview. Do not assign the reel code to a tray or pay with U1 omitted. If global sourcing cannot quote this part, ask JLCPCB to confirm [consignment](https://jlcpcb.com/help/article/consignment-part-terms-conditions) before buying. Another option is a local assembler using the tray BOM, the same CPL and a reflow process for the exposed pad.
+
+## Fabrication and preview
+
+- Use the matching Gerbers from `main r10` and `lever r5`. Standard PCBA for the black four-layer lever board with ENIG requires [edge rails and fiducials](https://jlcpcb.com/help/article/how-to-add-edge-rails-fiducials-for-pcb-assembly-order). Request supplier-added rails or panelization to reach at least 70 × 70 mm. The individual board stays 80 × 56 mm. Choose lead-free HASL for the black two-layer boards. Confirm the finished dimensions and avoid depanelizing tabs at protruding headers.
+- Check IDC keys at J2/J7/J6 on main, J1/J2 on lever and J1 on knobs. Check the positive ends of C22 and C27 on lever, C35 and BZ1 on main. For the Bottom boards, confirm the opening of J2 on knobs and J1 on lid faces the cable exit. The two headers overhang their edges by design. Check a real encoder on a 1.6 mm sample before ordering a series. See [assembly](../../ASSEMBLY.md).
+- `jlc.py` rejects any drill within 0.20 mm of an SMD land, including an exposed pad. `gread.py` also compares both paste layers with finished Excellon holes and slots. Thermal vias are outside the solderable lands, under solder mask. There is no requirement for via-in-pad filling on these revisions.
+- Agree the stencil with the assembler. For main U4 ask for at least 85% solder coverage after reflow and a first-article X-ray per [TI SLVSEE0E, page 23](https://www.ti.com/lit/ds/symlink/tps1h200a-q1.pdf#page=23). Stencil area is not the final joint coverage. Verify temperatures of U4, lever U1 and U6 at sustained load before a production run.

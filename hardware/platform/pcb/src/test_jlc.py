@@ -41,6 +41,42 @@ class JlcTest(unittest.TestCase):
             self.assertGreater(len(ordered), 0)
         self.assertTrue(used.issubset(self.catalogue))
 
+    def test_open_via_cannot_hide_inside_a_thermal_pad(self):
+        from types import SimpleNamespace
+        from jlc import check_paste
+        for board, ref in [('main', 'U1'), ('main', 'U4'), ('lever', 'U1'), ('lever', 'U6')]:
+            part = next(p for p in B[board].parts if p['ref'] == ref)
+            _, _, _, x, y, kind = next(p for p in part['pads'] if p[1] == 'EP')
+            for offset in (0, kind[1] / 2 + 0.34):
+                with self.subTest(board=board, ref=ref, offset=offset):
+                    bad = SimpleNamespace(name=board, parts=[part], vias=[(x + offset, y, 0.30)])
+                    with self.assertRaisesRegex(ValueError, 'hole'):
+                        check_paste(bad, [part])
+
+    def test_tray_bom_only_changes_the_ordering_suffix_and_code_of_u1(self):
+        from jlc import tray_bom
+        b, symbols, positions = self.inputs('lever')
+        reel, cpl = assemble(b, symbols, positions, self.catalogue)
+        tray = tray_bom(reel)
+        self.assertEqual(len(reel), len(tray))
+        self.assertEqual([r for r in reel if r not in tray], [['TMC9660ATB+T', 'U1', 'QFN64_9x9', 'C46628628']])
+        self.assertEqual([r for r in tray if r not in reel], [['TMC9660ATB+', 'U1', 'QFN64_9x9', '']])
+        self.assertEqual(sum(r[0] == 'U1' for r in cpl), 1)
+        for invalid in [tray, reel + [next(r for r in reel if r[1] == 'U1')]]:
+            with self.assertRaises(ValueError):
+                tray_bom(invalid)
+
+    def test_documented_counts_include_all_cpl_placements(self):
+        import re
+        for name in B:
+            b, symbols, positions = self.inputs(name)
+            _, cpl = assemble(b, symbols, positions, self.catalogue)
+            count = len(cpl) - 1
+            for file, column in [(KICAD.parent.parent / 'BOM.md', 2), (KICAD.parent / 'assembly/README.md', 4)]:
+                rows = [line.split('|') for line in file.read_text().splitlines()
+                        if re.match(r'^\| `?' + name + r'`? +\|', line)]
+                self.assertEqual(int(rows[0][column]), count, (name, file))
+
     def test_two_pico_sockets_use_pin_numbers(self):
         q = next(q for q in B['main'].parts if q['fp'] == 'PICO_SOCKET')
         a, b = placements({**q, 'pads': q['pads'][::-1]})

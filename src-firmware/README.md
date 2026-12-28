@@ -4,7 +4,7 @@ Firmware for Raspberry Pi Pico 2 and Pico 2 W. It reads levers and buttons and s
 over Wi-Fi on the Pico 2 W. It runs on the RISC-V cores of the RP2350: one core only reads the controls, the other one
 does the screen and the network. The first Pico (RP2040) is not supported.
 
-**Check the main board before flashing.** Firmware 3.1.0 uses GP0 for the buzzer, GP11 for the MENU push and an RC reset for the display. Use it with main r9. A development board marked r8 with BZ1, R83 and C63 has the same pin assignments. The earlier r8 without BZ1 uses GP0 for MENU and GP11 for reset. Keep its matching pre-buzzer firmware. The version number 3.0.0 alone does not distinguish those two builds. The separate button panel is unaffected.
+**Check the main board before flashing.** Firmware 3.1.0 uses GP0 for the buzzer, GP11 for the MENU push and an RC reset for the display. Use it with main r10 or r9. A development board marked r8 with BZ1, R83 and C63 has the same pin assignments. The earlier r8 without BZ1 uses GP0 for MENU and GP11 for reset. Keep its matching pre-buzzer firmware. The version number 3.0.0 alone does not distinguish those two builds. The separate button panel is unaffected.
 
 **Status:** both builds compile. The lever logic, the motors with their start and their faults, and the pictures on the screen were run
 in simulations on a PC. Nothing has been tested on a real board yet.

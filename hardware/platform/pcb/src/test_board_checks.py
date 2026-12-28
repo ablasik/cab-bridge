@@ -47,6 +47,23 @@ class BoardChecks(unittest.TestCase):
         pcb = sexpr((KICAD / 'desk-main.kicad_pcb').read_text())
         self.assertTrue(any(re.fullmatch(r'main r(9|[1-9][0-9]+)', t[1]) for t in every(pcb, 'gr_text')))
 
+    def test_thermal_vias_surround_the_ground_lands(self):
+        from boards import B, KICAD, every, first, numbers, sexpr
+        # A no-via layout must not pass merely because there are no open holes.
+        for name, limits in [('main', {'U1': 2, 'U4': 6}), ('lever', {'U1': 12, 'U6': 6})]:
+            board = B[name]
+            pcb = sexpr((KICAD / f'desk-{name}.kicad_pcb').read_text())
+            ground = [board.place(*numbers(v, 'at')) for v in every(pcb, 'via')
+                      if first(v, 'net')[-1] == 'GND' and numbers(v, 'drill')[0] >= 0.3]
+            for ref, minimum in limits.items():
+                part = next(p for p in board.parts if p['ref'] == ref)
+                _, _, net, x, y, kind = next(p for p in part['pads'] if p[1] == 'EP')
+                self.assertEqual(net, 'GND')
+                nearby = [(u, v) for u, v in ground
+                          if math.hypot(max(abs(u - x) - kind[1] / 2, 0), max(abs(v - y) - kind[2] / 2, 0)) <= 1.5]
+                self.assertGreaterEqual(len(nearby), minimum, (name, ref, nearby))
+                self.assertTrue(any(u < x for u, _ in nearby) and any(u > x for u, _ in nearby))
+
     def test_both_rule_checks_must_finish(self):
         erc = {'sheets': [{'violations': []}]}
         drc = dict(violations=[], unconnected_items=[], schematic_parity=[])

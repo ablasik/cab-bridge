@@ -6,32 +6,32 @@ One desk = drive lever with direction buttons, control module, brake lever.
 
 ## Boards
 
-[Export the BOM and placement files from KiCad](pcb/assembly/README.md). The placement counts below refer to one board. The dated prices are historical quotes.
+[Export the BOM and placement files from KiCad](pcb/assembly/README.md). The placement counts below refer to one board. The dated prices are quotes, look them up again before an order.
 
-JLCPCB, 1.6 mm, **black**, 1 oz copper, surface "LeadFree HASL", for `lever` ENIG (the legs of its motor chip stand 0.5 mm apart and need a flat surface; the price below is for HASL on all), five pieces of each, one order for every board, all in one parcel. Assembly: **Standard PCBA for `lever`**, because JLCPCB makes four layers in black only there (about 38 USD more per order than Economic, prices of 2026-12-27), Economic PCBA for the others.
+JLCPCB, 1.6 mm, **black**, 1 oz copper, surface "LeadFree HASL", for `lever` ENIG (the legs of its motor chip stand 0.5 mm apart and need a flat surface), five pieces of each, one order for every board, all in one parcel. Assembly: **Standard PCBA for `lever`**, because JLCPCB makes four layers in black only there (about 38 USD more per order than Economic, prices of 2026-12-27), Economic PCBA for the others. `main` has legs 0.5 mm apart as well, but JLCPCB fits a black board with ENIG only as Standard PCBA: 207.66 USD instead of 141.30 USD, so it stays with HASL.
 
 | Board   | Parts from JLCPCB | Size mm      | Layers | Side of the parts | The desk needs |
 | ------- | ----------------- | ------------ | ------ | ----------------- | -------------- |
-| `main`  | 111               | 90.0 × 85.5  | 2      | front             | 1              |
+| `main`  | 121               | 90.0 × 85.5  | 2      | front             | 1              |
 | `panel` | 46                | 130.0 × 86.0 | 2      | back              | 1              |
 | `knobs` | 21                | 25.3 × 57.2  | 2      | back              | 1              |
-| `lever` | 102               | 80.0 × 56.0  | 4      | front             | 2              |
+| `lever` | 105               | 80.0 × 56.0  | 4      | front             | 2              |
 | `lid`   | 1                 | 77.0 × 20.9  | 2      | back              | 2              |
 
-- **Price at JLCPCB, 2026-12-27, boards for two desks:** five bare boards of each, black, lead-free HASL. Without the motor chips, shipping, customs and VAT. For one desk, with two fitted `lever` and two `lid`, it is 348.99 USD.
+- **Price at JLCPCB, 2026-12-28, boards for two desks:** five bare boards of each, `main` r10, `lever` r5, `panel` r1, `knobs` r3, `lid` r2. Without the motor chips, customs and VAT. DHL Express for all of them is 52.61 USD more.
 
     | Board   | Fitted | Two desks need | Five boards | Fitting and parts | Together   |
     | ------- | ------ | -------------- | ----------- | ----------------- | ---------- |
-    | `main`  | 2      | 2              | 3.30 USD    | 114.74 USD        | 118.04 USD |
-    | `lever` | 4      | 4              | 21.20 USD   | 150.34 USD        | 171.54 USD |
-    | `panel` | 2      | 2              | 10.80 USD   | 36.19 USD         | 46.99 USD  |
-    | `knobs` | 2      | 2              | 3.10 USD    | 21.10 USD         | 24.20 USD  |
-    | `lid`   | 5      | 4              | 3.10 USD    | 5.86 USD          | 8.96 USD   |
-    | all     |        |                | 41.50 USD   | 328.23 USD        | 369.73 USD |
+    | `main`  | 2      | 2              | 3.30 USD    | 138.00 USD        | 141.30 USD |
+    | `lever` | 4      | 4              | 33.20 USD   | 158.24 USD        | 191.44 USD |
+    | `panel` | 2      | 2              | 10.80 USD   | 36.12 USD         | 46.92 USD  |
+    | `knobs` | 2      | 2              | 5.10 USD    | 21.10 USD         | 26.20 USD  |
+    | `lid`   | 5      | 4              | 5.10 USD    | 5.86 USD          | 10.96 USD  |
+    | all     |        |                | 57.50 USD   | 359.32 USD        | 416.82 USD |
 
-- **In the parts list of JLCPCB tick two rows of `main` by hand:** the sockets of the Pico (C7509519) and the USB-C sockets (C3025063). The page leaves them out although they are in stock, and the price looks lower than it is.
-- **Do not order `lever` yet:** its motor chip is not in stock at JLCPCB. Its price above is from before the tantalum capacitor C22 came in: about 2 USD more for four boards.
-- **The motor chip TMC9660 is sold by its maker:** Analog Devices shows 519 pieces of the TMC9660ATB+ (the same chip in a tray, `+T` is the reel) for Poland, [sample and buy](https://www.analog.com/en/products/TMC9660/sample-buy.html); JLCPCB (C46628628), LCSC, TME and Mouser had none on 2026-12-27. No other chip takes its place. JLCPCB fits the board, so the chip has to lie in its warehouse: the pre-order there for 16.25 USD is the simple way. One bought elsewhere has to be soldered by somebody with hot air or an oven. Buy **the parts of one lever mechanism first**, with one motor, for the trial in [README.md](README.md#build-order): its encoder decides how exact a lever is. Order the parts of the other levers only when the chip is there.
+- **Before ordering**, check all 121 placements on `main`, especially both Pico sockets (C7509519), both USB-C sockets (C3025063) and fuse F1 (C6063387). All parts of the five boards but the TMC9660 were in stock on 2026-12-28, F1 too. Confirm the preview against the pin-1 dots and the key of each ribbon header. The preview shows no body for the ribbon headers: ask JLCPCB to confirm their direction.
+- **Secure U1 before releasing the lever boards.** The reel part TMC9660ATB+T (C46628628) was unavailable at JLCPCB on 2026-12-28. [DigiKey 175-TMC9660ATB+-ND](https://www.digikey.com/en/products/detail/maxim-integrated/TMC9660ATB-/25803460) offered the tray part TMC9660ATB+ individually. Use one per lever, two per standard desk, plus the assembler's attrition allowance. Follow the [tray BOM and assembly instructions](pcb/assembly/README.md#motor-controller). The assembler must confirm supply and placement before payment.
+- Buy **the parts of one lever mechanism first**, with one motor, for the trial in [README.md](README.md#build-order). Order the parts of the other levers only when the chip is there.
 - **JLCPCB fits two or five pieces, nothing between, with Economic PCBA;** Standard (`lever`) takes any number from two to five. Boards that are not fitted come along bare.
 
 ## Electronics

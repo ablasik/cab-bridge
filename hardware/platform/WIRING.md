@@ -230,7 +230,7 @@ A lever board has no fixed address: at the start the Pico releases one module af
 
 ## Where every part goes
 
-The front of a board is the side with the printed name (`DragonBridge main r9` and so on), the back is the other side. The reference (R1, C3, U2) is printed next to each part, a dot marks pin 1 of parts
+The front of a board is the side with the printed name (`DragonBridge main r10` and so on), the back is the other side. The reference (R1, C3, U2) is printed next to each part, a dot marks pin 1 of parts
 with more than two pins. Where the direction matters, the table says it.
 
 The `lid` board is used twice. Its values name the direction buttons (TYL, 0, PRZOD, left to right). On the start plate the same three places are PANTO ▲, WS and PANTO ▼.

@@ -124,20 +124,20 @@ def keyed(path, key):
 
 
 def check_paste(board, fitted):
-    # Check actual holes on this revision, including plated slots. Only a thermal via
-    # inside an exposed pad is allowed, never the plated hole of another component.
-    holes = [(p[3], p[4], *(p[5][3][:2] if len(p[5]) > 3 else p[5][1:2] * 2), False)
+    # Standard open drills, including slots and thermal vias. A mask over the
+    # other end of a via does not close a hole in the solderable land.
+    holes = [(p[3], p[4], *(p[5][3][:2] if len(p[5]) > 3 else p[5][1:2] * 2))
              for q in board.parts for p in q['pads'] if p[5][0] == 't']
-    holes += [(x, y, d, d, True) for x, y, d in board.vias]
+    holes += [(x, y, d, d) for x, y, d in board.vias]
     for q in fitted:
         for number, name, _, u, v, kind in q['pads']:
             if kind[0] != 's':
                 continue
-            for x, y, w, h, via in holes:
+            for x, y, w, h in holes:
                 d = min(w, h)
                 dx, dy = abs(x - u), abs(y - v)
                 gap = math.hypot(max(dx - (kind[1] + w - d) / 2, 0), max(dy - (kind[2] + h - d) / 2, 0)) - d / 2
-                if gap <= 0.2 and not (via and name == 'EP' and dx <= kind[1] / 2 and dy <= kind[2] / 2):
+                if gap <= 0.2 + 1e-9:
                     raise ValueError(f'{board.name} {q["ref"]}.{number}: hole at {x:.2f}, {y:.2f} in or beside paste')
 
 
@@ -244,6 +244,14 @@ def assemble(board, symbols, positions, library):
     return [BOM] + [[m, ','.join(refs), p, c] for (m, p, c), refs in groups.items()], [CPL] + rows
 
 
+def tray_bom(bom):
+    """Same 64-pin TMC9660, different packing. Private inventory has no public reel code."""
+    reel = ['TMC9660ATB+T', 'U1', 'QFN64_9x9', 'C46628628']
+    if [row for row in bom[1:] if 'U1' in row[1].split(',')] != [reel]:
+        raise ValueError('Check the lever U1 package before generating the tray BOM')
+    return [['TMC9660ATB+', 'U1', 'QFN64_9x9', ''] if row == reel else row for row in bom]
+
+
 def export(name, directory):
     project = directory / f'desk-{name}'
     check_project(project.with_suffix('.kicad_pro'))
@@ -271,7 +279,10 @@ def main():
             parser.error(f'Unknown board: {name}')
         bom, cpl = export(name, args.project_dir)
         stock_report(name, bom, args.catalogue, Path(__file__).resolve().parent / 'p')
-        for suffix, rows in [('parts', bom), ('placement', cpl)]:
+        outputs = [('parts', bom), ('placement', cpl)]
+        if name == 'lever':
+            outputs.append(('tray-bom', tray_bom(bom)))
+        for suffix, rows in outputs:
             data = io.StringIO()
             csv.writer(data, lineterminator='\n').writerows(rows)
             files[args.output / f'desk-{name}-{suffix}.csv'] = data.getvalue().encode()

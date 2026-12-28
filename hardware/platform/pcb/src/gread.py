@@ -2,7 +2,7 @@
 import sys, zipfile, tempfile, os, math, re
 from gerbonara import GerberFile, ExcellonFile
 from gerbonara.utils import MM
-from shapely.geometry import Polygon, Point
+from shapely.geometry import Polygon, Point, LineString
 from shapely.ops import unary_union
 from shapely.strtree import STRtree
 
@@ -40,7 +40,7 @@ def poly(p):
     return Polygon(pts).buffer(0)
 
 
-for f in ('.GTL', '.GBL', *(f'.{e}' for e in b.inner.values())):
+def artwork(f):
     g = GerberFile.open(f'{t}/desk-{n}{f}')
     cur = []
     res = None
@@ -57,7 +57,35 @@ for f in ('.GTL', '.GBL', *(f'.{e}' for e in b.inner.values())):
             else:
                 res = unary_union(([res] if res else []) + cur).difference(q)
                 cur = []
-    u = unary_union(([res] if res else []) + cur)
+    return unary_union(([res] if res else []) + cur)
+
+
+# Check the actual stencil, not just nominal KiCad pads. Include the full
+# diameter of round holes and the complete tool path of milled slots.
+def drill_path(drill):
+    def point(x, y):
+        return MM(x, drill.unit), MM(y, drill.unit)
+
+    if hasattr(drill, 'x'):
+        return Point(point(drill.x, drill.y))
+    return LineString([point(drill.x1, drill.y1), point(drill.x2, drill.y2)])
+
+
+for side in ('T', 'B'):
+    paste = artwork('.G' + side + 'P')
+    mask = artwork('.G' + side + 'S')
+    if not paste.is_empty and not mask.buffer(0.001).covers(paste):
+        raise ValueError(f'{n} {side} paste outside solder mask opening')
+    for plating in ('PTH', 'NPTH'):
+        for drill in ExcellonFile.open(f'{t}/desk-{n}-{plating}.drl').objects:
+            r = MM(drill.tool.diameter, drill.tool.unit) / 2
+            path = drill_path(drill)
+            if not paste.is_empty and paste.distance(path) <= r:
+                raise ValueError(f'{n} {side} paste intersects {plating} drill at {path}')
+
+
+for f in ('.GTL', '.GBL', *(f'.{e}' for e in b.inner.values())):
+    u = artwork(f)
     L.append(list(u.geoms) if u.geom_type != 'Polygon' else [u])
 N = [(l, g) for l, G_ in enumerate(L) for g in G_]
 par = list(range(len(N)))

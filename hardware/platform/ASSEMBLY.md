@@ -137,7 +137,7 @@ Both are the same, only the grip and the panel differ. Everything here happens o
 
 JLCPCB fits every part but the buttons, the encoders and the DIP switches. Solder with lead-free solder. If the Pico came without legs, solder them now: the strips into the sockets of `main` as a jig, the Pico on top, the plastic strips between. Solder the DIP switches now, the word ON on the side away from the dot. The buttons and encoders come last, in their panels (see below). **Cut the legs of J1 on the two `lid` boards flush on the front now**, two of them stand close to the middle button and cannot be reached later. Clean the flux off. Which part goes where and which way round: `WIRING.md`.
 
-Check the revision before flashing. The main r9 board uses firmware 3.1.0. Two prototypes bore the same r8 marking. Only the one with BZ1, R83 and C63 uses the new pin assignments. Keep the matching older firmware on an r8 without BZ1.
+Check the revision before flashing. The main r10 and r9 boards use firmware 3.1.0. Two prototypes bore the same r8 marking. Only the one with BZ1, R83 and C63 uses the new pin assignments. Keep the matching older firmware on an r8 without BZ1.
 
 Load the firmware into the Pico through its own USB socket, with the desk's USB-C cable unplugged, before it goes onto the board: [src-firmware/README.md](../../src-firmware/README.md).
 

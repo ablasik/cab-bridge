@@ -68,7 +68,7 @@ A rule with a link comes from that source. **Own** is a rule of this project.
 3. The divider of FB stands at the FB pin. Its line to the output keeps away from SW and the coil. [Texas Instruments][ti]
 4. The copper of SW is as small as the current allows. VIN, output and ground are wide. [Texas Instruments][ti]
 5. No signal under or beside a coil, on either side. The ground beneath stays whole. [Analog Devices][coil]
-6. Under the pad of the chip: vias for the heat. Texas Instruments asks for at least 4 × 3 of 0.25 mm, JLCPCB names 0.2 to 0.3 mm, 1.0 to 1.2 mm apart, and paste on 50 to 75 % of the pad. [Texas Instruments][ti], [JLCPCB][heat]
+6. Connect exposed ground pads to nearby ground vias with copper on the mounting side. Keep the holes outside the mask openings and paste. Check actual drilled holes against the stencil, and follow the chip manufacturer's thermal and solder coverage requirements. [Texas Instruments][ti], [JLCPCB][heat]
 7. Two equal converters have the same layout. Own.
 
 ## 7. USB, static charge, buttons
@@ -84,7 +84,7 @@ A rule with a link comes from that source. **Own** is a rule of this project.
 1. The files keep the limits of JLCPCB, with room to spare. [azonenberg][azon]
 2. Machine-soldered parts on one side only, also in Standard assembly, where a second side costs its own set-up. Own, from the order page.
 3. At least 0.2 mm between pads of different parts, so that a web of mask stays. Own.
-4. No open hole within 0.2 mm of a machine-soldered pad, the paste runs into it. **Only exception: heat vias under a chip**, small as in 6.6. Own.
+4. Keep the edge of every drill more than 0.2 mm from an SMD pad, including thermal vias near exposed pads. Own.
 5. Ground pads soldered by hand hang on spokes, or they do not get hot. [azonenberg][azon], [42 checks][forty]
 6. Parts are genuine, in production and in the catalogue of JLCPCB. Stock is checked before the order. Own.
 7. Black solder mask, on every board. Own.
