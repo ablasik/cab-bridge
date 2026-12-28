@@ -23,6 +23,7 @@ jobs:
               with:
                   version: 1.4.1
             - run: python3 hardware/platform/pcb/src/test_board_checks.py
+            - run: python3 hardware/platform/pcb/src/test_jlc.py
             - run: node src-firmware/test/run.mjs
             - run: node src-firmware/build.mjs
             # A build by profile does not keep the index, which names the checksum of the core.

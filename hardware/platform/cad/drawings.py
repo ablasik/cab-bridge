@@ -151,6 +151,9 @@ explode(
         ('Ballast box, only if needed', [0, -230, 0]),
     ],
 )
+# Dimension and leader anchors are in assembled coordinates, even if an exploded view was open.
+c('explode.show')
+c('browser.visibility', tree_folders=['c0/canvases'], visible=True, contents=True)  # PCB silkscreen and copper
 log('exploded views')
 if '--sections' in sys.argv:
     c('file.save')

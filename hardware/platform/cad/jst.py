@@ -20,7 +20,8 @@ def xh_top(n):  # JST B*B-XH-A, 2.5 mm pitch: pin 1 at x -, deeper half to y -, 
     p = [2.5 * (i - (n - 1) / 2) for i in range(n)]
     w = (n - 1) * 2.5 + 4.9
     h = bx(-w / 2, -3.4, 0, w / 2, 2.35, 7) - bx(-w / 2 + 0.8, -2.6, 1.2, w / 2 - 0.8, 1.55, 7)
-    return h, [bx(x - 0.32, -0.32, -3.4, x + 0.32, 0.32, 6) for x in p], bx(p[0] - 1.6, -2.55, 1.25, p[-1] + 1.6, 1.5, 9.8)
+    pins = [bx(x - 0.32, -0.32, -3.4, x + 0.32, 0.32, 6) for x in p]
+    return h - pins, pins, bx(p[0] - 1.6, -2.55, 1.25, p[-1] + 1.6, 1.5, 9.8)
 
 
 def ph_side(n):  # S*B-PH-K-S: opening to y -

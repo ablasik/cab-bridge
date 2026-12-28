@@ -1,10 +1,10 @@
 # working files of the scripts
 platform/cad/build/
 platform/pcb/src/p/
-# made by cad/models.py; the boards of PCBCraft hold them
-platform/pcb/models/
-platform/pcb/src/k/
-platform/pcb/src/route_*_[0-9]*.json
+platform/pcb/kicad/*-backups/
+platform/pcb/kicad/~*.lck
+platform/pcb/kicad/_autosave-*
+platform/pcb/kicad/.history/
 # makers' 3D models without a licence for redistribution, and the working model that holds them
 platform/parts/local/
 # the working model holds those files; cad/publish.py makes dragonbridge-desk-public.sc, which belongs in git

@@ -5,7 +5,7 @@ import json, math, os, sys
 os.makedirs('build', exist_ok=True)
 sys.path.insert(0, '../pcb/src')
 sys.dont_write_bytecode = True
-from boards import B, canon, turn
+from boards import B, canon
 from build123d import *
 from models import COLOURS, jst, model
 
@@ -19,7 +19,7 @@ Z0 = 34 + (Y0 - 63.026) * math.tan(A)
 L = math.atan(36.75 / 42)  # slope with three buttons: their row is 4.699 mm up from its middle, the posts end 13.6 mm below its face
 v, w = 4.699 - 1.5, -13.6
 slope = lambda a: ((1, 0, 0), (0, -math.sin(a), math.cos(a)))
-# file: board, prefix, body name of the board, where x 0 and y 0 of boards.py lie on the front face, its x and what the front looks at
+# file: board, prefix, body name of the board, where x 0 and y 0 of the board (../pcb/src/boards.py) lie on the front face, its x and what the front looks at
 PLACE = {
     'panel-board': ('panel', 'Panel', 'PCB panel', (X, 0, 15.8), (1, 0, 0), (0, 0, 1)),
     'main-board': ('main', 'Main', 'PCB main', (X, 2.3, -50.9), (1, 0, 0), (0, 0, 1)),  # on six posts of the floor, the USB-C sockets just behind the rear wall
@@ -55,7 +55,7 @@ if __name__ == '__main__':
             if q['fp'] == 'PICO_SOCKET':  # the Pico itself is the maker's model in the desk
                 shapes = [x for x in shapes if x[0] in (' socket', ' header', ' pin')]
             for name, c, s in shapes:
-                s = (own.location * Rot(0, 0, turn(q)) * s).solids()[0]
+                s = (own.location * Rot(0, 0, q['angle']) * s).solids()[0]
                 s.label, s.color = f'{pre} {q["ref"]}{name}', Color(*COLOURS[c])
                 look[s.label] = c
                 out.append(s)

@@ -1,4 +1,4 @@
-# Every part of the boards as a 3D model, drawn from the data sheets: ../pcb/models/FOOTPRINT.step. PCBCraft shows them on the boards (../pcb/src/kicad.py names them), board_parts.py puts the same shapes into the desk.
+# Every part of the boards as a 3D model, drawn from the data sheets: ../pcb/kicad/3dmodels/FOOTPRINT.step. KiCad shows them on the boards, board_parts.py puts the same shapes into the desk.
 # The board lies on z 0, seen from the side of the part; the middle and the direction are those of the pads (canon in ../pcb/src/boards.py).
 # uv run --no-project --python 3.12 --with build123d python models.py
 import os, sys
@@ -120,16 +120,17 @@ def model(fp):  # [(name behind the reference, colour, solid)]
         return [('', 'coil', core - [s for *_, s in ends])] + ends
     if fp == 'SOT223':  # three legs on one long side, the tab on the other
         k = 1 if P[1][2] > 0 else -1
-        out = [('', 'blk', soft(bx(-3.25, -1.75, 0.08, 3.25, 1.75, 1.65), 0.15))]
+        body = soft(bx(-3.25, -1.75, 0.08, 3.25, 1.75, 1.65), 0.15)
         turn90 = lambda y, x, w: Rot(0, 0, 90) * leg(1.75 * y, 3.5 * y, -x, w, 0.9, 0.28)
-        return out + [(' lead', 'tin', turn90(k, p[1], 0.74)) for p in P[:3]] + [(' tab', 'tin', turn90(-k, 0, 3.05))]
+        leads = [(' lead', 'tin', turn90(k, p[1], 0.74)) for p in P[:3]] + [(' tab', 'tin', turn90(-k, 0, 3.05))]
+        return [('', 'blk', body - [s for _, _, s in leads])] + leads
     if fp == 'CP_63x77':  # aluminium can on a square foot with two corners cut, the black half marks the minus
         k = 1 if P[0][1] > 0 else -1  # side of the plus
         foot = chamfer(bx(-3.3, -3.3, 0.1, 3.3, 3.3, 1.2).edges().filter_by(Axis.Z).filter_by(lambda e: e.center().X * k > 0), 1.2)
         can = Pos(0, 0, 4.45) * Cylinder(3.15, 6.5)
         mark = (Pos(0, 0, 7.7) * Cylinder(2.9, 0.06)) & bx(min(-k * 1.2, -k * 3.2), -3.2, 7.6, max(-k * 1.2, -k * 3.2), 3.2, 7.8)
         ends = [(' end', 'tin', bx(min(q * 1.6, q * 3.9), -0.4, 0, max(q * 1.6, q * 3.9), 0.4, 0.1)) for q in (-1, 1)]
-        return [('', 'blk', foot), (' can', 'tin', can), (' mark', 'blk', mark)] + ends
+        return [('', 'blk', foot), (' can', 'tin', can - mark), (' mark', 'blk', mark)] + ends
     if fp == 'R_0805':
         return two(P, 2.0, 1.25, 0.55, 0.4, None, 'blk')
     if fp == 'C_0805':
@@ -194,7 +195,7 @@ def model(fp):  # [(name behind the reference, colour, solid)]
     if fp == 'GCT_USB4105':  # its mouth stands 3.675 mm in front of its middle
         U = Plane(origin=(0, 3.675, 1.73), x_dir=(-1, 0, 0), z_dir=(0, 1, 0))
         can = extrude(U * SlotOverall(8.94, 3.16), -7.35) - extrude(U * SlotOverall(8.34, 2.56), -6.4)
-        out = [(' shell', 'tin', can), (' tongue', 'blk', extrude(U.offset(-1.2) * Rectangle(6.7, 0.7), -5.3))]
+        out = [(' shell', 'tin', can), (' tongue', 'blk', extrude(U.offset(-1.2) * Rectangle(6.7, 0.7), -5.2))]
         out += [(' shell leg', 'tin', bx(x - 0.15, y - 0.5, -0.95, x + 0.15, y + 0.5, 1.2) - can) for n, x, y, *_ in P if n == 'SHELL']
         return out + [(' pin', 'gold', bx(x - 0.11, -4.05, 0, x + 0.11, -3.3, 0.18) - can) for n, x, y, *_ in P if n != 'SHELL']
     if fp == 'MOLEX_43650_0200':  # lying Micro-Fit 3.0 header, seen with its mouth where the holes are not
@@ -250,16 +251,22 @@ def model(fp):  # [(name behind the reference, colour, solid)]
         out = [('', 'blk', body - ring), (' ring', 'white', ring), (' nut', 'tin', nut)]
         return out + [(' pin', 'gold', bx(x - 1, y - 0.25, -2.4, x + 1, y + 0.25, 2.0)) for _, x, y, *_ in P]
     if fp == 'BOURNS_PEC11R_4':
-        out = [('', 'coil', bx(-6.6, -6.2, 0, 6.6, 6.2, 6.5)), (' bush', 'tin', Pos(0, 0, 9) * Cylinder(3.5, 5)), (' shaft', 'tin', Pos(0, 0, 17) * Cylinder(3, 11) - bx(-3, 1.5, 15, 3, 3, 23))]
+        # PEC11R-4220K-S0024, Bourns rev. 04/26 pp. 2–3. Mounted tabs and
+        # the 6 mm outside envelope of the 18-tooth shaft, L=20, LB=7.
+        out = [('', 'coil', bx(-6.25, -6.7, 0, 6.25, 6.7, 6.5)),
+               (' bush', 'tin', Pos(0, 0, 10) * Cylinder(3.5, 7)),
+               (' shaft', 'tin', Pos(0, 0, 20) * Cylinder(3, 13))]
         for n, x, y, *_ in P:
-            m = n[0] == 'M'
-            out.append((' lug' if m else ' pin', 'tin', bx(x - (0.4 if m else 0.35), y - (1 if m else 0.15), -2.6, x + (0.4 if m else 0.35), y + (1 if m else 0.15), 3 if m else 0.8)))
+            if n.startswith('M'):
+                out.append((' lug', 'tin', bx(x - 0.2, y - 1.25, -3.6, x + 0.2, y + 1.25, 0)))
+            else:
+                out.append((' pin', 'tin', bx(x - 0.4, y - 0.15, -3.7, x + 0.4, y + 0.15, 0.8)))
         return out
     sys.exit('no model for ' + fp)
 
 
 if __name__ == '__main__':
-    os.makedirs('../pcb/models', exist_ok=True)
+    os.makedirs('../pcb/kicad/3dmodels', exist_ok=True)
     for fp in canon():
         out = []
         for n, c, s in model(fp):
@@ -268,6 +275,6 @@ if __name__ == '__main__':
             S[0].label, S[0].color = (fp + n).strip(), Color(*COLOURS[c])
             out.append(S[0])
         b = Compound(children=out, label=fp)
-        export_step(b, f'../pcb/models/{fp}.step', timestamp='2026-01-01T00:00:00')
+        export_step(b, f'../pcb/kicad/3dmodels/{fp}.step', timestamp='2026-01-01T00:00:00')
         b = b.bounding_box()
-        print(fp, len(out), [round(v, 2) for v in (*b.min, *b.max)], os.path.getsize(f'../pcb/models/{fp}.step') // 1000, 'kB')
+        print(fp, len(out), [round(v, 2) for v in (*b.min, *b.max)], os.path.getsize(f'../pcb/kicad/3dmodels/{fp}.step') // 1000, 'kB')

@@ -1,0 +1,30 @@
+{
+  "meta": {
+    "version": 1,
+    "filename": "JLCPCB.kicad_jobset"
+  },
+  "jobs": [
+    {
+      "id": "007e83ac-6bc1-4ad1-ab5d-c0c3415a5a66",
+      "type": "special_execute",
+      "description": "Generate JLCPCB BOM and CPL for this board",
+      "settings": {
+        "command": "python3 \"${KIPRJMOD}/../src/jlc.py\" \"${PROJECTNAME}\"",
+        "ignore_exit_code": false,
+        "record_output": true,
+        "output_filename": "jlc-export.log"
+      }
+    }
+  ],
+  "outputs": [
+    {
+      "id": "2174ef6e-4d35-4d6c-924c-286de9b097a9",
+      "type": "folder",
+      "description": "JLCPCB assembly",
+      "only": [],
+      "settings": {
+        "output_path": "../src/p/jlc-job"
+      }
+    }
+  ]
+}

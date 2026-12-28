@@ -2,7 +2,7 @@
 """The project is the document: fills the generated parts of the *.md files from the boards, the cables and the model.
 docs.py writes them, docs.py --check fails when a file no longer matches the project or when a cable is not 1:1."""
 
-import csv, json, os, re, sys
+import csv, json, math, os, re, sys
 from collections import Counter
 
 H = os.path.dirname(os.path.abspath(__file__))
@@ -11,7 +11,6 @@ sys.dont_write_bytecode = True
 from boards import B, CABLES, FLAT, plug
 
 os.chdir(H + '/pcb/src')
-from jlc import PART
 
 load = lambda f: json.load(open(f'{H}/{f}'))
 PARTS, BODIES, LEN = load('parts.json'), load('cad/bodies.json'), load('cad/lengths.json')
@@ -115,7 +114,7 @@ def boards():
 
 def order_no(p):
     if not p['mpn']:  # resistors and capacitors: the part that JLCPCB fits
-        return PART[f"{p['fp']} {p['val']}"][1]
+        return p['fields']['MPN']
     m = re.split(r', ', p['mpn'])[0]
     return PARTS['values'].get(m, m).replace('/x/', f"/{PARTS['button colours'].get(p['val'], 'W')}/")
 
@@ -179,7 +178,8 @@ def bom_boards():
         for p in b.parts:
             m = order_no(p)
             n.setdefault(m, Counter())[MODULE[b.name]] += 1 + (p['fp'] == 'PICO_SOCKET')
-            fit[m] = ('by hand', '') if p['ref'].startswith('SW') else PART[p['mpn'] or f"{p['fp']} {p['val']}"]
+            fields = p['fields']
+            fit[m] = ('by hand', '') if fields['Assembly'] == 'Manual' else (fields['LCSC'], fields['MPN'])
     crimped = set()  # only for way B of CABLES.md
 
     def add(part, module, k):
@@ -381,18 +381,6 @@ for f, G in GEN.items():
             s = s[:i] + '\n\n' + t + '\n\n' + s[j:]
     if '--check' not in sys.argv and s != old:
         open(f'{H}/{f}', 'w').write(s)
-for n, b in B.items():  # the saved boards, pad by pad, against boards.py
-    F = {}
-    for f in open(f'{H}/pcb/kicad/desk-{n}.kicad_pcb').read().split('(footprint "dragon:')[1:]:
-        ref = re.search(r'"Reference" "([^"]+)"', f)[1]
-        at = [float(x) for x in re.search(r'\(at ([-\d.]+) ([-\d.]+)\)', f).groups()]
-        for m in re.finditer(r'\(pad "([^"]+)" \S+ \S+ \(at ([-\d.]+) ([-\d.]+)\)[^\n]*', f):
-            q = re.search(r'\(net \d+ "([^"]*)"\)', m[0])
-            F[ref, m[1]] = (q[1] if q else None, round(at[0] + float(m[2]) - 100 + b.box[0], 2), round(b.box[3] - at[1] - float(m[3]) + 100, 2))
-    W = {(q['ref'], p[0]): (p[2], round(p[3], 2), round(p[4], 2)) for q in b.parts for p in q['pads']}
-    off = [k for k in W if k not in F or F[k][0] != W[k][0] or abs(F[k][1] - W[k][1]) > 0.02 or abs(F[k][2] - W[k][2]) > 0.02]
-    if off or len(F) != len(W):
-        faults.append(f'pcb/kicad/desk-{n} is older than boards.py: {off[:4]}')
 for x in faults:
     print('FAULT', x)
 print('stale:' if '--check' in sys.argv else 'updated:', stale or 'nothing')

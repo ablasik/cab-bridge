@@ -18,8 +18,8 @@
 "solid": true
 },
 "control-housing": {
-"g": 442.7,
-"min": 636,
+"g": 442.2,
+"min": 638,
 "warn": [],
 "brim": 4,
 "support": false,

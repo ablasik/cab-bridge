@@ -42,26 +42,26 @@ Did you build a part of it? Please tell how it went in an [issue](https://github
 
 ## Files
 
-| Path                               | Content                                                                                                                                   |
-| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `dragonbridge-desk-public.sc`      | the whole desk, opens in SolidCraft                                                                                                       |
-| `part-files/`, `module-housing.sc` | every part in its own file. The desk only links them                                                                                      |
-| `print/`                           | print files and test pieces                                                                                                               |
-| `pcb/`                             | boards for PCBCraft (`*.pc`) and KiCad, schematics as PDF (`schematics/`), Gerber files, files for JLCPCB (`assembly/`), scripts (`src/`) |
-| `datasheets/`                      | which data sheets the desk is built from and where they come from                                                                         |
-| `parts/`                           | STEP models of bought parts and where they come from                                                                                      |
-| `parts.json`                       | how each part is printed; order number, shop and price of the bought parts                                                                |
-| `cad/`                             | scripts that check the model and write the print files, drawings and pictures: [cad/README.md](cad/README.md)                             |
-| `docs.py`                          | fills the tables in the documents from the boards and the model                                                                           |
+| Path                               | Content                                                                                                                                     |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dragonbridge-desk-public.sc`      | the whole desk, opens in SolidCraft                                                                                                         |
+| `part-files/`, `module-housing.sc` | every part in its own file. The desk only links them                                                                                        |
+| `print/`                           | print files and test pieces                                                                                                                 |
+| `pcb/`                             | [KiCad 11 projects](pcb/kicad/README.md), schematics as PDF (`schematics/`), Gerber files, files for JLCPCB (`assembly/`), scripts (`src/`) |
+| `datasheets/`                      | which data sheets the desk is built from and where they come from                                                                           |
+| `parts/`                           | STEP models of bought parts and where they come from                                                                                        |
+| `parts.json`                       | how each part is printed; order number, shop and price of the bought parts                                                                  |
+| `cad/`                             | scripts that check the model and write the print files, drawings and pictures: [cad/README.md](cad/README.md)                               |
+| `docs.py`                          | fills the tables in the documents from the boards and the model                                                                             |
 
 ## Change something
 
 1. **A part:** change it in its own file in `part-files/` (housings: `module-housing.sc`), then "Update links" in the desk.
-2. **A board:** change `pcb/src/boards.py`, see [pcb/src/README.md](pcb/src/README.md).
+2. **A board:** change its project in [KiCad](pcb/kicad/README.md), then `save.sh` writes its production files, see [pcb/src/README.md](pcb/src/README.md).
 3. Run the checks and write the files again: [cad/README.md](cad/README.md).
 4. `python3 docs.py` fills the tables between the `generated` marks. `python3 docs.py --check` fails when a document no longer matches the project.
 
-The models open in [SolidCraft](https://solidcraft.io), the boards in [PCBCraft](https://github.com/tangency-labs/pcbcraft) or [KiCad](https://www.kicad.org), all free. The scripts are written for macOS and call SolidCraft, PCBCraft and Bambu Studio from `/Applications`; you need them only to change something, not to build the desk.
+Open the models in [SolidCraft](https://solidcraft.io) and the [board projects](pcb/kicad/README.md) in [KiCad 11](https://www.kicad.org). The mechanical design scripts use SolidCraft and Bambu Studio on macOS. The PCB scripts use KiCad CLI.
 
 The scripts work on `dragonbridge-desk.sc`. It is not in git, because it holds models of the makers without a licence to pass them on: copy `dragonbridge-desk-public.sc` to that name.
 

@@ -1,4 +1,4 @@
-# Writes ../dragonbridge-desk-public.sc, the model that may be passed on (plain python3): simple shapes of our own instead of the makers' Pico and encoders, no log with names and addresses.
+# Writes ../dragonbridge-desk-public.sc, the model that may be passed on (plain python3): simple shapes of our own instead of the maker's encoders, no log with names and addresses.
 import json, math, os, re, sys, zipfile
 from solidcraft import SC, MODEL
 
@@ -44,17 +44,6 @@ def cyl(name, base, axis, r, h):
     c('solid.cylinder', base=base, axis=axis, radius=str(r), height=str(round(h, 3)), operation='join', participants=[name], name=name + ' round')
 
 
-# Pico 2 W: board, radio can, chip, USB socket
-pw = home('Shapes: Dielectric')
-P = [n for k in C if k['name'] == pw for n in k['bodies']]
-usb = next(n for n in P if 'SHELL' in n)
-for n, name, material in (
-    ('Shapes: Dielectric', 'Pico 2 W board', 'FR-4 green'),
-    ('Symbols: Cube', 'Pico 2 W radio', 'Plated metal'),
-    ('Symbols: Boss-Extrude1', 'Pico 2 W chip', 'Moulded plastic black'),
-    (usb, 'Pico 2 W USB socket', 'Plated metal'),
-):
-    box(name, pw, mid(n), size(n), material)
 # encoders: body 12.2 x 13.2 x 6.6 mm, bushing 7 mm, shaft 6 mm, on the axis of the nut, which leans with the display
 LEAN = math.radians(57)
 U = [0, -math.sin(LEAN), math.cos(LEAN)]
@@ -64,7 +53,7 @@ for n in ('Encoder lights', 'Encoder menu'):
     box(name, home(n), on(-8.7), [12.2, 13.2, 6.6], 'Moulded plastic black', LEAN)
     cyl(name, on(-5.5), U, 3.5, 7.1)
     cyl(name, on(-5.5), U, 3, 20.1)
-old = P + ['Encoder lights', 'Encoder menu']
+old = ['Encoder lights', 'Encoder menu']
 T = lambda: J(s.tool('inspect_design', measure=False, sketches=False))['timeline']
 use = [(x['body'] in old, {f['id'] for f in x['features']}) for x in c('model.body_features')['bodies']]
 F = lambda gone: set().union(*(f for o, f in use if o == gone))

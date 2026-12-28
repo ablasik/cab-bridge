@@ -10,7 +10,6 @@ The files are unchanged, also where they are inside the desk model. In the desk 
 
 `local/` is not in git, because the makers give no licence to pass the files on. The public model `dragonbridge-desk-public.sc` has simple shapes of our own in their place. Download them yourself:
 
-| File                         | Source                                                                                     |
-| ---------------------------- | ------------------------------------------------------------------------------------------ |
-| `pec11r-4x25f-sxxxx.stp`     | Bourns, product page of the PEC11R series                                                  |
-| `pico-w.stp`, `Pico-R3.step` | Raspberry Pi, documentation of the Pico boards. The Pico 2 W has the same outline and pins |
+| File                     | Source                                    |
+| ------------------------ | ----------------------------------------- |
+| `pec11r-4x25f-sxxxx.stp` | Bourns, product page of the PEC11R series |

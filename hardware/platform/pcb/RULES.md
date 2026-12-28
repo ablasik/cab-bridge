@@ -58,7 +58,7 @@ A rule with a link comes from that source. **Own** is a rule of this project.
 4. Signals keep apart where there is room, that lowers what one puts into the next. [Bogatin][seven]
 5. Corners at 45 degrees, few of them, tracks side by side on common lines. Own.
 6. No copper within 3 mm of the middle of a screw, on both sides. Own.
-7. Copper keeps at least 0.3 mm from the board edge. Own, checked by `fin.py`.
+7. Copper keeps at least 0.3 mm from the board edge. Own, checked by KiCad DRC.
 8. **As few vias as possible.** First the pins of chips, plugs and the Pico are given out in the order in which their tracks arrive, so that nothing crosses; then the board is routed, and every net is laid once more with expensive vias. Small ground pads side by side share one. Vias stay where they carry heat or the current of a converter or motor. Own.
 
 ## 6. Converters
@@ -110,7 +110,7 @@ A rule with a link comes from that source. **Own** is a rule of this project.
 ## 11. Last look
 
 1. The Gerber files opened in a viewer: both sides, every layer, holes, outline, print. [42 checks][forty], [azonenberg][azon]
-2. Board, order files, desk model and the file open in PCBCraft show the same revision. Own.
+2. Board, order files, desk model and the file open in KiCad show the same revision. Own.
 3. The placement preview of JLCPCB: side, angle and pin 1 of every part. [42 checks][forty]
 4. Findings are ranked: the board does not work, it needs a new one later, it is only untidy. Nothing of the first two kinds may be open. [42 checks][forty]
 

@@ -63,7 +63,7 @@ When U1 and U8 of the main board are both silent, a new desk starts as a button 
 - TMC9660 data sheet rev 4 and its parameter mode manual rev 1: the pages stand beside every constant in `tmc9660.h` and `motor.h`.
 - AS5600 data sheet v1-06: the gain range of 0 to 128 at 3.3 V.
 - STUSB4500 data sheet DS12499 rev 8: VSYS is a supply of its own for 3.3 V or 5 V (2.2.14), and without a valid voltage at the socket it does not
-  attach, or goes back to unattached (3.4.1). VSYS is on the 3.3 V of the Pico (`pcb/src/boards.py`), so the chip has power without a charger.
+  attach, or goes back to unattached (3.4.1). VSYS is on the 3.3 V of the Pico (`pcb/kicad/desk-main.kicad_sch`), so the chip has power without a charger.
   That it answers on I2C then follows from this, the data sheet pages read do not say it in words. The verdict is right in both cases.
 - arduino-pico 6.5.0: `Wire.cpp` (an empty transfer only asks for the address, and a low SDA looks like an answer) and
   `RP2040Support.h` (reset reason, heap).

@@ -1,30 +1,24 @@
 #!/bin/bash
-# save.sh NAME SEED : check the staged files again before replacing any saved board.
+# save.sh NAME. Checks the board saved in ../kicad and makes its production files. Works on a private copy, so KiCad may stay open, and replaces nothing until all checks pass.
 set -eu
 board=$1
-job="p/job-$board-$2"
-grep -Fxq "CLEAN $board 1$2" "$job/res" || { echo "$board $2 is not clean"; exit 1; }
-
+case "$board" in main|lever|panel|knobs|lid) ;; *) echo "Unknown board: $board" >&2; exit 1 ;; esac
+if [ -e "../kicad/~desk-$board.kicad_pcb.lck" ]; then echo "KiCad has $board open: only what is saved there counts"; fi
+mkdir -p p
 stage=$(mktemp -d p/save.XXXXXX)
 trap 'rm -rf "$stage"' EXIT
 mkdir "$stage/src"
-cp "$job/p/fin-$board.pc" "$stage/desk-$board.pc"
-cp "$job/p/gerber-$board.zip" "$stage/desk-$board.zip"
-cp "$job/p/$board.pdf" "$stage/desk-$board.pdf"
-cp "$job/k/$board/desk-$board".kicad_{pcb,sch,pro} "$stage/"
-cp route_*.json "$stage/src/"
-cp "$job/route_${board}_1$2.json" "$stage/src/route_$board.json"
-python3 populate.py "$stage/desk-$board.pc"
-uv run -q --no-project --with gerbonara --with shapely python board_checks.py "$board" "$stage/desk-$board.pc" "$stage/desk-$board.zip"
+cp -R ../kicad "$stage/kicad"
 src=$PWD
+uv run -q --no-project --with gerbonara --with shapely python fab.py "$board" "$stage/kicad" "$stage/files"
 ln -s "$src/p" "$stage/src/p"
-(cd "$stage/src" && python3 "$src/jlc.py" && python3 "$src/parts.py")
+(cd "$stage/src" && python3 "$src/jlc.py" "$board" --project-dir ../kicad --output ../assembly && python3 "$src/parts.py")
 
-mkdir -p ../schematics ../kicad ../gerber ../assembly
-mv "$stage/desk-$board.pc" ../
-mv "$stage/desk-$board.zip" ../gerber/
-mv "$stage/desk-$board.pdf" ../schematics/
-mv "$stage/desk-$board".kicad_* ../kicad/
-mv "$stage/src/route_$board.json" .
+mkdir -p ../schematics ../gerber ../assembly
+mv "$stage/files/gerber-$board.zip" "../gerber/desk-$board.zip"
+mv "$stage/files/$board.pdf" "../schematics/desk-$board.pdf"
+mv "$stage/files/$board-"*.png p/
 mv "$stage/assembly/desk-$board-"*.csv ../assembly/
 echo "saved $board"
+# The same board in 3D. It can fail alone, for example while SolidCraft is closed: the production files are good then.
+../../cad/board_update.sh "$board" || echo "3D model of $board not updated: run cad/board_update.sh $board"

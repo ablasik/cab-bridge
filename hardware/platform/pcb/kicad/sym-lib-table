@@ -1,0 +1,9 @@
+(sym_lib_table
+  (version 7)
+  (lib (name "dragon-knobs")(type "KiCad")(uri "${KIPRJMOD}/dragon-knobs.kicad_sym")(options "")(descr "DragonBridge knobs"))
+  (lib (name "dragon-lever")(type "KiCad")(uri "${KIPRJMOD}/dragon-lever.kicad_sym")(options "")(descr "DragonBridge lever"))
+  (lib (name "dragon-lid")(type "KiCad")(uri "${KIPRJMOD}/dragon-lid.kicad_sym")(options "")(descr "DragonBridge lid"))
+  (lib (name "dragon-main")(type "KiCad")(uri "${KIPRJMOD}/dragon-main.kicad_sym")(options "")(descr "DragonBridge main"))
+  (lib (name "dragon-panel")(type "KiCad")(uri "${KIPRJMOD}/dragon-panel.kicad_sym")(options "")(descr "DragonBridge panel"))
+  (lib (name "JLCPCB")(type "KiCad")(uri "${KIPRJMOD}/JLCPCB.kicad_sym")(options "")(descr "DragonBridge JLCPCB parts by LCSC number and MPN"))
+)

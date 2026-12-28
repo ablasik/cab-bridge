@@ -1,0 +1,8 @@
+(fp_lib_table
+  (version 7)
+  (lib (name "dragon-knobs")(type "KiCad")(uri "${KIPRJMOD}/dragon-knobs.pretty")(options "")(descr "DragonBridge knobs"))
+  (lib (name "dragon-lever")(type "KiCad")(uri "${KIPRJMOD}/dragon-lever.pretty")(options "")(descr "DragonBridge lever"))
+  (lib (name "dragon-lid")(type "KiCad")(uri "${KIPRJMOD}/dragon-lid.pretty")(options "")(descr "DragonBridge lid"))
+  (lib (name "dragon-main")(type "KiCad")(uri "${KIPRJMOD}/dragon-main.pretty")(options "")(descr "DragonBridge main"))
+  (lib (name "dragon-panel")(type "KiCad")(uri "${KIPRJMOD}/dragon-panel.pretty")(options "")(descr "DragonBridge panel"))
+)

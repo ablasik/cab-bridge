@@ -467,7 +467,7 @@
             "how": "flat, only if the desk needs more weight"
         }
     },
-    "elsewhere": "(CON |Main|Knobs|Lever board|Panel [A-Z]+\\d|Direction|PCB|Pico|Button|GQ16|Encoder|Print strip|W |HP2_0|Motor (?!stack)|(Panel N\\d|Direction|Start|Display) legend|Symbols|Shapes|LCD 3.5 (glass|image|panel|plug|standoff))",
+    "elsewhere": "(CON |Main|Knobs|Lever board|Panel [A-Z]+\\d|Direction|PCB|Pico|Button|GQ16|Encoder|Print strip|W |HP2_0|Motor (?!stack)|(Panel N\\d|Direction|Start|Display) legend|LCD 3.5 (glass|image|panel|plug|standoff))",
     "small": [
         [
             "Finished cables, made to order: all kinds of `drawings/cable-order.pdf`, see `CABLES.md`",
@@ -547,18 +547,11 @@
             "charger to POWER, computer to DATA"
         ],
         [
-            "Raspberry Pi Pico 2 W (a Pico 2 works too, without Wi-Fi)",
+            "Raspberry Pi Pico 2 W with headers (a Pico 2 with headers works too, without Wi-Fi)",
             "1",
             "open",
             null,
             "main board"
-        ],
-        [
-            "Pin header 1×20, 2.54 mm (not needed for a Pico 2 with headers)",
-            "2",
-            "open",
-            null,
-            "legs of the Pico"
         ],
         [
             "USB-C charger with Power Delivery, 20 V and 1.5 A or more, 2.25 A for three motor levers (the 20 V must stand in its list of outputs), for example IKEA SJÖSS 65 W",

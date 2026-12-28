@@ -109,7 +109,7 @@ The strongest detent needs 3.8 N. On a normal table the desk stands the 12 N wit
 - **All buttons have the same circuit**: 3.3 kΩ to 3.3 V, 100 nF to ground, 330 Ω in series.
 - **All lamps have the same circuit**: 12 V on one side, switched to ground on the other by the chip of their board. **One place dims all of them:** the Pico switches the 12 V on `main` 200 times a second. So all lamps are equally bright, and no board needs a dimmer. No large capacitor may stand on the 12 V behind that switch.
 - **Control lamps show at a glance what is missing when a housing is open**, all with the same circuit, about 1 mA: green for every supply voltage on `main` (20 V, 12 V, 5 V, 3.3 V) and on `lever` (20 V, 3.3 V), green for the 3.3 V on `panel` and `knobs`. On `lever` a red one lights with a fault of the motor chip, also while it stands in reset, and a yellow one with every answer the module sends. They face into the housing: the driver does not see them.
-- **The idle buttons can glow faintly in the dark**, a setting of the driver on the display: the lamp chips of `panel` dim them, on `lever` Q9 joins three resistors to ground.
+- **The idle buttons can glow faintly in the dark**, a setting of the driver on the display: the lamp chips of `panel` dim them, on `lever` Q9 joins three resistors to ground, each through a diode of its own so that a lit lamp does not light its neighbours.
 - **Every lever module is the same**, left or right, whatever lever it carries.
 
 ### Reasons
@@ -135,6 +135,7 @@ The strongest detent needs 3.8 N. On a normal table the desk stands the 12 N wit
 - **Two USB-C sockets: POWER and DATA.** The charger occupies the first one. The 5 V of the computer feed nothing, they only tell the desk that a computer is there. A mix-up is harmless.
 - R1, C20 and R2 on `main` let short dips of the input voltage pass, as in the circuit of the maker. The diode of that circuit is left out: it only speeds up the rise.
 - The desk feeds the Pico at VSYS through a Schottky diode, VBUS stays open. A computer at the socket of the Pico cannot feed the desk.
+- **The openings at the rear look like sockets, not like holes:** one recess for all three, an opening for the plug at both USB sockets, a narrow slot with a rounded edge for the card. The card locks 1.4 mm behind the floor of the recess, so it is pushed in with the fingernail, and springs out far enough to be taken between two fingers.
 - **The sockets at the rear can be replaced:** POWER, the card and DATA stand about 4 mm apart, and no other part comes nearer than 2.5 mm, so that hot air reaches one without melting the next.
 - **Parts keep 1 mm from each other**, measured between bodies and pads of every pair (`spacing.py`). Nearer only where the leg of a chip asks for it.
 - **USB reaches the Pico through two spring contacts on `main`**, which press on its test points TP2 and TP3. Its maker names them for this use. The 40 pins do not carry USB, and a cable from one board to a plug on the same board is one cable too many.
@@ -143,7 +144,7 @@ The strongest detent needs 3.8 N. On a normal table the desk stands the 12 N wit
 - **A plug has room only when its counterpart, the bent cable and the hand fit.** The header alone says nothing. It is checked in the model with everything plugged in, also against screw posts and walls.
 - **The USB-C sockets are the version with short pegs (0.60 instead of 0.95 mm)**, because JLCPCB has it in stock and solders it. The pads are the same, so the longer version fits as well.
 - **Nothing that carries current stands beside the antenna of the Pico 2 W.** Both ribbon plugs of `main` stand 15 mm behind it.
-- **Boards are black, and the models show the real board.** The desk gets outline, holes and print from the Gerber files the maker gets, never a drawn copy, and all parts are on it. PCBCraft and SolidCraft use the same 3D models of the parts.
+- **Boards are black, and the models show the real board.** The desk gets outline, holes and print from the Gerber files the maker gets, never a drawn copy, and all parts are on it. KiCad and SolidCraft use the same 3D models of the parts.
 - **JLCPCB fits everything but the switches and encoders**, so parts come from its catalogue, genuine and in stock. `pcb/src/jlc.py` writes its files and checks them.
 
 ## Accepted

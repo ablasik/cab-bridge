@@ -1,1 +1,40 @@
-{"meta": {"filename": "desk-panel.kicad_pro", "version": 1}, "board": {"design_settings": {"rules": {"min_clearance": 0.2, "min_track_width": 0.2, "min_copper_edge_clearance": 0.3, "min_via_diameter": 0.6, "min_through_hole_diameter": 0.3}}}, "net_settings": {"classes": [{"name": "Default", "clearance": 0.2, "track_width": 0.25, "via_diameter": 1.0, "via_drill": 0.4}], "meta": {"version": 3}}, "sheets": [["14ec67c6-6b99-58b7-830d-f3571718a0bf", ""]]}
+{
+  "meta": {
+    "filename": "desk-panel.kicad_pro",
+    "version": 1
+  },
+  "board": {
+    "design_settings": {
+      "rules": {
+        "min_clearance": 0.2,
+        "min_track_width": 0.2,
+        "min_copper_edge_clearance": 0.3,
+        "min_via_diameter": 1.0,
+        "min_through_hole_diameter": 0.3,
+        "min_via_annular_width": 0.254,
+        "min_hole_clearance": 0.28,
+        "min_hole_to_hole": 0.2
+      }
+    }
+  },
+  "net_settings": {
+    "classes": [
+      {
+        "name": "Default",
+        "clearance": 0.2,
+        "track_width": 0.25,
+        "via_diameter": 1.0,
+        "via_drill": 0.4
+      }
+    ],
+    "meta": {
+      "version": 3
+    }
+  },
+  "sheets": [
+    [
+      "14ec67c6-6b99-58b7-830d-f3571718a0bf",
+      ""
+    ]
+  ]
+}

@@ -42,12 +42,11 @@ def box(o): P=[o.matrix_world@Vector(b) for b in o.bound_box]; return [min(p[i] 
 BOX={o:box(o) for o in O}; mid=lambda o:Vector([(a+b)/2 for a,b in zip(*BOX[o])]); by=lambda n:next(o for o in O if NAME[o]==n)
 # nothing inside the closed housings is ever seen
 for o in O:
-    if re.match('W_|Main|Node|Power|PCB|Symbols|Insert|Disc|623|608|Pico|Detent|Frame|Knobs_J|Start_J|Direction_J|Ballast|USB',NAME[o]) or BOX[o][1][2]<-62.5: o.hide_render=True
+    if re.match('W_|Lever_board_|Panel_[CDJRU][0-9]|Knobs_[A-Z][0-9]|Direction_[A-Z][0-9]|Main|Node|Power|PCB|Symbols|Insert|Disc|623|608|Pico|Detent|Frame|Knobs_J|Start_J|Direction_J|Ballast|USB',NAME[o]) or BOX[o][1][2]<-62.5: o.hide_render=True
 PTS={}
-B=dict(zip((60,61,62,63,11,3,4,5,6,8,10,7),[(x,y) for y in(24,-12,-48) for x in(72,108,144,180)]))
-for k,(x,y) in B.items(): PTS[k]=(x,y,36)
-RINGS={2:'GQ16_ring__13_',1:'GQ16_ring__14_',0:'GQ16_ring__15_',38:'Button_panto_up_ring',37:'Button_main_switch_ring',36:'Button_panto_down_ring'}
-for k,n in RINGS.items(): PTS[k]=tuple(mid(by(n)))
+# The eighteen GQ16 rings in the assembly, listed left to right in each row.
+RINGS={2:13,1:14,0:15,38:16,37:17,36:18,60:9,61:10,62:11,63:12,11:8,3:1,4:2,5:3,6:7,8:4,10:5,7:6}
+for k,i in RINGS.items(): PTS[k]=tuple(mid(by('GQ16_ring' if i==1 else f'GQ16_ring__{i}_')))
 # the screen shows what the firmware draws, screen.png
 im=by('LCD_3_5_image'); V=[im.matrix_world@v.co for v in im.data.vertices]; 
 low=min(V,key=lambda p:p.z).z; high=max(V,key=lambda p:p.z).z; bottom=[p for p in V if p.z<low+1.5]; top=[p for p in V if p.z>high-1.5]

@@ -25,9 +25,8 @@ MEANT = [
     ('W ', 'W |(Main|Lever board|Knobs|Panel|Direction) J\\d'),
     ('W (motor|encoder) a', 'Motor '),  # leads that come out of the motor
     ('CON ', 'CON '),  # pins in their plastic, sockets on their pins
-    ('Shapes|Symbols', 'Shapes|Symbols'),
-    ('Encoder', 'PCB knobs'),
-]  # the maker's Pico; lugs in their holes
+    ('Pico 2 W', 'Pico 2 W'),
+]  # legs soldered into their holes. fit.py checks the encoder clips separately.
 PLASTIC = 'Control|Display plate|Direction plate|Start plate|Panel|Housing|Side cover'
 
 

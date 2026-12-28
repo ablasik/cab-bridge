@@ -1,18 +1,44 @@
-# Names of the files in ../gerber/desk-NAME.zip as JLCPCB lists them (help article "How to generate Gerber files in different software") and slots in the form it asks for ("alternate drill mode": G85)
-import re
+"""Keep the board maker's names stable across KiCad exports and the CAD reader."""
+from pathlib import Path
+import zipfile
 
 ENDING = {'Top': 'GTL', 'Bottom': 'GBL', 'Mask_Top': 'GTS', 'Mask_Bottom': 'GBS', 'Silkscreen_Top': 'GTO', 'Silkscreen_Bottom': 'GBO', 'Paste_Top': 'GTP', 'Paste_Bottom': 'GBP', 'Outline': 'GKO'}
-MOVE = re.compile(r'G00(X\S+Y\S+)\nM15\nG01(X\S+Y\S+)\nM1[67]\nG05\n')
 
 
-def named(b, name):  # PCBCraft's name of a file -> ours. Holes keep theirs: PTH.drl, NPTH.drl
-    part = name.rsplit('.', 1)[0].removeprefix(f'desk-{b.name}-')
-    if part.startswith('Inner_'):
-        return f'desk-{b.name}.{[*b.inner.values()][int(part[6]) - 1]}'
-    return f'desk-{b.name}.{ENDING[part]}' if part in ENDING else name
+def pack(board, directory, archive):
+    stem = f'desk-{board.name}'
+    layers = {ext.lower(): ext for ext in ENDING.values() if ext != 'GKO'}
+    layers['gm1'] = 'GKO'
+    layers.update({f'g{i}': ext for i, ext in enumerate(board.inner.values(), 1)})
+    files = {}
+    for suffix, ext in layers.items():
+        path, = Path(directory).glob(f'{stem}-*.{suffix}')
+        files[f'{stem}.{ext}'] = path
+    for kind in ('PTH', 'NPTH'):
+        name = f'{stem}-{kind}.drl'
+        files[name] = Path(directory) / name
+    with zipfile.ZipFile(archive, 'w', zipfile.ZIP_DEFLATED) as out:
+        for name, path in files.items():
+            if not path.stat().st_size:
+                raise ValueError(f'Empty fabrication file: {path}')
+            out.write(path, name)
 
 
-def slots(text):  # a routed slot -> G85 between its two ends
-    out = MOVE.sub(r'\1G85\2\n', text)
-    assert not re.search(r'^(G0[01]X|M15)', out, re.M), 'a routed move is left'
-    return out
+def outline_points(edges):
+    """Walk a single closed board outline. KiCad can reorder and reverse its segments."""
+    neighbours = {}
+    for a, b in edges:
+        neighbours.setdefault(a, []).append(b)
+        neighbours.setdefault(b, []).append(a)
+    if len(neighbours) < 3 or any(len(group) != 2 for group in neighbours.values()):
+        raise ValueError('Expected one closed board outline')
+    start = min(neighbours)
+    path = [start]
+    previous, point = start, neighbours[start][0]
+    while point != start:
+        path.append(point)
+        a, b = neighbours[point]
+        previous, point = point, b if a == previous else a
+    if len(path) != len(neighbours):
+        raise ValueError('Multiple board outlines')
+    return path

@@ -6,6 +6,8 @@ One desk = drive lever with direction buttons, control module, brake lever.
 
 ## Boards
 
+[Export the BOM and placement files from KiCad](pcb/assembly/README.md). The placement counts below refer to one board. The dated prices are historical quotes.
+
 JLCPCB, 1.6 mm, **black**, 1 oz copper, surface "LeadFree HASL", for `lever` ENIG (the legs of its motor chip stand 0.5 mm apart and need a flat surface; the price below is for HASL on all), five pieces of each, one order for every board, all in one parcel. Assembly: **Standard PCBA for `lever`**, because JLCPCB makes four layers in black only there (about 38 USD more per order than Economic, prices of 2026-12-27), Economic PCBA for the others.
 
 | Board   | Parts from JLCPCB | Size mm      | Layers | Side of the parts | The desk needs |
@@ -13,7 +15,7 @@ JLCPCB, 1.6 mm, **black**, 1 oz copper, surface "LeadFree HASL", for `lever` ENI
 | `main`  | 111               | 90.0 × 85.5  | 2      | front             | 1              |
 | `panel` | 46                | 130.0 × 86.0 | 2      | back              | 1              |
 | `knobs` | 21                | 25.3 × 57.2  | 2      | back              | 1              |
-| `lever` | 98                | 80.0 × 56.0  | 4      | front             | 2              |
+| `lever` | 102               | 80.0 × 56.0  | 4      | front             | 2              |
 | `lid`   | 1                 | 77.0 × 20.9  | 2      | back              | 2              |
 
 - **Price at JLCPCB, 2026-12-27, boards for two desks:** five bare boards of each, black, lead-free HASL. Without the motor chips, shipping, customs and VAT. For one desk, with two fitted `lever` and two `lid`, it is 348.99 USD.
@@ -141,6 +143,7 @@ JLCPCB, 1.6 mm, **black**, 1 oz copper, surface "LeadFree HASL", for `lever` ENI
 | resistor or capacitor                                                                                     | CL21B103KBANNNC                    | 2              |                    | 2    | 4         | C1710                     | JLCPCB |         |                       |
 | resistor or capacitor                                                                                     | CL21B105KBFNNNE                    | 6              |                    | 6    | 12        | C28323                    | JLCPCB |         |                       |
 | resistor or capacitor                                                                                     | CL21B224KBFNNNE                    | 2              |                    | 2    | 4         | C5378                     | JLCPCB |         |                       |
+| resistor or capacitor                                                                                     | ST Semtech 1N4148W                 |                | 3                  | 6    | 12        | C81598                    | JLCPCB |         |                       |
 
 Together 427.02 PLN net for the parts of one desk that you buy and solder or plug in yourself, 854.04 PLN for two. What JLCPCB fits is in its own offer. Way B of `CABLES.md` needs the housings, contacts and ribbon sockets as well, 31.72 PLN net. Rows marked open are not in the sums.
 
@@ -208,8 +211,7 @@ Eight of the M3×10 screws and eight of the inserts are only for the optional ba
 | Cable ties HellermannTyton T18R-BK (111-01910), 100 × 2.5 mm, sold from 100                                                                                        | 1 pack | TME       | 9.10    | cables of the button plates on the bridges of the side walls, the loops of the motor leads |
 | Grease, a little, for example silicone or lithium grease                                                                                                           | 1      | at hand   |         | holds washers and nuts in place while the lever is put together                            |
 | USB cable GOOBAY-73954, USB-C to USB-C, 2 m, USB 2.0, 60 W                                                                                                         | 2      | TME       | 34.74   | charger to POWER, computer to DATA                                                         |
-| Raspberry Pi Pico 2 W (a Pico 2 works too, without Wi-Fi)                                                                                                          | 1      | open      | open    | main board                                                                                 |
-| Pin header 1×20, 2.54 mm (not needed for a Pico 2 with headers)                                                                                                    | 2      | open      | open    | legs of the Pico                                                                           |
+| Raspberry Pi Pico 2 W with headers (a Pico 2 with headers works too, without Wi-Fi)                                                                                | 1      | open      | open    | main board                                                                                 |
 | USB-C charger with Power Delivery, 20 V and 1.5 A or more, 2.25 A for three motor levers (the 20 V must stand in its list of outputs), for example IKEA SJÖSS 65 W | 1      | open      | open    | the desk                                                                                   |
 | Wire 26 AWG in ten colours, 5 m each, instead of the finished cables                                                                                               | 1 set  | open      | open    | cables, way B only                                                                         |
 | Filament Creality Hyper PETG-CF, Dusk Blue, 1 kg, with carbon fibre                                                                                                | 2      | noto3d.pl | 65.85   | housings, side covers, upper part with the display, all three panels: about 1.5 kg         |

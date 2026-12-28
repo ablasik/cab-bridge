@@ -1,16 +1,16 @@
-# The printed look of the boards from the files the maker gets (../pcb/gerber/): copper under black solder mask, tinned pads, white print, wide holes left open. Writes build/pcb/NAME-top.png and NAME-bottom.png, both as seen from above their side.
+# The printed look of the boards from the files the maker gets (../pcb/gerber/): copper under black solder mask, tinned pads, white print, all holes left open. Writes build/pcb/NAME-top.png and NAME-bottom.png, both as seen from above their side.
 # uv run --no-project --python 3.12 --with gerbonara --with pillow --with numpy python board_print.py [NAME...]
-import math, os, sys, tempfile, zipfile
+import json, math, os, sys, tempfile, zipfile
 import numpy as np
 from gerbonara import ExcellonFile, GerberFile
 from gerbonara.utils import MM
 from PIL import Image, ImageDraw
 
 sys.path.insert(0, '../pcb/src')
-from gerber import ENDING
+from gerber import ENDING, outline_points
 
 FINE = 2  # drawn larger by this and then scaled down
-DARK, MASK, COVERED, TIN, BARE, WHITE = (6, 6, 8), (18, 19, 22), (33, 35, 40), (201, 204, 208), (112, 98, 62), (236, 236, 232)
+MASK, COVERED, TIN, BARE, WHITE = (18, 19, 22), (33, 35, 40), (201, 204, 208), (112, 98, 62), (236, 236, 232)
 
 
 def points(p):
@@ -35,7 +35,9 @@ def points(p):
 
 def board(name):
     with tempfile.TemporaryDirectory() as t:
-        zipfile.ZipFile(f'../pcb/gerber/desk-{name}.zip').extractall(t)
+        with zipfile.ZipFile(f'../pcb/gerber/desk-{name}.zip') as archive:
+            checksums = {p.filename: p.CRC for p in archive.infolist()}
+            archive.extractall(t)
         read = lambda f: GerberFile.open(f'{t}/desk-{name}.{ENDING[f]}')
         (x0, y0), (x1, y1) = [[v for v in p] for p in read('Outline').bounding_box(unit=MM)]
         w = read('Outline').objects[0].aperture.equivalent_width(MM)  # the line of the outline lies half outside
@@ -52,24 +54,35 @@ def board(name):
                     d.polygon(at(points(p)), fill=int(bool(p.polarity_dark)))
             return np.array(im)
 
-        # SolidCraft leaves holes below 0.5 mm closed (vias, pins of the USB-C socket), so they are painted
-        holes, small = Image.new('1', size), Image.new('1', size)
-        for f in os.listdir(t):
+        # SolidCraft imports small drills as a separate sketch. Keep their centres
+        # in Gerber coordinates so board_files can cut them through the laminate.
+        holes = Image.new('1', size)
+        small, removed = [], 0
+        for f in sorted(os.listdir(t)):
             if f.endswith('.drl'):
                 for o in ExcellonFile.open(f'{t}/{f}').objects:
+                    diameter = MM(o.tool.diameter, o.tool.unit)
+                    length = 0 if hasattr(o, 'x') else MM(math.hypot(o.x2 - o.x1, o.y2 - o.y1), o.unit)
+                    removed += math.pi * diameter**2 / 4 + length * diameter
+                    if diameter < 0.5 and not length:
+                        small.append([MM(o.x, o.unit), MM(o.y, o.unit), diameter])
                     for p in o.to_primitives(unit=MM):
-                        P = points(p)
-                        w = max(x for x, _ in P) - min(x for x, _ in P)
-                        ImageDraw.Draw(small if w < 0.45 else holes).polygon(at(P), fill=1)
+                        ImageDraw.Draw(holes).polygon(at(points(p)), fill=1)
         inside = Image.new('1', size)
-        line = [(MM(o.x1, o.unit), MM(o.y1, o.unit)) for o in read('Outline').objects]
+        line = outline_points(
+            ((MM(o.x1, o.unit), MM(o.y1, o.unit)), (MM(o.x2, o.unit), MM(o.y2, o.unit)))
+            for o in read('Outline').objects
+        )
+        area = abs(sum(x * v - y * u for (x, y), (u, v) in zip(line, line[1:] + line[:1]))) / 2
+        with open(f'build/pcb/{name}-drills.json', 'w') as out:
+            json.dump(dict(small=small, area=area - removed, checksums=checksums), out)
         ImageDraw.Draw(inside).polygon(at(line), fill=1)
         solid = np.array(inside) & ~np.array(holes)
         for side in ('Top', 'Bottom'):
             copper, opening, white = layer(side), layer(f'Mask_{side}'), layer(f'Silkscreen_{side}')
             im = np.zeros((*copper.shape, 4), np.uint8)
             im[..., :3] = MASK
-            for where, colour in ((copper, COVERED), (white & ~opening, WHITE), (opening & ~copper, BARE), (opening & copper, TIN), (np.array(small), DARK)):
+            for where, colour in ((copper, COVERED), (white & ~opening, WHITE), (opening & ~copper, BARE), (opening & copper, TIN)):
                 im[where, :3] = colour
             im[..., 3] = solid * 255
             q = Image.fromarray(im).resize((size[0] // FINE, size[1] // FINE), Image.LANCZOS)

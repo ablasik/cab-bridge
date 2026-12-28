@@ -1,39 +1,30 @@
-# Gerbers + drill from the checked project, then read back: do the files connect the same pads as the netlist?
-import json, sys, zipfile, io, base64, os
+"""Create checked fabrication files, schematic PDF and 3D previews from one staged KiCad project."""
+from pathlib import Path
+import sys
+import tempfile
+
 from boards import B
-from gerber import named, slots
-from mcp import S
-
-n = sys.argv[1]
-s = S('--project', f'p/fin-{n}.pc')
-rev = json.loads(s.call('inspect_project'))['revision']
-r_ = s.call('execute', command='pcb.refill_zones', params={})
-print(n, 'pour', r_[-200:] if 'error' in r_[:20] else 'ok')
-t = s.call('execute', command='pcb.export_fabrication', params={})
-try:
-    d = json.loads(t)
-except Exception:
-    print(n, 'export:', t[:700])
-    sys.exit(1)
+from board_checks import check_project, cli, read_back
+from gerber import pack
 
 
-def files(o):
-    if isinstance(o, dict):
-        if 'name' in o and 'contents' in o:
-            yield o
-        for v in o.values():
-            yield from files(v)
-    elif isinstance(o, list):
-        for v in o:
-            yield from files(v)
+def export(name, directory, output):
+    root = Path(directory, f'desk-{name}')
+    board = root.with_suffix('.kicad_pcb')
+    output = Path(output)
+    output.mkdir(parents=True, exist_ok=True)
+    check_project(root.with_suffix('.kicad_pro'), save=True)
+    archive = output / f'gerber-{name}.zip'
+    with tempfile.TemporaryDirectory() as work:
+        cli('pcb', 'export', 'gerbers', '-o', work + '/', board)
+        cli('pcb', 'export', 'drill', '--excellon-separate-th', '--excellon-oval-format', 'alternate', '-o', work + '/', board)
+        pack(B[name], work, archive)
+    read_back(name, archive)
+    cli('sch', 'export', 'pdf', '-o', output / f'{name}.pdf', root.with_suffix('.kicad_sch'))
+    for side in ('top', 'bottom'):
+        cli('pcb', 'render', '--side', side, '--width', '1400', '--height', '1100',
+            '--use-board-stackup-colors', '-o', output / f'{name}-{side}.png', board)
 
 
-F = [{'name': f['name'], 'contents': f['contents']} for f in files(d)]
-print(n, 'files', [f['name'] for f in F] or t[:600])
-if not F:
-    raise SystemExit('No fabrication files')
-print('   read back:', s.call('execute', command='pcb.check_fabrication_connectivity', params={'files': F})[:500])
-with zipfile.ZipFile(f'p/gerber-{n}.zip', 'w', zipfile.ZIP_DEFLATED) as z:
-    for f in F:
-        z.writestr(named(B[n], f['name']), slots(f['contents']) if f['name'].endswith('.drl') else f['contents'])
-s.close()
+if __name__ == '__main__':
+    export(*sys.argv[1:])

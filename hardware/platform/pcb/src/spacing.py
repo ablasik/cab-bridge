@@ -1,5 +1,55 @@
+# Room between solder joints, and no part under or inside another one: python3 spacing.py, after a change of the placement in KiCad
 import math
-from boards import B, body
+from boards import B
+
+# Bodies larger than their pads: left, lower, right, upper edge from the middle, in the direction in which the model is drawn, looking at the side of the part
+BODY = {
+    'BOURNS_PEC11R_4': (-6.25, -6.7, 6.25, 6.7),
+    'CP_63x77': (-3.3, -3.3, 3.3, 3.3),
+    'C_1210': (-1.6, -1.25, 1.6, 1.25),
+    'GCT_USB4105': (-4.47, -3.675, 4.47, 3.675),
+    'HVSSOP8': (-1.5, -1.5, 1.5, 1.5),
+    'IDC_2x05': (-4.475, -10.15, 4.475, 10.15),
+    'IDC_2x08': (-4.475, -13.96, 4.475, 13.96),
+    'JST_B2B_PH': (-2.95, -2.8, 2.95, 1.7),
+    'JST_B4B_XH': (-6.2, -3.4, 6.2, 2.35),
+    'JST_B8B_PH': (-8.95, -2.8, 8.95, 1.7),
+    'JST_B8B_XH': (-11.2, -3.4, 11.2, 2.35),
+    'JST_B9B_PH': (-9.95, -2.8, 9.95, 1.7),
+    'JST_S8B_PH': (-1.35, -8.95, 6.25, 8.95),
+    'MICROSD_DM3AT': (-6.925, -7.975, 6.925, 7.975),
+    'OMRON_A6T_2': (-3.1, -3.01, 3.1, 3.01),
+    'POGO_11': (-1, -1, 1, 1),
+    'PTC_1812': (-1.7, -2.35, 1.7, 2.35),
+    'PTC_2920': (-4, -2.7, 4, 2.7),
+    'QFN24_4x4': (-2, -2, 2, 2),
+    'QFN64_9x9': (-4.5, -4.5, 4.5, 4.5),
+    'R_2512': (-3.2, -1.6, 3.2, 1.6),
+    'SMB': (-2.25, -1.8, 2.25, 1.8),
+    'SOD123': (-0.9, -1.4, 0.9, 1.4),
+    'SOIC28': (-3.75, -9.1, 3.75, 9.1),
+    'SOIC8': (-1.95, -2.5, 1.95, 2.5),
+    'SOIC8_485': (-1.95, -2.45, 1.95, 2.45),
+    'SOT223': (-3.25, -1.75, 3.25, 1.75),
+    'SRN6045': (-3, -3, 3, 3),
+    'TANT_A': (-1.6, -0.8, 1.6, 0.8),
+    'TPSM33615': (-1.75, -2.25, 1.75, 2.25),
+    'TSSOP16': (-2.2, -2.5, 2.2, 2.5),
+    'TSSOP20': (-2.2, -3.25, 2.2, 3.25),
+    'VSON10_3x3': (-1.5, -1.5, 1.5, 1.5),
+    'XTAL_3225': (-1.6, -1.25, 1.6, 1.25),
+}
+
+
+def body(q):  # x0, y0, x1, y1 of the part as it lies on its board, None for small parts, the sockets of the Pico and the buttons
+    if q['fp'] not in BODY:
+        return None
+    x0, y0, x1, y1 = BODY[q['fp']]
+    c, s = {0: (1, 0), 90: (0, 1), 180: (-1, 0), 270: (0, -1)}[q['angle']]
+    k = 1 if q['side'] == 'F' else -1
+    X, Y = zip(*((q['x'] + k * (c * u - s * v), q['y'] + s * u + c * v) for u, v in ((x0, y0), (x1, y1))))
+    return min(X), min(Y), max(X), max(Y)
+
 
 for b in B.values():
     P = [(q['ref'], p[0], p[3], p[4], p[5]) for q in b.parts for p in q['pads']]

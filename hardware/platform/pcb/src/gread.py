@@ -80,7 +80,7 @@ H = [
 for x, y, d in H:
     q = [i for l in range(len(L)) for i in at(x, y, l, d / 2 + 0.05)]
     [par.__setitem__(fd(i), fd(q[0])) for i in q[1:]]
-# offset between board description and files from the drill pattern: holes and pads share their centre of extent
+# offset between the KiCad board and the files from the drill pattern: holes and pads share their centre of extent
 P = [(p[2], q['ref'] + '.' + p[0], 100 + p[3] - x0, p[4], q['side'], p[5][:2] + (p[5][3][2],) if len(p[5]) > 3 else p[5]) for q in b.parts for p in q['pads']]
 tp = [p for p in P if p[5][0] == 't']
 big = max([p[5][1] for p in tp], default=0)
@@ -110,11 +110,9 @@ for net, s in G.items():
 # Align the keepout to the Gerber coordinate precision before intersecting it.
 # Rounding the resulting area instead would hide a track cutting across a corner.
 ant = []
-for left, bottom, right, top, *side in b.keep:
-    zone = Polygon([(round(100 + x - x0 + dx, 6), round(y + dy, 6))
-                    for x, y in ((left, bottom), (right, bottom), (right, top), (left, top))])
-    for layer in ('FB'.index(side[0]),) if side else (0, 1):
-        ant.append(sum(g.intersection(zone).area for z, g in N if z == layer))
+for points, side in b.keep:
+    zone = Polygon([(round(100 + x - x0 + dx, 6), round(y + dy, 6)) for x, y in points])
+    ant.append(sum(g.intersection(zone).area for z, g in N if z == 'FB'.index(side)))
 print(n, 'copper in the keepouts:', ant) if ant else None
 print(
     n,

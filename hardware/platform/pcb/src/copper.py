@@ -1,4 +1,4 @@
-# copper.py NAME : measures the narrowest track and the smallest gap in ../gerber/desk-NAME.zip, also between two pieces of one net, and stops when they are finer than the limit of the board in boards.py, when copper lies within 3 mm of the middle of a screw hole, and when an inner layer is not one whole area without tracks
+# copper.py NAME : measures the narrowest track and the smallest gap in ../gerber/desk-NAME.zip, also between two pieces of one net, and stops when they are finer than the least clearance set in the KiCad project, when copper lies within 3 mm of the middle of a screw hole, and when an inner layer is not one whole area without tracks
 # uv run --no-project --with gerbonara --with shapely python copper.py NAME
 import sys, tempfile, warnings, zipfile
 

@@ -1,5 +1,5 @@
 # The electronics boards as part files of their own, ../part-files/*-board.sc, which the desk links. The board itself comes from the files the maker gets (../pcb/gerber/): outline, holes and the print of board_print.py. The parts come from board_parts.py.
-# Works in tabs of the open window. After it: "Update links" in the desk (python3 with build123d for the places: uv run --no-project --python 3.12 --with build123d python board_files.py [NAME...])
+# Works without the window. After it: "Update links" in the desk (python3 with build123d for the places: uv run --no-project --python 3.12 --with build123d python board_files.py [NAME...])
 import json, os, re, sys, zipfile
 from collections import defaultdict
 from board_parts import PLACE
@@ -22,7 +22,6 @@ LOOK = dict(  # material, g/cm3, colour, metallic, roughness: the same names in 
     coil=('Ferrite', 4.8, '#3d4045', 0.2, 0.6),
 )
 J = lambda r: json.loads(r[: r.rfind('}') + 1])
-s = SC()
 
 
 def do(command, **p):
@@ -39,15 +38,20 @@ def canvas(name, png, middle, x, y, width):
 for f in sys.argv[1:] or PLACE:
     n, _, body, at, xd, zd = PLACE[f]
     x0, y0, x1, y1 = B[n].box
-    s.doc = {}
-    s.doc = {'document': do('file.new', name=f, new_tab=True)['document_id']}
+    s = SC(empty=True)  # a design of its own for every board, not in the window of the owner
     # the board: the lower corner of the Gerber files is x 100, y -100 minus the height
     d = os.path.abspath(f'build/pcb/{n}')
-    zipfile.ZipFile(f'../pcb/gerber/desk-{n}.zip').extractall(d)
+    with open(f'build/pcb/{n}-drills.json') as src:
+        geometry = json.load(src)
+    with zipfile.ZipFile(f'../pcb/gerber/desk-{n}.zip') as archive:
+        if geometry['checksums'] != {p.filename: p.CRC for p in archive.infolist()}:
+            sys.exit(f'{n}: Gerbers changed, run board_print.py again')
+        archive.extractall(d)
+        drills = [f'{d}/{p}' for p in archive.namelist() if p.endswith('.drl')]
     r = do(
         'file.insert_gerber',
         outline=f'{d}/desk-{n}.GKO',
-        drills=[p for p in (f'{d}/desk-{n}-PTH.drl', f'{d}/desk-{n}-NPTH.drl') if os.path.exists(p)],
+        drills=drills,
         thickness=1.6,
         name=body,
     )
@@ -55,6 +59,16 @@ for f in sys.argv[1:] or PLACE:
     # the import paints the faces of the board green and its holes copper: a colour of the face would win over the body
     painted = [x['point'] for x in do('appearance.list')['faces'] if x['body'] == r['body']]
     do('appearance.assign', faces=painted, body=r['body'])
+    if r.get('vias'):
+        assert r['vias'] == len(geometry['small']), (n, r['vias'])
+        do('sketch.edit', sketch=r['sketch'])
+        for x, y, diameter in geometry['small']:
+            do('sketch.circle.center', center=[x, y], diameter=diameter)
+        result = do('sketch.finish')
+        assert not result.get('failing'), result
+    actual = s.bodies()[r['body']]['volume_mm3']
+    expected = geometry['area'] * r['thickness']
+    assert abs(actual - expected) < 0.001, (n, actual, expected)
     P = Plane(origin=at, x_dir=xd, z_dir=zd)
     o = P.from_local_coords(Vector(x0 - 100, y1 + 100, -1.6))
     c = next(c for c in do('component.list', compact=True)['components'] if c['id'] == r['component'])
@@ -92,5 +106,5 @@ for f in sys.argv[1:] or PLACE:
     if os.path.exists(path):
         os.remove(path)
     r = do('file.save_as', path=path)
-    do('document.close', document_id=s.doc['document'])
+    s.p.kill()
     print(f, len(b), 'bodies, open:', [k for k in b if not b[k]['closed']], r['bytes'] // 1000, 'kB')

@@ -48,7 +48,7 @@ The table comes from the test slicing of `cad/print_step.py`. It warns of parts 
 | ---------------------------- | ------ | ------ | --------- | ------------------------------------------------ |
 | `housing-x2.step`            | 2      | 333    | 7 h 55    | brim 4 mm                                        |
 | `side-cover-x2.step`         | 2      | 63     | 1 h 33    | brim 4 mm                                        |
-| `control-housing.step`       | 1      | 443    | 10 h 36   | brim 4 mm                                        |
+| `control-housing.step`       | 1      | 442    | 10 h 38   | brim 4 mm                                        |
 | `control-side-cover.step`    | 1      | 66     | 1 h 37    | brim 4 mm                                        |
 | `control-top.step`           | 1      | 97     | 3 h 07    | brim 4 mm, supports everywhere, 20°              |
 | `end-cheek-r.step`           | 1      | 78     | 1 h 28    | brim 4 mm                                        |
@@ -72,7 +72,7 @@ The table comes from the test slicing of `cad/print_step.py`. It warns of parts 
 | `display-plate.step`         | 1      | 25     | 0 h 53    | -                                                |
 | `display-holder-x4.step`     | 4      | 0.7    | 0 h 04    | -                                                |
 
-Together 2632 g and 63 h 52 for the desk of three modules, without the time for changing plates.
+Together 2631 g and 63 h 54 for the desk of three modules, without the time for changing plates.
 
 Test pieces and the optional ballast box:
 
@@ -152,7 +152,7 @@ Load the firmware into the Pico through its own USB socket, with the desk's USB-
 Everything is built on the bench and screwed from behind. The M2×6 screws cut their own thread in the plastic, so stop as soon as the head touches.
 
 1. Display plate face down on a soft cloth. A strip of closed-cell foam, 0.5 mm thick and 4 mm wide, along all four edges of the glass seat. Display onto it, four holders over the corners, one M2×6 each.
-2. Both encoders into the plate with washer and nut (10 mm deep socket). Knob board onto their legs, two M2×6, **then solder**. Knobs onto the shafts: ŚWIATŁA is the upper one, MENU the lower one.
+2. Fit both PEC11R-4220K-S0024 encoders with the washers and nuts (10 mm deep socket). Before soldering, align the five pins and both spring tabs of each encoder and test the fit with the knob board. The tabs flex inward as they enter the slots. Stop if the laminate bows or the board does not sit flat against both posts. Do not pull it into place with the screws. Fit the two M2×6 screws and check that both knobs turn freely, click and return without touching the plate. **Only then solder.** ŚWIATŁA is the upper knob and MENU is the lower one.
 3. Now the cables, later they are hard to reach: the display cable into **DISPLAY** and into the display, tested as in [CABLES.md](CABLES.md#display), and the wide ribbon into **TO MAIN**, the end without strain relief. The ribbon goes to the left behind the display, is folded there at 45 degrees and hangs down.
 4. Plate into the window of the display part from the front, four M2×6 from behind at its left and right edge.
 
