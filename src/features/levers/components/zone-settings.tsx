@@ -6,7 +6,7 @@ import type { LeverConfig } from '@/lib/controller'
 import { useLanguage, useT } from '@/lib/i18n'
 import { latestOnly } from '@/lib/latest-only'
 
-/** The ridge of the desk lever, see src-firmware/README.md. */
+/** The ridge of the desk lever, see docs/4-use.mdx. */
 const DEFAULT_EMERGENCY = 14.5
 
 export function ZoneSettings({

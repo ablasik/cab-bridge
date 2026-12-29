@@ -494,7 +494,7 @@
     "elsewhere": "(CON |Main|Knobs|Lever board|Panel [A-Z]+\\d|Direction|PCB|Pico|Button|GQ16|Encoder|Print strip|W |HP2_0|Motor (?!stack)|(Panel N\\d|Direction|Start|Display) legend|LCD 3.5 (glass|image|panel|plug|standoff))",
     "small": [
         [
-            "Finished cables, made to order: all kinds of `drawings/cable-order.pdf`, see `CABLES.md`",
+            "Finished cables, made to order: all kinds of `drawings/cable-order.pdf`, see Build, Cables",
             "1 set",
             "LCSC",
             null,
@@ -792,5 +792,18 @@
     "ribbon sockets": {
         "10": ["Amphenol T812110A101CEU", 2.94],
         "16": ["Amphenol T812116A101CEU", 1.92]
+    },
+    "offer": {
+        "shop": "JLCPCB",
+        "date": "2026-12-28",
+        "desks": 2,
+        "dhl": 52.61,
+        "boards": {
+            "main": ["r10", 2, 3.3, 138.0],
+            "lever": ["r5", 4, 33.2, 158.24],
+            "panel": ["r1", 2, 10.8, 36.12],
+            "knobs": ["r3", 2, 5.1, 21.1],
+            "lid": ["r2", 5, 5.1, 5.86]
+        }
     }
 }

@@ -1,0 +1,132 @@
+# The desk
+
+A modular control desk for SimRail, made for 3D printing: a lever module on the left, a control module with display, buttons and electronics in the middle, a lever module on the right.
+
+> **Nobody has built this desk yet.** It is checked on the computer only, see [Not tested yet](#not-tested-yet). Print the test pieces and one lever before you order boards and parts for the whole desk.
+
+## In figures
+
+The column on the right says where a value comes from: _model_ is measured in the CAD model, _calculated_ and _simulated_ have not been confirmed on a real desk, _part_ is the data sheet of the maker.
+
+### Size and weight
+
+| Property               | Value                                                                                                         | From                              |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| Width × depth × height | 361.2 × 246.0 × 128.4 mm, without levers and feet                                                             | model                             |
+| Lever module, wide     | 100 mm                                                                                                        | model                             |
+| Control module, wide   | 151.2 mm                                                                                                      | model                             |
+| Weight                 | about 4.1 kg                                                                                                  | model                             |
+| Modules                | at least three. The electronics are ready for a third motor lever, its plate for the rear window is not drawn | [Not tested yet](#not-tested-yet) |
+
+### Power
+
+| Property                   | Value                                                               | From       |
+| -------------------------- | ------------------------------------------------------------------- | ---------- |
+| Input                      | USB-C Power Delivery, 20 V, 1.5 A. With three motor levers 2.25 A   | design     |
+| With a charger of 5 V only | Pico, display, knobs and button panel work, levers and lamps do not | design     |
+| Lamps, display and Pico    | 0.71 A at 20 V at most, counted with 24 lamps                       | calculated |
+| One motor                  | 0.25 A at its full force, 0.51 A at most, limited by a fuse chip    | calculated |
+| Fuse                       | F1, resets itself after about a minute without power                | part       |
+| Inside the housing         | 17 to 30 K above the room with three motors                         | calculated |
+
+### Levers
+
+| Property                | Value                                                                             | From       |
+| ----------------------- | --------------------------------------------------------------------------------- | ---------- |
+| Travel                  | from -44 to +44 degrees                                                           | model      |
+| Force at the grip       | 8 N at most by the firmware. The fuse chip alone would allow about 13 to 17 N     | calculated |
+| Feel                    | ten built-in force curves, S1 to S10, see [Real levers](6-design.mdx#real-levers) | firmware   |
+| Angle                   | encoder in the motor, 4000 steps for one turn, ratio 4:1 to the lever             | part       |
+| Without power           | the lever moves freely against a friction pad of 0.5 to 0.7 N                     | design     |
+| When the Pico is silent | the motor chip lets go after 30 ms                                                | design     |
+
+### Controls and display
+
+| Property | Value                                                                         | From               |
+| -------- | ----------------------------------------------------------------------------- | ------------------ |
+| Buttons  | 18, 16 mm, momentary, each with a lit ring: 15 white, 1 red, 1 yellow, 1 blue | [BOM](3-parts.mdx) |
+| Knobs    | two, 24 clicks for one turn, with a push: LIGHTS and MENU                     | part               |
+| Display  | 3.5 inch, 480 × 320. Its touch layer is not used                              | part               |
+| Sound    | buzzer for SHP, CA and new faults, the volume can be set                      | design             |
+
+### Connections
+
+| Socket or link  | What it does                                                                    |
+| --------------- | ------------------------------------------------------------------------------- |
+| POWER, USB-C    | feeds the desk                                                                  |
+| DATA, USB-C     | to the computer: serial port and gamepad with buttons 0 to 31. It feeds nothing |
+| microSD         | slot at the rear, the firmware does not use it yet                              |
+| Wi-Fi           | with a Pico 2 W, after one connection over the cable                            |
+| Between modules | ribbon of ten wires with 20 V, 12 V, ground, RS-485 and two reset lines         |
+
+The serial protocol: [Protocol](7-software.mdx#protocol). Every pin: [Electronics](5-electronics.mdx).
+
+## Not tested yet
+
+- Fits and feel of the levers, and whether the desk slides on a real table.
+- The supply on `main` with a real charger, the currents and the heat of the lamps. Follow the order of the [first power-up](2-build.mdx#first-power-up).
+- The motor levers: calculated and simulated only. The firmware for them and for these boards is written, it has not run on a real board.
+- The picture of the display at 15 MHz, the most its controller allows, over 24 cm of ribbon and the buffer on the knob board.
+- USB through the spring contacts under the Pico.
+- Colours and direction of the display, range of the Wi-Fi in the closed housing.
+- Whether a hand reaches everything during assembly.
+
+Limits of this version:
+
+- The build guide describes the desk with three modules: drive lever, control, brake lever.
+- A third or fourth lever module has no plate for its rear window yet.
+- Levers that are not drawn yet: train brake of the Dragon, local brake, cruise control of the Dragon, EN57.
+
+Did you build a part of it? Please tell how it went in an [issue](https://github.com/ablasik/dragon-bridge/issues).
+
+## Safety
+
+- Whoever builds a desk checks it before use, with the [first power-up](2-build.mdx#first-power-up) and the [first use](2-build.mdx#first-use), step by step. The licence gives no warranty.
+- Unplug both USB cables before you open the desk or touch a board.
+- **Never plug a ribbon the wrong way round.** Look at the slot of both headers first: a header soldered half a turn round puts 20 V on the data lines and destroys boards.
+- **The levers move by themselves** when the desk starts and looks for their zero. Keep hands and things away until they stand still. A motor pushes with 8 N at most.
+- If the desk got wet, smells or gets hot: unplug it and look for the reason before you use it again.
+- Never leave the desk in the sun behind a window. The panel gets to about 62 °C, with all lamps lit 68 °C (calculated). Plain PETG turns soft at 66 °C, for the blue PETG-CF the maker names no value we know.
+- Take a charger with Power Delivery from a known maker. The desk never asks for more than 20 V.
+- Heat-set inserts and solder burn the skin. Solder in moving air, and print ASA in an aired room.
+- The filament of the housings holds carbon fibre. Sand it wet and wear a mask.
+- Keep small parts and the open housing away from children.
+- It is a game controller for use indoors. It is not made to control a real vehicle or machine.
+- An old desk does not go into the household waste: boards, motors, display and cables belong to a collection point for electrical equipment.
+
+## Marks on the desk
+
+The label under the control module comes from `drawings/label.pdf` (`cad/label.py` writes it).
+
+| Mark                                               | On the label                 | Why                                                                                                                                                                                                                   |
+| -------------------------------------------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Name, serial number, name and address of the maker | yes, address by hand         | the maker of every desk must be known                                                                                                                                                                                 |
+| Input: USB-C PD, 20 V ⎓ 1.5 A                      | yes                          | the right charger. `label.py --three` writes 2.25 A for a desk with three motor levers                                                                                                                                |
+| Crossed-out bin with the bar                       | yes                          | electrical equipment in the EU carries it. Whoever sells desks must also register as a producer first                                                                                                                 |
+| CE                                                 | **not yet**, a place is free | only [after the conformity assessment](https://europa.eu/youreurope/business/product-requirements/labels-markings/ce-marking/index_en.htm) with a signed EU declaration of conformity. Then `label.py --ce` prints it |
+
+The CE marks of the charger, the Pico and other bought parts do not cover the finished desk.
+
+## Before anybody sells one
+
+Selling files, parts, boards, kits or finished desks needs the permission of the author, see [Licences](#licences). A seller also becomes the maker in the eyes of the law and has to settle at least the conformity assessment, the technical file, the registration for electrical waste and the liability for the product. No test for electromagnetic compatibility has been made. This is no legal advice.
+
+## Licences
+
+The desk is under [CC BY-NC-SA 4.0](../LICENSE-HARDWARE), the app and the firmware are under the [MIT License](../LICENSE).
+
+### Models of bought parts
+
+| File         | Part                                         | Source and author                                                                 | Licence                                                   |
+| ------------ | -------------------------------------------- | --------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `608ZZ.step` | Bearing 8 × 22 × 7 mm, two on the lever axle | [FreeCAD-library](https://github.com/FreeCAD/FreeCAD-library), added by Normand C | [CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+
+The files are unchanged, also where they are inside the desk model. In the desk model the covers are black, because the bearings used are the sealed 2RS type. ZZ and 2RS have the same outside dimensions.
+
+#### Models that stay on your own machine
+
+`local/` is not in git, because the makers give no licence to pass the files on. The public model `dragonbridge-desk-public.sc` has simple shapes of our own in their place. Download them yourself:
+
+| File                     | Source                                    |
+| ------------------------ | ----------------------------------------- |
+| `pec11r-4x25f-sxxxx.stp` | Bourns, product page of the PEC11R series |

@@ -66,7 +66,7 @@ function ok(text: string, v: number) {
 }
 
 // Values a profile sends that the wiki does not give. Each one needs a try in the game
-// and is listed in prototypes/vehicle-profiles/README.md. A new one fails the test.
+// and is listed in docs/8-simrail.mdx. A new one fails the test.
 const UNDOCUMENTED: Record<string, string[]> = {
     // The wiki gives only -1 and 1 for sanding and 1, 2, 3 for the horn; a released lever sends 0.
     br285: [

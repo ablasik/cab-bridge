@@ -14,6 +14,6 @@ platform/part-files/*.bak
 *.sc.bak
 
 
-# data sheets belong to their makers; datasheets/README.md lists where they come from
+# data sheets belong to their makers; docs/3-parts.mdx lists where they come from
 platform/datasheets/*.pdf
 platform/datasheets/*.txt

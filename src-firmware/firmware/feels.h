@@ -1,4 +1,4 @@
-// The feels S1 to S10 of hardware/platform/LEVERS.md as points: angle in 0.01 degrees, positive away from the driver, and force
+// The feels S1 to S10 of docs/6-design.mdx as points: angle in 0.01 degrees, positive away from the driver, and force
 // at the grip in 0.01 N, positive towards larger angles, straight lines in between. The points come from commit 84e7d59
 // (prototypes/haptic-lever/feels.py), where they were taken from the printed detents, with the angles stretched by 1.1 from 40 to
 // 44 degrees of travel to each side.
@@ -42,4 +42,4 @@ constexpr Feel FEELS[] = {
     {"S10 Impuls 2, hamulec", "S10 Impuls 2, brake", FEEL_S10, sizeof(FEEL_S10) / sizeof(FeelPoint), 0, true},
 };
 constexpr int FEEL_COUNT = sizeof(FEELS) / sizeof(Feel);
-constexpr uint8_t FEEL_DRIVE = 1, FEEL_BRAKE = 10;  // the levers of the Impuls, as in hardware/platform/DESIGN.md
+constexpr uint8_t FEEL_DRIVE = 1, FEEL_BRAKE = 10;  // the levers of the Impuls, as in docs/6-design.mdx

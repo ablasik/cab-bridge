@@ -32,7 +32,7 @@ export const HERO_PLACES = {
     buttons: [49.5, 57]
 } as const
 
-/** The buttons of the desk by their number in the protocol (docs/SERIAL-PROTOCOL.md), on the panel picture. */
+/** The buttons of the desk by their number in the protocol (docs/7-software.mdx), on the panel picture. */
 export const DESK_BUTTONS: {
     index: number
     name: TextKey

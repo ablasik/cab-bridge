@@ -1,5 +1,5 @@
 //! SimRail as the app sees it: an MQTT 3.1.1 broker that exists only during a game session. It keeps what the app
-//! sent and sends floats with a type byte, see docs/SIMRAIL-MQTT-FIELDS.md.
+//! sent and sends floats with a type byte, see docs/8-simrail.mdx.
 use std::collections::HashMap;
 use std::io::{Read, Write};
 use std::net::{Shutdown, TcpListener, TcpStream};

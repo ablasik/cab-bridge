@@ -230,7 +230,7 @@ def check():
         )
 
 
-def table():  # slice.json, the source of the print table in ../ASSEMBLY.md
+def table():  # slice.json, the source of the print table in docs/tables.json
     json.dump({n: json.load(open(f'{W}/{n}.json')) for n in PARTS}, open('slice.json', 'w'), indent=0, ensure_ascii=False)
     print(len(PARTS), 'parts in slice.json')
 

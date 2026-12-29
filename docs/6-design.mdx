@@ -1,0 +1,370 @@
+# Design
+
+Read this before you change something.
+
+## What it has to do
+
+- Never less than three modules: one control module in the middle and a lever module on each side. Room for up to two lever modules per side (one reset line each).
+- Fit the Impuls and the modern vehicles (Elf, Pendolino, Dragon, Traxx). The old locomotives with a wheel of 43 or 48 notches are not a goal: two clicks of a lever need about 10°.
+- Take every lever type in one mechanism: only the plate, the grip and the feel in the firmware change.
+- Hold a push of 12 N at the grip without sliding or tipping, without a clamp.
+- Run from one USB-C charger, with a second USB-C cable to the computer or, without that cable, over Wi-Fi. With a Pico 2 or, for Wi-Fi, a Pico 2 W. The first Pico (RP2040) is not supported.
+- Be printable on a 256 mm bed and solderable by a normal person.
+- Come apart without pulling at a cable.
+
+## Rules for changes
+
+- **No module on a board, nothing loose in a cable.** Chips sit on our own boards, boards join with keyed plugs, every board is held by screws in posts.
+- **As few cables as possible.** Boards that can be one board are one board, and a chip sits where its signals are. Between two modules runs one cable with one plug that carries everything. A cable of its own is only for a part that moves or comes out. Count the cables before a board is drawn.
+- **What a hand turns or pushes is held by the panel**, with a nut or screws, never by solder joints.
+- **Every screw must be reachable** with a hand and a tool in the order of assembly. Sub-assemblies are built on the bench.
+- **No sharp inner corners** in printed parts, except in seats that a bought part fills to the corner. A sharp corner weakens the print.
+- **Equal features are patterns**, sizes are parameters. Symmetry comes before printing without supports.
+- **One part, one file, one timeline.** The desk only links the parts.
+- **Print files are STEP**, so roundings are printed as arcs.
+- Bought parts are genuine, in production and the best for the job. The part decides, not the shop. Between equal parts, as few shops as possible.
+- Letters need strokes of 0.42 mm or more for a 0.4 mm nozzle.
+- Panel legends use DIN Alternate Bold with 0.10 mm extra letter spacing. Capital heights are 3.5 mm on N1 and N7, 4.1 mm on N8 and the optional scales, and 4.5 mm on the three upper plates. Percentage labels on N2 and N3 use 1.4 times the scale height for the small loops. Keep the 0.6 mm inlays flush with the face and print them in separate colours. Editing the text requires the font. Printing the STEP solids does not.
+
+## Housing
+
+- Lever module 100 mm wide, control module 151.2 mm, depth 246 mm. Four M3×10 screws join neighbours, cables pass through slots in the side walls.
+- `module-housing.sc` holds housing, side cover, display part and end cheek as variants of one design. A change there reaches all modules.
+- The housing is closed and its walls are 4 mm thick, because an open shell bent too much. The side cover sits 4 mm deep in a lip of the housing.
+- The upper part of the control housing with the display is a part of its own: in one piece it would not fit on the bed, and another display needs only a new upper part and plate.
+- The display and both knobs share one plate. The knobs stand on the right, away from the T grip.
+- Six rubber feet per module, in two rows.
+- **The rating label sits under the control module** (`drawings/label.pdf`, written by `cad/label.py`): name, input, serial number, name and address of the maker, crossed-out bin. The CE mark may only be added after the desk was assessed and its declaration of conformity is signed, never before.
+
+## Stability
+
+Calculated from the sliced weights by `cad/stability.py`, with motors and cables, push at the middle of the grip, about 175 mm above the table:
+
+| Desk                                           | Weight | Tips at | Slides at, friction 0.5 | Slides at, friction 0.27 |
+| ---------------------------------------------- | ------ | ------- | ----------------------- | ------------------------ |
+| three modules                                  | 4.1 kg | 19.7 N  | 19.9 N                  | 10.7 N                   |
+| the same with the ballast box, 1.2 kg of balls | 5.4 kg | 31.0 N  | 26.2 N                  | 14.2 N                   |
+
+The strongest detent needs 3.8 N. On a normal table the desk stands the 12 N without the ballast box, on a very smooth one (friction 0.27) only with it. The feet are tried on the own table before anything large is printed: [Try the feet on your table](2-build.mdx#try-the-feet-on-your-table).
+
+## Levers
+
+- **Every lever has a motor in place of printed detents.** It makes the clicks, the spring-back and a soft stop. The feel is a table in the firmware, so another vehicle is another table and not another lever.
+- **What must work without power is mechanical:** the hard stops, and the friction pad that holds the weight of the lever.
+- **Friction comes from a spring, never from the position of a screw:** wear, creep and heat of a few hundredths of a millimetre must not change the feel.
+- **The motor is a bought one with its encoder inside:** StepperOnline 17HS15-1504-ME1K, 43.5 mm long, 0.45 Nm. No sensor board, magnet or bracket of our own. Broken, it is replaced as a whole.
+- The motor drives the rotor through a closed belt, 4:1 (Gates 252-2MGT3-6, pulleys with 16 and 64 teeth). The belt carries 0.88 Nm on 16 teeth at 100 rpm (Gates, Light Power and Precision Drive Design Manual, page 18), the motor gives 0.45 Nm. A larger ratio makes the magnets of the motor more noticeable in the hand and needs a larger wheel. The small pulley sits with its set screws at the end of the shaft: there the shaft is flat, and a key reaches them from the side.
+- **One M5 screw with its nut tightens the belt and keeps it tight:** it stands between the foot of the frame and the motor, and the nut pushes the motor to the rear. The three motor screws only clamp. So the belt stays tight when the plastic under them settles. The slots let the motor go far enough to the front that the closed belt slips over the flange of the pulley. Frame, rotor, motor and belt are one unit. Left and right are the same unit.
+- **The frame is one closed body like the case of a gearbox:** two walls on one plinth, the right one runs on into the seat of the motor. One room with one floor inside for rotor, wheel and belt, one straight hole for the motor. No steps, no sharp points, no added plates, clamps or guards; one family of radii. It is a lever for a hand, not a machine tool.
+- **The floor of the frame is the hard stop,** at 44.3° to either side, because the firmware counts on that travel. The flat sides of the rotor land on it with their whole face, some 29 mm long, not with an edge. Two strips of 2 mm EVA foam in the floor stand 0.5 mm out and take the noise, the plastic is the stop. The frame must catch the lever before the guide in the panel does.
+- **The travel stays below 90°,** stop to stop with all tolerances. The zero mark of the encoder comes once in 90° of the lever: with two marks in the travel the angle could be 90° off, and a brake lever would give power.
+- **The lever is simply screwed together:** a plain round stem stands in a plain round socket of the drum, and one long M8 screw pulls grip and stem into a heat-set insert at its bottom. No keys, no slots, no pockets for nuts. The clamping force keeps the grip straight.
+- **The drum is as large as the module allows:** radius 57 mm, 1.7 mm from the motor. More travel of the hand needs a taller housing.
+- **The upper strand of the belt stays open from above,** else its tension cannot be checked.
+- **The motor is held by three M3×12 with wide washers** (DIN 9021): the washers lie across slots, and narrow ones sink into warm plastic. Between two holes stay at least 1.6 mm of plastic.
+- **The frame is made for five years of a tight belt,** not only for the push of a hand: plastic gives way under a load that never stops. Calculated factor 2.5 with infill 50 %, 1.8 if the screws have come loose and lie against the ends of their slots, 2.7 for a hard knock from the side. An estimate, nothing has run yet.
+- **A motor never gets more than the desk stands:** 8 N at the grip by software, the desk stands 12 N. The motor chip holds this limit, but it is a setting, and a wrong program can change it. Behind it stands one that no program can change: the fuse chip U6 gives a motor about 0.5 A (0.47 to 0.52), that is about 13 to 17 N, calculated. A desk of three modules tips at 19 N, but on a very smooth table it slides before.
+- **The program keeps every motor below 7 W** (copper and push together) and below 2 W on average. Without the first limit the supply breaks down when a lever is pushed along fast, and the lever goes limp (simulated). When the voltage of the charger is low, each motor gets less, so that the desk never takes more current than the charger promised.
+- **After power-on a lever finds its zero by itself.** It does not know its angle until the index of the encoder has passed once, so it moves slowly and with little force until then. A hand that holds it stops it, and it tries again later. The index comes every 90° of the lever and the travel is 88.6°, so it nearly always lies inside. If it does not, the belt is moved by two teeth, 5.6° of the lever each. Stored ends 90° apart or more count for nothing: the lever then gives no position until it is calibrated again.
+- **Without power a lever may click a little**: the magnets of the motor do that, through the belt 0.5 to 0.8 N at the grip. Accepted, a motor without it would be weaker or much dearer.
+- **The frame is printed in ASA, not PETG.** It holds the motor, which gets to about 63 °C at its average of 2 W in a warm room and hotter while it holds its full force. The program lowers the force from 60 °C on and stops the motor at 70 °C, its sensor reads up to 76 °C. PETG turns soft at 66 °C, ASA at about 100 °C.
+- **One sensor on the motor, read by the motor chip,** which lowers the force in time and stops a motor that gets too hot. No second guard beside it: a chip that already does a job gets no helper.
+- The lever comes out upwards as one unit. Its frame stands on the floor of the housing, so a push goes straight into the desk.
+- Travel ±44° with a hard stop just behind it, 163 mm along the arc of the grip. The axle is an 8×50 shoulder screw (ISO 7379) in two 608 bearings.
+- S1 to S10 are the names of the feels in the firmware (S11 to S13 are planned), each a line through a few points (angle, force). Which real lever each feel copies: [Real levers](#real-levers).
+- Calculated for all ten with this motor, its encoder and the supply of the board and the ratio of 4:1: the force at the grip is at most 0.3 N off at a normal speed and 0.5 N at a fast one, because the program does not cancel the cogging of the motor. Every lever comes to rest. Nothing has run on hardware yet.
+- The rotor is printed solid: it is the weakest part when the lever is pushed sideways.
+- The left lever is the drive lever with a T grip, the right one the train brake with a ball grip, as in the Impuls cab.
+- The emergency brake is the last position of a lever, one pull of the hand. There is no button for it, neither a mushroom nor a lit one: it would hang on the same module and the same 20 V. A desk with only the Dragon lever S6 has none and needs a brake lever as well.
+
+## Controls
+
+- Controls used while driving are physical. Rare functions are on the display. Emergency brake and alerter never depend on a menu.
+- The alerter is a button on the panel. A raised yellow ring round it lets the thumb find it without a look, no other button has one. The nut of the button holds the ring. The desk needs nothing outside its housing, no pedal and no other add-on.
+- Control panel, front row nearest to the hand: CZUWAK/SHP, SYRENA 1, SYRENA 2, PIASEK. Middle row: ETCS, DRZWI L, ZAMKNIJ, DRZWI P. Back row: HAM. SPR., ODBL. HAM., TEMPOMAT, MANEWRY.
+- One function has one button: the same button switches it on and off.
+- Every knob has its name on the plate, ŚWIATŁA and MENU. The name below a knob keeps 4.4 mm from it, because from the seat the knob hides the plate right under it.
+- Direction (TYŁ, 0, PRZÓD) and start (KABINA, PANTO, WS) sit on the raised rear of the lever modules, because they are hardly used while driving. KABINA, PANTO and WS stand in the order of starting the vehicle.
+- KABINA switches the cab on and off, PANTO raises and lowers the pantographs, both by turns. Cab B, multiple traction and a single pantograph are on the display.
+- Buttons are ONPOW GQ16 with a lit ring, 16 mm. The ring of WS stays dark on the Impuls 2, the game does not report its state. It does not report the cab and the pantographs either: the rings of KABINA and PANTO show what the desk sent last.
+- The sloped front is a wrist rest and stays empty.
+
+## Electronics
+
+**The rules for the boards themselves** (size, placement, ground, tracks, soldering, print) stand in [Electronics](5-electronics.mdx#rules-for-the-boards).
+
+### One architecture
+
+| Board   | Place                                | Does                                                                |
+| ------- | ------------------------------------ | ------------------------------------------------------------------- |
+| `main`  | control module, behind the rear wall | both USB-C sockets, all supplies, the Pico, all plugs               |
+| `panel` | control module, under the buttons    | twelve buttons with their lamps                                     |
+| `knobs` | control module, beside the display   | both knobs, the plug of the display                                 |
+| `lever` | every lever module, on the rear wall | drives the motor, reads its encoder, three buttons with their lamps |
+| `lid`   | every lever module, on the slope     | carries these three buttons, has no chip                            |
+
+- **One processor:** the Pico on `main`. Every other board only carries out what it says.
+- **One supply comes in, 20 V.** `main` makes 12 V for the lamps and 5 V for the Pico, whose 3.3 V feed the display, the button panel and the small chips. `lever` makes its own 3.3 V from the 20 V, so no module takes a small voltage out of a ribbon.
+- **One cable from module to module**, ten wires: 20 V, 12 V, ground, the RS-485 pair and two reset lines. The left and the right one are alike.
+- **One protocol between modules: RS-485**, a digital serial link on a pair of wires, which the motors do not disturb. The TMC9660 speaks nothing else reliably: its maker advises against SPI (manual, erratum PM-8). I2C and SPI stay inside the control module and on short ways on a board.
+- **Reset is the safe state.** A TMC9660 runs only while the Pico holds its reset line high. The resistors on `main` pull these lines to ground: a Pico that is in reset, being updated or without a program lets every motor go, and so does a cut ribbon or a pulled plug. Two watchdogs stand behind it: the one in the RP2350 restarts a program that hangs, and the motor chip stops its motor by itself when no message comes for 30 ms. At the start the Pico releases one module after the other and gives each its address; the switch on `lever` chooses the line.
+- **All buttons have the same circuit**: 3.3 kΩ to 3.3 V, 100 nF to ground, 330 Ω in series.
+- **All lamps have the same circuit**: 12 V on one side, switched to ground on the other by the chip of their board. **One place dims all of them:** the Pico switches the 12 V on `main` 200 times a second. So all lamps are equally bright, and no board needs a dimmer. No large capacitor may stand on the 12 V behind that switch.
+- **Control lamps show at a glance what is missing when a housing is open**, all with the same circuit, about 1 mA: green for every supply voltage on `main` (20 V, 12 V, 5 V, 3.3 V) and on `lever` (20 V, 3.3 V), green for the 3.3 V on `panel` and `knobs`. On `lever` a red one lights with a fault of the motor chip, also while it stands in reset, and a yellow one with every answer the module sends. They face into the housing: the driver does not see them.
+- **A buzzer on `main` (BZ1) sounds with SHP, CA and a new fault, and plays songs.** It has no tone of its own: the Pico makes every pitch as PWM, and its duty cycle is the volume. Q3 switches it from the 5 V, R80 limits current through the coil, D7 takes the current of the coil when Q3 opens, R82 keeps it silent while the Pico is in reset.
+- **Buzzer margin.** R80 is a 10 Ω ±1% 500 mW 1206 resistor (HP06W2F100JT5E). The [MLT-8530 sheet](https://files.seeedstudio.com/products/107020109/document/MLT_8530_datasheet.pdf), page 2, gives a coil resistance of 16 ±3 Ω. At 5.25 V and 50% duty the resistive upper estimate for R80 is 0.5 × 10.1 × (5.25 / (13 + 10.1))² = 0.261 W. The freewheel current goes through D7, outside R80. This estimate covers continuous SHP at full volume. Check the actual coil waveform and R80 temperature on a prototype. The acoustic specification at 10 cm with 5 V drive does not predict the sound level in the closed desk.
+- **The idle buttons can glow faintly in the dark**, a setting of the driver on the display: the lamp chips of `panel` dim them, on `lever` Q9 joins three resistors to ground, each through a diode of its own so that a lit lamp does not light its neighbours.
+- **Every lever module is the same**, left or right, whatever lever it carries.
+
+### Reasons
+
+- What a module does is chosen on the display, not with solder jumpers.
+- **Everything is designed ready for three motor levers**: supply, plugs, bus, addresses and room. A desk without motors uses the same boards.
+- **A specialised chip or a ready-made module comes before a circuit of our own.** Search for it, read its data sheet and look at its stock at JLCPCB before drawing anything. A circuit of single parts needs a reason.
+- **The motor chip is the TMC9660, and we wait for it** when it is out of stock: no other chip does all of its work, and nothing is in a hurry.
+- **What the TMC9660 can do itself, it does.** It runs the current, speed and position control, makes its own supplies, reads the motor temperature, burns what a pushed lever sends back (brake chopper) and stops when the Pico falls silent (heartbeat). It works from a crystal, so the bus runs at 1 Mbit/s, and has a memory for its module (U8), which the firmware does not use yet.
+- **A pushed lever makes a generator of its motor.** The fuse chip lets nothing back into the ribbon, so the chip burns that energy in R45, R42 and R43 from about 22.5 V on, and D1 is the second line behind it. All three stay within their rating even when the transistor stays on. Its gate has a driver of its own (U7): a logic pin of the motor chip must not drive one.
+- **A lever has one angle sensor, the encoder in its motor.** It drives the motor and gives the angle to the game. A second one on the axle would only help while the motor is broken, and a broken motor is replaced. There is no sensor on the axle.
+- **One board in every lever module, on the rear wall.** It drives the motor, reads its encoder and the buttons and lights the lamps. No second board beside it. The ribbon plugs stand right in front of the slots in the side walls, so a ribbon goes from module to module without a fold. The plugs of motor, encoder and buttons stand in one row at the top, above the motor.
+- **Motor and encoder have JST XH plugs (2.5 mm), the buttons JST PH (2 mm):** a PH plug does not fit an XH header, and one kind of contact fits the wires of motor and encoder.
+- **The encoder signals travel as pairs** and meet in a line receiver on `lever`, because they run beside the wires of the motor. Its 5 V come from the motor chip, which survives a short of them.
+- **100 µF at the motor supply (C27) and 0.51 A for one motor (U6):** full force held takes 0.25 A. With the ceramic capacitors alone the supply broke down in the simulation when the force came in one step.
+- **No step-up converters.** The supply is 20 V, everything else is made from it by stepping down: less current, less heat.
+- **Power Delivery with 20 V, nothing else. 1.5 A are enough for up to two motor levers, three need 2.25 A (45 W).** All 24 lamps, the display and the Pico take at most 0.71 A at 20 V, a motor 0.25 A at its full force and never more than 0.51 A. The IKEA SJÖSS 65 W is the reference. The chip never asks for 9, 12 or 15 V.
+- **A weak or old port is no reason to make a function weaker:** there the function stays off, and the display names the charger it needs. At 5 V the Pico, the display, the knobs and the button panel work. The lever modules need the 20 V, with their direction and start buttons.
+- **Below 20 V the lamps are off by hardware**, without any software: U3 makes the 12 V only above about 17.2 V (16.5 to 18 V), and reports it with V20_OK. After that the Pico switches them on, and only when the power chip and the measured voltage agree.
+- Everything on `main` that sees the input stands well over 20 V. The two converters are the same circuit twice.
+- The lamp supply is planned for 24 lamps at 20 mA. A switch with a current limit (U4) stands between the converter and the plugs: 0.68 to 0.94 A, because the plugs and ribbons behind it stand 1 A and the converter gives 1.5 A.
+- **A short of the lamps is reported**, not only limited: U4 tells it over U8, and the display names it. It is asked while the lamps are fully bright. The same signal comes with fewer than four lit lamps, so it counts only from four lamps up.
+- **Two USB-C sockets: POWER and DATA.** The charger occupies the first one. The 5 V of the computer feed nothing, they only tell the desk that a computer is there. A mix-up is harmless.
+- R1, C20 and R2 on `main` let short dips of the input voltage pass, as in the circuit of the maker. The diode of that circuit is left out: it only speeds up the rise.
+- The desk feeds the Pico at VSYS through a Schottky diode, VBUS stays open. A computer at the socket of the Pico cannot feed the desk.
+- **The openings at the rear look like sockets, not like holes:** one recess for all three, an opening for the plug at both USB sockets, a narrow slot with a rounded edge for the card. The card locks 1.4 mm behind the floor of the recess, so it is pushed in with the fingernail, and springs out far enough to be taken between two fingers.
+- **The sockets at the rear can be replaced:** POWER, the card and DATA stand about 4 mm apart, and no other part comes nearer than 2.5 mm, so that hot air reaches one without melting the next.
+- **Parts keep 1 mm from each other**, measured between bodies and pads of every pair (`spacing.py`). Nearer only where the leg of a chip asks for it.
+- **USB reaches the Pico through two spring contacts on `main`**, which press on its test points TP2 and TP3. Its maker names them for this use. The 40 pins do not carry USB, and a cable from one board to a plug on the same board is one cable too many.
+- **The display and both knobs share one ribbon** with ground on both sides of the clock. R37 and R38 (150 Ω) beside the Pico slow the edges, and U1 on `knobs`, a buffer with a wide threshold, makes clock and data clean again right before the display.
+- **A cable leaves its plug away from what has to come out.** The wide ribbon goes to the front and back high above the Pico, so the Pico can be changed without unplugging it.
+- **A plug has room only when its counterpart, the bent cable and the hand fit.** The header alone says nothing. It is checked in the model with everything plugged in, also against screw posts and walls.
+- **The USB-C sockets are the version with short pegs (0.60 instead of 0.95 mm)**, because JLCPCB has it in stock and solders it. The pads are the same, so the longer version fits as well.
+- **Nothing that carries current stands beside the antenna of the Pico 2 W.** Both ribbon plugs of `main` stand 15 mm behind it.
+- **Boards are black, and the models show the real board.** The desk gets outline, holes and print from the Gerber files the maker gets, never a drawn copy, and all parts are on it. KiCad and SolidCraft use the same 3D models of the parts.
+- **JLCPCB fits everything but the switches and encoders**, so parts come from its catalogue, genuine and in stock. `pcb/src/jlc.py` writes its files and checks them.
+
+## Accepted
+
+- A module in the middle cannot be pulled out alone, the desk comes apart from the right end.
+- M2 screws have 3 mm of thread in the plates, the plates are too thin for more.
+- The seat of the side covers has a sharp inner corner. It is a stop of 1 mm and carries nothing.
+- The housing has no vents. The estimate of 25 K above the room was made for the lamps alone, before the motors: with three motors at 2 W each some 22 W stay inside, calculated 17 to 30 K. Measure it for an hour with everything on.
+- A fall from 0.5 m breaks the joint of the grip or an edge of the display part.
+
+## Real levers
+
+The levers match the real ones as closely as possible. This part says what is known, from where, and what is
+still a guess. "Away" is away from the driver.
+
+| Vehicle, lever                       | Plate, from away to the driver                                                                                                                       | Between the marks                                                                                                                          | Source                                                                                                                                                                                                                    | Our part                                                                             |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Impuls, drive and brake              | V, 0, BR, EB (red)                                                                                                                                   | stepless wedges V to 0 and 0 to BR                                                                                                         | photo of a real desk, [POLREGIO](https://cs.polregio.pl/symulator-impuls/)                                                                                                                                                | S1, plate N1                                                                         |
+| Impuls 2, train brake                | FS, RP, REL, 0, BR, EB; ball grip                                                                                                                    | RP, 0 and EB hold, REL and BR spring back to 0                                                                                             | game cab, [SimRail wiki FR](https://simrail-wiki.fr/fr/Trains/Impuls-2); springs from [SimRail fields](8-simrail.mdx)                                                                                                     | S10, plate N7, grip G2                                                               |
+| Dragon 2, drive and electric brake   | 100 % (T), 0 %, OFF, 0 %, 100 % (B)                                                                                                                  | stepless wedges                                                                                                                            | game cab in SimRail                                                                                                                                                                                                       | S6, plate N2                                                                         |
+| Dragon 2, cruise control             | Vmax, Vmin, OFF (as seen in the game cab, away to the driver; 120 to 0 km/h between is a guess, the wiki says 0 to 120 is 0 to 100 % of given force) | stepless wedge (inferred from `speed_ctrl` 0 to 120), OFF holds; the axis option `offBelow` is in the app, profile `dragon2-desk` axis 2   | game cab, [SimRail wiki FR](https://simrail-wiki.fr/fr/Trains/ET25); values from [SimRail wiki](https://wiki.simrail.eu/en/MQTT/Trains/Dragon2); [prototypes/missing-levers](#levers-that-are-not-drawn-yet)              | S4, plate N9 missing, grip G2 ball                                                   |
+| Dragon 2, train brake                | fill, decrease, maintain, increase, emergency (red)                                                                                                  | maintain and emergency hold; fill, decrease, increase spring back (copied from the Traxx, the Dragon itself is not described)              | values from [SimRail wiki](https://wiki.simrail.eu/en/MQTT/Trains/Dragon2); spring-back from the Traxx [handle picture](https://wiki.simrail.cz/subdom/wiki/images/8/88/Descriptions_of_Handles_for_TRAXX.png)            | S11 (new), plate N10 missing, grip G2                                                |
+| Dragon 2, local brake                | release, decrease, maintain, increase, full brake                                                                                                    | release, maintain and full brake hold, decrease and increase spring back (copied from the Traxx)                                           | values from [SimRail wiki](https://wiki.simrail.eu/en/MQTT/Trains/Dragon2); the Traxx [handle picture](https://wiki.simrail.cz/subdom/wiki/images/8/88/Descriptions_of_Handles_for_TRAXX.png)                             | S2, plate N11 missing, grip G2                                                       |
+| Pendolino ED250, drive               | 100 %, M, 0                                                                                                                                          | stepless M to 100 %; 0 to M is about a fifth of the travel                                                                                 | photo of a real desk, [transportszynowy.pl](https://transportszynowy.pl/kolej/galeriaezted250)                                                                                                                            | S7, plate N3                                                                         |
+| Elf EN76/EN96, drive and brake       | "Jazda", then symbols: more power, hold, power or brake release, more brake, emergency (red); "Hamowanie"                                            | positions, not stepless                                                                                                                    | game cab, [SimRail wiki FR](https://simrail-wiki.fr/fr/Trains/EN76); meaning from [SimRail fields](8-simrail.mdx)                                                                                                         | S8, plate N4. The plate has short letters (F power, B brake) in place of the symbols |
+| Elf EN76/EN96, local brake           | "Luzowanie", -, x, +, full brake symbol; "Hamowanie"                                                                                                 | the two next to the middle spring back                                                                                                     | same                                                                                                                                                                                                                      | S2, plate N11 missing                                                                |
+| Traxx E186, drive and electric brake | blue: Tmax, T+, const, T-; 0; yellow: three brake marks, the middle one const                                                                        | Tmax, both const and 0 hold, the others spring back                                                                                        | game cab, [SimRail Wiki](https://wiki.simrail.cz/Electric_locomotive_E186_Traxx); values from [SimRail fields](8-simrail.mdx)                                                                                             | S5, plate N5                                                                         |
+| Traxx E186, cruise control           | Vmax, V+, const, V-, 0                                                                                                                               | Vmax, const and 0 hold, V+ and V- spring back                                                                                              | same, and the game [handle picture](https://wiki.simrail.cz/subdom/wiki/images/8/88/Descriptions_of_Handles_for_TRAXX.png)                                                                                                | S9, plate N6                                                                         |
+| Traxx E186, train brake              | fill, drive, decrease, maintain, increase, emergency (game labels)                                                                                   | drive, maintain and emergency hold, fill springs back to drive, decrease and increase spring back to maintain (game)                       | game [handle picture](https://wiki.simrail.cz/subdom/wiki/images/8/88/Descriptions_of_Handles_for_TRAXX.png); values from [SimRail fields](8-simrail.mdx)                                                                 | S10 (fill holds there), own plate missing                                            |
+| Traxx E186, local brake              | drive (release), decrease, maintain, increase, full brake (game labels)                                                                              | drive, maintain and full brake hold, decrease and increase spring back to maintain (game)                                                  | game [handle picture](https://wiki.simrail.cz/subdom/wiki/images/8/88/Descriptions_of_Handles_for_TRAXX.png); [MaSzyna code](https://github.com/MaSzyna-EU07/maszyna/pull/1004) that cites the driver's manual            | S2, plate N11 missing                                                                |
+| EU07/EP08, brake valve               | 7 positions on the real FV4a (cut-off, charging, driving, initial braking, full service, full supplementary, emergency), 9 in SimRail                | detents                                                                                                                                    | [transportszynowy.pl](https://www.transportszynowy.pl/Kolej/lokehamowanie), [SimRail fields](8-simrail.mdx)                                                                                                               | S3 follows SimRail                                                                   |
+| EN57, master controller              | 0, P, S, R, BI, BII, BIII (7 positions, 0 to 6 in SimRail; the Steam guide names 0, P, S, R, Bi, Bii, Biii)                                          | all hold (guess)                                                                                                                           | [transportszynowy.pl](https://www.transportszynowy.pl/Kolej/14webudowa), [SimRail wiki](https://wiki.simrail.eu/en/MQTT/Trains/Kibel)                                                                                     | S13 (new, last notch at the stop, step 70/6), plate N12 missing, grip G3 T           |
+| EN57, brake valve                    | release EP, drive EP, drive, brake EP, drive PN, hold PN, brake PN, emergency                                                                        | release EP springs back to drive EP (the game says so, Steam guide), the other seven hold; whether brake EP springs back is not documented | real valve [Oerlikon FVel6](https://pl.wikipedia.org/wiki/Oerlikon_FVel6), [Steam guide](https://steamcommunity.com/sharedfiles/filedetails/?id=3157249257), [SimRail wiki](https://wiki.simrail.eu/en/MQTT/Trains/Kibel) | S12 (new, 7 notches and a ramp), plate N13 missing, grip G2                          |
+
+### Other vehicles on the brake lever S10
+
+The profiles map the six positions of the Impuls 2 brake lever to the brakes of other vehicles. The feel stays that of S10: RP, 0 and EB hold, REL and BR spring back to 0.
+
+| Position on the panel | Pendolino (`ed250-desk`) | Dragon 2 (`dragon2-desk`) | Elf, local brake (`elf-desk`) |
+| --------------------- | ------------------------ | ------------------------- | ----------------------------- |
+| FS                    | Fill                     | Fast charge               | Full release                  |
+| RP                    | Driving                  | Driving                   | Driving                       |
+| REL                   | ED brake                 | Release                   | Release                       |
+| 0                     | Initial                  | Hold                      | Hold                          |
+| BR                    | Braking                  | Apply                     | Apply                         |
+| EB                    | Emergency brake          | Emergency brake           | Full brake                    |
+
+On the Pendolino the resting place 0 is a light braking, driving is RP. Not tried in the game yet.
+
+### Emergency zone in the settings
+
+The emergency zone at the end of a drive lever belongs to S1 and S8. The other drive levers end in a normal position. Choosing a feel sets the zone with it: 14.5 % for S1 and S8, 0 % for all others. It can be changed afterwards in the settings, until another feel is chosen.
+
+### Guesses
+
+- FS on the Impuls 2 brake: it holds, because the wiki marks only REL and BR as unstable. On the Traxx the game springs fill back to drive, so FS may spring back on the Impuls too.
+- All angles. They are measured in photos taken at an angle; no drawing of a controller was found.
+- The ridge before EB on S1. The plate shows EB as a separate position, not how the lever feels there.
+- EB on the Impuls 2. The wiki gives `drive_handle` "from -1.001 (brake) to 1.0" and does not name EB. The firmware keeps full service past the
+  ridge and presses the emergency brake button instead (full service is reached at 14.5 % of the travel, about -30.6°; the emergency brake covers the last 8.7 %, from about -36.7°, and is released at about -36.2°; neutral zone 7.0 %). The game has to confirm it.
+- The letters on the yellow field of the Traxx plate (E-, const, E+). They cannot be read in the picture; the order follows the game values. The game calls them decrease, maintain, increase.
+- The Elf, S5 and S9 forces are simulated, not felt. The spring-back positions of the Traxx are the game's; the real cab is not described.
+- The Dragon brakes copy the Traxx spring-back. Fill on the Dragon has no "drive" next to it and springs back through decrease (guess).
+- Dragon cruise control: stepless is inferred from `speed_ctrl` 0 to 120, and 120 is read as km/h (the wiki says 0 to 120 is 0 to 100 % of given force).
+- EN57: that every master controller position holds, and whether brake EP springs back.
+
+The line of every feel, angle and force point by point, is in `src-firmware/firmware/feels.h`. S11 to S13 have none yet.
+
+### Levers that are not drawn yet
+
+What is known about the levers whose feel is not written yet (S11 to S13 in `src-firmware/firmware/feels.h`), each fact with its source. What no source gives is marked **GUESS**. "Away" is away from the driver; lever angle 0 is the middle, negative angles are away, positive towards the driver.
+
+These levers need no parts of their own: the motor makes the feel, so a new lever is a line in `feels.h`, a grip and a plate.
+
+`python3 -B chain.py` sends the positions below through the real `lever.h` and `AxisMapping::output_value` (with `cargo test`) and checks the value the game gets.
+
+| Lever                  | Positions (away to the driver)                                         | Hold / spring back                                                                              | Grip    | New plate                                    |
+| ---------------------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ------- | -------------------------------------------- |
+| Dragon train brake     | fill, decrease, maintain, increase, emergency                          | maintain and emergency hold; fill, decrease, increase spring back (GUESS for fill and decrease) | G2 ball | N10                                          |
+| Dragon local brake     | release, decrease, maintain, increase, full brake                      | release, maintain, full hold; decrease and increase spring back (GUESS, copied from the Traxx)  | G1 cone | N11 (shared with Traxx and Elf, own legends) |
+| Dragon cruise control  | Vmax, Vmin, OFF (seen in the cab); 120 to 0 km/h between is GUESS      | stepless wedge, OFF holds (the stepless wedge is inferred)                                      | G2 ball | N9                                           |
+| EN57 master controller | 6, 5, 4, 3, 2, 1, 0 = Biii, Bii, Bi, R, S, P, 0 (Steam guide)          | all hold (GUESS)                                                                                | G3 T    | N12                                          |
+| EN57 brake valve       | release EP, drive EP, drive, brake EP, drive PN, hold PN, brake PN, EB | release EP springs back to drive EP (the game, Steam guide), the other seven hold               | G2 ball | N13                                          |
+
+#### Dragon 2 (ET25): train brake
+
+- **Values:** `main_brake` 0 high flow, 1 decrease brake force, 2 maintain, 3 increase, 4 emergency: [SimRail wiki](https://wiki.simrail.eu/en/MQTT/Trains/Dragon2). The profile `profiles/dragon2-desk.json` has six steps, because it is made for the lever S10 of the Impuls 2.
+- **Name in the cab:** "Commande du frein indirect", in the middle of the desk next to the AFB lever and the drive/brake switch: [SimRail wiki FR](https://simrail-wiki.fr/fr/Trains/ET25). The pneumatic brake is Knorr-Bremse: [transportszynowy.pl](https://www.transportszynowy.pl/Kolej/e6acta-d).
+- **Direction:** a guide says to release by holding the pneumatic brake switch forward, the most forward setting charges the pipe faster: [Steam guide](https://steamcommunity.com/sharedfiles/filedetails/?id=3038535766). So fill is away from the driver, as on the Traxx. The cold-start text says to hold the brake in "reduce braking force" until the force is 0 %: [SimRail wiki CZ](https://wiki.simrail.cz/Electric_locomotive_ET25).
+- **Hold and spring back:** no source for the Dragon itself. The wiki says its drive and control are similar to the Traxx MS2 ([SimRail wiki FR](https://simrail-wiki.fr/fr/Trains/ET25)) and the Dragon fields are the Traxx service brake fields without "drive". On the Traxx the game shows fill, decrease and increase springing back and maintain and emergency holding: [handle picture](https://wiki.simrail.cz/subdom/wiki/images/8/88/Descriptions_of_Handles_for_TRAXX.png) on [the Traxx page](https://wiki.simrail.cz/Electric_locomotive_E186_Traxx), seen in the picture. **GUESS:** the Dragon copies that. Fill has no neighbour that holds (the Traxx has "drive" next to it), so it springs back through decrease to maintain.
+- **Angles:** −40°, −20°, 0°, +20°, +40° (**GUESS**, as everywhere: no source gives a travel in degrees). Fill and emergency at the ends, the other three evenly between them.
+- **Grip:** G2 ball. The game cab picture ([ET25 wiki, numbered buttons](https://wiki.simrail.cz/subdom/wiki/images/8/8b/et25_tlacitka2.jpg)) shows the service brake (35) as a tall slim stem with a rounded oval black knob in a curved slot with about five marks, near G2 (seen in the picture, size not known).
+- **Plate N10:** from away: FILL (or the symbol), decrease, maintain, increase, EB (red). Legends on the desk of the game: fill, decrease, maintain, increase, emergency.
+
+#### Dragon 2 (ET25) and Traxx: local brake
+
+- **Dragon values:** `local_brake` 0 released (stable position), 1 decrease, 2 maintain, 3 increase, 4 full braking: [SimRail wiki](https://wiki.simrail.eu/en/MQTT/Trains/Dragon2). The desk has a "Levier de frein direct" on the right: [SimRail wiki FR](https://simrail-wiki.fr/fr/Trains/ET25).
+- **Traxx (seen in the game picture):** release holds at the end away from the driver, decrease and increase spring back to maintain, maintain holds, full brake holds at the other end: [handle picture](https://wiki.simrail.cz/subdom/wiki/images/8/88/Descriptions_of_Handles_for_TRAXX.png). The Traxx field text calls decrease "unstable": [SimRail wiki](https://wiki.simrail.eu/en/MQTT/Trains/Traxx). The MaSzyna code agrees ("less and more spring back to const"): [MaSzyna PR 1004](https://github.com/MaSzyna-EU07/maszyna/pull/1004), which cites the driver's manual and gives no angles.
+- **Dragon: GUESS** that it is the same lever as the Traxx (same values, same desk family).
+- **Elf:** the table above says the two next to the middle spring back; that is the same pattern.
+- **Grip:** G1 cone. In the same cab picture ([wiki](https://wiki.simrail.cz/subdom/wiki/images/8/8b/et25_tlacitka2.jpg), number 8) the local brake is a short stick in a ribbed rubber boot with a black cylindrical flat-topped knob, the nearest of our grips is the cone (seen in the picture, size not known). Dragon and Traxx use different knobs, the segment is the same.
+- **Plate N11:** release, decrease, maintain, increase, full brake. Dragon, Traxx and Elf use different legends (Elf: "Luzowanie", −, x, +, full brake symbol, "Hamowanie"), the segment is the same.
+
+#### Dragon 2 (ET25): cruise control
+
+- **Name in the cab:** "Commande de l'AFB (régulateur automatique de vitesse)": [SimRail wiki FR](https://simrail-wiki.fr/fr/Trains/ET25); "Cruise control handle" in [SimRail wiki CZ](https://wiki.simrail.cz/Electric_locomotive_ET25). A guide says to push the AFB/cruise control lever to the wanted speed and that the maximum AFB speed is seen on the display: [Steam guide](https://steamcommunity.com/sharedfiles/filedetails/?id=3038535766).
+- **Value:** `speed_ctrl` −1 disabled, 0 to 120 (the wiki: "0–120 = 0%–100% given force"): [SimRail wiki](https://wiki.simrail.eu/en/MQTT/Trains/Dragon2). The Dragon's top speed is 120 km/h ([SimRail wiki CZ](https://wiki.simrail.cz/Electric_locomotive_ET25)), so km/h is a **guess**, only the percentage is stated. It is continuous: a stepless lever. No source states springs.
+- **Different from the Traxx:** the Traxx cruise control has steps (disabled, decrease, maintain, increase, Vmax); the Dragon field is a number.
+- **Grip:** G2 ball. In the cab picture ([wiki](https://wiki.simrail.cz/subdom/wiki/images/8/8b/et25_tlacitka2.jpg), number 28) the cruise control is a short stem with a ball-like faceted knob in a short curved slot with small legends (too small to read); legends "Vmax, Vmin, OFF" seen in the cab give the order away to the driver: Vmax, Vmin, OFF.
+- **Plate N9:** Vmax away, Vmin, OFF at the driver end; ticks every 20 km/h from 0 to 120 are a guess (the wiki says 0 to 120 is 0 to 100 % of given force, so km/h is a guess too).
+
+#### EN57 / EN71
+
+##### Master controller (nastawnik jazdy)
+
+- **Values:** `main_controller` 0 to 6, integers: [SimRail wiki](https://wiki.simrail.eu/en/MQTT/Trains/Kibel).
+- **Real positions:** the lever controller has 0, "przetok" (P), series, parallel and three shunt positions: [transportszynowy.pl, 14WE](https://www.transportszynowy.pl/Kolej/14webudowa) (the page is about the modernised 14WE). The Steam guide ([guide 3157249257](https://steamcommunity.com/sharedfiles/filedetails/?id=3157249257), a comment in it) names all seven: 0 off, P start-up (shunt) position, S series, R parallel, Bi, Bii, Biii shunt 1 to 3 (weak field), and the game controller notches up by itself and goes down only by returning to a lower position.
+- **Direction controller:** a separate switch, "w tył", off, 0, forward 1, forward 2 (14WE page above). It is on the desk already as TYŁ / 0 / PRZÓD.
+- **Hold:** every position holds (**GUESS**: no source says a position springs back; the guide says the lever goes back only if you move it).
+- **Angles:** the calibration goes to the hard stops at ±40°, and the game gets the notch from where the lever stands between them. Notches +30° to −30° every 10° gave the game 0, 1, 2, 3, 3, 4, 5 (`chain.py`, real `lever.h` and the real `en57-desk` profile: the last notch is short of the stop). So the last notch is at the stop: 0 at +30°, then every 70/6 = 11.67° to −40° (**GUESS**, angles).
+- **Grip:** G3 T, the drive grip of the desk. The real handle is a lever ("dźwigienkowy"); size not found.
+- **Plate N12:** 0, P, S, R, Bi, Bii, Biii (Steam guide).
+
+##### Brake valve (Oerlikon FVel6)
+
+- **Values:** `main_brake` 0 releasing EP, 1 driving EP, 2 driving, 3 braking EP, 4 driving PN, 5 maintain PN, 5.6 braking PN, 6 emergency, 7 disabled: [SimRail wiki](https://wiki.simrail.eu/en/MQTT/Trains/Kibel). The profile `profiles/en57-desk.json` has eight steps in this order.
+- **Real valve:** positions I release EP, II drive EP, III brake EP, IV drive/release PN, V cut-off PN, VI brake PN gradual and emergency, VII off; EP release and EP brake have a single step, the driver moves the lever between I and II or III and IV to grade them, and brakes by turning counter-clockwise: [Wikipedia PL, Oerlikon FVel6](https://pl.wikipedia.org/wiki/Oerlikon_FVel6). The valve shaft is vertical and the lever turns in a horizontal plane, unlike our vertical lever (same page: "wałek pionowy zakończony jest dźwignią").
+- **Game:** the guide says to move the service brake to the highest position (releasing EP) and let it go back to driving EP, and that moving it down from driving EP to braking EP applies force the longer you hold it: [Steam guide](https://steamcommunity.com/sharedfiles/filedetails/?id=3157249257). So **release EP springs back to drive EP** (documented for the game); braking EP is not documented as springing back (the force grows while the lever is held there). The real lever is not described.
+- **Open:** how the game's "2 driving" fits the real order I to VII (the real valve has no position between drive EP and brake EP). The profile keeps the order of the values; the plate must follow the profile.
+- **Grip:** G2 ball, as the other brakes (real handle not found).
+- **Plate N13:** REL EP, DRIVE EP, DRIVE, BRAKE EP, DRIVE PN, HOLD PN, BRAKE PN, EB (red), from away to the driver.
+
+#### Open questions for the owner
+
+1. EN57 brake valve: does brake EP also spring back in the game? The model holds it; a second ramp needs more than 80°.
+2. Dragon cruise control: is it stepless and is km/h the scale? A 20 s video of the cab is enough. The "off below" option is in the app (`offBelow`).
+3. Grips: G2 ball (service brake, cruise control) and G1 cone (local brake) are picks from one picture, not measured.
+4. FS on S10: keep the hold (feels like a train-brake handle held in fill) or make it spring back as on the Traxx.
+
+## Change the model
+
+| Path                               | Content                                                                                                                                                  |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dragonbridge-desk-public.sc`      | the whole desk, opens in SolidCraft                                                                                                                      |
+| `part-files/`, `module-housing.sc` | every part in its own file. The desk only links them                                                                                                     |
+| `print/`                           | print files and test pieces                                                                                                                              |
+| `pcb/`                             | [KiCad 11 projects](5-electronics.mdx#change-a-board), schematics as PDF (`schematics/`), Gerber files, files for JLCPCB (`assembly/`), scripts (`src/`) |
+| `datasheets/`                      | which data sheets the desk is built from and where they come from                                                                                        |
+| `parts/`                           | STEP models of bought parts and where they come from                                                                                                     |
+| `parts.json`                       | how each part is printed; order number, shop and price of the bought parts                                                                               |
+| `cad/`                             | scripts that check the model and write the print files, drawings and pictures: [Change the model](#change-the-model)                                     |
+| `docs.py`                          | fills the tables in the documents from the boards and the model                                                                                          |
+
+### Step by step
+
+1. **A part:** change it in its own file in `part-files/` (housings: `module-housing.sc`), then "Update links" in the desk.
+2. **A board:** change its project in [KiCad](5-electronics.mdx#change-a-board), then `save.sh` writes its production files, see [Change a board](5-electronics.mdx#change-a-board).
+3. Run the checks and write the files again: [CAD scripts](#cad-scripts).
+4. `python3 docs.py` writes `docs/tables.json`, from which all tables of these chapters come. `python3 docs.py --check` fails when it no longer matches the project.
+
+Open the models in [SolidCraft](https://solidcraft.io) and the [board projects](5-electronics.mdx#change-a-board) in [KiCad 11](https://www.kicad.org). The mechanical design scripts use SolidCraft and Bambu Studio on macOS. The PCB scripts use KiCad CLI.
+
+The scripts work on `dragonbridge-desk.sc`. It is not in git, because it holds models of the makers without a licence to pass them on: copy `dragonbridge-desk-public.sc` to that name.
+
+### CAD scripts
+
+They make the parts of the model that are easier to calculate than to draw, and check it. Run them in this folder with `uv run --no-project --python 3.12 --with build123d python NAME.py`. Results go
+to `build/`, which is not in git. The parameter `lever_angle` of the model turns both levers; set it back to 0 before saving.
+
+| Script           | Does                                                                                                                                                                                                |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `solidcraft.py`  | talks to SolidCraft; writes `bodies.json`, the list of all bodies the documents are made from (plain `python3`)                                                                                     |
+| `board_files.py` | the boards as files of their own in `../part-files/`, which the desk links: the board from its Gerber files, the print of `board_print.py`, the parts of `board_parts.py`. Works without the window |
+| `slice.py`       | functions for `print_step.py check`: slices a mesh with Bambu Studio                                                                                                                                |
+| `drawings.py`    | saved sections, saved views, exploded views and the drawing in the model, `../drawings/dragonbridge-desk.pdf`; run it after every change of the model (plain `python3`)                             |
+| `publish.py`     | `../dragonbridge-desk-public.sc`: the model that may be passed on, with own simple shapes instead of the maker's encoders (plain `python3`)                                                         |
+| `guide.py`       | the 3D model of the [website](7-software.mdx#website), one node for each part, from the public model (`uv run --no-project --python 3.12 --with numpy python guide.py`)                             |
+| `shots.py`       | pictures for `../review/` (plain `python3`)                                                                                                                                                         |
+| `models.py`      | one 3D model for every footprint, from the data sheets. KiCad and the desk show the same shapes                                                                                                     |
+| `board_parts.py` | the parts of all boards in their place in the desk, from `../pcb/src/boards.py` and `models.py`                                                                                                     |
+| `board_print.py` | what is printed on the boards: black mask, copper, pads and text as pictures from the Gerber files                                                                                                  |
+| `jst.py`         | JST PH headers and plugs from the maker's drawing                                                                                                                                                   |
+| `pico.py`        | the Pico 2 W with headers from its data sheet, with the print of both sides, for `../part-files/pico-2-w.sc` (add `--with pillow`)                                                                  |
+| `pico_file.py`   | its part file (plain `python3`)                                                                                                                                                                     |
+| `cables.py NAME` | one cable as wires and sleeve or as a flat ribbon with its sockets: panel, display, knobs, lid, motor, encoder, sensor, ribbon, ribbon-right; writes `lengths.json`                                 |
+| `cable_order.py` | the drawing of all cables for a maker of cables, `../drawings/cable-order.pdf`; run it after `../docs.py` (`uv run --no-project --with reportlab python cable_order.py`)                            |
+| `print_step.py`  | the print files `../print/*.step`, their test slicing and `slice.json`: `raw`, `export`, `check` (first `verify`: no file older than its part), `table`                                             |
+| `label.py`       | the rating label `../drawings/label.pdf` (`uv run --no-project --with reportlab python label.py`); `--ce` adds the CE mark, only after the signed declaration of conformity                         |
+| `service.py`     | can every module come out without pulling at a cable: free length against needed length                                                                                                             |
+| `stability.py`   | weight of the desk and the push that tips or slides it, on the meshes of `overlaps.py`                                                                                                              |
+| `overlaps.py`    | every body against every other one, and both levers over their whole travel: `overlaps.py all` (plain `python3`, about 80 s)                                                                        |
+| `collisions.py`  | the overlaps that are meant, used by `overlaps.py`                                                                                                                                                  |
+| `fit.py`         | exact STEP checks of button plates, display holders, encoder tabs, knob travel and component internals on the private desk (build123d)                                                              |
+
+After a change of the model, in this order: `solidcraft.py`, `overlaps.py all`, `fit.py`, `stability.py`, `service.py`, `print_step.py` (see [Print files](#print-files)), `shots.py`, `drawings.py`, `publish.py`, `guide.py`, then `../docs.py`.
+After a change of a board nothing by hand: `../pcb/src/save.sh NAME` ends with `board_update.sh NAME`, which makes the part file again (`board_print.py`, `board_parts.py`, `board_files.py`) and updates and saves the desk open in SolidCraft (`board_links.py`). Before it `models.py` for a new footprint, after it `cables.py` for a changed cable.
+
+SolidCraft may write here when its MCP server runs with `--allow-path <this repository>/hardware`. Open the model from the repository, not from a copy.
+
+#### Encoder fit
+
+[Bourns PEC11R, rev. 04/26](https://www.bourns.com/docs/product-datasheets/pec11r.pdf), pages 2 and 3, gives 14 mm across the free tabs and 13.2 mm across the **outside edges** of the recommended rectangular openings. With a width of 1.8 mm the centres are 11.4 mm apart. The PCB uses 1.8 × 3.6 mm routed slots at that pitch. Their rounded ends differ from the 1.8 × 2.6 mm nominal rectangles. Check the first board with the actual parts.
+
+The private desk retains the free tabs of the supplier model so that `fit.py` can detect contact outside those two bends. The KiCad STEP uses straight tabs for the mounted part. Both use a cylindrical envelope for the 6 mm, 18-tooth shaft. The [Cliff KM15B drawing](https://www.cliffuk.co.uk/products/knobs/KM15B.pdf) gives a height of 15 mm and a rear recess of 2.4 mm. The check moves the knob through the 0.5 mm switch travel. It does not predict insertion force, tooth engagement or the effect of manufacturing tolerances.
+
+### Print files
+
+In `hardware/platform/cad/`:
+
+```sh
+python3 print_step.py raw
+python3 print_step.py export
+uv run --no-project --with trimesh --with numpy --with scipy --with networkx python print_step.py check
+python3 print_step.py table
+```
+
+`raw` takes every part as its file is now, also when the saved desk still holds an older copy. `check` first compares all print files with their parts, volume and size, and stops when one is older. `python3 print_step.py verify` does only that.
+
+The slicing is only a test: the command line of Bambu Studio cannot read STEP, so it slices a fine mesh of the same part and reports weight, time and warnings.

@@ -1,5 +1,5 @@
 //! What the game reports, sent to the controller's screen: the gauges and lamps of the profile.
-//! Format: docs/SERIAL-PROTOCOL.md.
+//! Format: docs/7-software.mdx.
 use std::time::{Duration, Instant};
 
 use super::protocol::with_checksum;

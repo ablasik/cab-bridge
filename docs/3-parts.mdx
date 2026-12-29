@@ -1,0 +1,117 @@
+# Parts
+
+One desk = drive lever with direction buttons, control module, brake lever. The counts come from the boards and the model, the prices from `hardware/platform/parts.json`. Prices only show the size of the bill, look them up again before an order. The configurator of the website adds them up for the desk you choose.
+
+## Boards
+
+How to order them: [Order the boards](5-electronics.mdx#order-the-boards). The counts are for one board.
+
+JLCPCB, 1.6 mm, **black**, 1 oz copper, surface "LeadFree HASL", for `lever` ENIG (the legs of its motor chip stand 0.5 mm apart and need a flat surface), five pieces of each, one order for every board, all in one parcel. Assembly: **Standard PCBA for `lever`**, because JLCPCB makes four layers in black only there (about 38 USD more per order than Economic, prices of 2026-12-27), Economic PCBA for the others. `main` has legs 0.5 mm apart as well, but JLCPCB fits a black board with ENIG only as Standard PCBA: 207.66 USD instead of 141.30 USD, so it stays with HASL.
+
+<Table name="order" />
+
+<Table name="offer" />
+
+- **Before ordering**, check all 121 placements on `main`, especially both Pico sockets (C7509519), both USB-C sockets (C3025063) and fuse F1 (C6063387). All parts of the five boards but the TMC9660 were in stock on 2026-12-28, F1 too. Confirm the preview against the pin-1 dots and the key of each ribbon header. The preview shows no body for the ribbon headers: ask JLCPCB to confirm their direction.
+- **Secure U1 before releasing the lever boards.** The reel part TMC9660ATB+T (C46628628) was unavailable at JLCPCB on 2026-12-28. [DigiKey 175-TMC9660ATB+-ND](https://www.digikey.com/en/products/detail/maxim-integrated/TMC9660ATB-/25803460) offered the tray part TMC9660ATB+ individually. Use one per lever, two per standard desk, plus the assembler's attrition allowance. Follow the [instructions for the motor chip](5-electronics.mdx#motor-controller). The assembler must confirm supply and placement before payment.
+- Buy **the parts of one lever mechanism first**, with one motor, for the [trial](2-build.mdx#build-order). Order the parts of the other levers only when the chip is there.
+- **JLCPCB fits two or five pieces, nothing between, with Economic PCBA;** Standard (`lever`) takes any number from two to five. Boards that are not fitted come along bare.
+
+## Electronics
+
+<Table name="electronics" />
+
+Buttons: 18 in the desk, 15 white, 1 red (doors close), 1 yellow (CZUWAK/SHP), 1 blue (ETCS). `/A` in the maker's number is the black aluminium body. TME often has only a few white ones, check that first.
+
+If you [make the cables yourself](2-build.mdx#what-to-buy), order some more crimp contacts than the table counts. Finished cables need none of them.
+
+## Mechanical and bought parts
+
+<Table name="model" />
+
+Eight of the M3×10 screws and eight of the inserts are only for the optional ballast box.
+
+### Small materials
+
+<Table name="small" />
+
+- **Shops: TME first.** What TME does not have: sklep-sruby.pl for the other screws and washers (single pieces, stainless), StepperOnline for the motors (warehouse Germany, no customs), Rubix for the belts, Botland for the pulleys, acc24.pl or KIPP for the spring plungers, 3DJake for the inserts, neronpila.pl for the disc springs, Kamami for the display.
+- Extra costs: shipping, small materials marked open. A crimping tool only for cables you make yourself.
+- Countersunk screws are black steel without plating: wipe them with a little oil against rust.
+- Axle: a shoulder screw ISO 7379, shoulder 8 × 50 mm, thread M6. Both bearings sit on the shoulder.
+- **Motor: only with the `-ME1K` at the end.** That is the one with the encoder of 4000 steps. A used one (`-USED`) is good enough for a trial on the bench, not for the desk. The price is the one shown in the shop.
+- Making the cables yourself also needs flat ribbon of 28 AWG with 1.27 mm pitch: Connfly DS1057-10A282R and DS1057-16A282R, rolls of 30.5 m, 166.41 PLN together at TME. They are not in the sum.
+- White buttons: 11 in stock at TME, 15 needed, the next 80 come on 2027-01-19 (seen on 2026-12-27).
+- The belt at Rubix is the right one (126 teeth, 2 mm, 6 mm, Gates 9400-42179, read on its page). The delivery time is only given on request: ask first.
+- Pulley: 16 teeth of 2 mm, bore 5 mm, for a belt 6 mm wide, 13 mm wide and 14.5 mm long, two set screws in its hub. The shop calls them M2, its drawing shows a hole for M3: measure them when it arrives.
+- Disc springs: plain or phosphated, not zinc plated, stacked the same way round in pairs. A pair gives about 2000 N at three quarters of its travel (DIN 2093 table).
+- Filament: PETG-CF, Dusk Blue, for the housings and panels, PETG, black, for the rest, and ASA, black, for the frame (keeps its shape up to 100 °C, Bambu Lab). A little white and red for the letters, yellow for the cap of the T grip and the alerter ring. Weights are in the [print table](2-build.mdx#weight-time-and-settings).
+- **Computer without USB-C:** any USB-A to USB-C cable that carries data fits DATA as well.
+
+## One lever as a trial
+
+Everything for the [trial](2-build.mdx#build-order), without boards. Prices with VAT, without shipping, seen on 2026-12-28.
+
+| Part                                                                                                                                                  | Pieces      | Shop             | PLN     |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | ---------------- | ------- |
+| Motor 17HS15-1504-ME1K, warehouse Germany                                                                                                             | 1           | stepperonline.pl | 88.33   |
+| Belt Gates 252-2MGT3-6, Rubix 1160129                                                                                                                 | 1           | Rubix            | 38.19   |
+| Pulley AMS-18925                                                                                                                                      | 1           | Botland          | 7.90    |
+| Bearing SKF608-2RSH                                                                                                                                   | 2           | TME              | 44.03   |
+| Axle ISO 7379-8-M6-50                                                                                                                                 | 1           | TME              | 8.99    |
+| Spring plunger K0317.05                                                                                                                               | 1           | acc24.pl         | 9.26    |
+| Heat-set inserts Ruthex M8, 20 pieces, and M3, 100 pieces (enough for the whole desk)                                                                 | 1 pack each | 3DJake           | 90.98   |
+| Disc springs 16×8.2×0.9, 5 pieces                                                                                                                     | 1 pack      | neronpila.pl     | 2.30    |
+| Screws M8×100, M5×25 with nut, 3 × M3×12, set screw M3×10 DIN 914, 3 washers M3 DIN 9021, washer M8, washer and lock nut M6, countersunk M3×10 for T3 | 1 set       | sklep-sruby.pl   | about 2 |
+
+Together about 292 PLN. The foam sheet is at hand. Thread locker, an M5 tap and a spring scale up to 5 N are needed as well.
+
+## Data sheets
+
+The documents the desk is built from. **The files lie in `hardware/platform/datasheets/` on the computer of the author only**, not in git: they belong to their makers. This list is in git, so that anyone can fetch them again. `NAME.pdf` is the document, `NAME.txt` its text for searching, with `=== pN` before every page.
+
+Look here before the web. A part that is new on a board gets a line here.
+
+| Name                     | What it is for                                                               | Here | Source                                                                                                                                                                                     |
+| ------------------------ | ---------------------------------------------------------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `tmc9660`                | motor chip on `lever`                                                        | yes  | [www.analog.com](https://www.analog.com/media/en/technical-documentation/data-sheets/tmc9660.pdf)                                                                                          |
+| `tmc9660-parameter-mode` | its commands, boot settings and errata                                       | yes  | [www.analog.com](https://www.analog.com/media/en/technical-documentation/data-sheets/tmc9660-parameter-mode-reference-manual.pdf)                                                          |
+| `tps2662`                | electronic fuse on `lever`                                                   | yes  | [www.ti.com](https://www.ti.com/lit/ds/symlink/tps2662.pdf)                                                                                                                                |
+| `ams1117`                | 3.3 V on `lever`                                                             | yes  | [www.advanced-monolithic.com](http://www.advanced-monolithic.com/pdf/ds1117.pdf)                                                                                                           |
+| `am26lv32e`              | encoder receiver on `lever`                                                  | yes  | [www.ti.com](https://www.ti.com/lit/ds/symlink/am26lv32e.pdf)                                                                                                                              |
+| `sn65hvd75`              | RS-485                                                                       | yes  | [www.ti.com](https://www.ti.com/lit/ds/symlink/sn65hvd75.pdf)                                                                                                                              |
+| `tpsm33615`              | 12 V and 5 V on `main`                                                       | no   | [www.ti.com](https://www.ti.com/document-viewer/TPSM33615/datasheet)                                                                                                                       |
+| `dm3at`                  | microSD socket on `main`                                                     | no   | [www.hirose.com](https://www.hirose.com/product/en/download_file/key_name/DM3AT-SF-PEJM5/category/Drawing%20%282D%29/doc_file_id/44099/?file_category_id=6&item_id=06090031000&is_series=) |
+| `tps1h200a`              | switch of the lamps on `main`                                                | yes  | [www.ti.com](https://www.ti.com/lit/ds/symlink/tps1h200a-q1.pdf)                                                                                                                           |
+| `tca9534a`               | reports of the supply on `main`                                              | yes  | [www.ti.com](https://www.ti.com/lit/ds/symlink/tca9534a.pdf)                                                                                                                               |
+| `sn74lvc2g17`            | buffer on `knobs`                                                            | yes  | [www.ti.com](https://www.ti.com/lit/ds/symlink/sn74lvc2g17.pdf)                                                                                                                            |
+| `tlc59108f`              | lamps on `panel`                                                             | yes  | [www.ti.com](https://www.ti.com/lit/ds/symlink/tlc59108f.pdf)                                                                                                                              |
+| `stusb4500`              | USB Power Delivery on `main`                                                 | yes  | [www.st.com](https://www.st.com/resource/en/datasheet/stusb4500.pdf)                                                                                                                       |
+| `esda25l`                | protection of the CC lines                                                   | no   | [www.st.com](https://www.st.com/resource/en/datasheet/esda25l.pdf)                                                                                                                         |
+| `m24c64`                 | memory of a lever module                                                     | yes  | [www.st.com](https://www.st.com/resource/en/datasheet/m24c64-r.pdf)                                                                                                                        |
+| `ao4882`                 | half bridges on `lever`                                                      | yes  | [www.aosmd.com](https://www.aosmd.com/sites/default/files/res/datasheets/AO4882.pdf)                                                                                                       |
+| `irlml0060`              | helper of the Y2 output                                                      | yes  | [www.infineon.com](https://www.infineon.com/dgdl/irlml0060pbf.pdf?fileId=5546d462533600a401535664b7fb25ee)                                                                                 |
+| `nx3020nak`              | lamps on `lever`                                                             | no   | [assets.nexperia.com](https://assets.nexperia.com/documents/data-sheet/NX3020NAK.pdf)                                                                                                      |
+| `si4435ddy`              | main switch on `main`                                                        | yes  | [www.vishay.com](https://www.vishay.com/docs/68841/si4435ddy.pdf)                                                                                                                          |
+| `si2356ds`               | brake resistor on `lever`                                                    | yes  | [www.vishay.com](https://www.vishay.com/docs/62893/si2356ds.pdf)                                                                                                                           |
+| `ntcalug`                | temperature sensor on the motor (sheet of the series 01A, the desk uses 02A) | yes  | [www.vishay.com](https://www.vishay.com/docs/29092/ntcalug01a.pdf)                                                                                                                         |
+| `smbj`                   | surge clamps                                                                 | yes  | [www.vishay.com](https://www.vishay.com/docs/88392/smbj.pdf)                                                                                                                               |
+| `littelfuse-1812l`       | fuses of the two sides                                                       | no   | [www.littelfuse.com](https://www.littelfuse.com/assetdocs/resettable-ptcs-1812l-datasheet)                                                                                                 |
+| `bel-0zcf`               | input fuse                                                                   | yes  | [www.belfuse.com](https://www.belfuse.com/resources/datasheets/circuitprotection/ds-cp-0zcf-series.pdf)                                                                                    |
+| `srn6045ta`              | coil on `lever`                                                              | yes  | [www.bourns.com](https://www.bourns.com/docs/product-datasheets/srn6045ta.pdf)                                                                                                             |
+| `pec11r`                 | knobs                                                                        | yes  | [www.bourns.com](https://www.bourns.com/docs/product-datasheets/pec11r.pdf)                                                                                                                |
+| `mcp23017`               | buttons on `panel`                                                           | yes  | [ww1.microchip.com](https://ww1.microchip.com/downloads/aemDocuments/documents/APID/ProductDocuments/DataSheets/MCP23017-Data-Sheet-DS20001952.pdf)                                        |
+| `usb4105`                | USB-C sockets                                                                | yes  | [gct.co](https://gct.co/files/drawings/usb4105.pdf)                                                                                                                                        |
+| `yzp0662`                | spring contacts under the Pico                                               | no   | [www.lcsc.com](https://www.lcsc.com/datasheet/C7471742.pdf)                                                                                                                                |
+| `x322516`                | crystal on `lever`                                                           | no   | [www.lcsc.com](https://www.lcsc.com/datasheet/C13738.pdf)                                                                                                                                  |
+| `omron-a6t`              | switch MODULE NO                                                             | yes  | [omronfs.omron.com](https://omronfs.omron.com/en_US/ecb/products/pdf/en-a6t.pdf)                                                                                                           |
+| `pico-2`                 | processor board                                                              | yes  | [pip-assets.raspberrypi.com](https://pip-assets.raspberrypi.com/categories/1005-raspberry-pi-pico-2/documents/RP-008299-DS-3-pico-2-datasheet.pdf)                                         |
+| `pico-2-w`               | the same with radio                                                          | yes  | [pip-assets.raspberrypi.com](https://pip-assets.raspberrypi.com/categories/1088-raspberry-pi-pico-2-w/documents/RP-008304-DS-4-pico-2-w-datasheet.pdf)                                     |
+| `rp2350`                 | its chip                                                                     | yes  | [pip-assets.raspberrypi.com](https://pip-assets.raspberrypi.com/categories/1214-rp2350/documents/RP-008373-DS-4-rp2350-datasheet.pdf)                                                      |
+| `display-schematic`      | display                                                                      | yes  | [files.waveshare.com](https://files.waveshare.com/wiki/3.5inch%20Capacitive%20Touch%20LCD/3.5inch_Capacitive_Touch_LCD_Schematic.pdf)                                                      |
+| `jst-ph`                 | plugs of buttons, panel and display                                          | no   | [www.jst-mfg.com](https://www.jst-mfg.com/product/pdf/eng/ePH.pdf)                                                                                                                         |
+| `jst-xh`                 | plugs of the motor                                                           | no   | [www.jst-mfg.com](https://www.jst-mfg.com/product/pdf/eng/eXH.pdf)                                                                                                                         |
+| `amphenol-t812`          | ribbon sockets                                                               | no   | [cdn.amphenol-cs.com](https://cdn.amphenol-cs.com/media/wysiwyg/files/drawing/t812.pdf)                                                                                                    |
+| `amphenol-t821`          | ribbon headers                                                               | no   | [www.tme.eu](https://www.tme.eu/Document/7d9961e5e60ab95d248a27b27276cc23/t821.pdf)                                                                                                        |
+| `motor-17hs15`           | motor of the levers                                                          | no   | [files.omc-stepperonline.com](https://files.omc-stepperonline.com/17HS15-1504-ME1K_Full_Datasheet.pdf)                                                                                     |
+| `kipp-k0317`             | spring plunger                                                               | no   | [www.kipp.pl](https://www.kipp.pl/medias/K0317-Datasheet-1262-Spring-plungers-with-hexagon-socket-and-thrust-pin-steel-en.pdf)                                                             |

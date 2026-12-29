@@ -1,4 +1,4 @@
-# Weight of the desk and the push at the grip that tips or slides it: the table "Stability" in ../DESIGN.md. Printed parts count with their sliced weight (slice.json), all others with volume x density.
+# Weight of the desk and the push at the grip that tips or slides it: the table "Stability" in docs/6-design.mdx. Printed parts count with their sliced weight (slice.json), all others with volume x density.
 # overlaps.py all, then: uv run --no-project --with trimesh --with manifold3d --with scipy --with networkx --with numpy --with rtree python stability.py
 import json, re, sys
 

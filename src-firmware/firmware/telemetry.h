@@ -1,4 +1,4 @@
-// What the game reports, sent by DragonBridge for the screen. Format: docs/SERIAL-PROTOCOL.md.
+// What the game reports, sent by DragonBridge for the screen. Format: docs/7-software.mdx.
 #pragma once
 #include <cstdint>
 #include <cstdlib>

@@ -1,5 +1,6 @@
-# One drawing of every cable for a maker of cables: ../drawings/cable-order.pdf, from ../pcb/src/boards.py and the cutting list in ../CABLES.md.
+# One drawing of every cable for a maker of cables: ../drawings/cable-order.pdf, from ../pcb/src/boards.py and the cutting list in docs/tables.json.
 # uv run --no-project --with reportlab python cable_order.py
+import json
 import sys
 
 sys.path.insert(0, '../pcb/src')
@@ -11,7 +12,7 @@ from reportlab.lib.units import mm
 from reportlab.pdfgen import canvas
 
 COL = dict(red='#c0262b', black='#202124', white='#ffffff', yellow='#e0b400', green='#2f9e44', blue='#2b6cb0', orange='#dd6b20', violet='#805ad5', grey='#8a8f98', brown='#7b4a2b')
-ROW = {r[0]: r for r in ([c.strip() for c in l.strip('|').split('|')] for l in open('../CABLES.md').read().split('<!-- generated: cuts -->')[1].split('<!-- end')[0].strip().split('\n')[2:])}
+ROW = {r[0]: r for r in json.load(open('../../../docs/tables.json'))['cuts'][0]['rows']}
 WIRES = {c[0]: c[5].split() for c in CABLES} | {'motor': 'red black yellow blue'.split(), 'encoder': 'red black brown orange blue green yellow white'.split(), 'sensor': 'white white'.split()}  # the leads of the motor, as in cables.py
 PH = 'JST PHR-%s (PH series, 2.0 mm), contacts JST SPH-002T-P0.5S'
 XH = 'JST XHP-%s (XH series, 2.5 mm), contacts JST SXH-001T-P0.6'

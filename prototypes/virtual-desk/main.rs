@@ -1,5 +1,5 @@
 //! The virtual desk: the real firmware as a process, the real app logic without its window, and a small MQTT broker in
-//! place of SimRail. `pnpm virtual-desk [name]` runs the scenarios, see README.md.
+//! place of SimRail. `pnpm virtual-desk [name]` runs the scenarios, see docs/7-software.mdx.
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};

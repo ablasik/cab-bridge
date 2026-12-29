@@ -67,15 +67,14 @@ class JlcTest(unittest.TestCase):
                 tray_bom(invalid)
 
     def test_documented_counts_include_all_cpl_placements(self):
-        import re
+        import json
+        tables = json.loads((KICAD.parents[3] / 'docs/tables.json').read_text())
+        documented = {row[0]: row[1] for row in tables['order'][0]['rows']}
         for name in B:
             b, symbols, positions = self.inputs(name)
             _, cpl = assemble(b, symbols, positions, self.catalogue)
             count = len(cpl) - 1
-            for file, column in [(KICAD.parent.parent / 'BOM.md', 2), (KICAD.parent / 'assembly/README.md', 4)]:
-                rows = [line.split('|') for line in file.read_text().splitlines()
-                        if re.match(r'^\| `?' + name + r'`? +\|', line)]
-                self.assertEqual(int(rows[0][column]), count, (name, file))
+            self.assertEqual(int(documented[f'`{name}`']), count, name)
 
     def test_two_pico_sockets_use_pin_numbers(self):
         q = next(q for q in B['main'].parts if q['fp'] == 'PICO_SOCKET')

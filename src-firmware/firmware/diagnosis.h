@@ -19,7 +19,7 @@ struct Check {
   int lamp = -1;  // bit of the lamp in this button
 };
 
-/// Limits without a data sheet behind them, see prototypes/bringup/README.md. Set them from the first real desk.
+/// Limits without a data sheet behind them, see docs/7-software.mdx. Set them from the first real desk.
 namespace Limits {
 constexpr int GAIN_MAX = 128, GAIN_EDGE = 16;  // the AS5600 has 0 to 128 at 3.3 V, the middle is best
 constexpr int NOISE_ANGLE = 3, NOISE_MODULE = 10, NOISE_POT = 64;  // raw steps between the highest and the lowest reading of a second

@@ -1,4 +1,4 @@
-// Frame format, see docs/SERIAL-PROTOCOL.md.
+// Frame format, see docs/7-software.mdx.
 #pragma once
 #include <cmath>
 #include <cstdint>
@@ -191,7 +191,7 @@ constexpr int PORT_TURNS = sizeof(PORT_ROUND);
 /// A charger with 20 V and 1.5 A, as every one of 30 W or more has: lamps, screen and Pico take 0.71 A at most, a motor 0.25 A
 /// while it holds its full force. With anything less lamps and motors stay off. The chip and the measured voltage have to agree.
 constexpr int NEEDED_MA = 1500;
-/// Two motors with 1.5 A, a third one with 2.25 A (hardware/platform/WIRING.md), a fourth one with 3 A by the same count.
+/// Two motors with 1.5 A, a third one with 2.25 A (docs/5-electronics.mdx), a fourth one with 3 A by the same count.
 inline int motorsFor(int milliamps) { return milliamps >= 3000 ? 4 : milliamps >= 2250 ? 3 : milliamps >= NEEDED_MA ? 2 : 0; }
 /// W for each of `motors` motors, so that the desk stays within the current of its charger when the voltage is low: 11.5 W for lamps,
 /// screen and Pico behind converters of 85 %, 0.04 A for each lever board. Two modules on a side also have to stay below the 0.83 A

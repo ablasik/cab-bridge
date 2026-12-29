@@ -37,7 +37,7 @@ def turned(p, y0, z0, deg, dy=0, dz=0):  # + lifts the front edge
 
 
 up = lambda k, n=(0, 0, 1): lambda p: p + V(n) * k
-out = lambda p: turned(p, 0, -10, 48, -78, 126)  # the lever unit above its opening, as it comes out in ASSEMBLY.md
+out = lambda p: turned(p, 0, -10, 48, -78, 126)  # the lever unit above its opening, as it comes out in docs/2-build.mdx
 JOBS = [  # what is done, cable, which plug moves (0 or 1), movement, an edge the cable has to go round
     ('button panel, front edge up 70 degrees', 'panel', 1, lambda p: turned(p, 44, 34, 70), None),
     ('display unit 60 mm up', 'knobs', 1, up(60), None),

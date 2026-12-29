@@ -1,15 +1,48 @@
-# Controller firmware
+# Use and repair
+
+## Connect the desk and the game
+
+1. [Put the firmware on the Pico](#load-the-firmware).
+2. Plug it in and click **Connect** on the Desk page.
+3. In SimRail turn on **External input** in the control options and restart the session.
+4. Open **Vehicles**, select a profile and choose **Use this profile**. **Desk** shows the next step.
+
+Use **Settings → Advanced settings → Start demo** to try the interface offline. Close SimRail, disconnect the desk and save or undo profile changes first.
+The demo shares its simulated inputs between the views and ends when a real connection opens.
+
+Vehicle assignments and LCD visibility or order are saved together. Calibration belongs to the controller. Apply a haptic curve separately with the game closed.
+On motor modules, S1 and S6 derive neutral from both end stops. S4 uses the low end for OFF. For other drive curves, capture neutral at the detent when prompted.
+A new force profile brings its own emergency zone. Check it before driving.
+
+## Vehicle profiles
+
+A **profile** says which lever and button does what in one vehicle. It is a JSON file you can edit in the app, export and share.
+
+| Profile           | Vehicle               | Made for                |
+| ----------------- | --------------------- | ----------------------- |
+| `impuls2-desk`    | 36WEd Impuls 2        | the modular desk        |
+| `br285-desk`      | BR 285 (Traxx DE)     | the modular desk        |
+| `cd163-desk`      | ČD 163                | the modular desk        |
+| `dragon2-desk`    | ET25 Dragon 2         | the modular desk        |
+| `ed250-desk`      | ED250 Pendolino       | the modular desk        |
+| `elf-desk`        | EN76, EN96 Elf        | the modular desk        |
+| `en57-desk`       | EN57, EN71            | the modular desk        |
+| `ep08-desk`       | EP08                  | the modular desk        |
+| `et22-desk`       | ET22                  | the modular desk        |
+| `eu07-desk`       | EU07, EP07            | the modular desk        |
+| `traxx-e186-desk` | E186, EU43 (Traxx MS) | the modular desk        |
+| `impuls2`         | 36WEd Impuls 2        | a panel with 16 buttons |
+| `eu07-basic`      | EU07                  | a panel with 16 buttons |
+
+The profiles follow the [list of MQTT fields](8-simrail.mdx). None of them has been tried in the game yet.
+
+## Load the firmware
 
 Firmware for Raspberry Pi Pico 2 and Pico 2 W. It reads levers and buttons and sends them to DragonBridge over USB, or
 over Wi-Fi on the Pico 2 W. It runs on the RISC-V cores of the RP2350: one core only reads the controls, the other one
 does the screen and the network. The first Pico (RP2040) is not supported.
 
-**Check the main board before flashing.** Firmware 3.2.0 uses GP0 for the buzzer, GP11 for the MENU push and an RC reset for the display. Use it with main r10 or r9. A development board marked r8 with BZ1, R83 and C63 has the same pin assignments. The earlier r8 without BZ1 uses GP0 for MENU and GP11 for reset. Keep its matching pre-buzzer firmware. The version number 3.0.0 alone does not distinguish those two builds. The separate button panel is unaffected.
-
-**Status:** both builds compile. The lever logic, the motors with their start and their faults, and the pictures on the screen were run
-in simulations on a PC. Nothing has been tested on a real board yet.
-
-## Build and flash
+**Check the main board before flashing.** Firmware 3.3.0 uses GP0 for the buzzer, GP11 for the MENU push and an RC reset for the display. Use it with main r10 or r9. A development board marked r8 with BZ1, R83 and C63 has the same pin assignments. The earlier r8 without BZ1 uses GP0 for MENU and GP11 for reset. Keep its matching pre-buzzer firmware. The version number 3.0.0 alone does not distinguish those two builds. The separate button panel is unaffected.
 
 Needs [Arduino IDE 2](https://www.arduino.cc/en/software) or `arduino-cli`. The first build downloads
 the toolchain.
@@ -22,13 +55,13 @@ pnpm test:firmware    # lever maths and settings, runs on the PC
 Hold BOOTSEL while plugging the Pico in and copy the file for your board onto the drive that appears.
 Later updates start from the web configurator, without opening the case.
 
-## Web configurator
+## Settings page
 
 The controller is also a small network adapter, so its settings page needs no extra software:
 
-- **<http://192.168.7.1>** over the USB cable, on every board
-- **<http://dragonbridge.local>** over Wi-Fi, on the Pico 2 W
-- **<http://192.168.4.1>** in the controller's own network, to choose the home network with a phone
+- **[http://192.168.7.1](http://192.168.7.1)** over the USB cable, on every board
+- **[http://dragonbridge.local](http://dragonbridge.local)** over Wi-Fi, on the Pico 2 W
+- **[http://192.168.4.1](http://192.168.4.1)** in the controller's own network, to choose the home network with a phone
 
 A desk with a Pico 2 W and no saved network opens a network called `DragonBridge`. Its password is on the screen and
 changes at every start. Join it with a phone, open the address above, choose your network from the list and enter
@@ -43,13 +76,14 @@ Levers page. Windows 11 has the driver for the USB network built in, Windows 10
 does not. The controls themselves work on both.
 
 The page **Diagnosis** helps with a freshly soldered desk: it names the part that does not work and what to do about it, and
-lists what still has to be tried, such as every button, lamp and lever. How sure each verdict is stands in
-`prototypes/bringup/README.md`.
+lists what still has to be tried, such as every button, lamp and lever. [How sure each verdict is](7-software.mdx#diagnosis-page).
 
 Over Wi-Fi the page asks for a name and a password. The name is `dragonbridge`, the password is on the page Status of the
 screen, and on the Wi-Fi page over the cable, where you can also make a new one. DragonBridge needs no typing: it learns the
 password when the DATA cable is plugged in once. The connection is not encrypted, so do not use the desk in a network of
 strangers. The page never shows the saved password of your Wi-Fi.
+
+## Calibrate the levers
 
 Before starting the game, choose the lever type and feel. On the IPS or web page store both hard stops
 in order. On a drive lever, use full braking (past the emergency ridge) and full throttle. On a train
@@ -76,28 +110,6 @@ valid. Store the new neutral with the game closed, then verify zero at rest.
 The type matters when a sensor fails: a drive lever then gives no power, a brake stays where it was. Lever 1 starts as
 a drive lever, all others with two ends. Changing the type clears the calibration of that lever.
 
-## Wiring
-
-Button panel: an AS5600 magnetic sensor on GP20 (SDA) and GP21 (SCL), DIR to GND, or potentiometers
-between ADC_VREF (pin 35) and AGND (pin 33), never 5 V. In the desk the encoder in the motor of each lever gives the angle.
-
-| Function         | Button panel                                            | Modular desk                                                                                                  |
-| ---------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Potentiometers   | GP26, GP27, GP28                                        | none, those pins have other jobs                                                                              |
-| Lever modules    |                                                         | RS-485. Left: TX GP16, RX GP17, DE GP18. Right: TX GP4, RX GP5, DE GP3. Reset lines GP14 and GP15             |
-| Direct buttons   | GP2 to GP14, GP16, GP18, GP19                           | none                                                                                                          |
-| Buttons on I2C   | MCP23017 at 0x20 on GP20 and GP21: 14 more buttons      | MCP23017 at 0x20 with its interrupt on GP22, lamps on two TLC59108F at 0x44 and 0x45                          |
-| Calibrate levers | GP17, hold 3 s, then move every lever end to end in 5 s | on the screen                                                                                                 |
-| Menu knob        |                                                         | A GP2, B GP1, push GP11                                                                                       |
-| Headlight knob   |                                                         | A GP9, B GP8, push GP6, an axis of its own                                                                    |
-| Screen (ST7796S) |                                                         | SCK GP26, MOSI GP27, CS GP19, DC GP13, BL GP10                                                                |
-| Buzzer           |                                                         | GP0, PWM                                                                                                      |
-| Supply           |                                                         | GP7 switches the 12 V of the lamps, GP28 reads the voltage at the socket, STUSB4500 at 0x28, TCA9534A at 0x38 |
-
-The desk pins are those of the main board in `hardware/platform/WIRING.md`. The two layouts use the same pins
-in opposite directions, so the firmware looks for the chips at 0x38 and 0x28 at every start and then takes the desk
-layout by itself.
-
 Verify that the drive lever gives zero at rest. The web page shows the distance and direction back
 to the stored neutral point, even inside the dead zone. Set the neutral zone as wide as the detent,
 so that power starts at its edge. For a
@@ -113,14 +125,8 @@ brake at 36.6.
 The screen and the configurator speak Polish and English. DragonBridge sets the language while it is
 connected, otherwise choose it in the configurator.
 
-An MCP23017 gives 14 buttons: GPA7 and GPB7 are outputs only.
-
 One click of the headlight knob is one light setting and a push switches the lights off. DragonBridge tells the
 controller how many settings the vehicle has. The bundled `impuls2-desk` profile matches this desk.
-
-The desk needs a USB-C charger with 20 V and at least 1.5 A for up to two motors, 2.25 A for three and 3 A for four. With a weaker one
-the screen, the knobs and the button panel work. The lever modules have no power then, so levers, their buttons and all lamps
-are off, and the screen and DragonBridge say what to connect instead.
 
 At the first start the firmware writes this wish, with 5 V as the fallback, into the memory of the STUSB4500 on the main
 board, reads it back and restarts the USB-C side and the Pico. After that the memory is only read.
@@ -141,7 +147,7 @@ The desk has no emergency brake button. A new desk therefore starts with the val
 line on top of the screen appears every other two seconds as long as a lever with an emergency brake zone is not calibrated or its sensor fails.
 The same line names a module or lever that does not work, and a lever that must go to 0 before it gives power again.
 
-### Lever modules
+## What the levers do by themselves
 
 Two lever modules fit on each side of the control module. The switch MODULE NO on the lever board tells the first from the second one:
 pole 1 on for the first, pole 2 on for the second. The Pico keeps every motor chip (TMC9660) in reset, releases one after the other,
@@ -159,7 +165,7 @@ the game gets nothing from it. A hand that holds it stops it, and it tries again
 16 teeth of the small pulley the mark can lie outside the travel. The lever then goes from stop to stop, gives up after three tries and the screen
 says "no zero mark": move the belt by one tooth, and store the range of the lever again, because it counts from the mark. That is 5.6 degrees, more than the gap of 1.4, so it is always enough. The travel stays below 90 degrees on purpose: with two marks in it the angle could be 90 degrees off.
 
-**The force** follows a table of points for each feel, S1 to S10 (`feels.h`), and is chosen for each lever in the settings. Choosing one also sets the share for the emergency brake: 14.5 % for S1 and S8, 0 for the others. The spring that
+**The force** follows a table of points for each feel, S1 to S10, and is chosen for each lever in the settings. Choosing one also sets the share for the emergency brake: 14.5 % for S1 and S8, 0 for the others. The spring that
 holds the lever runs in the motor chip, 20000 times a second. The Pico only moves its other end, about every millisecond, and takes the weight of the lever off. Limits:
 8 N at the grip, 7 W for copper and push together, 2 W in the copper on average over a minute, and less force from 60 to 70 degrees of the
 motor. The belt has 64 and 16 teeth: both numbers stand in `lever.h`, and current, speed, power and angle follow from them.
@@ -194,7 +200,28 @@ cab, from right to left like the direction buttons. The pantographs and the cab 
 their lamps show what DragonBridge sent last. The cab is also on the Controls page of the screen, and so are single pantographs on most vehicles. Any other function can go on any
 free button: set its number under Buttons in the DragonBridge editor.
 
-## IPS screen and MENU knob
+## Your own force curve
+
+Open **Desk → Drive lever or Train brake → Haptics → Edit force curve**. You can also use **Telemetry → Haptics**.
+Choose a preset, rename the curve, select an angle, then insert and drag a point or add a detent.
+Clear **Edit both directions** to set separate forces away from and towards the driver.
+The markers are the underlying table. The solid traces include the force scale, spring, friction and detents.
+The preview estimates the free response of the grip. The angle slider and **Release lever** only affect the 3D model.
+Simulation is not proof of stability or safe operation on a particular build.
+
+**Save locally** stores a document in this installation of DragonBridge. A vehicle link recalls that document for the selected side when you open the editor.
+To make a copy, change the name and save. Export JSON to keep a backup or transfer the document.
+Selecting a vehicle, opening a file or editing a point never activates the motor.
+
+The hardware interface requires firmware **3.3.0**, a calibrated module using the matching factory feel, no active game or sweep, gamepad mode off, a live connection, healthy power and motor feedback, and a lever at neutral, OFF or released.
+Keep the whole travel clear. The physical test applies 25% of the custom table for up to five seconds.
+**Stop and restore preset** (Esc or Space in the editor) cancels the overlay. It restores the previous factory feel and can therefore restore force.
+It is not a hardware emergency stop. There has been no validation on a physical desk.
+
+**Apply for session** is a separate confirmation. The applied curve remains on that lever even when you change vehicle in the app.
+Restore it before changing vehicles. It is not stored in flash. Disconnecting the desk, losing the firmware control-loop heartbeat, a detected drive or supply fault, changing the lever settings or restarting the desk drops the overlay. No overlay modifies the encoder calibration.
+
+## Screen and MENU knob
 
 The 480 × 320 screen starts on Controls. Press MENU to select a function, turn to move the highlight,
 then press to operate it. Five rows fit on the screen. The footer shows the selected position and
@@ -236,7 +263,7 @@ Christmas" and "Play Jingle Bells" stand there too, SHP and CA end a song. More 
 
 The phone layout puts the five tabs at the bottom. The Tests tab opens the diagnostic report.
 The page works over the desk network without internet access. Fonts and illustrations come from
-the same [artwork](art/README.md) as the IPS.
+the same artwork as the screen.
 
 On the web page choose Levers and select a lever. Store the numbered calibration points in order.
 Each point takes effect immediately. Open the module and response section for sensor assignment,
@@ -269,42 +296,68 @@ in the game is not noticed.
 
 Off = fine, slow blink = a lever has no angle, no power or no calibration, fast blink = calibrating.
 
-## Files
+## Faults
 
-| File           | Content                                                                                                       |
-| -------------- | ------------------------------------------------------------------------------------------------------------- |
-| `lever.h`      | calibration, filter and sweep, tested on the PC                                                               |
-| `config.h`     | settings and the pin tables                                                                                   |
-| `settings.h`   | settings in flash that survive an update, tested on the PC                                                    |
-| `inputs.cpp`   | core 1: buttons, levers, supply, USB report at 125 Hz                                                         |
-| `motor.h`      | force of the levers, start, zero search and faults of the motor chips, tested on the PC with a simulated chip |
-| `feels.h`      | the feels as points of angle and force                                                                        |
-| `tmc9660.h`    | frames and numbers of the motor chip, with the pages of its manuals                                           |
-| `motor_text.h` | what the user reads about a motor, tested on the PC                                                           |
-| `wires.cpp`    | core 1: RS-485 and reset lines                                                                                |
-| `net.cpp`      | core 0: USB network, Wi-Fi, Wi-Fi stream                                                                      |
-| `web.cpp`      | core 0: web server, answers of the page and for the app                                                       |
-| `display.cpp`  | core 0: screen and menu                                                                                       |
-| `health.h`     | what both cores note for the diagnosis, tested on the PC                                                      |
-| `diagnosis.h`  | its verdicts and advice, tested on the PC                                                                     |
-| `telemetry.h`  | gauges and lamps from DragonBridge, tested on the PC                                                          |
-| `polish.h`     | Single-byte glyph encoding for the IPS screen                                                                 |
-| `ips.h`        | RGB565 renderer and variable-width text layout                                                                |
-| `ips_assets.h` | Font masks, icons and illustrations in flash, generated by [the artwork tool](art/README.md)                  |
-| `page.h`       | the configurator page as HTML, tested on the PC                                                               |
-| `texts.h`      | its Polish texts, tested on the PC                                                                            |
-| `head.html.h`  | its styles                                                                                                    |
-| `wifi.h`       | list of networks, tested on the PC                                                                            |
-| `htmx.js.h`    | htmx 4.0.2, unchanged (Zero-Clause BSD)                                                                       |
+Unplug the desk before you open it. What has to come off for which part: [Take it apart](#take-it-apart). The values to measure: [first power-up](2-build.mdx#first-power-up).
 
-The frame format is in `docs/SERIAL-PROTOCOL.md`.
+The desk names most faults itself, on its display and on its settings page. A new fault also sounds the buzzer. When the reason is gone, the message goes too.
 
-## Digital twin in firmware 3.2
+### From what you see
 
-The settings API reports the two encoder phases, knob switches, lamp output mask, supply faults and available drive temperatures.
-Only the configurator can request the bounded lamp test or save haptics. A haptics write requires the current settings revision and an idle game.
-The motor must be ready to enable a curve. Selecting a different numbered curve applies its emergency
-zone (14.5% for S1 and S8, zero for the other presets). Adjusting strength or damping alone keeps
-the stored neutral and any custom emergency zone.
-Strength scales the table to 25–100%. Extra damping withholds 0–100% of speed compensation. The drive still limits heat, torque and power.
-Older settings default to 100% strength and zero extra damping. The selected values apply to the physical lever across vehicle profiles.
+| What you see                             | Look here first                                                                                         |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| nothing at all, no lamp on `main`        | charger and cable, then the fuse F1: it cools down in a minute without power                            |
+| display on, buttons dark, no lever moves | the charger gives no 20 V. The display names it                                                         |
+| buttons dark, levers work                | a short of the 12 V. The display names it: unplug the ribbons and the panel one by one                  |
+| one lever limp, ERR lights               | plug MOTOR TEMP, then the DIP switch (exactly one pole), then a motor that is too hot: wait ten minutes |
+| one lever limp, no lamp on its board     | its ribbon                                                                                              |
+| a lever runs to its stop or trembles     | a swapped pair of the motor or the encoder                                                              |
+| a lever moves with jumps                 | belt tension, the two set screws of the pulley                                                          |
+| the computer does not find the desk      | the cable must carry data; push the Pico down onto its sockets                                          |
+
+### Messages about a lever
+
+The words of the display on the left, in Polish and English.
+
+<Table name="faults" />
+
+### The game does not react
+
+| What you see                                  | Look here first                                                                                                  |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| DragonBridge finds the desk, but not the game | External input in the control options of SimRail, then restart the session: the connection exists only in a game |
+| the train gives no power after a break        | move the drive lever to zero once. That is on purpose, see [When the link breaks](#when-the-link-breaks)         |
+| a button does nothing                         | Buttons in DragonBridge shows whether the contact arrives. Then check the profile of the vehicle                 |
+| KABINA or PANTO shows the wrong state         | the game does not report them. The lamp shows what the desk sent last, so a click with the mouse is not seen     |
+
+### Ask for help
+
+Open an [issue](https://github.com/ablasik/dragon-bridge/issues). Say which boards (the revision is printed on them), which firmware (Settings on the display) and what the display says. Service in DragonBridge copies a report with these values. Look through it before you post it.
+
+## Take it apart
+
+**Once a year**, and after the first summer: unplug the desk and leave the drive lever forward and back. If it sinks, the friction pad is worn: turn its spring plunger further in, to 0.6 N (step 5 of the lever mechanism). Check the tension of the belt, the three screws of the motor (step 8) and the M8 screw of the grip (step 10) too, and renew the foam strips when the stops get loud.
+
+**Another vehicle:** choose its feel on the display. Only the panel with the legend, and the grip if you like, are changed.
+
+| Job                             | What has to come off                                                                                                                                                                             |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Pico                            | USB unplugged, four screws of the button panel, front edge up by 70°, unplug its cable. Bend the wide ribbon to the front, the Pico lies free                                                    |
+| Main board                      | as for the Pico, then the display unit (two screws at the rear), the ribbons, six screws                                                                                                         |
+| Display, knobs                  | the button panel first, then two screws at the rear, lift the display unit by up to 60 mm and unplug the wide ribbon                                                                             |
+| Grip                            | colour cap and M8 screw                                                                                                                                                                          |
+| Ballast box, added later        | the button panel. Fill the box with steel balls and close its lid on the table. It goes in through the opening and to the front, four screws from below                                          |
+| Lever unit                      | four panel screws, six floor screws, lift it and unplug ENCODER, MOTOR and MOTOR TEMP when they come into reach                                                                                  |
+| Belt                            | the lever unit, on the bench: spring plunger two turns out, axle with its nut and the rotor set screw, motor screws loose, belt screw out. Then steps 5 to 8 and 12 of the lever mechanism again |
+| Buttons, encoders               | the panel or plate with its board, all legs of the board desoldered with wick, then the nut of the part                                                                                          |
+| Friction pad                    | the lever unit, belt and rotor out as for the belt, a new pad, step 5 of the lever mechanism again                                                                                               |
+| Motor                           | the lever unit, three motor screws, cut the cable ties of its leads. The motor comes out to the left with its pulley                                                                             |
+| Spring plunger                  | the lever unit                                                                                                                                                                                   |
+| Side cover                      | everything to the right of this module (before a lever module on the right comes off, its button plate has to be out), then the two right panel screws, two side screws and two floor screws     |
+| Lever board, button plate       | the lever unit first, then the side cover of its module, as above; for the left module also the control module. The button plate lifts by 50 mm before its cable has to come off                 |
+| A module off its left neighbour | its lever board and its button plate out first: they stand in front of the two rear joint screws                                                                                                 |
+| Bearing                         | the lever unit, spring plunger two turns out, then taken apart. Step 5 again at the end                                                                                                          |
+
+**A third lever module on the right:** right end cheek off, a ribbon of 90 mm from BUS RIGHT of the module that was the last one through both side walls, pole 2 of the switch on the new `lever` board. The new module joins like the first one, then the cheek. The charger then needs 20 V and 2.25 A, and the label says so (`cad/label.py --three`).
+
+A module in the middle cannot be pulled out alone. Take the desk apart from the right end; the levers can stay in.

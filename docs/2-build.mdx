@@ -1,0 +1,394 @@
+# Build
+
+From the first print to the first drive. The steps from the lever mechanism on also stand in the 3D guide of the website, which reads them from this chapter.
+
+## Build order
+
+The order matters: some screws can only be reached before other parts are in. Directions are seen from the driver: left, right, front (towards the driver), rear. Checked on the model, not yet tried on printed parts. The torques, the solid rotor and the belt tension are calculated, not measured.
+
+- **Print the test pieces**, buy the few parts to try them with, and [try the feet on your table](#try-the-feet-on-your-table).
+- **Build one lever mechanism as a trial**, before you order boards: print `frame`, `rotor`, `stem-h60`, the spacers, the friction pad and one grip, buy the [parts of one lever](3-parts.mdx#one-lever-as-a-trial) and follow steps 1 to 8 and 10 of the [lever mechanism](#lever-mechanism-twice). It needs no board. Check that the belt goes over the pulley and can be tightened, that the lever turns freely with the friction set, and, with the grip about 17 cm above the table, that your hand and wrist are comfortable.
+- [Print](#printing) the other parts and melt in all [inserts](#inserts). [Buy the other parts](3-parts.mdx) and [order the boards](5-electronics.mdx#order-the-boards).
+- Solder the DIP switches and the legs of the Pico, make the [cables](#cables), load the [firmware](4-use.mdx#load-the-firmware) and check `main` on the bench: [first power-up](#first-power-up), steps 1 to 5.
+- Build the display unit, both lever mechanisms, the control panel and the two button plates on the bench, and go on with the first power-up.
+- Left lever module, then the control module, then the right lever module. Each one is closed before the next is screwed to it.
+- [First use](#first-use).
+
+## Tools
+
+- Hex keys 1.5, 2, 2.5, 4 and 6 mm, the 1.5 mm key also with a ball end, and an M5 tap with its wrench. A small torque wrench for the 6 mm key helps with the grip screw (about 2 Nm)
+- Spanners: 5.5 mm (M3 nuts), 10 mm (nut of the axle), 8 mm (belt screw). Deep sockets, 17 mm or more: 10 mm (encoder nuts), 19 mm (button nuts)
+- A caliper, sandpaper of grain 240, a little thread locker of medium strength
+- A spring scale up to 5 N
+- Bench vice (ribbon sockets), side cutters, flush cutters, wire stripper, knife, sharp scissors
+- Soldering iron, solder, flux, an insert tip of 5.8 mm or less
+- Isopropanol, magnifier, needle, multimeter
+- Heat gun or lighter for the heat-shrink tube
+- Crimping tool for JST XH and PH, only for [cables you make yourself](#what-to-buy)
+- For the first power-up: an old USB-A charger with an A-to-C cable, then a USB-C charger with 20 V and at least 1.5 A. A USB-C power meter is useful
+
+## Printing
+
+One STEP file for every printed part: the exact solid, with real cylinders and roundings, not a mesh of triangles. The part already lies the right way in the file.
+
+- Printer: Bambu Lab P1S, 0.4 mm nozzle, textured PEI plate. **The blue filament holds carbon fibre and needs a nozzle of hardened steel**
+- Filament: **`frame` in black ASA**; **`housing`, `side-cover`, `control-housing`, `control-side-cover`, `control-top` and the three `panel-…` in Creality Hyper PETG-CF Dusk Blue**; everything else in black PETG, also the end cheeks. Test pieces: see [below](#print-the-test-pieces-first). Letters and caps see "Colours"
+- Before the large blue parts: print one `side-cover` and look at the colour in daylight, measure it with a multimeter on the highest range, two probes 10 mm apart: the boards sit in this plastic, so it must not conduct (more than 1 MΩ), and hold the cover against the running Pico: carbon fibre can weaken its Wi-Fi
+- Profile: "0.20mm Strength" (six walls). Its option "Arc fitting" is on: leave it on, then roundings are printed as arcs (G2 and G3)
+- Supports only for three parts, "normal (auto)", threshold 20°. `control-top`: "On build plate only" **off**, because the upper edge of the display window is a bridge of 61 mm that needs a support standing on the part.
+  `frame`: the underside of the rear right ear, small edges at the bearings, the screw seats, the slots of the motor and its tunnel. Push all of it out, the bearings must sit flat and nothing may touch the belt.
+  `grip-g3-t`: the underside of both arms is almost flat. Do not turn a part and do not use "auto orient"
+- `rotor`: Strength, "Sparse infill density" 100 %, pattern "Zig Zag" (the grid does not work at 100 %). It is the weakest part when the lever is pushed sideways
+- `frame`: Strength, "Sparse infill density" 50 %. The belt pulls at it all the time, and the strength is calculated with this
+- Both grips and `frame`: Quality, "Bridge counterbore holes": "Partially bridged"
+- Lever panels, button panel, button plates and display plate: Quality, "Wall generator": "Arachne", for the thin strokes of the letters, and "Elephant foot compensation" 0, which would make them thinner still
+- **The letters need a printer with several filaments** (an AMS or similar). They are separate solids in the same file, 0.6 mm deep, flush with the face: give them the second filament. Printed with one filament they cannot be read
+- Colours: letters white, on the lever panels also red. The cap of the grip shows what the lever does: `grip-g3-cap` yellow (drive), `grip-g2-cap` black or red (brake). `alerter-ring` yellow
+- Brim: "Outer brim only", as wide as the table says
+- `-x2` or `-x6` in a file name: print the file that many times
+
+In Bambu Studio: "Import 3MF/STL/STEP/SVG/OBJ/AMF". If the window "Step file import parameters" opens, take a linear deflection of 0.003 mm or finer.
+
+### Print the test pieces first
+
+`test-t1-...`, `test-t2-...` and `test-t3-...`. **Print T1 and T3 in black ASA as well**, the filament of the frame: its bearing seats and insert holes may come out in another size than in PETG. Dots count the variants from small to large.
+
+| Piece | What it tells                                                                                                                                                    |
+| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| T1    | which seat holds the 608 bearing: 22.0, 22.1 (model), 22.2, 22.3 mm                                                                                              |
+| T2    | which socket fits the stem (`stem-h60`, print it first): 16.3, 16.4 (model), 16.5 mm                                                                             |
+| T3    | M8 insert holes 9.5, 9.6 (model), 9.7 mm; M3 insert holes 3.9, 4.0 (model), 4.1 mm; below: a countersunk M3 seat. The three small pockets beside it are not used |
+
+**If another variant than "(model)" fits best**, change that size in the part files and write the print files again (see below), for the sizes named here. "X-Y hole compensation" in the slicer replaces that only for round holes that stand upright in the print: inserts from above or below. It does nothing for the 608 seat, the stem socket and inserts from the side.
+
+| Size                    | Parameter                 | Part files                             |
+| ----------------------- | ------------------------- | -------------------------------------- |
+| seat of the 608 bearing | `brg_d`                   | `frame.sc`                             |
+| socket of the stem      | `stem_socket`, `socket_d` | `rotor.sc`, `grip-g3.sc`, `grip-g2.sc` |
+| hole of the M8 insert   | feature "Insert M8 hole"  | `rotor.sc`                             |
+| holes of the M3 inserts | `m3_insert`               | `frame.sc`, `../module-housing.sc`     |
+
+For the test pieces you need: one 608 bearing, one M8 insert, a few M3 inserts and one countersunk M3 screw, all from [Parts](3-parts.mdx).
+
+Print the ASA pieces with the supports of `frame`, and T3 once more in the blue PETG-CF, for the inserts of the housings.
+
+### Try the feet on your table
+
+The desk must stand a push of 12 N (1.2 kg on a luggage scale) without sliding. That depends on your table, so try it before the housings are printed:
+
+1. Stick six of the rubber feet from [Parts](3-parts.mdx) under a board or a tray.
+2. Load it until everything weighs 4.1 kg, the weight of the desk.
+3. Pull it sideways with a luggage scale, slowly and close to the table.
+
+It slides below 1.2 kg on the scale: print the ballast box as well.
+
+### Weight, time and settings
+
+- The motor gets hotter than PETG stands, so the frame is ASA. ASA needs a closed printer. The frame gets a brim of 5 mm: its base is large and solid, and ASA likes to lift at the corners.
+- Push the support out of the socket of the grip through its hole and scrape the socket clean.
+- Clean plate, dry filament, and let the large parts cool with the door closed.
+
+`optional-ballast-box` and `optional-ballast-lid` are only for a desk that slides on its table. The table comes from the test slicing of `cad/print_step.py`, which warns of parts that would print in mid-air.
+
+<Table name="printed" />
+
+## Inserts
+
+M3 brass inserts, pressed into the plastic with a soldering iron at about 240 °C until they are flush. Do this before anything else is fitted.
+
+**M3 screws in inserts: 0.2 Nm, no more.** 0.5 Nm can already pull an insert out. Without a torque driver: push with one finger at the end of the long arm of the key, 5 to 6 cm from the screw, no harder than a full 0.33 l can weighs (360 g). Try that push on a kitchen scale first.
+
+| Printed part       | Pieces | Inserts each | Used by                                                                |
+| ------------------ | ------ | ------------ | ---------------------------------------------------------------------- |
+| Housing            | 2      | 4            | 2 left panel screws, 2 side cover screws                               |
+| Side cover         | 2      | 8            | 4 module joint or cheek screws, 2 right panel screws, 2 floor screws   |
+| Control housing    | 1      | 6            | 2 left panel screws, 2 side cover screws, 2 screws of the display part |
+| Control side cover | 1      | 8            | as Side cover                                                          |
+| Frame              | 2      | 10           | 6 floor screws, 4 panel lugs                                           |
+
+Together 58, and 8 more for the optional ballast box.
+
+## Cables
+
+Every cable is **1:1**: pin 1 goes to pin 1, so every wire has the same number at both ends. The only exceptions are the cable of the display and the leads of the motor, whose far ends are bought parts with an order of their own, see below.
+
+Words: **PH** and **XH** are two small plug families of JST with 2 and 2.5 mm between the contacts. The **housing** is the empty plastic plug, a **contact** is the metal piece on the end of a wire that clicks into it. **AWG** is
+the thickness of a wire, a higher number is thinner. **Beeper** is the setting of a multimeter that beeps when its two probes are joined.
+
+There is no USB cable inside the desk: two spring contacts on `main` press on the USB test points under the Pico.
+
+### What to buy
+
+There are two ways. The first needs no crimping tool.
+
+| Way                           | Buy                                                                                                                                                                                                                                                                | Good for                         |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------- |
+| **A. Finished cables** (easy) | made to order by LCSC, with the plugs on, see below                                                                                                                                                                                                                | first desk, no tool, no practice |
+| B. Make them yourself         | JST contacts SPH-002T-P0.5S (PH) and SXH-001T-P0.6 (XH, 28 to 22 AWG), their housings, wire 26 AWG in ten colours, flat ribbon with 10 and 16 wires, a crimping tool with a die for 0.08 to 0.5 mm² open barrel contacts, for example Engineer PA-09, a small vice | changes, more than one desk      |
+
+#### Way A: order the finished cables
+
+[drawings/cable-order.pdf](../hardware/platform/drawings/cable-order.pdf) shows all cables of a desk, one kind on each page, with plugs, colours, lengths and quantities. A maker of cables needs nothing else.
+
+1. Open [lcsccable.com/customize](https://lcsccable.com/customize) and log in, the login of JLCPCB works there.
+2. Choose the segment **IDC Cable**: it takes a drawing instead of a form. Upload the PDF, write "8 kinds of cables, quantities for one set on the drawing, please quote one set and two sets" into "More Requirements", 1 set.
+3. Save to cart and send it for a price. LCSC checks it and names the price before you pay. There is no minimum quantity, the making takes 5 to 7 working days.
+4. If LCSC does not make a cable, order the others and make this one by hand, see below.
+5. The cables can travel with the boards: send both order numbers to cable@lcsc.com.
+
+What stays to do: solder the tinned ends of the display cable, of the two short motor plugs and of the sensor leads, see [Display](#display) and [Motor and encoder](#motor-and-encoder). Test every cable with the beeper all the same.
+
+### Cutting list
+
+<Table name="cuts" />
+
+The lengths already hold the spare length. With it the button panel opens by 70°, and the display unit, the button plates and the levers lift out until you can reach their plugs, without pulling at a cable.
+`cad/service.py` checks this with 20 mm to spare. **Do not make a cable shorter than the table.** The length of motor and encoder counts from the motor.
+
+Tie the cables to the small bridges in the side walls:
+
+| Module      | Left wall | Right wall                |
+| ----------- | --------- | ------------------------- |
+| control     | none      | none                      |
+| lever, each |           | cable of the button plate |
+
+The leads of motor and encoder lie in one loop above the motor, held together by one cable tie. The cable of the button panel and the wide ribbon hang free, they move with their panels.
+
+### PH and XH cables, step by step
+
+Steps 1 to 5 are for way B, step 6 is for every cable.
+
+1. **Lay the wires out** in the order of the table, pin 1 first.
+2. Strip 1.5 to 2 mm. Put the contact into the die with its open side up, the wire into the contact so that the bare copper lies under the two small wings and the insulation under the two
+   large ones. Press until the tool opens. Pull at the wire with about 1 kg: it must hold.
+3. **Find pin 1 of the housing.** Put the empty housing onto its header on the board: the hole next to the printed dot is pin 1. Mark it with a pen.
+4. **Push the contact in** from the wire side, its small tongue towards the slots, until it clicks. Pull gently: it must not come out.
+5. Slide a braided sleeve or a piece of heat-shrink tube over the wires, it no longer fits later. Then do the same at the other end: **the same colour in the same pin number**. Check: lay the finished cable flat, all wires side by side without crossing. Now one housing must show its slots and the
+   other one its smooth back. If both show the slots, pin 1 is joined to the last pin: take one end apart and turn its order round.
+6. **Measure with the beeper** before the cable goes into any board: pin 1 to pin 1, pin 2 to pin 2 and so on. Then check that neighbours do not beep. The probes are too thick for the contacts: push a cut
+   resistor leg into the front of the contact and touch that.
+
+A wrong contact comes out again: lift the plastic tongue of the housing a little with a needle and pull the wire.
+
+### Wires of every cable
+
+<Table name="cables" />
+
+Both lid cables are the same. Contact and lamp 1 of a lid board belong to its **right** button, 3 to its left button:
+
+| Contact and lamp | Left module, direction plate | Right module, start plate |
+| ---------------- | ---------------------------- | ------------------------- |
+| 1 (right button) | PRZÓD                        | WS (main switch)          |
+| 2                | 0                            | PANTO                     |
+| 3 (left button)  | TYŁ                          | KABINA                    |
+
+#### Motor and encoder
+
+The motor comes with two cables of 500 mm without plugs, both out of the same side. The colours are those of the maker, StepperOnline. **Compare them with the sheet in the box**, another motor may use others.
+
+| Contact             | 1   | 2     | 3      | 4      | 5    | 6     | 7      | 8     |
+| ------------------- | --- | ----- | ------ | ------ | ---- | ----- | ------ | ----- |
+| MOTOR (J4), XHP-4   | red | black | yellow | blue   |      |       |        |       |
+| signal              | A+  | A-    | B+     | B-     |      |       |        |       |
+| ENCODER (J5), XHP-8 | red | black | brown  | orange | blue | green | yellow | white |
+| signal              | 5 V | GND   | A+     | A-     | B+   | B-    | Z+     | Z-    |
+
+1. Cut both cables, counted from the motor: way B to the length of the cutting list, way A 100 mm shorter, because the short plug of the order adds these 100 mm. Take 25 mm of the jacket off.
+2. Way B: crimp the contacts and push them in. Way A: solder the wires to the short plugs of the order, colour to colour, a piece of heat-shrink tube on every joint.
+3. Beeper, plug out of the board: red to black and yellow to blue of the motor show about 2.3 Ω each, red to yellow nothing. **A swapped pair is not harmless:** the chip steers the motor by its encoder, and with a wrong pair the lever runs to its stop or trembles. The program looks for that with little force at the first start. A wire of the encoder in the wrong place can break it: check red and black twice.
+4. **Temperature sensor:** way A: solder its leads to the cable of the order, heat-shrink tube on both joints. Way B: make the leads longer with wire of 26 AWG up to the cutting list, then crimp a plug PHR-2. The two wires may be swapped. Its lug lies flat on the side of the motor, under a cable tie round the motor.
+5. Lay all three leads in one loop above the motor and hold them with one cable tie.
+
+#### Display
+
+This cable is short and never moves: display and knob board sit on the same plate. The clock runs through it over a few centimetres only, so loose wires are good enough. The long way to `main` is in the wide ribbon, with ground on both sides of the clock.
+
+| Wire at DISPLAY (J2) of `knobs` | Name on the display board | Contact of the display plug |
+| ------------------------------- | ------------------------- | --------------------------- |
+| 1                               | VCC                       | 1                           |
+| 2                               | GND                       | 3                           |
+| 3                               | SCLK                      | 6                           |
+| 4                               | MOSI                      | 5                           |
+| 5                               | LCD_DC                    | 9                           |
+| 6                               | LCD_CS                    | 8                           |
+| 7                               | LCD_RST                   | 10                          |
+| 8                               | LCD_BL                    | 11                          |
+
+**Wires 3 and 4 and wires 5 and 6 change places** at the display. In the table of the plug SCLK is CLK and MOSI is DIN.
+
+The display comes with a cable whose plug fits its back. **Go by the names printed on the display board**, not by the colours of that cable. It has 15 contacts, the desk uses these eight. The names and numbers are from the maker's schematic (`L4`); which cable lies in the box has to be seen when it arrives.
+
+**Seven contacts stay open:** 2 (3V3), 4 (MISO), 7 (SD_CS) and 12 to 15 (TP_SDA, TP_SCL, TP_INT, TP_RST). Cut their wires short and insulate each one.
+
+**3V3 is not VCC.** It lies right beside VCC and is the output of the display's own voltage regulator. Nothing may be joined to it, the desk feeds VCC.
+
+1. Way B: cut the cable of the display to the length of the cutting list and crimp the eight wires for a PHR-8, in the order of the table. No joint is needed. Way A: cut it 10 mm behind its plug and solder the eight tinned ends of the ordered cable to it, a piece of heat-shrink tube on each joint.
+2. Beeper, the cable in nothing: every contact of the PHR-8 beeps with the name of the table at the display plug, and with no other. No beep between any two neighbours.
+
+**Test with the meter before the display gets power:**
+
+1. **Which end of the display plug is which?** Leave the PHR-8 out of J2 and plug the other end into the display, which has no power. One probe on the metal shell of the card slot on the display board, it is ground:
+    - Contact 2 of the PHR-8 (GND) **must beep**.
+    - Contact 1 (VCC) **must not**, nor any of the other six. A short chirp is only a capacitor that fills.
+    - Look at the display plug: VCC is the **outermost** wire of its row, and between VCC and GND lies exactly **one** cut wire, 3V3. The beeper cannot tell VCC from 3V3, this look can.
+
+    If one of the three is wrong, the plug was read from the wrong end or a wire sits one contact off. Do not go on. Take the plug out of the display again.
+
+2. Plug the PHR-8 into J2, the display still off, and plug the desk in. At the display plug: **3.2 to 3.4 V from VCC to GND, plus at VCC**. No other contact shows more than 3.4 V to GND. A minus sign or another value: unplug and look for the crossed wires.
+3. Unplug the desk, only then plug the display in.
+
+#### Ribbons
+
+Two ribbons with ten wires lead to the levers, **both are the same cable**. One ribbon with sixteen wires leads to the display and the knobs.
+
+1. Cut the ribbon square with sharp scissors. The red edge is wire 1.
+2. Slide it into the open socket, red edge at the small triangle. The wires must lie in the grooves.
+3. Close the socket evenly in the vice until both sides click. Fold the ribbon back over the socket and push the strain relief on. **The end at the knob board gets no strain relief**, there is no room for it.
+4. **Lay the ribbon flat with the red edge towards you, already folded back over every socket that gets a strain relief:**
+    - Ribbons to the levers: both sockets open to the **same** side.
+    - Ribbon to the knobs: the sockets open to **opposite** sides. It leaves the main board to the front, away from the Pico.
+
+    A ribbon made the other way passes the beeper test but points away from its place. Hold it into the printed housing before you close the second socket.
+
+5. Beeper: contact 1, at the small triangle, to contact 1 at the other end, and no neighbours joined.
+6. **One fold at 45 degrees** in each ribbon, when it is in its place. Leave the fold loose, do not press it flat.
+    - To a lever: the ribbon comes through the slot in the side wall with the red wire at the bottom and turns to the front along the wall. In line with its plug on `main`, fold it down. The red edge is then on the driver's side.
+    - To the knobs: behind the display, level with the plug of the knob board, fold it to the right, seen from behind (to the left for the driver). The red edge is then at the bottom.
+7. Between two lever modules on the same side: 90 mm of ribbon, straight through both slots, no fold, both sockets open to the same side. This desk has none.
+
+## Boards
+
+JLCPCB fits every part but the buttons, the encoders and the DIP switches. Solder with lead-free solder. If the Pico came without legs, solder them now: the strips into the sockets of `main` as a jig, the Pico on top, the plastic strips between. Solder the DIP switches now, the word ON on the side away from the dot. The buttons and encoders come last, in their panels (see below). **Cut the legs of J1 on the two `lid` boards flush on the front now**, two of them stand close to the middle button and cannot be reached later. Clean the flux off. [Which part goes where and which way round](5-electronics.mdx#where-every-part-goes).
+
+Check the revision of `main` [before flashing](4-use.mdx#load-the-firmware).
+
+Load the firmware into the Pico through its own USB socket, with the desk's USB-C cable unplugged, before it goes onto the board: [Load the firmware](4-use.mdx#load-the-firmware).
+
+## First power-up
+
+JLCPCB fits everything but the DIP switches, the buttons and the encoders. Solder the DIP switches, make the [cables](#cables), then check the boards one by one. Buttons and encoders are soldered only when they sit in their printed panels: step 6 needs the finished display unit, steps 7 and 8 a finished lever unit, steps 9 and 10 all panels with buttons.
+
+Unplug both USB-C cables before you flash the Pico through its own socket. The motor may move by itself as soon as the 20 V are there and a program runs: keep your hand out of the lever until it stands still.
+
+The control lamps of `main` show the supplies: 20V, 12V, 5V and 3V3 (the last one only with the Pico). The values below are measured at the plugs: **BUS LEFT** (J2) pin 1 is 20 V, pin 2 ground, pin 3 the 12 V behind U4.
+
+1. **Main board alone, without the Pico.** Measure with no supply: no short between pins 1, 2 and 3 of J2. Then the diode test of the multimeter, red probe on the pad of C15 that leads to F1 (the input behind the fuse), black probe on ground: a beep means a solder bridge, about 0.6 V means that D3 is the wrong way round. Do not plug in then.
+2. **First with an old USB-A charger and an A-to-C cable** at POWER, which can only give 5 V. Pin 1 of J2 shows 4.5 to 5.2 V, the lamp 12V stays dark.
+3. **Now the USB-C charger with 20 V.** Pin 1 of J2 shows about 20 V, the lamps 20V, 12V and 5V are on. The pad of D1 away from its bar shows 4.85 to 5.2 V. Do not go on with other values. A new U1 may choose 15 V with some chargers: then there is no 12 V, until the Pico has written its memory.
+4. Unplug. Load the firmware into the Pico if it has none yet ([Load the firmware](4-use.mdx#load-the-firmware)): a blank one does nothing here. Push the Pico down onto its sockets and plug in: the lamp 3V3 is on. At this first start the Pico writes the memory of U1 and resets it. The charger takes the voltage away for a moment then, so the desk restarts once.
+5. **The cable to the computer** into DATA: the computer finds the Pico. If it does not, push the Pico down once more. Pull the cable: the desk goes on.
+6. Knob board with the display, then one lever board after the other **without its motor**, unplugged while you connect. Before the ribbon goes in, look at both of its headers: the slot of the box must be at the gap in the printed outline. A header soldered half a turn round takes the plug the wrong way and puts 20 V on the bus. On the lever board the lamps 20V and 3V3 are on. The steps from here on belong to the desk that is half built.
+7. **Motor, encoder and sensor last**, the lever unit still on the bench and its grip free to move. Before the plugs go in: about 2.3 Ω between red and black and between yellow and blue of MOTOR, 8 to 15 kΩ between the two wires of MOTOR TEMP. Warm the sensor with your hand: its value must fall.
+   **First motor only:** if the lever does not move freely to its zero mark and the display says "let go of the lever" or "moves the wrong way" although nobody touches it, and the plugs are right, the encoder may count against the motor. Set `ENCODER_INVERTED` in `src-firmware/firmware/motor.h` to 1 and build the firmware again. All motors of this type then need the same value.
+8. **Back current:** push the lever fast to and fro with the motor on. Measure **on the lever board across D1**: its leg at the bar is the 20 V of the motor, the other one is ground. Pin 1 of the ribbon shows nothing of this, because U6 lets no current back. It must stay below 24 V. R45, R42 and R43 start to work at about 22.5 V. The peak is short: it takes an oscilloscope, a multimeter that holds peaks of 1 ms can still miss one.
+9. **Lamps:** a USB-C power meter shows about 0.37 A at 20 V with all 18 lamps on (calculated, 14 mA for each lamp).
+10. **Short of the 12 V, on purpose.** It takes one more PHR-9 housing with two contacts than the parts list has, and a crimping tool. Unplug. Join contacts 1 and 2 of a spare PHR-9 plug with a short crimped wire and put it into BUTTON PANEL (J5), +12 V and ground lie there. No clip: it slips onto the 3.3 V beside them. Plug in and switch the lamps on: they stay dark, the display stays on and names the short, and nothing gets hot. Unplug and take the plug out.
+
+## Left and right lever
+
+| Part         | Left module (drive lever)                    | Right module (train brake)     |
+| ------------ | -------------------------------------------- | ------------------------------ |
+| Feel         | S1, chosen by the firmware for a drive lever | S10, for a brake               |
+| Lever panel  | N1 Impuls drive                              | N7 train brake                 |
+| Grip and cap | G3, the T grip                               | G2, the ball grip              |
+| Button plate | Direction plate: TYŁ, 0, PRZÓD               | Start plate: KABINA, PANTO, WS |
+| End cheek    | left                                         | right                          |
+
+## Lever mechanism (twice)
+
+Both are the same, only the grip and the panel differ. Everything here happens on the bench.
+
+1. All inserts are in the bare parts. Sand the face of the friction pad and its place on the rotor smooth: both rub on each other all their life.
+2. Press the two 608 bearings into the frame from outside, one from each side. **The left one until it meets its floor**, it takes the push of the friction pad. **Leave the right one 1 mm proud**: pressed in fully, it leaves no room for the rotor with its two spacers. The axle nut pulls it to its place later.
+3. From above into the middle of the frame, then sideways into their seats: spacers left and right with their narrow collar towards the bearing, and the friction pad into the left wall below the axle. The pad cannot go in later. **Two strips of foam**, 16 × 8 mm, cut from a self-adhesive EVA sheet of 2 mm, into the two shallow seats in the floor: they stand 0.5 mm out and quieten the end stops, the plastic beside them is the stop.
+4. Heat-set insert M8 into the bottom of the round socket of the rotor, straight and until it lies just below the plastic: the stem has to stand on the plastic, not on the insert.
+5. **Belt onto the wheel of the rotor first**, the wall behind the wheel is closed above it. Feed the free end of the belt down into the frame and to the rear into its tunnel, until its loop shows in the large hole for the motor, then lower the rotor. The axle, the 8×50 shoulder screw, comes from the right (4 mm key). On the left: the third spacer, its collar also towards the bearing, M6 washer, M6 lock nut. Tighten only until nothing rattles: a hard pull crushes the plastic spacers. The rotor must turn freely, without play to the left and right. If it rubs, a spacer is too thin: print the two inner ones again.
+   **Now the friction, before the belt is tight,** the motor would hide it: spring plunger M5 (1.5 mm key) into the left wall. Cut the thread with the M5 tap first, by hand and straight. Turn the plunger in until its pin touches the friction pad, then on until the lever, with its stem and grip put in loosely, needs 0.6 to 0.7 N at the grip (T grip) or 0.5 to 0.7 N (ball grip) on the spring scale. One turn adds 0.2 to 0.4 N. **From 0.8 N on it is too much:** the lever may stop beside its position. Never more than 2.5 turns after the first touch: then the spring is solid. **Both levers need it:** without power nothing else holds the weight of the lever.
+   Then the M3×10 set screw of the rotor from the rear, with the long arm of a 1.5 mm key: it cuts its thread into the plastic. Stop when it touches the axle.
+6. Pulley onto the motor shaft, **its hub with the set screws away from the motor, the middle of its teeth 13.65 mm from the flat square face of the motor** (not from the raised ring; the far end of the hub is then 23.7 mm from that face), one of its two set screws on the flat of the shaft, a drop of thread locker on both. Tighten both with the short arm of the key.
+   Lay the lug of the temperature sensor flat on the side of the motor that will face up, with a little heat paste or grease, and hold it with a cable tie round the motor.
+7. Turn the rotor until its socket for the stem points to the front: at the rear its edge then leaves room for the motor. Motor from the left through the plate of the frame, its leads to the top. **Hold it at the front end of its slots**, there the belt is slack, and put the belt over the pulley: hold its loop open through the large hole in the right wall. From the right three M3×12 with the wide washers (DIN 9021, 9 mm): two into the lower holes of the motor, one into the upper rear one. The fourth hole, behind the belt, stays empty. Leave the screws loose.
+8. **Tension the belt with the belt screw:** M5×25 hexagon screw with its nut run up to the head, its tail into the hole in the rear edge of the left wall, near its foot, its head against the motor. Turn the nut away from the head with an 8 mm spanner: it leans on the frame and pushes the motor to the rear. Check: 280 g, pressed at right angles on the middle of the upper strand (spring scale, or tilt the frame until the strand lies level and hang a weight on it), must move it by 1.3 mm (41 N in each strand). Not tighter: the shaft of the motor carries both strands. Then tighten the three motor screws, 0.3 Nm. **The belt screw stays in**, a drop of thread locker on its nut: the motor cannot slide back even when the plastic settles. **Check the tension and these screws again after a day, after the first warm hour and once a year.**
+9. Black guide into the lever panel from below, panel onto the frame, four M3×12 socket head screws with washers through the lugs, 0.2 Nm.
+10. Stem into the socket of the rotor, grip on top, M8 washer, two disc springs stacked the same way round with the wide edge down, M8×100 screw with a drop of medium thread locker, colour cap. Hold the grip straight and tighten with 2 Nm: a push of 2 kg, 10 cm out on the key.
+    **Tighten this screw again after a week**: the plastic settles.
+11. Shorten the cables of motor, encoder and sensor, put their plugs on and lay all three in one loop above the motor with a cable tie: [Motor and encoder](#motor-and-encoder).
+12. **Position of the belt:** the zero mark of the encoder must lie inside the travel. Build the display unit first, see below. Then join both to their boards on the bench ([first power-up](#first-power-up), steps 6 and 7) and look at the display: when the lever finds no zero mark between its stops, loosen the belt and shift it by one tooth on the pulley, that always helps. Each tooth turns the lever by 5.6°. After every shift store the range of the lever again.
+
+## Control panel
+
+1. Lay the yellow alerter ring into its deeper seat at CZUWAK/SHP, its thin foot down: the button goes through it and its nut holds it.
+   Push the twelve buttons into the panel from above, lamp pin + where the board has its printed +, nuts finger-tight. [Which colour goes where](5-electronics.mdx#where-every-part-goes).
+2. Lay the panel board onto the legs and turn the buttons until it drops on all 48. Lift it off and tighten the nuts with a deep 19 mm socket (17 mm or more). Hold each button from the front, it must not turn.
+3. Panel board on again, six M2×6. **Solder the legs only now**, so that no force stays in the joints.
+4. Its cable into **TO MAIN**.
+
+## Display unit
+
+Everything is built on the bench and screwed from behind. The M2×6 screws cut their own thread in the plastic, so stop as soon as the head touches.
+
+1. Display plate face down on a soft cloth. A strip of closed-cell foam, 0.5 mm thick and 4 mm wide, along all four edges of the glass seat. Display onto it, four holders over the corners, one M2×6 each.
+2. Fit both PEC11R-4220K-S0024 encoders with the washers and nuts (10 mm deep socket). Before soldering, align the five pins and both spring tabs of each encoder and test the fit with the knob board. The tabs flex inward as they enter the slots. Stop if the laminate bows or the board does not sit flat against both posts. Do not pull it into place with the screws. Fit the two M2×6 screws and check that both knobs turn freely, click and return without touching the plate. **Only then solder.** ŚWIATŁA is the upper knob and MENU is the lower one.
+3. Now the cables, later they are hard to reach: the display cable into **DISPLAY** and into the display, tested as in [Display](#display), and the wide ribbon into **TO MAIN**, the end without strain relief. The ribbon goes to the left behind the display, is folded there at 45 degrees and hangs down.
+4. Plate into the window of the display part from the front, four M2×6 from behind at its left and right edge.
+
+## Button plates (direction and start)
+
+Both plates are built the same way and each has its own `lid` board.
+
+1. Push the three white buttons into the plate from the front, nuts finger-tight.
+2. Push the button board onto the legs, lamp pin + at the printed +. Turn the buttons until it drops on all twelve legs. Lift it off and tighten the nuts with a 19 mm socket while you hold the button. Board on again, two M2×6, then solder.
+3. Plug the lid cable into J1.
+
+## Left lever module
+
+Side cover off. It is the leftmost module, so the cheek comes first.
+
+1. Left end cheek: four M3×14 countersunk screws from outside, lock nuts without washers from inside. Later nobody reaches these nuts: a further module on the left side means taking the left side of the desk apart.
+2. Lever board onto its four posts on the rear wall, the plugs upwards, four M2×6. Do this before the lever mechanism goes in: then the screwdriver has a straight way. Switch MODULE NO: pole 1 on, pole 2 off. **Exactly one pole of every lever board is on**, and two boards on one ribbon never the same one.
+3. Ribbon into **BUS RIGHT**. It goes straight through the slot beside it, without a fold.
+4. Direction plate into the window: two hooks behind the left edge, fold the plate down, two M2×6 from inside into its right edge. Its cable goes into **BUTTONS**, the right one of the three plugs at the top,
+   while the side is still open. Tie it to the bridge of the side cover before the cover goes on, later there is no room for the hand. Leave the loop free.
+5. **Thread the free end of the ribbon through the small slot at the rear of the side cover**, then push the side cover into its seat until it stops: two M3×10 countersunk screws from the right, two from below, 0.2 Nm. Lay the cables so that
+   no wire sits on an edge.
+6. Six rubber feet.
+7. The finished drive lever from above, the motor end first and the front turned up. Plug in MOTOR TEMP, ENCODER and MOTOR while it is above the opening. **Turn the front up steeply, by about 70° while the unit is 6 to 8 cm above its place**, then let the front come down slowly on the way in, so that the motor slides below the plugs. The last centimetre goes almost straight down. There are 1.5 mm of room on this way (checked in the model, with all plugs in): never use force. Keep the wires flat against the board. Four M3×10 countersunk screws from above through the panel, six from below through
+   the floor into the frame, 0.2 Nm: lay the module on its side for them, the right module together with the desk.
+
+## Control module
+
+Side cover off.
+
+1. **Thread the free end of the left ribbon through the small slot at the rear of the left wall**, before the two modules touch.
+2. Screw the control module to the left module: four M3×10 socket head screws with washers from inside, into the side cover of the left module, 0.2 Nm.
+3. Only if the desk slides: ballast box. Fill it with steel balls on the table, lid on, four M3×10 countersunk screws. Then set it on the floor at the front and fix it with four M3×10 countersunk screws from below, all 0.2 Nm. The front screws of the lid lie under the roof, so the lid cannot be closed inside.
+4. Main board with the Pico on its sockets, **pushed down all along**, its USB socket at the two spring contacts X1 and X2. Lower the board about 11 mm in front of its place, a ledge of the rear wall is above it, then slide it back onto its six posts. Its two USB-C sockets stand just behind the openings POWER and DATA of the rear wall. Six M2×6 from above, the two rear ones with a ball-end key.
+5. Label: print `drawings/label.pdf` at 100 % on weatherproof film, write the serial number and your address on it, and stick it under the floor of this module, clear of the feet and the screws. The free corner is for the CE mark, see [Marks on the desk](1-desk.mdx#marks-on-the-desk).
+6. Left ribbon along the left wall to the front, folded down at 45 degrees beside its plug, into **BUS LEFT**.
+7. Right ribbon: into **BUS RIGHT**, folded up at 45 degrees beside the plug, to the rear along the side cover. **Thread its free end through the small slot of the side cover.** Then push the side cover into its seat: two M3×10 countersunk screws from the right, two from below, 0.2 Nm.
+   Six rubber feet.
+8. Display unit: hold it above its place, lead the wide ribbon down to the front of the Pico and into **DISPLAY AND KNOBS**, then lower the unit: the two guides at its front corners slide down inside the side walls. Two M3×10 countersunk screws from the rear, 0.2 Nm. The ribbon lies high above the Pico and leaves its plug to the front.
+9. Set the button panel with its rear edge on the housing, front edge up, and plug its cable into **BUTTON PANEL**.
+   The names are printed next to the plugs.
+10. Lower the panel. The loop of the cable goes to the rear. Four M3×10 countersunk screws, 0.2 Nm.
+
+## Right lever module
+
+Side cover off.
+
+1. **Thread the free end of the right ribbon through the small slot at the rear of the left wall**, before the two modules touch.
+2. Screw the module to the control module: four M3×10 socket head screws with washers from inside, 0.2 Nm. The lower rear screw cannot be reached past the lever board, so the board must not be in yet.
+3. Lever board with pole 1 of its switch on. Ribbon into **BUS LEFT**.
+4. Start plate with its cable into BUTTONS, side cover, feet, brake lever: as the left module, steps 4 to 7. No ribbon goes through this side cover.
+5. Right end cheek: four M3×10 countersunk screws from outside, 0.2 Nm.
+
+## First use
+
+On the bench, check the display on a cold start, a quick power cycle and a Pico restart. The screen should initialise each time and a press of MENU should work without resetting it. Check BZ1 with POWER connected. Keep its side opening clear of wiring. Try mute, then increase the volume and check that the sample is audible with the housing closed. Confirm SHP gives a steady tone and CA a pulsed one. A fault that persisted for three seconds during either signal should be heard afterwards.
+
+**Hands off the levers:** each one moves by itself, slowly, to find its zero, as soon as it has power. Beforehand measure every button and knob once with the beeper: pressed it beeps, released it does not, and no leg beeps to its neighbour.
+
+1. Plug the USB-C charger (20 V, 1.5 A or more, 2.25 A for three levers) into POWER. The screen lights up. Plug the cable from the computer into DATA. With a Pico 2 W the desk works over Wi-Fi as well, after DragonBridge has been connected with this cable once.
+2. Install DragonBridge, connect the desk and turn on External input in SimRail: [Connect the desk and the game](4-use.mdx#connect-the-desk-and-the-game). The profile for this desk is `impuls2-desk`. It sets the language of the desk, too; without the app: Settings, Język / Language.
+3. Calibrate both levers on the screen (Settings). **Push the lever firmly against both stops**, past the ridge of the emergency brake: the places of full brake and emergency brake are counted from there. How a drive lever and a brake lever are calibrated: [Settings page](4-use.mdx#settings-page).
+4. Press every button once and check in the app that it does what its legend says.

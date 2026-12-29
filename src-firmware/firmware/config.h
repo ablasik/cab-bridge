@@ -17,7 +17,7 @@ constexpr uint8_t BUTTONS[] = {2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 1
 constexpr uint8_t CALIBRATE = 17;
 }
 
-/// Main board of the modular desk, hardware/platform/WIRING.md.
+/// Main board of the modular desk, docs/5-electronics.mdx.
 namespace PlatformPins {
 constexpr uint8_t MENU_A = 2, MENU_B = 1, LIGHT_A = 9, LIGHT_B = 8;
 constexpr uint8_t MENU_SW = 11, LIGHT_SW = 6;

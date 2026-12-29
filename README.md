@@ -57,26 +57,8 @@ flowchart LR
     App <-->|MQTT| Game["SimRail"]
 ```
 
-A **profile** says which lever and button does what in one vehicle. It is a JSON file you can edit in the app, export
-and share.
-
-| Profile           | Vehicle               | Made for                |
-| ----------------- | --------------------- | ----------------------- |
-| `impuls2-desk`    | 36WEd Impuls 2        | the modular desk        |
-| `br285-desk`      | BR 285 (Traxx DE)     | the modular desk        |
-| `cd163-desk`      | ČD 163                | the modular desk        |
-| `dragon2-desk`    | ET25 Dragon 2         | the modular desk        |
-| `ed250-desk`      | ED250 Pendolino       | the modular desk        |
-| `elf-desk`        | EN76, EN96 Elf        | the modular desk        |
-| `en57-desk`       | EN57, EN71            | the modular desk        |
-| `ep08-desk`       | EP08                  | the modular desk        |
-| `et22-desk`       | ET22                  | the modular desk        |
-| `eu07-desk`       | EU07, EP07            | the modular desk        |
-| `traxx-e186-desk` | E186, EU43 (Traxx MS) | the modular desk        |
-| `impuls2`         | 36WEd Impuls 2        | a panel with 16 buttons |
-| `eu07-basic`      | EU07                  | a panel with 16 buttons |
-
-The profiles follow the [list of MQTT fields](docs/SIMRAIL-MQTT-FIELDS.md). None of them has been tried in the game yet.
+A **profile** says which lever and button does what in one vehicle. There is one for each of the 11 vehicles that SimRail
+opens to external hardware. None of them has been tried in the game yet.
 
 ## Get started
 
@@ -91,57 +73,23 @@ pnpm install
 pnpm tauri dev
 ```
 
-`pnpm tauri build` makes an installer for the system you are on. A tag such as `v0.1.0` on GitHub builds the Windows installer and
-the firmware, and puts both into a draft of a release ([release.yml](.github/workflows/release.yml)).
+`pnpm tauri build` makes an installer for the system you are on. How to go on: [connect the desk and the game](docs/4-use.mdx#connect-the-desk-and-the-game).
 
-**Then connect the desk and the game:**
+## Documentation
 
-1. Put the firmware on the Pico: [src-firmware/README.md](src-firmware/README.md).
-2. Plug it in and click **Connect** on the Desk page.
-3. In SimRail turn on **External input** in the control options and restart the session.
-4. Open **Vehicles**, select a profile and choose **Use this profile**. **Desk** shows the next step.
+Everything stands once, in eight chapters. **`pnpm site` opens them as a website**, with every step of the assembly in 3D and a
+configurator that adds up parts and costs. On GitHub the chapters can be read too, but without their tables.
 
-Use **Settings → Advanced settings → Start demo** to try the interface offline. Close SimRail, disconnect the desk and save or undo profile changes first.
-The demo shares its simulated inputs between the views and ends when a real connection opens.
-
-Vehicle assignments and LCD visibility or order are saved together. Calibration belongs to the controller. Apply a haptic curve separately with the game closed.
-On motor modules, S1 and S6 derive neutral from both end stops. S4 uses the low end for OFF. For other drive curves, capture neutral at the detent when prompted.
-A new force profile brings its own emergency zone. Check it before driving.
-
-## Build the desk
-
-<img src="hardware/platform/review/desk-front.png" width="420" align="right" alt="CAD model of the modular desk">
-
-The desk is modular and made for 3D printing: a control module with screen, knobs and lit buttons in the middle, up to
-two lever modules on each side. It runs on a USB-C charger with
-20 V and at least 1.5 A. The computer gets its data over a second USB-C cable or over Wi-Fi.
-
-The CAD model, circuit boards, parts list and build guide are in [hardware/platform](hardware/platform/README.md). The
-design is not finished: read [what is not tested yet](hardware/platform/README.md#not-tested-yet) before you order or print anything.
-
-You can also start small. A Pico 2, a potentiometer and a few buttons are enough, the wiring is in the
-[firmware README](src-firmware/README.md#wiring).
-
-<br clear="right">
-
-## Development
-
-| Folder                                             | Content                                                                                   |
-| -------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| [`src`](src)                                       | interface: React, TypeScript, Tailwind CSS, shadcn/ui                                     |
-| [`src-tauri`](src-tauri)                           | backend: Rust, serial port, Wi-Fi and MQTT                                                |
-| [`src-firmware`](src-firmware/README.md)           | firmware of the Pico and its settings page                                                |
-| [`profiles`](profiles)                             | vehicle profiles                                                                          |
-| [`hardware/platform`](hardware/platform/README.md) | the desk: CAD, circuit boards, build documents                                            |
-| [`docs`](docs)                                     | [serial protocol](docs/SERIAL-PROTOCOL.md) and [MQTT fields](docs/SIMRAIL-MQTT-FIELDS.md) |
-
-```bash
-pnpm check            # format, lint, build, interface, Rust and firmware tests
-pnpm test:firmware    # firmware logic, runs on the computer
-pnpm build:firmware   # firmware for the Pico 2 and the Pico 2 W, needs arduino-cli
-pnpm test:ux          # production UI with a simulated controller and Chrome or Playwright Chromium
-pnpm virtual-desk     # firmware, app logic and a fake game together, see prototypes/virtual-desk
-```
+| Chapter                                  | Content                                                                   |
+| ---------------------------------------- | ------------------------------------------------------------------------- |
+| [1. The desk](docs/1-desk.mdx)           | size, power, limits, what is not tested, safety, licences                 |
+| [2. Build](docs/2-build.mdx)             | printing, cables, first power-up, assembly, first use                     |
+| [3. Parts](docs/3-parts.mdx)             | counts, order numbers, shops, prices, data sheets                         |
+| [4. Use and repair](docs/4-use.mdx)      | connecting, profiles, firmware, settings, screen, faults, taking it apart |
+| [5. Electronics](docs/5-electronics.mdx) | every pin, every board, rules for the boards, ordering them               |
+| [6. Design](docs/6-design.mdx)           | why the desk is built this way, the real levers, changing the model       |
+| [7. Software](docs/7-software.mdx)       | folders and commands, protocol, tests without hardware, this website      |
+| [8. SimRail](docs/8-simrail.mdx)         | every field the game takes and reports, the profiles against the wiki     |
 
 The most useful help right now is a test of a profile in the game or with real hardware. Please open an
 [issue](https://github.com/ablasik/dragon-bridge/issues) and say which board and which vehicle you use.
@@ -151,7 +99,7 @@ The most useful help right now is a test of a profile in the game or with real h
 - **App, firmware and everything outside `hardware/`:** [MIT License](LICENSE). Use it, change it and sell it, as long as the license text stays with it.
 - **The desk in [`hardware/`](hardware):** [CC BY-NC-SA 4.0](LICENSE-HARDWARE). Build it for yourself, change it and share it under the same license, with the name of the author. **Selling the files, parts, boards, kits or finished desks needs the permission of the author.**
 
-Models of bought parts keep the [license of their authors](hardware/platform/parts/README.md).
+Models of bought parts keep the [license of their authors](docs/1-desk.mdx#licences).
 
 If you send changes for the desk, you agree that the author may also use them commercially. Your name stays with them.
 

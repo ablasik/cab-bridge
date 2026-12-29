@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""The project is the document: fills the generated parts of the *.md files from the boards, the cables and the model.
-docs.py writes them, docs.py --check fails when a file no longer matches the project or when a cable is not 1:1."""
+"""The numbers of the documents: writes docs/tables.json from the boards, the cables, the model and the firmware. The chapters in
+docs/ show them with <Table name="..." />, nothing is copied into a text.
+docs.py writes the file, docs.py --check fails when it no longer matches the project or when a cable is not 1:1."""
 
 import csv, json, math, os, re, sys
 from collections import Counter
@@ -25,7 +26,7 @@ for c in CABLES:
 
 
 def table(head, rows):
-    return '\n'.join('| ' + ' | '.join(map(str, r)) + ' |' for r in [head, ['---'] * len(head), *rows])
+    return {'head': [str(x) for x in head], 'rows': [[str(x) for x in r] for r in rows]}
 
 
 def pads(b, ref):
@@ -80,14 +81,14 @@ def cables():
         for i, a in enumerate(A):
             if D and not same(a, D[i]):
                 faults.append(f'cable {name} pin {i + 1}: {a[2]} meets {D[i][2]}')
-        o.append(
-            f"**{name}**, {b1} {j1} → {b2} {j2 or 'socket'}, {LEN[name]} mm along the wires\n\n"
-            + table(
+        o += [
+            f"**{name}**, {b1} {j1} → {b2} {j2 or 'socket'}, {LEN[name]} mm along the wires",
+            table(
                 ['Pin', *range(1, len(A) + 1)],
                 [['Wire of the flat cable', *FLAT[name].split()] if name in FLAT else ['Wire', *c], ['Signal', *[net(a) for a in A]]],
-            )
-        )
-    return '\n\n'.join(o)
+            ),
+        ]
+    return o
 
 
 def lever():
@@ -169,8 +170,8 @@ def placement():
             if not w:
                 faults.append(f"{n} {p['ref']}: footprint {p['fp']} has no mounting direction")
             rows.setdefault((p['val'].split(' / ')[0], order_no(p), {'F': 'front', 'B': 'back'}[p['side']], w), []).append(p['ref'])
-        o.append(f'**{n}**\n\n' + table(['Ref', 'Value', 'Order number', 'Side', 'Which way round'], [[', '.join(r), *k] for k, r in rows.items()]))
-    return '\n\n'.join(o)
+        o += [f'**{n}**', table(['Ref', 'Value', 'Order number', 'Side', 'Which way round'], [[', '.join(r), *k] for k, r in rows.items()])]
+    return o
 
 
 def bom_boards():
@@ -182,7 +183,7 @@ def bom_boards():
             fields = p['fields']
             fit[m] = ('by hand', '') if fields['Assembly'] == 'Manual' else (fields['LCSC'], fields['MPN'])
     passives = {order_no(p) for b in B.values() for p in b.parts if p['fp'].startswith(('R_', 'C_'))}
-    crimped = set()  # only for way B of CABLES.md
+    crimped = set()  # only for cables made at home
 
     def add(part, module, k):
         crimped.add(part[0])
@@ -225,10 +226,10 @@ def bom_boards():
         name = lambda k, c: k if not k.startswith('C') or plain(c)[:8] in plain(m) or plain(m.split()[-1])[:8] in plain(c) else f'{k}, {c}'
         rows.append([d, m, c or '', l or '', desk, 2 * desk, name(*f), shop, '' if fitted else 'open' if price is None else f'{price:.2f}', life])
     s = table(['Part', 'Order number', 'Control module', 'Lever module, each', 'Desk', 'Two desks', 'Fitted by JLCPCB as', 'Shop', 'PLN net', 'Life cycle'], rows)
-    return (
-        s
-        + f'\n\nTogether {tot[False]:.2f} PLN net for the parts of one desk that you buy and solder or plug in yourself, {2 * tot[False]:.2f} PLN for two. What JLCPCB fits is in its own offer. Way B of `CABLES.md` needs the housings, contacts and ribbon sockets as well, {tot[True]:.2f} PLN net. Rows marked open are not in the sums.'
-    )
+    return [
+        s,
+        f'Together {tot[False]:.2f} PLN net for the parts of one desk that you buy and solder or plug in yourself, {2 * tot[False]:.2f} PLN for two. What JLCPCB fits is in its own offer. Making the cables yourself needs the housings, contacts and ribbon sockets as well, {tot[True]:.2f} PLN net. Rows marked open are not in the sums.',
+    ]
 
 
 def bom_model():
@@ -265,10 +266,10 @@ def bom_model():
         rows.append(
             [p, k, 2 * k, a, shop, 'open' if price is None and shop != 'at hand' else '' if price is None else f'{price:.2f}', pack if pack > 1 else '', where(n[p])]
         )
-    return (
-        table(['Part', 'Desk of three modules', 'Two desks', 'Order number', 'Shop', 'PLN net each', 'Sold from', 'Where'], rows)
-        + f'\n\nTogether {cost[0]:.2f} PLN net for one desk and {cost[1]:.2f} PLN for two, with whole packs, without shipping. Rows marked open are not in the sum.'
-    )
+    return [
+        table(['Part', 'Desk of three modules', 'Two desks', 'Order number', 'Shop', 'PLN net each', 'Sold from', 'Where'], rows),
+        f'Together {cost[0]:.2f} PLN net for one desk and {cost[1]:.2f} PLN for two, with whole packs, without shipping. Rows marked open are not in the sum.',
+    ]
 
 
 TWICE = ('lid', 'motor', 'encoder')  # one cable in each of the two lever modules
@@ -277,7 +278,7 @@ TWICE = ('lid', 'motor', 'encoder')  # one cable in each of the two lever module
 def small():
     n = lambda k: sum(len(c[5].split()) * (1 + (c[0] in TWICE)) for c in CABLES) if k == 'wires' else int(m[0]) if (m := re.match(r'\d+', str(k))) else 1
     cost = sum(n(k) * p for _, k, shop, p, _ in PARTS['small'] if p)
-    return table(
+    return [table(
         ['Part', 'Desk', 'Shop', 'PLN net', 'For'],
         [
             [
@@ -289,7 +290,7 @@ def small():
             ]
             for a, k, shop, p, use in PARTS['small']
         ],
-    ) + f'\n\nTogether {cost:.2f} PLN net. Rows marked open are not in the sum.'
+    ), f'Together {cost:.2f} PLN net. Rows marked open are not in the sum.']
 
 
 def cuts():
@@ -358,33 +359,60 @@ def printed():  # one row per print file, from the test slicing of cad/print_ste
         ):
             faults.append(f'{n}: {k} pieces in the file name, {c} in the model')
     head = ['File in `print/`', 'Pieces', 'g each', 'Time each', 'Settings']
-    return (
-        table(head, rows)
-        + f"\n\nTogether {tot[0]:.0f} g and {hm(tot[1])} for the desk of three modules, without the time for changing plates.\n\nTest pieces and the optional ballast box:\n\n"
-        + table(head, opt)
-    )
+    return [
+        table(head, rows),
+        f"Together {tot[0]:.0f} g and {hm(tot[1])} for the desk of three modules, without the time for changing plates.",
+        'Test pieces and the optional ballast box:',
+        table(head, opt),
+    ]
 
 
-GEN = {
-    'ASSEMBLY.md': dict(printed=printed),
-    'WIRING.md': dict(pins=pins, ribbon=ribbon, wide=wide, lever=lever, panel=panel, boards=boards, placement=placement),
-    'BOM.md': dict(boards=bom_boards, model=bom_model, small=small),
-    'CABLES.md': dict(cuts=cuts, cables=cables),
-}
-flat = lambda s: re.sub(r'-{3,}', '---', re.sub(r'[ \t]+', ' ', s)).strip()
-stale = []
-for f, G in GEN.items():
-    s = old = open(f'{H}/{f}').read()
-    for k, g in G.items():
-        a, z = f'<!-- generated: {k} -->', f'<!-- end: {k} -->'
-        assert s.count(a) == s.count(z) == 1, (f, k)
-        i, j = s.index(a) + len(a), s.index(z)
-        t = g()
-        if flat(s[i:j]) != flat(t):
-            stale.append(f'{f}: {k}')
-            s = s[:i] + '\n\n' + t + '\n\n' + s[j:]
-    if '--check' not in sys.argv and s != old:
-        open(f'{H}/{f}', 'w').write(s)
+def fault_texts():  # what the desk says about a lever, from the firmware
+    s = open(f'{H}/../../src-firmware/firmware/motor_text.h', encoding='utf-8').read()
+    s = s[s.index('MOTOR_TEXTS[] = {') :]
+    s = s[: s.index('\n};')]
+    word = r'"((?:[^"\\\\]|\\\\.)*)"'
+    found = re.findall(r'\{' + r',\s*'.join([word] * 4) + r'\}', s)
+    if not found or len(found) != s.count('\n    {'):
+        faults.append('motor_text.h: not every message was read')
+    return table(['On the display', 'What it means', 'What to do'], [[f'{pl} / {en}', text, fix] for pl, en, text, fix in found if fix])
+
+
+def order():  # what goes to JLCPCB: placements from the order files, the rest from the projects
+    def row(n, b):
+        with open(f'{H}/pcb/assembly/desk-{n}-placement.csv', encoding='utf-8-sig') as f:
+            placed = list(csv.DictReader(f))
+        sides = {p['Layer'] for p in placed}
+        need = {'main': 1, 'panel': 1, 'knobs': 1}.get(n, 2)
+        size = f'{b.box[2] - b.box[0]:.1f} × {b.box[3] - b.box[1]:.1f}'
+        return [f'`{n}`', len(placed), size, 4 if n == 'lever' else 2, ' and '.join({'Top': 'front', 'Bottom': 'back'}[x] for x in sorted(sides)), need]
+
+    return table(['Board', 'Parts from JLCPCB', 'Size mm', 'Layers', 'Side of the parts', 'The desk needs'], [row(n, b) for n, b in B.items()])
+
+
+def offer():
+    o = PARTS['offer']
+    usd = lambda x: f'{x:.2f} USD'
+    rows = [[f'`{n}` {rev}', fit, usd(bare), usd(fitting), usd(bare + fitting)] for n, (rev, fit, bare, fitting) in o['boards'].items()]
+    bare, fitting = (sum(v[i] for v in o['boards'].values()) for i in (2, 3))
+    return [
+        f"{o['shop']}, {o['date']}, boards for two desks, five bare boards of each. Without the motor chips, customs and VAT.",
+        table(['Board', 'Fitted', 'Five boards', 'Fitting and parts', 'Together'], [*rows, ['all', '', usd(bare), usd(fitting), usd(bare + fitting)]]),
+        f"DHL Express for all of them is {usd(o['dhl'])} more.",
+    ]
+
+
+GEN = dict(
+    printed=printed, pins=pins, ribbon=ribbon, wide=wide, lever=lever, panel=panel, boards=boards, placement=placement, electronics=bom_boards,
+    model=bom_model, small=small, cuts=cuts, cables=cables, faults=fault_texts, order=order, offer=offer,
+)  # fmt: skip
+FILE = f'{H}/../../docs/tables.json'
+old = json.load(open(FILE)) if os.path.exists(FILE) else {}
+new = {k: v if isinstance(v := g(), list) else [v] for k, g in GEN.items()}
+stale = [k for k in {**old, **new} if old.get(k) != new.get(k)]
+if '--check' not in sys.argv and stale:
+    with open(FILE, 'w') as f:
+        f.write(json.dumps(new, ensure_ascii=False, indent=1) + '\n')
 for x in faults:
     print('FAULT', x)
 print('stale:' if '--check' in sys.argv else 'updated:', stale or 'nothing')

@@ -1,4 +1,4 @@
-//! SimRail MQTT client. Protocol notes: docs/SIMRAIL-MQTT-FIELDS.md.
+//! SimRail MQTT client. Protocol notes: docs/8-simrail.mdx.
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};

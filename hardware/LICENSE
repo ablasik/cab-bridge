@@ -23,5 +23,5 @@ For commercial use ask the author for permission.
 The material comes as it is, without any warranty.
 
 Not covered: the bearing models in platform/parts/, also where they are inside
-the desk model, they keep the licences of their authors (see platform/parts/README.md). The app and the firmware of
+the desk model, they keep the licences of their authors (see docs/1-desk.mdx). The app and the firmware of
 DragonBridge outside this folder are under the MIT License, see ../LICENSE.
