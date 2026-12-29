@@ -575,6 +575,7 @@
     "DragonBridge is already running.": "DragonBridge już działa.",
     "The lamp test was refused": "Pulpit odmówił testu lampek",
     "The settings of the window are not readable and start over": "Nie można odczytać ustawień okna, zaczynają się od nowa",
+    "Writing to the controller may block": "Zapis do pulpitu może się zablokować",
     "Duplicate axis topic: {topic}": "Powtórzony temat MQTT osi: {topic}",
     "Conflicting LED thresholds for {topic}": "Różne progi lampek dla tematu MQTT {topic}",
     "Duplicate axis index: {n}": "Powtórzony indeks osi: {n}",

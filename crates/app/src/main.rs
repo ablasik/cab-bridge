@@ -834,6 +834,37 @@ mod tests {
         assert!(!window.state().draft.dirty());
     }
 
+    /// The menu of macOS would end the app at once. Closing the window asks first.
+    #[test]
+    fn quitting_asks_about_unsaved_changes() {
+        let mut window = window(Language::English, Page::Desk);
+        let app = window.state_mut();
+        let v = app.link.view();
+        app.draft.change(&v, |p| p.locomotive = "Other".into());
+        window.run();
+        if cfg!(target_os = "macos") {
+            window.input_mut().events.push(egui::Event::Key {
+                key: Key::Q,
+                physical_key: None,
+                pressed: true,
+                repeat: false,
+                modifiers: egui::Modifiers::COMMAND,
+            });
+            window.step();
+            let asked = window.output().viewport_output.values();
+            let mut asked = asked.flat_map(|v| &v.commands);
+            assert!(asked.any(|c| matches!(c, egui::ViewportCommand::Close)));
+        }
+        let root = window.input_mut().viewports.entry(egui::ViewportId::ROOT);
+        root.or_default().events.push(egui::ViewportEvent::Close);
+        window.step();
+        let answers = window.output().viewport_output.values();
+        let mut answers = answers.flat_map(|v| &v.commands);
+        assert!(answers.any(|c| matches!(c, egui::ViewportCommand::CancelClose)));
+        window.run();
+        window.get_by_label("You have unsaved changes. Discard them?");
+    }
+
     #[test]
     fn every_page_opens_in_both_languages() {
         for language in Language::ALL {
