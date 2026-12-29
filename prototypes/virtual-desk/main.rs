@@ -3,7 +3,10 @@
 #![expect(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
-    reason = "a test with its own small numbers"
+    clippy::expect_used,
+    clippy::panic,
+    clippy::unwrap_used,
+    reason = "a test with its own small numbers, which ends at the first fault"
 )]
 
 use std::sync::atomic::{AtomicUsize, Ordering};

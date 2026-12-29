@@ -6,6 +6,33 @@ use regex_lite::Regex;
 
 const REPO: &str = "https://github.com/ablasik/dragon-bridge/blob/master/";
 
+/// An expression of the program. A broken one fits nothing, and [`crate::data::check`] tells of it.
+#[derive(Clone, Debug)]
+pub struct Pattern(Result<Regex, regex_lite::Error>);
+
+impl Pattern {
+    pub fn new(source: &str) -> Self {
+        Self(Regex::new(source))
+    }
+
+    pub fn is_match(&self, text: &str) -> bool {
+        self.regex().is_some_and(|r| r.is_match(text))
+    }
+
+    pub fn check(&self) -> Result<(), regex_lite::Error> {
+        self.0.as_ref().map(drop).map_err(Clone::clone)
+    }
+
+    fn regex(&self) -> Option<&Regex> {
+        self.0.as_ref().ok()
+    }
+}
+
+pub(crate) static MARKS: LazyLock<Pattern> =
+    LazyLock::new(|| Pattern::new(r"\*\*(.+?)\*\*|`([^`]+)`|\[([^\]]+)\]\(([^)]+)\)"));
+pub(crate) static LINK: LazyLock<Pattern> =
+    LazyLock::new(|| Pattern::new(r"\[([^\]]+)\]\([^)]+\)"));
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum Inline {
     Plain(String),
@@ -37,13 +64,10 @@ pub fn address(href: &str, root: &str) -> String {
 }
 
 pub fn inline(text: &str, root: &str) -> Vec<Inline> {
-    static MARKS: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"\*\*(.+?)\*\*|`([^`]+)`|\[([^\]]+)\]\(([^)]+)\)").expect("a fixed expression")
-    });
     let mut out = Vec::new();
     let mut last = 0;
-    for m in MARKS.captures_iter(text) {
-        let whole = m.get(0).expect("the whole match");
+    for m in MARKS.regex().iter().flat_map(|r| r.captures_iter(text)) {
+        let Some(whole) = m.get(0) else { continue };
         if whole.start() > last {
             out.push(Inline::Plain(text[last..whole.start()].into()));
         }
@@ -67,11 +91,11 @@ pub fn inline(text: &str, root: &str) -> Vec<Inline> {
 
 /// The words without their marks.
 pub fn plain(text: &str) -> String {
-    static LINK: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"\[([^\]]+)\]\([^)]+\)").expect("a fixed expression"));
-    LINK.replace_all(text, "$1")
-        .replace("**", "")
-        .replace('`', "")
+    let text = match LINK.regex() {
+        Some(link) => link.replace_all(text, "$1"),
+        None => text.into(),
+    };
+    text.replace("**", "").replace('`', "")
 }
 
 #[derive(Default)]

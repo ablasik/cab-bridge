@@ -151,6 +151,7 @@ fn publish(out: &Path, files: &BTreeMap<String, Vec<u8>>) -> Result<(), Error> {
 }
 
 fn main() -> Result<(), Error> {
+    dragon_bridge_web::data::check()?;
     let out = env::args_os()
         .nth(1)
         .map_or_else(|| Path::new(ROOT).join("build/site"), PathBuf::from);
@@ -160,7 +161,7 @@ fn main() -> Result<(), Error> {
         files.insert(name.into(), content);
     }
     let version = version(files.values());
-    for (name, html) in pages::all(&version) {
+    for (name, html) in pages::all(&version)? {
         files.insert(name, html.into_bytes());
     }
     publish(&out, &files)?;

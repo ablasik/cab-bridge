@@ -1,0 +1,4 @@
+# A test ends at its first fault. The rule for all other code is in Cargo.toml.
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+allow-unwrap-in-tests = true

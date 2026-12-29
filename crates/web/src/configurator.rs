@@ -13,6 +13,7 @@ use crate::remembered::remembered;
 use crate::saved::Desk;
 use crate::scene::Scene;
 use crate::steps::Stage;
+use crate::text::Pattern;
 use crate::view::Shown;
 
 struct Plate {
@@ -183,9 +184,7 @@ pub fn Configurator() -> impl IntoView {
                 ..Default::default()
             },
             view: None,
-            through: regex_lite::Regex::new("Control housing")
-                .ok()
-                .filter(|_| ballast),
+            through: ballast.then(|| Pattern::new("Control housing")),
         }
     });
     let copy = move |_| {

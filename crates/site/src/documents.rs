@@ -1,7 +1,5 @@
 //! The chapters in docs/ as HTML. Beside Markdown they use `<Table name="..." />`, a table out of docs/tables.json.
 
-use std::sync::LazyLock;
-
 use comrak::nodes::{NodeHtmlBlock, NodeValue};
 use comrak::{Arena, Options, format_html, parse_document};
 use dragon_bridge_web::bom::Block;
@@ -9,6 +7,8 @@ use dragon_bridge_web::data::TABLES;
 use dragon_bridge_web::text::{Inline, address, inline};
 use maud::{Html, html};
 use regex_lite::Regex;
+
+use crate::Error;
 
 pub struct Chapter {
     pub id: &'static str,
@@ -95,10 +95,10 @@ pub fn line(text: &str, root: &str) -> Html {
     }
 }
 
-fn table(name: &str) -> Html {
+fn table(name: &str) -> Result<Html, Error> {
     let blocks = TABLES.0.get(name);
-    let blocks = blocks.unwrap_or_else(|| panic!("no table {name} in docs/tables.json"));
-    html! {
+    let blocks = blocks.ok_or_else(|| format!("no table {name} in docs/tables.json"))?;
+    Ok(html! {
         @for block in blocks {
             @match block {
                 Block::Text(text) => p { (line(text, ROOT)) },
@@ -114,19 +114,15 @@ fn table(name: &str) -> Html {
                 }
             }
         }
-    }
+    })
 }
 
 impl Chapter {
-    pub fn text(&self) -> Text {
-        static TABLE: LazyLock<Regex> =
-            LazyLock::new(|| Regex::new(r#"^<Table name="(\w+)" />\s*$"#).expect("fixed"));
+    pub fn text(&self) -> Result<Text, Error> {
+        let tables = Regex::new(r#"^<Table name="(\w+)" />\s*$"#)?;
         // comrak puts the anchor into an empty link beside the words, a heading can carry it itself.
-        static HEADING: LazyLock<Regex> = LazyLock::new(|| {
-            Regex::new(r##"<h([1-6])><a [^>]*id="([^"]*)"[^>]*></a>(.*?)</h[1-6]>"##)
-                .expect("fixed")
-        });
-        static TAG: LazyLock<Regex> = LazyLock::new(|| Regex::new("<[^>]+>").expect("fixed"));
+        let heading = Regex::new(r##"<h([1-6])><a [^>]*id="([^"]*)"[^>]*></a>(.*?)</h[1-6]>"##)?;
+        let tag = Regex::new("<[^>]+>")?;
 
         let mut options = Options::default();
         options.extension.table = true;
@@ -143,37 +139,37 @@ impl Chapter {
             match &mut node.data_mut().value {
                 NodeValue::Link(link) => link.url = address(&link.url, ROOT),
                 NodeValue::HtmlBlock(block) => {
-                    let found = TABLE.captures(&block.literal);
-                    let name = found.unwrap_or_else(|| {
-                        panic!(
+                    let found = tables.captures(&block.literal);
+                    let name = found.ok_or_else(|| {
+                        format!(
                             "{}: only <Table name=\"...\" /> is known, not {}",
                             self.id, block.literal
                         )
-                    });
-                    *block = NodeHtmlBlock::new(table(&name[1]).into_string());
+                    })?;
+                    *block = NodeHtmlBlock::new(table(&name[1])?.into_string());
                 }
                 _ => {}
             }
         }
         let mut html = String::new();
-        format_html(root, &options, &mut html).expect("a string takes everything");
-        let html = HEADING.replace_all(&html, r#"<h$1 id="$2">$3</h$1>"#);
+        format_html(root, &options, &mut html)?;
+        let html = heading.replace_all(&html, r#"<h$1 id="$2">$3</h$1>"#);
         // A table wider than the page scrolls by itself. Those of tables.json have their frame already.
         let html = html
             .replace("<table>\n", "<div class=\"table\"><table>\n")
             .replace("</table>\n", "</table></div>\n");
-        let titles = Regex::new(r#"<h2 id="([^"]*)">(.*?)</h2>"#).expect("fixed");
+        let titles = Regex::new(r#"<h2 id="([^"]*)">(.*?)</h2>"#)?;
         let headings = titles
             .captures_iter(&html)
             .map(|m| Heading {
                 anchor: m[1].to_string(),
-                words: Html::from_already_escaped(TAG.replace_all(&m[2], "").into_owned()),
+                words: Html::from_already_escaped(tag.replace_all(&m[2], "").into_owned()),
             })
             .collect();
-        Text {
+        Ok(Text {
             html: Html::from_already_escaped(html),
             headings,
-        }
+        })
     }
 }
 
@@ -188,7 +184,7 @@ mod tests {
 
     #[test]
     fn every_link_of_the_site_leads_somewhere() {
-        let pages = crate::pages::all("1");
+        let pages = crate::pages::all("1").unwrap();
         let link = Regex::new(r#"(?:href|src)="([^"]*)""#).unwrap();
         let mut wrong = Vec::new();
         for (page, html) in &pages {
@@ -243,7 +239,7 @@ mod tests {
                 .iter()
                 .find(|c| file == format!("docs/{}.mdx", c.id));
             if let Some(chapter) = chapter.filter(|_| !place.is_empty()) {
-                let html = chapter.text().html.into_string();
+                let html = chapter.text().unwrap().html.into_string();
                 assert!(html.contains(&format!("id=\"{place}\"")), "{}", &m[1]);
             }
         }

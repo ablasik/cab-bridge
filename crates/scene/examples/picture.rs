@@ -4,11 +4,11 @@ use dragon_bridge_scene::{Desk, Light, Orbit, Painter, Pose, Rgb, Shot, threers}
 use threers::renderer::HeadlessRenderer;
 use threers::renderer::readback::texture_bytes;
 
-fn main() {
+fn main() -> Result<(), Box<dyn std::error::Error>> {
     let (w, h) = (1600, 1000);
-    let out = std::env::args().nth(1).expect("a file name");
+    let out = std::env::args().nth(1).ok_or("a file name")?;
     let start = std::time::Instant::now();
-    let mut desk = Desk::new().unwrap();
+    let mut desk = Desk::new()?;
     desk.set_pose(&Pose {
         levers: [0.0, -44.3],
         lights: [(63, Rgb::WHITE), (6, Rgb::hex(0xffda35))]
@@ -17,7 +17,7 @@ fn main() {
         ..Default::default()
     });
     eprintln!("model and light {:?}", start.elapsed());
-    let hr = HeadlessRenderer::builder().size(w, h).build().unwrap();
+    let hr = HeadlessRenderer::builder().size(w, h).build()?;
     let (device, queue) = (hr.device(), hr.queue());
     let mut painter = Painter::new(device.clone(), queue.clone(), [w, h]);
     let camera = Orbit::new(Shot::Perspective, w as f32, h as f32).camera(w as f32, h as f32);
@@ -26,6 +26,7 @@ fn main() {
         painter.draw(&mut desk, &camera);
         let rgba = texture_bytes(device, queue, &painter.picture().texture);
         eprintln!("frame {:?}", start.elapsed());
-        std::fs::write(&out, threers::encode_png(w, h, &rgba)).unwrap();
+        std::fs::write(&out, threers::encode_png(w, h, &rgba))?;
     }
+    Ok(())
 }

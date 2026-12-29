@@ -92,18 +92,19 @@ pub enum Block {
     },
 }
 
-#[derive(Deserialize)]
+#[derive(Default, Deserialize)]
 #[serde(transparent)]
 pub struct Tables(pub HashMap<String, Vec<Block>>);
 
 impl Tables {
-    /// Rows of the first table with this name.
+    /// Rows of the first table with this name, none without it.
     pub fn rows(&self, name: &str) -> &[Vec<String>] {
-        let grid = self.0[name].iter().find_map(|b| match b {
-            Block::Grid { rows, .. } => Some(rows),
+        let blocks = self.0.get(name).into_iter().flatten();
+        let mut grids = blocks.filter_map(|b| match b {
+            Block::Grid { rows, .. } => Some(rows.as_slice()),
             Block::Text(_) => None,
         });
-        grid.unwrap_or_else(|| panic!("no table {name}"))
+        grids.next().unwrap_or_default()
     }
 }
 
@@ -118,7 +119,7 @@ pub struct Board {
     pub fitting: f64,
 }
 
-#[derive(Deserialize)]
+#[derive(Default, Deserialize)]
 pub struct Offer {
     pub date: String,
     pub dhl: f64,
@@ -164,7 +165,7 @@ pub struct Body {
     pub part: String,
 }
 
-#[derive(Deserialize)]
+#[derive(Default, Deserialize)]
 pub struct Parts {
     pub seen: String,
     pub mech: HashMap<String, Priced>,
@@ -239,7 +240,9 @@ pub fn printing(slices: &Slices, o: &Options) -> Printing {
         if file.starts_with("test-") || (file.starts_with("optional-") && !o.ballast) {
             continue;
         }
-        let slice = Slice::deserialize(slice).expect("a print of slice.json");
+        let Ok(slice) = Slice::deserialize(slice) else {
+            continue;
+        };
         let pieces = file
             .rsplit_once("-x")
             .and_then(|(_, n)| n.parse().ok())
@@ -283,7 +286,7 @@ pub fn rows(tables: &Tables, parts: &Parts, slices: &Slices, usd: f64, o: &Optio
     board_rows(&parts.offer, usd, o)
         .into_iter()
         .chain(electronics.filter_map(|row| electronics_row(row, o)))
-        .chain(model.map(|row| mechanics_row(row, &parts.mech, o)))
+        .chain(model.filter_map(|row| mechanics_row(row, &parts.mech, o)))
         .chain(small.filter_map(|part| small_row(part, &weights, o)))
         .collect()
 }
@@ -316,10 +319,10 @@ fn board_rows(offer: &Offer, usd: f64, o: &Options) -> [Row; 2] {
     ]
 }
 
-/// None: JLCPCB fits the part, or these cables are bought finished.
+/// None: JLCPCB fits the part, or these cables are bought finished. Also for a row that [`crate::data::check`] refuses.
 fn electronics_row(row: &[String], o: &Options) -> Option<Row> {
     let [part, order, _, _, desk, _, fitted, shop, listed, ..] = row else {
-        panic!("a short row of electronics")
+        return None;
     };
     // The motor chip is not in the offer: JLCPCB had none.
     let chip = order.starts_with("Analog Devices TMC9660");
@@ -336,7 +339,7 @@ fn electronics_row(row: &[String], o: &Options) -> Option<Row> {
     } else {
         (order.as_str(), shop.as_str())
     };
-    let need = desk.parse::<u32>().expect("a count") * o.desks;
+    let need = desk.parse::<u32>().ok()? * o.desks;
     Some(Row {
         group: if cable {
             Group::Small
@@ -353,16 +356,17 @@ fn electronics_row(row: &[String], o: &Options) -> Option<Row> {
     })
 }
 
-fn mechanics_row(row: &[String], prices: &HashMap<String, Priced>, o: &Options) -> Row {
+/// None: a row that [`crate::data::check`] refuses.
+fn mechanics_row(row: &[String], prices: &HashMap<String, Priced>, o: &Options) -> Option<Row> {
     let [part, desk, _, order, shop, ..] = row else {
-        panic!("a short row of the model")
+        return None;
     };
     let priced = prices.get(part);
     // The ballast box takes eight screws and eight inserts, the table counts them.
     let boxed = starts(part, &["M3×10 DIN 7991", "Heat-set insert M3"]);
     let spare = if boxed && !o.ballast { 8 } else { 0 };
-    let need = (desk.parse::<u32>().expect("a count") - spare) * o.desks;
-    Row {
+    let need = desk.parse::<u32>().ok()?.saturating_sub(spare) * o.desks;
+    Some(Row {
         group: Group::Mechanics,
         part: part.clone(),
         order: order.clone(),
@@ -371,15 +375,15 @@ fn mechanics_row(row: &[String], prices: &HashMap<String, Priced>, o: &Options) 
         buy: need.max(priced.map_or(1, |p| p.pack)),
         unit: String::new(),
         price: priced.and_then(|p| p.price),
-    }
+    })
 }
 
 /// The number and the unit of an amount such as "2 m". Without a number it is one.
 fn amount(text: &str) -> (u32, &str) {
     let unit = text.trim_start_matches(|c: char| c.is_ascii_digit());
-    match &text[..text.len() - unit.len()] {
-        "" => (1, ""),
-        number => (number.parse().expect("a count"), unit.trim()),
+    match text[..text.len() - unit.len()].parse() {
+        Ok(number) => (number, unit.trim()),
+        Err(_) => (1, ""),
     }
 }
 

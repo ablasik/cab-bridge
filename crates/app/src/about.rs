@@ -30,15 +30,19 @@ struct Entry {
     texts: Vec<String>,
 }
 
-#[derive(serde::Deserialize)]
+#[derive(Default, serde::Deserialize)]
 struct Licences {
     entries: Vec<Entry>,
     texts: HashMap<String, String>,
 }
 
 /// Read when somebody opens it.
-static LIST: LazyLock<Licences> =
-    LazyLock::new(|| serde_json::from_str(LICENSES).expect("our own list of licences"));
+static LIST: LazyLock<Licences> = LazyLock::new(|| {
+    serde_json::from_str(LICENSES).unwrap_or_else(|e| {
+        tracing::error!(cause = %e, "The list of licences cannot be read");
+        Licences::default()
+    })
+});
 
 #[derive(Default)]
 pub struct About {

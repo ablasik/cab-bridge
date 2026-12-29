@@ -65,7 +65,9 @@ impl Lcd {
         };
         #[expect(clippy::cast_possible_truncation, reason = "a small constant")]
         let [w, h] = SIZE.map(|s| s as u32);
-        let mut pixels = tiny_skia::Pixmap::new(w, h).expect("the size is not zero");
+        let Some(mut pixels) = tiny_skia::Pixmap::new(w, h) else {
+            return egui::ColorImage::filled(SIZE, Color32::BLACK);
+        };
         if let Ok(tree) = usvg::Tree::from_str(&svg.0, &OPTIONS) {
             resvg::render(&tree, Default::default(), &mut pixels.as_mut());
         }
@@ -80,13 +82,12 @@ pub struct Monitor(Option<(Lcd, egui::TextureHandle)>);
 impl Monitor {
     /// As wide as `width`, three to two.
     pub fn show(&mut self, ui: &mut egui::Ui, lcd: Lcd, width: f32) -> egui::Response {
-        if self.0.as_ref().is_none_or(|(shown, _)| *shown != lcd) {
-            let texture = ui
-                .ctx()
-                .load_texture("lcd", lcd.paint(), egui::TextureOptions::LINEAR);
-            self.0 = Some((lcd, texture));
-        }
-        let (lcd, texture) = self.0.as_ref().expect("set above");
+        let same = self.0.take().filter(|(shown, _)| *shown == lcd);
+        let (lcd, texture) = self.0.insert(same.unwrap_or_else(|| {
+            let linear = egui::TextureOptions::LINEAR;
+            let texture = ui.ctx().load_texture("lcd", lcd.paint(), linear);
+            (lcd, texture)
+        }));
         let size = egui::vec2(width, width / 1.5);
         let picture = egui::Image::new((texture.id(), size))
             .corner_radius(8)

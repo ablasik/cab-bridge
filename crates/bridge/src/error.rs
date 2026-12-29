@@ -25,6 +25,8 @@ pub enum Error {
         port: String,
         source: serialport::Error,
     },
+    #[error("The reader of the controller did not start")]
+    Reader(#[source] io::Error),
     #[error("A lost controller did not come back")]
     NotReconnected(#[source] Box<Error>),
 

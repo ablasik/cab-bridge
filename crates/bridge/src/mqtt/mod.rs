@@ -80,9 +80,14 @@ pub fn restart(app: &Bridge) {
                 previous.join().ok();
             }
             run(app, client, connection, cancel);
-        })
-        .expect("failed to spawn MQTT thread");
-    s.mqtt_thread = Some(thread);
+        });
+    match thread {
+        Ok(thread) => s.mqtt_thread = Some(thread),
+        Err(e) => {
+            tracing::error!(cause = %e, "The connection to the game did not start");
+            (s.mqtt_client, s.mqtt_cancel) = (None, None);
+        }
+    }
 }
 
 fn run(app: Bridge, client: Client, mut connection: rumqttc::Connection, cancel: Arc<AtomicBool>) {

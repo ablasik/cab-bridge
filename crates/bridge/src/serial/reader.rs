@@ -25,7 +25,7 @@ impl<T: Read + Write + Send> Link for T {}
 ///
 /// Returns cancel flag — set to `true` to stop the thread gracefully.
 /// The thread checks the flag on each read timeout (~100ms worst case).
-pub fn spawn(port: Box<dyn Link>, app: Bridge) -> Arc<AtomicBool> {
+pub fn spawn(port: Box<dyn Link>, app: Bridge) -> std::io::Result<Arc<AtomicBool>> {
     let cancel = Arc::new(AtomicBool::new(false));
     let cancel_flag = cancel.clone();
 
@@ -33,10 +33,9 @@ pub fn spawn(port: Box<dyn Link>, app: Bridge) -> Arc<AtomicBool> {
         .name("serial-reader".into())
         .spawn(move || {
             SerialReader::new(port, app, cancel_flag).run();
-        })
-        .expect("failed to spawn serial reader thread");
+        })?;
 
-    cancel
+    Ok(cancel)
 }
 
 /// Whether bytes tell what the driver does now, or waited in a buffer.

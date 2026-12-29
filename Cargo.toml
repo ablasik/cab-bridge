@@ -12,6 +12,10 @@ publish = false
 [workspace.lints.clippy]
 cast_possible_truncation = "warn"
 cast_sign_loss = "warn"
+# Nothing ends the program: an error is passed on or handled. Tests are free of it, see clippy.toml.
+expect_used = "deny"
+panic = "deny"
+unwrap_used = "deny"
 
 [profile.dev.package."*"]
 opt-level = 2

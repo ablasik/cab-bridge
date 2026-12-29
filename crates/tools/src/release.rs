@@ -139,7 +139,7 @@ pub fn bundle() -> Done {
     for Library {
         name: library,
         version,
-    } in libraries(&sketch)
+    } in libraries(&sketch)?
     {
         let folder = library_folder(&data, &library, &version)?;
         copy_folder(&folder, &out.join("libraries").join(name(&folder)))?;

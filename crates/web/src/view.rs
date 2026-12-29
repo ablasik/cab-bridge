@@ -5,7 +5,6 @@ use std::io::Read as _;
 use std::sync::Arc;
 
 use dragon_bridge_scene::{Orbit, Rgb, SoftBox, room};
-use regex_lite::Regex;
 use threers::ToneMapping;
 use threers::core::ObjectKind;
 use threers::loaders::{GltfLoader, gltf_add_to_scene};
@@ -17,6 +16,7 @@ use web_sys::HtmlCanvasElement;
 
 use crate::names::{Pieces, parts_of};
 use crate::steps::{Stage, Way};
+use crate::text::Pattern;
 
 /// How long the parts need to their place, in milliseconds.
 const DURATION: f64 = 900.0;
@@ -26,7 +26,7 @@ const NEW: Rgb = Rgb::hex(0xffb52e);
 pub struct Shown {
     pub stage: Stage,
     pub view: Option<Way>,
-    pub through: Option<Regex>,
+    pub through: Option<Pattern>,
 }
 
 /// The box round a part.

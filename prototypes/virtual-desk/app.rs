@@ -104,7 +104,7 @@ impl App {
             seen: String::new(),
             random: 1,
         };
-        serial::attach(Box::new(cable), port.into(), 115200, &self.bridge);
+        serial::attach(Box::new(cable), port.into(), 115200, &self.bridge).unwrap();
         let start = self.state().controller_state.timestamp;
         wait("frames", Duration::from_secs(5), || {
             self.state().controller_state.timestamp > start

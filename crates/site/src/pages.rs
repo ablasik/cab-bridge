@@ -7,6 +7,7 @@ use dragon_bridge_web::data::{GITHUB, PARTS, SLICES, TABLES, USD, figure, safety
 use dragon_bridge_web::steps;
 use maud::{DOCTYPE, Html, html};
 
+use crate::Error;
 use crate::documents::{self, line};
 
 /// A link in the head of every page.
@@ -139,13 +140,26 @@ fn live(id: &str, version: &str) -> Html {
     }
 }
 
-fn home() -> Html {
+/// A line of "The desk in figures".
+struct Fact {
+    name: &'static str,
+    value: String,
+}
+
+fn fact(name: &'static str) -> Result<Fact, Error> {
+    let value = figure(name).ok_or_else(|| format!("no figure {name} in the first chapter"))?;
+    Ok(Fact { name, value })
+}
+
+fn home() -> Result<Html, Error> {
+    let facts: Vec<_> = FACTS.into_iter().map(fact).collect::<Result<_, _>>()?;
+    let safety = safety().ok_or("no section Safety in the first chapter")?;
     let options = Options::default();
     let list = rows(&TABLES, &PARTS, &SLICES, USD, &options);
     let total = pln(cost(&list, &Choices::default()).total.round()).replace(".00", "");
     let hours = (f64::from(printing(&SLICES, &options).minutes) / 60.0).round();
     let steps: usize = steps::CHAPTERS.iter().map(|c| c.steps.len()).sum();
-    html! {
+    Ok(html! {
         main {
             section.hero {
                 div {
@@ -191,19 +205,19 @@ fn home() -> Html {
             }
             section.band.facts {
                 h2 { "The desk in figures" }
-                dl { @for name in FACTS { div { dt { (name) } dd { (figure(name)) } } } }
+                dl { @for f in facts { div { dt { (f.name) } dd { (f.value) } } } }
             }
             section.band.safety {
                 h2 { "Safety" }
-                ul { @for rule in safety() { li { (line(&rule, "")) } } }
+                ul { @for rule in safety { li { (line(&rule, "")) } } }
             }
         }
-    }
+    })
 }
 
-fn chapter(now: &documents::Chapter) -> Html {
-    let text = now.text();
-    html! {
+fn chapter(now: &documents::Chapter) -> Result<Html, Error> {
+    let text = now.text()?;
+    Ok(html! {
         main.documents {
             nav aria-label="Chapters" {
                 ol {
@@ -223,16 +237,16 @@ fn chapter(now: &documents::Chapter) -> Html {
             }
             article { (text.html) }
         }
-    }
+    })
 }
 
 /// The notices of what the browser gets. Written by `cargo tool licenses`.
-fn licences() -> Html {
+fn licences() -> Result<Html, Error> {
     let list = include_str!("../assets/licenses.json");
-    let list: serde_json::Value = serde_json::from_str(list).expect("our own list of licences");
+    let list: serde_json::Value = serde_json::from_str(list)?;
     let entries = list["entries"].as_array().into_iter().flatten();
     let text = |v: &serde_json::Value| v.as_str().unwrap_or_default().to_string();
-    html! {
+    Ok(html! {
         main.band {
             h1 { "Licences" }
             p {
@@ -249,11 +263,11 @@ fn licences() -> Html {
                 }
             }
         }
-    }
+    })
 }
 
 /// The HTML of every page by its file.
-pub fn all(version: &str) -> BTreeMap<String, String> {
+pub fn all(version: &str) -> Result<BTreeMap<String, String>, Error> {
     let page = |page: &str, title: &str, content: &Html| {
         let frame = Frame {
             title,
@@ -264,8 +278,8 @@ pub fn all(version: &str) -> BTreeMap<String, String> {
         (page.to_string(), frame.around(content))
     };
     let single = [
-        page("index.html", "", &home()),
-        page("licences.html", "Licences", &licences()),
+        page("index.html", "", &home()?),
+        page("licences.html", "Licences", &licences()?),
         page("guide.html", "Build guide", &live("guide", version)),
         page(
             "configure.html",
@@ -280,10 +294,8 @@ pub fn all(version: &str) -> BTreeMap<String, String> {
             root: "../",
             version,
         };
-        (
-            format!("documents/{}.html", c.id),
-            frame.around(&chapter(c)),
-        )
+        let html = frame.around(&chapter(c)?);
+        Ok((format!("documents/{}.html", c.id), html))
     });
-    single.into_iter().chain(chapters).collect()
+    single.into_iter().map(Ok).chain(chapters).collect()
 }

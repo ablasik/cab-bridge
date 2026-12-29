@@ -78,7 +78,7 @@ fn serve(binary: &Path) -> Done {
                 page(binary, &[&scene, part, &language, &tab, &lamp])?
             }
         };
-        let header = Header::from_bytes("Content-Type", kind).expect("a fixed header");
+        let header = Header::from_bytes("Content-Type", kind).map_err(|()| "a wrong header")?;
         // A browser that went away is no reason to stop.
         let _ = request.respond(Response::from_data(answer).with_header(header));
     }

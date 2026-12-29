@@ -189,7 +189,7 @@ fn netlist(sheet: &Path) -> Result<Vec<Net>, Error> {
 }
 
 /// 4k7 1% -> 4,7 kΩ 1%
-fn value(reference: &str, text: &str) -> String {
+fn value(reference: &str, text: &str) -> Result<String, Error> {
     let letters: String = reference
         .chars()
         .take_while(char::is_ascii_uppercase)
@@ -198,21 +198,25 @@ fn value(reference: &str, text: &str) -> String {
         "R" => "Ω",
         "C" => "F",
         "L" => "H",
-        _ => return text.into(),
+        _ => return Ok(text.into()),
     };
-    let form = Regex::new(r"^(\d+x )?(\d+)([pnumkMR]?)(\d*)($|[ A-Z].*)").expect("a fixed pattern");
+    let form = Regex::new(r"^(\d+x )?(\d+)([pnumkMR]?)(\d*)($|[ A-Z].*)")?;
     let Some(m) = form.captures(text) else {
-        return text.into();
+        return Ok(text.into());
     };
     let group = |i| m.get(i).map_or("", |g| g.as_str());
-    let spaced = Regex::new(r"(\d)([VAW])").expect("a fixed pattern");
+    let spaced = Regex::new(r"(\d)([VAW])")?;
     let rest = spaced.replace_all(group(5), "$1 $2").replace('.', ",");
     let part = match group(4) {
         "" => String::new(),
         part => format!(",{part}"),
     };
     let prefix = group(3).replace('u', "µ");
-    format!("{}{}{part} {prefix}{unit}{rest}", group(1), group(2))
+    Ok(format!(
+        "{}{}{part} {prefix}{unit}{rest}",
+        group(1),
+        group(2)
+    ))
 }
 
 fn q(text: &str) -> String {
@@ -878,7 +882,13 @@ impl Sheet {
         if let Some(spot) = label {
             let first = self.parts[at].units.len();
             let text = if show && first == 0 {
-                value(reference, &self.value_of(reference))
+                match value(reference, &self.value_of(reference)) {
+                    Ok(text) => text,
+                    Err(e) => {
+                        self.fail(format!("{reference}: {e}"));
+                        String::new()
+                    }
+                }
             } else {
                 String::new()
             };
@@ -1217,7 +1227,7 @@ impl Sheet {
             for (i, unit) in units.iter().enumerate() {
                 let props = props(
                     reference,
-                    &value(reference, written),
+                    &value(reference, written)?,
                     (unit.x, unit.y),
                     unit.label,
                     &unit.lines,
@@ -1616,7 +1626,7 @@ mod tests {
             ("R5", "1kx", "1kx"),
             ("D1", "4k7", "4k7"),
         ] {
-            assert_eq!(value(reference, text), shown, "{reference} {text}");
+            assert_eq!(value(reference, text).unwrap(), shown, "{reference} {text}");
         }
     }
 

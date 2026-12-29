@@ -453,7 +453,7 @@ impl Collector {
     fn firmware(&mut self) -> Done {
         let data = arduino_data().ok_or("no Arduino data: run cargo tool firmware once")?;
         let sketch = read(SKETCH)?;
-        for Library { name, version } in libraries(&sketch) {
+        for Library { name, version } in libraries(&sketch)? {
             // Read from the files of the library. A new one fails here.
             let license = match name.as_str() {
                 // It has no licence file: its README says "MIT license, all text above must be included".
@@ -606,15 +606,16 @@ pub struct Library {
     pub version: String,
 }
 
-pub fn libraries(sketch: &str) -> Vec<Library> {
-    let line = Regex::new(r"(?m)- ([^\n(]+?) \((\d[^)]*)\)$").expect("a fixed expression");
-    line.captures_iter(sketch)
+pub fn libraries(sketch: &str) -> Result<Vec<Library>, Error> {
+    let line = Regex::new(r"(?m)- ([^\n(]+?) \((\d[^)]*)\)$")?;
+    let found = line
+        .captures_iter(sketch)
         .map(|m| Library {
             name: m[1].to_string(),
             version: m[2].to_string(),
         })
-        .filter(|l| !l.name.starts_with("platform:"))
-        .collect()
+        .filter(|l| !l.name.starts_with("platform:"));
+    Ok(found.collect())
 }
 
 pub fn core_version(sketch: &str) -> Result<String, Error> {

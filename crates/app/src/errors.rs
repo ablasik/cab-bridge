@@ -15,6 +15,7 @@ pub fn text(error: &Error) -> String {
             &[("port", port)],
         ),
         Error::Dtr { port, .. } => format("Failed to set DTR on {port}", &[("port", port)]),
+        Error::Reader(_) => tr("The computer cannot read the controller now").into(),
         Error::NotReconnected(_) => tr("Reconnection failed. Connect manually.").into(),
         Error::NeedsCable => tr(
             "Connect the desk to this computer with the DATA cable once. After that Wi-Fi works.",

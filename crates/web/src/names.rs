@@ -2,17 +2,21 @@
 
 use std::sync::LazyLock;
 
-use regex_lite::Regex;
-
 use crate::data::PARTS;
+use crate::text::Pattern;
 
-static BOUGHT: LazyLock<Vec<(Regex, &str)>> = LazyLock::new(|| {
+pub(crate) static BOUGHT: LazyLock<Vec<(Pattern, &str)>> = LazyLock::new(|| {
     let bodies = PARTS.bodies.iter();
     bodies
-        .map(|body| (re(&format!("^({})", body.start.trim())), body.part.as_str()))
+        .map(|body| {
+            (
+                Pattern::new(&format!("^({})", body.start.trim())),
+                body.part.as_str(),
+            )
+        })
         .collect()
 });
-static OWN: LazyLock<Vec<(Regex, &str)>> = LazyLock::new(|| {
+pub(crate) static OWN: LazyLock<Vec<(Pattern, &str)>> = LazyLock::new(|| {
     [
         ("Main board$", "Board main"),
         ("Pico 2 W$", "Raspberry Pi Pico 2 W"),
@@ -33,13 +37,9 @@ static OWN: LazyLock<Vec<(Regex, &str)>> = LazyLock::new(|| {
         ("Control housing$", "Control housing"),
         ("Ballast box, only if needed$", "Ballast box"),
     ]
-    .map(|(key, name)| (re(key), name))
+    .map(|(key, name)| (Pattern::new(key), name))
     .into()
 });
-
-fn re(source: &str) -> Regex {
-    Regex::new(source).expect("an expression of the parts list")
-}
 
 /// A part of the model or of the parts list with how many equal pieces of it there are, such as six feet.
 #[derive(Clone, Debug, PartialEq)]

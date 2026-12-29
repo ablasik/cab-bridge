@@ -43,15 +43,14 @@ pub fn serial_connect(port: String, baud: u32, app: &Bridge) -> Result {
         Box::new(open_serial(&port, baud)?)
     };
 
-    attach(source, port, baud, app);
-    Ok(())
+    attach(source, port, baud, app)
 }
 
 /// Read the controller on an open link from now on.
-pub fn attach(source: Box<dyn reader::Link>, port: String, baud: u32, app: &Bridge) {
+pub fn attach(source: Box<dyn reader::Link>, port: String, baud: u32, app: &Bridge) -> Result {
     // Update state and persist for auto-reconnect. Locked first: a reader that fails at once has to find itself here.
     let mut s = app.lock();
-    let cancel = reader::spawn(source, app.clone());
+    let cancel = reader::spawn(source, app.clone()).map_err(Error::Reader)?;
     s.serial_connected = true;
     s.serial_port = Some(port.clone());
     s.serial_cancel = Some(cancel);
@@ -67,6 +66,7 @@ pub fn attach(source: Box<dyn reader::Link>, port: String, baud: u32, app: &Brid
         connected: true,
         port: Some(port),
     }));
+    Ok(())
 }
 
 fn open_serial(port: &str, baud: u32) -> Result<Box<dyn serialport::SerialPort>> {

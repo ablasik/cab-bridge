@@ -6,15 +6,14 @@ use std::collections::{HashMap, HashSet};
 use std::fmt;
 use std::sync::LazyLock;
 
-use regex_lite::Regex;
-
 use crate::names::Pieces;
+use crate::text::Pattern;
 
 /// A direction, or a way in mm.
 pub type Way = [f32; 3];
 
 pub struct Move {
-    pub parts: Regex,
+    pub parts: Pattern,
     pub from: Way,
 }
 
@@ -26,7 +25,7 @@ pub struct Step {
     /// Look from here.
     pub view: Option<Way>,
     /// Drawn see-through, because they hide the work.
-    pub through: Option<Regex>,
+    pub through: Option<Pattern>,
 }
 
 #[derive(Default)]
@@ -35,11 +34,18 @@ pub struct Chapter {
     pub section: &'static str,
     /// Goes on with the desk of the chapter before, else it starts on an empty bench.
     pub on_desk: bool,
-    pub base: Option<Regex>,
+    pub base: Option<Pattern>,
     pub steps: Vec<Step>,
 }
 
 impl Chapter {
+    /// Every expression it is made of.
+    pub fn patterns(&self) -> impl Iterator<Item = &Pattern> {
+        let moves = self.steps.iter().flat_map(|s| s.add.iter().chain(&s.bench));
+        let through = self.steps.iter().filter_map(|s| s.through.as_ref());
+        moves.map(|m| &m.parts).chain(through).chain(&self.base)
+    }
+
     pub fn title(&self) -> &'static str {
         self.section.split(" (").next().unwrap_or(self.section)
     }
@@ -92,8 +98,8 @@ const FROM_RIGHT: Way = [1.0, -0.9, 0.7];
 const FROM_REAR: Way = [-0.7, 1.0, 0.7];
 const FROM_BELOW: Way = [0.6, -0.8, -0.9];
 
-fn re(source: &str) -> Regex {
-    Regex::new(source).expect("an expression of this file")
+fn re(source: &str) -> Pattern {
+    Pattern::new(source)
 }
 
 fn at(source: &str, from: Way) -> Move {
@@ -126,7 +132,7 @@ pub fn stage(nodes: &[Pieces], now: StepId) -> Stage {
     while CHAPTERS[first].on_desk {
         first -= 1;
     }
-    let mut stand = |parts: &Regex| {
+    let mut stand = |parts: &Pattern| {
         standing.extend(names().filter(|n| parts.is_match(n)).cloned());
     };
     for (c, Chapter { base, steps, .. }) in CHAPTERS
@@ -624,7 +630,7 @@ mod tests {
             for (i, s) in c.steps.iter().enumerate() {
                 for m in s.add.iter().chain(&s.bench) {
                     let found = nodes.iter().any(|n| m.parts.is_match(&n.name));
-                    assert!(found, "{} {}: nothing is {}", c.section, i + 1, m.parts);
+                    assert!(found, "{} {}: nothing is {:?}", c.section, i + 1, m.parts);
                 }
             }
         }

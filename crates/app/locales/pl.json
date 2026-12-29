@@ -639,5 +639,9 @@
     "The feel of the lever was refused": "Pulpit nie przyjął ustawień dźwigni",
     "The lamp test was not stopped": "Nie udało się zatrzymać testu lampek",
     "The settings of the desk were not read": "Nie udało się odczytać ustawień pulpitu",
-    "Tests and diagnostics": "Testy i diagnostyka"
+    "Tests and diagnostics": "Testy i diagnostyka",
+    "The list of licences cannot be read": "Nie można odczytać listy licencji",
+    "A picture of the lever cannot be read": "Nie można odczytać obrazu dźwigni",
+    "The connection to the game did not start": "Nie udało się uruchomić połączenia z grą",
+    "The computer cannot read the controller now": "Komputer nie może teraz odczytywać kontrolera"
 }

@@ -1,4 +1,5 @@
 //! A board whose checks fail must not touch the files that were saved before.
+#![expect(clippy::unwrap_used, reason = "a test")]
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};

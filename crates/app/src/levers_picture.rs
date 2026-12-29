@@ -36,7 +36,10 @@ impl Frames {
         self.0.entry(frame).or_insert_with(|| {
             let Frame { two_ends, at, gray } = frame;
             let bytes = if two_ends { BRAKE } else { DRIVE }[at];
-            let mut picture = image::load_from_memory(bytes).expect("a test decodes all");
+            let mut picture = image::load_from_memory(bytes).unwrap_or_else(|e| {
+                tracing::error!(cause = %e, "A picture of the lever cannot be read");
+                image::DynamicImage::new_rgba8(1, 1)
+            });
             if gray {
                 picture = picture.grayscale();
             }
