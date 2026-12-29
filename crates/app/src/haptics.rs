@@ -7,6 +7,7 @@ use egui::{Align, Event, Key, Layout, Modifiers, RichText, Ui, UiBuilder};
 use egui_lucide::Lucide;
 
 use dragon_bridge::commands::controller::{Curve, CurveCommand, CurveRequest, export_curve};
+use dragon_bridge::error::Error;
 use dragon_bridge::state::Bridge;
 use dragon_bridge_scene::Side;
 
@@ -226,15 +227,13 @@ impl Haptics {
     }
 
     fn export_to(&self, path: &std::path::Path, cx: &mut Cx<'_>) {
-        let written = self
-            .p
-            .checked()
-            .and_then(|p| serde_json::to_string_pretty(&p).ok())
-            .is_some_and(|json| export_curve(path, &json).is_ok());
-        if written {
-            cx.nav.say(tr("Curve exported"));
-        } else {
-            cx.nav.complain(tr("Export failed"));
+        let Some(curve) = self.p.checked() else {
+            return cx.nav.complain(tr("Export failed"));
+        };
+        let json = serde_json::to_string_pretty(&curve).map_err(|e| Error::Export(e.into()));
+        match json.and_then(|json| export_curve(path, &json)) {
+            Ok(()) => cx.nav.say(tr("Curve exported")),
+            Err(e) => cx.nav.fail(&e),
         }
     }
 

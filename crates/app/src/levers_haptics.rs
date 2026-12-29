@@ -191,7 +191,7 @@ impl Tuning {
         cx.link.change_desk(
             move |bridge| {
                 if let Err(e) = desk::set_haptics(lever, tuning, revision, bridge) {
-                    log::warn!("Force preset: {e}");
+                    tracing::warn!(cause = %e.full(), "The feel of the lever was refused");
                     failed.store(true, Ordering::SeqCst);
                 }
                 Ok(())

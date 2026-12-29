@@ -59,7 +59,7 @@ pub struct Viewport {
 }
 
 impl Viewport {
-    pub fn new() -> Result<Self, String> {
+    pub fn new() -> Result<Self, dragon_bridge_scene::Error> {
         Ok(Self {
             desk: Desk::new()?,
             picture: None,

@@ -1,30 +1,25 @@
 //! The settings kept in the controller, over its web server (src-firmware/firmware/net.cpp). It is on
 //! the USB network of the controller, or on Wi-Fi.
-use std::io::{Error, ErrorKind, Read, Write};
+use std::io::{ErrorKind, Read, Write};
 use std::net::{TcpStream, ToSocketAddrs};
 use std::time::Duration;
 
 use super::wifi;
+use crate::error::{Error, Refusal, Result};
 
 const USB_ADDRESS: &str = "192.168.7.1";
 const TIMEOUT: Duration = Duration::from_secs(2);
 const MAX_ANSWER: u64 = 64 * 1024;
 
 /// Ask the controller connected on `port`. A form makes it a POST. `key` is the password of the desk, for Wi-Fi only.
-pub fn request(
-    port: &str,
-    path: &str,
-    form: Option<&str>,
-    key: Option<&str>,
-) -> Result<String, String> {
+pub fn request(port: &str, path: &str, form: Option<&str>, key: Option<&str>) -> Result<String> {
     let key = key.filter(|_| port == wifi::HOST);
     let host = if port == wifi::HOST {
         wifi::HOST
     } else {
         USB_ADDRESS
     };
-    exchange((host, 80), host, path, form, key)
-        .map_err(|e| format!("Controller settings are not reachable: {e}"))?
+    exchange((host, 80), host, path, form, key).map_err(Error::Unreachable)?
 }
 
 /// The outer error is the connection, the inner one is what the controller refused.
@@ -34,9 +29,9 @@ fn exchange(
     path: &str,
     form: Option<&str>,
     key: Option<&str>,
-) -> std::io::Result<Result<String, String>> {
+) -> std::io::Result<Result<String>> {
     let address = address.to_socket_addrs()?.next();
-    let address = address.ok_or(Error::from(ErrorKind::NotFound))?;
+    let address = address.ok_or(std::io::Error::from(ErrorKind::NotFound))?;
     let mut socket = TcpStream::connect_timeout(&address, TIMEOUT)?;
     socket.set_read_timeout(Some(TIMEOUT))?;
     socket.set_write_timeout(Some(TIMEOUT))?;
@@ -66,13 +61,13 @@ fn exchange(
 }
 
 /// The body once it is complete, as an error for any status but 200.
-fn parse(answer: &[u8]) -> Option<Result<String, String>> {
+fn parse(answer: &[u8]) -> Option<Result<String>> {
     let end = answer.windows(4).position(|w| w == b"\r\n\r\n")?;
     let head = String::from_utf8_lossy(&answer[..end]).to_ascii_lowercase();
     let mut lines = head.lines();
     let status = lines.next()?.split(' ').nth(1)?.to_string();
     if status == "401" {
-        return Some(Err(wifi::NEEDS_CABLE.into()));
+        return Some(Err(Error::NeedsCable));
     }
     let ok = status == "200";
     let length: usize = lines
@@ -80,7 +75,11 @@ fn parse(answer: &[u8]) -> Option<Result<String, String>> {
         .find_map(|v| v.trim().parse().ok())?;
     let body = answer.get(end + 4..end + 4 + length)?;
     let body = String::from_utf8_lossy(body).into_owned();
-    Some(if ok { Ok(body) } else { Err(body) })
+    Some(if ok {
+        Ok(body)
+    } else {
+        Err(Error::Refused(Refusal::of(body)))
+    })
 }
 
 #[cfg(test)]
@@ -112,9 +111,9 @@ mod tests {
             requests
         });
         let get = exchange(address, "x", "/api/config", None, None).unwrap();
-        assert_eq!(get, Ok("{\"a\"".into()));
+        assert_eq!(get.unwrap(), "{\"a\"");
         let post = exchange(address, "x", "/api/lever", Some("lever=1"), Some("abc")).unwrap();
-        assert_eq!(post, Err("no".into()));
+        assert!(matches!(post, Err(Error::Refused(Refusal::Other(why))) if why == "no"));
 
         let requests = controller.join().unwrap();
         assert!(requests[0].starts_with("GET /api/config HTTP/1.1\r\n"));
@@ -124,6 +123,6 @@ mod tests {
         assert!(requests[1].contains("X-DragonBridge: 1\r\nX-DragonBridge-Key: abc\r\n"));
         assert!(!requests[0].contains("Key"));
         let refused = parse(b"HTTP/1.1 401 Unauthorized\r\nWWW-Authenticate: x\r\n\r\n");
-        assert_eq!(refused, Some(Err(wifi::NEEDS_CABLE.into())));
+        assert!(matches!(refused, Some(Err(Error::NeedsCable))));
     }
 }

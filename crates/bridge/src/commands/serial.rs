@@ -2,6 +2,7 @@ use std::sync::Mutex;
 use std::sync::atomic::Ordering;
 use std::time::Duration;
 
+use crate::error::{Error, Result};
 use crate::events::{Event, SerialConnectionPayload};
 use crate::models::AxisCalibration;
 use crate::mqtt;
@@ -9,8 +10,8 @@ use crate::serial::{reader, wifi};
 use crate::settings;
 use crate::state::Bridge;
 
-pub fn list_serial_ports() -> Result<Vec<String>, String> {
-    let ports = serialport::available_ports().map_err(|e| e.to_string())?;
+pub fn list_serial_ports() -> Result<Vec<String>> {
+    let ports = serialport::available_ports().map_err(Error::Ports)?;
     Ok(ports.into_iter().map(|p| p.port_name).collect())
 }
 
@@ -30,7 +31,7 @@ pub fn find_controller() -> Option<String> {
 static CHANGING: Mutex<()> = Mutex::new(());
 
 /// Looking up a controller on Wi-Fi can take seconds: not for the thread of the window.
-pub fn serial_connect(port: String, baud: u32, app: &Bridge) -> Result<(), String> {
+pub fn serial_connect(port: String, baud: u32, app: &Bridge) -> Result {
     let _one = CHANGING.lock().unwrap_or_else(|e| e.into_inner());
     // Disconnect existing connection first
     stop_reader(app);
@@ -68,20 +69,19 @@ pub fn attach(source: Box<dyn reader::Link>, port: String, baud: u32, app: &Brid
     }));
 }
 
-fn open_serial(port: &str, baud: u32) -> Result<Box<dyn serialport::SerialPort>, String> {
+fn open_serial(port: &str, baud: u32) -> Result<Box<dyn serialport::SerialPort>> {
     // Validate port exists
-    let ports = serialport::available_ports().map_err(|e| e.to_string())?;
+    let ports = serialport::available_ports().map_err(Error::Ports)?;
     if !ports.iter().any(|p| p.port_name == port) {
-        return Err(format!("Port {port} not found"));
+        return Err(Error::NoPort(port.into()));
     }
 
     let mut serial_port = serialport::new(port, baud)
         .timeout(Duration::from_millis(100))
         .open()
-        .map_err(|e| {
-            format!(
-                "Failed to open {port}. Another program may be using it, such as the Arduino IDE. {e}"
-            )
+        .map_err(|source| Error::Open {
+            port: port.into(),
+            source,
         })?;
 
     // Toggle DTR to reset Pico's CDC state (handles stale sessions / crash recovery).
@@ -89,7 +89,10 @@ fn open_serial(port: &str, baud: u32) -> Result<Box<dyn serialport::SerialPort>,
     std::thread::sleep(Duration::from_millis(50));
     serial_port
         .write_data_terminal_ready(true)
-        .map_err(|e| format!("Failed to set DTR on {port}: {e}"))?;
+        .map_err(|source| Error::Dtr {
+            port: port.into(),
+            source,
+        })?;
 
     // Clear OS buffer. The reader thread does its own warmup flush
     // to discard stale CDC data (see reader::SerialReader::run).
@@ -98,7 +101,7 @@ fn open_serial(port: &str, baud: u32) -> Result<Box<dyn serialport::SerialPort>,
     Ok(serial_port)
 }
 
-pub fn serial_disconnect(app: &Bridge) -> Result<(), String> {
+pub fn serial_disconnect(app: &Bridge) -> Result {
     let _one = CHANGING.lock().unwrap_or_else(|e| e.into_inner());
     stop_reader(app);
 
@@ -164,17 +167,13 @@ pub fn get_last_serial(app: &Bridge) -> Option<LastSerialConfig> {
 }
 
 /// Store the stops of a stepped lever, or none for even spacing.
-pub fn save_calibration(
-    axis_index: u8,
-    stops: AxisCalibration,
-    app: &Bridge,
-) -> Result<(), String> {
+pub fn save_calibration(axis_index: u8, stops: AxisCalibration, app: &Bridge) -> Result {
     let mut s = app.lock();
     let profile_name = s
         .active_profile
         .as_ref()
         .map(|p| p.name.clone())
-        .ok_or_else(|| "No active profile".to_string())?;
+        .ok_or(Error::NoActiveProfile)?;
 
     // Reset stepped state for this axis when calibration changes.
     s.stepped_last_step.remove(&axis_index);

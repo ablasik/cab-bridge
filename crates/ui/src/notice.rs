@@ -3,7 +3,7 @@
 use egui::{Align2, Area, Frame, Id, Order, Rect, Sense, Shape, Stroke, WidgetInfo, vec2};
 use egui_lucide::Lucide;
 
-use crate::controls::icon;
+use crate::controls::{Button, button, icon};
 use crate::theme::Palette;
 
 /// What a message is about.
@@ -13,15 +13,31 @@ pub enum Mood {
     Bad,
 }
 
-/// In the lower right corner of `free`. `left` runs from 1 to 0 as a ring around the cross. True when it was closed.
-pub fn notice(
-    ctx: &egui::Context,
-    free: Rect,
-    text: &str,
-    mood: Mood,
-    close: &str,
-    left: f32,
-) -> bool {
+pub struct Message<'a> {
+    pub text: &'a str,
+    pub mood: Mood,
+    /// The label of a button that leads to more about it.
+    pub details: Option<&'a str>,
+    pub close: &'a str,
+    /// From 1 to 0, a ring around the cross.
+    pub left: f32,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Pressed {
+    Details,
+    Close,
+}
+
+/// In the lower right corner of `free`.
+pub fn notice(ctx: &egui::Context, free: Rect, message: &Message<'_>) -> Option<Pressed> {
+    let Message {
+        text,
+        mood,
+        details,
+        close,
+        left,
+    } = *message;
     let p = Palette::get();
     let (picture, color) = match mood {
         Mood::Good => (Lucide::CircleCheck, p.success),
@@ -39,6 +55,7 @@ pub fn notice(
                     ui.set_max_width((free.width() - 100.0).clamp(80.0, 340.0));
                     ui.label(text);
                 });
+                let more = details.is_some_and(|d| button(ui, d, Button::Small).clicked());
                 let (at, cross) = ui.allocate_exact_size(vec2(24.0, 24.0), Sense::click());
                 cross.widget_info(|| WidgetInfo::labeled(egui::Role::Button, true, close));
                 let turn = std::f32::consts::TAU * left.clamp(0.0, 1.0);
@@ -58,7 +75,11 @@ pub fn notice(
                 };
                 icon(Lucide::X, 13.0, ink)
                     .paint_at(ui, Rect::from_center_size(at.center(), vec2(13.0, 13.0)));
-                cross.clicked()
+                if more {
+                    Some(Pressed::Details)
+                } else {
+                    cross.clicked().then_some(Pressed::Close)
+                }
             })
             .inner
         })

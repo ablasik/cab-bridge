@@ -172,3 +172,119 @@ fn the_page_in_both_themes_and_in_a_small_window() {
         );
     }
 }
+
+/// A refused disconnect, a lost game and a good start.
+fn with_events(window: &mut Window) {
+    let _guard = window.state().log.listen();
+    tracing::info!("Serial reader started");
+    for _ in 0..4 {
+        tracing::warn!(
+            cause = "Connection refused (os error 61)",
+            "MQTT connection lost"
+        );
+    }
+    tracing::error!(
+        cause = "panicked at crates/app/src/main.rs:1:1",
+        "Internal error"
+    );
+    let denied = std::io::Error::from(std::io::ErrorKind::PermissionDenied);
+    let app = window.state_mut();
+    app.nav.fail(&dragon_bridge::error::Error::Export(denied));
+    window.run_steps(3);
+}
+
+#[test]
+fn the_details_of_a_message_lead_to_its_event_and_the_list_is_filtered() {
+    let mut window = window(Language::English, Page::Desk);
+    with_events(&mut window);
+    window.get_by_label("Export failed");
+    window.get_by_label("Details").click();
+    window.run_steps(4);
+    assert_eq!(window.state().nav.page, Page::Service);
+    assert!(window.state().notice.is_none());
+    window.get_by_label("Cause");
+    window.get_by_label("permission denied");
+    window.get_by_label_contains("Warning: MQTT connection lost ×4");
+    window.get_by_label("Problems").click();
+    steps(&mut window);
+    assert!(
+        window
+            .query_by_label_contains("Serial reader started")
+            .is_none()
+    );
+    window.get_by_label("Only errors").click();
+    steps(&mut window);
+    assert!(
+        window
+            .query_by_label_contains("MQTT connection lost")
+            .is_none()
+    );
+    window
+        .get_by_label_contains("Error: Internal error")
+        .click();
+    steps(&mut window);
+    window.get_by_label("panicked at crates/app/src/main.rs:1:1");
+    window.get_by_label("Tests").click();
+    steps(&mut window);
+    window.get_by_label("Test lamps");
+}
+
+#[test]
+fn a_message_without_an_event_has_no_details() {
+    let mut window = window(Language::English, Page::Desk);
+    window.state_mut().nav.complain("Choose a free angle");
+    window.run_steps(3);
+    window.get_by_label("Choose a free angle");
+    assert!(window.query_by_label("Details").is_none());
+}
+
+#[test]
+fn the_report_does_not_have_the_password_of_the_desk() {
+    let window = window(Language::English, Page::Service);
+    let app = window.state();
+    app.link.bridge.lock().user_settings.desk_key = Some("abcdefghjkmn".into());
+    let v = app.link.view();
+    let parts = diagnostics::sections(&v, &app.link, None, &Panel::default());
+    let all = parts.map(|s| s.text).join("\n");
+    assert!(!all.contains("abcdefghjkmn"));
+    for known in [
+        "knows the password of the desk: true",
+        "Pico 2 W",
+        "3.3.0",
+        "vehicle: ",
+    ] {
+        assert!(all.contains(known), "{known}: {all}");
+    }
+}
+
+#[test]
+fn the_diagnostics_in_both_themes_and_in_a_small_window() {
+    for (language, theme, size) in [
+        (
+            Language::Polish,
+            crate::prefs::Theme::Light,
+            [1600.0, 1000.0],
+        ),
+        (
+            Language::Polish,
+            crate::prefs::Theme::Dark,
+            [1600.0, 1000.0],
+        ),
+        (
+            Language::Polish,
+            crate::prefs::Theme::Light,
+            [1024.0, 600.0],
+        ),
+    ] {
+        let mut window = window(language, Page::Service);
+        window.state_mut().prefs.values.theme = theme;
+        window.set_size(vec2(size[0], size[1]));
+        with_events(&mut window);
+        picture(&mut window, &format!("notice-{theme:?}-{}", size[0]));
+        window.get_by_label("Szczegóły").click();
+        for _ in 0..3 {
+            steps(&mut window);
+        }
+        picture(&mut window, &format!("diagnostics-{theme:?}-{}", size[0]));
+    }
+}

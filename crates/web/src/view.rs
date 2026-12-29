@@ -236,7 +236,7 @@ impl View {
     pub async fn open(canvas: HtmlCanvasElement, url: &str, whole: bool) -> Result<Self, JsValue> {
         let glb = fetch(url).await?;
         let model = GltfLoader::parse_glb(&glb).map_err(text)?;
-        let tree = dragon_bridge_scene::glb::json(&glb)?;
+        let tree = dragon_bridge_scene::glb::json(&glb).map_err(text)?;
         let names = parts_of(&tree).ok_or("the model has no parts")?;
         drop(glb);
         let mut scene = lit_scene();

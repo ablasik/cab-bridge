@@ -107,7 +107,7 @@ fn run(app: Bridge, client: Client, mut connection: rumqttc::Connection, cancel:
 
         match event {
             Ok(Event::Incoming(Packet::ConnAck(_))) => {
-                log::info!("Connected to the SimRail MQTT broker");
+                tracing::info!("Connected to the SimRail MQTT broker");
                 let topics = s
                     .active_profile
                     .as_ref()
@@ -116,7 +116,7 @@ fn run(app: Bridge, client: Client, mut connection: rumqttc::Connection, cancel:
                 if !topics.is_empty()
                     && let Err(e) = client.try_subscribe_many(topics)
                 {
-                    log::error!("MQTT subscribe failed: {e}");
+                    tracing::error!(cause = %e, "MQTT subscribe failed");
                 }
                 connected(&mut s);
                 emit_connected(&app, true);
@@ -131,7 +131,7 @@ fn run(app: Bridge, client: Client, mut connection: rumqttc::Connection, cancel:
             Ok(_) => {}
             Err(e) => {
                 if s.mqtt_connected {
-                    log::warn!("MQTT connection lost: {e}");
+                    tracing::warn!(cause = %e, "MQTT connection lost");
                     s.mqtt_connected = false;
                     // What was sent since the connection broke would be the first the game hears after the next one.
                     connection.eventloop.clean();
@@ -326,7 +326,7 @@ fn cab_changed(s: &mut AppState) {
 fn try_send(client: &Client, topic: &str, value: f32) -> bool {
     let sent = client.try_publish(topic, QoS::AtMostOnce, false, value.to_le_bytes());
     if let Err(e) = &sent {
-        log::warn!("Could not send {topic}: {e}");
+        tracing::warn!(cause = %e, topic, "Could not send to the game");
     }
     sent.is_ok()
 }
@@ -681,7 +681,7 @@ mod tests {
     fn bundled_topics_are_complete() {
         for p in [impuls()].into_iter().chain(desks()) {
             let result = crate::profile::validate(&p);
-            assert!(result.is_valid, "{}: {:?}", p.name, result.errors);
+            assert!(result.errors.is_empty(), "{}: {:?}", p.name, result.errors);
             assert!(result.warnings.is_empty(), "{:?}", result.warnings);
             assert!(!subscriptions(&p).is_empty());
         }

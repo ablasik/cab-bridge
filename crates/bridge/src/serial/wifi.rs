@@ -1,7 +1,9 @@
 //! The protocol stream of a W board (src-firmware/firmware/net.cpp), read like a serial port.
-use std::io::{Error, ErrorKind, Read, Write};
+use std::io::{ErrorKind, Read, Write};
 use std::net::{TcpStream, ToSocketAddrs};
 use std::time::{Duration, Instant};
+
+use crate::error::{Error, Result};
 
 use super::protocol::{parse_key, with_checksum};
 
@@ -10,15 +12,6 @@ pub const HOST: &str = "dragonbridge.local";
 const PORT: u16 = 7070;
 /// The controller sends 125 frames a second, so silence means the link is gone.
 const SILENCE: Duration = Duration::from_secs(3);
-pub const NEEDS_CABLE: &str =
-    "Connect the desk to this computer with the DATA cable once. After that Wi-Fi works.";
-
-const TOO_OLD: &str = "The desk has an older firmware than this DragonBridge. Connect it with the DATA cable and update it.";
-
-/// Whether the desk refused the connection until something is done with the cable: trying again does not help.
-pub fn needs_cable(error: &str) -> bool {
-    [NEEDS_CABLE, TOO_OLD].contains(&error)
-}
 
 pub struct WifiStream {
     socket: TcpStream,
@@ -26,23 +19,21 @@ pub struct WifiStream {
 }
 
 /// `key` is the password that the desk told over the cable.
-pub fn connect(key: Option<&str>) -> Result<WifiStream, String> {
-    let key = key.ok_or(NEEDS_CABLE)?;
-    let addresses = (HOST, PORT)
-        .to_socket_addrs()
-        .map_err(|e| format!("Controller not found on Wi-Fi: {e}"))?;
-    let mut error = "Controller not found on Wi-Fi".to_string();
+pub fn connect(key: Option<&str>) -> Result<WifiStream> {
+    let key = key.ok_or(Error::NeedsCable)?;
+    let addresses = (HOST, PORT).to_socket_addrs().map_err(Error::NotOnWifi)?;
+    let mut failed = Error::NotOnWifi(ErrorKind::NotFound.into());
     for address in addresses {
         match TcpStream::connect_timeout(&address, SILENCE) {
             Ok(socket) => {
-                let mut stream = WifiStream::new(socket).map_err(|e| e.to_string())?;
+                let mut stream = WifiStream::new(socket).map_err(Error::WifiSilent)?;
                 stream.log_in(key)?;
                 return Ok(stream);
             }
-            Err(e) => error = format!("Controller does not answer on Wi-Fi: {e}"),
+            Err(e) => failed = Error::WifiSilent(e),
         }
     }
-    Err(error)
+    Err(failed)
 }
 
 impl WifiStream {
@@ -57,24 +48,23 @@ impl WifiStream {
     }
 
     /// The desk sends nothing before the right password.
-    pub fn log_in(&mut self, key: &str) -> Result<(), String> {
-        let silent = |e: Error| format!("Controller does not answer on Wi-Fi: {e}");
+    pub fn log_in(&mut self, key: &str) -> Result {
         self.write_all(with_checksum(&format!("$W,{key}")).as_bytes())
-            .map_err(silent)?;
+            .map_err(Error::WifiSilent)?;
         // Byte by byte: what follows the answer belongs to the reader.
         let (mut line, mut byte) = (Vec::new(), [0u8]);
         while byte[0] != b'\n' && line.len() < 64 {
             match self.read(&mut byte) {
                 Ok(_) => line.push(byte[0]),
                 Err(e) if e.kind() == ErrorKind::TimedOut => {}
-                Err(e) => return Err(silent(e)),
+                Err(e) => return Err(Error::WifiSilent(e)),
             }
         }
         match parse_key(String::from_utf8_lossy(&line).trim()) {
             Some("ok") => Ok(()),
-            Some("no") => Err(NEEDS_CABLE.into()),
-            Some("busy") => Err("Another computer is connected to the desk.".into()),
-            _ => Err(TOO_OLD.into()),
+            Some("no") => Err(Error::NeedsCable),
+            Some("busy") => Err(Error::Busy),
+            _ => Err(Error::OldFirmware),
         }
     }
 }
@@ -90,7 +80,7 @@ impl Read for WifiStream {
             }
             Err(e) if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => {
                 if self.last_data.elapsed() > SILENCE {
-                    Err(Error::new(ErrorKind::ConnectionAborted, "no data"))
+                    Err(std::io::Error::new(ErrorKind::ConnectionAborted, "no data"))
                 } else {
                     Err(ErrorKind::TimedOut.into())
                 }
@@ -135,15 +125,13 @@ mod tests {
             Box::leak(with_checksum(text).into_boxed_str()).as_bytes()
         };
         let ok = [line("$W,ok"), b"$A,1"].concat().leak();
-        assert_eq!(ask(ok), (Ok(()), b"$A,1".to_vec()));
-        assert_eq!(ask(line("$W,no")).0, Err(NEEDS_CABLE.to_string()));
-        assert!(ask(line("$W,busy")).0.is_err());
-        assert!(
-            ask(b"$A,8192,4096,0|B,0000000000000000|C,0000\n")
-                .0
-                .is_err()
-        );
-        assert_eq!(connect(None).err(), Some(NEEDS_CABLE.to_string()));
+        let (taken, rest) = ask(ok);
+        assert!(taken.is_ok() && rest == b"$A,1");
+        assert!(matches!(ask(line("$W,no")).0, Err(Error::NeedsCable)));
+        assert!(matches!(ask(line("$W,busy")).0, Err(Error::Busy)));
+        let old = ask(b"$A,8192,4096,0|B,0000000000000000|C,0000\n").0;
+        assert!(matches!(old, Err(Error::OldFirmware)));
+        assert!(matches!(connect(None), Err(Error::NeedsCable)));
     }
 
     #[test]

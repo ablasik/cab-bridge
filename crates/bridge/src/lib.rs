@@ -1,6 +1,7 @@
 //! The app without its window: the link to the desk, the link to the game and the vehicle profiles.
 
 pub mod commands;
+pub mod error;
 pub mod events;
 pub mod models;
 pub mod mqtt;
@@ -17,8 +18,8 @@ use state::{AppState, Bridge};
 /// Loads the settings and connects to the game. `data` is the app's own folder.
 pub fn start(data: PathBuf, bundled: PathBuf) -> Bridge {
     std::fs::create_dir_all(&data).ok();
-    log::info!("Settings dir: {}", data.display());
-    log::info!("Bundled profiles: {}", bundled.display());
+    tracing::info!(folder = %data.display(), "Settings folder");
+    tracing::info!(folder = %bundled.display(), "Bundled profiles");
     let user_settings = settings::load(&data);
     let bridge_mode = user_settings.bridge_mode.unwrap_or_default();
     let bridge = Bridge::new(AppState {
@@ -40,7 +41,7 @@ pub fn stop(bridge: &Bridge) {
     let mut s = bridge.lock();
     if let Some(cancel) = s.serial_cancel.take() {
         cancel.store(true, Ordering::Relaxed);
-        log::info!("Serial reader stopped on app exit");
+        tracing::info!("Serial reader stopped on app exit");
         mqtt::link_lost(&mut s);
     }
     s.serial_connected = false;

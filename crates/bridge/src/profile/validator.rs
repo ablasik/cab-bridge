@@ -1,19 +1,16 @@
 use std::collections::{HashMap, HashSet};
 
-use serde::{Deserialize, Serialize};
-
+use crate::error::{Doubt, Fault, Item};
 use crate::models::{
     AxisMapping, ButtonMapping, ControlType, ControllerProfile, DashboardGauge, LedMapping,
     MAX_AXES, MAX_BUTTONS, ManipulatorType,
 };
 use crate::serial::menu::MAX_CONTROLS;
 
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone, Default)]
 pub struct ValidationResult {
-    pub is_valid: bool,
-    pub errors: Vec<String>,
-    pub warnings: Vec<String>,
+    pub errors: Vec<Fault>,
+    pub warnings: Vec<Doubt>,
 }
 
 /// A desk has room for this many lamps.
@@ -31,36 +28,35 @@ pub fn validate(profile: &ControllerProfile) -> ValidationResult {
     found.gauges(&profile.gauges);
     found.screen_controls(profile);
     found.topics(profile);
-    found.is_valid = found.errors.is_empty();
     found
 }
 
 impl ValidationResult {
-    fn error(&mut self, text: impl Into<String>) {
-        self.errors.push(text.into());
+    fn error(&mut self, fault: Fault) {
+        self.errors.push(fault);
     }
 
-    fn warning(&mut self, text: String) {
-        self.warnings.push(text);
+    fn warning(&mut self, doubt: Doubt) {
+        self.warnings.push(doubt);
     }
 
     fn whole(&mut self, profile: &ControllerProfile) {
         if profile.name.is_empty() {
-            self.error("Profile name is required");
+            self.error(Fault::NoName);
         }
         if profile.locomotive.is_empty() {
-            self.error("Locomotive required");
+            self.error(Fault::NoLocomotive);
         }
         if profile.axes.is_empty() && profile.buttons.is_empty() {
-            self.error("Profile must have at least 1 axis or button");
+            self.error(Fault::Empty);
         }
-        for (kind, found, most) in [
-            ("axes", profile.axes.len(), MAX_AXES),
-            ("buttons", profile.buttons.len(), MAX_BUTTONS),
-            ("LEDs", profile.leds.len(), MAX_LEDS),
+        for (item, found, most) in [
+            (Item::Axis, profile.axes.len(), MAX_AXES),
+            (Item::Button, profile.buttons.len(), MAX_BUTTONS),
+            (Item::Led, profile.leds.len(), MAX_LEDS),
         ] {
             if found > most {
-                self.error(format!("Max {most} {kind} allowed, found {found}"));
+                self.error(Fault::TooMany { item, most, found });
             }
         }
     }
@@ -70,16 +66,26 @@ impl ValidationResult {
         for axis in axes {
             let (name, index, topic) = (&axis.name, axis.index, &axis.mqtt_topic);
             if !topic.is_empty() && !topics.insert(topic) {
-                self.error(format!("Duplicate axis topic: {topic}"));
+                self.error(Fault::SameTopic(topic.clone()));
             }
             if !indexes.insert(index) {
-                self.error(format!("Duplicate axis index: {index}"));
+                self.error(Fault::SameIndex {
+                    item: Item::Axis,
+                    index,
+                });
             }
             if name.is_empty() {
-                self.error(format!("Axis {index} needs a name"));
+                self.error(Fault::Unnamed {
+                    item: Item::Axis,
+                    number: index.into(),
+                });
             }
             if usize::from(index) >= MAX_AXES {
-                self.error(format!("Axis '{name}' needs an index below {MAX_AXES}"));
+                self.error(Fault::HighIndex {
+                    item: Item::Axis,
+                    name: name.clone(),
+                    most: MAX_AXES,
+                });
             }
             // A labelled lever counts its positions, another one has a value.
             let (from, to) = if axis.is_labelled() {
@@ -89,15 +95,13 @@ impl ValidationResult {
             };
             let travel = from.min(to)..=from.max(to);
             if axis.neutral.is_some_and(|n| !travel.contains(&n)) {
-                self.error(format!(
-                    "Axis '{name}' has its neutral position outside the travel"
-                ));
+                self.error(Fault::NeutralOutside(name.clone()));
             }
             if !axis.step_values.is_empty() && axis.step_values.len() != axis.step_labels.len() {
-                self.error(format!("Axis '{name}' needs one stepValue for each label"));
+                self.error(Fault::StepValues(name.clone()));
             }
             if axis.manipulator_type == ManipulatorType::Stepped && axis.step_labels.is_empty() {
-                self.warning(format!("Stepped axis '{name}' has no stepLabels"));
+                self.warning(Doubt::NoStepLabels(name.clone()));
             }
         }
     }
@@ -107,15 +111,23 @@ impl ValidationResult {
         for button in buttons {
             let (name, index) = (&button.name, button.index);
             if !indexes.insert(index) {
-                self.error(format!("Duplicate button index: {index}"));
+                self.error(Fault::SameIndex {
+                    item: Item::Button,
+                    index,
+                });
             }
             if name.is_empty() {
-                self.error(format!("Button {index} needs a name"));
+                self.error(Fault::Unnamed {
+                    item: Item::Button,
+                    number: index.into(),
+                });
             }
             if usize::from(index) >= MAX_BUTTONS {
-                self.error(format!(
-                    "Button '{name}' needs an index below {MAX_BUTTONS}"
-                ));
+                self.error(Fault::HighIndex {
+                    item: Item::Button,
+                    name: name.clone(),
+                    most: MAX_BUTTONS,
+                });
             }
         }
     }
@@ -127,19 +139,26 @@ impl ValidationResult {
             let (name, index, topic) = (&led.name, led.index, &led.mqtt_topic);
             let other = |old: f64| old != led.threshold;
             if !topic.is_empty() && thresholds.insert(topic, led.threshold).is_some_and(other) {
-                self.error(format!("Conflicting LED thresholds for {topic}"));
+                self.error(Fault::Thresholds(topic.clone()));
             }
             if name.is_empty() {
-                self.error(format!("LED {index} needs a name"));
+                self.error(Fault::Unnamed {
+                    item: Item::Led,
+                    number: index.into(),
+                });
             }
             if usize::from(index) >= MAX_LEDS {
-                self.error(format!("LED '{name}' needs an index below {MAX_LEDS}"));
+                self.error(Fault::HighIndex {
+                    item: Item::Led,
+                    name: name.clone(),
+                    most: MAX_LEDS,
+                });
             }
             if !(0.0..=1.0).contains(&led.threshold) {
-                self.error(format!("LED '{name}' needs a threshold from 0 to 1"));
+                self.error(Fault::Threshold(name.clone()));
             }
             if led.button.is_some_and(|b| usize::from(b) >= MAX_BUTTONS) {
-                self.error(format!("LED '{name}' is in a button that does not exist"));
+                self.error(Fault::NoSuchButton(name.clone()));
             }
         }
     }
@@ -148,10 +167,13 @@ impl ValidationResult {
         for (i, gauge) in gauges.iter().enumerate() {
             let name = &gauge.name;
             if name.is_empty() {
-                self.error(format!("Gauge {} needs a name", i + 1));
+                self.error(Fault::Unnamed {
+                    item: Item::Gauge,
+                    number: i + 1,
+                });
             }
             if gauge.decimals > 4 {
-                self.error(format!("Gauge '{name}' can have 4 decimals at most"));
+                self.error(Fault::Decimals(name.clone()));
             }
         }
     }
@@ -159,14 +181,19 @@ impl ValidationResult {
     fn screen_controls(&mut self, profile: &ControllerProfile) {
         let shown = profile.visible_controls().count();
         if shown > MAX_CONTROLS {
-            self.error(format!(
-                "Max {MAX_CONTROLS} screen controls allowed, found {shown}"
-            ));
+            self.error(Fault::TooMany {
+                item: Item::ScreenControl,
+                most: MAX_CONTROLS,
+                found: shown,
+            });
         }
         for (i, control) in profile.screen_controls.iter().enumerate() {
             let label = &control.label;
             if label.is_empty() {
-                self.error(format!("Screen control {} needs a name", i + 1));
+                self.error(Fault::Unnamed {
+                    item: Item::ScreenControl,
+                    number: i + 1,
+                });
             }
             self.fits(label, MAX_LABEL);
             for option in &control.options {
@@ -178,9 +205,11 @@ impl ValidationResult {
                 ControlType::Choice => options >= 2,
             };
             if !enough {
-                self.error(format!(
-                    "Screen control '{label}' is not valid: type '{kind}' with {options} options"
-                ));
+                self.error(Fault::Options {
+                    name: label.clone(),
+                    kind,
+                    options,
+                });
             }
         }
     }
@@ -188,7 +217,10 @@ impl ValidationResult {
     /// A name on the screen of the desk.
     fn fits(&mut self, name: &str, most: usize) {
         if name.chars().count() > most {
-            self.error(format!("The name '{name}' is longer than {most} letters"));
+            self.error(Fault::LongName {
+                name: name.into(),
+                most,
+            });
         }
     }
 
@@ -210,11 +242,12 @@ impl ValidationResult {
         topics.extend(controls.map(|c| (&*c.label, &*c.mqtt_topic)));
         for (name, topic) in topics {
             if topic.is_empty() {
-                self.warning(format!("'{name}' has no MQTT topic"));
+                self.warning(Doubt::NoTopic(name.into()));
             } else if !topic.contains('/') {
-                self.warning(format!(
-                    "'{name}' needs a full MQTT topic (category/field), found '{topic}'"
-                ));
+                self.warning(Doubt::BareTopic {
+                    name: name.into(),
+                    topic: topic.into(),
+                });
             }
         }
     }
@@ -242,7 +275,7 @@ mod tests {
         p.axes[1].mqtt_topic.clear();
         p.leds[1].mqtt_topic = p.leds[0].mqtt_topic.clone();
         p.leds[1].threshold = p.leds[0].threshold;
-        assert!(validate(&p).is_valid);
+        assert!(validate(&p).errors.is_empty());
     }
 
     #[test]
@@ -256,7 +289,9 @@ mod tests {
             }),
             ("Axis 0 needs", |p| p.axes[0].name.clear()),
             ("Button 0 needs", |p| p.buttons[0].name.clear()),
-            ("Duplicate axis", |p| p.axes[1].index = p.axes[0].index),
+            ("Duplicate index: Axis", |p| {
+                p.axes[1].index = p.axes[0].index
+            }),
             ("Duplicate axis topic", |p| {
                 p.axes[1].mqtt_topic = p.axes[0].mqtt_topic.clone()
             }),
@@ -265,7 +300,7 @@ mod tests {
                 p.leds[1].threshold = 0.8;
                 p.leds[0].threshold = 0.2;
             }),
-            ("Duplicate button", |p| {
+            ("Duplicate index: Button", |p| {
                 p.buttons[1].index = p.buttons[0].index
             }),
             ("LED 0 needs", |p| p.leds[0].name.clear()),
@@ -286,7 +321,7 @@ mod tests {
             fault(&mut profile);
             let errors = validate(&profile).errors;
             assert!(
-                errors.iter().any(|e| e.contains(message)),
+                errors.iter().any(|e| e.to_string().contains(message)),
                 "{message}: {errors:?}"
             );
         }

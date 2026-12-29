@@ -1,0 +1,215 @@
+//! What happened in the app, and the report for help.
+
+use std::time::SystemTime;
+
+use dragon_bridge::error::Error;
+use dragon_bridge_diagnostics::{Event, EventId, Section};
+use dragon_bridge_ui as kit;
+use dragon_bridge_ui::Palette;
+use egui::{Align, Layout, RichText, Sense, Stroke, Ui, WidgetInfo, vec2};
+use egui_lucide::Lucide;
+use tracing::Level;
+
+use super::Panel;
+use crate::i18n::{self, tr};
+use crate::live::{Link, View};
+use crate::page::Cx;
+use crate::widgets::note;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum Filter {
+    #[default]
+    All,
+    Problems,
+    Errors,
+}
+
+impl Filter {
+    fn takes(self, level: Level) -> bool {
+        // The worst level is the smallest one.
+        match self {
+            Self::All => true,
+            Self::Problems => level <= Level::WARN,
+            Self::Errors => level == Level::ERROR,
+        }
+    }
+}
+
+#[derive(Default)]
+pub struct Diagnostics {
+    filter: Filter,
+    /// The event that shows all it has.
+    open: Option<EventId>,
+    /// Bring that one into view.
+    scroll: bool,
+}
+
+impl Diagnostics {
+    pub fn open(&mut self, event: EventId) {
+        *self = Self {
+            open: Some(event),
+            scroll: true,
+            ..Self::default()
+        };
+    }
+
+    pub fn show(&mut self, ui: &mut Ui, cx: &mut Cx<'_>, tests: &Panel) {
+        if kit::wide_button(ui, tr("Save report"), kit::Button::Normal).clicked() {
+            save(cx, tests);
+        }
+        ui.add_space(4.0);
+        note(
+            ui,
+            tr(
+                "The report stays on this computer. It has the log, the settings and the state of the desk, without the Wi-Fi password of the desk.",
+            ),
+        );
+        ui.add_space(12.0);
+        let filters = [
+            (Filter::All, tr("All events")),
+            (Filter::Problems, tr("Problems")),
+            (Filter::Errors, tr("Only errors")),
+        ];
+        kit::segmented(ui, &mut self.filter, &filters);
+        ui.add_space(8.0);
+        let (events, filter) = (cx.log.events(), self.filter);
+        let mut shown = events
+            .iter()
+            .rev()
+            .filter(|e| filter.takes(e.level))
+            .peekable();
+        if shown.peek().is_none() {
+            note(ui, tr("No events"));
+        }
+        for event in shown {
+            self.row(ui, event);
+        }
+    }
+
+    fn row(&mut self, ui: &mut Ui, event: &Event) {
+        let p = Palette::get();
+        let open = self.open == Some(event.id);
+        let (picture, color, level) = match event.level {
+            Level::ERROR => (Lucide::CircleAlert, p.danger, tr("Error")),
+            Level::WARN => (Lucide::TriangleAlert, p.warning, tr("Warning")),
+            _ => (Lucide::Info, p.dim, tr("Information")),
+        };
+        let text = event.shown.as_deref().unwrap_or(tr(&event.text));
+        let text = match event.times {
+            1 => text.to_owned(),
+            times => format!("{text} ×{times}"),
+        };
+        let time = event.time.strftime("%H:%M:%S").to_string();
+        let row = ui.scope(|ui| {
+            ui.set_width(ui.available_width());
+            ui.add_space(8.0);
+            ui.horizontal_top(|ui| {
+                ui.label(RichText::new(&time).monospace().size(12.0).color(p.dim));
+                ui.add(kit::icon(picture, 14.0, color));
+                let fold = if open {
+                    Lucide::ChevronUp
+                } else {
+                    Lucide::ChevronDown
+                };
+                ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
+                    ui.add(kit::icon(fold, 14.0, p.dim));
+                    ui.with_layout(Layout::top_down(Align::Min), |ui| {
+                        ui.label(RichText::new(&text).size(13.0).color(p.ink));
+                    });
+                });
+            });
+            ui.add_space(8.0);
+        });
+        let head = row.response.interact(Sense::click());
+        let label = format!("{time} {level}: {text}");
+        head.widget_info(|| WidgetInfo::selected(egui::Role::Button, true, open, &label));
+        if head.hovered() || head.has_focus() {
+            ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+        }
+        if head.clicked() {
+            self.open = (!open).then_some(event.id);
+        }
+        if open {
+            if std::mem::take(&mut self.scroll) {
+                head.scroll_to_me(Some(Align::Center));
+            }
+            details(ui, event);
+        }
+        let (line, _) = ui.allocate_exact_size(vec2(ui.available_width(), 1.0), Sense::hover());
+        ui.painter()
+            .hline(line.x_range(), line.center().y, Stroke::new(1.0, p.line));
+    }
+}
+
+fn details(ui: &mut Ui, event: &Event) {
+    let p = Palette::get();
+    let mut line = |name: &str, text: &str| {
+        ui.label(RichText::new(name).size(12.0).color(p.dim));
+        let text = RichText::new(text).monospace().size(12.0).color(p.ink);
+        ui.add(egui::Label::new(text).wrap().selectable(true));
+        ui.add_space(6.0);
+    };
+    if let Some(cause) = &event.cause {
+        line(tr("Cause"), cause);
+    }
+    line(tr("In the log"), &event.text);
+    line(tr("Source"), &event.source);
+}
+
+fn save(cx: &mut Cx<'_>, tests: &Panel) {
+    let today = jiff::ZonedDateTime::now().strftime("%Y-%m-%d");
+    let dialog = rfd::FileDialog::new()
+        .add_filter("TXT", &["txt"])
+        .set_file_name(format!("dragon-bridge-{today}.txt"));
+    let Some(path) = dialog.save_file() else {
+        return;
+    };
+    match cx
+        .log
+        .write_report(&path, &sections(cx.v, cx.link, cx.gpu, tests))
+    {
+        Ok(()) => cx.nav.say(tr("Report saved")),
+        Err(e) => cx.nav.fail(&Error::Export(e)),
+    }
+}
+
+/// What the app knows about itself, the computer and the desk.
+pub(super) fn sections(
+    v: &View,
+    link: &Link,
+    gpu: Option<&egui_wgpu::RenderState>,
+    tests: &Panel,
+) -> [Section; 3] {
+    let gpu = gpu.map(|g| g.adapter.get_info());
+    let app = format!(
+        "version: {}\ntime: {}\nsystem: {} {}\ngraphics: {}\nlanguage: {}\ngame connected: {}\nvehicle: {}",
+        env!("CARGO_PKG_VERSION"),
+        jiff::ZonedDateTime::now(),
+        std::env::consts::OS,
+        std::env::consts::ARCH,
+        gpu.map_or("none".into(), |g| format!("{} ({})", g.name, g.backend)),
+        i18n::language(),
+        v.game,
+        v.profile.as_ref().map_or("none", |p| p.name.as_str()),
+    );
+    // By name and not all of it: the password of the desk stays out, and so does what is added later.
+    let settings = link.bridge.lock().user_settings.clone();
+    let settings = format!(
+        "last vehicle: {:?}\nlast port: {:?}\nconnects by itself: {}\nto the game: {:?}\nknows the password of the desk: {}\nstored stops: {:#?}",
+        settings.last_profile,
+        settings.last_serial,
+        settings.auto_connect,
+        settings.bridge_mode,
+        settings.desk_key.is_some(),
+        settings.calibrations,
+    );
+    let desk = format!(
+        "port: {:?}\nreceiving: {}\nsettings: {:#?}\nstate: {}",
+        v.port,
+        v.receiving(),
+        v.config,
+        tests.report(v.config.as_ref(), v.live.as_ref(), SystemTime::now()),
+    );
+    [("App", app), ("Settings", settings), ("Desk", desk)]
+        .map(|(title, text)| Section { title, text })
+}

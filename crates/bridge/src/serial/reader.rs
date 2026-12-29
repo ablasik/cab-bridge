@@ -212,10 +212,7 @@ impl SerialReader {
 
     fn run(&mut self) {
         let cancel = self.cancel.clone();
-        log::info!(
-            "Serial reader started — warming up for {}ms",
-            Self::WARMUP.as_millis()
-        );
+        tracing::info!(milliseconds = %Self::WARMUP.as_millis(), "Serial reader warms up");
         let mut buf = [0u8; 512];
 
         // Phase 1: warmup — read and discard to flush stale CDC data.
@@ -225,7 +222,7 @@ impl SerialReader {
                 Ok(_) => {} // discard
                 Err(ref e) if e.kind() == std::io::ErrorKind::TimedOut => {}
                 Err(e) => {
-                    log::error!("Serial read error during warmup: {e}");
+                    tracing::error!(cause = %e, "Serial read error");
                     self.lost(&cancel);
                     return;
                 }
@@ -233,7 +230,7 @@ impl SerialReader {
         }
         self.line_buf.clear();
         self.heard = Instant::now();
-        log::info!("Serial reader warmup complete — processing frames");
+        tracing::info!("Serial reader started");
 
         // Phase 2: normal operation.
         let mut returned = (self.clock)();
@@ -253,7 +250,7 @@ impl SerialReader {
                 // The link stands still again: what comes next may have waited too.
                 Err(ref e) if e.kind() == std::io::ErrorKind::TimedOut => self.resumed = None,
                 Err(e) => {
-                    log::error!("Serial read error: {e}");
+                    tracing::error!(cause = %e, "Serial read error");
                     self.lost(&cancel);
                     break;
                 }
@@ -266,12 +263,12 @@ impl SerialReader {
         if cancel.load(Ordering::Relaxed) {
             self.power_off(&cancel);
         }
-        log::info!("Serial reader stopped");
+        tracing::info!("Serial reader stopped");
     }
 
     fn silence(&mut self, cancel: &AtomicBool) {
         if !self.silent {
-            log::warn!("Controller is silent, power off");
+            tracing::warn!("Controller is silent, power off");
             self.silent = true;
             self.resumed = None;
             self.power_off(cancel);
@@ -410,7 +407,7 @@ impl SerialReader {
         if !text.is_empty()
             && let Err(e) = self.port.write_all(text.as_bytes())
         {
-            log::warn!("Controller does not take screen data: {e}");
+            tracing::warn!(cause = %e, "Controller does not take screen data");
             self.screen.telemetry.failed(now);
         }
         self.app.emit(Event::Controller(ControllerStatePayload {

@@ -6,7 +6,7 @@ use dragon_bridge_ui as kit;
 use egui::{Align2, FontId, Response, RichText, Sense, Stroke, Ui, UiBuilder, pos2, vec2};
 use egui_lucide::Lucide;
 
-use crate::i18n::{self, tr};
+use crate::i18n::tr;
 use crate::page::{Content, Cx, Page};
 use crate::widgets::{self, eyebrow, heading, icon, note, split_panel};
 use dragon_bridge_ui::Palette;
@@ -192,7 +192,7 @@ impl Vehicles {
         let known = |d: &Detail| d.name == name && d.language == language;
         if !self.detail.as_ref().is_some_and(known) {
             let loaded = profile::load_profile(name.to_owned(), &cx.link.bridge);
-            let profile = loaded.map_err(|e| cx.nav.complain(i18n::error(&e))).ok();
+            let profile = loaded.map_err(|e| cx.nav.fail(&e)).ok();
             self.detail = Some(Detail {
                 name: name.to_owned(),
                 language,

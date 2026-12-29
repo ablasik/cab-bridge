@@ -1,5 +1,6 @@
 //! Tests and diagnosis of the desk.
 
+mod diagnostics;
 mod history;
 mod tests_panel;
 
@@ -16,7 +17,7 @@ use crate::i18n::{self, tr};
 use crate::live::{Link, View};
 use crate::page::{Content, Cx, Page};
 use crate::twin;
-use crate::widgets::{self, heading, icon, jump, note, side_name, split_panel};
+use crate::widgets::{heading, icon, jump, note, side_name, split_panel};
 use dragon_bridge_ui::Palette;
 
 /// The margin the window leaves round a page.
@@ -24,8 +25,18 @@ const MARGIN: f32 = 28.0;
 
 #[derive(Default)]
 pub struct Service {
+    tab: Tab,
     panel: Panel,
+    diagnostics: diagnostics::Diagnostics,
     history: history::History,
+}
+
+/// The right side of the page.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum Tab {
+    #[default]
+    Tests,
+    Diagnostics,
 }
 
 impl Service {
@@ -155,6 +166,10 @@ impl Content for Service {
 
     fn show(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {
         let p = Palette::get();
+        if let Some(event) = cx.nav.event.take() {
+            self.tab = Tab::Diagnostics;
+            self.diagnostics.open(event);
+        }
         let (left, right) = split_panel(ui.max_rect().expand(MARGIN));
         ui.painter().rect_filled(left, 0.0, p.page);
         ui.painter()
@@ -166,13 +181,18 @@ impl Content for Service {
                 .show(ui, |ui| self.list(ui, cx));
         });
         ui.scope_builder(UiBuilder::new().max_rect(right.shrink(MARGIN)), |ui| {
+            let tabs = [
+                (Tab::Tests, tr("Tests")),
+                (Tab::Diagnostics, tr("Diagnostics")),
+            ];
+            kit::segmented(ui, &mut self.tab, &tabs);
+            ui.add_space(12.0);
             egui::ScrollArea::vertical()
-                .id_salt("service-tests")
+                .id_salt(("service", self.tab == Tab::Tests))
                 .auto_shrink(false)
-                .show(ui, |ui| {
-                    widgets::title(ui, tr("Tests and diagnostics"));
-                    ui.add_space(12.0);
-                    self.panel.show(ui, cx);
+                .show(ui, |ui| match self.tab {
+                    Tab::Tests => self.panel.show(ui, cx),
+                    Tab::Diagnostics => self.diagnostics.show(ui, cx, &self.panel),
                 });
         });
     }

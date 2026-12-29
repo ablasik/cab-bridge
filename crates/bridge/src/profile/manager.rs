@@ -1,6 +1,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use crate::error::{Error, Result};
 use crate::models::{ControllerProfile, ProfileSummary};
 
 /// Resolves the profiles directory relative to the executable (dev fallback).
@@ -52,7 +53,7 @@ fn profiles_in(dir: &Path) -> Vec<(PathBuf, ControllerProfile)> {
         }
         match load_profile_from_path(&path) {
             Ok(p) => found.push((path, p)),
-            Err(e) => log::warn!("Skipping invalid profile {path:?}: {e}"),
+            Err(e) => tracing::warn!(cause = %e.full(), "An unreadable profile is left out"),
         }
     }
     found.sort_by(|a, b| a.1.name.cmp(&b.1.name));
@@ -85,18 +86,23 @@ fn find(dir: &Path, name: &str) -> Option<(PathBuf, ControllerProfile)> {
     profiles_in(dir).into_iter().find(|(_, p)| p.name == name)
 }
 
-pub fn load_profile_by_name(dirs: &ProfileDirs, name: &str) -> Result<ControllerProfile, String> {
+pub fn load_profile_by_name(dirs: &ProfileDirs, name: &str) -> Result<ControllerProfile> {
     find(&dirs.user, name)
         .or_else(|| find(&dirs.bundled, name))
         .map(|(_, p)| p)
-        .ok_or_else(|| format!("Profile '{name}' not found"))
+        .ok_or_else(|| Error::NoProfile(name.into()))
 }
 
-pub fn load_profile_from_path(path: &Path) -> Result<ControllerProfile, String> {
-    let content = fs::read_to_string(path).map_err(|e| e.to_string())?;
+pub fn load_profile_from_path(path: &Path) -> Result<ControllerProfile> {
+    let content = fs::read_to_string(path).map_err(|source| Error::Read {
+        path: path.into(),
+        source,
+    })?;
     // Notepad on Windows may add a byte order mark.
-    serde_json::from_str(content.trim_start_matches('\u{feff}'))
-        .map_err(|e| format!("Parse error in {path:?}: {e}"))
+    serde_json::from_str(content.trim_start_matches('\u{feff}')).map_err(|source| Error::Parse {
+        path: path.into(),
+        source,
+    })
 }
 
 fn exists(dirs: &ProfileDirs, name: &str) -> bool {
@@ -111,39 +117,35 @@ pub fn free_name(dirs: &ProfileDirs, name: &str) -> String {
 }
 
 /// Save a profile loaded as `original`, None for a new one. Never replaces another profile.
-pub fn store(
-    dirs: &ProfileDirs,
-    profile: &ControllerProfile,
-    original: Option<&str>,
-) -> Result<(), String> {
+pub fn store(dirs: &ProfileDirs, profile: &ControllerProfile, original: Option<&str>) -> Result {
     if original != Some(&profile.name) && exists(dirs, &profile.name) {
-        return Err(format!("A profile named '{}' already exists", profile.name));
+        return Err(Error::ProfileExists(profile.name.clone()));
     }
     save_profile(dirs, profile)?;
     match original.and_then(|name| find(&dirs.user, name)) {
         Some((path, old)) if old.name != profile.name => {
-            fs::remove_file(path).map_err(|e| format!("Failed to delete: {e}"))
+            fs::remove_file(path).map_err(Error::Delete)
         }
         _ => Ok(()),
     }
 }
 
-fn save_profile(dirs: &ProfileDirs, profile: &ControllerProfile) -> Result<(), String> {
-    fs::create_dir_all(&dirs.user).map_err(|e| e.to_string())?;
+fn save_profile(dirs: &ProfileDirs, profile: &ControllerProfile) -> Result {
+    fs::create_dir_all(&dirs.user).map_err(Error::Save)?;
     let path = find(&dirs.user, &profile.name)
         .map_or_else(|| free_path(&dirs.user, &profile.name), |(path, _)| path);
-    let json = serde_json::to_string_pretty(profile).map_err(|e| e.to_string())?;
-    crate::settings::write_file(&path, &json).map_err(|e| format!("Failed to save: {e}"))
+    let json = serde_json::to_string_pretty(profile).map_err(|e| Error::Save(e.into()))?;
+    crate::settings::write_file(&path, &json).map_err(Error::Save)
 }
 
 /// Deleting an edited bundled profile brings the original back.
-pub fn delete_profile(dirs: &ProfileDirs, name: &str) -> Result<(), String> {
+pub fn delete_profile(dirs: &ProfileDirs, name: &str) -> Result {
     if let Some((path, _)) = find(&dirs.user, name) {
-        return fs::remove_file(&path).map_err(|e| format!("Failed to delete: {e}"));
+        return fs::remove_file(&path).map_err(Error::Delete);
     }
     match find(&dirs.bundled, name) {
-        Some(_) => Err("A bundled profile cannot be deleted".to_string()),
-        None => Err(format!("Profile '{name}' not found")),
+        Some(_) => Err(Error::Bundled),
+        None => Err(Error::NoProfile(name.into())),
     }
 }
 

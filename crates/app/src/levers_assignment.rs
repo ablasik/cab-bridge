@@ -112,7 +112,7 @@ pub fn steps(
     if let Some(stops) = save {
         match save_calibration(axis.index, stops, &cx.link.bridge) {
             Ok(()) => cx.nav.say(tr("Positions stored")),
-            Err(e) => cx.nav.complain(i18n::error(&e)),
+            Err(e) => cx.nav.fail(&e),
         }
         *captured = None;
     }

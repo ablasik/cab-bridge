@@ -71,8 +71,8 @@ impl Prefs {
         }
     }
 
-    /// Returns what the driver should know when that fails, once until it works again.
-    pub fn save_changes(&mut self) -> Option<String> {
+    /// Returns why that failed, once until it works again.
+    pub fn save_changes(&mut self) -> Option<std::io::Error> {
         let waits = self.failed.is_some_and(|at| at.elapsed() < AGAIN);
         if self.values == self.saved || waits {
             return None;
@@ -95,11 +95,7 @@ impl Prefs {
             }
             Err(e) => {
                 self.failed = Some(Instant::now());
-                let said = crate::i18n::format(
-                    "The settings of the window could not be saved: {error}",
-                    &[("error", &e.to_string())],
-                );
-                first.then_some(said)
+                first.then_some(e)
             }
         }
     }

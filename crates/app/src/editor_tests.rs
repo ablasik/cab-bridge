@@ -186,6 +186,7 @@ fn copies_and_imports_get_their_own_names_and_revert_reads_the_file_again() {
         draft: &mut app.draft,
         prefs: &mut app.prefs,
         desk: &mut app.desk,
+        log: &app.log,
         gpu: None,
     };
     app.pages.editor.import_from(&mut cx, &file);

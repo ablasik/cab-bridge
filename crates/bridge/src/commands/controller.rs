@@ -1,32 +1,33 @@
 use serde_json::Value;
 
+use crate::error::{Error, Result};
 use crate::serial::settings_page;
 use crate::state::Bridge;
 
 /// Asks the settings page of the desk. A form changes something there. It may take a moment: not for the thread of the
 /// window.
-fn ask(app: &Bridge, path: &str, form: Option<&str>) -> Result<String, String> {
+fn ask(app: &Bridge, path: &str, form: Option<&str>) -> Result<String> {
     let (port, key) = {
         let s = app.lock();
         (s.serial_port.clone(), s.user_settings.desk_key.clone())
     };
-    let port = port.ok_or("Controller not connected")?;
+    let port = port.ok_or(Error::NotConnected)?;
     settings_page::request(&port, path, form, key.as_deref())
 }
 
-fn read(app: &Bridge, path: &str) -> Result<Value, String> {
-    serde_json::from_str(&ask(app, path, None)?).map_err(|e| e.to_string())
+fn read(app: &Bridge, path: &str) -> Result<Value> {
+    serde_json::from_str(&ask(app, path, None)?).map_err(Error::Answer)
 }
 
-fn change(app: &Bridge, path: &str, form: &str) -> Result<(), String> {
+fn change(app: &Bridge, path: &str, form: &str) -> Result {
     ask(app, path, Some(form)).map(drop)
 }
 
-pub fn controller_config(app: &Bridge) -> Result<Value, String> {
+pub fn controller_config(app: &Bridge) -> Result<Value> {
     read(app, "/api/config")
 }
 
-pub fn controller_state(app: &Bridge) -> Result<Value, String> {
+pub fn controller_state(app: &Bridge) -> Result<Value> {
     read(app, "/api/state")
 }
 
@@ -41,7 +42,7 @@ pub struct Tuning {
 }
 
 /// The desk refuses a lever that was read before its last change, its `revision`.
-pub fn set_haptics(lever: u8, tuning: Tuning, revision: u32, app: &Bridge) -> Result<(), String> {
+pub fn set_haptics(lever: u8, tuning: Tuning, revision: u32, app: &Bridge) -> Result {
     let Tuning {
         feel,
         strength,
@@ -53,7 +54,7 @@ pub fn set_haptics(lever: u8, tuning: Tuning, revision: u32, app: &Bridge) -> Re
     change(app, "/api/haptics", &form)
 }
 
-pub fn test_lamps(enabled: bool, app: &Bridge) -> Result<(), String> {
+pub fn test_lamps(enabled: bool, app: &Bridge) -> Result {
     let form = format!("enabled={}", u8::from(enabled));
     change(app, "/api/test-lamps", &form)
 }
@@ -100,7 +101,7 @@ impl CurveRequest {
         Self { lever, command }
     }
 
-    fn form(&self) -> Result<String, String> {
+    fn form(&self) -> Result<String> {
         let lever = self.lever;
         let (mode, curve) = match &self.command {
             CurveCommand::Trial(curve) => ("trial", curve),
@@ -108,7 +109,7 @@ impl CurveRequest {
             CurveCommand::Stop => return Ok(format!("lever={lever}&mode=stop")),
         };
         if !(2..=80).contains(&curve.points.len()) {
-            return Err("Invalid curve".into());
+            return Err(Error::InvalidCurve);
         }
         let points: Vec<_> = curve
             .points
@@ -126,7 +127,7 @@ impl CurveRequest {
     }
 }
 
-pub fn set_curve(request: &CurveRequest, app: &Bridge) -> Result<(), String> {
+pub fn set_curve(request: &CurveRequest, app: &Bridge) -> Result {
     change(app, "/api/curve", &request.form()?)
 }
 
@@ -146,7 +147,7 @@ pub fn set_lever(
     settings: LeverSettings,
     revision: Option<u32>,
     app: &Bridge,
-) -> Result<(), String> {
+) -> Result {
     let LeverSettings {
         zone,
         emergency,
@@ -180,7 +181,7 @@ impl LeverPoint {
 }
 
 /// Store the current position.
-pub fn calibrate_lever(lever: u8, point: LeverPoint, app: &Bridge) -> Result<(), String> {
+pub fn calibrate_lever(lever: u8, point: LeverPoint, app: &Bridge) -> Result {
     let point = match point {
         LeverPoint::Low => "low",
         LeverPoint::Neutral => "neutral",
@@ -194,17 +195,17 @@ pub fn calibrate_lever(lever: u8, point: LeverPoint, app: &Bridge) -> Result<(),
 }
 
 /// Writes a force curve where the owner chose to keep it.
-pub fn export_curve(path: &std::path::Path, json: &str) -> Result<(), String> {
+pub fn export_curve(path: &std::path::Path, json: &str) -> Result {
     if json.len() > 32768 || !serde_json::from_str::<Value>(json).is_ok_and(|v| v.is_object()) {
-        return Err("Invalid curve".into());
+        return Err(Error::InvalidCurve);
     }
     if !path
         .extension()
         .is_some_and(|ext| ext.eq_ignore_ascii_case("json"))
     {
-        return Err("Choose a JSON file".into());
+        return Err(Error::NotJson);
     }
-    std::fs::write(path, json).map_err(|e| e.to_string())
+    std::fs::write(path, json).map_err(Error::Export)
 }
 
 #[cfg(test)]

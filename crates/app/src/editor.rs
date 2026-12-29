@@ -215,7 +215,7 @@ impl Editor {
             }
             Then::Select(name) => match profile::load_profile(name.clone(), bridge) {
                 Ok(loaded) => self.show_profile(Some(name), loaded),
-                Err(e) => cx.nav.complain(i18n::error(&e)),
+                Err(e) => cx.nav.fail(&e),
             },
             Then::Duplicate(new) => {
                 let Some(source) = self.selected.clone() else {
@@ -229,7 +229,7 @@ impl Editor {
                         cx.link.reload_profiles();
                         say(cx, r#"Duplicated as "{name}""#, &new);
                     }
-                    Err(e) => cx.nav.complain(i18n::error(&e)),
+                    Err(e) => cx.nav.fail(&e),
                 }
             }
             Then::Activate => {
@@ -254,7 +254,7 @@ impl Editor {
                         }
                         say(cx, r#"Deleted "{name}""#, &name);
                     }
-                    Err(e) => cx.nav.complain(i18n::error(&e)),
+                    Err(e) => cx.nav.fail(&e),
                 }
             }
         }
@@ -278,7 +278,7 @@ impl Editor {
             None => self.selected.clone(),
         };
         if let Err(e) = profile::save_profile(data.clone(), original.clone(), &cx.link.bridge) {
-            return cx.nav.complain(i18n::error(&e));
+            return cx.nav.fail(&e);
         }
         let name = data.name.clone();
         let active = cx.v.profile.as_ref().map(|a| &a.name);
@@ -300,7 +300,7 @@ impl Editor {
         };
         match profile::load_profile(name, &cx.link.bridge) {
             Ok(loaded) => (self.draft, self.dirty, self.open) = (Some(loaded), false, None),
-            Err(e) => cx.nav.complain(i18n::error(&e)),
+            Err(e) => cx.nav.fail(&e),
         }
     }
 
@@ -320,7 +320,7 @@ impl Editor {
                 say(cx, r#"Imported "{name}""#, &imported.name);
                 self.request(cx, Then::Select(imported.name));
             }
-            Err(e) => cx.nav.complain(i18n::error(&e)),
+            Err(e) => cx.nav.fail(&e),
         }
     }
 
@@ -337,7 +337,7 @@ impl Editor {
         let path = path.to_string_lossy().into_owned();
         match profile::export_profile(name.clone(), path, &cx.link.bridge) {
             Ok(()) => say(cx, r#"Exported "{name}""#, &name),
-            Err(e) => cx.nav.complain(i18n::error(&e)),
+            Err(e) => cx.nav.fail(&e),
         }
     }
 

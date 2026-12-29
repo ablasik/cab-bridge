@@ -6,6 +6,7 @@ use egui::{RichText, Ui};
 use egui_lucide::Lucide;
 
 use super::{Editor, Name, Then};
+use crate::errors;
 use crate::i18n::{self, tr};
 use crate::page::Cx;
 use crate::widgets::heading;
@@ -110,8 +111,8 @@ pub fn validation(ui: &mut Ui, expanded: &mut bool, result: &ValidationResult) {
         return;
     }
     let lines = || {
-        let errors = result.errors.iter().map(|e| (true, i18n::error(e)));
-        errors.chain(result.warnings.iter().map(|w| (false, i18n::error(w))))
+        let errors = result.errors.iter().map(|e| (true, errors::fault(e)));
+        errors.chain(result.warnings.iter().map(|w| (false, errors::doubt(w))))
     };
     ui.horizontal(|ui| {
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {

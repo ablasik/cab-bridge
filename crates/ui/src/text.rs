@@ -22,7 +22,7 @@ pub fn install(sources: &[(&'static str, &str)]) {
     CATALOGUES.get_or_init(|| {
         let parse = |(id, source): &(&'static str, &str)| {
             let texts = serde_json::from_str(source).unwrap_or_else(|e| {
-                log::error!("The texts of {id} are broken: {e}");
+                tracing::error!(cause = %e, language = id, "The texts of a language are broken");
                 HashMap::new()
             });
             (*id, texts)

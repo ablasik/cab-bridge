@@ -80,7 +80,7 @@ impl App {
     }
 
     /// Port 7070 with some password.
-    pub fn knock(desk: &Desk, key: &str) -> Result<WifiStream, String> {
+    pub fn knock(desk: &Desk, key: &str) -> dragon_bridge::error::Result<WifiStream> {
         let socket = TcpStream::connect(("127.0.0.1", desk.stream())).unwrap();
         let mut stream = WifiStream::new(socket).unwrap();
         stream.log_in(key).map(|()| stream)

@@ -5,14 +5,15 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use dragon_bridge::commands::serial;
+use dragon_bridge::error::Result;
 use dragon_bridge::state::Bridge;
 
 use crate::live::{View, there};
 
 pub trait Desk {
     fn there(&mut self, port: &str) -> bool;
-    fn connect(&mut self, port: &str, baud: u32) -> Result<(), String>;
-    fn disconnect(&mut self) -> Result<(), String>;
+    fn connect(&mut self, port: &str, baud: u32) -> Result;
+    fn disconnect(&mut self) -> Result;
     fn wait(&mut self, time: Duration);
     /// Waits for a frame, at most this long.
     fn receiving(&mut self, time: Duration) -> bool;
@@ -21,7 +22,7 @@ pub trait Desk {
 }
 
 /// Only the start may reset a stale Pico CDC session.
-pub fn run(mut desk: impl Desk, port: &str, baud: u32) -> Result<(), String> {
+pub fn run(mut desk: impl Desk, port: &str, baud: u32) -> Result {
     desk.wait(Duration::from_millis(800));
     if desk.taken_over() || !desk.there(port) || desk.taken_over() {
         return Ok(());
@@ -54,11 +55,11 @@ impl Desk for Real {
         there(port)
     }
 
-    fn connect(&mut self, port: &str, baud: u32) -> Result<(), String> {
+    fn connect(&mut self, port: &str, baud: u32) -> Result {
         serial::serial_connect(port.into(), baud, &self.bridge)
     }
 
-    fn disconnect(&mut self) -> Result<(), String> {
+    fn disconnect(&mut self) -> Result {
         serial::serial_disconnect(&self.bridge)
     }
 
@@ -114,11 +115,11 @@ mod tests {
             self.acted |= self.acts_at_discovery;
             true
         }
-        fn connect(&mut self, port: &str, _baud: u32) -> Result<(), String> {
+        fn connect(&mut self, port: &str, _baud: u32) -> Result {
             self.called(port);
             Ok(())
         }
-        fn disconnect(&mut self) -> Result<(), String> {
+        fn disconnect(&mut self) -> Result {
             self.called("disconnect");
             Ok(())
         }

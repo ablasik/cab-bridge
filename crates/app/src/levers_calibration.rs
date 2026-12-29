@@ -5,6 +5,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use dragon_bridge::commands::controller::{self as desk, LeverPoint, LeverSettings};
+use dragon_bridge::error::{Error, Refusal, Result};
 use dragon_bridge::state::Bridge;
 use dragon_bridge_ui as kit;
 use egui::{Align2, Pos2, Rect, Sense, Ui, pos2, vec2};
@@ -53,14 +54,10 @@ fn changed(
     Some(settings)
 }
 
-fn set_lever(
-    bridge: &Bridge,
-    index: usize,
-    change: impl FnOnce(&mut LeverSettings),
-) -> Result<(), String> {
+fn set_lever(bridge: &Bridge, index: usize, change: impl FnOnce(&mut LeverSettings)) -> Result {
     let config: Config =
-        serde_json::from_value(desk::controller_config(bridge)?).map_err(|e| e.to_string())?;
-    let settings = changed(&config, index, change).ok_or("Unknown lever")?;
+        serde_json::from_value(desk::controller_config(bridge)?).map_err(Error::Answer)?;
+    let settings = changed(&config, index, change).ok_or(Error::Refused(Refusal::UnknownLever))?;
     desk::set_lever(byte(index), settings, config.revision, bridge)
 }
 

@@ -3,6 +3,7 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
+use crate::error::{Error, Result};
 use crate::models::AxisCalibration;
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -62,7 +63,7 @@ pub fn load(dir: &Path) -> UserSettings {
     let path = dir.join("settings.json");
     match std::fs::read(&path) {
         Ok(content) => serde_json::from_slice(&content).unwrap_or_else(|e| {
-            log::error!("The settings are not readable and start over: {e}");
+            tracing::error!(cause = %e, "The settings are not readable and start over");
             std::fs::rename(&path, dir.join("settings.json.bak")).ok();
             UserSettings::default()
         }),
@@ -80,12 +81,15 @@ pub fn write_file(path: &Path, content: &str) -> std::io::Result<()> {
 }
 
 /// Save settings to the given directory.
-pub fn save(dir: &Path, settings: &UserSettings) -> Result<(), String> {
-    std::fs::create_dir_all(dir).map_err(|e| format!("Failed to create settings dir: {e}"))?;
-    let path = dir.join("settings.json");
-    let json =
-        serde_json::to_string_pretty(settings).map_err(|e| format!("Serialize error: {e}"))?;
-    write_file(&path, &json).map_err(|e| format!("Failed to write settings: {e}"))
+pub fn save(dir: &Path, settings: &UserSettings) -> Result {
+    let write = || {
+        std::fs::create_dir_all(dir)?;
+        write_file(
+            &dir.join("settings.json"),
+            &serde_json::to_string_pretty(settings)?,
+        )
+    };
+    write().map_err(Error::SaveSettings)
 }
 
 #[cfg(test)]

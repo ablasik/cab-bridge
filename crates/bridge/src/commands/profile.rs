@@ -1,3 +1,4 @@
+use crate::error::{Error, Result};
 use crate::models::{ControllerProfile, Language, ProfileSummary};
 use crate::mqtt;
 use crate::profile::{self, ProfileDirs};
@@ -9,7 +10,7 @@ fn dirs_and_language(app: &Bridge) -> (ProfileDirs, Language) {
 }
 
 /// Language of the names in the active profile and of the controller's screen.
-pub fn set_language(language: Language, app: &Bridge) -> Result<(), String> {
+pub fn set_language(language: Language, app: &Bridge) -> Result {
     let mut s = app.lock();
     s.active_profile = s.active_profile.take().map(|p| p.localized(language.id()));
     s.language = language;
@@ -21,17 +22,17 @@ pub fn localize_profile(profile_data: ControllerProfile, app: &Bridge) -> Contro
     profile_data.localized(dirs_and_language(app).1.id())
 }
 
-pub fn list_profiles(app: &Bridge) -> Result<Vec<ProfileSummary>, String> {
+pub fn list_profiles(app: &Bridge) -> Result<Vec<ProfileSummary>> {
     let (dirs, language) = dirs_and_language(app);
     Ok(profile::list_profiles(&dirs, language.id()))
 }
 
-pub fn load_profile(name: String, app: &Bridge) -> Result<ControllerProfile, String> {
+pub fn load_profile(name: String, app: &Bridge) -> Result<ControllerProfile> {
     let (dirs, language) = dirs_and_language(app);
     Ok(profile::load_profile_by_name(&dirs, &name)?.localized(language.id()))
 }
 
-pub fn set_active_profile(name: String, app: &Bridge) -> Result<ControllerProfile, String> {
+pub fn set_active_profile(name: String, app: &Bridge) -> Result<ControllerProfile> {
     let (dirs, language) = dirs_and_language(app);
     let p = profile::load_profile_by_name(&dirs, &name)?;
     // A JSON file may have changed outside the editor. Keep the current vehicle on failure.
@@ -49,7 +50,7 @@ pub fn set_active_profile(name: String, app: &Bridge) -> Result<ControllerProfil
     Ok(p)
 }
 
-pub fn get_active_profile(app: &Bridge) -> Result<Option<ControllerProfile>, String> {
+pub fn get_active_profile(app: &Bridge) -> Result<Option<ControllerProfile>> {
     let s = app.lock();
     Ok(s.active_profile.clone())
 }
@@ -59,12 +60,12 @@ pub fn get_last_profile(app: &Bridge) -> Option<String> {
     s.user_settings.last_profile.clone()
 }
 
-fn ensure_valid(profile: &ControllerProfile) -> Result<(), String> {
-    let result = profile::validate(profile);
-    if result.is_valid {
+fn ensure_valid(profile: &ControllerProfile) -> Result {
+    let faults = profile::validate(profile).errors;
+    if faults.is_empty() {
         Ok(())
     } else {
-        Err(result.errors.join("; "))
+        Err(Error::Faulty(faults))
     }
 }
 
@@ -73,7 +74,7 @@ pub fn save_profile(
     profile_data: ControllerProfile,
     original_name: Option<String>,
     app: &Bridge,
-) -> Result<(), String> {
+) -> Result {
     ensure_valid(&profile_data)?;
     let (dirs, _) = dirs_and_language(app);
     profile::store(&dirs, &profile_data, original_name.as_deref())?;
@@ -90,7 +91,7 @@ pub fn save_profile(
     Ok(())
 }
 
-pub fn delete_profile(name: String, app: &Bridge) -> Result<(), String> {
+pub fn delete_profile(name: String, app: &Bridge) -> Result {
     let (dirs, _) = dirs_and_language(app);
     profile::delete_profile(&dirs, &name)?;
 
@@ -111,7 +112,7 @@ pub fn duplicate_profile(
     source_name: String,
     new_name: String,
     app: &Bridge,
-) -> Result<ControllerProfile, String> {
+) -> Result<ControllerProfile> {
     let (dirs, language) = dirs_and_language(app);
     let mut p = profile::load_profile_by_name(&dirs, &source_name)?;
     p.name = new_name;
@@ -123,7 +124,7 @@ pub fn validate_profile(profile_data: ControllerProfile) -> profile::ValidationR
     profile::validate(&profile_data)
 }
 
-pub fn import_profile(path: String, app: &Bridge) -> Result<ControllerProfile, String> {
+pub fn import_profile(path: String, app: &Bridge) -> Result<ControllerProfile> {
     let mut p = profile::load_profile_from_path(std::path::Path::new(&path))?;
     ensure_valid(&p)?;
     let (dirs, language) = dirs_and_language(app);
@@ -132,16 +133,17 @@ pub fn import_profile(path: String, app: &Bridge) -> Result<ControllerProfile, S
     Ok(p.localized(language.id()))
 }
 
-pub fn export_profile(name: String, path: String, app: &Bridge) -> Result<(), String> {
+pub fn export_profile(name: String, path: String, app: &Bridge) -> Result {
     let (dirs, _) = dirs_and_language(app);
     let p = profile::load_profile_by_name(&dirs, &name)?;
-    let json = serde_json::to_string_pretty(&p).map_err(|e| e.to_string())?;
-    std::fs::write(&path, json).map_err(|e| format!("Failed to export: {e}"))
+    let json = serde_json::to_string_pretty(&p).map_err(|e| Error::Export(e.into()))?;
+    std::fs::write(&path, json).map_err(Error::Export)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::error::Fault;
     use crate::state::AppState;
 
     #[test]
@@ -169,10 +171,11 @@ mod tests {
             ..Default::default()
         };
         let app = Bridge::new(state);
-        let result = set_active_profile(edited.name, &app);
+        let result = set_active_profile(edited.name.clone(), &app);
         let active = get_active_profile(&app).unwrap().unwrap();
         std::fs::remove_dir_all(dir).unwrap();
-        assert!(result.unwrap_err().contains("Duplicate axis topic"));
+        let topic = edited.axes[0].mqtt_topic.clone();
+        assert!(matches!(result, Err(Error::Faulty(f)) if f == [Fault::SameTopic(topic)]));
         assert_eq!(active.name, current.name);
     }
 }

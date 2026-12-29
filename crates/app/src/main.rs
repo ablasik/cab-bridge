@@ -13,6 +13,7 @@ mod desk_buttons;
 mod desk_page;
 mod desk_stage;
 mod editor;
+mod errors;
 mod feels;
 mod first_run;
 mod functions;
@@ -52,6 +53,7 @@ mod widgets;
 
 use std::time::{Duration, Instant};
 
+use dragon_bridge_diagnostics::{EventId, Log, Started};
 use dragon_bridge_ui as kit;
 use egui::{Align2, Color32, FontId, Key, Pos2, Rect, Sense, Stroke, UiBuilder, pos2, vec2};
 use egui_lucide::Lucide;
@@ -116,7 +118,8 @@ struct App {
     prefs: Prefs,
     pages: Pages,
     demo: demo::Demo,
-    log: log_drawer::LogDrawer,
+    drawer: log_drawer::LogDrawer,
+    log: Log,
     /// The language the bridge knows.
     language: Language,
     notice: Option<Said>,
@@ -129,21 +132,28 @@ impl App {
         cc: &eframe::CreationContext<'_>,
         bridge: dragon_bridge::state::Bridge,
         prefs: Prefs,
-    ) -> Result<Self, String> {
+        log: Log,
+        crash: Option<EventId>,
+    ) -> Result<Self, Box<dyn std::error::Error + Send + Sync>> {
         dragon_bridge_ui::install(&cc.egui_ctx);
         i18n::install();
         let language = prefs.language();
         dragon_bridge::commands::profile::set_language(language, &bridge)?;
         let ctx = cc.egui_ctx.clone();
+        let mut nav = Nav::default();
+        if crash.is_some() {
+            nav.tell_of_a_crash(crash);
+        }
         Ok(Self {
             desk: viewport::Viewport::new()?,
             link: Link::new(bridge, move || ctx.request_repaint()),
-            nav: Nav::default(),
+            nav,
             draft: Draft::default(),
             prefs,
             pages: Pages::default(),
             demo: demo::Demo::default(),
-            log: log_drawer::LogDrawer::default(),
+            drawer: log_drawer::LogDrawer::default(),
+            log,
             language,
             notice: None,
             closing: false,
@@ -350,7 +360,7 @@ impl App {
         }
         match self.draft.save(&self.link) {
             Ok(()) => self.nav.say(tr("Changes saved")),
-            Err(e) => self.nav.complain(i18n::error(&e)),
+            Err(e) => self.nav.fail(&e),
         }
     }
 
@@ -389,6 +399,7 @@ impl App {
             draft: &mut self.draft,
             prefs: &mut self.prefs,
             desk: &mut self.desk,
+            log: &self.log,
             gpu,
         };
         if let Some(page) = self.pages.get(next) {
@@ -429,6 +440,7 @@ impl App {
                 draft: &mut self.draft,
                 prefs: &mut self.prefs,
                 desk: &mut self.desk,
+                log: &self.log,
                 gpu,
             };
             if !self.pages.get(page).is_some_and(|p| p.save(&mut cx)) {
@@ -462,8 +474,7 @@ impl App {
 
     fn notices(&mut self, ui: &egui::Ui, free: Rect) {
         if let Some(problem) = self.link.problems().last() {
-            log::warn!("{problem}");
-            self.nav.complain(i18n::error(&problem));
+            self.nav.fail(&problem);
         }
         if let Some(notice) = self.nav.take_notice() {
             let since = Instant::now();
@@ -474,10 +485,21 @@ impl App {
         };
         let left = NOTICE.saturating_sub(since.elapsed());
         let part = left.as_secs_f32() / NOTICE.as_secs_f32();
-        let (corner, close) = (free.shrink(16.0), tr("Close"));
-        let closed = kit::notice(ui.ctx(), corner, &notice.text, notice.mood, close, part);
+        let message = kit::Message {
+            text: &notice.text,
+            mood: notice.mood,
+            details: notice.event.map(|_| tr("Details")),
+            close: tr("Close"),
+            left: part,
+        };
+        let pressed = kit::notice(ui.ctx(), free.shrink(16.0), &message);
         ui.ctx().request_repaint_after(Duration::from_millis(100));
-        if closed || left.is_zero() {
+        if pressed == Some(kit::Pressed::Details)
+            && let Some(event) = notice.event
+        {
+            self.nav.show_event(event);
+        }
+        if pressed.is_some() || left.is_zero() {
             self.notice = None;
         }
     }
@@ -542,6 +564,7 @@ impl eframe::App for App {
             draft: &mut self.draft,
             prefs: &mut self.prefs,
             desk: &mut self.desk,
+            log: &self.log,
             gpu,
         };
         let name = cx.nav.page;
@@ -560,7 +583,7 @@ impl eframe::App for App {
         }
         if cx.nav.log_open {
             ui.scope_builder(UiBuilder::new().max_rect(page).id_salt("log"), |ui| {
-                self.log.show(ui, &mut cx);
+                self.drawer.show(ui, &mut cx);
             });
         }
         if bar > 0.0 {
@@ -569,7 +592,8 @@ impl eframe::App for App {
         self.footer(ui, bottom, &real);
         self.notices(ui, page);
         if let Some(problem) = self.prefs.save_changes() {
-            self.nav.complain(problem);
+            self.nav
+                .fail(&dragon_bridge::error::Error::SaveSettings(problem));
         }
     }
 
@@ -582,20 +606,6 @@ impl eframe::App for App {
         self.pages.telemetry.quit(bridge);
         dragon_bridge::stop(&self.link.bridge);
     }
-}
-
-/// What happened since the last start. The run before stays beside it, for a report after a crash.
-fn start_log(file: &std::path::Path) {
-    // The first start has none.
-    let _ = std::fs::rename(file, file.with_extension("old.log"));
-    let mut log = env_logger::Builder::new();
-    log.filter_level(log::LevelFilter::Warn);
-    log.filter_module("dragon_bridge", log::LevelFilter::Info);
-    if let Ok(file) = std::fs::File::create(file) {
-        log.target(env_logger::Target::Pipe(Box::new(file)));
-    }
-    log.init();
-    std::panic::set_hook(Box::new(|panic| log::error!("{panic}")));
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -612,7 +622,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .show();
         return Ok(());
     }
-    start_log(&data.join("dragon-bridge.log"));
+    let Started { log, crash } = dragon_bridge_diagnostics::start(&data);
     let prefs = Prefs::load(data.join("window.json"));
     let bridge = dragon_bridge::start(data, dragon_bridge::profile::profiles_dir());
     let options = eframe::NativeOptions {
@@ -626,7 +636,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         ..Default::default()
     };
     let create = move |cc: &eframe::CreationContext<'_>| -> Result<Box<dyn eframe::App>, _> {
-        let app = App::new(cc, bridge, prefs)?;
+        let app = App::new(cc, bridge, prefs, log, crash)?;
         app.link.resume();
         Ok(Box::new(app))
     };
@@ -668,7 +678,7 @@ mod testing {
                     profile_dirs: ProfileDirs { user, bundled },
                     ..Default::default()
                 };
-                App::new(cc, Bridge::new(state), prefs).unwrap()
+                App::new(cc, Bridge::new(state), prefs, Log::default(), None).unwrap()
             });
         window.state().link.change(|v| {
             v.profile = serde_json::from_str(include_str!("../../../profiles/impuls2-desk.json")).ok();

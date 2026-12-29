@@ -6,6 +6,7 @@ use std::sync::{Arc, Mutex, MutexGuard, Weak, mpsc};
 use std::time::{Duration, Instant};
 
 use dragon_bridge::commands::{controller as desk, profile, serial};
+use dragon_bridge::error::{Error, Result};
 use dragon_bridge::events::Event;
 use dragon_bridge::models::{
     ControllerProfile, ControllerState, Language, ProfileSummary, SimulatorState,
@@ -92,7 +93,7 @@ impl View {
     }
 }
 
-type Job = Box<dyn FnOnce(&Bridge) -> Result<(), String> + Send>;
+type Job = Box<dyn FnOnce(&Bridge) -> Result + Send>;
 
 /// The bridge with the view of it. Slow work runs on its own thread, the window never waits.
 pub struct Link {
@@ -100,7 +101,7 @@ pub struct Link {
     view: Arc<Mutex<View>>,
     /// Only the window keeps the worker going, so that all ends with it.
     jobs: Arc<mpsc::Sender<Job>>,
-    problems: mpsc::Receiver<String>,
+    problems: mpsc::Receiver<Error>,
     /// The driver connected or disconnected: the automatic connection of the start steps back.
     manual: Arc<AtomicBool>,
 }
@@ -209,12 +210,12 @@ impl Link {
     }
 
     /// What went wrong since the last call.
-    pub fn problems(&self) -> impl Iterator<Item = String> + '_ {
+    pub fn problems(&self) -> impl Iterator<Item = Error> + '_ {
         self.problems.try_iter()
     }
 
     /// Slow or refusable work beside the window. An error shows up in `problems`.
-    pub fn run(&self, job: impl FnOnce(&Bridge) -> Result<(), String> + Send + 'static) {
+    pub fn run(&self, job: impl FnOnce(&Bridge) -> Result + Send + 'static) {
         self.jobs.send(Box::new(job)).ok();
     }
 
@@ -222,7 +223,7 @@ impl Link {
     /// tells nothing by itself. `done` is called in any case.
     pub fn change_desk(
         &self,
-        change: impl FnOnce(&Bridge) -> Result<(), String> + Send + 'static,
+        change: impl FnOnce(&Bridge) -> Result + Send + 'static,
         done: impl FnOnce() + Send + 'static,
     ) {
         let view = self.view.clone();
@@ -367,18 +368,18 @@ impl Search {
         !v.reconnecting || v.loss != self.loss
     }
 
-    fn try_now(self, bridge: &Bridge, attempt: u32) -> Result<(), String> {
+    fn try_now(self, bridge: &Bridge, attempt: u32) -> Result {
         if self.over() {
             return Ok(());
         }
         let refused = match serial::serial_connect(self.port.clone(), BAUD, bridge) {
             Ok(()) => return Ok(()),
-            Err(e) if wifi::needs_cable(&e) => e,
+            Err(e) if e.needs_cable() => e,
             Err(_) if attempt < 3 || self.port == wifi::HOST => {
                 self.try_later(attempt + 1);
                 return Ok(());
             }
-            Err(_) => "Reconnection failed. Connect manually.".into(),
+            Err(e) => Error::NotReconnected(Box::new(e)),
         };
         if !self.over() {
             lock(&self.view).reconnecting = false;
@@ -442,10 +443,12 @@ fn poll(
     }
 }
 
-fn parsed<T: serde::de::DeserializeOwned>(answer: Result<serde_json::Value, String>) -> Option<T> {
-    let parsed = answer.and_then(|a| serde_json::from_value(a).map_err(|e| e.to_string()));
+fn parsed<T: serde::de::DeserializeOwned>(answer: Result<serde_json::Value>) -> Option<T> {
+    let parsed = answer.and_then(|a| serde_json::from_value(a).map_err(Error::Answer));
     parsed
-        .inspect_err(|e| log::warn!("Controller settings: {e}"))
+        .inspect_err(
+            |e| tracing::warn!(cause = %e.full(), "The settings of the desk were not read"),
+        )
         .ok()
 }
 
@@ -489,15 +492,18 @@ mod tests {
             loss,
         };
         // The search for an older loss ends at once and leaves the new one alone.
-        assert_eq!(search(0).try_now(&link.bridge, 3), Ok(()));
+        assert!(search(0).try_now(&link.bridge, 3).is_ok());
         assert!(lock(&link.view).reconnecting);
         search(1).try_later(1);
         let (done, wait) = mpsc::channel();
-        link.run(move |_| done.send(()).map_err(|e| e.to_string()));
+        link.run(move |_| {
+            done.send(()).ok();
+            Ok(())
+        });
         assert!(wait.recv_timeout(Duration::from_secs(1)).is_ok());
         // The third refusal ends the search and says so.
         let said = link.problems.recv_timeout(Duration::from_secs(5));
-        assert!(said.is_ok_and(|s| s.starts_with("Reconnection failed")));
+        assert!(matches!(said, Ok(Error::NotReconnected(_))));
         assert!(!lock(&link.view).reconnecting);
     }
 }

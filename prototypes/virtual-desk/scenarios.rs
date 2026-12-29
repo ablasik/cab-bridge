@@ -798,13 +798,17 @@ fn wifi_drop() -> String {
 
 /// The password of the desk: learned over the cable, wanted by port 7070 and by the web server.
 fn wifi_password() -> String {
+    use dragon_bridge::error::Error;
     let mut w = world();
     let key = w.app.learned();
-    let refused = |r: Result<_, String>| r.err().expect("refused");
-    assert!(refused(App::knock(&w.desk, "abcdefghjkmn")).contains("DATA cable"));
+    let refused = |r: dragon_bridge::error::Result<_>| r.err().expect("refused");
+    assert!(matches!(
+        refused(App::knock(&w.desk, "abcdefghjkmn")),
+        Error::NeedsCable
+    ));
     w.app.go_wireless(&w.desk);
     w.full_power();
-    assert!(refused(App::knock(&w.desk, &key)).contains("Another computer"));
+    assert!(matches!(refused(App::knock(&w.desk, &key)), Error::Busy));
     w.game.stays(HANDLE, 1.0, 300);
 
     for path in [
@@ -833,7 +837,10 @@ fn wifi_password() -> String {
     // A new password ends the connection, and the old one is worth nothing.
     assert!(w.desk.ask("/wifi/key", "").starts_with("200"));
     w.app.wait_lost(4000);
-    assert!(refused(App::knock(&w.desk, &key)).contains("DATA cable"));
+    assert!(matches!(
+        refused(App::knock(&w.desk, &key)),
+        Error::NeedsCable
+    ));
     w.app.connect_usb(&w.desk);
     wait("new password", Duration::from_secs(5), || {
         w.app.learned() != key

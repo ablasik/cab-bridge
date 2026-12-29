@@ -23,6 +23,27 @@ pub use threers;
 
 const MODEL: &[u8] = include_bytes!("../assets/desk.glb.gz");
 
+/// Why the model cannot be shown.
+#[derive(Debug, thiserror::Error)]
+pub enum Error {
+    #[error("the model cannot be unpacked")]
+    Unpack(#[source] std::io::Error),
+    #[error("the model is cut short")]
+    Cut,
+    #[error("the model is no binary glTF 2.0")]
+    Foreign,
+    #[error("the description of the model is broken")]
+    Description(#[source] serde_json::Error),
+    #[error("the model cannot be read")]
+    Gltf(#[source] threers::loaders::GltfError),
+    #[error("odd part {0}")]
+    OddPart(String),
+    #[error("the model has no {0} of the screen")]
+    NoScreen(&'static str),
+    #[error("the model has no pivot for {0}")]
+    NoPivot(String),
+}
+
 /// A colour of the picture, as a screen takes it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Rgb {
@@ -159,12 +180,12 @@ const AXLE: Vector3 = Vector3 {
 const LEAN: f32 = 57.0;
 
 impl Desk {
-    pub fn new() -> Result<Self, String> {
+    pub fn new() -> Result<Self, Error> {
         let mut glb = Vec::new();
         flate2::read::GzDecoder::new(MODEL)
             .read_to_end(&mut glb)
-            .map_err(|e| e.to_string())?;
-        let mut model = GltfLoader::parse_glb(&glb).map_err(|e| format!("{e:?}"))?;
+            .map_err(Error::Unpack)?;
+        let mut model = GltfLoader::parse_glb(&glb).map_err(Error::Gltf)?;
         // The pivots and the glass of the screen, which the CAD export wrote beside the scene.
         let extras = &glb::json(&glb)?["scenes"][0]["extras"];
         let pivots = &extras["pivots"];
@@ -218,7 +239,7 @@ impl Desk {
                     parts.insert(id, Part::Knob(knob));
                 }
                 "cap" | "lamp" => {
-                    let button = number.parse().map_err(|_| format!("odd part {name}"))?;
+                    let button = number.parse().map_err(|_| Error::OddPart(name.clone()))?;
                     parts.insert(id, Part::Button(button));
                     if kind == "cap" {
                         let axis = pivot(pivots, &name)?;
@@ -232,9 +253,9 @@ impl Desk {
             }
             scene.arena.add_child(parent, id);
         }
-        let size = |key: &str| {
+        let size = |key: &'static str| {
             let value = extras[key].as_f64().map(narrow);
-            value.ok_or_else(|| format!("the model has no {key} of the screen"))
+            value.ok_or(Error::NoScreen(key))
         };
         let lcd = Texture::new(
             SCREEN[0],
@@ -357,11 +378,11 @@ fn narrow(v: f64) -> f32 {
     v as f32
 }
 
-fn pivot(pivots: &serde_json::Value, name: &str) -> Result<Vector3, String> {
+fn pivot(pivots: &serde_json::Value, name: &str) -> Result<Vector3, Error> {
     let at = |i: usize| pivots[name][i].as_f64().map(narrow);
     match (at(0), at(1), at(2)) {
         (Some(x), Some(y), Some(z)) => Ok(Vector3::new(x, y, z)),
-        _ => Err(format!("the model has no pivot for {name}")),
+        _ => Err(Error::NoPivot(name.into())),
     }
 }
 

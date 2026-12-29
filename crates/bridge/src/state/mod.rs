@@ -81,14 +81,14 @@ pub struct AppState {
 
 impl AppState {
     /// Persist current user settings to disk.
-    pub fn save_settings(&self) -> Result<(), String> {
+    pub fn save_settings(&self) -> crate::error::Result {
         settings::save(&self.settings_dir, &self.user_settings)
     }
 
     /// The same where a failure is no reason to stop: it only goes to the log.
     pub fn try_save_settings(&self) {
         if let Err(e) = self.save_settings() {
-            log::warn!("Failed to save settings: {e}");
+            tracing::warn!(cause = %e.full(), "Failed to save the settings");
         }
     }
 }

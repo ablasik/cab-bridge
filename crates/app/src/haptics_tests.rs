@@ -213,7 +213,7 @@ fn a_stop_that_failed_can_be_sent_again_and_is_when_the_app_closes() {
     window.state_mut().pages.haptics.device.send = Arc::new(move |_, r| {
         calls.lock().unwrap().push(r.clone());
         match r.command {
-            CurveCommand::Stop => Err("timeout".into()),
+            CurveCommand::Stop => Err(dragon_bridge::error::Error::NotConnected),
             CurveCommand::Trial(_) | CurveCommand::Apply(_) => Ok(()),
         }
     });
@@ -424,6 +424,7 @@ fn a_released_lever_swings_back_and_a_file_goes_out_and_comes_in() {
         draft: &mut app.draft,
         prefs: &mut app.prefs,
         desk: &mut app.desk,
+        log: &app.log,
         gpu: None,
     };
     app.pages.haptics.import_file(&file, &mut cx);

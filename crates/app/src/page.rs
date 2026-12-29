@@ -1,10 +1,14 @@
 //! What every page of the window gets and gives.
 
+use dragon_bridge::error::{Error, Result};
 use dragon_bridge::models::ControllerProfile;
+use dragon_bridge_diagnostics::{EventId, Log, last_event};
 use dragon_bridge_scene::Side;
 use dragon_bridge_ui::Mood;
 
+use crate::errors;
 use crate::feels;
+use crate::i18n::tr;
 use crate::live::{Link, View};
 use crate::prefs::Prefs;
 use crate::viewport::Viewport;
@@ -92,12 +96,16 @@ pub struct Nav {
     /// The settings page asked for the demo.
     pub start_demo: bool,
     notice: Option<Notice>,
+    /// The event to open in the diagnostics.
+    pub event: Option<EventId>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Notice {
     pub text: String,
     pub mood: Mood,
+    /// Where the log has more about it.
+    pub event: Option<EventId>,
 }
 
 impl Nav {
@@ -132,15 +140,44 @@ impl Nav {
         self.notice = Some(Notice {
             text: text.into(),
             mood: Mood::Good,
+            event: None,
         });
     }
 
-    /// Reports an error, translated already.
+    /// Says what the driver has to do differently, translated already.
     pub fn complain(&mut self, text: impl Into<String>) {
         self.notice = Some(Notice {
             text: text.into(),
             mood: Mood::Bad,
+            event: None,
         });
+    }
+
+    /// Reports an error: in the words of the driver here, and all of it in the log.
+    pub fn fail(&mut self, error: &Error) {
+        let text = errors::text(error);
+        tracing::warn!(shown = %text, cause = %error.cause(), "{error}");
+        self.notice = Some(Notice {
+            text,
+            mood: Mood::Bad,
+            event: last_event(),
+        });
+    }
+
+    /// At the start, with the way to the report.
+    pub fn tell_of_a_crash(&mut self, event: Option<EventId>) {
+        self.notice = Some(Notice {
+            text: tr("DragonBridge had an internal error the last time. You can save a report.")
+                .into(),
+            mood: Mood::Bad,
+            event,
+        });
+    }
+
+    /// Shows an event in the diagnostics.
+    pub fn show_event(&mut self, event: EventId) {
+        self.event = Some(event);
+        self.go(Page::Service);
     }
 
     pub fn take_notice(&mut self) -> Option<Notice> {
@@ -179,7 +216,7 @@ impl Draft {
     }
 
     /// Saves and drives with it. A refused profile stays open with its changes.
-    pub fn save(&mut self, link: &Link) -> Result<(), String> {
+    pub fn save(&mut self, link: &Link) -> Result {
         let Some(profile) = self.0.clone() else {
             return Ok(());
         };
@@ -200,16 +237,14 @@ pub struct Cx<'a> {
     pub draft: &'a mut Draft,
     pub prefs: &'a mut Prefs,
     pub desk: &'a mut Viewport,
+    pub log: &'a Log,
     /// The GPU of the window, for 3D.
     pub gpu: Option<&'a egui_wgpu::RenderState>,
 }
 
 impl Cx<'_> {
     /// Runs slow or refusable work beside the window. An error is reported by itself.
-    pub fn run(
-        &self,
-        job: impl FnOnce(&dragon_bridge::state::Bridge) -> Result<(), String> + Send + 'static,
-    ) {
+    pub fn run(&self, job: impl FnOnce(&dragon_bridge::state::Bridge) -> Result + Send + 'static) {
         self.link.run(job);
     }
 }

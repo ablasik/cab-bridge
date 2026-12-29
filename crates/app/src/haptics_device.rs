@@ -25,7 +25,7 @@ const CURVES_SINCE: [u32; 3] = [3, 3, 0];
 /// The desk ends a trial after 5 s. Until then, and a bit longer, leaving sends a stop.
 const TRIAL: Duration = Duration::from_secs(7);
 
-pub type Sender = Arc<dyn Fn(&Bridge, &CurveRequest) -> Result<(), String> + Send + Sync>;
+pub type Sender = Arc<dyn Fn(&Bridge, &CurveRequest) -> dragon_bridge::error::Result + Send + Sync>;
 
 /// What the desk and the curve allow now.
 #[derive(Clone, Copy, Debug, Default)]
@@ -259,7 +259,7 @@ impl Device {
         }
         std::thread::spawn(move || {
             if let Err(e) = send(&bridge, &request) {
-                log::warn!("Force curve: {e}");
+                tracing::warn!(cause = %e.full(), "The force curve was refused");
                 failed.store(true, Ordering::SeqCst);
             } else if !writes {
                 // Only now: a stop that failed can be sent again. A curve written since then stays.

@@ -95,7 +95,7 @@ impl Panel {
         if std::mem::take(&mut self.lamps_on)
             && let Err(e) = desk::test_lamps(false, bridge)
         {
-            log::warn!("Lamp test: {e}");
+            tracing::warn!(cause = %e.full(), "The lamp test was not stopped");
         }
     }
 
