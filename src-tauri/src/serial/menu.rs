@@ -1,9 +1,11 @@
 //! Vehicle functions on the controller's screen. The profile lists them, the controller shows them
 //! and reports the knob, and the values are kept here because the game does not report inputs.
+use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
 use super::telemetry::plain;
 use crate::models::{ControllerProfile, ScreenControl};
+use crate::mqtt::unreported;
 
 /// What the firmware keeps (src-firmware/firmware/telemetry.h).
 pub const MAX_CONTROLS: usize = 32;
@@ -48,6 +50,22 @@ impl ScreenMenu {
             self.reset();
             self.profile = profile.name.clone();
             self.chosen = vec![None; count];
+        }
+    }
+
+    /// The cab and the pantographs have buttons too: show what was sent last, from either of them.
+    pub fn follow_buttons(&mut self, profile: &ControllerProfile, sent: &HashMap<String, f32>) {
+        self.sync(profile);
+        for (control, chosen) in profile.visible_controls().zip(&mut self.chosen) {
+            let topic = &control.mqtt_topic;
+            if control.control_type != "momentary"
+                && unreported(profile).any(|b| b.topics().any(|t| t == topic))
+                && let Some(value) = sent.get(topic)
+                && let Some(option) =
+                    (control.options.iter()).position(|o| o.value as f32 == *value)
+            {
+                *chosen = Some(option);
+            }
         }
     }
 
@@ -153,6 +171,19 @@ mod tests {
         let mut press = || m.handle(0, ScreenAction::Press, &p, now).unwrap().1;
         assert_eq!([press(), press(), press()], [1.0, -1.0, 1.0]);
         assert_eq!(m.lines(&p)[0], "$M,0,p,0,On,Heating");
+    }
+
+    #[test]
+    fn the_cab_shows_what_its_button_sent() {
+        let (mut m, mut p) = (ScreenMenu::default(), profile());
+        p.screen_controls[0].mqtt_topic = "a/active_cab".into();
+        let button = serde_json::json!({"index": 38, "name": "Cab", "type": "Switch",
+            "mqttTopic": "a/active_cab", "valueOff": -1.0, "valueOn": 1.0});
+        p.buttons.push(serde_json::from_value(button).unwrap());
+        for (value, shown) in [(1.0, "On"), (-1.0, "Off")] {
+            m.follow_buttons(&p, &HashMap::from([("a/active_cab".into(), value)]));
+            assert_eq!(m.lines(&p)[0], format!("$M,0,p,0,{shown},Heating"));
+        }
     }
 
     #[test]

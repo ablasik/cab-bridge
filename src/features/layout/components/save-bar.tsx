@@ -9,16 +9,18 @@ export function SaveBar() {
     if (!dirty || !profile) return null
 
     return (
-        <div className="flex shrink-0 items-center gap-2.5 border-t bg-card px-6 py-3">
+        <div className="flex shrink-0 items-center gap-2.5 border-t bg-primary px-6 py-2.5 text-primary-foreground">
             <span role="status" className="mr-auto">
                 {t('Unsaved changes: {name}', {
                     name: profile.locomotive || profile.name
                 })}
             </span>
-            <Button variant="outline" onClick={discard}>
+            <Button variant="ghost" onClick={discard}>
                 {t('Undo')}
             </Button>
-            <Button onClick={save}>{t('Save')}</Button>
+            <Button variant="secondary" onClick={save}>
+                {t('Save')}
+            </Button>
         </div>
     )
 }

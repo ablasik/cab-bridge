@@ -1,8 +1,10 @@
+import { CircleCheck, Unplug, CircleAlert } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { useBridgeStore } from '@/hooks/use-bridge-store'
-import { useDeskProblem } from '@/hooks/use-desk-problem'
+import { controllerProblem } from '@/hooks/use-desk-problem'
+import type { useController } from '@/hooks/use-controller'
 import { tMessage, useT, type TextKey } from '@/lib/i18n'
 import { unreported } from '@/lib/signals'
 import { api } from '@/lib/tauri'
@@ -44,11 +46,15 @@ function MissingSignals() {
 }
 
 /** The one thing that is missing before you can drive, with a button that does it. */
-export function ReadyState() {
+export function ReadyState({
+    controller
+}: {
+    controller: ReturnType<typeof useController>
+}) {
     const t = useT()
     const store = useBridgeStore()
     const [busy, setBusy] = useState(false)
-    const problem = useDeskProblem(store.serialConnected)
+    const problem = controllerProblem(store.serialConnected, controller)
 
     /** Take the port used last time, or the only one there is. */
     const connect = async () => {
@@ -93,10 +99,27 @@ export function ReadyState() {
                 }
             }
         if (!store.activeProfile)
-            return { text: 'The list on the right has the vehicles.' }
+            return {
+                text: 'Choose a vehicle',
+                action: {
+                    label: 'Vehicles',
+                    run: () => store.setPage('vehicles')
+                }
+            }
         if (problem === 'powerBoard')
             return {
                 text: 'The power chip of the desk does not answer. Unplug the USB-C cable and plug it in again.'
+            }
+        if (problem === 'supplyFault' || problem === 'motorFault')
+            return {
+                text:
+                    problem === 'supplyFault'
+                        ? 'Check the lamp and 5 V supplies.'
+                        : 'A drive reports a fault.',
+                action: {
+                    label: 'Service',
+                    run: () => store.setPage('service')
+                }
             }
         if (problem === 'weakCharger')
             return {
@@ -120,7 +143,7 @@ export function ReadyState() {
                 text: 'The drive lever is not calibrated yet.',
                 action: {
                     label: 'Calibrate',
-                    run: () => store.openLever(drive.index)
+                    run: () => store.openLever(drive.index, true)
                 }
             }
         if (typeof problem === 'object' && problem)
@@ -128,7 +151,7 @@ export function ReadyState() {
                 text: 'A lever is not calibrated yet.',
                 action: {
                     label: 'Calibrate',
-                    run: () => store.openLever(problem.calibrate)
+                    run: () => store.openLever(problem.calibrate, true)
                 }
             }
         if (store.bridgeMode === 'Disabled')
@@ -173,7 +196,25 @@ export function ReadyState() {
     }
 
     return (
-        <div role="status" className="mt-1">
+        <div role="status" className="mb-5">
+            <div className="mb-2 flex items-center gap-3">
+                {text === 'All set. You can drive.' ? (
+                    <CircleCheck className="size-8 text-success" />
+                ) : !store.serialConnected ? (
+                    <Unplug className="size-6 text-muted-foreground" />
+                ) : (
+                    <CircleAlert className="size-6 text-warning" />
+                )}
+                <h2>
+                    {t(
+                        text === 'All set. You can drive.'
+                            ? 'Ready to drive'
+                            : !store.serialConnected
+                              ? 'Connect the desk'
+                              : 'Before driving'
+                    )}
+                </h2>
+            </div>
             <p className="text-muted-foreground">{t(text)}</p>
             {action && (
                 <Button className="mt-3" onClick={run} disabled={busy}>

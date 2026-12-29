@@ -43,14 +43,19 @@ const DEFAULT_PROFILE: ControllerProfile = {
 export function useProfileEditor(): ProfileEditorState {
     const {
         activeProfile,
+        editorProfile,
         setActiveProfile,
         reloadActive,
         refreshProfiles,
         guardPage
     } = useBridgeStore()
     const [selectedName, setSelectedName] = useState<string | null>(null)
-    const [draft, setDraft] = useState<ControllerProfile | null>(null)
-    const [isDirty, setIsDirty] = useState(false)
+    const [draft, setDraft] = useState<ControllerProfile | null>(() =>
+        editorProfile === null
+            ? { ...structuredClone(DEFAULT_PROFILE), language: getLanguage() }
+            : null
+    )
+    const [isDirty, setIsDirty] = useState(editorProfile === null)
     const [activeSubTab, setActiveSubTab] = useState<EditorSubTab>('general')
     const [validationResult, setValidationResult] =
         useState<ValidationResult | null>(null)
@@ -104,19 +109,30 @@ export function useProfileEditor(): ProfileEditorState {
         [runValidation, mayDiscard]
     )
 
-    // Auto-select active profile when editor opens with nothing selected
+    // An explicit choice in Vehicles must not activate that profile.
+    const [initial, consume] = useState(editorProfile)
     useEffect(() => {
-        if (!selectedName && !draft && activeProfile) {
-            const name = activeProfile.name
-            api.loadProfile(name).then((profile) => {
+        if (selectedName || draft) return
+        const name = initial ?? activeProfile?.name
+        if (!name) return
+        let valid = true
+        api.loadProfile(name)
+            .then((profile) => {
+                if (!valid) return
+                consume(undefined)
                 setSelectedName(name)
                 setDraft(structuredClone(profile))
                 setIsDirty(false)
                 setActiveSubTab('general')
                 runValidation(profile)
             })
+            .catch((error) => {
+                if (valid) toast.error(tMessage(String(error)))
+            })
+        return () => {
+            valid = false
         }
-    }, [selectedName, draft, activeProfile, runValidation])
+    }, [initial, selectedName, draft, activeProfile, runValidation])
 
     const createNew = useCallback(async () => {
         if (!(await mayDiscard())) return

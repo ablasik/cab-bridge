@@ -1,21 +1,30 @@
+import { VehicleList } from '@/features/desk/components/vehicle-list'
+import { ServicePage } from '@/features/twin/service-page'
+import {
+    DemoBar,
+    DemoProvider,
+    DemoInputs,
+    useDemo
+} from '@/features/twin/demo'
+import { DemoScreen } from '@/features/twin/twin-page'
 import type { ComponentType, MouseEvent } from 'react'
-import { ButtonsPage } from '@/features/buttons/components/buttons-page'
 import { CommDrawer } from '@/features/comm-drawer/components/comm-drawer'
 import { DeskPage } from '@/features/desk/components/desk-page'
 import { EditorLayout } from '@/features/editor/components/editor-layout'
-import { AppNav } from '@/features/layout/components/app-nav'
+import { AppNav, StatusBar } from '@/features/layout/components/app-nav'
 import { SaveBar } from '@/features/layout/components/save-bar'
-import { LeversPage } from '@/features/levers/components/levers-page'
-import { ScreenPage } from '@/features/screen/components/screen-page'
 import { SettingsPage } from '@/features/settings/components/settings-page'
 import { useBridgeStore, type Page } from '@/hooks/use-bridge-store'
 import { useFirstRunTracker } from '@/hooks/use-first-run'
 
 const PAGES: Record<Page, ComponentType> = {
     desk: DeskPage,
-    levers: LeversPage,
-    buttons: ButtonsPage,
-    screen: ScreenPage,
+    vehicles: VehicleList,
+    service: ServicePage,
+    twin: DeskPage,
+    levers: DeskPage,
+    buttons: DeskPage,
+    screen: DeskPage,
     settings: SettingsPage,
     editor: EditorLayout
 }
@@ -28,21 +37,38 @@ function suppressBrowserMenu(e: MouseEvent) {
 }
 
 export function LayoutRoute() {
+    return (
+        <DemoProvider>
+            <Layout />
+        </DemoProvider>
+    )
+}
+
+function Layout() {
+    const demo = useDemo()
     const { page, commDrawerOpen } = useBridgeStore()
     useFirstRunTracker()
-    const Current = PAGES[page]
+    const Current = !demo.enabled
+        ? PAGES[page]
+        : page === 'buttons' || page === 'levers'
+          ? DemoInputs
+          : page === 'screen'
+            ? DemoScreen
+            : DeskPage
 
     return (
         <div
-            className="flex h-screen w-full overflow-hidden text-[15px]"
+            className="flex h-screen w-full flex-col overflow-hidden text-[15px]"
             onContextMenu={suppressBrowserMenu}
         >
             <AppNav />
-            <div className="flex min-w-0 flex-1 flex-col">
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+                <DemoBar />
                 <main className="min-h-0 flex-1">
                     <Current />
                 </main>
                 <SaveBar />
+                <StatusBar />
                 {commDrawerOpen && <CommDrawer />}
             </div>
         </div>

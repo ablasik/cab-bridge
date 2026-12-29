@@ -135,15 +135,28 @@ void App::save() {
   saves++;
 }
 
-bool App::calibrate(int lever, CalPoint point) {
+App::Calibration App::calibrate(int lever, CalPoint point) {
   const InputState s = Inputs::snapshot();
-  if (config.levers[lever].source == Source::Off) return false;
-  if (s.status[lever] != LeverStatus::Ok && s.status[lever] != LeverStatus::NotCalibrated) return false;
-  if (point == CAL_NEUTRAL && config.levers[lever].brake) return false;
-  config.levers[lever].set(point, s.raw[lever]);
+  auto next = config.levers[lever];
+  if (next.source == Source::Off || (s.status[lever] != LeverStatus::Ok && s.status[lever] != LeverStatus::NotCalibrated)) return Calibration::Sensor;
+  if (point == CAL_NEUTRAL) {
+    if (!next.needsNeutralPoint()) return Calibration::NoManualNeutral;
+    if (isModule(next.source) && !next.hasRange()) return Calibration::MissingStops;
+  }
+  next.set(point, s.raw[lever]);
+  next.normalizeCruise();
+  if (next.centeredDrive()) {
+    // Replacing the first stop may invalidate an older pair. Allow the other stop to be captured next.
+    if (!centerDrive(next) && next.has(CAL_LOW) && next.has(CAL_HIGH)) {
+      if (point == CAL_HIGH) return Calibration::Travel;
+      next.points = CAL_LOW;
+    }
+  }
+  if (isModule(next.source) && point == CAL_NEUTRAL && !next.calibrated()) return Calibration::NeutralAtStop;
+  config.levers[lever] = next;
   Inputs::setLever(lever, config.levers[lever]);
   save();
-  return true;
+  return Calibration::Stored;
 }
 
 void App::resetLever(int lever) {

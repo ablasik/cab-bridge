@@ -54,30 +54,31 @@ public:
     for (int k = 0; k < count; k++) h += lever(shown[k], shown, count);
     h += "</div>";
 
-    h += "<div class=\"pane pane1 list\"><h2>" + t("Buttons") + "</h2>" + modules() + buttons();
+    h += "<div class=\"pane pane1 list\"><h2>" + t("Buttons") + "</h2>" + hint("Press a physical button to see its input number.") + modules() + buttons();
     if (desk) {
       h += "<div class=\"setting\"><h3>" + t("Lamp test") + "</h3>" + hint("Works without the game and ends by itself after two minutes. It needs the charger with 20 V.") + "<div class=\"row\">";
       h += lampTest(1, "One lamp") + lampTest(24, "All lamps") + lampTest(0, "End the test") + "</div></div>";
     }
     h += "</div>";
 
-    h += "<div class=\"pane pane3 list\"><h2>" + t("Settings") + "</h2>";
+    h += "<div class=\"pane pane3 list\"><h2>" + t("Settings") + "</h2>" + hint("These changes take effect after saving and restarting the desk.");
+    h += "<p class=\"board\">" + std::string(info.board) + " · " + t("firmware") + " " + info.version + "</p>";
     h += item("Language", "DragonBridge sets the language of the screen while it is connected.") + select("language", DRAFT) + option(0, c.language, "Polski") + option(1, c.language, "English") + "</select></label>";
-    h += item("Wiring") + select("layout", DRAFT) + option(0, c.layout, t("Button panel, wired straight to the Pico")) + option(1, c.layout, t("Modular desk with screen and button modules")) + "</select></label>";
+    h += item("Wiring") + select("layout", DRAFT) + option(0, c.layout, t("Direct button panel")) + option(1, c.layout, t("Modular desk")) + "</select></label>";
     if (desk) {
       h += item("Direction buttons", "Lever modules are counted from the control module, as set on their switch MODULE NO.") + select("direction") + option(0, c.direction, t("Not used"));
       for (int m = 0; m < MODULES; m++) h += !hasPlace(m) ? "" : option((int)fromModule(m), c.direction, sourceName(fromModule(m)));
-      h += "</select></label>" + item("Screen brightness") + slider("brightness", c.brightness, 5, 100, 5) + "</label>";
-      h += item("Volume of the buzzer", "It sounds with the lamps SHP and CA and at a new fault. 0 is silent.") + slider("volume", c.volume, 0, 100, 10) + "</label>";
+      h += "</select></label>" + level("Screen brightness", "brightness", c.brightness, 5, 5);
+      h += level("Volume of the buzzer", "volume", c.volume, 0, 10, "It sounds with the lamps SHP and CA and at a new fault. 0 is silent.");
       h += item("Button lamps") + select("dimLamps") + option(0, c.dimLamps, t("Bright")) + option(1, c.dimLamps, t("Dim")) + "</select></label>";
       h += item("Night glow", "Buttons whose lamp is off glow faintly, to find them in the dark.") + "<input type=\"checkbox\" class=\"switch\" name=\"glow\" value=\"1\"" + std::string(c.glow ? " checked" : "") + "></label>";
     }
     h += item("USB gamepad", "For MaSzyna. Leave it off in SimRail: DragonBridge already controls the train there, and the game would get every input twice.") +
          "<input type=\"checkbox\" class=\"switch\" name=\"gamepad\" value=\"1\"" + std::string(c.gamepad ? " checked" : "") + "></label>";
-    h += "<div class=\"item\"><div><h3>" + t("Firmware update") + "</h3>" + hint("The Pico restarts as a USB drive. Copy the new file onto it: dragonbridge-pico2w.uf2 for a Pico 2 W, dragonbridge-pico2.uf2 for a Pico 2. This needs a USB cable to a computer. To cancel, unplug the desk. If the desk stays dead because copying broke off: unplug the charger, leave the cable to the computer in DATA, open the desk, hold BOOTSEL on the Pico while you plug the charger into POWER, and copy the file again.") + "</div>";
-    h += "<button type=\"button\" hx-post=\"/boot\" hx-swap=\"none\" hx-confirm=\"" + t("Restart as a USB drive? The controls stop until the new firmware is copied.") + "\">" + t("Restart") + "</button></div></div>";
+    h += "<details class=\"adjust\"><summary>" + t("Firmware update") + "</summary><div>" + hint("The Pico restarts as a USB drive. Copy the new file onto it: dragonbridge-pico2w.uf2 for a Pico 2 W, dragonbridge-pico2.uf2 for a Pico 2. This needs a USB cable to a computer. To cancel, unplug the desk. If the desk stays dead because copying broke off: unplug the charger, leave the cable to the computer in DATA, open the desk, hold BOOTSEL on the Pico while you plug the charger into POWER, and copy the file again.") + "</div>";
+    h += "<button type=\"button\" hx-post=\"/boot\" hx-swap=\"none\" hx-confirm=\"" + t("Restart as a USB drive? The controls stop until the new firmware is copied.") + "\">" + t("Restart") + "</button></details></div>";
 
-    h += "<div class=\"savebar\"><span>" + t("Unsaved changes") + "</span><button type=\"button\" hx-get=\"/page\" hx-target=\"#page\" hx-swap=\"outerHTML\">" + t("Undo") + "</button><button class=\"main\">" + t("Save and restart") + "</button></div></form>";
+    h += "<div class=\"savebar\"><span role=\"status\">" + t("Unsaved changes") + "</span><button type=\"button\" hx-get=\"/page\" hx-target=\"#page\" hx-swap=\"outerHTML\">" + t("Undo") + "</button><button class=\"main\">" + t("Save and restart") + "</button></div></form>";
     if (info.wifi.possible) h += "<div class=\"pane pane2 list\">" + wifi(false, keepWifi) + "</div>";
     // Asks for its content only while it is open: that is as much work as the rest of the page.
     h += "<div class=\"pane pane4 list\" hx-get=\"/diagnosis\" hx-trigger=\"every 1s [document.getElementById('tab4').checked]\" hx-swap=\"innerMorph\"><h2>" + t("Diagnosis") + "</h2><p class=\"row\"><i class=\"spin\"></i>" + t("Looking for the boards.") + "</p></div>";
@@ -156,13 +157,27 @@ public:
     static constexpr struct {
       const char *id, *drive, *brake;
       CalPoint bit;
-    } POINTS[] = {{"low", "Braking", "Brake released", CAL_LOW}, {"neutral", "Neutral", nullptr, CAL_NEUTRAL}, {"high", "Driving", "Emergency brake", CAL_HIGH}};
+    } POINTS[] = {{"low", "Braking", "Brake released", CAL_LOW}, {"high", "Driving", "Emergency brake", CAL_HIGH}, {"neutral", "Neutral", nullptr, CAL_NEUTRAL}};
     const LeverConfig& l = saved.levers[i];
     std::string h = "<div class=\"points\"" + id("points", i, swap) + ">";
-    if (c.levers[i].source != l.source) return h + "<span class=\"warn\">" + t("Save the change first, then calibrate the lever.") + "</span></div>";
+    if (c.levers[i].source != l.source || c.levers[i].brake != l.brake) return h + "<span class=\"warn\">" + t("Save the change first, then calibrate the lever.") + "</span></div>";
     if (l.source == Source::Off) return h + "</div>";
+    const int stored = l.has(CAL_LOW) + l.has(CAL_HIGH) + (l.needsNeutralPoint() && l.has(CAL_NEUTRAL));
+    h += "<span class=\"progress num\">" + std::to_string(stored) + (l.needsNeutralPoint() ? " / 3" : " / 2") + "</span>";
+    int number = 0;
     for (const auto& p : POINTS) {
-      if (const char* name = l.brake ? p.brake : p.drive) h += point(i, p.id, t(name), l.has(p.bit));
+      if (p.bit == CAL_NEUTRAL && !l.needsNeutralPoint()) continue;
+      if (const char* name = l.cruiseFromStop() ? (p.bit == CAL_LOW ? "OFF" : "Maximum") : l.brake ? p.brake : p.drive) {
+        const std::string label = "<span class=\"num\">" + std::to_string(++number) + "</span>" + t(name);
+        h += point(i, p.id, label + "<span>" + t(l.has(p.bit) ? "Saved" : "Store point") + "</span>", l.has(p.bit));
+      }
+    }
+    if (l.centeredDrive()) {
+      if (l.has(CAL_LOW) && l.has(CAL_HIGH) && !Drive::goodTravel(l.low, l.high)) h += "<p class=\"warn\">" + t("Check the sensor and store both hard stops again.") + "</p>";
+      else if (l.has(CAL_NEUTRAL)) {
+        const bool middle = l.neutral == l.middle() && l.has(CAL_LOW) && l.has(CAL_HIGH);
+        h += "<p data-neutral class=\"set zero\">" + t(middle ? "Automatic zero" : "Stored neutral") + "<b>" + std::to_string(l.neutral) + "</b></p>";
+      }
     }
     return h + "</div>";
   }
@@ -310,63 +325,82 @@ private:
         {"Buttons", "<circle cx=\"7\" cy=\"7\" r=\"3\"/><circle cx=\"17\" cy=\"7\" r=\"3\"/><circle cx=\"7\" cy=\"17\" r=\"3\"/><circle cx=\"17\" cy=\"17\" r=\"3\"/>"},
         {"Wi-Fi", "<path d=\"M2 9a15 15 0 0 1 20 0M5.5 13a10 10 0 0 1 13 0M9 16.5a5 5 0 0 1 6 0M12 20h.01\"/>"},
         {"Settings", "<path d=\"M4 7h10M18 7h2M4 17h2M10 17h10\"/><circle cx=\"16\" cy=\"7\" r=\"2\"/><circle cx=\"8\" cy=\"17\" r=\"2\"/>"},
-        {"Diagnosis", "<path d=\"M3 12h4l3 8 4-16 3 8h4\"/>"}};
-    std::string h = "<nav><h1>DragonBridge</h1><div class=\"tabs\">";
+        {"Tests", "<path d=\"M3 12h4l3 8 4-16 3 8h4\"/>"}};
+    std::string h = "<header><h1>DragonBridge</h1>" + link() + "</header><nav class=\"tabs\">";
     for (int i = 0; i < 5; i++) {
       if (i == 2 && !info.wifi.possible) continue;
       const std::string n = std::to_string(i);
       h += "<label class=\"tab\"><input type=\"radio\" name=\"tab\" id=\"tab" + n + "\" value=\"" + n + "\"" + (i == info.tab ? " checked" : "") + "><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\">" + TABS[i][1] + "</svg>" + t(TABS[i][0]) + "</label>";
     }
-    return h + "</div><div class=\"state\">" + link() + "<span class=\"board\">" + info.board + "<br>" + t("firmware") + " " + info.version + "</span></div></nav>";
+    return h + "</nav>";
+  }
+
+  std::string level(const char* title, const char* name, int value, int low, int step, const char* help = nullptr) const {
+    return item(title, help) + "<span class=\"level\">" + slider(name, value, low, 100, step) + "<output class=\"num\">" + std::to_string(value) + "</output> %</span></label>";
   }
 
   /// Start of a setting with its control on the right.
   std::string item(const char* title, const char* text = nullptr) const { return "<label class=\"item\"><span><h3>" + t(title) + "</h3>" + (text ? hint(text) : "") + "</span>"; }
 
   std::string link(bool swap = false) const {
-    return "<span" + id("link", swap) + (info.app ? " class=\"ok\"" : "") + " data-lost=\"" + t("Controller does not answer") + "\">" + (info.app ? "\u2713 " : "") + t(info.app ? "DragonBridge connected" : "DragonBridge not connected") + "</span>";
+    return "<span" + id("link", swap) + (info.app ? " class=\"ok\"" : "") + " data-lost=\"" + t("Controller does not answer") + "\">" + t(info.app ? "App connected" : "App disconnected") + "</span>";
   }
 
   /// What the lever does now, and its settings next to it.
   std::string lever(int i, const int* all, int count) const {
     const LeverConfig& l = c.levers[i];
     const std::string n = std::to_string(i);
-    const bool desk = c.layout == Layout::Platform, used = saved.levers[i].source != Source::Off && saved.levers[i].source == l.source;
-    std::string h = "<div class=\"lever lever" + n + "\"><section class=\"stage\"><div class=\"views\">";
-    for (int k = 0; k < count; k++) h += "<label class=\"view\" for=\"view" + std::to_string(all[k]) + "\">" + (c.levers[all[k]].source == Source::Off ? "+ " + t("Add a lever") : t("Lever") + " " + std::to_string(all[k] + 1)) + "</label>";
-    h += "</div>" + picture(i) + value(i) + "</section><aside><h2>" + t("Lever") + " " + std::to_string(i + 1) + "</h2>";
+    const bool desk = c.layout == Layout::Platform, used = saved.levers[i].source != Source::Off && saved.levers[i].source == l.source && saved.levers[i].brake == l.brake;
+    std::string h = "<div class=\"lever lever" + n + "\"><div class=\"views\">";
+    for (int k = 0; k < count; k++) h += "<label class=\"view\" for=\"view" + std::to_string(all[k]) + "\">" + (c.levers[all[k]].source == Source::Off ? "+ " + t("Add") : t("Lever") + " " + std::to_string(all[k] + 1)) + "</label>";
+    h += "</div><section class=\"stage\">" + picture(i) + value(i);
+    if (used) {
+      h += "<div class=\"range\">" + track(i) + "<div class=\"ends\"><span>" + t(l.cruiseFromStop() ? "OFF" : l.brake ? "Brake released" : "Braking") +
+           "</span><span>" + t(l.cruiseFromStop() ? "Maximum" : l.brake ? "Emergency brake" : "Driving") + "</span></div></div>";
+    }
+    h += "</section><aside>";
 
     if (used) {
-      h += "<div class=\"setting\"><h3>" + t("Range") + "</h3>" + hint(l.brake ? "Move the lever to each end and click to store it." : "Move the lever to a position and click to store it. Braking and driving go right to the stop.") + track(i);
-      h += "<div class=\"ends\"><span>" + t(l.brake ? "Brake released" : "Braking") + "</span><span>" + t(l.brake ? "Emergency brake" : "Driving") + "</span></div>" + points(i) + "</div>";
+      h += "<section class=\"calibration\"><h2><svg aria-hidden=\"true\" viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"8\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M12 1v4m0 14v4M1 12h4m14 0h4\"/></svg>" + t("Calibration") + "</h2>" +
+           hint(l.cruiseFromStop() ? "Store OFF at the low stop, then maximum at the opposite stop."
+                        : l.brake ? "Move to each stop in order. Each press saves a point immediately."
+                        : l.centeredDrive() ? "Store both hard stops. Neutral is calculated halfway between them. Each press saves immediately."
+                                           : "Store both ends first. Then store the actual neutral detent. Each press saves immediately.") +
+           points(i) + "</section>";
     } else if (l.source != Source::Off) {
       h += "<div class=\"setting\">" + points(i) + "</div>";
     }
+    h += "<details class=\"adjust\"" + std::string(used ? "" : " open") + "><summary><svg aria-hidden=\"true\" viewBox=\"0 0 24 24\"><path d=\"M3 7h3m5 0h10M3 17h10m5 0h3\"/><circle cx=\"8.5\" cy=\"7\" r=\"2.5\"/><circle cx=\"15.5\" cy=\"17\" r=\"2.5\"/></svg>" + t("Module, type and response") + "</summary>";
     // Only a stored neutral position has a zone around it. The other values stay in the form, or saving would lose them.
-    const char* zones = l.has(CAL_NEUTRAL) ? "" : " hidden";
+    const char* zones = "setting neutral-only";
     h += setting("Neutral zone", "As wide as the notch, so that power starts at its edge.", l.zone, zones) + slider("zone" + n, l.zone, 0, MAX_ZONE) + "</label>";
-    h += setting("Travel past full braking", "The emergency brake acts in the last 60 % of it. 0 is without an emergency brake.", l.emergency, desk ? zones : " hidden") + slider("emergency" + n, l.emergency, 0, MAX_EMERGENCY) + "</label>";
+    h += setting("Travel past full braking", "The emergency brake acts in the last 60 % of it. 0 is without an emergency brake.", l.emergency, desk ? zones : "setting panel-hidden") + slider("emergency" + n, l.emergency, 0, MAX_EMERGENCY) + "</label>";
     h += "<label class=\"setting\"" + std::string(l.source == Source::Off ? " hidden" : "") + "><h3>" + t("Type") + "</h3>" + hint("Changing it clears the stored range. A lever with neutral gives no power when its sensor fails, any other stays where it was.");
-    h += select("brake" + n) + option(0, l.brake, t("Driving, with a neutral position")) + option(1, l.brake, t("Train brake or other, two ends")) + "</select></label>";
+    h += select("brake" + n) + option(0, l.brake, t(l.cruiseFromStop() ? "Cruise control" : "Driving, with a neutral position")) + option(1, l.brake, t("Train brake or other, two ends")) + "</select></label>";
     if (isModule(l.source)) {
       h += "<label class=\"setting\"><h3>" + t("Feel of the lever") + "</h3>" + hint("Its motor imitates this lever. It needs the range between the two hard stops. Another feel also sets the travel past full braking.") + select("feel" + n) + option(0, l.feel, t("No force"));
       for (int f = 1; f <= FEEL_COUNT; f++) h += option(f, l.feel, c.language == Language::Polish ? FEELS[f - 1].polish : FEELS[f - 1].english);
       h += "</select></label>";
     }
-    if (used) h += motor(i);
+
     h += "<label class=\"setting\"><h3>" + t(desk ? "Lever module" : "Sensor") + "</h3>" + select("source" + n, DRAFT);
     for (int v = 0; v < (int)Source::Count; v++) {
       const Source source = (Source)v;
       if (Config::sourceAllowed(c.layout, source)) h += option(v, l.source, sourceName(source));
     }
     h += "</select></label>";
-    if (used) h += "<div class=\"setting\">" + point(i, "reset", t("Clear the range"), false) + "</div>";
+    h += "</details>";
+    if (used) {
+      h += motor(i);
+      h += "<div class=\"setting\"><button type=\"button\" class=\"bad\" hx-post=\"/point\" hx-swap=\"none\" hx-confirm=\"" +
+           t("Clear all stored points for this lever?") + "\" hx-vals='{\"lever\":" + n + ",\"point\":\"reset\"}'>" + t("Clear the range") + "</button></div>";
+    }
     return h + "</aside></div>";
   }
 
   /// Start of a setting with a slider below, in tenths of a percent.
-  std::string setting(const char* title, const char* text, int value, const char* more) const {
-    return "<label class=\"setting\"" + std::string(more) + "><span class=\"head\"><h3>" + t(title) + "</h3><b><output class=\"num\">" + tenths(value) + "</output> %</b></span>" + hint(text);
+  std::string setting(const char* title, const char* text, int value, const char* classes) const {
+    return "<label class=\"" + std::string(classes) + "\"" + "><span class=\"head\"><h3>" + t(title) + "</h3><b><output class=\"num\">" + tenths(value) + "</output> %</b></span>" + hint(text);
   }
   /// `value`, `min` and `max` are tenths when there is no step.
   static std::string slider(const std::string& name, int value, int min, int max, int step = 0) {
@@ -386,17 +420,11 @@ private:
 
   /// The lever from the side. It leans like the real one: only the angle is sent again.
   std::string picture(int i, bool swap = false) const {
-    const LeverConfig& l = saved.levers[i];
     const int at = now(i);
-    std::string h = "<div" + id("angle", i, swap) + " hx-morph-skip-children class=\"angle" + (at < 0 ? " away" : "") + "\" style=\"--angle:" + std::to_string(at < 0 ? 0 : (at - 500) * 80 / 1000) + "deg\">";
-    if (swap) return h + "</div>";
-    h += "<svg class=\"desk\" viewBox=\"0 0 400 320\" aria-hidden=\"true\"><ellipse cx=\"200\" cy=\"302\" rx=\"170\" ry=\"12\" fill=\"oklch(0 0 0 / .16)\"/><g class=\"moving\"><rect class=\"arm\" x=\"191\" y=\"90\" width=\"18\" height=\"146\" rx=\"4\"/>";
-    h += l.brake ? "<circle class=\"arm\" cx=\"200\" cy=\"78\" r=\"30\"/>" : "<rect class=\"arm\" x=\"144\" y=\"52\" width=\"112\" height=\"44\" rx=\"22\"/><rect class=\"mark\" x=\"184\" y=\"52\" width=\"32\" height=\"8\" rx=\"4\"/>";
-    h += "</g><path class=\"slot\" d=\"M112 222a88 62 0 0 1 176 0z\"/><rect class=\"body\" x=\"40\" y=\"216\" width=\"320\" height=\"84\" rx=\"14\"/><path class=\"side\" d=\"M40 262h320v24a14 14 0 0 1-14 14H54a14 14 0 0 1-14-14z\"/>";
-    for (int x = 104; x <= 296; x += 32) h += "<rect class=\"tick\" x=\"" + std::to_string(x - 1) + "\" y=\"" + (x == 200 ? "228\" width=\"3\" height=\"20" : "232\" width=\"2\" height=\"12") + "\"/>";
-    // The emergency brake is at the braking end of a drive lever, and at the far end of a brake lever.
-    if (l.brake || l.emergency) h += "<rect class=\"stop\" x=\"" + std::to_string(l.brake ? 312 : 74) + "\" y=\"231\" width=\"14\" height=\"14\" rx=\"2\"/>";
-    return h + "</svg></div>";
+    // The brake's released end is away from the driver, opposite to a drive lever's low end.
+    const int angle = at < 0 ? 0 : (at - 500) * (saved.levers[i].brake ? -88 : 88) / 1000;
+    return "<div" + id("angle", i, swap) + " class=\"angle" + (at < 0 ? " away" : "") +
+           "\" aria-hidden=\"true\" style=\"--angle:" + std::to_string(angle) + "deg\"></div>";
   }
 
   /// The same words as in the app: how much, and what that means.
@@ -407,18 +435,42 @@ private:
     std::string h = "<div" + id("value", i, swap) + " class=\"value\">";
     if (now(i) < 0) {
       const auto& [text, look] = STATUS[s.status[i] == LeverStatus::Ok ? (int)LeverStatus::NotCalibrated : (int)s.status[i]];
-      return h + "<b>\u2013</b><span class=\"" + look + "\">" + t(text) + "</span></div>";
+      h += "<b>\u2013</b><span class=\"" + std::string(look) + "\">" + t(text) + "</span>";
+      if (s.status[i] == LeverStatus::NotCalibrated) h += "<p class=\"hint num\">" + t("Sensor") + " " + std::to_string(s.raw[i]) + "</p>";
+      return h + "</div>";
     }
     const int out = s.axes[i] == NO_AXIS ? OUT_CENTER : s.axes[i];
     const char* text = "";
     int percent = out * 100 / OUT_MAX;
-    if (l.atEmergency(s.raw[i], false)) {
+    if (l.cruiseFromStop()) {
+      if (out <= OUT_CENTER) return h + "<b>OFF</b><span>" + t("Cruise control") + "</span></div>";
+      percent = l.cruisePercent(out);
+      text = "Cruise control";
+    } else if (l.atEmergency(s.raw[i], false)) {
       text = "Emergency braking", percent = 100;
     } else if (l.has(CAL_NEUTRAL)) {
       percent = abs(out - OUT_CENTER) * 100 / (OUT_CENTER - 1);
-      text = abs(out - OUT_CENTER) <= 1 ? "Neutral" : out > OUT_CENTER ? "Driving" : "Braking";
+      text = abs(out - OUT_CENTER) <= 1 ? "Neutral zone" : out > OUT_CENTER ? "Driving" : "Braking";
     }
-    h += "<b>" + std::to_string(percent) + " %</b><span>" + (*text ? t(text) : "") + "</span><p class=\"hint num\">" + t("Sensor") + " " + std::to_string(s.raw[i]);
+    h += "<b>" + std::to_string(percent) + " %</b><span>" + (*text ? t(text) : "") + "</span>";
+    if (!l.brake && !l.cruiseFromStop() && l.has(CAL_NEUTRAL)) {
+      const int delta = rawDelta(l.source, l.neutral, s.raw[i]) * (rawDelta(l.source, l.low, l.high) < 0 ? -1 : 1);
+      const int gap = abs(delta);
+      h += "<p class=\"offset\">";
+      if (!gap) h += t("Exactly at zero");
+      else {
+        const int angle = (gap * 3600 + MODULE_TURN / 2) / MODULE_TURN;
+        h += t("To zero") + " ";
+        if (isModule(l.source) && angle) {
+          std::string degrees = tenths(angle);
+          if (c.language == Language::Polish) degrees[degrees.size() - 2] = ',';
+          h += degrees + "°";
+        } else h += std::to_string(gap) + " " + t("counts");
+        h += " · " + t(delta > 0 ? "toward braking" : "toward drive");
+      }
+      h += "</p>";
+    }
+    h += "<p class=\"hint num\">" + t("Sensor") + " " + std::to_string(s.raw[i]);
     if (s.agc[i]) h += ", " + t("magnet gain") + " " + std::to_string(s.agc[i]);
     return h + "</p></div>";
   }
@@ -441,18 +493,22 @@ private:
   /// The travel with its zones and the lever in it.
   std::string track(int i, bool swap = false) const {
     const LeverConfig& l = saved.levers[i];
-    const int at = now(i), middle = l.has(CAL_NEUTRAL) ? place(l, l.neutral) : 0;
+    const bool centered = !l.cruiseFromStop() && l.has(CAL_NEUTRAL);
+    const int at = now(i), middle = centered ? place(l, l.neutral) : 0;
     std::string h = "<div" + id("track", i, swap) + " class=\"track\" aria-hidden=\"true\">";
     const auto part = [&](const char* look, int left, int width) { h += "<i class=\"" + std::string(look) + "\" style=\"left:" + tenths(left < 0 ? 0 : left) + "%;width:" + tenths(width) + "%\"></i>"; };
-    if (l.has(CAL_NEUTRAL)) part("zone", middle - l.zone, 2 * l.zone);
-    if (at >= 0) part("live", at < middle ? at : middle, abs(at - middle));
-    if (l.has(CAL_NEUTRAL) && l.emergency) part("stop", 0, l.emergency * EMERGENCY_SHARE / 100);
+    if (centered && middle >= 0) {
+      part("zone", middle - l.zone, 2 * l.zone);
+      part("zero-mark", middle, 0);
+    }
+    if (at >= 0 && middle >= 0) part("live", at < middle ? at : middle, abs(at - middle));
+    if (centered && l.emergency) part("stop", 0, l.emergency * EMERGENCY_SHARE / 100);
     if (at >= 0) h += "<i class=\"now\" style=\"left:" + tenths(at) + "%\"></i>";
     return h + "</div>";
   }
 
   static std::string point(int i, const char* name, const std::string& text, bool stored) {
-    return "<button type=\"button\" hx-post=\"/point\" hx-swap=\"none\" hx-vals='{\"lever\":" + std::to_string(i) + ",\"point\":\"" + name + "\"}'" + (stored ? " class=\"set\"" : "") + ">" + text + "</button>";
+    return "<button type=\"button\" hx-post=\"/point\" hx-swap=\"none\" hx-vals='{\"lever\":" + std::to_string(i) + ",\"point\":\"" + name + "\"}'" + (!strcmp(name, "neutral") ? std::string(" data-neutral") : "") + (stored ? " class=\"set\"" : "") + ">" + text + "</button>";
   }
 
   std::string buttons(bool swap = false) const {
@@ -467,7 +523,7 @@ private:
                        : !s.powerBoard                  ? "The power chip of the main board does not answer. Unplug the USB-C cable and plug it in again."
                        : s.lampSupply                   ? "The charger feeds lamps and motors."
                                       : "Lamps, motors and the buttons of the lever modules need a USB-C charger with 20 V and 1.5 A (30 W or more).";
-    return "<p class=\"hint\"" + id("modules", swap) + ">" + t(text) + "</p>";
+    return "<p" + id("modules", swap) + (s.expander && (!s.desk || (s.lampSupply && s.powerBoard)) ? " class=\"ok\">" : " class=\"warn\">") + t(text) + "</p>";
   }
 
   std::string lampTest(int count, const char* name) const {

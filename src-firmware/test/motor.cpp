@@ -65,7 +65,21 @@ void checkLimits() {
     assert(h.choose(i) && FEELS[i - 1].count <= FEEL_POINTS && FEELS[i - 1].points[0].deg == -4444 && FEELS[i - 1].points[FEELS[i - 1].count - 1].deg == 4444);
   }
   Haptic h;
+  assert(h.choose(1) && h.matches(1, 100, 0));
+  assert(h.choose(1, 25, 100) && h.matches(1, 25, 100));
+  assert(!h.choose(1, 101) && !h.choose(1, 24) && !h.choose(1, 100, 101) && !h.ready());
   assert(!h.choose(0) && !h.choose(FEEL_COUNT + 1) && !h.ready());
+
+  // Same stationary grip, half the requested force, with identical weight compensation.
+  Haptic full, half, damped;
+  assert(full.choose(1) && half.choose(1, 50) && damped.choose(1, 100, 100));
+  for (int i = 0; i < 500; ++i) {
+    full.step(.08f, .002f, 1);
+    half.step(.08f, .002f, 1);
+    damped.step(.08f, .002f, 1);
+  }
+  assert(fabsf(full.force) > .001f && fabsf(half.force * 2 - full.force + Drive::WEIGHT * .08f) < .00001f);
+  assert(full.step(.081f, .002f, 1) > damped.step(.081f, .002f, 1));
 
   // Pushed along at any speed for two minutes: never more than 8 N and 7 W, and 2 W once it is warm.
   for (int feel = 1; feel <= FEEL_COUNT; feel++) {

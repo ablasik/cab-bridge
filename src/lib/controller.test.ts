@@ -53,3 +53,27 @@ test('a lever without an angle is not called uncalibrated', () => {
     assert.equal(problem(noSensor, searching), 'searching')
     assert.deepEqual(problem(ok, notCalibrated), { calibrate: 1 })
 })
+
+test('service warnings keep faults visible while prioritizing moving levers and missing calibration', () => {
+    const healthy = {
+        lampSupply: true,
+        powerBoard: true,
+        levers: [{ raw: 200, status: 1, fault: 0 }]
+    }
+    assert.equal(deskProblem(healthy), null)
+    assert.equal(
+        deskProblem({ ...healthy, lampShort: true, lampSupply: false }),
+        'supplyFault'
+    )
+    assert.equal(deskProblem({ ...healthy, weakFive: true }), 'supplyFault')
+    const motor = { raw: 210, status: 1, fault: 5 }
+    assert.equal(deskProblem({ ...healthy, levers: [motor] }), 'motorFault')
+    assert.equal(
+        deskProblem({ ...healthy, levers: [motor, { raw: 0, status: 5 }] }),
+        'searching'
+    )
+    assert.deepEqual(
+        deskProblem({ ...healthy, levers: [{ ...motor, status: 4 }] }),
+        { calibrate: 0 }
+    )
+})

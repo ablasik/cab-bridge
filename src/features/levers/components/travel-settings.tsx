@@ -3,12 +3,23 @@ import { Setting } from '@/components/stage'
 import { Button } from '@/components/ui/button'
 import type { LeverConfig, LeverPoint } from '@/lib/controller'
 import { useT, type TextKey } from '@/lib/i18n'
-import { hasPoint, place } from '@/lib/lever'
+import {
+    cruiseFromStop,
+    manualDrive,
+    isCalibrated,
+    centeredDrive,
+    hasPoint,
+    place
+} from '@/lib/lever'
 
 const NEUTRAL_POINTS: [LeverPoint, TextKey, TextKey][] = [
     ['low', 'Brake, to the stop', 'Emergency brake'],
     ['neutral', 'Neutral', 'Neutral'],
     ['high', 'Throttle, to the stop', 'Full throttle']
+]
+const CRUISE_POINTS: [LeverPoint, TextKey, TextKey][] = [
+    ['low', 'Off', 'Off'],
+    ['high', 'Maximum', 'Maximum']
 ]
 const END_POINTS: [LeverPoint, TextKey, TextKey][] = [
     ['low', 'Brake released', 'Brake released'],
@@ -26,10 +37,19 @@ export function TravelSettings({
     onStore: (point: LeverPoint) => void
 }) {
     const t = useT()
-    const points = lever.brake ? END_POINTS : NEUTRAL_POINTS
+    const automatic = centeredDrive(lever)
+    const cruise = cruiseFromStop(lever)
+    const manual = manualDrive(lever)
+    const points = lever.brake
+        ? END_POINTS
+        : cruise
+          ? CRUISE_POINTS
+          : automatic
+            ? NEUTRAL_POINTS.filter(([point]) => point !== 'neutral')
+            : NEUTRAL_POINTS
     const at = raw === undefined ? null : place(lever, raw)
     const middle =
-        !lever.brake && hasPoint(lever, 'neutral')
+        !lever.brake && !cruise && hasPoint(lever, 'neutral')
             ? place(lever, lever.neutral)
             : null
     const from = middle ?? 0
@@ -37,7 +57,15 @@ export function TravelSettings({
     return (
         <Setting
             title={t('Range')}
-            hint={t('Move the lever to a position and click to store it.')}
+            hint={t(
+                cruise
+                    ? 'Store both end stops. Cruise control is off at the low stop.'
+                    : automatic
+                      ? 'Store both end stops. The desk calculates neutral from their midpoint.'
+                      : manual
+                        ? 'Store both end stops first, then store neutral at the detent.'
+                        : 'Move the lever to a position and click to store it.'
+            )}
         >
             <div
                 aria-hidden
@@ -83,7 +111,12 @@ export function TravelSettings({
                     <Button
                         key={point}
                         variant="outline"
-                        className="flex-1 px-1"
+                        className="h-auto min-h-9 flex-1 px-1 whitespace-normal"
+                        disabled={
+                            manual &&
+                            point === 'neutral' &&
+                            !isCalibrated(lever)
+                        }
                         onClick={() => onStore(point)}
                     >
                         {t(label)}

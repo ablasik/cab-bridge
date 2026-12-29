@@ -4,6 +4,7 @@
 #include <hardware/watchdog.h>
 #include "app.h"
 #include "display.h"
+#include "polish.h"
 #include "inputs.h"
 #include "net.h"
 #include "page.h"
@@ -12,6 +13,10 @@ namespace {
 
 const char HEAD[] =
 #include "head.html.h"
+    ;
+const char STYLES[] =
+#include "web_art.h"
+#include "desk.css.h"
     ;
 const char HTMX[] =
 #include "htmx.js.h"
@@ -87,9 +92,23 @@ void sendConfig() {
     const LeverConfig& l = c.levers[i];
     if (i) j += ',';
     j += "{\"source\":" + String((int)l.source) + ",\"points\":" + String(l.points) + ",\"zone\":" + String(l.zone / 10.0f, 1) + ",\"emergency\":" + String(l.emergency / 10.0f, 1) + ",\"brake\":" + String((int)l.brake);
-    j += ",\"low\":" + String(l.low) + ",\"neutral\":" + String(l.neutral) + ",\"high\":" + String(l.high) + ",\"feel\":" + String(l.feel) + "}";
+    j += ",\"low\":" + String(l.low) + ",\"neutral\":" + String(l.neutral) + ",\"high\":" + String(l.high) + ",\"feel\":" + String(l.feel)
+         + ",\"strength\":" + String(l.strength) + ",\"damping\":" + String(l.damping) + "}";
   }
   server.send(200, "application/json", j + "]}");
+}
+
+// The LCD stores each Polish glyph in one byte. Encode before serializing JSON.
+String lcdText(const char* label) {
+  String utf8;
+  while (*label) {
+    const uint8_t c = *label++;
+    if (c >= POLISH && c < POLISH + POLISH_LETTERS) {
+      utf8 += POLISH_UTF8[2 * (c - POLISH)];
+      utf8 += POLISH_UTF8[2 * (c - POLISH) + 1];
+    } else utf8 += (char)(c < POLISH ? c : '?');
+  }
+  return jsonText(utf8.c_str());
 }
 
 void sendState() {
@@ -100,11 +119,32 @@ void sendState() {
     j += "{\"value\":" + String(s.axes[i] == NO_AXIS ? OUT_CENTER : s.axes[i]) + ",\"raw\":" + String(s.raw[i]);
     j += ",\"status\":" + String((int)s.status[i]) + ",\"agc\":" + String(s.agc[i]);
     if (const Source source = App::config.levers[i].source; isModule(source)) j += ",\"motor\":" + String((int)s.motors[moduleOf(source)].state) + ",\"fault\":" + String((int)s.motors[moduleOf(source)].fault);
+    if (const Source source = App::config.levers[i].source; isModule(source)) {
+      const auto raw = s.motors[moduleOf(source)].temperature;
+      if (raw) j += ",\"temperature\":" + String(Heat::celsius(raw));
+    }
     j += "}";
   }
   char buttons[17];
   hexButtons(buttons, sizeof(buttons), s.buttons);
   j += "],\"buttons\":\"" + String(buttons) + "\"" + ",\"expander\":" + String(s.expander ? "true" : "false");
+  j += ",\"menuTurn\":" + String(s.menuTurn) + ",\"lightTurn\":" + String(s.lightTurn) + ",\"knobPush\":" + String(s.knobPush);
+  const auto screen = Display::vehicleRows();
+  if (screen.count) {
+    j += ",\"vehicle\":{\"selected\":" + String(screen.selected) + ",\"mode\":";
+    j += screen.confirming ? "2" : screen.choosing ? "1" : "0";
+    j += ",\"rows\":[";
+    for (int i = 0; i < screen.count; ++i) {
+      if (i) j += ',';
+      j += "[" + lcdText(screen.rows[i].label) + "," + lcdText(screen.rows[i].value) + "]";
+    }
+    j += "]}";
+  }
+  hexButtons(buttons, sizeof(buttons), s.lampBits);
+  j += ",\"lights\":\"" + String(buttons) + "\",\"lost\":" + String(s.lost);
+  j += ",\"playing\":" + String(Display::gameRuns() ? "true" : "false");
+  j += ",\"weakFive\":" + String(s.weakFive ? "true" : "false") + ",\"lampShort\":" + String(s.lampShort ? "true" : "false");
+  j += ",\"lampVolts\":" + String(s.lampVolts ? "true" : "false");
   j += ",\"lampSupply\":" + String(s.lampSupply ? "true" : "false") + ",\"powerBoard\":" + String(s.powerBoard ? "true" : "false") + ",\"portMv\":" + String(s.portMv) + ",\"modules\":" + String(s.modules);
   j += ",\"revision\":" + String(App::revision) + ",\"sweeping\":" + String(App::sweeping() ? "true" : "false");
   j += ",\"app\":" + String(Serial || Net::streamConnected() ? "true" : "false");
@@ -136,6 +176,7 @@ void saveLever() {
   l.emergency = next.layout == Layout::Platform ? tenths("emergency") : 0;
   const bool brake = server.arg("brake") == "1";
   if (brake != l.brake) l.setBrake(brake);
+  l.normalizeCruise();
   // Another type starts without a calibration, and without its zone a lever has no emergency brake.
   const LeverConfig& before = App::config.levers[lever];
   if (Display::gameRuns() && (l.brake != before.brake || !l.emergency != !before.emergency)) {
@@ -152,6 +193,39 @@ void saveLever() {
   server.send(200, "text/plain", "OK");
 }
 
+// Only choose a built-in curve. No write can command a position or override a drive limit.
+void saveHaptics() {
+  if (!fromConfigurator()) return;
+  if (server.arg("revision") != String(App::revision)) return server.send(409, "text/plain", "Reload settings");
+  auto number = [](const char* key, int low, int high) {
+    const String text = server.arg(key);
+    const long n = text.toInt();
+    return n >= low && n <= high && String(n) == text ? (int)n : -1;
+  };
+  const int i = number("lever", 0, LEVERS - 1), feel = number("feel", 0, FEEL_COUNT);
+  const int strength = number("strength", 25, 100), damping = number("damping", 0, 100);
+  if (i < 0 || feel < 0 || strength < 0 || damping < 0 || App::config.layout != Layout::Platform)
+    return server.send(400, "text/plain", "Invalid haptics");
+  if (Display::gameRuns() || App::sweeping()) return server.send(409, "text/plain", PLAYING);
+  LeverConfig& l = App::config.levers[i];
+  if (!isModule(l.source) || (feel && FEELS[feel - 1].releasedAway != l.brake))
+    return server.send(400, "text/plain", "Wrong lever");
+  const InputState s = Inputs::snapshot();
+  const MotorView& m = s.motors[moduleOf(l.source)];
+  // A missing manual neutral blocks the axis, but the motor still needs its curve to locate the detent.
+  const bool needsZero = !l.brake && !l.has(CAL_NEUTRAL) && s.status[i] == LeverStatus::NotCalibrated;
+  if (feel && (!l.hasRange() || !Drive::goodTravel(l.low, l.high) || (s.status[i] != LeverStatus::Ok && !needsZero) ||
+               !s.powerBoard || !s.lampSupply || s.lampShort || s.weakFive || m.fault != MotorFault::None ||
+               m.state != MotorState::Running || !m.temperature || m.temperature >= Heat::FADE))
+    return server.send(409, "text/plain", "Drive not ready");
+  App::changeFeel(l, feel);
+  l.strength = strength;
+  l.damping = damping;
+  Inputs::setLever(i, l);
+  App::save();
+  server.send(200, "text/plain", "OK");
+}
+
 /// Store a position of a lever or reset it. Returns the problem, or nullptr.
 const char* calibrate() {
   const int lever = server.arg("lever").toInt();
@@ -163,8 +237,15 @@ const char* calibrate() {
     return nullptr;
   }
   const CalPoint p = point == "low" ? CAL_LOW : point == "high" ? CAL_HIGH : CAL_NEUTRAL;
-  const bool ok = (p != CAL_NEUTRAL || point == "neutral") && App::calibrate(lever, p);
-  return ok ? nullptr : "The lever sensor does not answer";
+  if (p == CAL_NEUTRAL && point != "neutral") return "Unknown calibration point";
+  switch (App::calibrate(lever, p)) {
+    case App::Calibration::Stored: return nullptr;
+    case App::Calibration::NoManualNeutral: return "This lever does not use a manual neutral point.";
+    case App::Calibration::MissingStops: return "Store both end stops before neutral.";
+    case App::Calibration::NeutralAtStop: return "Neutral is too close to an end stop.";
+    case App::Calibration::Travel: return "Check the sensor and store both hard stops again.";
+    default: return "The lever sensor does not answer";
+  }
 }
 
 // ---- The page. htmx asks for parts of it and swaps them in.
@@ -266,10 +347,11 @@ Config fromForm() {
     const bool brake = server.arg("brake" + n) == "1";
     if (brake != l.brake) l.setBrake(brake);
     l.zone = tenths("zone" + n);
-    if (server.hasArg("feel" + n) && !turned) l.setFeel(constrain(server.arg("feel" + n).toInt(), 0, 255));
+    if (server.hasArg("feel" + n) && !turned) App::changeFeel(l, constrain(server.arg("feel" + n).toInt(), 0, 255));
     // The form still shows the zone of the feel before: only one that the user moved counts.
     const uint8_t emergency = tenths("emergency" + n);
     if (emergency != App::config.levers[i].emergency) l.emergency = emergency;
+    l.normalizeCruise();
   }
   // Only the desk has a fixed emergency button for the end of a lever.
   if (next.layout != Layout::Platform) {
@@ -307,6 +389,7 @@ void storePoint() {
   const LeverConfig& l = App::config.levers[lever];
   const String n(lever);
   if (server.arg("source" + n).toInt() != (int)l.source || (server.arg("brake" + n) == "1") != l.brake) return answer("Save the change first, then calibrate the lever.", "bad");
+  if (server.hasArg("feel" + n) && server.arg("feel" + n).toInt() != l.feel) return answer("Save the change first, then calibrate the lever.", "bad");
   if (const char* problem = calibrate()) return answer(problem, "bad");
   const Config c = inUse();
   const InputState s = Inputs::snapshot();
@@ -337,6 +420,10 @@ void on(const char* path, void (*answer)()) { on(path, HTTP_GET, answer); }
 
 void Web::begin() {
   on("/", [] { sendPage(App::config, false, HEAD); });
+  on("/desk.css", [] {
+    server.sendHeader("Cache-Control", "no-cache");
+    server.send_P(200, "text/css; charset=utf-8", STYLES);
+  });
   on("/htmx-4.0.2.js", [] {
     server.sendHeader("Cache-Control", "public, max-age=31536000, immutable");
     server.send_P(200, "text/javascript", HTMX);
@@ -393,6 +480,19 @@ void Web::begin() {
   // For the app, src-tauri/src/commands/controller.rs.
   on("/api/config", HTTP_GET, sendConfig);
   on("/api/state", HTTP_GET, sendState);
+  on("/api/haptics", HTTP_POST, saveHaptics);
+  on("/api/test-lamps", HTTP_POST, [] {
+    if (!fromConfigurator()) return;
+    const String enabled = server.arg("enabled");
+    if (enabled != "1" && enabled != "0") return server.send(400, "text/plain", "Invalid test");
+    if (enabled == "1") {
+      const InputState s = Inputs::snapshot();
+      if (Display::gameRuns() || App::sweeping() || !s.lampSupply || s.lampShort || s.weakFive || App::config.layout != Layout::Platform)
+        return server.send(409, "text/plain", "Lamp test unavailable");
+    }
+    Inputs::startLampTest(enabled == "1" ? MAX_LAMPS : 0);
+    server.send(200, "text/plain", "OK");
+  });
   on("/api/lever", HTTP_POST, saveLever);
   on("/api/calibrate", HTTP_POST, [] {
     if (!fromConfigurator()) return;

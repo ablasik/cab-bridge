@@ -12,6 +12,7 @@
 #include "sound.h"
 #include "alerts.h"
 #include "telemetry.h"
+#include "ips.h"
 
 namespace {
 
@@ -19,47 +20,24 @@ using namespace PlatformPins;
 
 /// In the byte order of the panel, so the picture goes out as it is.
 constexpr uint16_t color565(uint16_t c) { return c << 8 | c >> 8; }
-// The colours of the app (src/app/global.css). The background stays black, which is best in a dark cab.
-constexpr uint16_t BLACK = 0x0000, WHITE = 0xFFFF, GREY = color565(0x7412), DARK = color565(0x2146), NAVY = color565(0x220D), GREEN = color565(0x368C), AMBER = color565(0xED85),
-                   RED = color565(0xF1C6), BLUE = color565(0x34BD);
+using namespace Ips;
+constexpr uint16_t BLACK = 0, WHITE = 0xFFFF, NAVY = paper, RED = danger, AMBER = warning;
+constexpr int FOOT = 282;
 constexpr uint32_t REFRESH_MS = 33;
 constexpr uint32_t SPI_HZ = 15000000;  // the ST7796S allows one bit every 66 ns
-constexpr int WIDTH = 480, HEIGHT = 320, TOP = 34, ROW = 24;
+constexpr int WIDTH = 480, HEIGHT = 320, TOP = 62;
 constexpr int LINE = 38;  // characters across the screen
 
-enum Page { DRIVE, VEHICLE, STATUS, LEVER, INPUTS, SETTINGS, PAGES };
-constexpr const char* TITLES[][PAGES] = {{"Jazda", "Funkcje", "Stan", "Dźwignie", "Przyciski", "Ustawienia"},
-                                         {"Drive", "Controls", "Status", "Levers", "Buttons", "Settings"}};
+enum Page { VEHICLE, STATUS, LEVER, INPUTS, SETTINGS, PAGES };
+constexpr const char* TITLES[][PAGES] = {{"Funkcje", "Stan", "Dźwignie", "Przyciski", "Ustawienia"},
+                                         {"Controls", "Status", "Levers", "Buttons", "Settings"}};
 constexpr const char* STATUS_TEXT[][(int)LeverStatus::Count] = {{"wył.", "ok", "czujnik?", "magnes?", "kalibruj", "szuka zera", "brak 20 V"},
                                                                 {"off", "ok", "no sensor", "no magnet", "calibrate", "finds zero", "no 20 V"}};
 
-/// The picture in memory, with Polish letters added to its font. A page is drawn completely before any of it goes to
-/// the panel, so nothing flickers.
 class Screen : public GFXcanvas16 {
 public:
-  Screen() : GFXcanvas16(::WIDTH, ::HEIGHT, false) {}  // the library has members with the same names
-  using Print::write;
-
-  /// Only the desk has a screen, the button panel keeps the memory.
+  Screen() : GFXcanvas16(::WIDTH, ::HEIGHT, false) {}
   bool begin() { return buffer = (uint16_t*)malloc(::WIDTH * ::HEIGHT * 2); }
-
-  size_t write(uint8_t c) override {
-    const int size = textsize_x, x = cursor_x, y = cursor_y - ACCENT_ROWS * size;
-    const bool background = textbgcolor != textcolor;
-    if (c < POLISH || c >= POLISH + POLISH_LETTERS) {
-      // Also clears an accent that was here before.
-      if (background && c >= ' ') fillRect(x, y, 6 * size, ACCENT_ROWS * size, textbgcolor);
-      return GFXcanvas16::write(c);
-    }
-    for (int row = 0; row < ACCENT_ROWS + 8; row++) {
-      for (int column = 0; column < 6; column++) {
-        const bool lit = (POLISH_GLYPHS[c - POLISH][row] << 1 >> (5 - column)) & 1;
-        if (lit || background) fillRect(x + column * size, y + row * size, size, size, lit ? textcolor : textbgcolor);
-      }
-    }
-    cursor_x += 6 * size;
-    return 1;
-  }
 };
 
 struct Panel : Adafruit_ST7796S {
@@ -67,6 +45,7 @@ struct Panel : Adafruit_ST7796S {
   void begin(uint32_t) override { Adafruit_ST7796S::begin(SPI_HZ); }  // init() would send its commands at 32 MHz
 } panel;
 Screen tft;
+Canvas ui{tft};
 
 /// Send the parts that changed, in the background. True when the panel shows the whole picture.
 bool flush() {
@@ -93,8 +72,7 @@ bool flush() {
 }
 
 Telemetry telemetry;
-uint32_t drawnItems = 0;  // telemetry the current picture is laid out for
-Page page = DRIVE;
+Page page = VEHICLE;
 bool inMenu = false;  // the knob moves through the items of a page, not through the pages
 int item = 0;
 int calLever = -1, calStep = 0;  // calibration in progress
@@ -194,26 +172,6 @@ void changeVolume(int steps) {
   player.play(Sound::SAMPLE_TUNE, millis());
 }
 
-/// Text over its own background, padded so older text disappears without flicker.
-void text(int x, int y, int columns, uint16_t color, const char* format, ...) {
-  char utf8[96], buf[LINE + 1];
-  va_list args;
-  va_start(args, format);
-  vsnprintf(utf8, sizeof(utf8), format, args);
-  va_end(args);
-  copyText(buf, sizeof(buf), utf8);
-  columns = min(columns, (int)sizeof(buf) - 1);
-  for (int n = strlen(buf); n < columns; n++) buf[n] = ' ';
-  buf[columns] = 0;
-  tft.setCursor(x, y);
-  tft.setTextColor(color, BLACK);
-  tft.print(buf);
-}
-
-uint16_t statusColor(LeverStatus s) {
-  return s == LeverStatus::Ok ? GREEN : s == LeverStatus::Off ? GREY : s == LeverStatus::NotCalibrated || s == LeverStatus::Searching ? AMBER : RED;
-}
-
 /// The charger is read a moment after the start.
 bool weakCharger(const InputState& s) { return !s.lampSupply && millis() > 3000; }
 
@@ -246,7 +204,9 @@ bool controlFault(const InputState& s, char* out, int size) {
     }
     const bool broken = s.status[i] == LeverStatus::NoSensor || s.status[i] == LeverStatus::NoMagnet;
     if (!broken && !s.held[i]) continue;
-    snprintf(out, size, broken ? tr("Dźwignia %d nie działa!", "Lever %d does not work!") : tr("Dźwignię %d ustaw na 0", "Move lever %d to 0"), i + 1);
+    if (!broken && App::config.levers[i].cruiseFromStop())
+      snprintf(out, size, tr("Tempomat %d ustaw na OFF", "Set cruise lever %d to OFF"), i + 1);
+    else snprintf(out, size, broken ? tr("Dźwignia %d nie działa!", "Lever %d does not work!") : tr("Dźwignię %d ustaw na 0", "Move lever %d to 0"), i + 1);
     return true;
   }
   return false;
@@ -258,7 +218,7 @@ void drawTop(const InputState& s, bool again = false) {
   static char drawn[LINE + 2] = "";
   static uint16_t drawnBack = 0;
   char line[LINE + 2] = "";
-  uint16_t back = NAVY, color = WHITE;
+  uint16_t back = NAVY;
   // Each warning takes its turn with the title of the page.
   const char* turns[7] = {nullptr};
   int count = 1;
@@ -278,32 +238,29 @@ void drawTop(const InputState& s, bool again = false) {
   }
   if (noticeMs && millis() - noticeMs > SHOW_MS) noticeMs = 0;
 
-  // SHP and CA are the first two lamps of every profile. The drive page has them in full size.
-  const auto &shp = telemetry.warnings[0], &ca = telemetry.warnings[1];
-  const bool first = shp.known && shp.on, second = ca.known && ca.on;
-  if (page != DRIVE && (first || second)) {
-    snprintf(line, sizeof(line), "%s %s", first ? shp.name : "", second ? ca.name : "");
-    back = RED;
-  } else if (noticeMs) {
+  // Cab indications stay on the monitor. Reserve this line for the desk itself.
+  if (noticeMs) {
     copyText(line, sizeof(line), telemetry.notice);
     back = WHITE;
-    color = BLACK;
   } else if (warning) {
     copyText(line, sizeof(line), warning);
     back = RED;
   } else {
-    char title[16];
-    copyText(title, sizeof(title), TITLES[language()][page]);
-    snprintf(line, sizeof(line), "%-35s%d/%d", title, page + 1, PAGES);
+    copyText(line, sizeof(line), TITLES[language()][page]);
   }
   if (!again && back == drawnBack && !strcmp(line, drawn)) return;
   strcpy(drawn, line);
   drawnBack = back;
-  tft.fillRect(0, 0, WIDTH, TOP - 8, back);
-  tft.setTextSize(2);
-  tft.setTextColor(color);
-  tft.setCursor(6, 7);
-  tft.print(line);
+  ui.box(0, 0, WIDTH, TOP, paper);
+  if (back == NAVY) {
+    ui.picture<480, 62>(0, 0, night);
+    ui.label(18, 23, 222, line, font26, ink);
+    for (int i = 0; i < PAGES; ++i) ui.box(19 + i * 22, 46, 16, 4, i == page ? accent : quiet, 2);
+  } else {
+    ui.draw(back == RED ? Alert24 : Light24, 16, 18, back == RED ? danger : accent);
+    ui.label(52, 30, 416, line, font19, back == RED ? danger : ink);
+    ui.box(0, 60, WIDTH, 2, back == RED ? danger : accent);
+  }
 }
 
 void frame() {
@@ -321,9 +278,7 @@ void drawTestPicture() {
     char name[12];
     copyText(name, sizeof(name), NAMES[language()][i]);
     tft.fillRect(i * W, 0, W, BARS, COLORS[i]);
-    tft.setTextColor(i == 2 ? WHITE : BLACK);
-    tft.setCursor(i * W + (W - (int)strlen(name) * 12) / 2, BARS / 2);
-    tft.print(name);
+    ui.label(i * W, BARS / 2, W, name, font19, i == 2 ? WHITE : BLACK, 1);
   }
   for (int x = 0; x < WIDTH; x++) {
     const uint8_t v = x * 255 / (WIDTH - 1);
@@ -337,122 +292,150 @@ void drawTestPicture() {
   tft.drawRect(0, 0, WIDTH, HEIGHT, AMBER);
 }
 
-/// Bar from the middle for a lever with a neutral point, from the left without one.
-void bar(int y, int value, bool centered, uint16_t color, int H = 12) {
-  constexpr int X = 10, W = WIDTH - 2 * X;
-  const int at = value * W / OUT_MAX;
-  const int from = centered ? min(at, W / 2) : 0, to = centered ? max(at, W / 2) : at;
-  tft.fillRect(X, y, from, H, DARK);
-  tft.fillRect(X + from, y, max(to - from, 2), H, color);
-  if (to + 2 < W) tft.fillRect(X + max(to, from + 2), y, W - max(to, from + 2), H, DARK);
-}
-
-/// A lever without calibration rests at neutral.
-int shown(const InputState& s, int lever) { return s.axes[lever] == NO_AXIS ? OUT_CENTER : s.axes[lever]; }
-
 int percent(const LeverConfig& cfg, int value) {
+  if (cfg.cruiseFromStop()) return cfg.cruisePercent(value);
   return cfg.has(CAL_NEUTRAL) ? (value - OUT_CENTER) * 100 / (OUT_CENTER - 1) : value * 100 / OUT_MAX;
 }
 
-uint16_t lampColor(char c) {
-  return c == 'r' ? RED : c == 'g' ? GREEN : c == 'o' || c == 'y' ? AMBER : c == 'b' ? BLUE : WHITE;
+void body() { ui.box(0, TOP, WIDTH, HEIGHT - TOP, paper); }
+
+void footer(const char* hint, uint16_t color = secondary) {
+  ui.box(0, FOOT, WIDTH, HEIGHT - FOOT, surface);
+  ui.label(18, 301, 444, hint, font16, color);
+}
+
+void actions(const Mask& first, const char* left, const Mask& second, const char* right, int at = 0, int count = 0) {
+  ui.box(0, FOOT, WIDTH, HEIGHT - FOOT, surface);
+  ui.draw(first, 15, 291, accent);
+  ui.label(43, 301, 142, left, font16, ink);
+  ui.draw(second, 192, 291, accent);
+  ui.label(220, 301, 166, right, font16, ink);
+  if (count) {
+    char position[18];
+    snprintf(position, sizeof(position), "%d / %d", at + 1, count);
+    ui.label(386, 301, 76, position, font16, secondary, 2);
+  }
+}
+
+void navigation() {
+  actions(Turn20, tr("Zmień stronę", "Change page"), Hold20, tr("Funkcje", "Controls"));
 }
 
 void drawSetup(int y) {
   if (!Net::setupPassword()) return;
-  text(10, y, LINE, WHITE, "%s", tr("Ustaw Wi-Fi telefonem:", "Set up Wi-Fi by phone:"));
-  text(10, y + ROW, LINE, AMBER, "%s %s", tr("Sieć:", "Network:"), Net::SETUP_NAME);
-  text(10, y + 2 * ROW, LINE, AMBER, "%s %s", tr("Hasło:", "Password:"), Net::setupPassword());
-  text(10, y + 3 * ROW, LINE, AMBER, "%s %s", tr("Adres:", "Address:"), Net::SETUP_ADDRESS);
+  ui.label(22, y, 440, tr("Ustaw Wi-Fi telefonem", "Set up Wi-Fi by phone"), font19, accent);
+  ui.label(22, y + 29, 430, Net::SETUP_NAME, font22, ink);
+  ui.label(22, y + 58, 140, tr("Hasło", "Password"), font19, secondary);
+  ui.label(162, y + 58, 290, Net::setupPassword(), font19, ink);
+  ui.label(22, y + 87, 140, tr("Adres", "Address"), font19, secondary);
+  ui.label(162, y + 87, 290, Net::SETUP_ADDRESS, font19, ink);
 }
 
-const char* waiting() { return Serial || Net::streamConnected() ? tr("Czekam na SimRail", "Waiting for SimRail") : tr("Czekam na DragonBridge", "Waiting for DragonBridge"); }
+struct Symbol {
+  const Mask &small, &large;
+};
 
-/// Pressures and warning lamps from the game.
-void drawDrive() {
-  telemetry.expire(millis());
-  if (telemetry.known() != drawnItems) {
-    drawnItems = telemetry.known();
-    frame();
-  }
-  if (!drawnItems) {
-    text(10, TOP, LINE, AMBER, "%s", waiting());
-    drawSetup(TOP + 2 * ROW);
-    return;
-  }
-  int y = TOP;
-  for (const auto& g : telemetry.gauges) {
-    if (!g.known) continue;
-    // As large as the value leaves room for.
-    const bool large = strlen(g.name) <= 13;
-    tft.fillRect(10, y, 16 * 12, 42, BLACK);
-    tft.setTextSize(large ? 3 : 2);
-    text(10, y + (large ? 14 : 18), large ? 13 : 16, WHITE, "%s", g.name);
-    // Numbers arrive with a point, Polish writes a comma.
-    char value[sizeof(g.text)];
-    strcpy(value, g.text);
-    if (char* point = strchr(value, '.'); point && App::config.language == Language::Polish) *point = ',';
-    const uint16_t color = g.severity == 2 ? RED : g.severity == 1 ? AMBER : WHITE;
-    const int size = strlen(value) <= 8 ? 4 : 3, columns = size == 4 ? 8 : 12, x = WIDTH - 10 - columns * 6 * size;
-    // What the other size leaves behind.
-    if (size == 4) tft.fillRect(WIDTH - 10 - 12 * 18, y, 24, 40, BLACK);
-    else tft.fillRect(x, y, 12 * 18, 10, BLACK);
-    tft.setTextSize(size);
-    text(x, y + (size == 4 ? 8 : 16), columns, color, "%*s", columns, value);
-    tft.setTextSize(2);
-    bar(y + 42, g.permille * OUT_MAX / 1000, false, g.severity == 2 ? RED : g.severity == 1 ? AMBER : GREEN, 5);
-    y += 50;
-  }
-  // Lit lamps are filled, so they differ in more than color. The first row, SHP and CA, is the largest.
-  int n = 0;
-  for (const auto& l : telemetry.warnings) {
-    if (!l.known) continue;
-    const int row = n / 2, x = n % 2 * WIDTH / 2 + 2, top = 188 + (row ? 14 + row * 28 : 0), length = strlen(l.name);
-    const int width = WIDTH / 2 - 4, height = row ? 26 : 38, size = row ? 2 : 3;
-    n++;
-    tft.fillRoundRect(x, top, width, height, 4, l.on ? lampColor(l.color) : DARK);
-    tft.setTextSize(size);
-    tft.setTextColor(l.on ? BLACK : GREY);
-    tft.setCursor(x + (width - length * 6 * size) / 2, top + (height - 8 * size) / 2);
-    tft.print(l.name);
-  }
-  tft.setTextSize(2);
+// A custom profile may use any wording. Only the icon is inferred, never the action.
+Symbol symbol(const Telemetry::Control& c) {
+  const char* label = c.label;
+  if (strstr(label, "Tempomat") || strstr(label, "Cruise")) return {Dial24, Dial48};
+  if (strstr(label, "anto")) return {Panto24, Panto48};
+  if (strstr(label, "Wiper") || strstr(label, "Wycier")) return {Wiper24, Wiper48};
+  if (strstr(label, "light") || strstr(label, "wiat") || strstr(label, "Lamp")) return {Light24, Light48};
+  if (strstr(label, "Cab") || strstr(label, "kabin")) return {Cab24, Cab48};
+  if (strstr(label, "brake") || strstr(label, "Ham.")) return {Brake24, Brake48};
+  if (c.confirm) return {Alert24, Alert48};
+  if (c.choice) return {Adjust24, Adjust48};
+  return c.value[0] ? Symbol{Toggle24, Toggle48} : Symbol{Pulse24, Pulse48};
 }
 
-/// Vehicle functions from the profile. DragonBridge holds their values and talks to the game.
+void scrollThumb(int first, int rows, int count) {
+  if (count <= rows) return;
+  const int track = FOOT - TOP - 14;
+  ui.box(473, TOP + 7, 3, track, border);
+  ui.box(473, TOP + 7 + track * first / count, 3, track * rows / count, accent);
+}
+
+constexpr int VISIBLE = 5;
+int firstControl(int count) {
+  // Move the highlight within a group before replacing the list over SPI.
+  return min(control / VISIBLE * VISIBLE, max(count - VISIBLE, 0));
+}
+
 void drawControls() {
-  constexpr int ROWS = 10;
-  static int drawnCount = 0;
   telemetry.expire(millis());
   const int count = telemetry.controlCount();
-  if (count != drawnCount) {
-    drawnCount = count;
-    frame();
-  }
-  if (count == 0) {
+  body();
+  if (!count) {
     inMenu = choosing = confirming = false;
-    text(10, TOP, LINE, AMBER, "%s", waiting());
+    control = 0;
+    const bool empty = telemetry.playing(millis());
+    const bool linked = Serial || Net::streamConnected();
+    const char* title = empty ? tr("Brak funkcji", "No controls") : linked ? tr("Czekam na SimRail", "Waiting for SimRail")
+                                                                        : tr("Czekam na DragonBridge", "Waiting for DragonBridge");
+    const char* hint = empty ? tr("Sprawdź Ekran w DragonBridge", "Check Screen in DragonBridge")
+                        : linked ? tr("Włącz External input w SimRail", "Enable External input in SimRail")
+                                 : tr("Połącz pulpit w aplikacji", "Connect the desk in the app");
+    const bool setup = Net::setupPassword() && !empty;
+    const int y = setup ? 92 : 153;
+    ui.draw(empty ? Adjust48 : Link48, 20, y - 10, accent);
+    ui.label(86, y, 380, title, font26, ink);
+    ui.label(86, y + 31, 380, hint, font19, secondary);
+    if (setup) drawSetup(164);
+    navigation();
     return;
   }
   control = min(control, count - 1);
-  if ((choosing || confirming) && strcmp(asked, telemetry.controls[control].label)) choosing = confirming = false;  // another vehicle
-  const int first = constrain(control - ROWS / 2, 0, max(count - ROWS, 0));
-  for (int row = 0; row < min(ROWS, count); row++) {
+  const auto& current = telemetry.controls[control];
+  if ((choosing || confirming) && strcmp(asked, current.label)) choosing = confirming = false;
+  if (choosing || confirming) {
+    const auto color = confirming ? warning : accent;
+    ui.box(18, 80, 68, 68, surface, 14);
+    ui.draw(confirming ? Alert48 : symbol(current).large, 28, 90, color);
+    ui.label(104, 96, 358, confirming ? tr("Potwierdź polecenie", "Confirm command") : tr("Wybierz wartość", "Choose a value"), font19, color);
+    ui.label(104, 130, 358, current.label, font32, ink);
+    if (choosing) {
+      ui.box(18, 167, 444, 92, focus, 14);
+      ui.label(30, 213, 420, !strcmp(current.value, "?") ? "..." : current.value, font48, ink, 1);
+    } else {
+      ui.label(20, 198, 440, tr("Wysłać polecenie do SimRail?", "Send command to SimRail?"), font26, ink);
+      ui.label(20, 238, 440, tr("Przytrzymaj MENU, aby anulować", "Hold MENU to cancel"), font19, secondary);
+    }
+    if (confirming) actions(Press20, tr("Wyślij", "Send"), Hold20, tr("Anuluj", "Cancel"));
+    else {
+      actions(Turn20, tr("Zmień", "Change"), Press20, current.confirm ? tr("Dalej", "Next") : tr("Wyślij", "Send"));
+      ui.draw(Hold20, 334, 291, accent);
+      ui.label(362, 301, 100, tr("Anuluj", "Cancel"), font16, ink);
+    }
+    return;
+  }
+  const int first = firstControl(count);
+  for (int row = 0; row < min(VISIBLE, count); row++) {
     const auto& c = telemetry.controls[first + row];
     const bool selected = inMenu && first + row == control;
-    const int y = TOP + row * ROW;
-    text(4, y, 17, selected ? AMBER : inMenu ? WHITE : GREY, "%c%s", selected ? '>' : ' ', c.label);
-    text(WIDTH - 10 - 8 * 12, y, 8, selected && choosing ? GREEN : selected ? AMBER : inMenu ? WHITE : GREY, "%8s", selected && confirming ? tr("Pewne?", "Sure?") : c.value);
+    const int y = 86 + row * 43;
+    if (selected) {
+      ui.box(9, y - 20, 456, 40, focus, 9);
+      ui.box(10, y - 11, 4, 22, accent, 2);
+    } else if (row && (!inMenu || first + row - 1 != control)) ui.box(60, y - 22, 400, 1, border);
+    ui.draw(symbol(c).small, 23, y - 12, selected ? accent : secondary);
+    ui.label(61, y, 248, c.label, font22, ink);
+    const bool unknown = !strcmp(c.value, "?");
+    const char* value = !c.value[0] ? tr("Impuls", "Pulse") : unknown ? (c.choice ? tr("Ustaw", "Set") : tr("Przełącz", "Toggle")) : c.value;
+    ui.label(312, y, 115, value, font19, unknown || !c.value[0] ? secondary : accent, 2);
+    if (c.choice || c.confirm) ui.draw(Arrow20, 436, y - 10, c.confirm ? warning : accent);
+#ifdef DRAGON_SCREEN_TRACE
+    if (selected) {
+      tft.setCursor(59, y);
+      tft.print(">");
+    }
+#endif
   }
-  const int y = TOP + ROWS * ROW + 8;
-  if (confirming) text(10, y, LINE, RED, tr("Wciśnij=tak, trzymaj=nie", "Press = yes, hold = no"));
-  else text(10, y, LINE, GREY, choosing ? tr("Obróć, wciśnij = wyślij", "Turn, press = send")
-                               : inMenu ? tr("Wciśnij=OK, trzymaj=wróć", "Press = use, hold = back")
-                                        : tr("Wciśnij gałkę, by użyć", "Press the knob to use"));
-}
-
-void leverLine(const InputState& s, int i, int y) {
-  text(10, y, LINE, statusColor(s.status[i]), "%s %d %4d%% %s", tr("Dźwignia", "Lever"), i + 1, percent(App::config.levers[i], shown(s, i)), STATUS_TEXT[language()][(int)s.status[i]]);
+  scrollThumb(first, VISIBLE, count);
+  if (inMenu) {
+    const char* act = current.choice ? tr("Ustaw", "Set value") : current.confirm ? tr("Dalej", "Next") : tr("Wykonaj", "Apply");
+    actions(Press20, act, Hold20, tr("Wróć do stron", "Leave list"), control, count);
+  } else actions(Press20, tr("Wybierz", "Select"), Turn20, tr("Zmień stronę", "Change page"), control, count);
 }
 
 int leversInUse() {
@@ -461,63 +444,90 @@ int leversInUse() {
   return n;
 }
 
+void statusLine(int row, const Mask& icon, const char* title, const char* value, uint16_t color) {
+  const int y = 85 + row * 43;
+  if (row) ui.box(60, y - 22, 400, 1, border);
+  ui.draw(icon, 21, y - 12, secondary);
+  ui.label(60, y, 150, title, font19, secondary);
+  ui.label(215, y, 247, value, font19, color, 2);
+}
+
 void drawStatus(const InputState& s) {
-  int y = TOP;
-  // More than three levers do not fit here with their bars, they have a page of their own.
-  for (int i = 0; i < LEVERS && leversInUse() <= 3; i++) {
-    const LeverConfig& cfg = App::config.levers[i];
-    if (cfg.source == Source::Off) continue;
-    leverLine(s, i, y);
-    bar(y + 20, shown(s, i), cfg.has(CAL_NEUTRAL), statusColor(s.status[i]));
-    y += 42;
-  }
-  if (leversInUse() > 3) {
+  body();
+  const bool linked = Serial || Net::streamConnected();
+  statusLine(0, Link24, "DragonBridge", Net::streamConnected() ? "Wi-Fi" : linked ? "USB" : tr("Brak połączenia", "Disconnected"), linked ? success : warning);
+  statusLine(1, Wifi24, "Wi-Fi", Net::wifiStatus(App::config.language).c_str(), ink);
+  if (Net::wifi(false).connected) statusLine(2, Grid24, tr("Hasło pulpitu", "Desk password"), App::config.key, ink);
+  else {
+    char value[36];
     int working = 0;
     for (LeverStatus status : s.status) working += status == LeverStatus::Ok;
-    text(10, y, LINE, working == leversInUse() ? GREEN : AMBER, tr("Dźwignie: %d z %d działa", "Levers: %d of %d work"), working, leversInUse());
-    y += ROW;
+    snprintf(value, sizeof(value), tr("Działa %d z %d", "%d of %d working"), working, leversInUse());
+    statusLine(2, Lever24, tr("Dźwignie", "Levers"), value, working == leversInUse() ? success : warning);
   }
-  text(10, y, LINE, GREEN, "%s %d", tr("Światła: pozycja", "Lights: position"), s.lights);
-  y += ROW;
-  const bool linked = Serial || Net::streamConnected();
-  text(10, y, LINE, linked ? GREEN : AMBER, "%s: %s", tr("Aplikacja", "App"), Net::streamConnected() ? "Wi-Fi" : linked ? "USB" : tr("brak", "not connected"));
-  text(10, y + ROW, LINE, WHITE, "Wi-Fi: %s", Net::wifiStatus(App::config.language).c_str());
-  if (Net::wifi(false).connected) {  // a browser on the home network asks for it
-    y += ROW;
-    text(10, y + ROW, LINE, WHITE, "%s: %s", tr("Hasło Wi-Fi pulpitu", "Wi-Fi password of the desk"), App::config.key);
-  }
-  text(10, y + 2 * ROW, LINE, s.lampShort ? RED : s.lampSupply ? GREEN : AMBER, "%s", s.lampShort ? tr("Lampki: zwarcie", "Lamps: short") : s.lampSupply ? tr("Lampki: włączone", "Lamps: on") : weakChargerText(s));
-  text(10, y + 3 * ROW, LINE, AMBER, "%s", s.lampSupply ? "" : weakChargerHelp(s));
+  char position[20];
+  snprintf(position, sizeof(position), tr("Pozycja %d", "Position %d"), s.lights);
+  statusLine(3, Light24, tr("Światła", "Lights"), position, ink);
+  statusLine(4, Power24, tr("Lampki", "Lamps"), s.lampShort ? tr("Zwarcie", "Short circuit") : s.lampSupply ? tr("Zasilanie OK", "Power OK") : weakChargerText(s),
+             s.lampShort ? danger : s.lampSupply ? success : warning);
+  if (!s.lampSupply) footer(weakChargerHelp(s), warning);
+  else navigation();
 }
 
 void drawLevers(const InputState& s) {
-  const bool details = leversInUse() <= 4;
-  int y = TOP;
+  body();
+  const int n = leversInUse();
+  int row = 0;
+  if (!n) ui.label(20, 160, 440, tr("Brak dźwigni", "No levers"), font26, warning, 1);
   for (int i = 0; i < LEVERS; i++) {
-    if (App::config.levers[i].source == Source::Off) continue;
-    leverLine(s, i, y);
-    y += ROW;
+    const auto& cfg = App::config.levers[i];
+    if (cfg.source == Source::Off) continue;
+    const bool details = n <= 4;
+    const int y = 78 + row++ * (details ? (n <= 2 ? 104 : 54) : 26);
+    const auto status = s.status[i];
+    char name[32], value[16] = "--";
+    snprintf(name, sizeof(name), "%s %d", tr("Dźwignia", "Lever"), i + 1);
+    if (s.axes[i] != NO_AXIS) {
+      if (cfg.cruiseFromStop() && s.axes[i] <= OUT_CENTER) strcpy(value, "OFF");
+      else snprintf(value, sizeof(value), "%d%%", percent(cfg, s.axes[i]));
+    }
+    ui.draw(cfg.cruiseFromStop() ? Dial24 : Lever24, 16, y - 12, secondary);
+    ui.label(52, y, 154, name, font19, ink);
+    ui.label(205, y, 160, STATUS_TEXT[language()][(int)status], font19, status == LeverStatus::Ok ? success : warning);
+    ui.label(370, y, 92, value, font22, ink, 2);
     if (!details) continue;
-    const Source source = App::config.levers[i].source;
-    const MotorView motor = isModule(source) ? s.motors[moduleOf(source)] : MotorView{};
-    const char* state = motor.fault == MotorFault::None && motor.state != MotorState::Running ? tr("silnik stoi", "motor is off") : tr(motorText(motor).polish, motorText(motor).english);
-    if (motor.temperature) text(10, y - 4, LINE, WHITE, "%s, %d C", state, Heat::celsius(motor.temperature));
-    else text(10, y - 4, LINE, WHITE, "%s", state);
-    y += 36;
+    const auto motor = isModule(cfg.source) ? s.motors[moduleOf(cfg.source)] : MotorView{};
+    const char* state = motor.fault == MotorFault::None && motor.state != MotorState::Running ? tr("Silnik zatrzymany", "Motor stopped") : tr(motorText(motor).polish, motorText(motor).english);
+    ui.label(52, y + 23, 330, state, font16, motor.fault == MotorFault::None ? secondary : danger);
+    if (motor.temperature) {
+      snprintf(value, sizeof(value), "%d C", Heat::celsius(motor.temperature));
+      ui.label(384, y + 23, 78, value, font16, secondary, 2);
+    }
+    if (n <= 2) {
+      ui.box(52, y + 49, 410, 7, border, 3);
+      if (s.axes[i] != NO_AXIS) {
+        const int x = cfg.cruiseFromStop() ? cfg.cruisePercent(s.axes[i]) * 410 / 100 : s.axes[i] * 410 / OUT_MAX;
+        const int zero = !cfg.cruiseFromStop() && cfg.has(CAL_NEUTRAL) ? 205 : 0;
+        ui.box(52 + min(x, zero), y + 49, max(abs(x - zero), 1), 7, accent);
+        ui.box(50 + x, y + 45, 4, 15, ink, 2);
+      }
+    }
   }
-  if (y == TOP) text(10, y, LINE, AMBER, tr("Brak dźwigni", "No levers"));
+  navigation();
 }
 
 void drawButtons(const InputState& s) {
-  constexpr int COLUMNS = 10, INPUTS_SHOWN = 64;
-  for (int i = 0; i < INPUTS_SHOWN; i++) {
-    const int x = 12 + (i % COLUMNS) * 47, y = TOP + (i / COLUMNS) * 34;
+  body();
+  for (int i = 0; i < 64; i++) {
+    const int x = 10 + i % 8 * 58, y = 65 + i / 8 * 27;
     const bool on = s.buttons >> i & 1;
-    tft.setTextColor(on ? BLACK : WHITE, on ? GREEN : DARK);
-    tft.setCursor(x, y + 6);
-    tft.printf("%2d", i);
+    char number[4];
+    snprintf(number, sizeof(number), "%d", i);
+    ui.box(x, y, 54, 24, on ? accent : surface, 5);
+    ui.label(x, y + 12, 54, number, font16, on ? paper : secondary, 1);
   }
-  text(10, TOP + 7 * 34 + 8, LINE, WHITE, "%s", s.expander ? "" : tr("Panel przycisków milczy, patrz WWW", "Button panel silent, see the web page"));
+  if (s.expander) footer(tr("Naciśnij przycisk na pulpicie", "Press a button on the desk"));
+  else footer(tr("Panel nie odpowiada. Diagnostyka WWW", "Panel offline. Check web diagnosis"), warning);
 }
 
 Source& moduleSetting(Line line) { return line.item == DIRECTION ? App::config.direction : App::config.levers[line.lever].source; }
@@ -558,73 +568,106 @@ void saveModule(Line line) {
   App::restartSoon();
 }
 
+void settingLabel(int y, uint16_t color, const char* format, ...) {
+  char value[112];
+  va_list args;
+  va_start(args, format);
+  vsnprintf(value, sizeof(value), format, args);
+  va_end(args);
+  ui.label(60, y, 396, value + 2, font19, color);
+#ifdef DRAGON_SCREEN_TRACE
+  if (value[0] == '>') {
+    tft.setCursor(48, y);
+    tft.print("> ");
+  }
+#endif
+}
+
 void drawSettings() {
+  body();
   if (calLever >= 0) {
-    static constexpr const char* STEPS[][3] = {{"hamowanie, do samego oporu", "położenie neutralne", "jazdę, do samego oporu"},
-                                               {"braking, right to the stop", "the neutral notch", "throttle, right to the stop"}};
-    // The game counts the positions of a train brake from the released end to the emergency brake.
-    static constexpr const char* ENDS[][2] = {{"koniec: hamulec luzuje", "koniec: hamowanie nagłe"}, {"end: brake released", "end: emergency brake"}};
-    const bool brake = App::config.levers[calLever].brake;
-    text(10, TOP, LINE, WHITE, tr("Ustaw dźwignię %d na", "Move lever %d to"), calLever + 1);
-    text(10, TOP + ROW, LINE, AMBER, "%s", brake ? ENDS[language()][calStep] : STEPS[language()][calStep]);
-    text(10, TOP + 2 * ROW, LINE, WHITE, tr("i wciśnij gałkę.", "and press the knob."));
-    text(10, TOP + 4 * ROW, LINE, GREY, tr("Przytrzymaj, by anulować", "Hold it to cancel"));
+    static constexpr const char* STEPS[][3] = {{"Hamuj do oporu", "Ustaw położenie neutralne", "Ustaw pełną jazdę"},
+                                               {"Brake all the way", "Move to neutral", "Apply full throttle"}};
+    static constexpr const char* ENDS[][2] = {{"Zwolnij hamulec do oporu", "Ustaw hamowanie nagłe"}, {"Release the brake fully", "Apply the emergency brake"}};
+    const auto& lever = App::config.levers[calLever];
+    const bool brake = lever.brake;
+    const int total = lever.needsNeutralPoint() ? 3 : 2;
+    char title[48];
+    snprintf(title, sizeof(title), tr("Dźwignia %d    Krok %d/%d", "Lever %d    Step %d/%d"), calLever + 1, calStep + 1, total);
+    // Capture both hard stops first. Only then can a motor produce its detents.
+    const int position = brake ? 2 - 2 * calStep : calStep == 0 ? 0 : calStep == 1 ? 2 : 1;
+    ui.picture<160, 152>(10, 94, position == 0 ? lever0 : position == 1 ? lever1 : lever2);
+    ui.label(185, 116, 280, title, font19, secondary);
+    for (int i = 0; i < total; ++i) ui.box(185 + i * 280 / total, 143, 280 / total - 5, 6, i < calStep ? success : i == calStep ? accent : border, 3);
+    const char* instruction = lever.cruiseFromStop() ? (calStep ? tr("Ustaw maksimum", "Set maximum") : tr("Ustaw OFF", "Set OFF"))
+                             : brake ? ENDS[language()][calStep] : STEPS[language()][position];
+    ui.label(185, 185, 280, instruction, font26, ink);
+    const char* help = lever.centeredDrive() ? tr("Zero z obu ograniczników", "Auto zero from both stops")
+                     : calStep == 2 ? tr("Ustaw w zatrzasku zera", "Use the neutral detent")
+                                    : tr("Ustaw dźwignię i wciśnij MENU", "Move the lever and press MENU");
+    ui.label(185, 226, 280, notice[0] ? notice : help, font19, notice[0] ? warning : secondary);
+    actions(Press20, tr("Zapisz punkt", "Store point"), Hold20, tr("Anuluj", "Cancel"));
     return;
   }
   if (showSetup) {
-    drawSetup(TOP);
-    text(10, TOP + 5 * ROW, LINE, GREY, tr("Wciśnij gałkę, by wrócić", "Press the knob to go back"));
+    drawSetup(108);
+    footer(tr("Wciśnij gałkę, by wrócić", "Press the knob to go back"));
     return;
   }
-  constexpr int ROWS = 10;
+  static constexpr const Mask* symbols[] = {&Lever24, &Link24, &Lever24, &Adjust24, &Turn20, &Grid24, &Light24, &Sound24, &Light24, &Light24, &Grid24, &Wifi24, &Sound24, &Power24};
   Line lines[MAX_LINES];
-  const int count = settingsLines(lines), first = constrain(item - ROWS / 2, 0, count - ROWS < 0 ? 0 : count - ROWS);
-  for (int row = 0; row < ROWS; row++) {
-    const int i = first + row, y = TOP + row * ROW;
-    if (i >= count) {
-      text(10, y, LINE, BLACK, "");
-      continue;
-    }
+  const int count = settingsLines(lines);
+  static_assert(sizeof(symbols) / sizeof(*symbols) == RESTART + 1, "one icon per setting");
+  item = constrain(item, 0, count - 1);
+  const int first = min(item / VISIBLE * VISIBLE, max(0, count - VISIBLE));
+  for (int row = 0; row < VISIBLE; ++row) {
+    const int i = first + row, y = 86 + row * 43;
     const Line line = lines[i];
     const bool selected = inMenu && i == item;
-    const uint16_t color = selected ? (editing ? GREEN : AMBER) : inMenu ? WHITE : GREY;
+    const uint16_t color = selected && editing ? accent : ink;
+    if (selected) ui.box(9, y - 20, 456, 40, focus, 9);
+    else if (row && (!inMenu || i - 1 != item)) ui.box(60, y - 22, 400, 1, border);
+    ui.draw(*symbols[line.item], 22, y - 12, selected ? accent : secondary);
     const char mark = selected ? '>' : ' ';
     auto module = [&] { return moduleName(editing && i == item ? choice : moduleSetting(line)); };
     switch (line.item) {
-      case CALIBRATE: text(10, y, LINE, color, tr("%c Kalibruj dźwignię %d", "%c Calibrate lever %d"), mark, line.lever + 1); break;
-      case MODULE: text(10, y, LINE, color, tr("%c Dźwignia %d: %s", "%c Lever %d: %s"), mark, line.lever + 1, module().c_str()); break;
+      case CALIBRATE: settingLabel(y, color, tr("%c Kalibruj dźwignię %d", "%c Calibrate lever %d"), mark, line.lever + 1); break;
+      case MODULE: settingLabel(y, color, tr("%c Dźwignia %d: %s", "%c Lever %d: %s"), mark, line.lever + 1, module().c_str()); break;
       case KIND: {
         const bool brake = editing && i == item ? choiceBrake : App::config.levers[line.lever].brake;
-        text(10, y, LINE, color, tr("%c Typ %d: %s", "%c Type %d: %s"), mark, line.lever + 1, brake ? tr("hamulec", "brake") : tr("jazda", "drive"));
+        const char* type = brake ? tr("hamulec", "brake") : App::config.levers[line.lever].cruiseFromStop() ? tr("tempomat", "cruise") : tr("jazda", "drive");
+        settingLabel(y, color, tr("%c Typ %d: %s", "%c Type %d: %s"), mark, line.lever + 1, type);
         break;
       }
       case FEEL: {
         const int feel = editing && i == item ? choiceFeel : App::config.levers[line.lever].feel;
-        text(10, y, LINE, color, tr("%c Siła %d: %s", "%c Force %d: %s"), mark, line.lever + 1, feel ? tr(FEELS[feel - 1].polish, FEELS[feel - 1].english) : tr("bez siły", "none"));
+        settingLabel(y, color, tr("%c Siła %d: %s", "%c Force %d: %s"), mark, line.lever + 1, feel ? tr(FEELS[feel - 1].polish, FEELS[feel - 1].english) : tr("bez siły", "none"));
         break;
       }
-      case DIRECTION: text(10, y, LINE, color, tr("%c Kierunek: %s", "%c Direction: %s"), mark, module().c_str()); break;
-      case LANGUAGE: text(10, y, LINE, color, "%c Język / Language: %s", mark, tr("polski", "English")); break;  // found in both languages
-      case BRIGHTNESS: text(10, y, LINE, color, tr("%c Jasność ekranu %d%%", "%c Screen brightness %d%%"), mark, App::config.brightness); break;
+      case DIRECTION: settingLabel(y, color, tr("%c Kierunek: %s", "%c Direction: %s"), mark, module().c_str()); break;
+      case LANGUAGE: settingLabel(y, color, "%c Język / Language: %s", mark, tr("polski", "English")); break;  // found in both languages
+      case BRIGHTNESS: settingLabel(y, color, tr("%c Jasność ekranu %d%%", "%c Screen brightness %d%%"), mark, App::config.brightness); break;
       case VOLUME:
-        if (App::config.volume) text(10, y, LINE, color, tr("%c Głośność %d%%", "%c Volume %d%%"), mark, App::config.volume);
-        else text(10, y, LINE, color, tr("%c Głośność: cisza", "%c Volume: silent"), mark);
+        if (App::config.volume) settingLabel(y, color, tr("%c Głośność %d%%", "%c Volume %d%%"), mark, App::config.volume);
+        else settingLabel(y, color, tr("%c Głośność: cisza", "%c Volume: silent"), mark);
         break;
       case SONG: {
         const Tune& song = Sound::SONGS[line.lever];
-        text(10, y, LINE, color, "%c %s %s", mark, player.playing(song) ? tr("Zatrzymaj", "Stop") : tr("Zagraj", "Play"), song.name);
+        settingLabel(y, color, "%c %s %s", mark, player.playing(song) ? tr("Zatrzymaj", "Stop") : tr("Zagraj", "Play"), song.name);
         break;
       }
-      case LAMPS: text(10, y, LINE, color, tr("%c Lampki: %s", "%c Lamps: %s"), mark, App::config.dimLamps ? tr("ciemne", "dim") : tr("jasne", "bright")); break;
-      case GLOW: text(10, y, LINE, color, tr("%c Poświata przycisków %s", "%c Glow of the buttons %s"), mark, App::config.glow ? tr("wł.", "on") : tr("wył.", "off")); break;
-      case GAMEPAD: text(10, y, LINE, color, tr("%c Gamepad USB %s", "%c USB gamepad %s"), mark, App::config.gamepad ? tr("wł.", "on") : tr("wył.", "off")); break;
-      case WIFI: text(10, y, LINE, color, tr("%c Ustaw Wi-Fi", "%c Set up Wi-Fi"), mark); break;
-      default: text(10, y, LINE, color, tr("%c Uruchom ponownie", "%c Restart"), mark);
+      case LAMPS: settingLabel(y, color, tr("%c Lampki: %s", "%c Lamps: %s"), mark, App::config.dimLamps ? tr("ciemne", "dim") : tr("jasne", "bright")); break;
+      case GLOW: settingLabel(y, color, tr("%c Poświata przycisków %s", "%c Glow of the buttons %s"), mark, App::config.glow ? tr("wł.", "on") : tr("wył.", "off")); break;
+      case GAMEPAD: settingLabel(y, color, tr("%c Gamepad USB %s", "%c USB gamepad %s"), mark, App::config.gamepad ? tr("wł.", "on") : tr("wył.", "off")); break;
+      case WIFI: settingLabel(y, color, tr("%c Ustaw Wi-Fi", "%c Set up Wi-Fi"), mark); break;
+      default: settingLabel(y, color, tr("%c Uruchom ponownie", "%c Restart"), mark);
     }
   }
-  const int y = TOP + ROWS * ROW + 8;
-  if (notice[0]) text(10, y, LINE, RED, "%s", notice);
-  else text(10, y, LINE, GREY, editing ? tr("Obróć, wciśnij = zapisz", "Turn, press = save") : inMenu ? tr("Trzymaj gałkę, by wrócić", "Hold the knob to go back") : tr("Wciśnij gałkę, by wejść", "Press the knob to change"));
+  scrollThumb(first, VISIBLE, count);
+  if (notice[0]) footer(notice, warning);
+  else if (editing) actions(Turn20, tr("Zmień", "Change"), Press20, tr("Zapisz", "Save"), item, count);
+  else if (inMenu) actions(Press20, tr("Wybierz", "Select"), Hold20, tr("Wróć", "Back"), item, count);
+  else actions(Press20, tr("Wejdź", "Enter"), Hold20, tr("Funkcje", "Controls"));
 }
 
 /// Every step was stored at once: put the lever back as it was.
@@ -651,19 +694,35 @@ void leaveSetup() {
 
 void push() {
   notice = "";
-  if (calLever >= 0) {
-    static constexpr CalPoint POINTS[] = {CAL_LOW, CAL_NEUTRAL, CAL_HIGH}, ENDS[] = {CAL_LOW, CAL_HIGH};
-    const bool brake = App::config.levers[calLever].brake;
-    if (!App::calibrate(calLever, brake ? ENDS[calStep] : POINTS[calStep])) {
+  const Line line = selectedLine();
+  const bool needsStop = calLever >= 0 || line.item == CALIBRATE || line.item == MODULE || line.item == DIRECTION ||
+                         line.item == KIND || line.item == FEEL || line.item == WIFI || line.item == GAMEPAD || line.item == RESTART;
+  if (!showSetup && needsStop && Display::gameRuns()) {
+    if (calLever >= 0) {
       cancelCalibration();
-      notice = tr("Czujnik nie odpowiada", "Sensor does not answer");
-    } else if (++calStep == (brake ? 2 : 3)) {
+      frame();
+    }
+    editing = false;
+    notice = tr("Najpierw zamknij SimRail", "Close SimRail first");
+    return;
+  }
+  if (calLever >= 0) {
+    static constexpr CalPoint POINTS[] = {CAL_LOW, CAL_HIGH, CAL_NEUTRAL};
+    const int total = beforeCal.needsNeutralPoint() ? 3 : 2;
+    const auto result = App::calibrate(calLever, POINTS[calStep]);
+    if (result == App::Calibration::NeutralAtStop) {
+      notice = tr("Zero zbyt blisko ogranicznika", "Neutral too close to an end stop");
+    } else if (result != App::Calibration::Stored) {
+      cancelCalibration();
+      notice = tr("Sprawdź czujnik i oba końce", "Check sensor and both stops");
+    } else if (++calStep == total) {
+      notice = App::config.levers[calLever].calibrated() ? tr("Kalibracja zapisana", "Calibration saved")
+                                                      : tr("Sprawdź zakres dźwigni", "Check lever travel");
       calLever = -1;
     }
     frame();
     return;
   }
-  const Line line = selectedLine();
   if (showSetup) {
     leaveSetup();
   } else if (line.item == CALIBRATE) {
@@ -691,7 +750,8 @@ void push() {
     if (editing) {
       choiceFeel = cfg.feel;
     } else if (choiceFeel != cfg.feel) {
-      cfg.setFeel(choiceFeel);
+      App::changeFeel(cfg, choiceFeel);
+      if (!cfg.brake && !cfg.calibrated()) notice = tr("Skalibruj dźwignię", "Calibrate the lever");
       Inputs::setLever(line.lever, cfg);
       App::save();
     }
@@ -750,7 +810,10 @@ void sendAction(char action, int steps = 0) {
 
 void useControls(int steps, Inputs::Press press) {
   const auto& c = telemetry.controls[control];
-  if ((choosing || confirming) && strcmp(asked, c.label)) choosing = confirming = false;
+  if ((choosing || confirming) && strcmp(asked, c.label)) {
+    choosing = confirming = false;
+    return;
+  }
   if (steps && !confirming) {
     if (choosing) sendAction('T', steps);
     else control = constrain(control + steps, 0, max(telemetry.controlCount() - 1, 0));
@@ -793,15 +856,12 @@ void handleInput() {
     telemetry.noticeNew = true;
     return;
   }
+  if (press == Inputs::LONG && !inMenu) {
+    page = VEHICLE;
+    frame();
+    return;
+  }
   if (!inMenu) {
-    // The way to the first function of the vehicle while driving: the profiles have the cruise control there.
-    if (page == DRIVE && press == Inputs::SHORT && telemetry.controlCount() > 0) {
-      page = VEHICLE;
-      control = 0;
-      inMenu = true;
-      frame();
-      return;
-    }
     const Page next = (Page)constrain((int)page + steps, 0, PAGES - 1);
     if (next != page) {
       page = next;
@@ -812,15 +872,25 @@ void handleInput() {
     return;
   }
   if (page == VEHICLE) {
+    if (control >= telemetry.controlCount()) {
+      inMenu = choosing = confirming = false;
+      return;
+    }
     useControls(steps, press);
     return;
   }
-  // The type was changed in DragonBridge or on the web page meanwhile.
-  if (calLever >= 0 && App::config.levers[calLever].brake != beforeCal.brake) {
-    calLever = -1;
-    frame();
+  // Never finish the previous procedure against a different module or force curve.
+  if (calLever >= 0) {
+    const auto& current = App::config.levers[calLever];
+    if (current.brake != beforeCal.brake || current.source != beforeCal.source || current.feel != beforeCal.feel) {
+      calLever = -1;
+      notice = tr("Ustawienia zmienione. Zacznij od nowa", "Settings changed. Start again");
+      frame();
+      return;
+    }
   }
   if (steps && calLever < 0 && !showSetup) {
+    notice = "";
     if (editing) {
       const Line line = selectedLine();
       if (line.item == BRIGHTNESS) {
@@ -934,7 +1004,6 @@ void Display::loop() {
   rest(s);
   drawTop(s);
   switch (page) {
-    case DRIVE: drawDrive(); break;
     case VEHICLE: drawControls(); break;
     case STATUS: drawStatus(s); break;
     case LEVER: drawLevers(s); break;
@@ -946,3 +1015,23 @@ void Display::loop() {
 void Display::testPicture() { pictureWanted = true; }
 
 bool Display::gameRuns() { return telemetry.playing(millis()); }
+
+
+Display::VehicleRows Display::vehicleRows() {
+  VehicleRows out;
+  if (page != VEHICLE || resting || pictureMs) return out;
+  const int count = telemetry.controlCount();
+  if (!count) return out;
+  const int first = firstControl(count);
+  out.count = min(VISIBLE, count);
+  if (inMenu && control >= first && control < first + out.count) {
+    out.selected = control - first;
+    out.choosing = choosing;
+    out.confirming = confirming;
+  }
+  for (int i = 0; i < out.count; ++i) {
+    const auto& c = telemetry.controls[first + i];
+    out.rows[i] = {c.label, c.value};
+  }
+  return out;
+}

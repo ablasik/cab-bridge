@@ -24,6 +24,7 @@ Read this before you change something. How to build the desk is in the other doc
 - **Print files are STEP**, so roundings are printed as arcs.
 - Bought parts are genuine, in production and the best for the job. The part decides, not the shop. Between equal parts, as few shops as possible.
 - Letters need strokes of 0.42 mm or more for a 0.4 mm nozzle.
+- Panel legends use DIN Alternate Bold with 0.10 mm extra letter spacing. Capital heights are 3.5 mm on N1 and N7, 4.1 mm on N8 and the optional scales, and 4.5 mm on the three upper plates. Percentage labels on N2 and N3 use 1.4 times the scale height for the small loops. Keep the 0.6 mm inlays flush with the face and print them in separate colours. Editing the text requires the font. Printing the STEP solids does not.
 
 ## Housing
 
@@ -74,7 +75,7 @@ The strongest detent needs 3.8 N. On a normal table the desk stands the 12 N wit
 - Calculated for all ten with this motor, its encoder and the supply of the board and the ratio of 4:1: the force at the grip is at most 0.3 N off at a normal speed and 0.5 N at a fast one, because the program does not cancel the cogging of the motor. Every lever comes to rest. Nothing has run on hardware yet.
 - The rotor is printed solid: it is the weakest part when the lever is pushed sideways.
 - The left lever is the drive lever with a T grip, the right one the train brake with a ball grip, as in the Impuls cab.
-- The emergency brake is the last position of a lever, there is no mushroom button. A desk with only the Dragon lever S6 has none and needs a brake lever as well.
+- The emergency brake is the last position of a lever, one pull of the hand. There is no button for it, neither a mushroom nor a lit one: it would hang on the same module and the same 20 V. A desk with only the Dragon lever S6 has none and needs a brake lever as well.
 
 ## Controls
 
@@ -83,8 +84,9 @@ The strongest detent needs 3.8 N. On a normal table the desk stands the 12 N wit
 - Control panel, front row nearest to the hand: CZUWAK/SHP, SYRENA 1, SYRENA 2, PIASEK. Middle row: ETCS, DRZWI L, ZAMKNIJ, DRZWI P. Back row: HAM. SPR., ODBL. HAM., TEMPOMAT, MANEWRY.
 - One function has one button: the same button switches it on and off.
 - Every knob has its name on the plate, ŚWIATŁA and MENU. The name below a knob keeps 4.4 mm from it, because from the seat the knob hides the plate right under it.
-- Direction (TYŁ, 0, PRZÓD) and start (PANTO ▲, WS, PANTO ▼) sit on the raised rear of the lever modules, because they are hardly used while driving.
-- Buttons are ONPOW GQ16 with a lit ring, 16 mm. The rings of the start plate stay dark on the Impuls 2, the game does not report these states.
+- Direction (TYŁ, 0, PRZÓD) and start (KABINA, PANTO, WS) sit on the raised rear of the lever modules, because they are hardly used while driving. KABINA, PANTO and WS stand in the order of starting the vehicle.
+- KABINA switches the cab on and off, PANTO raises and lowers the pantographs, both by turns. Cab B, multiple traction and a single pantograph are on the display.
+- Buttons are ONPOW GQ16 with a lit ring, 16 mm. The ring of WS stays dark on the Impuls 2, the game does not report its state. It does not report the cab and the pantographs either: the rings of KABINA and PANTO show what the desk sent last.
 - The sloped front is a wrist rest and stays empty.
 
 ## Electronics

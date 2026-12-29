@@ -9,7 +9,7 @@ inline bool emergencyLost(const InputState& s, const Config& config, bool allowS
   bool any = false;
   for (int i = 0; i < LEVERS; i++) {
     const LeverConfig& cfg = config.levers[i];
-    if (cfg.source == Source::Off || (!cfg.brake && !cfg.emergency)) continue;
+    if (cfg.source == Source::Off || cfg.cruiseFromStop() || (!cfg.brake && !cfg.emergency)) continue;
     if (allowSearch && s.status[i] == LeverStatus::Searching) {
       any = true;
       continue;

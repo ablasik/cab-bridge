@@ -29,6 +29,16 @@ const htmx = readFileSync(
 )
 const script = htmx.slice(htmx.indexOf('R"JS(') + 5, htmx.lastIndexOf(')JS"'))
 
+const styles = ['web_art.h', 'desk.css.h']
+    .map((file) => {
+        const source = readFileSync(
+            path.join(root, 'src-firmware/firmware', file),
+            'utf8'
+        )
+        return source.slice(source.indexOf('(') + 1, source.lastIndexOf(')'))
+    })
+    .join('\n')
+
 let scene = 'fresh'
 let lamp = -1
 createServer(async (request, response) => {
@@ -41,6 +51,8 @@ createServer(async (request, response) => {
         response.setHeader('Content-Type', type)
         response.end(text)
     }
+    if (url.pathname === '/desk.css')
+        return send(styles, 'text/css; charset=utf-8')
     if (url.pathname.startsWith('/htmx')) return send(script, 'text/javascript')
     if (url.pathname === '/lamps') {
         lamp = form.get('only') ?? -1

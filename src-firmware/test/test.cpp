@@ -9,6 +9,7 @@
 #include <regex>
 #include <string>
 #include <vector>
+#include "../firmware/app.h"
 #include "../firmware/config.h"
 #include "../firmware/diagnosis.h"
 #include "../firmware/page.h"
@@ -137,6 +138,159 @@ static void checkSound() {
   assert(Sound::level(65535, 100) == 32767);  // fits 32 bits
 }
 
+static void checkAutomaticNeutral() {
+  LeverConfig c;
+  c.reset(Source::Module);
+  assert(!App::centerDrive(c));
+  c.set(CAL_LOW, 5100);
+  assert(!App::centerDrive(c));
+  c.set(CAL_HIGH, 5100);
+  assert(!App::centerDrive(c));
+  for (int feel : {1, 6}) {
+    c.setFeel(feel);
+    for (bool reverse : {false, true}) {
+      c.set(CAL_LOW, reverse ? 9039 : 5100);
+      c.set(CAL_HIGH, reverse ? 5100 : 9039);
+      assert(App::centerDrive(c));
+      assert(c.neutral == 7069 && c.has(CAL_NEUTRAL) && c.position(c.neutral) == OUT_CENTER);
+      assert(c.position(c.low) == 0 && c.position(c.high) == OUT_MAX);
+    }
+  }
+  c.set(CAL_HIGH, c.low + 4000);
+  assert(!App::centerDrive(c));
+  c.set(CAL_HIGH, c.low + 3938);
+  c.set(CAL_NEUTRAL, c.low + 1500);
+  const int custom = c.neutral;
+  for (int feel : {0, 5, 7, 8, 9}) {
+    c.setFeel(feel);
+    assert(c.needsNeutralPoint() && !App::centerDrive(c) && c.neutral == custom);
+  }
+  c.setFeel(1);
+  c.brake = true;
+  assert(!App::centerDrive(c) && !c.needsNeutralPoint());
+  c.brake = false;
+  c.source = Source::Angle;
+  assert(!App::centerDrive(c));
+}
+
+static void checkFeelChanges() {
+  for (bool reverse : {false, true}) {
+    const int low = reverse ? 10236 : 6414, high = reverse ? 6414 : 10236;
+    for (int previous : {5, 7}) {
+      auto drive = lever(Source::Module, low, low + (high - low) / 5, high);
+      drive.setFeel(previous);
+      assert(drive.position(drive.middle()) > OUT_CENTER);
+      App::changeFeel(drive, 1);
+      assert(drive.neutral == 8325 && drive.position(8325) == OUT_CENTER);
+      assert(drive.emergency == 145 && drive.atEmergency(low, false));
+      drive.emergency = 101;
+      App::changeFeel(drive, 1);
+      assert(drive.emergency == 101 && drive.neutral == 8325);
+      App::changeFeel(drive, 6);
+      assert(drive.neutral == 8325 && drive.emergency == 0 && !drive.atEmergency(low, true));
+    }
+    for (int feel : {5, 7, 8, 9}) {
+      auto drive = lever(Source::Module, low, 8325, high);
+      LeverFilter filter;
+      assert(filter.update(drive, high) == OUT_MAX);
+      App::changeFeel(drive, feel);
+      assert(drive.hasRange() && !drive.calibrated() && !drive.has(CAL_NEUTRAL));
+      assert(drive.emergency == (feel == 8 ? 145 : 0));
+      for (int sample : {low, 8325, high}) {
+        assert(drive.position(sample) == OUT_CENTER && !drive.atEmergency(sample, true));
+        assert(filter.update(drive, sample) == OUT_CENTER && filter.held && !filter.emergency);
+      }
+      drive.set(CAL_NEUTRAL, high);
+      assert(!drive.calibrated() && drive.position(high) == OUT_CENTER);
+      drive.set(CAL_NEUTRAL, 8300);
+      assert(drive.calibrated() && drive.position(8300) == OUT_CENTER);
+      App::changeFeel(drive, feel);
+      assert(drive.neutral == 8300 && drive.calibrated());
+      App::changeFeel(drive, feel == 5 ? 7 : 5);
+      assert(drive.hasRange() && !drive.calibrated() && !drive.has(CAL_NEUTRAL));
+      App::changeFeel(drive, 6);
+      assert(drive.neutral == 8325 && drive.calibrated());
+    }
+  }
+  for (int span : {0, 3400, 4000}) {
+    auto shortRange = lever(Source::Module, 5000, 6100, 5000 + span);
+    shortRange.setFeel(5);
+    App::changeFeel(shortRange, 1);
+    assert(!shortRange.has(CAL_NEUTRAL) && !shortRange.calibrated());
+  }
+  LeverConfig brake;
+  brake.brake = true;
+  brake.reset(Source::Module);
+  brake.set(CAL_LOW, 5100);
+  brake.set(CAL_HIGH, 9038);
+  App::changeFeel(brake, 2);
+  assert(brake.calibrated() && !brake.has(CAL_NEUTRAL) && brake.position(brake.high) == OUT_MAX);
+}
+
+static void checkCruiseFromStop() {
+  for (int travel : {3911, 3938}) {
+    for (int direction : {-1, 1}) {
+      auto cruise = lever(Source::Module, 8100, 8100 + direction * 8, 8100 + direction * travel);
+      App::changeFeel(cruise, 4);
+      assert(cruise.cruiseFromStop() && cruise.calibrated() && !cruise.needsNeutralPoint());
+      assert(!cruise.has(CAL_NEUTRAL) && !cruise.emergency);
+      assert(cruise.position(cruise.low) == 0 && cruise.position(cruise.low + direction * 18) == 0);
+      assert(cruise.position(cruise.high) == OUT_MAX && !cruise.atEmergency(cruise.low, true));
+      int previous = 0;
+      for (int i = 0; i <= travel; i++) {
+        const int value = cruise.position(cruise.low + i * direction);
+        assert(value >= previous && (i <= travel / 100 ? value == 0 : value > OUT_CENTER));
+        previous = value;
+      }
+      assert(abs(cruise.cruisePercent(cruise.position(cruise.middle())) - 50) <= 1);
+      LeverFilter f;
+      f.update(cruise, cruise.high);
+      f.lose(cruise);
+      assert(f.held && f.out == 0 && f.update(cruise, cruise.high) == 0);
+      for (int i = 0; i < 200; i++) f.update(cruise, cruise.low);
+      assert(!f.held && f.out == 0);
+      for (int i = 0; i < 200; i++) f.update(cruise, cruise.high);
+      assert(f.out == OUT_MAX);
+      App::changeFeel(cruise, 7);
+      assert(cruise.needsNeutralPoint() && !cruise.calibrated());
+    }
+  }
+
+  Config c;
+  c.defaults(Layout::Platform);
+  auto& cruise = c.levers[0];
+  cruise.setFeel(4);
+  cruise.set(CAL_LOW, 5100);
+  assert(!cruise.calibrated());
+  cruise.set(CAL_HIGH, 9038);
+  // A stale pre-update neutral in the OFF detent must not mask the axis or simulate a brake.
+  cruise.set(CAL_NEUTRAL, 5110);
+  cruise.emergency = 145;
+  InputState state = {};
+  state.status[0] = state.status[1] = LeverStatus::Ok;
+  state.lampSupply = true;
+  assert(Sound::emergencyLost(state, c));  // cruise alone cannot provide the emergency brake
+  c.levers[1].brake = true;
+  c.levers[1].reset(fromModule(4));
+  assert(!Sound::emergencyLost(state, c));
+  assert(!cruise.atEmergency(cruise.low, false));
+  Config loaded;
+  uint8_t bytes[Settings::SIZE] = {};
+  Settings::write(c, bytes);
+  assert(Settings::read(loaded, bytes));
+  const auto& stored = loaded.levers[0];
+  assert(stored.calibrated() && stored.points == (CAL_LOW | CAL_HIGH) && !stored.emergency);
+  state.raw[0] = stored.low;
+  state.axes[0] = 0;
+  PageInfo info = {"Pico 2 W", "3.2.0", true, {}, 1, 0, 0};
+  Page page(loaded, loaded, state, info);
+  const auto controls = page.points(0);
+  assert(has(controls, "OFF") && has(controls, "Maksimum") && !has(controls, "data-neutral"));
+  assert(has(page.live(), "<b>OFF</b>") && !has(page.live(), "zero-mark"));
+  loaded.language = Language::English;
+  assert(has(page.points(0), "Maximum"));
+}
+
 static void checkPage() {
   Config saved;
   saved.defaults(Layout::Platform);
@@ -160,6 +314,28 @@ static void checkPage() {
   assert(has(page, "name=\"revision\" id=\"revision\" value=\"7\"") && !has(page, "class=\"dirty\""));
   // The levers in use and one more, only with the sensors of this wiring.
   assert(has(page, "name=\"source1\"") && !has(page, "name=\"source2\"") && !has(page, "GP26"));
+  assert(has(page, "class=\"points\"") && has(page, "class=\"level\"") && has(page, "class=\"adjust\""));
+  assert(has(page, "Usunąć wszystkie zapisane punkty tej dźwigni?"));
+  assert(has(page, "Pulpit sam wyznaczy zero") && !has(page, "\"point\":\"neutral\""));
+  Config manual = saved;
+  manual.levers[0].setFeel(5);
+  const auto points = Page(manual, manual, s, info).points(0);
+  assert(has(points, "\"point\":\"neutral\"") && points.find("\"high\"") < points.find("\"neutral\""));
+  Config centered = saved;
+  auto& drive = centered.levers[0];
+  drive.set(CAL_LOW, 5100);
+  drive.set(CAL_HIGH, 9038);
+  assert(App::centerDrive(drive));
+  InputState at = s;
+  at.raw[0] = drive.neutral;
+  assert(has(Page(centered, centered, at, info).live(), "Dokładnie na zerze"));
+  at.raw[0] = drive.neutral + 100;
+  assert(has(Page(centered, centered, at, info).live(), "Do zera 2,3° · w stronę hamowania"));
+  std::swap(drive.high, drive.low);
+  assert(has(Page(centered, centered, at, info).live(), "w stronę jazdy"));
+  Config differentType = saved;
+  differentType.levers[0].brake = !saved.levers[0].brake;
+  assert(!has(Page(differentType, saved, s, info).points(0), "hx-post"));
   // The network with the wrong password is open for another try. A connection hides the list.
   assert(has(page, "Złe hasło do sieci") && has(page, "<details name=\"network\" open>"));
   PageInfo online = info;
@@ -282,20 +458,14 @@ static void checkPicture() {
   panel.pixels = before;
   panel.send();
 
-  // The drive page as display.cpp lays it out: per gauge eight digits of 24 x 32 pixels at the right, and the end of a bar.
-  auto drive = [&panel](int digits, int bar, uint16_t color) {
-    for (int g = 0; g < Telemetry::GAUGES; g++) {
-      const int y = 34 + g * 50;
-      panel.fill(470 - digits * 24, y + 8, digits * 24, 32, color);
-      panel.fill(200, y + 42, bar, 5, color);
-    }
-    return panel.send();
-  };
-  const double usual = drive(2, 10, 1);
-  assert(panel.areas <= 6);  // the loop of the firmware runs once for each
-  const double all = drive(8, 270, 2);
-  printf("drive page at 15 MHz: %.1f ms when two digits of every gauge change, %.1f ms when all of them do, %.0f ms for a whole new picture\n", usual, all, whole);
-  assert(usual < 12 && all < 40);  // the page is drawn every 33 ms, so only a change of everything takes a little longer
+  // The selection moves by one row. Include the scroll thumb and position counter.
+  panel.fill(8, 34, 456, 34, 1);
+  panel.fill(8, 70, 456, 34, 2);
+  panel.fill(471, 34, 4, 90, 1);
+  panel.fill(382, 296, 84, 20, 1);
+  const double selection = panel.send();
+  assert(selection < 55);
+  printf("controls at 15 MHz: %.1f ms for a selection, %.0f ms for a whole new picture\n", selection, whole);
 }
 
 /// A finished desk with one lever on each side, everything used once.
@@ -520,6 +690,9 @@ int main() {
   checkDoor();
   checkPicture();
   checkSound();
+  checkAutomaticNeutral();
+  checkFeelChanges();
+  checkCruiseFromStop();
   checkPage();
   checkDiagnosis();
   // Potentiometer both ways, magnet falling towards throttle, magnet across 4095/0.
@@ -730,6 +903,12 @@ int main() {
   Config a, b;
   a.defaults();
   assert(!a.problem());
+  a.levers[0].strength = 24;
+  assert(a.problem());
+  a.levers[0].strength = 70;
+  a.levers[0].damping = 101;
+  assert(a.problem());
+  a.levers[0].damping = 45;
   strcpy(a.ssid, "depot");
   a.levers[7].set(CAL_NEUTRAL, 0x1234);
   assert(!a.levers[0].brake && a.levers[7].brake);
@@ -737,6 +916,7 @@ int main() {
   const int used = Settings::write(a, flash);
   assert(used < Settings::SIZE / 2 && Settings::read(b, flash));
   assert(!strcmp(b.ssid, "depot") && b.levers[0].high == 16383 && b.levers[7].neutral == 0x1234 && b.levers[7].points == CAL_NEUTRAL && b.levers[7].brake && !b.levers[0].brake);
+  assert(b.levers[0].strength == 70 && b.levers[0].damping == 45);
   flash[used - 1] ^= 1;
   assert(!Settings::read(b, flash));
   memset(flash, 0xFF, sizeof(flash));
@@ -767,6 +947,7 @@ int main() {
     LeverConfig& l = every.levers[i];
     l.source = hasPlace(i) ? fromModule(i) : Source::PotGp26, l.feel = i, l.points = 7 - i % 2, l.low = 1000 + i, l.neutral = 2000 + i, l.high = 3000 + i, l.zone = 20 + i, l.emergency = 100 + i, l.brake = i % 2;
   }
+  every.levers[4].normalizeCruise();
   uint8_t again[Settings::SIZE] = {}, first[Settings::SIZE] = {};
   const int length = Settings::write(every, first, 0x01020304);
   assert(Settings::age(first) == 0x01020304 && Settings::read(b, first));

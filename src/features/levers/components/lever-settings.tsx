@@ -18,6 +18,7 @@ import {
     type LeverConfig,
     type LeverPoint
 } from '@/lib/controller'
+import { cruiseFromStop, needsManualNeutral, isCalibrated } from '@/lib/lever'
 import { assignLever } from '@/lib/functions'
 import { tMessage, useT, type TextKey } from '@/lib/i18n'
 import type { AxisMapping } from '@/types/profile'
@@ -39,6 +40,7 @@ const PROBLEMS: Record<number, TextKey> = {
 }
 
 export function LeverSettings({
+    calibration,
     index,
     axis,
     axes,
@@ -46,6 +48,7 @@ export function LeverSettings({
     step,
     controller
 }: {
+    calibration: boolean
     index: number
     axis: AxisMapping | undefined
     axes: AxisMapping[]
@@ -59,7 +62,13 @@ export function LeverSettings({
     const { config, state, failed, reload } = controller
     const lever = config?.levers[index]
     const live = state?.levers[index]
-    const problem = live && PROBLEMS[live.status]
+    const problem =
+        live?.status === LEVER_STATUS.notCalibrated &&
+        lever &&
+        isCalibrated(lever) &&
+        needsManualNeutral(lever)
+            ? 'Both stops are stored. Set neutral at the detent to enable this lever.'
+            : live && PROBLEMS[live.status]
 
     /** The controller stores it at once and answers when it is done. */
     const send = async (command: Promise<void>) => {
@@ -77,12 +86,12 @@ export function LeverSettings({
 
     return (
         <>
-            {!serialConnected && (
+            {calibration && !serialConnected && (
                 <p className="mt-2 text-muted-foreground">
                     {t('Connect the desk to set its range and zones.')}
                 </p>
             )}
-            {failed && (
+            {calibration && failed && (
                 <Alert className="mt-4">
                     <TriangleAlertIcon />
                     <AlertTitle>
@@ -102,14 +111,14 @@ export function LeverSettings({
                 </Alert>
             )}
 
-            {lever && lever.source !== 0 && (
+            {calibration && lever && lever.source !== 0 && (
                 <>
                     <TravelSettings
                         lever={lever}
                         raw={live?.raw}
                         onStore={store}
                     />
-                    {!lever.brake && (
+                    {!lever.brake && !cruiseFromStop(lever) && (
                         <ZoneSettings
                             lever={lever}
                             desk={config.layout === 1}
@@ -118,11 +127,11 @@ export function LeverSettings({
                     )}
                 </>
             )}
-            {axis && axis.stepLabels.length > 1 && (
+            {!calibration && axis && axis.stepLabels.length > 1 && (
                 <StepSettings axis={axis} step={step} />
             )}
 
-            {lever && lever.source !== 0 && (
+            {calibration && lever && lever.source !== 0 && (
                 <Setting
                     title={t('Type')}
                     hint={t(
@@ -150,28 +159,30 @@ export function LeverSettings({
                     </Select>
                 </Setting>
             )}
-            <Setting title={t('Function in the game')}>
-                <Select
-                    value={axis ? `${axis.index}` : ''}
-                    onValueChange={(from) =>
-                        change((p) => assignLever(p, index, Number(from)))
-                    }
-                >
-                    <SelectTrigger
-                        className="w-full"
-                        aria-label={t('Function in the game')}
+            {!calibration && (
+                <Setting title={t('Function in the game')}>
+                    <Select
+                        value={axis ? `${axis.index}` : ''}
+                        onValueChange={(from) =>
+                            change((p) => assignLever(p, index, Number(from)))
+                        }
                     >
-                        <SelectValue placeholder={t('Not used')} />
-                    </SelectTrigger>
-                    <SelectContent>
-                        {axes.map((a) => (
-                            <SelectItem key={a.index} value={`${a.index}`}>
-                                {a.name}
-                            </SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
-            </Setting>
+                        <SelectTrigger
+                            className="w-full"
+                            aria-label={t('Function in the game')}
+                        >
+                            <SelectValue placeholder={t('Not used')} />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {axes.map((a) => (
+                                <SelectItem key={a.index} value={`${a.index}`}>
+                                    {a.name}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </Setting>
+            )}
         </>
     )
 }

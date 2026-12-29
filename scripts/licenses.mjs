@@ -308,6 +308,11 @@ add(
     { manualText: true }
 )
 
+// Subset of the two hinted Roboto faces, rasterized into ips_assets.h.
+add('firmware', 'Roboto', '2.001047', 'Apache-2.0', [
+    read(path.join(import.meta.dirname, 'notices/roboto.txt'))
+])
+
 // htmx is copied into the firmware as a file; its own licence is the one of the project.
 const htmx = readFileSync(
     path.join(root, 'src-firmware/firmware/htmx.js.h'),

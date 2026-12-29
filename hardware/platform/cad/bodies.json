@@ -2214,18 +2214,32 @@
 "Direction legend (10)": {
 "in": "Direction plate/Direction plate",
 "size": [
-1.1,
+1.4,
 1.1,
 1.1
 ],
 "at": [
-30.5,
-82.8,
+30.8,
+82.7,
 48.3
 ],
-"mm3": 0.3
+"mm3": 0.4
 },
 "Direction legend (11)": {
+"in": "Direction plate/Direction plate",
+"size": [
+3.2,
+3.8,
+3.4
+],
+"at": [
+34.6,
+80.5,
+46.4
+],
+"mm3": 4.6
+},
+"Direction legend (2)": {
 "in": "Direction plate/Direction plate",
 "size": [
 3.1,
@@ -2233,44 +2247,30 @@
 3.4
 ],
 "at": [
-34.2,
+-30.4,
 80.5,
 46.4
 ],
-"mm3": 5.0
-},
-"Direction legend (2)": {
-"in": "Direction plate/Direction plate",
-"size": [
-2.9,
-3.8,
-3.4
-],
-"at": [
--30.3,
-80.5,
-46.4
-],
-"mm3": 3.0
+"mm3": 2.7
 },
 "Direction legend (3)": {
 "in": "Direction plate/Direction plate",
 "size": [
-3.5,
+3.3,
 3.8,
 3.4
 ],
 "at": [
--27.0,
+-27.2,
 80.5,
 46.4
 ],
-"mm3": 3.2
+"mm3": 2.7
 },
 "Direction legend (4)": {
 "in": "Direction plate/Direction plate",
 "size": [
-3.0,
+3.3,
 3.8,
 3.4
 ],
@@ -2279,35 +2279,35 @@
 80.5,
 46.4
 ],
-"mm3": 3.3
+"mm3": 3.1
 },
 "Direction legend (5)": {
 "in": "Direction plate/Direction plate",
 "size": [
-2.4,
-3.9,
-3.5
-],
-"at": [
-0.0,
-80.5,
-46.3
-],
-"mm3": 4.0
-},
-"Direction legend (6)": {
-"in": "Direction plate/Direction plate",
-"size": [
-2.8,
+2.5,
 3.8,
 3.4
 ],
 "at": [
-19.8,
+0.0,
 80.5,
 46.4
 ],
-"mm3": 4.2
+"mm3": 3.8
+},
+"Direction legend (6)": {
+"in": "Direction plate/Direction plate",
+"size": [
+3.1,
+3.8,
+3.4
+],
+"at": [
+19.5,
+80.5,
+46.4
+],
+"mm3": 3.9
 },
 "Direction legend (7)": {
 "in": "Direction plate/Direction plate",
@@ -2317,39 +2317,39 @@
 3.4
 ],
 "at": [
-23.5,
+23.4,
 80.5,
 46.4
 ],
-"mm3": 5.3
+"mm3": 4.7
 },
 "Direction legend (8)": {
 "in": "Direction plate/Direction plate",
 "size": [
-3.0,
+2.9,
 3.8,
 3.4
 ],
 "at": [
-26.7,
+26.9,
 80.5,
 46.4
 ],
-"mm3": 4.3
+"mm3": 3.6
 },
 "Direction legend (9)": {
 "in": "Direction plate/Direction plate",
 "size": [
-3.6,
-3.9,
-3.5
+3.2,
+3.8,
+3.4
 ],
 "at": [
-30.3,
+30.5,
 80.5,
 46.4
 ],
-"mm3": 5.0
+"mm3": 4.4
 },
 "Direction plate": {
 "in": "Direction plate/Direction plate",
@@ -2363,7 +2363,7 @@
 89.8,
 49.1
 ],
-"mm3": 12834.9
+"mm3": 12838.6
 },
 "Disc spring 16x8.2x0.9 1": {
 "in": "Lever module/Lever mechanism/Lever arm/Disc springs",
@@ -2480,170 +2480,170 @@
 "Display legend": {
 "in": "Control module/Display plate and holders",
 "size": [
+3.3,
 3.0,
-3.0,
-4.2
+4.1
 ],
 "at": [
-163.9,
+163.1,
 83.4,
 74.0
 ],
-"mm3": 4.7
+"mm3": 4.0
 },
 "Display legend (10)": {
 "in": "Control module/Display plate and holders",
 "size": [
 2.8,
-3.0,
+2.9,
 4.1
 ],
 "at": [
-172.5,
+172.4,
 77.8,
 65.4
 ],
-"mm3": 4.7
+"mm3": 4.1
 },
 "Display legend (11)": {
 "in": "Control module/Display plate and holders",
 "size": [
+3.3,
 2.9,
-3.0,
 4.1
 ],
 "at": [
-176.0,
+176.2,
 77.8,
 65.4
 ],
-"mm3": 5.2
+"mm3": 5.1
 },
 "Display legend (12)": {
 "in": "Control module/Display plate and holders",
 "size": [
-2.9,
-3.0,
-4.2
-],
-"at": [
-179.7,
-77.8,
-65.3
-],
-"mm3": 4.4
-},
-"Display legend (2)": {
-"in": "Control module/Display plate and holders",
-"size": [
-1.1,
-1.0,
-1.1
-],
-"at": [
-164.3,
-85.0,
-76.5
-],
-"mm3": 0.3
-},
-"Display legend (3)": {
-"in": "Control module/Display plate and holders",
-"size": [
-4.8,
-3.0,
-4.1
-],
-"at": [
-168.1,
-83.4,
-74.0
-],
-"mm3": 6.9
-},
-"Display legend (4)": {
-"in": "Control module/Display plate and holders",
-"size": [
-0.7,
-3.0,
-4.1
-],
-"at": [
-171.3,
-83.4,
-74.0
-],
-"mm3": 2.0
-},
-"Display legend (5)": {
-"in": "Control module/Display plate and holders",
-"size": [
-3.7,
-3.0,
-4.1
-],
-"at": [
-173.8,
-83.4,
-74.0
-],
-"mm3": 4.5
-},
-"Display legend (6)": {
-"in": "Control module/Display plate and holders",
-"size": [
-2.9,
-3.0,
-4.1
-],
-"at": [
-177.3,
-83.4,
-74.0
-],
-"mm3": 3.0
-},
-"Display legend (7)": {
-"in": "Control module/Display plate and holders",
-"size": [
-3.0,
+3.2,
 3.0,
 4.1
 ],
 "at": [
 180.4,
+77.8,
+65.3
+],
+"mm3": 4.0
+},
+"Display legend (2)": {
+"in": "Control module/Display plate and holders",
+"size": [
+1.4,
+1.0,
+1.1
+],
+"at": [
+163.4,
+85.0,
+76.4
+],
+"mm3": 0.4
+},
+"Display legend (3)": {
+"in": "Control module/Display plate and holders",
+"size": [
+5.1,
+2.9,
+4.1
+],
+"at": [
+167.7,
 83.4,
 74.0
 ],
-"mm3": 3.3
+"mm3": 5.9
+},
+"Display legend (4)": {
+"in": "Control module/Display plate and holders",
+"size": [
+0.7,
+2.9,
+4.1
+],
+"at": [
+171.2,
+83.4,
+74.0
+],
+"mm3": 1.8
+},
+"Display legend (5)": {
+"in": "Control module/Display plate and holders",
+"size": [
+3.8,
+2.9,
+4.1
+],
+"at": [
+174.0,
+83.4,
+74.0
+],
+"mm3": 3.9
+},
+"Display legend (6)": {
+"in": "Control module/Display plate and holders",
+"size": [
+3.1,
+2.9,
+4.1
+],
+"at": [
+177.6,
+83.4,
+74.0
+],
+"mm3": 2.7
+},
+"Display legend (7)": {
+"in": "Control module/Display plate and holders",
+"size": [
+3.3,
+2.9,
+4.1
+],
+"at": [
+180.9,
+83.4,
+74.0
+],
+"mm3": 3.1
 },
 "Display legend (8)": {
 "in": "Control module/Display plate and holders",
 "size": [
-3.7,
-3.0,
+3.8,
+2.9,
 4.1
 ],
 "at": [
-183.9,
+184.7,
 83.4,
 74.0
 ],
-"mm3": 4.5
+"mm3": 3.9
 },
 "Display legend (9)": {
 "in": "Control module/Display plate and holders",
 "size": [
-3.6,
-3.0,
+3.8,
+2.9,
 4.1
 ],
 "at": [
-168.6,
+168.0,
 77.8,
 65.4
 ],
-"mm3": 6.8
+"mm3": 5.8
 },
 "Display plate": {
 "in": "Control module/Display plate and holders",
@@ -2657,7 +2657,7 @@
 84.7,
 69.1
 ],
-"mm3": 26522.3
+"mm3": 26527.9
 },
 "Encoder lights": {
 "in": "Control module/Display unit",
@@ -2926,7 +2926,7 @@
 "mm3": 3381.0
 },
 "GQ16 body (16)": {
-"in": "Start plate/Button panto up",
+"in": "Start plate/Button cab",
 "size": [
 18.0,
 24.0,
@@ -2940,7 +2940,7 @@
 "mm3": 3381.0
 },
 "GQ16 body (17)": {
-"in": "Start plate/Button main switch",
+"in": "Start plate/Button panto",
 "size": [
 18.0,
 24.0,
@@ -2954,7 +2954,7 @@
 "mm3": 3381.0
 },
 "GQ16 body (18)": {
-"in": "Start plate/Button panto down",
+"in": "Start plate/Button main switch",
 "size": [
 18.0,
 24.0,
@@ -3178,7 +3178,7 @@
 "mm3": 312.4
 },
 "GQ16 nut (16)": {
-"in": "Start plate/Button panto up nut",
+"in": "Start plate/Button cab nut",
 "size": [
 19.0,
 18.4,
@@ -3192,7 +3192,7 @@
 "mm3": 312.4
 },
 "GQ16 nut (17)": {
-"in": "Start plate/Button main switch nut",
+"in": "Start plate/Button panto nut",
 "size": [
 19.0,
 18.4,
@@ -3206,7 +3206,7 @@
 "mm3": 312.4
 },
 "GQ16 nut (18)": {
-"in": "Start plate/Button panto down nut",
+"in": "Start plate/Button main switch nut",
 "size": [
 19.0,
 18.4,
@@ -3430,7 +3430,7 @@
 "mm3": 24.0
 },
 "GQ16 ring (16)": {
-"in": "Start plate/Button panto up",
+"in": "Start plate/Button cab",
 "size": [
 11.8,
 9.3,
@@ -3444,7 +3444,7 @@
 "mm3": 24.0
 },
 "GQ16 ring (17)": {
-"in": "Start plate/Button main switch",
+"in": "Start plate/Button panto",
 "size": [
 11.8,
 9.3,
@@ -3458,7 +3458,7 @@
 "mm3": 24.0
 },
 "GQ16 ring (18)": {
-"in": "Start plate/Button panto down",
+"in": "Start plate/Button main switch",
 "size": [
 11.8,
 9.3,
@@ -31175,7 +31175,7 @@
 -16.0,
 24.3
 ],
-"mm3": 37188.9
+"mm3": 37202.3
 },
 "Panel N1 legend red": {
 "in": "Drive kit/Panel N1",
@@ -31222,22 +31222,22 @@
 "Panel N1 legend white (3)": {
 "in": "Drive kit/Panel N1",
 "size": [
-3.4,
-4.5,
+2.7,
+3.5,
 0.6
 ],
 "at": [
-25.9,
-14.6,
+25.6,
+15.1,
 33.7
 ],
-"mm3": 3.9
+"mm3": 2.0
 },
 "Panel N1 legend white (4)": {
 "in": "Drive kit/Panel N1",
 "size": [
-2.4,
-4.6,
+2.0,
+3.5,
 0.6
 ],
 "at": [
@@ -31245,63 +31245,63 @@
 -16.0,
 33.7
 ],
-"mm3": 4.0
+"mm3": 2.3
 },
 "Panel N1 legend white (5)": {
 "in": "Drive kit/Panel N1",
 "size": [
-3.1,
-4.5,
+2.4,
+3.5,
 0.6
 ],
 "at": [
-26.1,
--35.8,
+25.8,
+-36.3,
 33.7
 ],
-"mm3": 5.7
+"mm3": 3.1
 },
 "Panel N1 legend white (6)": {
 "in": "Drive kit/Panel N1",
 "size": [
-3.3,
-4.5,
+2.5,
+3.5,
 0.6
 ],
 "at": [
-30.0,
--35.8,
+28.9,
+-36.3,
 33.7
 ],
-"mm3": 5.3
+"mm3": 2.8
 },
 "Panel N1 legend white (7)": {
 "in": "Drive kit/Panel N1",
 "size": [
-2.8,
-4.5,
+2.2,
+3.5,
 0.6
 ],
 "at": [
-26.0,
+25.7,
 -44.7,
 33.7
 ],
-"mm3": 4.7
+"mm3": 2.5
 },
 "Panel N1 legend white (8)": {
 "in": "Drive kit/Panel N1",
 "size": [
-3.1,
-4.5,
+2.4,
+3.5,
 0.6
 ],
 "at": [
-29.6,
+28.6,
 -44.7,
 33.7
 ],
-"mm3": 5.7
+"mm3": 3.1
 },
 "Panel N2 Dragon drive": {
 "in": "Other levers (not in this desk)",
@@ -31315,7 +31315,7 @@
 -16.0,
 24.3
 ],
-"mm3": 37208.9
+"mm3": 37200.0
 },
 "Panel N2 legend white": {
 "in": "Other levers (not in this desk)",
@@ -31334,142 +31334,142 @@
 "Panel N2 legend white (10)": {
 "in": "Other levers (not in this desk)",
 "size": [
-1.6,
-2.4,
+3.2,
+5.7,
 0.6
 ],
 "at": [
-33.8,
-15.7,
+30.2,
+-12.4,
 33.7
 ],
-"mm3": 1.6
+"mm3": 1.8
 },
 "Panel N2 legend white (11)": {
 "in": "Other levers (not in this desk)",
 "size": [
-2.5,
-4.7,
-0.6
-],
-"at": [
-35.1,
-14.5,
-33.7
-],
-"mm3": 1.5
-},
-"Panel N2 legend white (12)": {
-"in": "Other levers (not in this desk)",
-"size": [
 1.6,
-2.4,
-0.6
-],
-"at": [
-36.3,
-13.3,
-33.7
-],
-"mm3": 1.6
-},
-"Panel N2 legend white (13)": {
-"in": "Other levers (not in this desk)",
-"size": [
-2.9,
-4.5,
+5.7,
 0.6
 ],
 "at": [
 25.8,
-2.3,
+14.8,
 33.7
 ],
-"mm3": 3.0
+"mm3": 3.2
+},
+"Panel N2 legend white (12)": {
+"in": "Other levers (not in this desk)",
+"size": [
+3.2,
+5.8,
+0.6
+],
+"at": [
+30.1,
+14.8,
+33.7
+],
+"mm3": 6.3
+},
+"Panel N2 legend white (13)": {
+"in": "Other levers (not in this desk)",
+"size": [
+3.2,
+5.8,
+0.6
+],
+"at": [
+34.0,
+14.8,
+33.7
+],
+"mm3": 6.3
 },
 "Panel N2 legend white (14)": {
 "in": "Other levers (not in this desk)",
 "size": [
-4.5,
-28.2,
+1.5,
+2.1,
 0.6
 ],
 "at": [
-20.2,
--34.8,
+39.0,
+12.9,
 33.7
 ],
-"mm3": 42.2
+"mm3": 1.3
 },
 "Panel N2 legend white (15)": {
 "in": "Other levers (not in this desk)",
 "size": [
-4.5,
-0.8,
+1.5,
+2.1,
 0.6
 ],
 "at": [
-20.2,
--19.7,
+37.2,
+16.6,
 33.7
 ],
-"mm3": 2.2
+"mm3": 1.3
 },
 "Panel N2 legend white (16)": {
 "in": "Other levers (not in this desk)",
 "size": [
-2.4,
-4.6,
+3.2,
+5.7,
 0.6
 ],
 "at": [
-25.6,
--19.7,
+38.1,
+14.8,
 33.7
 ],
-"mm3": 4.0
+"mm3": 1.8
 },
 "Panel N2 legend white (17)": {
 "in": "Other levers (not in this desk)",
 "size": [
-1.6,
-2.4,
+3.2,
+5.8,
 0.6
 ],
 "at": [
-28.1,
--18.5,
+26.1,
+-19.7,
 33.7
 ],
-"mm3": 1.6
+"mm3": 6.3
 },
 "Panel N2 legend white (18)": {
 "in": "Other levers (not in this desk)",
 "size": [
-2.5,
-4.7,
+1.5,
+2.1,
 0.6
 ],
 "at": [
-29.4,
--19.7,
+31.1,
+-21.5,
 33.7
 ],
-"mm3": 1.5
+"mm3": 1.3
 },
 "Panel N2 legend white (19)": {
 "in": "Other levers (not in this desk)",
 "size": [
-1.6,
-2.4,
+1.5,
+2.1,
 0.6
 ],
 "at": [
-30.6,
--20.9,
+29.3,
+-17.9,
 33.7
 ],
-"mm3": 1.6
+"mm3": 1.3
 },
 "Panel N2 legend white (2)": {
 "in": "Other levers (not in this desk)",
@@ -31488,92 +31488,106 @@
 "Panel N2 legend white (20)": {
 "in": "Other levers (not in this desk)",
 "size": [
-1.6,
-4.5,
+3.2,
+5.7,
 0.6
 ],
 "at": [
-25.4,
--46.6,
+30.2,
+-19.7,
 33.7
 ],
-"mm3": 2.4
+"mm3": 1.8
 },
 "Panel N2 legend white (21)": {
 "in": "Other levers (not in this desk)",
 "size": [
-2.4,
-4.6,
+1.6,
+5.7,
 0.6
 ],
 "at": [
-28.5,
--46.6,
+25.8,
+-46.8,
 33.7
 ],
-"mm3": 4.0
+"mm3": 3.2
 },
 "Panel N2 legend white (22)": {
 "in": "Other levers (not in this desk)",
 "size": [
-2.4,
-4.6,
+3.2,
+5.8,
 0.6
 ],
 "at": [
-31.4,
--46.6,
+30.1,
+-46.8,
 33.7
 ],
-"mm3": 4.0
+"mm3": 6.3
 },
 "Panel N2 legend white (23)": {
 "in": "Other levers (not in this desk)",
 "size": [
-1.6,
-2.4,
+3.2,
+5.8,
 0.6
 ],
 "at": [
-33.8,
--45.4,
+34.0,
+-46.8,
 33.7
 ],
-"mm3": 1.6
+"mm3": 6.3
 },
 "Panel N2 legend white (24)": {
 "in": "Other levers (not in this desk)",
 "size": [
-2.5,
-4.7,
+1.5,
+2.1,
 0.6
 ],
 "at": [
-35.1,
--46.6,
+39.0,
+-48.6,
 33.7
 ],
-"mm3": 1.5
+"mm3": 1.3
 },
 "Panel N2 legend white (25)": {
 "in": "Other levers (not in this desk)",
 "size": [
-1.6,
-2.4,
+1.5,
+2.1,
 0.6
 ],
 "at": [
-36.3,
--47.8,
+37.2,
+-45.0,
 33.7
 ],
-"mm3": 1.6
+"mm3": 1.3
 },
 "Panel N2 legend white (26)": {
 "in": "Other levers (not in this desk)",
 "size": [
-3.1,
-4.5,
+3.2,
+5.7,
+0.6
+],
+"at": [
+38.1,
+-46.8,
+33.7
+],
+"mm3": 1.8
+},
+"Panel N2 legend white (27)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.8,
+4.1,
 0.6
 ],
 "at": [
@@ -31581,9 +31595,93 @@
 -34.3,
 33.7
 ],
-"mm3": 5.7
+"mm3": 4.3
 },
-"Panel N2 legend white (27)": {
+"Panel N2 legend white (28)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.9,
+4.1,
+0.6
+],
+"at": [
+36.1,
+-16.0,
+33.7
+],
+"mm3": 3.6
+},
+"Panel N2 legend white (29)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.6,
+4.1,
+0.6
+],
+"at": [
+39.7,
+-16.0,
+33.7
+],
+"mm3": 2.8
+},
+"Panel N2 legend white (3)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.8,
+4.1,
+0.6
+],
+"at": [
+25.6,
+2.2,
+33.7
+],
+"mm3": 2.2
+},
+"Panel N2 legend white (30)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.6,
+4.1,
+0.6
+],
+"at": [
+42.9,
+-16.0,
+33.7
+],
+"mm3": 2.8
+},
+"Panel N2 legend white (4)": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+28.2,
+0.6
+],
+"at": [
+20.2,
+-34.8,
+33.7
+],
+"mm3": 42.2
+},
+"Panel N2 legend white (5)": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+20.2,
+-19.7,
+33.7
+],
+"mm3": 2.2
+},
+"Panel N2 legend white (6)": {
 "in": "Other levers (not in this desk)",
 "size": [
 15.2,
@@ -31597,145 +31695,47 @@
 ],
 "mm3": 7.3
 },
-"Panel N2 legend white (28)": {
-"in": "Other levers (not in this desk)",
-"size": [
-3.6,
-4.7,
-0.6
-],
-"at": [
-36.4,
--16.0,
-33.7
-],
-"mm3": 5.0
-},
-"Panel N2 legend white (29)": {
-"in": "Other levers (not in this desk)",
-"size": [
-2.5,
-4.5,
-0.6
-],
-"at": [
-40.1,
--16.0,
-33.7
-],
-"mm3": 3.5
-},
-"Panel N2 legend white (3)": {
-"in": "Other levers (not in this desk)",
-"size": [
-2.4,
-4.6,
-0.6
-],
-"at": [
-25.6,
--12.4,
-33.7
-],
-"mm3": 4.0
-},
-"Panel N2 legend white (30)": {
-"in": "Other levers (not in this desk)",
-"size": [
-2.5,
-4.5,
-0.6
-],
-"at": [
-43.2,
--16.0,
-33.7
-],
-"mm3": 3.5
-},
-"Panel N2 legend white (4)": {
-"in": "Other levers (not in this desk)",
-"size": [
-1.6,
-2.4,
-0.6
-],
-"at": [
-28.1,
--11.2,
-33.7
-],
-"mm3": 1.6
-},
-"Panel N2 legend white (5)": {
-"in": "Other levers (not in this desk)",
-"size": [
-2.5,
-4.7,
-0.6
-],
-"at": [
-29.4,
--12.4,
-33.7
-],
-"mm3": 1.5
-},
-"Panel N2 legend white (6)": {
-"in": "Other levers (not in this desk)",
-"size": [
-1.6,
-2.4,
-0.6
-],
-"at": [
-30.6,
--13.6,
-33.7
-],
-"mm3": 1.6
-},
 "Panel N2 legend white (7)": {
 "in": "Other levers (not in this desk)",
 "size": [
-1.6,
-4.5,
+3.2,
+5.8,
 0.6
 ],
 "at": [
-25.4,
-14.6,
+26.1,
+-12.4,
 33.7
 ],
-"mm3": 2.4
+"mm3": 6.3
 },
 "Panel N2 legend white (8)": {
 "in": "Other levers (not in this desk)",
 "size": [
-2.4,
-4.6,
+1.5,
+2.1,
 0.6
 ],
 "at": [
-28.5,
-14.6,
+31.1,
+-14.2,
 33.7
 ],
-"mm3": 4.0
+"mm3": 1.3
 },
 "Panel N2 legend white (9)": {
 "in": "Other levers (not in this desk)",
 "size": [
-2.4,
-4.6,
+1.5,
+2.1,
 0.6
 ],
 "at": [
-31.4,
-14.6,
+29.3,
+-10.5,
 33.7
 ],
-"mm3": 4.0
+"mm3": 1.3
 },
 "Panel N3 Pendolino drive": {
 "in": "Other levers (not in this desk)",
@@ -31749,7 +31749,7 @@
 -16.0,
 24.3
 ],
-"mm3": 37310.5
+"mm3": 37308.3
 },
 "Panel N3 legend white": {
 "in": "Other levers (not in this desk)",
@@ -31769,105 +31769,105 @@
 "in": "Other levers (not in this desk)",
 "size": [
 1.6,
-4.5,
+5.7,
 0.6
 ],
 "at": [
-25.4,
+25.8,
 16.8,
 33.7
 ],
-"mm3": 2.4
+"mm3": 3.2
 },
 "Panel N3 legend white (3)": {
 "in": "Other levers (not in this desk)",
 "size": [
-2.4,
-4.6,
+3.2,
+5.8,
 0.6
 ],
 "at": [
-28.5,
+30.1,
 16.8,
 33.7
 ],
-"mm3": 4.0
+"mm3": 6.3
 },
 "Panel N3 legend white (4)": {
 "in": "Other levers (not in this desk)",
 "size": [
-2.4,
-4.6,
+3.2,
+5.8,
 0.6
 ],
 "at": [
-31.4,
+34.0,
 16.8,
 33.7
 ],
-"mm3": 4.0
+"mm3": 6.3
 },
 "Panel N3 legend white (5)": {
 "in": "Other levers (not in this desk)",
 "size": [
-1.6,
-2.4,
+1.5,
+2.1,
 0.6
 ],
 "at": [
-33.8,
-18.0,
+39.0,
+15.0,
 33.7
 ],
-"mm3": 1.6
+"mm3": 1.3
 },
 "Panel N3 legend white (6)": {
 "in": "Other levers (not in this desk)",
 "size": [
-2.5,
-4.7,
+1.5,
+2.1,
 0.6
 ],
 "at": [
-35.1,
-16.8,
+37.2,
+18.6,
 33.7
 ],
-"mm3": 1.5
+"mm3": 1.3
 },
 "Panel N3 legend white (7)": {
 "in": "Other levers (not in this desk)",
 "size": [
-1.6,
-2.4,
+3.2,
+5.7,
 0.6
 ],
 "at": [
-36.3,
-15.6,
+38.1,
+16.8,
 33.7
 ],
-"mm3": 1.6
+"mm3": 1.8
 },
 "Panel N3 legend white (8)": {
 "in": "Other levers (not in this desk)",
 "size": [
-3.6,
-4.5,
+3.5,
+4.1,
 0.6
 ],
 "at": [
-26.3,
+26.4,
 -32.4,
 33.7
 ],
-"mm3": 6.8
+"mm3": 4.8
 },
 "Panel N3 legend white (9)": {
 "in": "Other levers (not in this desk)",
 "size": [
-2.4,
-4.6,
+2.3,
+4.1,
 0.6
 ],
 "at": [
@@ -31875,7 +31875,7 @@
 -48.9,
 33.7
 ],
-"mm3": 4.0
+"mm3": 3.2
 },
 "Panel N4 Elf drive": {
 "in": "Other levers (not in this desk)",
@@ -31889,7 +31889,7 @@
 -16.0,
 24.3
 ],
-"mm3": 37289.3
+"mm3": 37306.5
 },
 "Panel N4 legend red": {
 "in": "Other levers (not in this desk)",
@@ -31922,162 +31922,162 @@
 "Panel N4 legend white (10)": {
 "in": "Other levers (not in this desk)",
 "size": [
-4.5,
-0.8,
+2.9,
+0.4,
 0.6
 ],
 "at": [
-20.2,
--6.6,
+29.1,
+2.2,
 33.7
 ],
-"mm3": 2.2
+"mm3": 0.8
 },
 "Panel N4 legend white (11)": {
 "in": "Other levers (not in this desk)",
 "size": [
-2.5,
-4.5,
+2.8,
+4.1,
 0.6
 ],
 "at": [
-25.8,
--6.6,
+34.2,
+3.4,
 33.7
 ],
-"mm3": 3.5
+"mm3": 4.3
 },
 "Panel N4 legend white (12)": {
 "in": "Other levers (not in this desk)",
 "size": [
-2.6,
-0.8,
+2.9,
+0.4,
 0.6
 ],
 "at": [
-28.9,
--6.7,
+37.7,
+2.8,
 33.7
 ],
-"mm3": 1.3
+"mm3": 0.8
 },
 "Panel N4 legend white (13)": {
 "in": "Other levers (not in this desk)",
 "size": [
-3.1,
-4.5,
+2.6,
+4.1,
 0.6
 ],
 "at": [
-33.7,
--6.6,
+25.9,
+-6.7,
 33.7
 ],
-"mm3": 5.7
+"mm3": 2.8
 },
 "Panel N4 legend white (14)": {
 "in": "Other levers (not in this desk)",
 "size": [
-2.6,
-0.8,
+2.9,
+0.4,
 0.6
 ],
 "at": [
-37.0,
--6.0,
+29.1,
+-7.2,
 33.7
 ],
-"mm3": 1.2
+"mm3": 0.8
 },
 "Panel N4 legend white (15)": {
 "in": "Other levers (not in this desk)",
 "size": [
-2.6,
-0.8,
+2.8,
+4.1,
 0.6
 ],
 "at": [
-37.0,
--7.3,
+34.2,
+-6.7,
 33.7
 ],
-"mm3": 1.2
+"mm3": 4.3
 },
 "Panel N4 legend white (16)": {
 "in": "Other levers (not in this desk)",
 "size": [
-4.5,
-0.8,
+2.9,
+0.4,
 0.6
 ],
 "at": [
-20.2,
--15.3,
+37.7,
+-6.7,
 33.7
 ],
-"mm3": 2.2
+"mm3": 0.8
 },
 "Panel N4 legend white (17)": {
 "in": "Other levers (not in this desk)",
 "size": [
-3.1,
-4.5,
+2.9,
+0.4,
 0.6
 ],
 "at": [
-26.1,
--15.3,
+37.7,
+-7.8,
 33.7
 ],
-"mm3": 5.7
+"mm3": 0.8
 },
 "Panel N4 legend white (18)": {
 "in": "Other levers (not in this desk)",
 "size": [
-2.6,
-3.1,
+2.8,
+4.1,
 0.6
 ],
 "at": [
-29.4,
+26.1,
 -15.4,
 33.7
 ],
-"mm3": 2.2
+"mm3": 4.3
 },
 "Panel N4 legend white (19)": {
 "in": "Other levers (not in this desk)",
 "size": [
-4.5,
-0.8,
+2.9,
+2.9,
 0.6
 ],
 "at": [
-20.2,
--24.0,
+29.5,
+-16.0,
 33.7
 ],
-"mm3": 2.2
+"mm3": 1.4
 },
 "Panel N4 legend white (2)": {
 "in": "Other levers (not in this desk)",
 "size": [
-2.5,
-4.5,
+2.6,
+4.1,
 0.6
 ],
 "at": [
-25.8,
+25.9,
 16.8,
 33.7
 ],
-"mm3": 3.5
+"mm3": 2.8
 },
 "Panel N4 legend white (20)": {
 "in": "Other levers (not in this desk)",
 "size": [
-3.1,
-4.5,
+2.8,
+4.1,
 0.6
 ],
 "at": [
@@ -32085,13 +32085,13 @@
 -24.0,
 33.7
 ],
-"mm3": 5.7
+"mm3": 4.3
 },
 "Panel N4 legend white (21)": {
 "in": "Other levers (not in this desk)",
 "size": [
-3.9,
-3.3,
+4.0,
+2.9,
 0.6
 ],
 "at": [
@@ -32099,77 +32099,77 @@
 -24.6,
 33.7
 ],
-"mm3": 4.8
+"mm3": 3.7
 },
 "Panel N4 legend white (22)": {
 "in": "Other levers (not in this desk)",
 "size": [
-2.5,
-3.4,
+2.3,
+3.0,
 0.6
 ],
 "at": [
-33.9,
+34.1,
 -24.6,
 33.7
 ],
-"mm3": 3.3
+"mm3": 2.6
 },
 "Panel N4 legend white (23)": {
 "in": "Other levers (not in this desk)",
 "size": [
-2.8,
-3.3,
+2.6,
+2.9,
 0.6
 ],
 "at": [
-36.8,
+37.1,
 -24.6,
 33.7
 ],
-"mm3": 2.9
+"mm3": 2.1
 },
 "Panel N4 legend white (24)": {
 "in": "Other levers (not in this desk)",
 "size": [
-2.8,
-4.5,
+2.6,
+4.1,
 0.6
 ],
 "at": [
-26.0,
+25.9,
 -46.4,
 33.7
 ],
-"mm3": 4.7
+"mm3": 3.4
 },
 "Panel N4 legend white (25)": {
 "in": "Other levers (not in this desk)",
 "size": [
-3.1,
-4.5,
+2.8,
+4.1,
 0.6
 ],
 "at": [
-29.6,
+29.3,
 -46.4,
 33.7
 ],
-"mm3": 5.7
+"mm3": 4.3
 },
 "Panel N4 legend white (3)": {
 "in": "Other levers (not in this desk)",
 "size": [
-2.6,
-3.1,
+2.9,
+2.9,
 0.6
 ],
 "at": [
-28.9,
-16.8,
+29.1,
+16.2,
 33.7
 ],
-"mm3": 2.2
+"mm3": 1.4
 },
 "Panel N4 legend white (4)": {
 "in": "Other levers (not in this desk)",
@@ -32188,72 +32188,72 @@
 "Panel N4 legend white (5)": {
 "in": "Other levers (not in this desk)",
 "size": [
-2.5,
 4.5,
+0.8,
 0.6
 ],
 "at": [
-25.8,
-3.4,
+20.2,
+-6.6,
 33.7
 ],
-"mm3": 3.5
+"mm3": 2.2
 },
 "Panel N4 legend white (6)": {
 "in": "Other levers (not in this desk)",
 "size": [
-2.6,
+4.5,
 0.8,
 0.6
 ],
 "at": [
-28.9,
-4.0,
+20.2,
+-15.3,
 33.7
 ],
-"mm3": 1.2
+"mm3": 2.2
 },
 "Panel N4 legend white (7)": {
 "in": "Other levers (not in this desk)",
 "size": [
-2.6,
+4.5,
 0.8,
 0.6
 ],
 "at": [
-28.9,
-2.7,
+20.2,
+-24.0,
 33.7
 ],
-"mm3": 1.2
+"mm3": 2.2
 },
 "Panel N4 legend white (8)": {
 "in": "Other levers (not in this desk)",
 "size": [
-3.1,
-4.5,
+2.6,
+4.1,
 0.6
 ],
 "at": [
-33.7,
+25.9,
 3.4,
 33.7
 ],
-"mm3": 5.7
+"mm3": 2.8
 },
 "Panel N4 legend white (9)": {
 "in": "Other levers (not in this desk)",
 "size": [
-2.6,
-0.8,
+2.9,
+0.4,
 0.6
 ],
 "at": [
-37.0,
+29.1,
 3.4,
 33.7
 ],
-"mm3": 1.3
+"mm3": 0.8
 },
 "Panel N5 Traxx drive": {
 "in": "Other levers (not in this desk)",
@@ -32267,13 +32267,13 @@
 -16.0,
 24.3
 ],
-"mm3": 36675.0
+"mm3": 36677.2
 },
 "Panel N5 legend blue": {
 "in": "Other levers (not in this desk)",
 "size": [
 18.6,
-35.6,
+35.2,
 0.6
 ],
 "at": [
@@ -32281,111 +32281,111 @@
 2.9,
 33.7
 ],
-"mm3": 355.8
+"mm3": 361.3
 },
 "Panel N5 legend blue (2)": {
 "in": "Other levers (not in this desk)",
 "size": [
-1.0,
-1.0,
+1.2,
+0.7,
 0.6
 ],
 "at": [
-29.1,
-15.6,
+29.2,
+15.7,
 33.7
 ],
-"mm3": 0.4
+"mm3": 0.5
 },
 "Panel N5 legend blue (3)": {
 "in": "Other levers (not in this desk)",
 "size": [
-1.3,
-2.0,
+1.2,
+1.8,
 0.6
 ],
 "at": [
-24.5,
+24.1,
 -3.6,
 33.7
 ],
-"mm3": 1.3
+"mm3": 1.1
 },
 "Panel N5 legend white": {
 "in": "Other levers (not in this desk)",
 "size": [
-2.9,
-4.5,
+2.8,
+4.1,
 0.6
 ],
 "at": [
-21.6,
-16.8,
+21.4,
+5.6,
 33.7
 ],
-"mm3": 3.0
+"mm3": 2.2
 },
 "Panel N5 legend white (10)": {
 "in": "Other levers (not in this desk)",
 "size": [
-2.5,
-3.4,
+2.4,
+3.0,
 0.6
 ],
 "at": [
-30.5,
+24.1,
 -3.6,
 33.7
 ],
-"mm3": 3.1
+"mm3": 2.4
 },
 "Panel N5 legend white (11)": {
 "in": "Other levers (not in this desk)",
 "size": [
-1.6,
-4.5,
+2.3,
+2.9,
 0.6
 ],
 "at": [
-32.9,
--3.1,
+27.1,
+-3.6,
 33.7
 ],
-"mm3": 2.3
+"mm3": 2.4
 },
 "Panel N5 legend white (12)": {
 "in": "Other levers (not in this desk)",
 "size": [
-2.9,
-4.5,
+2.5,
+3.0,
 0.6
 ],
 "at": [
-21.6,
--11.1,
+30.1,
+-3.6,
 33.7
 ],
-"mm3": 3.0
+"mm3": 2.4
 },
 "Panel N5 legend white (13)": {
 "in": "Other levers (not in this desk)",
 "size": [
-2.6,
-0.8,
+1.3,
+3.8,
 0.6
 ],
 "at": [
-24.7,
--11.1,
+32.4,
+-3.2,
 33.7
 ],
-"mm3": 1.3
+"mm3": 1.6
 },
 "Panel N5 legend white (14)": {
 "in": "Other levers (not in this desk)",
 "size": [
-2.4,
-4.6,
+2.3,
+4.1,
 0.6
 ],
 "at": [
@@ -32393,27 +32393,83 @@
 -18.6,
 33.7
 ],
-"mm3": 4.0
+"mm3": 3.2
 },
 "Panel N5 legend white (2)": {
 "in": "Other levers (not in this desk)",
 "size": [
-3.9,
-3.3,
+2.9,
+2.9,
 0.6
 ],
 "at": [
-25.4,
-16.3,
+24.7,
+5.0,
 33.7
 ],
-"mm3": 4.8
+"mm3": 1.4
 },
 "Panel N5 legend white (3)": {
 "in": "Other levers (not in this desk)",
 "size": [
-2.5,
-3.4,
+2.8,
+4.1,
+0.6
+],
+"at": [
+21.4,
+-11.1,
+33.7
+],
+"mm3": 2.2
+},
+"Panel N5 legend white (4)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.9,
+0.4,
+0.6
+],
+"at": [
+24.7,
+-11.7,
+33.7
+],
+"mm3": 0.8
+},
+"Panel N5 legend white (5)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.8,
+4.1,
+0.6
+],
+"at": [
+21.4,
+16.8,
+33.7
+],
+"mm3": 2.2
+},
+"Panel N5 legend white (6)": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.0,
+2.9,
+0.6
+],
+"at": [
+25.4,
+16.2,
+33.7
+],
+"mm3": 3.7
+},
+"Panel N5 legend white (7)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.3,
+3.0,
 0.6
 ],
 "at": [
@@ -32421,97 +32477,41 @@
 16.2,
 33.7
 ],
-"mm3": 3.3
-},
-"Panel N5 legend white (4)": {
-"in": "Other levers (not in this desk)",
-"size": [
-2.8,
-3.3,
-0.6
-],
-"at": [
-32.0,
-16.2,
-33.7
-],
-"mm3": 2.9
-},
-"Panel N5 legend white (5)": {
-"in": "Other levers (not in this desk)",
-"size": [
-2.9,
-4.5,
-0.6
-],
-"at": [
-21.6,
-5.6,
-33.7
-],
-"mm3": 3.0
-},
-"Panel N5 legend white (6)": {
-"in": "Other levers (not in this desk)",
-"size": [
-2.6,
-3.1,
-0.6
-],
-"at": [
-24.7,
-5.6,
-33.7
-],
-"mm3": 2.2
-},
-"Panel N5 legend white (7)": {
-"in": "Other levers (not in this desk)",
-"size": [
-2.5,
-3.4,
-0.6
-],
-"at": [
-21.5,
--3.6,
-33.7
-],
-"mm3": 2.7
+"mm3": 2.6
 },
 "Panel N5 legend white (8)": {
 "in": "Other levers (not in this desk)",
 "size": [
-2.8,
-3.4,
+2.6,
+2.9,
 0.6
 ],
 "at": [
-24.5,
--3.6,
+32.2,
+16.2,
 33.7
 ],
-"mm3": 3.2
+"mm3": 2.1
 },
 "Panel N5 legend white (9)": {
 "in": "Other levers (not in this desk)",
 "size": [
 2.4,
-3.3,
+3.0,
 0.6
 ],
 "at": [
-27.6,
+21.3,
 -3.6,
 33.7
 ],
-"mm3": 3.1
+"mm3": 1.9
 },
 "Panel N5 legend yellow": {
 "in": "Other levers (not in this desk)",
 "size": [
 18.6,
-29.4,
+29.0,
 0.6
 ],
 "at": [
@@ -32519,21 +32519,21 @@
 -38.0,
 33.7
 ],
-"mm3": 297.4
+"mm3": 300.6
 },
 "Panel N5 legend yellow (2)": {
 "in": "Other levers (not in this desk)",
 "size": [
-1.3,
-2.0,
+1.2,
+1.8,
 0.6
 ],
 "at": [
-24.5,
+24.1,
 -37.8,
 33.7
 ],
-"mm3": 1.3
+"mm3": 1.1
 },
 "Panel N6 Traxx cruise control": {
 "in": "Other levers (not in this desk)",
@@ -32547,83 +32547,83 @@
 -16.0,
 24.3
 ],
-"mm3": 37328.5
+"mm3": 37340.4
 },
 "Panel N6 legend white": {
 "in": "Other levers (not in this desk)",
 "size": [
-3.4,
-4.5,
+3.2,
+4.1,
 0.6
 ],
 "at": [
-21.7,
+21.6,
 14.4,
 33.7
 ],
-"mm3": 3.9
+"mm3": 2.7
 },
 "Panel N6 legend white (10)": {
 "in": "Other levers (not in this desk)",
 "size": [
 2.5,
-3.4,
+3.0,
 0.6
 ],
 "at": [
-30.5,
+30.1,
 -16.6,
 33.7
 ],
-"mm3": 3.1
+"mm3": 2.4
 },
 "Panel N6 legend white (11)": {
 "in": "Other levers (not in this desk)",
 "size": [
-1.6,
-4.5,
+1.3,
+3.8,
 0.6
 ],
 "at": [
-32.9,
--16.1,
+32.4,
+-16.2,
 33.7
 ],
-"mm3": 2.3
+"mm3": 1.6
 },
 "Panel N6 legend white (12)": {
 "in": "Other levers (not in this desk)",
 "size": [
-3.4,
-4.5,
+3.2,
+4.1,
 0.6
 ],
 "at": [
-21.7,
--29.7,
+21.6,
+-29.8,
 33.7
 ],
-"mm3": 3.9
+"mm3": 2.7
 },
 "Panel N6 legend white (13)": {
 "in": "Other levers (not in this desk)",
 "size": [
-2.6,
-0.8,
+2.9,
+0.4,
 0.6
 ],
 "at": [
-24.9,
--29.8,
+25.0,
+-30.3,
 33.7
 ],
-"mm3": 1.3
+"mm3": 0.8
 },
 "Panel N6 legend white (14)": {
 "in": "Other levers (not in this desk)",
 "size": [
-2.4,
-4.6,
+2.3,
+4.1,
 0.6
 ],
 "at": [
@@ -32631,13 +32631,13 @@
 -46.4,
 33.7
 ],
-"mm3": 4.0
+"mm3": 3.2
 },
 "Panel N6 legend white (2)": {
 "in": "Other levers (not in this desk)",
 "size": [
-3.9,
-3.3,
+4.0,
+2.9,
 0.6
 ],
 "at": [
@@ -32645,105 +32645,105 @@
 13.8,
 33.7
 ],
-"mm3": 4.8
+"mm3": 3.7
 },
 "Panel N6 legend white (3)": {
 "in": "Other levers (not in this desk)",
 "size": [
-2.5,
-3.4,
+2.3,
+3.0,
 0.6
 ],
 "at": [
-29.5,
+29.6,
 13.8,
 33.7
 ],
-"mm3": 3.3
+"mm3": 2.6
 },
 "Panel N6 legend white (4)": {
 "in": "Other levers (not in this desk)",
 "size": [
-2.8,
-3.3,
+2.6,
+2.9,
 0.6
 ],
 "at": [
-32.3,
+32.6,
 13.8,
 33.7
 ],
-"mm3": 2.9
+"mm3": 2.1
 },
 "Panel N6 legend white (5)": {
 "in": "Other levers (not in this desk)",
 "size": [
-3.4,
-4.5,
+3.2,
+4.1,
 0.6
 ],
 "at": [
-21.7,
+21.6,
 -2.3,
-33.7
-],
-"mm3": 3.9
-},
-"Panel N6 legend white (6)": {
-"in": "Other levers (not in this desk)",
-"size": [
-2.6,
-3.1,
-0.6
-],
-"at": [
-24.9,
--2.3,
-33.7
-],
-"mm3": 2.2
-},
-"Panel N6 legend white (7)": {
-"in": "Other levers (not in this desk)",
-"size": [
-2.5,
-3.4,
-0.6
-],
-"at": [
-21.5,
--16.6,
 33.7
 ],
 "mm3": 2.7
 },
-"Panel N6 legend white (8)": {
+"Panel N6 legend white (6)": {
 "in": "Other levers (not in this desk)",
 "size": [
-2.8,
-3.4,
+2.9,
+2.9,
 0.6
 ],
 "at": [
-24.5,
+25.0,
+-2.9,
+33.7
+],
+"mm3": 1.4
+},
+"Panel N6 legend white (7)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.4,
+3.0,
+0.6
+],
+"at": [
+21.3,
 -16.6,
 33.7
 ],
-"mm3": 3.2
+"mm3": 1.9
+},
+"Panel N6 legend white (8)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.4,
+3.0,
+0.6
+],
+"at": [
+24.1,
+-16.6,
+33.7
+],
+"mm3": 2.4
 },
 "Panel N6 legend white (9)": {
 "in": "Other levers (not in this desk)",
 "size": [
-2.4,
-3.3,
+2.3,
+2.9,
 0.6
 ],
 "at": [
-27.6,
+27.1,
 -16.6,
 33.7
 ],
-"mm3": 3.1
+"mm3": 2.4
 },
 "Panel N7 legend red": {
 "in": "Brake kit/Panel N7",
@@ -32776,12 +32776,12 @@
 "Panel N7 legend white (10)": {
 "in": "Brake kit/Panel N7",
 "size": [
-2.6,
-4.5,
+2.5,
+3.5,
 0.6
 ],
 "at": [
-225.5,
+220.0,
 -10.1,
 33.7
 ],
@@ -32790,32 +32790,102 @@
 "Panel N7 legend white (11)": {
 "in": "Brake kit/Panel N7",
 "size": [
-4.5,
-0.8,
+2.2,
+3.5,
 0.6
 ],
 "at": [
-230.9,
--19.3,
+223.0,
+-10.1,
 33.7
 ],
-"mm3": 2.2
+"mm3": 2.5
 },
 "Panel N7 legend white (12)": {
 "in": "Brake kit/Panel N7",
 "size": [
-2.4,
-4.6,
+2.2,
+3.5,
 0.6
 ],
 "at": [
-225.5,
+225.8,
+-10.1,
+33.7
+],
+"mm3": 1.6
+},
+"Panel N7 legend white (13)": {
+"in": "Brake kit/Panel N7",
+"size": [
+2.0,
+3.5,
+0.6
+],
+"at": [
+225.8,
 -19.3,
 33.7
 ],
-"mm3": 4.0
+"mm3": 2.3
 },
-"Panel N7 legend white (13)": {
+"Panel N7 legend white (14)": {
+"in": "Brake kit/Panel N7",
+"size": [
+2.4,
+3.5,
+0.6
+],
+"at": [
+222.5,
+-29.8,
+33.7
+],
+"mm3": 3.1
+},
+"Panel N7 legend white (15)": {
+"in": "Brake kit/Panel N7",
+"size": [
+2.5,
+3.5,
+0.6
+],
+"at": [
+225.7,
+-29.8,
+33.7
+],
+"mm3": 2.8
+},
+"Panel N7 legend white (16)": {
+"in": "Brake kit/Panel N7",
+"size": [
+2.2,
+3.5,
+0.6
+],
+"at": [
+222.7,
+-46.4,
+33.7
+],
+"mm3": 2.5
+},
+"Panel N7 legend white (17)": {
+"in": "Brake kit/Panel N7",
+"size": [
+2.4,
+3.5,
+0.6
+],
+"at": [
+225.6,
+-46.4,
+33.7
+],
+"mm3": 3.1
+},
+"Panel N7 legend white (2)": {
 "in": "Brake kit/Panel N7",
 "size": [
 4.5,
@@ -32824,94 +32894,24 @@
 ],
 "at": [
 230.9,
--29.7,
+0.9,
 33.7
 ],
 "mm3": 2.2
 },
-"Panel N7 legend white (14)": {
-"in": "Brake kit/Panel N7",
-"size": [
-3.1,
-4.5,
-0.6
-],
-"at": [
-221.5,
--29.7,
-33.7
-],
-"mm3": 5.7
-},
-"Panel N7 legend white (15)": {
-"in": "Brake kit/Panel N7",
-"size": [
-3.3,
-4.5,
-0.6
-],
-"at": [
-225.3,
--29.7,
-33.7
-],
-"mm3": 5.3
-},
-"Panel N7 legend white (16)": {
-"in": "Brake kit/Panel N7",
-"size": [
-2.8,
-4.5,
-0.6
-],
-"at": [
-221.6,
--46.4,
-33.7
-],
-"mm3": 4.7
-},
-"Panel N7 legend white (17)": {
-"in": "Brake kit/Panel N7",
-"size": [
-3.1,
-4.5,
-0.6
-],
-"at": [
-225.2,
--46.4,
-33.7
-],
-"mm3": 5.7
-},
-"Panel N7 legend white (2)": {
-"in": "Brake kit/Panel N7",
-"size": [
-2.5,
-4.5,
-0.6
-],
-"at": [
-222.1,
-16.8,
-33.7
-],
-"mm3": 3.5
-},
 "Panel N7 legend white (3)": {
 "in": "Brake kit/Panel N7",
 "size": [
-3.0,
-4.7,
+4.5,
+0.8,
 0.6
 ],
 "at": [
-225.2,
-16.8,
+230.9,
+-10.1,
 33.7
 ],
-"mm3": 4.7
+"mm3": 2.2
 },
 "Panel N7 legend white (4)": {
 "in": "Brake kit/Panel N7",
@@ -32922,40 +32922,12 @@
 ],
 "at": [
 230.9,
-0.9,
+-19.3,
 33.7
 ],
 "mm3": 2.2
 },
 "Panel N7 legend white (5)": {
-"in": "Brake kit/Panel N7",
-"size": [
-3.3,
-4.5,
-0.6
-],
-"at": [
-221.9,
-0.9,
-33.7
-],
-"mm3": 5.3
-},
-"Panel N7 legend white (6)": {
-"in": "Brake kit/Panel N7",
-"size": [
-2.8,
-4.5,
-0.6
-],
-"at": [
-225.4,
-0.9,
-33.7
-],
-"mm3": 4.2
-},
-"Panel N7 legend white (7)": {
 "in": "Brake kit/Panel N7",
 "size": [
 4.5,
@@ -32964,38 +32936,66 @@
 ],
 "at": [
 230.9,
--10.1,
+-29.7,
 33.7
 ],
 "mm3": 2.2
 },
-"Panel N7 legend white (8)": {
+"Panel N7 legend white (6)": {
 "in": "Brake kit/Panel N7",
 "size": [
-3.3,
-4.5,
+2.2,
+3.5,
 0.6
 ],
 "at": [
-218.7,
--10.1,
+223.0,
+16.8,
 33.7
 ],
-"mm3": 5.3
+"mm3": 2.0
+},
+"Panel N7 legend white (7)": {
+"in": "Brake kit/Panel N7",
+"size": [
+2.5,
+3.5,
+0.6
+],
+"at": [
+225.5,
+16.8,
+33.7
+],
+"mm3": 2.4
+},
+"Panel N7 legend white (8)": {
+"in": "Brake kit/Panel N7",
+"size": [
+2.5,
+3.5,
+0.6
+],
+"at": [
+222.7,
+0.9,
+33.7
+],
+"mm3": 2.8
 },
 "Panel N7 legend white (9)": {
 "in": "Brake kit/Panel N7",
 "size": [
-2.8,
-4.5,
+2.4,
+3.5,
 0.6
 ],
 "at": [
-222.2,
--10.1,
+225.7,
+0.9,
 33.7
 ],
-"mm3": 4.7
+"mm3": 2.4
 },
 "Panel N7 train brake": {
 "in": "Brake kit/Panel N7",
@@ -33009,7 +33009,7 @@
 -16.0,
 24.3
 ],
-"mm3": 37230.5
+"mm3": 37255.9
 },
 "Panel N8 control": {
 "in": "Control module/Control panel/Panel N8 control",
@@ -33023,1197 +33023,1197 @@
 -16.0,
 24.9
 ],
-"mm3": 62844.4
+"mm3": 62944.3
 },
 "Panel N8 legend white (10)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-2.9,
-4.5,
+2.8,
+4.1,
 0.6
 ],
 "at": [
-83.8,
--61.8,
+83.6,
+-61.7,
 33.7
 ],
-"mm3": 4.7
+"mm3": 3.5
 },
 "Panel N8 legend white (11)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
 2.8,
-4.5,
+4.1,
 0.6
 ],
 "at": [
 87.4,
--61.8,
+-61.7,
 33.7
 ],
-"mm3": 4.2
+"mm3": 3.3
 },
 "Panel N8 legend white (12)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
 3.0,
-4.7,
+4.1,
 0.6
 ],
 "at": [
-96.4,
--61.9,
+96.7,
+-61.7,
 33.7
 ],
-"mm3": 4.7
+"mm3": 3.3
 },
 "Panel N8 legend white (13)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-3.5,
-4.5,
+3.0,
+4.1,
 0.6
 ],
 "at": [
 99.9,
--61.8,
+-61.7,
 33.7
 ],
-"mm3": 3.2
+"mm3": 2.2
 },
 "Panel N8 legend white (14)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-3.3,
-4.5,
+3.0,
+4.1,
 0.6
 ],
 "at": [
-103.6,
--61.8,
+103.4,
+-61.7,
 33.7
 ],
-"mm3": 5.3
+"mm3": 3.9
 },
 "Panel N8 legend white (15)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-2.8,
-4.5,
+2.6,
+4.1,
 0.6
 ],
 "at": [
-107.1,
--61.8,
+106.7,
+-61.7,
 33.7
 ],
-"mm3": 4.7
+"mm3": 3.4
 },
 "Panel N8 legend white (16)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-2.9,
-4.5,
+3.0,
+4.1,
 0.6
 ],
 "at": [
-110.6,
--61.8,
+110.2,
+-61.7,
 33.7
 ],
-"mm3": 5.2
+"mm3": 4.2
 },
 "Panel N8 legend white (17)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-3.7,
-4.5,
+3.5,
+4.1,
 0.6
 ],
 "at": [
-114.3,
--61.8,
+114.0,
+-61.7,
 33.7
 ],
-"mm3": 4.5
+"mm3": 3.2
 },
 "Panel N8 legend white (18)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-1.6,
-4.5,
+1.2,
+4.1,
 0.6
 ],
 "at": [
-118.8,
--61.8,
+118.5,
+-61.7,
 33.7
 ],
-"mm3": 2.4
+"mm3": 1.6
 },
 "Panel N8 legend white (19)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
 3.0,
-4.7,
+4.1,
 0.6
 ],
 "at": [
-132.4,
--61.9,
+132.7,
+-61.7,
 33.7
 ],
-"mm3": 4.7
+"mm3": 3.3
 },
 "Panel N8 legend white (2)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-3.2,
-4.7,
+2.9,
+4.1,
 0.6
 ],
 "at": [
 56.0,
--61.8,
+-61.7,
 33.7
 ],
-"mm3": 4.1
+"mm3": 3.0
 },
 "Panel N8 legend white (20)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-3.5,
-4.5,
+3.0,
+4.1,
 0.6
 ],
 "at": [
 135.9,
--61.8,
+-61.7,
 33.7
 ],
-"mm3": 3.2
+"mm3": 2.2
 },
 "Panel N8 legend white (21)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-3.3,
-4.5,
+3.0,
+4.1,
 0.6
 ],
 "at": [
-139.6,
--61.8,
+139.4,
+-61.7,
 33.7
 ],
-"mm3": 5.3
+"mm3": 3.9
 },
 "Panel N8 legend white (22)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-2.8,
-4.5,
+2.6,
+4.1,
 0.6
 ],
 "at": [
-143.1,
--61.8,
+142.7,
+-61.7,
 33.7
 ],
-"mm3": 4.7
+"mm3": 3.4
 },
 "Panel N8 legend white (23)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-2.9,
-4.5,
+3.0,
+4.1,
 0.6
 ],
 "at": [
-146.6,
--61.8,
+146.2,
+-61.7,
 33.7
 ],
-"mm3": 5.2
+"mm3": 4.2
 },
 "Panel N8 legend white (24)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-3.7,
-4.5,
+3.5,
+4.1,
 0.6
 ],
 "at": [
-150.3,
--61.8,
+150.0,
+-61.7,
 33.7
 ],
-"mm3": 4.5
+"mm3": 3.2
 },
 "Panel N8 legend white (25)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-2.5,
-4.5,
+2.3,
+4.1,
 0.6
 ],
 "at": [
-155.0,
--61.8,
+154.7,
+-61.7,
 33.7
 ],
-"mm3": 3.7
+"mm3": 2.8
 },
 "Panel N8 legend white (26)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
 2.8,
-4.5,
+4.1,
 0.6
 ],
 "at": [
-171.8,
--61.8,
+172.0,
+-61.7,
 33.7
 ],
-"mm3": 4.2
+"mm3": 3.3
 },
 "Panel N8 legend white (27)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-0.7,
-4.5,
+0.6,
+4.1,
 0.6
 ],
 "at": [
-174.2,
--61.8,
+174.4,
+-61.7,
 33.7
 ],
-"mm3": 2.0
+"mm3": 1.5
 },
 "Panel N8 legend white (28)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-3.7,
-4.5,
+3.5,
+4.1,
 0.6
 ],
 "at": [
-176.7,
--61.8,
+177.0,
+-61.7,
 33.7
 ],
-"mm3": 4.5
+"mm3": 3.2
 },
 "Panel N8 legend white (29)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
 3.0,
-4.7,
+4.1,
 0.6
 ],
 "at": [
-180.3,
--61.9,
+180.4,
+-61.7,
 33.7
 ],
-"mm3": 4.7
+"mm3": 3.3
 },
 "Panel N8 legend white (3)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-3.0,
-4.5,
+2.6,
+4.1,
 0.6
 ],
 "at": [
-59.4,
--61.8,
-33.7
-],
-"mm3": 4.3
-},
-"Panel N8 legend white (30)": {
-"in": "Control module/Control panel/Panel N8 control",
-"size": [
-2.8,
-4.5,
-0.6
-],
-"at": [
-183.8,
--61.8,
-33.7
-],
-"mm3": 4.7
-},
-"Panel N8 legend white (31)": {
-"in": "Control module/Control panel/Panel N8 control",
-"size": [
-3.3,
-4.5,
-0.6
-],
-"at": [
-187.5,
--61.8,
-33.7
-],
-"mm3": 4.8
-},
-"Panel N8 legend white (32)": {
-"in": "Control module/Control panel/Panel N8 control",
-"size": [
-2.8,
-4.5,
-0.6
-],
-"at": [
-66.5,
--25.8,
-33.7
-],
-"mm3": 4.7
-},
-"Panel N8 legend white (33)": {
-"in": "Control module/Control panel/Panel N8 control",
-"size": [
-2.9,
-4.5,
-0.6
-],
-"at": [
-69.7,
--25.8,
+59.0,
+-61.7,
 33.7
 ],
 "mm3": 3.0
 },
-"Panel N8 legend white (34)": {
+"Panel N8 legend white (30)": {
+"in": "Control module/Control panel/Panel N8 control",
+"size": [
+2.6,
+4.1,
+0.6
+],
+"at": [
+183.9,
+-61.7,
+33.7
+],
+"mm3": 3.4
+},
+"Panel N8 legend white (31)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
 3.2,
-4.7,
+4.1,
+0.6
+],
+"at": [
+187.5,
+-61.7,
+33.7
+],
+"mm3": 3.5
+},
+"Panel N8 legend white (32)": {
+"in": "Control module/Control panel/Panel N8 control",
+"size": [
+2.6,
+4.1,
+0.6
+],
+"at": [
+66.9,
+-25.7,
+33.7
+],
+"mm3": 3.4
+},
+"Panel N8 legend white (33)": {
+"in": "Control module/Control panel/Panel N8 control",
+"size": [
+2.8,
+4.1,
+0.6
+],
+"at": [
+69.9,
+-25.7,
+33.7
+],
+"mm3": 2.2
+},
+"Panel N8 legend white (34)": {
+"in": "Control module/Control panel/Panel N8 control",
+"size": [
+2.9,
+4.1,
 0.6
 ],
 "at": [
 73.2,
--25.8,
+-25.7,
 33.7
 ],
-"mm3": 4.1
+"mm3": 3.0
 },
 "Panel N8 legend white (35)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
 3.0,
-4.7,
+4.1,
 0.6
 ],
 "at": [
-76.7,
--25.9,
+76.3,
+-25.7,
 33.7
 ],
-"mm3": 4.7
+"mm3": 3.3
 },
 "Panel N8 legend white (36)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-3.1,
-4.5,
+2.9,
+4.1,
 0.6
 ],
 "at": [
 98.8,
--25.8,
+-25.7,
 33.7
 ],
-"mm3": 5.0
+"mm3": 3.8
 },
 "Panel N8 legend white (37)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-3.3,
-4.5,
+3.0,
+4.1,
 0.6
 ],
 "at": [
-102.6,
--25.8,
+102.5,
+-25.7,
 33.7
 ],
-"mm3": 5.3
+"mm3": 3.9
 },
 "Panel N8 legend white (38)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-3.0,
-4.5,
+2.6,
+4.1,
 0.6
 ],
 "at": [
-105.9,
--25.8,
+105.7,
+-25.7,
 33.7
 ],
-"mm3": 4.3
+"mm3": 3.0
 },
 "Panel N8 legend white (39)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-4.8,
-4.5,
+4.6,
+4.1,
 0.6
 ],
 "at": [
-109.9,
--25.8,
+109.6,
+-25.7,
 33.7
 ],
-"mm3": 6.9
+"mm3": 4.9
 },
 "Panel N8 legend white (4)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
 2.9,
-4.6,
+4.1,
 0.6
 ],
 "at": [
-62.8,
--61.9,
+62.4,
+-61.7,
 33.7
 ],
-"mm3": 4.4
+"mm3": 3.3
 },
 "Panel N8 legend white (40)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-0.7,
-4.5,
+0.6,
+4.1,
 0.6
 ],
 "at": [
-113.0,
--25.8,
+112.8,
+-25.7,
 33.7
 ],
-"mm3": 2.0
+"mm3": 1.5
 },
 "Panel N8 legend white (41)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
 2.6,
-4.5,
+4.1,
 0.6
 ],
 "at": [
 116.9,
--25.9,
+-25.7,
 33.7
 ],
-"mm3": 2.8
+"mm3": 2.2
 },
 "Panel N8 legend white (42)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-3.0,
-4.5,
+2.6,
+4.1,
 0.6
 ],
 "at": [
-133.7,
--25.8,
+133.5,
+-25.7,
 33.7
 ],
-"mm3": 4.3
+"mm3": 3.0
 },
 "Panel N8 legend white (43)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-3.7,
-4.5,
+3.5,
+4.1,
 0.6
 ],
 "at": [
-137.1,
--25.8,
+136.9,
+-25.7,
 33.7
 ],
-"mm3": 4.5
+"mm3": 3.2
 },
 "Panel N8 legend white (44)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-3.6,
-4.5,
+3.5,
+4.1,
 0.6
 ],
 "at": [
-141.2,
--25.8,
-33.7
-],
-"mm3": 6.8
-},
-"Panel N8 legend white (45)": {
-"in": "Control module/Control panel/Panel N8 control",
-"size": [
-3.3,
-4.5,
-0.6
-],
-"at": [
-145.4,
--25.8,
+140.9,
+-25.7,
 33.7
 ],
 "mm3": 4.8
 },
-"Panel N8 legend white (46)": {
+"Panel N8 legend white (45)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-2.9,
-4.5,
+3.2,
+4.1,
 0.6
 ],
 "at": [
-148.9,
--25.8,
+145.1,
+-25.7,
 33.7
 ],
-"mm3": 5.2
+"mm3": 3.5
+},
+"Panel N8 legend white (46)": {
+"in": "Control module/Control panel/Panel N8 control",
+"size": [
+3.0,
+4.1,
+0.6
+],
+"at": [
+148.8,
+-25.7,
+33.7
+],
+"mm3": 4.2
 },
 "Panel N8 legend white (47)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-0.7,
-4.5,
+0.6,
+4.1,
 0.6
 ],
 "at": [
-151.5,
--25.8,
+151.6,
+-25.7,
 33.7
 ],
-"mm3": 2.0
+"mm3": 1.5
 },
 "Panel N8 legend white (48)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
 2.4,
-4.6,
+4.1,
 0.6
 ],
 "at": [
-153.5,
--25.9,
+153.6,
+-25.7,
 33.7
 ],
-"mm3": 2.8
+"mm3": 2.0
 },
 "Panel N8 legend white (49)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-3.1,
-4.5,
+2.9,
+4.1,
 0.6
 ],
 "at": [
-170.6,
--25.8,
+170.7,
+-25.7,
 33.7
 ],
-"mm3": 5.0
+"mm3": 3.8
 },
 "Panel N8 legend white (5)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-4.8,
-4.5,
+4.6,
+4.1,
 0.6
 ],
 "at": [
-67.2,
--61.8,
+66.6,
+-61.7,
 33.7
 ],
-"mm3": 6.9
+"mm3": 4.9
 },
 "Panel N8 legend white (50)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-3.3,
-4.5,
+3.0,
+4.1,
 0.6
 ],
 "at": [
-174.5,
--25.8,
+174.4,
+-25.7,
 33.7
 ],
-"mm3": 5.3
+"mm3": 3.9
 },
 "Panel N8 legend white (51)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-3.0,
-4.5,
+2.6,
+4.1,
 0.6
 ],
 "at": [
-177.7,
--25.8,
+177.6,
+-25.7,
 33.7
 ],
-"mm3": 4.3
+"mm3": 3.0
 },
 "Panel N8 legend white (52)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-4.8,
-4.5,
+4.6,
+4.1,
 0.6
 ],
 "at": [
-181.7,
--25.8,
+181.5,
+-25.7,
 33.7
 ],
-"mm3": 6.9
+"mm3": 4.9
 },
 "Panel N8 legend white (53)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-0.7,
-4.5,
+0.6,
+4.1,
 0.6
 ],
 "at": [
-184.9,
--25.8,
+184.7,
+-25.7,
 33.7
 ],
-"mm3": 2.0
+"mm3": 1.5
 },
 "Panel N8 legend white (54)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
 2.8,
-4.5,
+4.1,
 0.6
 ],
 "at": [
-188.8,
--25.8,
+188.9,
+-25.7,
 33.7
 ],
-"mm3": 4.2
+"mm3": 3.3
 },
 "Panel N8 legend white (55)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-2.9,
-4.5,
+2.8,
+4.1,
 0.6
 ],
 "at": [
-60.1,
-10.2,
+60.2,
+10.3,
 33.7
 ],
-"mm3": 4.7
+"mm3": 3.5
 },
 "Panel N8 legend white (56)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-3.7,
-4.5,
+3.5,
+4.1,
 0.6
 ],
 "at": [
 63.9,
-10.2,
+10.3,
 33.7
 ],
-"mm3": 4.5
+"mm3": 3.2
 },
 "Panel N8 legend white (57)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-3.6,
-4.5,
+3.5,
+4.1,
 0.6
 ],
 "at": [
 67.9,
-10.2,
+10.3,
 33.7
 ],
-"mm3": 6.8
+"mm3": 4.8
 },
 "Panel N8 legend white (58)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-0.7,
-0.9,
+0.6,
+0.6,
 0.6
 ],
 "at": [
-70.7,
-8.3,
+70.8,
+8.6,
 33.7
 ],
-"mm3": 0.4
+"mm3": 0.2
 },
 "Panel N8 legend white (59)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
 3.0,
-4.7,
+4.1,
 0.6
 ],
 "at": [
 74.6,
-10.1,
+10.3,
 33.7
 ],
-"mm3": 4.7
+"mm3": 3.3
 },
 "Panel N8 legend white (6)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-3.7,
-4.5,
+3.5,
+4.1,
 0.6
 ],
 "at": [
-71.4,
--61.8,
+70.9,
+-61.7,
 33.7
 ],
-"mm3": 4.5
+"mm3": 3.2
 },
 "Panel N8 legend white (60)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
 2.8,
-4.5,
+4.1,
 0.6
 ],
 "at": [
-78.1,
-10.2,
+78.3,
+10.3,
 33.7
 ],
-"mm3": 4.2
+"mm3": 3.3
 },
 "Panel N8 legend white (61)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-3.3,
-4.5,
+3.0,
+4.1,
 0.6
 ],
 "at": [
 81.8,
-10.2,
+10.3,
 33.7
 ],
-"mm3": 5.3
+"mm3": 3.9
 },
 "Panel N8 legend white (62)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-0.7,
-0.9,
+0.6,
+0.6,
 0.6
 ],
 "at": [
 84.2,
-8.3,
+8.6,
 33.7
 ],
-"mm3": 0.4
+"mm3": 0.2
 },
 "Panel N8 legend white (63)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-3.6,
-4.7,
+2.9,
+4.1,
 0.6
 ],
 "at": [
-94.3,
-10.2,
+94.2,
+10.3,
 33.7
 ],
-"mm3": 5.0
+"mm3": 3.6
 },
 "Panel N8 legend white (64)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-3.1,
-4.5,
+2.9,
+4.1,
 0.6
 ],
 "at": [
-98.2,
-10.2,
+97.9,
+10.3,
 33.7
 ],
-"mm3": 5.0
+"mm3": 3.8
 },
 "Panel N8 legend white (65)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-3.1,
-4.5,
+2.8,
+4.1,
 0.6
 ],
 "at": [
-101.9,
-10.2,
+101.6,
+10.3,
 33.7
 ],
-"mm3": 5.7
+"mm3": 4.3
 },
 "Panel N8 legend white (66)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
 2.6,
-4.5,
+4.1,
 0.6
 ],
 "at": [
-105.4,
-10.1,
+105.1,
+10.3,
 33.7
 ],
-"mm3": 2.8
+"mm3": 2.2
 },
 "Panel N8 legend white (67)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-0.7,
-0.9,
+0.6,
+0.6,
 0.6
 ],
 "at": [
-107.6,
-8.3,
+107.3,
+8.6,
 33.7
 ],
-"mm3": 0.4
+"mm3": 0.2
 },
 "Panel N8 legend white (68)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-2.9,
-4.5,
+2.8,
+4.1,
 0.6
 ],
 "at": [
-111.6,
-10.2,
+111.4,
+10.3,
 33.7
 ],
-"mm3": 4.7
+"mm3": 3.5
 },
 "Panel N8 legend white (69)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-3.7,
-4.5,
+3.5,
+4.1,
 0.6
 ],
 "at": [
-115.3,
-10.2,
+115.1,
+10.3,
 33.7
 ],
-"mm3": 4.5
+"mm3": 3.2
 },
 "Panel N8 legend white (7)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-3.3,
-4.5,
+3.2,
+4.1,
 0.6
 ],
 "at": [
-75.4,
--61.8,
+74.7,
+-61.7,
 33.7
 ],
-"mm3": 4.8
+"mm3": 3.5
 },
 "Panel N8 legend white (70)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-3.6,
-4.5,
+3.5,
+4.1,
 0.6
 ],
 "at": [
-119.3,
-10.2,
+119.1,
+10.3,
 33.7
 ],
-"mm3": 6.8
+"mm3": 4.8
 },
 "Panel N8 legend white (71)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-0.7,
-0.9,
+0.6,
+0.6,
 0.6
 ],
 "at": [
-122.2,
-8.3,
+122.0,
+8.6,
 33.7
 ],
-"mm3": 0.4
+"mm3": 0.2
 },
 "Panel N8 legend white (72)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-2.9,
-4.5,
+2.8,
+4.1,
 0.6
 ],
 "at": [
-130.4,
-10.2,
+130.7,
+10.3,
 33.7
 ],
-"mm3": 3.0
+"mm3": 2.2
 },
 "Panel N8 legend white (73)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-2.8,
-4.5,
+2.6,
+4.1,
 0.6
 ],
 "at": [
-133.8,
-10.2,
+134.0,
+10.3,
 33.7
 ],
-"mm3": 4.7
+"mm3": 3.4
 },
 "Panel N8 legend white (74)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-3.6,
-4.5,
+3.5,
+4.1,
 0.6
 ],
 "at": [
-137.6,
-10.2,
+137.7,
+10.3,
 33.7
 ],
-"mm3": 6.8
+"mm3": 4.8
 },
 "Panel N8 legend white (75)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
 2.8,
-4.5,
+4.1,
 0.6
 ],
 "at": [
-141.5,
-10.2,
+141.8,
+10.3,
 33.7
 ],
-"mm3": 4.2
+"mm3": 3.3
 },
 "Panel N8 legend white (76)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-3.6,
-4.7,
+2.9,
+4.1,
 0.6
 ],
 "at": [
 145.2,
-10.2,
+10.3,
 33.7
 ],
-"mm3": 5.0
+"mm3": 3.6
 },
 "Panel N8 legend white (77)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-3.6,
-4.5,
+3.5,
+4.1,
 0.6
 ],
 "at": [
-149.3,
-10.2,
+149.2,
+10.3,
 33.7
 ],
-"mm3": 6.8
+"mm3": 4.8
 },
 "Panel N8 legend white (78)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-3.7,
-4.5,
+3.5,
+4.1,
 0.6
 ],
 "at": [
-153.3,
-10.2,
+153.2,
+10.3,
 33.7
 ],
-"mm3": 4.5
+"mm3": 3.2
 },
 "Panel N8 legend white (79)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-2.9,
-4.5,
+2.8,
+4.1,
 0.6
 ],
 "at": [
-156.8,
-10.2,
+156.5,
+10.3,
 33.7
 ],
-"mm3": 3.0
+"mm3": 2.2
 },
 "Panel N8 legend white (8)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-1.4,
-4.7,
+1.8,
+4.1,
 0.6
 ],
 "at": [
-77.7,
--61.8,
+77.4,
+-61.7,
 33.7
 ],
-"mm3": 1.5
+"mm3": 1.1
 },
 "Panel N8 legend white (80)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-3.6,
-4.5,
+3.5,
+4.1,
 0.6
 ],
 "at": [
-168.1,
-10.2,
+168.5,
+10.3,
 33.7
 ],
-"mm3": 6.8
+"mm3": 4.8
 },
 "Panel N8 legend white (81)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-3.7,
-4.5,
+3.5,
+4.1,
 0.6
 ],
 "at": [
-172.1,
-10.2,
+172.5,
+10.3,
 33.7
 ],
-"mm3": 4.5
+"mm3": 3.2
 },
 "Panel N8 legend white (82)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-2.9,
-4.5,
+3.0,
+4.1,
 0.6
 ],
 "at": [
-175.9,
-10.2,
+176.3,
+10.3,
 33.7
 ],
-"mm3": 5.2
+"mm3": 4.2
 },
 "Panel N8 legend white (83)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-2.8,
-4.5,
+2.6,
+4.1,
 0.6
 ],
 "at": [
-179.5,
-10.2,
+180.1,
+10.3,
 33.7
 ],
-"mm3": 4.7
+"mm3": 3.4
 },
 "Panel N8 legend white (84)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-4.8,
-4.5,
+4.6,
+4.1,
 0.6
 ],
 "at": [
-183.6,
-10.2,
+184.0,
+10.3,
 33.7
 ],
-"mm3": 6.9
+"mm3": 4.9
 },
 "Panel N8 legend white (85)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-3.3,
-4.5,
+3.0,
+4.1,
 0.6
 ],
 "at": [
-188.1,
-10.2,
+188.4,
+10.3,
 33.7
 ],
-"mm3": 5.3
+"mm3": 3.9
 },
 "Panel N8 legend white (86)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
-3.5,
-4.5,
+3.0,
+4.1,
 0.6
 ],
 "at": [
 191.5,
-10.2,
+10.3,
 33.7
 ],
-"mm3": 3.2
+"mm3": 2.2
 },
 "Panel N8 legend white (9)": {
 "in": "Control module/Control panel/Panel N8 control",
 "size": [
 3.0,
-4.7,
+4.1,
 0.6
 ],
 "at": [
-80.2,
--61.9,
+80.0,
+-61.7,
 33.7
 ],
-"mm3": 4.7
+"mm3": 3.3
 },
 "Panel R1": {
 "in": "Control module/Panel electronics/Panel board",
@@ -40294,96 +40294,82 @@
 "Start legend (10)": {
 "in": "Start plate/Start plate",
 "size": [
-3.7,
+3.3,
 3.8,
 3.4
 ],
 "at": [
-272.1,
+251.5,
 80.5,
 46.4
 ],
-"mm3": 4.5
+"mm3": 5.1
 },
 "Start legend (11)": {
 "in": "Start plate/Start plate",
 "size": [
-2.9,
+3.1,
 3.8,
 3.4
 ],
 "at": [
-275.8,
+255.3,
 80.5,
 46.4
 ],
-"mm3": 5.2
+"mm3": 2.7
 },
 "Start legend (12)": {
 "in": "Start plate/Start plate",
 "size": [
-2.9,
+3.2,
 3.8,
 3.4
 ],
 "at": [
-279.3,
+258.9,
 80.5,
 46.4
 ],
-"mm3": 3.0
+"mm3": 4.4
 },
 "Start legend (13)": {
 "in": "Start plate/Start plate",
 "size": [
-3.6,
-3.9,
-3.5
-],
-"at": [
-282.8,
-80.5,
-46.4
-],
-"mm3": 5.0
-},
-"Start legend (14)": {
-"in": "Start plate/Start plate",
-"size": [
-3.9,
-3.5,
-3.2
-],
-"at": [
-233.4,
-80.5,
-46.4
-],
-"mm3": 4.8
-},
-"Start legend (15)": {
-"in": "Start plate/Start plate",
-"size": [
-3.9,
-3.5,
-3.2
-],
-"at": [
-287.4,
-80.5,
-46.4
-],
-"mm3": 4.8
-},
-"Start legend (2)": {
-"in": "Start plate/Start plate",
-"size": [
-2.8,
+5.1,
 3.8,
 3.4
 ],
 "at": [
-214.6,
+276.4,
+80.5,
+46.4
+],
+"mm3": 5.9
+},
+"Start legend (14)": {
+"in": "Start plate/Start plate",
+"size": [
+3.3,
+3.8,
+3.4
+],
+"at": [
+280.8,
+80.5,
+46.4
+],
+"mm3": 4.0
+},
+"Start legend (2)": {
+"in": "Start plate/Start plate",
+"size": [
+3.5,
+3.8,
+3.4
+],
+"at": [
+215.5,
 80.5,
 46.4
 ],
@@ -40392,26 +40378,26 @@
 "Start legend (3)": {
 "in": "Start plate/Start plate",
 "size": [
-3.7,
+3.8,
 3.8,
 3.4
 ],
 "at": [
-218.1,
+219.2,
 80.5,
 46.4
 ],
-"mm3": 4.5
+"mm3": 3.9
 },
 "Start legend (4)": {
 "in": "Start plate/Start plate",
 "size": [
-2.9,
+3.1,
 3.8,
 3.4
 ],
 "at": [
-221.8,
+223.3,
 80.5,
 46.4
 ],
@@ -40420,72 +40406,72 @@
 "Start legend (5)": {
 "in": "Start plate/Start plate",
 "size": [
-2.9,
+0.7,
 3.8,
 3.4
 ],
 "at": [
-225.3,
+226.0,
 80.5,
 46.4
 ],
-"mm3": 3.0
+"mm3": 1.8
 },
 "Start legend (6)": {
 "in": "Start plate/Start plate",
 "size": [
-3.6,
-3.9,
-3.5
+3.3,
+3.8,
+3.4
 ],
 "at": [
-228.8,
+229.0,
 80.5,
 46.4
 ],
-"mm3": 5.0
+"mm3": 5.1
 },
 "Start legend (7)": {
 "in": "Start plate/Start plate",
 "size": [
-4.8,
+3.8,
 3.8,
 3.4
 ],
 "at": [
-249.5,
+233.2,
 80.5,
 46.4
 ],
-"mm3": 6.9
+"mm3": 3.9
 },
 "Start legend (8)": {
 "in": "Start plate/Start plate",
 "size": [
-3.0,
-3.9,
-3.5
-],
-"at": [
-253.6,
-80.5,
-46.4
-],
-"mm3": 4.7
-},
-"Start legend (9)": {
-"in": "Start plate/Start plate",
-"size": [
-2.8,
+3.1,
 3.8,
 3.4
 ],
 "at": [
-268.6,
+243.6,
 80.5,
 46.4
 ],
-"mm3": 4.2
+"mm3": 3.9
+},
+"Start legend (9)": {
+"in": "Start plate/Start plate",
+"size": [
+3.8,
+3.8,
+3.4
+],
+"at": [
+247.3,
+80.5,
+46.4
+],
+"mm3": 3.9
 },
 "Start plate": {
 "in": "Start plate/Start plate",
@@ -40499,7 +40485,7 @@
 89.8,
 49.1
 ],
-"mm3": 12807.5
+"mm3": 12818.6
 },
 "Stem H60": {
 "in": "Lever module/Lever mechanism/Lever arm/Stem H60",

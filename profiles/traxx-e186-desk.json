@@ -136,14 +136,6 @@
         },
         {
             "index": 36,
-            "name": "Panto Lower",
-            "type": "Momentary",
-            "mqttTopic": "physics_input_general/pantograph_set_rq",
-            "valueOff": 0,
-            "valueOn": -1
-        },
-        {
-            "index": 37,
             "name": "Main Switch",
             "type": "Switch",
             "mqttTopic": "physics_input_general/main_switch",
@@ -152,12 +144,21 @@
             "rest": 0
         },
         {
-            "index": 38,
-            "name": "Panto Raise",
-            "type": "Momentary",
+            "index": 37,
+            "name": "Pantographs",
+            "type": "Switch",
             "mqttTopic": "physics_input_general/pantograph_set_rq",
+            "valueOff": -1,
+            "valueOn": 1,
+            "rest": 0
+        },
+        {
+            "index": 38,
+            "name": "Cab On/Off",
+            "type": "Switch",
+            "mqttTopic": "physics_input_traxx_e186/activation_handle",
             "valueOff": 0,
-            "valueOn": 1
+            "valueOn": 2
         },
         {
             "index": 60,
@@ -576,9 +577,7 @@
             "Horn Low": "Syrena niska",
             "Emergency Stop": "Hamulec nagły",
             "Horn High": "Syrena wysoka",
-            "Panto Lower": "Pantograf dół",
             "Main Switch": "Wyłącznik szybki",
-            "Panto Raise": "Pantograf góra",
             "Spring brake": "Ham. sprężynowy",
             "Brake Release": "Odluźniacz",
             "Hold speed": "Utrzymanie prędkości",
@@ -622,7 +621,9 @@
             "Instr. light": "Światło zegarów",
             "Assimilation": "Asymilacja",
             "Local brake -": "Ham. lok. -",
-            "Local brake +": "Ham. lok. +"
+            "Local brake +": "Ham. lok. +",
+            "Pantographs": "Pantografy",
+            "Cab On/Off": "Kabina wł./wył."
         }
     }
 }

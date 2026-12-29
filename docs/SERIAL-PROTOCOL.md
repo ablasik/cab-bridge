@@ -30,6 +30,13 @@ Already calibrated: 0 = full brake, 8192 = neutral, 16383 = full throttle. A lev
 train brake, has no neutral: 0 = brake released, 16383 = emergency brake. The sensor of each lever is chosen in the
 web configurator. -1 means that the lever is not there or not calibrated, and DragonBridge then sends nothing for it,
 so one profile fits desks with and without a lever. After the start a lever with a motor also gives -1 until it has found its zero.
+Drive modules that require neutral report -1 and status 4 until the neutral point is valid.
+S1 and S6 derive it from two valid end stops. Other drive curves with a neutral detent require the driver to store it.
+A two-end brake works without a neutral point.
+
+S4 (Dragon 2 cruise control) uses only the OFF and maximum stops. OFF reports 0. Active travel runs from
+8193 to 16383 because the Dragon 2 profile maps the lower half of the axis to OFF with `offBelow`.
+S4 has no neutral or emergency zone. After sensor loss, return the lever to OFF before applying power again.
 
 On the desk axes 0 to 7 are levers 1 to 8, of which four can exist, and axis 8 is the headlight knob with its positions spread evenly over 0
 to 16383. A lever whose sensor fails keeps its last position. After a second a lever with a neutral position gives no
@@ -77,7 +84,7 @@ Modular desk wiring:
 | 11    | button panel, GPA3                                         | ETCS acknowledge                                               |
 | 12–14 | the three buttons of the first module on the left          | free                                                           |
 | 18–20 | the same of the second module on the left                  | free                                                           |
-| 36–38 | the same of the first module on the right                  | pantographs down, main switch, pantographs up                  |
+| 36–38 | the same of the first module on the right                  | main switch, pantographs, cab                                  |
 | 42–44 | the same of the second module on the right                 | free                                                           |
 | 60–63 | button panel, GPA5, GPA6, GPB0, GPB1                       | spring brake, unlock brake pipe, cruise control, shunting mode |
 
@@ -112,9 +119,9 @@ value out of range, or not exactly 16 digits for the buttons.
 
 ## Bridge → Pico
 
-What the game reports, for the screen of the modular desk. DragonBridge takes the first three gauges
-and the first eight lamps of the active profile, so every vehicle works without new firmware.
-Slots 0 and 1 of the lamps are SHP and CA. They stay empty on a vehicle that does not report them.
+DragonBridge still sends up to three gauges and eight lamp slots for compatibility. The IPS menu
+uses the vehicle controls below. The monitor shows cab gauges and indicators. The firmware uses
+lamp slots 0 and 1 for the SHP and CA buzzer signals. They stay empty on vehicles without them.
 
 ```
 $G,<slot>,<fill>,<severity>,<value>,<name>|C,<checksum>\n
@@ -123,7 +130,7 @@ $L,<slot>,<on>,<color>,<name>|C,<checksum>\n
 
 | Field      | Meaning                                                            |
 | ---------- | ------------------------------------------------------------------ |
-| `slot`     | position on the screen: 0–2 for gauges, 0–7 for lamps              |
+| `slot`     | telemetry slot: 0–2 for gauges, 0–7 for lamps                      |
 | `fill`     | 0–1000, how full the bar is                                        |
 | `severity` | 0 = normal, 1 = warning, 2 = critical, from the zones of the gauge |
 | `value`    | text with unit, up to 12 characters                                |
@@ -135,7 +142,7 @@ The screen shows ASCII and the Polish letters, everything else becomes `?`. The 
 UTF-8 bytes.
 
 Example: `$G,0,833,0,5.0 bar,Brake Pipe`. Changes go out at most every 100 ms, everything is repeated
-once a second, and the screen drops an item it has not heard for three seconds. A controller without
+once a second, and the controller drops an item it has not heard for three seconds. A controller without
 a screen ignores these lines.
 
 ### Button lamps and headlight knob

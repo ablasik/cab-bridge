@@ -60,14 +60,46 @@ struct LeverConfig {
   uint8_t zone = 15;   // neutral zone on each side, 0.1 % of the travel: as wide as the detent
   uint8_t emergency = 0;  // travel past full service, 0.1 %, with the emergency brake at its end, 0 = none
   bool brake = false;  // train brake or another lever with two ends and no neutral position
+  uint8_t strength = 100, damping = 0;  // percent of the curve and of the damper compensation withheld
   uint8_t feel = 0;    // desk: which lever its motor imitates, a number of feels.h, 0 = no force
 
   bool has(CalPoint p) const { return points & p; }
   /// From 90 degrees on two zero marks of the encoder could lie in the travel, so the angle could be a turn of the motor off:
   /// such ends count for nothing, and the lever gives no position.
-  bool calibrated() const {
+  bool hasRange() const {
     return has(CAL_LOW) && has(CAL_HIGH) && !(isModule(source) && abs(high - low) >= MODULE_TURN / 4);
   }
+  // The motor needs both stops to produce the detent. A module drive must also have
+  // a usable neutral before its axis may reach USB or DragonBridge.
+  bool calibrated() const {
+    if (!hasRange()) return false;
+    if (!isModule(source) || brake) return true;
+    if (cruiseFromStop()) return abs(high - low) >= MODULE_TURN / 50;
+    if (!has(CAL_NEUTRAL)) return false;
+    const int span = abs(high - low), n = high > low ? neutral - low : low - neutral;
+    return n - 1 > span / 100 + emergencyEnd(span) && n + 1 < span - span / 100;
+  }
+
+  // S1 and S6 have their drive detent at exactly zero degrees in the force table.
+  // Other feels can be asymmetric. The encoder index alone never defines neutral.
+  bool centeredDrive() const { return isModule(source) && !brake && (feel == FEEL_DRIVE || feel == 6); }
+  // S4 has a single OFF detent at the low stop. It has no central notch.
+  bool cruiseFromStop() const { return isModule(source) && !brake && feel == 4; }
+  bool needsNeutralPoint() const { return !brake && !centeredDrive() && !cruiseFromStop(); }
+  void clearNeutral() {
+    points &= ~CAL_NEUTRAL;
+    neutral = 0;
+  }
+  void normalizeCruise() {
+    if (!cruiseFromStop()) return;
+    clearNeutral();
+    emergency = 0;
+  }
+  int cruisePercent(int value) const {
+    return value <= OUT_CENTER ? 0 : (value - OUT_CENTER) * 100 / (OUT_MAX - OUT_CENTER);
+  }
+  int middle() const { return (low + high) / 2; }
+
   /// The levers of the Impuls, until the user chooses.
   uint8_t usualFeel() const { return !isModule(source) ? 0 : brake ? FEEL_BRAKE : FEEL_DRIVE; }
 
@@ -76,6 +108,7 @@ struct LeverConfig {
     if (f == feel) return;
     feel = f;
     if (f && f <= FEEL_COUNT) emergency = FEELS[f - 1].emergency;
+    normalizeCruise();
   }
 
   /// A potentiometer works without calibration, a magnet does not.
@@ -127,6 +160,8 @@ struct LeverConfig {
     if (p <= lo) return 0;
     if (p >= hi) return OUT_MAX;
 
+    // Dragon 2 offBelow maps 0..8192 to OFF. Use the entire active stroke for 0..120.
+    if (cruiseFromStop()) return OUT_CENTER + 1 + (p - lo) * (OUT_MAX - OUT_CENTER - 1) / (hi - lo);
     if (has(CAL_NEUTRAL) && n - 1 > lo && n + 1 < hi) {
       int dead = span * zone / 1000;
       if (dead >= n - lo) dead = n - lo - 1;
@@ -149,7 +184,7 @@ struct LeverConfig {
 
 private:
   /// Only a drive lever has the zone, and that one has a neutral point.
-  int emergencyEnd(int span) const { return has(CAL_NEUTRAL) ? span * emergency / 1000 : 0; }
+  int emergencyEnd(int span) const { return !cruiseFromStop() && has(CAL_NEUTRAL) ? span * emergency / 1000 : 0; }
 };
 
 /// Smoothing in raw units (works across the 4095/0 wrap), then hysteresis on the output. In whole numbers: the
@@ -192,6 +227,7 @@ struct LeverFilter {
       return out = OUT_CENTER;
     }
     const int next = cfg.position(step);
+    if (held && cfg.cruiseFromStop() && next != 0) return out = 0;
     if (held && cfg.has(CAL_NEUTRAL)) {
       if (next > OUT_CENTER) return out;
     }
@@ -205,6 +241,11 @@ struct LeverFilter {
   void lose(const LeverConfig& cfg) {
     if (cfg.brake) return;
     started = false;  // the next reading counts at once, a glide would pass neutral
+    if (cfg.cruiseFromStop()) {
+      out = 0;
+      held = true;
+      return;
+    }
     if (!cfg.has(CAL_NEUTRAL)) {
       known = false;  // no safe position: DragonBridge switches the power off
       return;

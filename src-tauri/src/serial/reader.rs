@@ -261,8 +261,9 @@ impl<R: Runtime> SerialReader<R> {
         }
         if let Some(profile) = s.active_profile.as_ref().filter(|_| s.mqtt_connected)
             && let Some((topic, value)) = self.menu.handle(slot, action, profile, Instant::now())
+            && mqtt::send(&mut s, &topic, value)
         {
-            mqtt::send(&mut s, &topic, value);
+            mqtt::switched_on_screen(&mut s, &topic, value);
         }
     }
 
@@ -343,7 +344,9 @@ impl<R: Runtime> SerialReader<R> {
                     lines.push("$S,1".into());
                 }
                 if let Some(profile) = s.active_profile.as_ref().filter(|_| s.mqtt_connected) {
-                    lines.extend(telemetry::lines(profile, &s.simulator_state));
+                    let own = mqtt::own_lamps(&s);
+                    lines.extend(telemetry::lines(profile, &s.simulator_state, own));
+                    self.menu.follow_buttons(profile, &s.mqtt_sent);
                     lines.extend(self.menu.lines(profile));
                     positions = telemetry::positions(profile, &corrected.axes);
                 }

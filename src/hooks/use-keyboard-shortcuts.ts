@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { PAGES } from '@/features/layout/components/app-nav'
+import { shortcuts } from '@/lib/navigation'
 import { useBridgeStore } from './use-bridge-store'
 import { useProfileDraft } from './use-profile-draft'
 
@@ -11,11 +11,11 @@ export function useKeyboardShortcuts() {
     useEffect(() => {
         const handler = (e: KeyboardEvent) => {
             const mod = e.ctrlKey || e.metaKey
-            // Ctrl+1 to 5: the pages in the order of the menu
-            const target = mod && PAGES[Number(e.key) - 1]
+            // Keep established keyboard bindings independent of the navigation layout.
+            const target = mod && shortcuts[Number(e.key) - 1]
             if (target) {
                 e.preventDefault()
-                setPage(target.id)
+                setPage(target)
                 return
             }
 

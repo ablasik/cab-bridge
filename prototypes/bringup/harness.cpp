@@ -42,7 +42,11 @@ struct Desk {
     for (int m : {0, 4}) state.motors[m].state = MotorState::Running, state.motors[m].temperature = 13216, state.motors[m].reads = 100000;
     for (int i = 0; i < 2; i++) {
       LeverConfig& l = config.levers[i];
-      if (scene != "fresh") l.set(CAL_LOW, 6400), l.set(CAL_NEUTRAL, 8192), l.set(CAL_HIGH, 9982);
+      if (scene != "fresh") {
+        l.set(CAL_LOW, 6223);
+        if (!l.brake) l.set(CAL_NEUTRAL, 8192);
+        l.set(CAL_HIGH, 10161);
+      }
       state.status[i] = scene == "fresh" ? LeverStatus::NotCalibrated : LeverStatus::Ok, state.raw[i] = 8192, state.axes[i] = OUT_CENTER;
       LeverWatch& w = health.levers[i];
       w.noise = w.quiet = 1, w.reads = 100000, w.high = scene == "fresh" ? 1 : 3582;
@@ -77,7 +81,12 @@ int main(int argc, char** argv) {
   d.health.lamp = atoi(argv[5]);
   WifiView wifi;
   wifi.possible = true;
-  const PageInfo info = {"Pico 2 W", "3.1.0", true, wifi, 1, atoi(argv[4]), 0};
+  wifi.found = {{"Warsztat", -45, false}, {"DragonBridge_Lab", -68, false}, {"Gosc", -84, true}};
+  if (std::string(argv[1]) == "faults") {
+    wifi.failed = "Warsztat";
+    wifi.problem = WifiProblem::WrongPassword;
+  }
+  const PageInfo info = {"Pico 2 W", "3.2.0", true, wifi, 1, atoi(argv[4]), 0};
   const Page page(d.config, d.config, d.state, info);
   const auto make = [&] { return part == "diagnosis" ? page.diagnosis(d.health, d.system) : part == "live" ? page.live() : page.all(false); };
   if (argc == 7) {

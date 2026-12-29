@@ -149,7 +149,7 @@ export function CommDrawer() {
 
     return (
         <div
-            className="flex shrink-0 flex-col border-t bg-sidebar"
+            className="flex shrink-0 flex-col border-t bg-card"
             style={{ height: `${height}rem` }}
         >
             {/* Drag handle */}
@@ -192,7 +192,7 @@ export function CommDrawer() {
             </div>
 
             {/* Header row */}
-            <div className="flex h-7 shrink-0 items-center gap-2 border-b border-border px-3">
+            <div className="flex h-9 shrink-0 items-center gap-2 border-b border-border px-5">
                 <div className="flex-1" />
 
                 {paused && (

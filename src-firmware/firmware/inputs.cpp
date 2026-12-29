@@ -273,12 +273,14 @@ Settled lampSupply;
 LampShort lampShort;
 WeakFive weakFive;
 int vbusMv = 0;  // of the last pass
+uint64_t lampMask = 0;
 int lampsLit = 0;
 uint8_t modulesLost = 0;
 bool dataSocketEmpty = false, lampVolts = false;  // only a main board that answers can say so
 Encoder menuKnob, lightKnob;
 Debounce buttons, pushes;
 uint32_t lastTickUs = 0;
+uint8_t menuTurn = 0, lightTurn = 0, knobPush = 0;
 int lightPosition = 0, menuClicks = 0, lightClicks = 0;
 bool knobsReady = false;  // their pins are set up
 uint32_t pushedMs = 0;
@@ -326,8 +328,10 @@ void orderModules(const LeverConfig* cfg, Source direction, uint64_t lit, bool g
       o.wanted = true;
       o.power = !lampSupply.on || allowed-- > 0;
       o.watt = watt;
+      o.strength = cfg[i].strength;
+      o.damping = cfg[i].damping;
       o.feel = cfg[i].feel;
-      if (cfg[i].calibrated()) o.low = cfg[i].low, o.high = cfg[i].high;
+      if (cfg[i].hasRange()) o.low = cfg[i].low, o.high = cfg[i].high;
     }
     o.outputs = moduleLamps(lit, m, direction == fromModule(m)) | glow << 3;
     module->orders = o;
@@ -577,6 +581,7 @@ void Inputs::loop() {
     if (test < 0) wanted = 1ull << (-1 - test);
     healthNow.lamp = test < 0 ? -1 - test : -1;
     const uint64_t lit = lampSupply.on ? limitLamps(wanted) : 0;
+    lampMask = lit;
     lampsLit = __builtin_popcountll(lit);
     const bool glow = lampSupply.on && glowWanted;
     for (int i = 0; i < 2; i++) lampChips[i].update(TLC59108[i], panelLamps(lit) >> 8 * i, glow ? TLC_GLOW : 0, now);
@@ -585,6 +590,10 @@ void Inputs::loop() {
     orderModules(cfg, direction, lit, glow);
     meanwhile();
     const uint8_t pushed = pushes.update(readPushes(), passed);
+    // The encoder can still turn at the last setting. Keep its phase separately.
+    menuTurn = (menuTurn + menuClicks % 24 + 24) % 24;
+    lightTurn = (lightTurn + lightClicks % 24 + 24) % 24;
+    knobPush = pushed;
     readMenuKnob(pushed & MENU, now);
     readLightKnob(pushed & LIGHT);
     healthNow.knobs.update(knobContacts(), now);
@@ -611,12 +620,16 @@ void Inputs::loop() {
     s.raw[i] = levers[i].filter.raw(levers[i].source);
     s.status[i] = levers[i].status;
     s.agc[i] = levers[i].agc;
-    s.held[i] = levers[i].status == LeverStatus::Ok && levers[i].filter.held && cfg[i].has(CAL_NEUTRAL);
+    s.held[i] = levers[i].status == LeverStatus::Ok && levers[i].filter.held && (cfg[i].has(CAL_NEUTRAL) || cfg[i].cruiseFromStop());
   }
   const bool desk = config.layout == Layout::Platform;
   s.axes[KNOB_AXIS] = desk && lightsKnown ? knobValue(lightPosition, knobPositions) : NO_AXIS;
   s.lights = lightPosition;
   s.buttons = mask;
+  s.menuTurn = menuTurn;
+  s.lightTurn = lightTurn;
+  s.knobPush = knobPush;
+  s.lampBits = lampMask;
   s.expander = desk ? buttonPanel.online : buttonModule.online;
   s.modules = motors.found;
   s.searched = motors.searched;

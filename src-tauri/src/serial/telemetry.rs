@@ -51,7 +51,8 @@ impl TelemetrySender {
 }
 
 /// One line per gauge and lamp the game has reported a value for.
-pub fn lines(profile: &ControllerProfile, state: &SimulatorState) -> Vec<String> {
+/// `own`: lit buttons the desk knows by itself (mqtt::own_lamps).
+pub fn lines(profile: &ControllerProfile, state: &SimulatorState, own: Option<u64>) -> Vec<String> {
     let gauges = profile.gauges.iter().take(MAX_GAUGES).enumerate();
     let gauges = gauges.filter_map(|(i, g)| {
         let value = *state.gauges.get(&g.mqtt_topic)?;
@@ -90,21 +91,30 @@ pub fn lines(profile: &ControllerProfile, state: &SimulatorState) -> Vec<String>
     });
     gauges
         .chain(lamps)
-        .chain(lit_buttons(profile, state))
+        .chain(lit_buttons(profile, state, own))
         .collect()
 }
 
 /// Buttons whose lamp is lit, as the bits of the button frame. Several lamps can share a button.
-fn lit_buttons(profile: &ControllerProfile, state: &SimulatorState) -> Option<String> {
+fn lit_buttons(
+    profile: &ControllerProfile,
+    state: &SimulatorState,
+    own: Option<u64>,
+) -> Option<String> {
     let mut lamps = profile
         .leds
         .iter()
         .filter(|l| l.button.is_some())
         .peekable();
-    lamps.peek()?;
+    if lamps.peek().is_none() && own.is_none() {
+        return None;
+    }
     let lit = lamps.filter(|l| state.lamps.get(&l.mqtt_topic) == Some(&true));
     let mask = lit.filter_map(|l| 1u64.checked_shl(l.button?.into()));
-    Some(format!("$B,{:08X}", mask.fold(0, |all, bit| all | bit)))
+    Some(format!(
+        "$B,{:08X}",
+        mask.fold(own.unwrap_or(0), |all, bit| all | bit)
+    ))
 }
 
 /// How many settings the headlight knob of the desk has in this vehicle.
@@ -164,15 +174,15 @@ mod tests {
         profile.leds.drain(..2);
         let mut s = SimulatorState::default();
         s.lamps.insert(profile.leds[0].mqtt_topic.clone(), true);
-        assert!(lines(&profile, &s)[0].starts_with("$L,2,1,"));
+        assert!(lines(&profile, &s, None)[0].starts_with("$L,2,1,"));
     }
 
     #[test]
     fn sends_only_what_the_game_reported() {
-        let out = lines(&impuls(), &state(5.0));
+        let out = lines(&impuls(), &state(5.0), None);
         assert_eq!(out, ["$G,0,833,0,5.0 bar,Brake Pipe", "$L,0,1,r,SHP"]);
-        assert!(lines(&impuls(), &SimulatorState::default()).is_empty());
-        assert!(lines(&impuls(), &state(1.0))[0].contains(",2,1.0 bar,"));
+        assert!(lines(&impuls(), &SimulatorState::default(), None).is_empty());
+        assert!(lines(&impuls(), &state(1.0), None)[0].contains(",2,1.0 bar,"));
     }
 
     /// The bits and lines the firmware test expects.
@@ -181,7 +191,7 @@ mod tests {
         let json = include_str!("../../../profiles/impuls2-desk.json");
         let desk: ControllerProfile = serde_json::from_str(json).unwrap();
         let mut s = SimulatorState::default();
-        assert_eq!(lines(&desk, &s), ["$B,00000000"]);
+        assert_eq!(lines(&desk, &s, None), ["$B,00000000"]);
         for field in [
             "impuls/door_left_allowed",
             "impuls/shp",
@@ -191,7 +201,9 @@ mod tests {
         }
         s.lamps
             .insert("physics_output_general/etcs_ack_light".into(), true);
-        assert_eq!(lines(&desk, &s).last().unwrap(), "$B,00000848");
+        assert_eq!(lines(&desk, &s, None).last().unwrap(), "$B,00000848");
+        let own = lines(&desk, &s, Some(1 << 38));
+        assert_eq!(own.last().unwrap(), "$B,4000000848");
         assert_eq!(knob_positions(&desk).unwrap(), "$K,8");
         assert_eq!(knob_positions(&impuls()), None);
     }
@@ -203,18 +215,21 @@ mod tests {
         let at = |ms| start + Duration::from_millis(ms);
         assert_eq!(
             sender
-                .next(lines(&impuls(), &state(5.0)), start)
+                .next(lines(&impuls(), &state(5.0), None), start)
                 .lines()
                 .count(),
             2
         );
         assert!(!sender.due(at(50)) && sender.due(at(100)));
-        assert_eq!(sender.next(lines(&impuls(), &state(5.0)), at(100)), "");
-        let changed = sender.next(lines(&impuls(), &state(4.0)), at(200));
+        assert_eq!(
+            sender.next(lines(&impuls(), &state(5.0), None), at(100)),
+            ""
+        );
+        let changed = sender.next(lines(&impuls(), &state(4.0), None), at(200));
         assert!(changed.starts_with("$G,0,") && changed.lines().count() == 1);
         assert_eq!(
             sender
-                .next(lines(&impuls(), &state(4.0)), at(1000))
+                .next(lines(&impuls(), &state(4.0), None), at(1000))
                 .lines()
                 .count(),
             2

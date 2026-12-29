@@ -55,3 +55,32 @@ export function travel(
         ? from + part * 2 * (neutral - from)
         : neutral + (part - 0.5) * 2 * (to - neutral)
 }
+
+/** Module indices 0..7 start at Source::Module (6). Keep in sync with LeverConfig::centeredDrive. */
+type Drive = Pick<LeverTravel, 'source' | 'points'> & {
+    brake: boolean
+    feel?: number
+}
+function moduleDrive(l: Drive) {
+    return l.source >= 6 && l.source < 14 && !l.brake
+}
+export function centeredDrive(l: Drive) {
+    return moduleDrive(l) && (l.feel === 1 || l.feel === 6)
+}
+// The Dragon cruise lever has OFF at the low stop, no central detent.
+export function cruiseFromStop(l: Drive) {
+    return moduleDrive(l) && l.feel === 4
+}
+export function manualDrive(l: Drive) {
+    return moduleDrive(l) && !centeredDrive(l) && !cruiseFromStop(l)
+}
+export function needsManualNeutral(l: Drive) {
+    return manualDrive(l) && !(l.points & NEUTRAL)
+}
+
+/** S4 reserves 0 for OFF. Only 8193..16383 is proportional travel.
+ * Use encoder travel when possible. This conversion is for the picture only. */
+export function cruiseTravel(raw: number) {
+    if (raw < 0) return -1
+    return raw <= 8192 ? 0 : Math.round(((raw - 8193) * 16383) / (16383 - 8193))
+}

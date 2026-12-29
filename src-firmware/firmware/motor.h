@@ -77,16 +77,22 @@ inline int celsius(int raw) {
 class Haptic {
 public:
   /// 0 in the settings is a lever without force.
-  bool choose(int number) {
+  bool matches(int number, int strength, int extra) const {
+    return feel == number && gain == strength && drag == extra;
+  }
+  bool choose(int number, int strength = 100, int extra = 0) {
+    gain = strength;
+    drag = extra;
     feel = number;
     n = 0;
     restart();
+    if (gain < 25 || gain > 100 || drag < 0 || drag > 100) return false;
     if (number < 1 || number > FEEL_COUNT) return false;
     const Feel& f = FEELS[number - 1];
     if (f.count < 2 || f.count > FEEL_POINTS) return false;
     for (int i = 0; i < f.count; i++) {
       at[i] = f.points[i].deg * (0.01f * Drive::RAD);
-      torque[i] = f.points[i].newton * (0.01f * Drive::GRIP);
+      torque[i] = f.points[i].newton * (0.01f * Drive::GRIP) * (gain * 0.01f);
       if (!i) continue;
       slope[i - 1] = (torque[i] - torque[i - 1]) / (at[i] - at[i - 1]);
       // Only a flank that pulls back swings, so only it is damped. Free travel stays light.
@@ -127,7 +133,7 @@ public:
     heat += (copper - heat) * dt / Drive::HEAT_S;
     force = f;
     // The spring lags behind a moving lever, and its damper brakes more than most feels want: both taken off again.
-    return ahead + (f + fmaxf(0, Drive::DAMPER - damping[line]) * speed) / Drive::SPRING;
+    return ahead + (f + fmaxf(0, Drive::DAMPER - damping[line]) * (1 - drag * 0.01f) * speed) / Drive::SPRING;
   }
 
   float heat = 0, force = 0;  // W, Nm
@@ -135,6 +141,7 @@ public:
 private:
   float held = sqrtf(Drive::HEAT_MAX / Drive::WATT_PER_NM2);  // Nm that make HEAT_MAX in the copper
 
+  int gain = 100, drag = 0;
   int feel = -1, n = 0, line = 0;
   float at[FEEL_POINTS] = {}, torque[FEEL_POINTS] = {}, slope[FEEL_POINTS] = {}, damping[FEEL_POINTS] = {};
   float seen = 0, speed = 0, ramp = 0;
@@ -154,6 +161,7 @@ struct MotorOrders {
   bool wanted = false;  // a lever in the settings uses it
   bool power = true;    // the charger is strong enough for this motor too
   float watt = Drive::WATT_MAX;  // what the supply has for this motor
+  uint8_t strength = 100, damping = 0;
   int feel = 0;         // 0: no force
   int low = 0, high = 0;  // raw values of the stored ends, both 0: not calibrated
   uint8_t outputs = 0;  // bits 0 to 2 are the lamps, bit 3 is the glow of all three
@@ -602,7 +610,7 @@ private:
     if (!orders.power) return give(MotorFault::Charger, 0, us);
     const bool set = orders.low != orders.high, fits = Drive::goodTravel(orders.low, orders.high);
     const int middle = (orders.low + orders.high) / 2;
-    if (haptic.chosen() != orders.feel) haptic.choose(orders.feel);
+    if (!haptic.matches(orders.feel, orders.strength, orders.damping)) haptic.choose(orders.feel, orders.strength, orders.damping);
     view.fault = sensorFault();
     const bool was = forced && middle == lastMiddle;
     forced = view.fault == MotorFault::None && set && fits && haptic.ready();

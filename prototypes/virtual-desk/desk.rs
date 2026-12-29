@@ -10,7 +10,7 @@ use crate::{sleep, wait};
 /// Travel of both levers in degrees from the first end, and the place of neutral on the drive lever.
 pub const FIRST_END: f64 = -44.3;
 const TRAVEL: f64 = -2.0 * FIRST_END;
-const NEUTRAL: f64 = 0.55;
+const NEUTRAL: f64 = 0.5;
 /// The brake lever is the first module on the right.
 const MODULES: [usize; 2] = [0, 4];
 
@@ -34,7 +34,7 @@ pub fn prepare() {
     let mut desk = Desk::fresh();
     desk.tell("angle 0 2000"); // no detail of the desk may depend on where the levers are at the first start
     desk.wait_levers(4);
-    desk.set_up(0, &[("low", 0.0), ("neutral", NEUTRAL), ("high", 1.0)]);
+    desk.set_up(0, &[("low", 0.0), ("high", 1.0)]);
     desk.set_up(1, &[("low", 0.0), ("high", 1.0)]);
     assert!(
         desk.ask("/wifi/join", "ssid=home&pass=12345678")

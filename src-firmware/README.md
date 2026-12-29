@@ -4,7 +4,7 @@ Firmware for Raspberry Pi Pico 2 and Pico 2 W. It reads levers and buttons and s
 over Wi-Fi on the Pico 2 W. It runs on the RISC-V cores of the RP2350: one core only reads the controls, the other one
 does the screen and the network. The first Pico (RP2040) is not supported.
 
-**Check the main board before flashing.** Firmware 3.1.0 uses GP0 for the buzzer, GP11 for the MENU push and an RC reset for the display. Use it with main r10 or r9. A development board marked r8 with BZ1, R83 and C63 has the same pin assignments. The earlier r8 without BZ1 uses GP0 for MENU and GP11 for reset. Keep its matching pre-buzzer firmware. The version number 3.0.0 alone does not distinguish those two builds. The separate button panel is unaffected.
+**Check the main board before flashing.** Firmware 3.2.0 uses GP0 for the buzzer, GP11 for the MENU push and an RC reset for the display. Use it with main r10 or r9. A development board marked r8 with BZ1, R83 and C63 has the same pin assignments. The earlier r8 without BZ1 uses GP0 for MENU and GP11 for reset. Keep its matching pre-buzzer firmware. The version number 3.0.0 alone does not distinguish those two builds. The separate button panel is unaffected.
 
 **Status:** both builds compile. The lever logic, the motors with their start and their faults, and the pictures on the screen were run
 in simulations on a PC. Nothing has been tested on a real board yet.
@@ -51,11 +51,27 @@ screen, and on the Wi-Fi page over the cable, where you can also make a new one.
 password when the DATA cable is plugged in once. The connection is not encrypted, so do not use the desk in a network of
 strangers. The page never shows the saved password of your Wi-Fi.
 
-Calibrate each lever first, a lever with a motor right at its hard stops: without the whole travel it gets no force. A **drive lever** has three positions: braking to
-the stop (past the ridge of the emergency brake, when there is one), neutral and full throttle. A **train
-brake** or any other lever has two ends: first the one where the brake releases, then the emergency brake, in the order
-in which the game counts the positions. Move the lever there and press the matching button. This also sets the
-direction, so `inverted` in a DragonBridge profile stays off.
+Before starting the game, choose the lever type and feel. On the IPS or web page store both hard stops
+in order. On a drive lever, use full braking (past the emergency ridge) and full throttle. On a train
+brake, use release and emergency. This sets the direction, so leave `inverted` off in the profile.
+
+For S1 (Impuls drive) and S6 (Dragon 2 drive), the screen, web page and desktop API calculate
+neutral from the two stops using the same midpoint as the motor. The index used at startup may be
+elsewhere. The measured travel must pass the motor's travel check. These curves reject manual
+neutral readings. The S4 cruise control and a train brake need only their two ends.
+For other drive modules store the actual neutral detent after both ends. A reading too close
+to an end stop is rejected without replacing the saved calibration.
+
+For Dragon 2 cruise control (S4), store OFF at the low stop and maximum at the opposite stop.
+There is no neutral or emergency zone. Use the profile axis with `offBelow`. The low stop and
+its 1% margin report 0 (OFF). The active stroke reports 8193–16383 because DragonBridge reserves
+the entire lower half for OFF. Half travel gives about 60 km/h, maximum gives 120 km/h.
+After losing the sensor, return the lever to OFF before setting a speed again.
+
+Changing a drive module's feel keeps the two stops. S1 and S6 recalculate neutral immediately if
+the stops are valid. Otherwise neutral is cleared. The motor can still produce its detent with both
+stops stored, but the desk withholds the axis of any drive requiring neutral until that point is
+valid. Store the new neutral with the game closed, then verify zero at rest.
 
 The type matters when a sensor fails: a drive lever then gives no power, a brake stays where it was. Lever 1 starts as
 a drive lever, all others with two ends. Changing the type clears the calibration of that lever.
@@ -82,8 +98,9 @@ The desk pins are those of the main board in `hardware/platform/WIRING.md`. The 
 in opposite directions, so the firmware looks for the chips at 0x38 and 0x28 at every start and then takes the desk
 layout by itself.
 
-Store the neutral position of a drive lever, or it can send a little power at rest. The configurator
-then asks for the neutral zone: set it as wide as the detent, so that power starts at its edge. For a
+Verify that the drive lever gives zero at rest. The web page shows the distance and direction back
+to the stored neutral point, even inside the dead zone. Set the neutral zone as wide as the detent,
+so that power starts at its edge. For a
 detent of 5.5 degrees to each side on 88.6 degrees of travel that is 6.2 %.
 
 A drive lever of the desk can have the emergency brake at its end, as the Impuls has behind a ridge. Set
@@ -172,16 +189,27 @@ When a drive lever was lost, it gives power again only after it was at neutral.
 
 Up to 24 lamps are lit at once. Beyond that the ones with the highest bits go dark first.
 
-The first module on the right has three buttons: pantographs down, main switch and
-pantographs up, from right to left like the direction buttons. SimRail does not report their state, so their lamps stay dark. The same functions and the cab are also on the
-Controls page of the screen, so a desk without a right module can start the vehicle too. Any other function can go on any
+The first module on the right has three buttons: main switch, pantographs and
+cab, from right to left like the direction buttons. The pantographs and the cab switch on and off by turns. SimRail does not report them, so
+their lamps show what DragonBridge sent last. The cab is also on the Controls page of the screen, and so are single pantographs on most vehicles. Any other function can go on any
 free button: set its number under Buttons in the DragonBridge editor.
 
-## Screen
+## IPS screen and MENU knob
 
-Turn the knob to change the page, press it to enter Controls or Settings, hold it to go back.
-Turn it while pushed to change the brightness of the screen. On the drive page a press opens the first function of the vehicle,
-which is the cruise control where the vehicle has one.
+The 480 × 320 screen starts on Controls. Press MENU to select a function, turn to move the highlight,
+then press to operate it. Five rows fit on the screen. The footer shows the selected position and
+the number of available functions. The icons by the hints mean turn (arrows), press (concentric
+circles), and hold (clock). The five marks under the heading show the current page.
+
+Set opens a value selector. Toggle switches a function on or off. Pulse sends a momentary command.
+Once set, the displayed value is the last command from DragonBridge. SimRail does not report it back.
+An amber arrow marks a command that needs confirmation.
+
+For a choice, turn to change the proposed value and press to send it. Some commands require another
+press on a separate confirmation screen. Hold MENU for 0.7 seconds to cancel a pending command.
+Hold again to leave the list. Outside a list, turn to change pages or hold to return to Controls.
+Turn while pressing to adjust brightness. Close SimRail before calibration, module changes or restart.
+
 Ten minutes without a game and without a hand on the desk switch the screen off. Any control wakes it, the first
 step of the menu knob only does that.
 
@@ -189,24 +217,30 @@ The functions on the Controls page are set in the DragonBridge editor under Scre
 switching off a safety system ask first. Emergency brake and SHP/CA acknowledge are not there on
 purpose: they need a real button.
 
-SHP and CA, the first two lamps, appear in red on top of every other page while they are lit. Messages
-use the same line, so the pressures below stay live.
-
-The buzzer sounds with them: a steady tone for SHP, a broken one for CA, as long as the lamp is lit. Four short notes report
+Cab gauges and lamps stay on the simulator monitor. Desk faults and short messages temporarily replace the illustrated header.
+Physical button lamps still follow the profile. The buzzer sounds a steady tone for SHP and a broken one for CA.
+Four short notes report
 a new fault once after three seconds. Each input has its own timer. If SHP or CA takes priority, the fault tone
 starts again when both signals stop. Several pending faults share one tone. The screen still identifies the faults. The volume is in the settings, 0 is silent. "Play Merry
 Christmas" and "Play Jingle Bells" stand there too, SHP and CA end a song. More songs go into `firmware/sound.h`.
 
 | Page     | Shows                                                                                                                                        |
 | -------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Drive    | pressures and warning lamps from the game, such as SHP and CA                                                                                |
-| Controls | rarely used vehicle functions from the profile, such as wipers, spring brake or isolation                                                    |
+| Controls | vehicle functions in profile order, value selection and command confirmation                                                                 |
 | Status   | levers, headlight knob, link to DragonBridge, Wi-Fi, lamp supply                                                                             |
 | Levers   | state, motor and its temperature for every lever                                                                                             |
 | Buttons  | every button                                                                                                                                 |
 | Settings | calibration, lever types, modules and feels, brightness of the screen, volume, bright or dim lamps, glow, USB gamepad, Wi-Fi, songs, restart |
 
 ## Settings and updates
+
+The phone layout puts the five tabs at the bottom. The Tests tab opens the diagnostic report.
+The page works over the desk network without internet access. Fonts and illustrations come from
+the same [artwork](art/README.md) as the IPS.
+
+On the web page choose Levers and select a lever. Store the numbered calibration points in order.
+Each point takes effect immediately. Open the module and response section for sensor assignment,
+lever type and feel. Save those changes with Save and restart. Undo only discards pending form edits.
 
 A firmware update keeps the settings: calibration, modules, Wi-Fi and the rest. Only from before version 3.0.0, for boards without motors, the range of a desk lever is dropped: it came from another sensor. They are stored as records with a
 number each (`settings.h`), so a newer firmware reads what an older one wrote and the other way round. There are two
@@ -254,7 +288,9 @@ Off = fine, slow blink = a lever has no angle, no power or no calibration, fast 
 | `health.h`     | what both cores note for the diagnosis, tested on the PC                                                      |
 | `diagnosis.h`  | its verdicts and advice, tested on the PC                                                                     |
 | `telemetry.h`  | gauges and lamps from DragonBridge, tested on the PC                                                          |
-| `polish.h`     | Polish letters for the screen, tested on the PC                                                               |
+| `polish.h`     | Single-byte glyph encoding for the IPS screen                                                                 |
+| `ips.h`        | RGB565 renderer and variable-width text layout                                                                |
+| `ips_assets.h` | Font masks, icons and illustrations in flash, generated by [the artwork tool](art/README.md)                  |
 | `page.h`       | the configurator page as HTML, tested on the PC                                                               |
 | `texts.h`      | its Polish texts, tested on the PC                                                                            |
 | `head.html.h`  | its styles                                                                                                    |
@@ -262,3 +298,13 @@ Off = fine, slow blink = a lever has no angle, no power or no calibration, fast 
 | `htmx.js.h`    | htmx 4.0.2, unchanged (Zero-Clause BSD)                                                                       |
 
 The frame format is in `docs/SERIAL-PROTOCOL.md`.
+
+## Digital twin in firmware 3.2
+
+The settings API reports the two encoder phases, knob switches, lamp output mask, supply faults and available drive temperatures.
+Only the configurator can request the bounded lamp test or save haptics. A haptics write requires the current settings revision and an idle game.
+The motor must be ready to enable a curve. Selecting a different numbered curve applies its emergency
+zone (14.5% for S1 and S8, zero for the other presets). Adjusting strength or damping alone keeps
+the stored neutral and any custom emergency zone.
+Strength scales the table to 25–100%. Extra damping withholds 0–100% of speed compensation. The drive still limits heat, torque and power.
+Older settings default to 100% strength and zero extra damping. The selected values apply to the physical lever across vehicle profiles.

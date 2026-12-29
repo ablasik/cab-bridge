@@ -9,6 +9,7 @@ export const INPUTS = [
     'src-firmware/firmware/sketch.yaml',
     'src-firmware/firmware/htmx.js.h',
     'scripts/license-decisions.json',
+    'scripts/notices/roboto.txt',
     'scripts/notices/sources.json'
 ]
 

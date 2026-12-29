@@ -1,5 +1,127 @@
 /** Polish texts of the UI, by their English text. */
 export const texts = {
+    Vehicles: 'Pojazdy',
+    'Active vehicle': 'Aktywny pojazd',
+    'After the first USB connection, you can also set up Wi-Fi.':
+        'Po pierwszym połączeniu przez USB możesz też skonfigurować Wi-Fi.',
+    'Choose the vehicle you will drive in Vehicles.':
+        'W zakładce Pojazdy wybierz pojazd do jazdy.',
+    'Desk components': 'Elementy pulpitu',
+    Maximum: 'Maksimum',
+    'Store both end stops. Cruise control is off at the low stop.':
+        'Zapisz oba skrajne położenia. Dolne położenie wyłącza tempomat.',
+    'Train brake': 'Hamulec',
+    'Whole desk': 'Cały pulpit',
+    'Check the desk': 'Sprawdź pulpit',
+    'Tests and diagnostics': 'Testy i diagnostyka',
+    Assignment: 'Funkcja',
+    Calibration: 'Kalibracja',
+    Position: 'Położenie',
+    Camera: 'Kamera',
+    'Reset view': 'Przywróć widok',
+    'Ready to drive': 'Gotowy do jazdy',
+    'Before driving': 'Przed jazdą',
+    'Find a vehicle': 'Znajdź pojazd',
+    'No matching vehicles': 'Brak pasujących pojazdów',
+    'Vehicle profile': 'Profil pojazdu',
+    'Back to desk': 'Wróć do pulpitu',
+    'Use this profile': 'Użyj tego profilu',
+    'Last minute': 'Ostatnia minuta',
+    'Peak motor temperature': 'Najwyższa temperatura silnika',
+    Connection: 'Połączenie',
+    'Power supply': 'Zasilanie',
+    'Check the lamp and 5 V supplies.':
+        'Sprawdź zasilanie lampek i napięcie 5 V.',
+    'A drive reports a fault.': 'Napęd zgłasza usterkę.',
+    'Store both end stops first, then store neutral at the detent.':
+        'Najpierw zapisz oba skrajne położenia. Następnie zapisz zero w wyczuwalnym położeniu neutralnym.',
+    'Set value': 'Ustaw',
+    'Toggle action': 'Przełącz',
+    'Move up': 'Przenieś w górę',
+    'Move down': 'Przenieś w dół',
+    'Click a button or turn a knob · Drag to rotate':
+        'Kliknij przycisk lub pokrętło · Przeciągnij, aby obrócić',
+    'Digital twin': 'Cyfrowy bliźniak',
+    Perspective: 'Perspektywa',
+    'Front view': 'Przód',
+    Overhead: 'Z góry',
+    '3D unavailable · static preview': 'Brak 3D · widok statyczny',
+    'Loading model…': 'Wczytywanie modelu…',
+    'Drag to rotate · Scroll to zoom':
+        'Przeciągnij, aby obrócić · Przewiń, aby przybliżyć',
+    'Left lever': 'Lewa dźwignia',
+    'Right lever': 'Prawa dźwignia',
+    'Force profile': 'Charakterystyka oporu',
+    'No motor force': 'Bez siły silnika',
+    'Grip force': 'Siła na uchwycie',
+    'Force scale': 'Siła',
+    'Extra damping': 'Dodatkowe tłumienie',
+    'Damping changes resistance during movement. A new force profile sets its emergency zone and may require neutral calibration.':
+        'Tłumienie zmienia opór podczas ruchu. Nowy profil oporu ustawia własną strefę hamowania nagłego i może wymagać ponownej kalibracji zera.',
+    'Neutral is missing. Calibrate this lever before driving.':
+        'Brak położenia neutralnego. Przed jazdą skalibruj dźwignię.',
+    'Desk settings changed. Review your draft before applying it.':
+        'Ustawienia pulpitu się zmieniły. Sprawdź swoje wartości przed zapisem.',
+    'Keep my draft': 'Zachowaj moje wartości',
+    'Store both end stops. The desk calculates neutral from their midpoint.':
+        'Zapisz oba skrajne położenia. Pulpit wyznaczy położenie neutralne w połowie zakresu.',
+    'Apply to desk': 'Zapisz w pulpicie',
+    'Write rejected. Check drive and connection.':
+        'Odrzucono zapis. Sprawdź napęd i połączenie.',
+    'Preview only. Connect a ready desk with firmware 3.2 or newer and close the game.':
+        'Tylko podgląd. Podłącz sprawny pulpit z firmware 3.2 lub nowszym i zamknij grę.',
+    'In sync with desk': 'Zgodne z pulpitem',
+    'Lamp test started · 2 min max': 'Test lampek rozpoczęty · maks. 2 min',
+    'Lamp test stopped': 'Test lampek zakończony',
+    'Report copied': 'Skopiowano raport',
+    'Clipboard unavailable': 'Schowek niedostępny',
+    Firmware: 'Firmware',
+    'Fault detected': 'Awaria',
+    Sensor: 'Czujnik',
+    Inactive: 'Nieaktywny',
+    Ready: 'Gotowy',
+    'No sensor': 'Brak czujnika',
+    'No magnet': 'Brak magnesu',
+    'Calibration needed': 'Wymagana kalibracja',
+    Searching: 'Szukanie zera',
+    'No power': 'Brak zasilania',
+    'Drive fault': 'Błąd napędu',
+    'Travel recorded': 'Zapisany zakres',
+    'Move both levers and press the buttons. Numbers are protocol bits.':
+        'Porusz obiema dźwigniami i naciśnij przyciski. Liczby oznaczają bity protokołu.',
+    'Stop recording': 'Zatrzymaj pomiar',
+    'Record travel and buttons': 'Zmierz zakres i sprawdź przyciski',
+    'Test lamps': 'Test lampek',
+    'Stop test': 'Zakończ test',
+    'Copy service report': 'Kopiuj raport serwisowy',
+    'Connect the desk and close the game before testing.':
+        'Przed testem podłącz pulpit i zamknij grę.',
+    'Brake pipe': 'Przewód główny',
+    'Brake cylinder': 'Cylinder hamulca',
+    'Drive lever': 'Nastawnik',
+    'Pause demo': 'Wstrzymaj demo',
+    'Replay demo': 'Odtwórz od początku',
+    'Simulated inputs · offline': 'Symulacja lokalna',
+    'Advanced settings': 'Zaawansowane',
+    'Start demo': 'Uruchom demo',
+    'Explore the digital twin with simulated inputs.':
+        'Wypróbuj cyfrowego bliźniaka z symulowanymi danymi.',
+    'Disconnect the desk and SimRail and save any profile changes first.':
+        'Odłącz pulpit i SimRail oraz zapisz ewentualne zmiany profilu.',
+    'Local demo': 'Demo lokalne',
+    'Waiting for telemetry': 'Oczekiwanie na telemetrię',
+    'Exit demo': 'Zakończ demo',
+    'Desk live': 'Pulpit na żywo',
+    'Simulator only': 'Tylko symulator',
+    'No desk frames': 'Brak ramek pulpitu',
+    Disconnected: 'Rozłączono',
+    Telemetry: 'Telemetria',
+    Haptics: 'Haptyka',
+    Service: 'Serwis',
+    'Button lights': 'Podświetlenie przycisków',
+    'Toggle demo lights': 'Przełącz lampki demo',
+    'Lamp commands from the desk': 'Polecenia lampek z pulpitu',
+    'Lamp mapping from profile': 'Przypisania lampek z profilu',
     'Zones: {n}': 'Strefy: {n}',
     Close: 'Zamknij',
     Controller: 'Kontroler',
@@ -261,9 +383,9 @@ export const texts = {
     Sand: 'Piasek',
     'SHP and CA': 'Czuwak i SHP',
     ETCS: 'ETCS',
-    'Pantographs up': 'Pantografy w górę',
+    'Cab on or off': 'Kabina wł./wył.',
+    'Pantographs up or down': 'Pantografy góra/dół',
     'Main switch': 'Wyłącznik szybki',
-    'Pantographs down': 'Pantografy w dół',
     'Spring brake': 'Hamulec sprężynowy',
     'Release the brake': 'Odblokowanie hamulca',
     'Cruise control': 'Tempomat',
@@ -288,6 +410,8 @@ export const texts = {
         'Ta dźwignia potrzebuje ładowarki USB-C z 20 V i 1,5 A (30 W lub więcej).',
     'The sensor does not see the magnet of this lever. Check that the cap with the magnet sits on the axle up to its stop.':
         'Czujnik nie widzi magnesu tej dźwigni. Sprawdź, czy nasadka z magnesem jest wsunięta na oś do oporu.',
+    'Both stops are stored. Set neutral at the detent to enable this lever.':
+        'Oba skrajne położenia są zapisane. Aby włączyć dźwignię, zapamiętaj zero w wyczuwalnym położeniu neutralnym.',
     'Store both ends of the travel to use this lever.':
         'Zapamiętaj oba końce ruchu, żeby używać tej dźwigni.',
     'Connect the desk to set its range and zones.':
@@ -414,6 +538,15 @@ export const messages = {
     'The settings of the desk have just changed. Try again.':
         'Ustawienia pulpitu właśnie się zmieniły. Spróbuj jeszcze raz.',
     'A bundled profile cannot be deleted': 'Nie można usunąć profilu z zestawu',
+    'Unknown calibration point': 'Nieznany punkt kalibracji.',
+    'Neutral is too close to an end stop.':
+        'Położenie neutralne jest zbyt blisko ogranicznika.',
+    'Store both end stops before neutral.':
+        'Zapisz oba skrajne położenia przed ustawieniem zera.',
+    'This lever does not use a manual neutral point.':
+        'Ta dźwignia nie wymaga ręcznego ustawiania zera.',
+    'Check the sensor and store both hard stops again.':
+        'Sprawdź czujnik i ponownie zapisz oba skrajne położenia.',
     'The lever sensor does not answer': 'Czujnik dźwigni nie odpowiada',
     'The neutral zone is 0 to 15 %': 'Strefa neutralna musi mieć od 0 do 15 %',
     'The emergency brake zone is 0 to 25 %':

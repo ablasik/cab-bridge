@@ -145,15 +145,6 @@
         },
         {
             "index": 36,
-            "name": "Panto Lower",
-            "type": "Set",
-            "mqttTopic": "physics_input_general/pantograph_front_rq",
-            "valueOff": 0,
-            "valueOn": -1,
-            "also": ["physics_input_general/pantograph_back_rq"]
-        },
-        {
-            "index": 37,
             "name": "Main Switch",
             "type": "Switch",
             "mqttTopic": "physics_input_general/main_switch",
@@ -161,13 +152,21 @@
             "valueOn": 1
         },
         {
-            "index": 38,
-            "name": "Panto Raise",
-            "type": "Set",
+            "index": 37,
+            "name": "Pantographs",
+            "type": "Switch",
             "mqttTopic": "physics_input_general/pantograph_back_rq",
-            "valueOff": 0,
+            "valueOff": -1,
             "valueOn": 1,
             "also": ["physics_input_general/pantograph_front_rq"]
+        },
+        {
+            "index": 38,
+            "name": "Cab On/Off",
+            "type": "Switch",
+            "mqttTopic": "physics_input_e6act/activation_handle",
+            "valueOff": 0,
+            "valueOn": 2
         },
         {
             "index": 60,
@@ -635,9 +634,7 @@
             "Emergency Stop": "Hamulec nagły",
             "Horn High": "Syrena wysoka",
             "ETCS Ack": "ETCS potw.",
-            "Panto Lower": "Pantograf dół",
             "Main Switch": "Wyłącznik szybki",
-            "Panto Raise": "Pantograf góra",
             "Spring brake": "Ham. sprężynowy",
             "Brake Release": "Odluźniacz",
             "Spring Brake": "Ham. spręż.",
@@ -697,7 +694,9 @@
             "Yes": "Tak",
             "Local brake -": "Ham. lok. -",
             "Local brake +": "Ham. lok. +",
-            "Driving": "Poz. jazdy"
+            "Driving": "Poz. jazdy",
+            "Pantographs": "Pantografy",
+            "Cab On/Off": "Kabina wł./wył."
         }
     }
 }

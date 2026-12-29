@@ -19,8 +19,12 @@ pub const ALL: &[(&str, Scenario)] = &[
     ("sensor-failure", sensor_failure),
     ("drive", drive),
     ("screen", screen),
+    ("auto-neutral", auto_neutral),
+    ("feel-change", feel_change),
+    ("cruise-stop", cruise_stop),
     ("lamp-supply", lamp_supply),
     ("buzzer", buzzer),
+    ("twin", twin),
     ("power-lost", power_lost),
     ("silent-cable", silent_cable),
     ("port-closed", port_closed),
@@ -31,6 +35,7 @@ pub const ALL: &[(&str, Scenario)] = &[
     ("game-hangs", game_hangs),
     ("cab-change", cab_change),
     ("emergency-brake", emergency_brake),
+    ("start-buttons", start_buttons),
     ("stuck-button", stuck_button),
     ("pulse-and-disconnect", pulse_and_disconnect),
     ("module-failure", module_failure),
@@ -150,29 +155,107 @@ pub fn shows(desk: &mut Desk, text: &str) {
     }
 }
 
-/// Gauges and lamps of the game on the desk, and a vehicle function chosen on the screen.
+/// No sampling at neutral. Check the actual saved encoder counts, not a value from the dead zone.
+fn auto_neutral() -> String {
+    let mut desk = Desk::fresh();
+    desk.wait_levers(4);
+    for (angle, point) in [(-4430, "low"), (4430, "high")] {
+        desk.tell(&format!("angle 0 {angle}"));
+        sleep(350);
+        let reply = desk.ask(
+            "/point",
+            &format!("lever=0&point={point}&source0=6&brake0=0&feel0=1"),
+        );
+        assert!(reply.starts_with("200"), "{reply}");
+    }
+    let reply = desk.ask("/api/config", "");
+    let cfg: serde_json::Value = serde_json::from_str(reply.split_once(' ').unwrap().1).unwrap();
+    let lever = &cfg["levers"][0];
+    assert_eq!(lever["points"], 7, "{lever}");
+    let midpoint = (lever["low"].as_i64().unwrap() + lever["high"].as_i64().unwrap()) / 2;
+    assert_eq!(lever["neutral"], midpoint);
+    // Boot waits for both levers. The train brake also uses two stops but must never acquire a centre.
+    for (place, point) in [(0.0, "low"), (1.0, "high")] {
+        desk.brake(place);
+        sleep(350);
+        let reply = desk.ask(
+            "/point",
+            &format!("lever=1&point={point}&source1=10&brake1=1&feel1=10"),
+        );
+        assert!(reply.starts_with("200"), "{reply}");
+    }
+    desk.lose_power();
+    desk.power_on();
+    let reply = desk.ask("/api/config", "");
+    let cfg: serde_json::Value = serde_json::from_str(reply.split_once(' ').unwrap().1).unwrap();
+    assert_eq!(cfg["levers"][0]["neutral"], midpoint);
+    assert_eq!(cfg["levers"][1]["points"], 5);
+    format!("neutral {midpoint} persisted after both stops")
+}
+
+/// Cab indications must not interrupt the vehicle menu. Lamps still follow the game.
 fn screen() -> String {
     let mut w = world();
     w.game.report("physics_output_impuls/pipe_pressure", 5.0);
     w.game.report("physics_output_impuls/shp", 1.0);
-    shows(&mut w.desk, "5.0 bar");
-    shows(&mut w.desk, "SHP");
+    shows(&mut w.desk, "Cab active");
     // The lamp in the acknowledge button is output 4 of the first lamp chip on the panel.
     wait("lit button", Duration::from_secs(2), || {
         w.desk.lamps().starts_with("1 0010")
     });
+    let menu = w.desk.screen();
+    assert!(
+        menu.contains("Cab active") && !menu.contains("5.0 bar"),
+        "{menu}"
+    );
+    assert!(!menu.starts_with("SHP"), "{menu}");
     w.game.report("physics_output_impuls/shp", 0.0);
     wait("dark button", Duration::from_secs(2), || {
         w.desk.lamps().starts_with("1 0000")
     });
 
-    w.desk.turn(1);
     shows(&mut w.desk, "Cab active");
     w.desk.push();
     w.desk.turn(1);
     w.desk.push();
     w.game.expect(CAB, 1.0, 1000);
     shows(&mut w.desk, "On");
+
+    // A long press must cancel both kinds of pending command without publishing either.
+    let hold_menu = |desk: &mut Desk| {
+        desk.tell("gpio 11 0");
+        sleep(900);
+        desk.tell("gpio 11 1");
+        sleep(100);
+    };
+    let start = Instant::now();
+    w.desk.turn(3);
+    shows(&mut w.desk, ">Lower panto");
+    w.desk.push();
+    shows(&mut w.desk, "Confirm command");
+    hold_menu(&mut w.desk);
+    shows(&mut w.desk, ">Lower panto");
+    w.desk.turn(3);
+    w.desk.push();
+    shows(&mut w.desk, "Choose a value");
+    w.desk.turn(1);
+    shows(&mut w.desk, "Front");
+    hold_menu(&mut w.desk);
+    shows(&mut w.desk, ">Pantographs");
+    assert!(
+        !w.game
+            .topics(start)
+            .iter()
+            .any(|topic| topic.contains("pantograph_set"))
+    );
+    hold_menu(&mut w.desk);
+    w.desk.turn(9);
+    w.desk.push();
+    w.desk.push();
+    shows(&mut w.desk, "Close SimRail first");
+    hold_menu(&mut w.desk);
+    hold_menu(&mut w.desk);
+    shows(&mut w.desk, "Pantographs");
 
     // Without the game nothing old may stay on the screen or in the buttons.
     w.game.report("physics_output_impuls/shp", 1.0);
@@ -185,6 +268,246 @@ fn screen() -> String {
     });
     shows(&mut w.desk, "Waiting for SimRail");
     w.done(format!("lamps dark {dark:.1?} after the end of the game"))
+}
+
+fn config(desk: &mut Desk) -> serde_json::Value {
+    let reply = desk.ask("/api/config", "");
+    serde_json::from_str(reply.split_once(' ').unwrap().1).unwrap()
+}
+
+/// Exercise S4 with the real profile conversion, including the first half of the stroke.
+fn cruise_stop() -> String {
+    let dragon: ControllerProfile =
+        serde_json::from_str(include_str!("../../profiles/dragon2-desk.json")).unwrap();
+    let axis = dragon.axes.iter().find(|a| a.index == 2).unwrap();
+    assert_eq!(axis.off_below, Some(0.0));
+    let mut desk = Desk::new();
+    desk.wait_levers(1);
+    let form = format!(
+        "lever=0&feel=4&strength=80&damping=40&revision={}",
+        config(&mut desk)["revision"]
+    );
+    assert_eq!(desk.ask("/api/haptics", &form), "200 OK");
+    assert_eq!(
+        desk.ask("/api/calibrate", "lever=0&point=neutral"),
+        "400 This lever does not use a manual neutral point."
+    );
+    assert_eq!(desk.ask("/api/calibrate", "lever=0&point=reset"), "200 OK");
+    // Reset restores S1. Select S4 on the IPS before capturing either stop.
+    desk.turn(9);
+    desk.push();
+    desk.turn(7);
+    shows(&mut desk, "> Siła 1: S1");
+    desk.push();
+    desk.turn(3);
+    desk.push();
+    shows(&mut desk, "> Siła 1: S4");
+    desk.turn(-7);
+    desk.push();
+    shows(&mut desk, "Ustaw OFF");
+    desk.tell("gpio 11 0");
+    sleep(900);
+    desk.tell("gpio 11 1");
+    sleep(120);
+    for (angle, point) in [(-4430, "low"), (4430, "high")] {
+        desk.tell(&format!("angle 0 {angle}"));
+        sleep(350);
+        assert_eq!(
+            desk.ask("/api/calibrate", &format!("lever=0&point={point}")),
+            "200 OK"
+        );
+    }
+    let cfg = config(&mut desk);
+    assert_eq!(cfg["levers"][0]["points"], 5);
+    assert_eq!(cfg["levers"][0]["feel"], 4);
+    for (angle, expected) in [(-4390, -1.0), (-2170, 30.0), (0, 60.0), (4430, 120.0)] {
+        desk.tell(&format!("angle 0 {angle}"));
+        sleep(300);
+        let reply = desk.ask("/api/state", "");
+        let state: serde_json::Value =
+            serde_json::from_str(reply.split_once(' ').unwrap().1).unwrap();
+        let lever = &state["levers"][0];
+        assert_eq!(lever["status"], 1);
+        let value = lever["value"].as_f64().unwrap();
+        if expected < 0.0 {
+            assert_eq!(value, 0.0);
+        }
+        let actual = axis.output_value(value / 16383.0);
+        assert!(
+            (actual - expected).abs() < 0.3,
+            "angle {angle}: {actual}, {lever}"
+        );
+    }
+    "OFF, 30, 60 and 120 across the S4 stroke".into()
+}
+
+/// The API, the knob and the configurator must all follow the same calibration rules.
+fn feel_change() -> String {
+    let mut desk = Desk::new();
+    desk.drive(0.0);
+    desk.wait_levers(1);
+    let change = |desk: &mut Desk, feel: u8| {
+        let form = format!(
+            "lever=0&feel={feel}&strength=80&damping=40&revision={}",
+            config(desk)["revision"]
+        );
+        assert_eq!(desk.ask("/api/haptics", &form), "200 OK");
+        sleep(120);
+        config(desk)["levers"][0].clone()
+    };
+    let manual = change(&mut desk, 7);
+    assert_eq!(manual["points"], 5);
+    assert_eq!(manual["emergency"], 0.0);
+    desk.drive(1.0);
+    sleep(300);
+    let state = desk.ask("/api/state", "");
+    let state: serde_json::Value = serde_json::from_str(state.split_once(' ').unwrap().1).unwrap();
+    assert_eq!(state["levers"][0]["status"], 4);
+    assert_eq!(state["levers"][0]["value"], 8192);
+    // Verify the actual USB frames as well. The HTTP view substitutes 8192 for a missing axis.
+    let mut port = serialport::new(desk.usb(), 0)
+        .timeout(Duration::from_millis(100))
+        .open_native()
+        .unwrap();
+    let mut data = [0; 4096];
+    let mut frames = String::new();
+    wait("drive axis withheld", Duration::from_secs(2), || {
+        let n = port.read(&mut data).unwrap_or(0);
+        frames.push_str(&String::from_utf8_lossy(&data[..n]));
+        frames.matches("$A,-1,").count() >= 3
+    });
+    drop(port);
+    let before = config(&mut desk);
+    assert_eq!(
+        desk.ask("/api/calibrate", "lever=0&point=neutral"),
+        "400 Neutral is too close to an end stop."
+    );
+    let reply = desk.ask(
+        "/point",
+        "lever=0&point=neutral&source0=6&brake0=0&feel0=7&language=0",
+    );
+    assert!(
+        reply.contains("Położenie neutralne jest zbyt blisko ogranicznika."),
+        "{reply}"
+    );
+    assert_eq!(config(&mut desk), before);
+    desk.drive(-0.7);
+    sleep(300);
+    assert_eq!(
+        desk.ask("/api/calibrate", "lever=0&point=neutral"),
+        "200 OK"
+    );
+    desk.wait_levers(1);
+    let shifted = config(&mut desk)["levers"][0]["neutral"].as_i64().unwrap();
+    let centered = change(&mut desk, 1);
+    let middle =
+        |l: &serde_json::Value| (l["low"].as_i64().unwrap() + l["high"].as_i64().unwrap()) / 2;
+    assert_ne!(shifted, middle(&centered));
+    assert_eq!(centered["neutral"], middle(&centered));
+    assert_eq!(centered["emergency"], 14.5);
+    assert!(
+        desk.ask("/api/calibrate", "lever=0&point=neutral")
+            .starts_with("400")
+    );
+    // Move one end alone, within the accepted mechanical span.
+    desk.tell("angle 0 -4000");
+    sleep(300);
+    assert_eq!(desk.ask("/api/calibrate", "lever=0&point=low"), "200 OK");
+    let new = config(&mut desk)["levers"][0].clone();
+    assert_ne!(middle(&new), middle(&centered));
+    assert_eq!(new["neutral"], middle(&new));
+    desk.drive(0.0);
+    desk.turn(9);
+    desk.push();
+    desk.turn(7);
+    shows(&mut desk, "> Siła 1: S1");
+    desk.push();
+    desk.turn(4);
+    desk.push();
+    shows(&mut desk, "> Siła 1: S5");
+    let manual = config(&mut desk)["levers"][0].clone();
+    assert_eq!(manual["points"], 5);
+    assert_eq!(manual["emergency"], 0.0);
+    let form = format!(
+        "revision={}&layout=1&was=1&language=1&brightness=70&volume=50&direction=6&source0=6&zone0=7&feel0=1&emergency0=0&brake0=0&source1=10&brake1=1&feel1=10",
+        config(&mut desk)["revision"]
+    );
+    let reply = desk.ask("/save", &form);
+    assert!(reply.starts_with("200"), "{reply}");
+    let saved = config(&mut desk)["levers"][0].clone();
+    assert_eq!(saved["neutral"], middle(&saved));
+    assert_eq!(saved["emergency"], 14.5);
+    assert_eq!(saved["points"], 7);
+    "USB blocked without neutral, preset emergency and midpoint restored".into()
+}
+
+/// Read back controller outputs and check the service and tuning interlocks.
+fn twin() -> String {
+    let mut desk = Desk::new();
+    desk.drive(0.0);
+    desk.brake(0.0);
+    desk.wait_levers(1);
+    let old = config(&mut desk);
+    let form = format!(
+        "lever=0&feel=5&strength=60&damping=40&revision={}",
+        old["revision"]
+    );
+    for bad in ["strength=101", "strength=24", "strength=a", "strength=60x"] {
+        assert!(
+            desk.ask("/api/haptics", &form.replace("strength=60", bad))
+                .starts_with("400")
+        );
+    }
+    assert!(
+        desk.ask("/api/haptics", &form.replace("feel=5", "feel=2"))
+            .starts_with("400")
+    );
+    assert_eq!(desk.ask("/api/haptics", &form), "200 OK");
+    assert!(desk.ask("/api/haptics", &form).starts_with("409"));
+    let new = config(&mut desk);
+    assert_eq!(new["levers"][0]["strength"], 60);
+    assert_eq!(new["levers"][0]["damping"], 40);
+    assert_eq!(new["levers"][0]["feel"], 5);
+    assert_eq!(new["levers"][0]["emergency"], 0.0);
+    assert_eq!(new["levers"][0]["points"], 5);
+    assert_eq!(new["levers"][0]["neutral"], 0);
+    assert_eq!(desk.ask("/api/test-lamps", "enabled=1"), "200 OK");
+    sleep(120);
+    let state = desk.ask("/api/state", "");
+    let state: serde_json::Value = serde_json::from_str(state.split_once(' ').unwrap().1).unwrap();
+    assert_ne!(
+        u64::from_str_radix(state["lights"].as_str().unwrap(), 16).unwrap(),
+        0
+    );
+    assert_eq!(desk.ask("/api/test-lamps", "enabled=0"), "200 OK");
+    desk.turn(2);
+    sleep(120);
+    let next = desk.ask("/api/state", "");
+    let next: serde_json::Value = serde_json::from_str(next.split_once(' ').unwrap().1).unwrap();
+    assert_eq!(next["menuTurn"], 2);
+    assert_eq!(next["knobPush"], 0);
+    assert!(next.get("vehicle").is_none());
+    drop(desk);
+    let mut w = world();
+    let form = format!(
+        "lever=0&feel=0&strength=100&damping=0&revision={}",
+        config(&mut w.desk)["revision"]
+    );
+    wait("vehicle rows", Duration::from_secs(4), || {
+        let text = w.desk.ask("/api/state", "");
+        let state: serde_json::Value =
+            serde_json::from_str(text.split_once(' ').unwrap().1).unwrap();
+        state["vehicle"]["rows"]
+            .as_array()
+            .is_some_and(|rows| !rows.is_empty() && rows.len() <= 7)
+    });
+    assert!(w.desk.ask("/api/haptics", &form).starts_with("409"));
+    assert!(
+        w.desk
+            .ask("/api/test-lamps", "enabled=1")
+            .starts_with("409")
+    );
+    "tuning, calibration, lamp read-back and game interlocks".into()
 }
 
 /// The lamps have a brightness of their own, and a short of their supply is named only while several of them are lit.
@@ -214,6 +537,9 @@ fn lamp_supply() -> String {
     w.desk.turn(9);
     w.desk.push();
     w.desk.turn(40);
+    // Wait for the end stop before reversing. Otherwise adjacent encoder
+    // events may coalesce and leave the menu one row short.
+    shows(&mut w.desk, "> Restart");
     w.desk.turn(-6);
     shows(&mut w.desk, "> Lamps: bright");
     w.desk.push();
@@ -250,6 +576,9 @@ fn buzzer() -> String {
     w.desk.turn(9);
     w.desk.push();
     w.desk.turn(40);
+    // Wait for the end stop before reversing. Otherwise adjacent encoder
+    // events may coalesce and leave the menu one row short.
+    shows(&mut w.desk, "> Restart");
     w.desk.turn(-7);
     shows(&mut w.desk, "> Volume 50%");
     w.desk.push();
@@ -516,8 +845,7 @@ fn cab_change() -> String {
     w.full_power();
     w.desk.brake(0.6);
     w.game.expect(BRAKE, 3.0, 1000);
-    // Cab active is the second function on the second page.
-    w.desk.turn(1);
+    // Cab active is the second function on the home page.
     shows(&mut w.desk, "Cab active");
     w.desk.push();
     w.desk.turn(1);
@@ -670,22 +998,46 @@ fn motor_fault() -> String {
     w.done(String::new())
 }
 
+/// The cab button and the screen share one state, and the pantographs go up and down by turns.
+fn start_buttons() -> String {
+    const PANTO: &str = "physics_input_impuls/pantograph_set_rq";
+    let mut w = world();
+    for value in [2.0, 0.0, 2.0] {
+        w.desk.press(37, true);
+        w.game.expect(PANTO, value, 500);
+        w.desk.press(37, false);
+        w.game.expect(PANTO, 1.0, 500);
+    }
+    for value in [1.0, 0.0, 1.0] {
+        // The second time from the screen.
+        if value == 0.0 {
+            select_cab(&mut w.desk);
+            w.desk.push();
+        } else {
+            w.desk.press(38, true);
+        }
+        w.game.expect(CAB, value, 1000);
+        w.desk.press(38, false);
+        sleep(100);
+    }
+    w.done(String::new())
+}
+
 /// A module without power for a moment, and one that never comes back, while its buttons are held.
 fn module_failure() -> String {
     let mut w = world();
-    let panto = "physics_input_impuls/pantograph_set_rq";
-    w.desk.press(38, true);
-    w.game.expect(panto, 2.0, 500);
+    w.desk.press(36, true);
+    w.game.expect(MAIN_SWITCH, 1.0, 500);
     w.desk.tell("module 4 0");
-    let released = w.game.expect(panto, 1.0, 1500);
-    w.desk.press(38, false);
+    let released = w.game.expect(MAIN_SWITCH, 0.0, 1500);
+    w.desk.press(36, false);
     w.desk.tell("module 4 1");
     w.desk.wait_levers(1);
-    w.desk.press(38, true);
-    w.game.expect(panto, 2.0, 500);
+    w.desk.press(36, true);
+    w.game.expect(MAIN_SWITCH, 1.0, 500);
     w.desk.tell("bus 0");
-    let hung = w.game.expect(panto, 1.0, 1500);
-    w.desk.press(38, false);
+    let hung = w.game.expect(MAIN_SWITCH, 0.0, 1500);
+    w.desk.press(36, false);
     w.desk.tell("bus 1");
     w.desk.wait_levers(1);
     w.desk.drive(0.0);
@@ -745,7 +1097,6 @@ fn stuck_button() -> String {
 /// A function of the screen is let go of after half a second, also when the desk is disconnected before that.
 fn pulse_and_disconnect() -> String {
     let mut w = world();
-    w.desk.turn(1);
     shows(&mut w.desk, "Cab active");
     w.desk.push();
     w.desk.turn(3);
@@ -764,7 +1115,6 @@ fn pulse_and_disconnect() -> String {
 fn press_in_a_gap() -> String {
     let mut w = world();
     w.app.go_wireless(&w.desk);
-    w.desk.turn(1);
     shows(&mut w.desk, "Cab active");
     w.desk.push();
     w.desk.turn(1);
@@ -790,10 +1140,19 @@ pub fn select_cab(desk: &mut Desk) {
         desk.push();
     }
     shows(desk, ">");
-    if !desk.screen().contains(">Cab active") {
-        // From the top of the list, wherever it was left.
-        desk.turn(-32);
-        desk.turn(1);
+    // Send a single movement from the visible selection. Opposite turns made
+    // before core 0 drains the encoder queue can be summed into one event.
+    // In particular, -32 then +1 used to leave the cursor on the first row.
+    let screen = desk.screen();
+    let row = |needle: &str| {
+        screen
+            .split('|')
+            .position(|line| line.contains(needle))
+            .unwrap_or_else(|| panic!("missing {needle} on {screen}")) as i32
+    };
+    let steps = row("Cab active") - row(">");
+    if steps != 0 {
+        desk.turn(steps);
     }
     shows(desk, ">Cab active");
 }
@@ -802,7 +1161,6 @@ pub fn select_cab(desk: &mut Desk) {
 fn press_in_a_long_gap() -> String {
     let mut w = world();
     w.app.go_wireless(&w.desk);
-    w.desk.turn(1);
     // At once, when the network library still takes it, and later, when it waits in the firmware.
     for wait_ms in [0, 200] {
         select_cab(&mut w.desk);
@@ -826,7 +1184,6 @@ fn press_in_a_long_gap() -> String {
 /// another function than the screen showed.
 fn press_in_a_long_stall() -> String {
     let mut w = world();
-    w.desk.turn(1);
     select_cab(&mut w.desk);
     let start = Instant::now();
     w.desk.tell("stall 2500");
@@ -878,7 +1235,6 @@ fn nobody_reads() -> String {
     };
     pause(&mut port, 500);
     events(&mut port);
-    desk.turn(1);
     shows(&mut desk, "Test");
     desk.push();
     // All buffers are full after this.
@@ -901,16 +1257,15 @@ fn frozen_app() -> String {
         if wifi {
             w.app.go_wireless(&w.desk);
         }
-        w.desk.turn(1);
         select_cab(&mut w.desk);
         w.full_power();
         let start = Instant::now();
         w.app.frozen.store(true, Ordering::Relaxed);
         for _ in 0..2 {
             w.desk.push();
-            w.desk.press(37, true);
+            w.desk.press(36, true);
             sleep(100);
-            w.desk.press(37, false);
+            w.desk.press(36, false);
             sleep(1200);
         }
         w.app.frozen.store(false, Ordering::Relaxed);
@@ -921,7 +1276,7 @@ fn frozen_app() -> String {
         select_cab(&mut w.desk);
         w.desk.push();
         w.game.expect(CAB, 1.0, 1000);
-        w.desk.press(37, true);
+        w.desk.press(36, true);
         w.game.expect(MAIN_SWITCH, 1.0, 1000);
         w.done(String::new());
     }
@@ -982,7 +1337,6 @@ fn calibrate_without_bus() -> String {
 /// Pushed and then turned while core 0 is busy: the function that was selected acts, not the next one.
 fn knob_order() -> String {
     let mut w = world();
-    w.desk.turn(1);
     shows(&mut w.desk, "Cab active");
     w.desk.push();
     w.desk.turn(1);

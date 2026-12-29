@@ -30,6 +30,31 @@ pub fn controller_state(state: State<'_, Mutex<AppState>>) -> Result<Value, Stri
     ask_json(&state, "/api/state")
 }
 
+#[tauri::command(async)]
+pub fn set_haptics(
+    lever: u8,
+    feel: u8,
+    strength: u8,
+    damping: u8,
+    revision: u32,
+    state: State<'_, Mutex<AppState>>,
+) -> Result<(), String> {
+    let form = format!(
+        "lever={lever}&feel={feel}&strength={strength}&damping={damping}&revision={revision}"
+    );
+    ask(&state, "/api/haptics", Some(form)).map(drop)
+}
+
+#[tauri::command(async)]
+pub fn test_lamps(enabled: bool, state: State<'_, Mutex<AppState>>) -> Result<(), String> {
+    ask(
+        &state,
+        "/api/test-lamps",
+        Some(format!("enabled={}", u8::from(enabled))),
+    )
+    .map(drop)
+}
+
 /// Zones are percentages of the travel. `brake` is a lever with two ends and no neutral position. The controller refuses
 /// a lever that was read before its last change, its `revision`.
 #[tauri::command(async)]

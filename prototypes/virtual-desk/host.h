@@ -299,6 +299,7 @@ struct WebServer {
 template <typename Server> using WebServerTemplate = WebServer;
 
 // ---- Screen: keeps the letters, not the pixels
+#define DRAGON_SCREEN_TRACE 1
 
 struct Print {
   virtual ~Print() {}

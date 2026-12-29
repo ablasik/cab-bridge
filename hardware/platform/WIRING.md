@@ -233,7 +233,7 @@ A lever board has no fixed address: at the start the Pico releases one module af
 The front of a board is the side with the printed name (`DragonBridge main r10` and so on), the back is the other side. The reference (R1, C3, U2) is printed next to each part, a dot marks pin 1 of parts
 with more than two pins. Where the direction matters, the table says it.
 
-The `lid` board is used twice. Its values name the direction buttons (TYL, 0, PRZOD, left to right). On the start plate the same three places are PANTO ▲, WS and PANTO ▼.
+The `lid` board is used twice. Its values name the direction buttons (TYL, 0, PRZOD, left to right). On the start plate the same three places are KABINA, PANTO and WS.
 
 The letter before `/12V/A` in the order number of a button is the colour of its ring: Y yellow, W white, B blue, R red.
 

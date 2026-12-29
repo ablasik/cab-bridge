@@ -1,6 +1,8 @@
-import { Stage } from '@/components/stage'
+import { cruiseFromStop, cruiseTravel } from '@/lib/lever'
+import { useState } from 'react'
+import { Tuning } from '@/features/twin/tools'
+import type { Twin } from '@/features/twin/twin-page'
 import { useBridgeStore } from '@/hooks/use-bridge-store'
-import { useController } from '@/hooks/use-controller'
 import { EMERGENCY_BUTTON, KNOB_AXIS, useIsDesk } from '@/hooks/use-desk'
 import { useProfileDraft } from '@/hooks/use-profile-draft'
 import { useT } from '@/lib/i18n'
@@ -10,12 +12,12 @@ import { isButtonPressed } from '@/types/controller'
 import { LeverPicture } from './lever-picture'
 import { LeverSettings } from './lever-settings'
 
-export function LeversPage() {
+export function useLevers(twin: Twin) {
     const t = useT()
     const { serialConnected, controllerState, lever, openLever } =
         useBridgeStore()
     const { profile } = useProfileDraft()
-    const controller = useController(serialConnected, true)
+    const controller = twin.controller
     const isDesk = useIsDesk()
 
     const axes = (profile?.axes ?? []).filter((a) => a.index !== KNOB_AXIS)
@@ -29,36 +31,91 @@ export function LeversPage() {
     const nameOf = (i: number) =>
         axes.find((a) => a.index === i)?.name ?? t('Lever {n}', { n: i + 1 })
 
-    if (index === undefined)
-        return (
-            <Stage className="grid h-full place-items-center">
-                <p className="max-w-sm text-center text-muted-foreground">
-                    {t(
-                        'This vehicle has no levers. Add them in the profile editor, under Settings.'
-                    )}
-                </p>
-            </Stage>
-        )
-
     const axis = axes.find((a) => a.index === index)
     const config = controller.config?.levers[index]
     const twoEnds =
         config?.brake ??
         ((axis?.stepLabels.length ?? 0) > 1 && axis?.neutral === undefined)
     const raw = serialConnected ? (controllerState.axes[index] ?? -1) : -1
+    const cruise = config && cruiseFromStop(config)
+    const off = axis?.offBelow !== undefined && raw >= 0 && raw <= 8192
+    const encoder = twin.positions[twin.indices.indexOf(index)]
+    const visual = cruise
+        ? encoder == null
+            ? cruiseTravel(raw)
+            : Math.round(encoder * 16383)
+        : raw
     const readout = readLever(
         axis,
         raw,
-        isDesk && !twoEnds && isButtonPressed(controllerState, EMERGENCY_BUTTON)
+        isDesk &&
+            !twoEnds &&
+            !cruise &&
+            isButtonPressed(controllerState, EMERGENCY_BUTTON)
     )
 
+    return {
+        controller,
+        axes,
+        indexes,
+        index,
+        axis,
+        nameOf,
+        twoEnds,
+        readout,
+        off,
+        raw: visual,
+        openLever,
+        isDesk
+    }
+}
+type LeverData = ReturnType<typeof useLevers>
+export function LeverView({ levers }: { levers: LeverData }) {
+    return <LeverPicture raw={levers.raw} twoEnds={levers.twoEnds} />
+}
+export function LeversPage({
+    levers,
+    twin
+}: {
+    levers: LeverData
+    twin: Twin
+}) {
+    const {
+        index,
+        indexes,
+        axis,
+        nameOf,
+        twoEnds,
+        readout,
+        openLever,
+        axes,
+        controller,
+        isDesk
+    } = levers
+    const t = useT()
+    const { calibrating } = useBridgeStore()
+    const [tab, setTab] = useState<'Assignment' | 'Haptics' | 'Calibration'>(
+        calibrating ? 'Calibration' : 'Assignment'
+    )
+    const side = twin.indices.indexOf(index)
+    const canTune = side !== -1 && isDesk
+    const current = !canTune && tab === 'Haptics' ? 'Assignment' : tab
+    if (index === undefined)
+        return (
+            <p className="text-muted-foreground">
+                {t(
+                    'This vehicle has no levers. Add them in the profile editor, under Settings.'
+                )}
+            </p>
+        )
     return (
-        <div className="grid h-full grid-cols-[minmax(0,1fr)_27.5rem]">
-            <Stage>
+        <>
+            <h2>{nameOf(index)}</h2>
+            {indexes.length > 2 && (
                 <div
                     role="group"
                     aria-label={t('Levers')}
-                    className="absolute top-6 left-7 z-10 flex flex-wrap gap-1.5"
+                    className="mt-4 flex flex-wrap gap-1"
                 >
                     {indexes.map((i) => (
                         <button
@@ -77,30 +134,66 @@ export function LeversPage() {
                         </button>
                     ))}
                 </div>
-                <LeverPicture raw={raw} twoEnds={twoEnds} />
-                <p className="absolute bottom-7 left-8">
-                    <b className="block text-[44px] leading-tight font-semibold tracking-tight tabular-nums">
-                        {readout.word
-                            ? t(readout.word)
-                            : (readout.value ?? '–')}
-                    </b>
-                    <span className="text-muted-foreground">
-                        {!serialConnected
-                            ? t('Desk not connected')
-                            : readout.step
-                              ? t('Position {n} of {total}', {
-                                    n: readout.step.at + 1,
-                                    total: readout.step.of
-                                })
-                              : readout.detail && t(readout.detail)}
-                    </span>
-                </p>
-            </Stage>
-            <aside className="min-h-0 overflow-auto border-l bg-card px-6.5 pt-6.5 pb-3">
-                <h2 className="text-[26px] leading-tight font-semibold">
-                    {nameOf(index)}
-                </h2>
+            )}
+            <div className="tab-strip" aria-label={t('Levers')} role="group">
+                {(['Assignment', 'Haptics', 'Calibration'] as const).map(
+                    (label) =>
+                        label === 'Haptics' && !canTune ? null : (
+                            <button
+                                key={label}
+                                type="button"
+                                aria-pressed={current === label}
+                                onClick={() => setTab(label)}
+                            >
+                                {t(label)}
+                            </button>
+                        )
+                )}
+            </div>
+            <div className="my-4 grid gap-2">
+                <div className="flex items-center justify-between gap-3 text-sm">
+                    <span>{t('Position')}</span>
+                    <strong className="tabular-nums text-warning">
+                        {levers.off
+                            ? t('Off')
+                            : readout.word
+                              ? t(readout.word)
+                              : (readout.value ?? '—')}
+                    </strong>
+                </div>
+                <progress
+                    aria-label={t('Position')}
+                    className="h-2 w-full accent-live"
+                    max={16383}
+                    value={Math.max(0, levers.raw)}
+                />
+                <small className="text-muted-foreground">
+                    {levers.raw < 0
+                        ? t('No desk frames')
+                        : readout.step
+                          ? t('Position {n} of {total}', {
+                                n: readout.step.at + 1,
+                                total: readout.step.of
+                            })
+                          : readout.detail && t(readout.detail)}
+                </small>
+            </div>
+            {current === 'Haptics' ? (
+                <div className="grid gap-3 text-sm">
+                    <Tuning
+                        key={
+                            index +
+                            '-' +
+                            twin.tools.config?.levers[index]?.source
+                        }
+                        onCalibrate={() => setTab('Calibration')}
+                        side={side}
+                        {...twin.tools}
+                    />
+                </div>
+            ) : (
                 <LeverSettings
+                    calibration={current === 'Calibration'}
                     key={index}
                     index={index}
                     axis={axis}
@@ -109,7 +202,7 @@ export function LeversPage() {
                     step={readout.step?.at}
                     controller={controller}
                 />
-            </aside>
-        </div>
+            )}
+        </>
     )
 }

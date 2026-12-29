@@ -111,14 +111,6 @@
         },
         {
             "index": 36,
-            "name": "Panto Lower",
-            "type": "Set",
-            "mqttTopic": "physics_input_163/pantograph",
-            "valueOff": 0,
-            "valueOn": 0
-        },
-        {
-            "index": 37,
             "name": "Main Switch",
             "type": "Momentary",
             "mqttTopic": "physics_input_163/init_main_switch_rq",
@@ -126,12 +118,20 @@
             "valueOn": 1
         },
         {
-            "index": 38,
-            "name": "Panto Raise",
-            "type": "Set",
+            "index": 37,
+            "name": "Pantographs",
+            "type": "Switch",
             "mqttTopic": "physics_input_163/pantograph",
             "valueOff": 0,
             "valueOn": 3
+        },
+        {
+            "index": 38,
+            "name": "Cab On/Off",
+            "type": "Switch",
+            "mqttTopic": "physics_input_163/cabin_activation",
+            "valueOff": 0,
+            "valueOn": 1
         },
         {
             "index": 61,
@@ -734,9 +734,7 @@
             "Horn Left": "Syrena lewa",
             "Emergency Stop": "Hamulec nagły",
             "Horn Right": "Syrena prawa",
-            "Panto Lower": "Pantograf dół",
             "Main Switch": "Wyłącznik szybki",
-            "Panto Raise": "Pantograf góra",
             "Brake Release": "Odluźniacz",
             "Cruise +5": "Tempomat +5",
             "SHP": "SHP",
@@ -808,7 +806,8 @@
             "Head front R": "Ref. przód P",
             "Head rear L": "Ref. tył L",
             "Head rear R": "Ref. tył P",
-            "Radiostop": "Radiostop"
+            "Radiostop": "Radiostop",
+            "Cab On/Off": "Kabina wł./wył."
         }
     }
 }

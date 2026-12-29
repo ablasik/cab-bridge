@@ -24,6 +24,8 @@ struct InputState {
   MotorView motors[MODULES];
   bool desk;            // this Pico sits on the main board of the desk
   bool held[LEVERS];    // no power until this drive lever was at neutral
+  uint8_t menuTurn, lightTurn, knobPush;  // 24 clicks per revolution, then the LIGHT and MENU switch bits
+  uint64_t lampBits;     // lamp commands after the port limit and lamp test
   uint8_t lost;         // desk: bit per lever module in use that does not answer
   bool lampSupply;      // desk: a charger with 20 V feeds the button lamps and the motors
   bool lampVolts;       // desk: the converter for the 12 V works

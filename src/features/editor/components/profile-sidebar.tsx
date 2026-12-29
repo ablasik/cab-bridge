@@ -49,14 +49,14 @@ export function ProfileSidebar({ editor }: { editor: ProfileEditorState }) {
     }
 
     return (
-        <div className="flex w-56 shrink-0 flex-col border-r">
+        <div className="flex w-[clamp(225px,21vw,322px)] shrink-0 flex-col border-r bg-card">
             <Button
                 variant="ghost"
                 className="mx-2 mt-2 justify-start"
-                onClick={() => setPage('settings')}
+                onClick={() => setPage('vehicles')}
             >
                 <ArrowLeftIcon />
-                {t('Back to settings')}
+                {t('Vehicles')}
             </Button>
             {/* Header */}
             <div className="flex h-11 shrink-0 items-center justify-between border-b pr-2 pl-4">

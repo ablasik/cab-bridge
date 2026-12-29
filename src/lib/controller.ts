@@ -10,6 +10,9 @@ const leverConfigSchema = z.object({
     brake: z.number().transform((v) => v === 1),
     low: z.number(),
     neutral: z.number(),
+    feel: z.number().optional(),
+    strength: z.number().optional(),
+    damping: z.number().optional(),
     high: z.number()
 })
 
@@ -24,7 +27,33 @@ const configSchema = z.object({
 
 const stateSchema = z.object({
     revision: z.number().optional(),
-    levers: z.array(z.object({ raw: z.number(), status: z.number() })),
+    levers: z.array(
+        z.object({
+            raw: z.number(),
+            status: z.number(),
+            motor: z.number().optional(),
+            fault: z.number().optional(),
+            temperature: z.number().optional()
+        })
+    ),
+    vehicle: z
+        .object({
+            selected: z.number(),
+            mode: z.number(),
+            rows: z.array(z.tuple([z.string(), z.string()])).max(7)
+        })
+        .optional(),
+    menuTurn: z.number().optional(),
+    lightTurn: z.number().optional(),
+    knobPush: z.number().optional(),
+    playing: z.boolean().optional(),
+    sweeping: z.boolean().optional(),
+    portMv: z.number().optional(),
+    weakFive: z.boolean().optional(),
+    lampVolts: z.boolean().optional(),
+    lampShort: z.boolean().optional(),
+    lost: z.number().optional(),
+    lights: z.string().optional(),
     /** The charger has 20 V and 1.5 A, for lamps and motors. Only the desk measures it. */
     lampSupply: z.boolean(),
     /** The USB-C controller of the desk answers and is set up. Firmware before 2.1.0 does not say. */
@@ -37,7 +66,7 @@ export type ControllerLive = z.output<typeof stateSchema>
 export type LeverPoint = 'low' | 'neutral' | 'high'
 
 /** FIRMWARE_VERSION in src-firmware/firmware/app.h: what this app was made for. */
-export const DESK_FIRMWARE = '3.1.0'
+export const DESK_FIRMWARE = '3.2.0'
 
 export function versionProblem(firmware: string) {
     const [theirs, ours] = [firmware, DESK_FIRMWARE].map((v) =>
@@ -71,14 +100,32 @@ export function deskProblem(state: ControllerLive) {
     const find = (status: number) =>
         state.levers.findIndex((l) => l.status === status)
     if (!state.powerBoard) return 'powerBoard'
+    if (state.lampShort || state.weakFive) return 'supplyFault'
     if (!state.lampSupply) return 'weakCharger'
     if (find(LEVER_STATUS.searching) >= 0) return 'searching'
     if (find(LEVER_STATUS.noSensor) >= 0) return 'noSensor'
     const calibrate = find(LEVER_STATUS.notCalibrated)
-    return calibrate < 0 ? null : { calibrate }
+    if (calibrate >= 0) return { calibrate }
+    if (state.levers.some((l) => l.fault)) return 'motorFault'
+    return null
 }
 
 export const controllerApi = {
+    haptics: (
+        lever: number,
+        feel: number,
+        strength: number,
+        damping: number,
+        revision: number
+    ) =>
+        invoke<void>('set_haptics', {
+            lever,
+            feel,
+            strength,
+            damping,
+            revision
+        }),
+    lamps: (enabled: boolean) => invoke<void>('test_lamps', { enabled }),
     config: async () => configSchema.parse(await invoke('controller_config')),
     live: async () => stateSchema.parse(await invoke('controller_state')),
     /** The desk takes the whole lever: change the one it has now, and it refuses when that is old again. */

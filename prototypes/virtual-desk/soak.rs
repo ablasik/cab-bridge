@@ -13,16 +13,14 @@ use crate::{sleep, wait};
 const LIMIT_MS: u64 = 3000;
 
 /// Buttons by their bit, with their topic, the pressed value and the other one.
-const BUTTONS: [(u8, &str, f32, f32); 9] = [
+const BUTTONS: [(u8, &str, f32, f32); 7] = [
     (0, "direction_rq", 1.0, 0.0),
     (1, "direction_rq", 2.0, 0.0),
     (2, "direction_rq", -1.0, 0.0),
     (6, "security_system_button", 1.0, 0.0),
     (7, "sanding_rq", 1.0, 0.0),
     (8, "horn", 1.0, 0.0),
-    (36, "pantograph_set_rq", 0.0, 1.0),
-    (37, "main_switch", 1.0, 0.0),
-    (38, "pantograph_set_rq", 2.0, 1.0),
+    (36, "main_switch", 1.0, 0.0),
 ];
 
 fn topic(field: &str) -> String {
@@ -69,9 +67,9 @@ struct Soak {
 /// What the game gets for a place of the drive lever: a neutral zone of 7 % of the travel, 1 % left at the ends.
 fn expected(place: f64) -> f32 {
     let part = if place < 0.0 {
-        (place * 0.4 + 0.07) / 0.325
+        (place * 0.35 + 0.07) / 0.275
     } else {
-        (place * 0.45 - 0.07) / 0.37
+        (place * 0.5 - 0.07) / 0.42
     };
     if (place < 0.0) == (part < 0.0) {
         part.clamp(-1.0, 1.0) as f32
@@ -90,8 +88,8 @@ impl Soak {
 
     fn settled(&self, place: f64) {
         let value = expected(place);
-        // Neutral has to be exactly 0, but not at the edge of its zone, at 0.156 and -0.175.
-        let neutral = place.abs() < 0.14;
+        // Neutral has to be exactly 0, but not at the edge of its zone, at 0.14 and -0.20.
+        let neutral = (-0.19..0.13).contains(&place);
         let near = |v: f32| (v - value).abs() < 0.012 && (v == 0.0 || !neutral);
         let what = format!("drive_handle near {value} for {place}");
         wait(&what, Duration::from_millis(LIMIT_MS), || {
@@ -364,11 +362,7 @@ impl Soak {
 
     fn vehicle_page(&mut self) {
         wait("vehicle functions", Duration::from_secs(8), || {
-            let screen = self.w.desk.screen();
-            if screen.contains("Drive 1/6") {
-                self.w.desk.turn(1);
-            }
-            screen.contains("Cab active")
+            self.w.desk.screen().contains("Cab active")
         });
         select_cab(&mut self.w.desk);
     }

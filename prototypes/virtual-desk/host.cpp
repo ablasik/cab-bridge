@@ -3,6 +3,7 @@
 #include "host.h"
 #include "../../src-firmware/test/motor.h"
 #include "dhcp.h"
+#include "polish.h"
 #include <arpa/inet.h>
 #include <atomic>
 #include <chrono>
@@ -343,7 +344,10 @@ void command(const std::string& line) {
     for (auto& [at, letter] : letters) {
       if (at.first != y) text += '|';
       y = at.first;
-      if (letter != ' ' || text.back() != ' ') text += letter;
+      // A screen glyph occupies one cell. The process reader expects UTF-8.
+      const unsigned code = (uint8_t)letter;
+      if (code >= POLISH && code < POLISH + POLISH_LETTERS) text.append(POLISH_UTF8 + 2 * (code - POLISH), 2);
+      else if (letter != ' ' || text.back() != ' ') text += letter;
     }
     say("screen %s\n", text.c_str());
   } else say("fault unknown command: %s\n", line.c_str());

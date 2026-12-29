@@ -116,14 +116,6 @@
         },
         {
             "index": 36,
-            "name": "Panto Lower",
-            "type": "Momentary",
-            "mqttTopic": "physics_input_en57/pantograph_all_down_rq",
-            "valueOff": -1,
-            "valueOn": 1
-        },
-        {
-            "index": 37,
             "name": "Main Switch",
             "type": "Momentary",
             "mqttTopic": "physics_input_en57/close_main_switch_rq",
@@ -131,13 +123,23 @@
             "valueOn": 1
         },
         {
-            "index": 38,
-            "name": "Panto Raise",
-            "type": "Momentary",
+            "index": 37,
+            "name": "Pantographs",
+            "type": "Switch",
             "mqttTopic": "physics_input_en57/pantograph_front_up_rq",
-            "valueOff": -1,
+            "valueOff": 1,
             "valueOn": 1,
-            "also": ["physics_input_en57/pantograph_rear_up_rq"]
+            "also": ["physics_input_en57/pantograph_rear_up_rq"],
+            "offTopic": "physics_input_en57/pantograph_all_down_rq",
+            "rest": -1
+        },
+        {
+            "index": 38,
+            "name": "Cab On/Off",
+            "type": "Switch",
+            "mqttTopic": "physics_input_en57/active_cabin_rq",
+            "valueOff": -1,
+            "valueOn": 1
         }
     ],
     "leds": [
@@ -783,9 +785,7 @@
             "SHP/CA Ack": "Kasowanie SHP/CA",
             "Horn Low": "Syrena niska",
             "Emergency Stop": "Hamulec nagły",
-            "Panto Lower": "Pantograf dół",
             "Main Switch": "Wyłącznik szybki",
-            "Panto Raise": "Pantograf góra",
             "SHP": "SHP",
             "CA": "CA",
             "Breaker": "Wył. szybki",
@@ -843,7 +843,9 @@
             "End front L": "Koniec przód L",
             "End front R": "Koniec przód P",
             "End rear L": "Koniec tył L",
-            "End rear R": "Koniec tył P"
+            "End rear R": "Koniec tył P",
+            "Pantographs": "Pantografy",
+            "Cab On/Off": "Kabina wł./wył."
         }
     }
 }

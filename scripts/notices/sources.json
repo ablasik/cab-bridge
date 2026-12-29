@@ -157,5 +157,20 @@
             "https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.3650.58/License"
         ],
         "note": "SDK 1.0.3650.58 is the one webview2-com-sys 0.39.1 states in its CHANGELOG."
+    },
+    "npm:@react-three/fiber": {
+        "files": ["react-three-fiber.txt"],
+        "urls": [
+            "https://raw.githubusercontent.com/pmndrs/react-three-fiber/master/LICENSE"
+        ],
+        "note": "The npm package declares MIT and omits the licence file. Upstream LICENSE blob 493cfb3c8335c31bea327e0e27a8cb22004111d7."
+    },
+    "npm:maath": {
+        "files": ["maath.txt"],
+        "urls": [
+            "https://github.com/pmndrs/math/blob/626d198fbae28ba82f2f1b184db7fcafd4d23846/packages/maath/package.json",
+            "https://opensource.org/license/mit"
+        ],
+        "note": "The 0.10.8 tag and npm manifest declare MIT. Neither ships a licence file or a copyright line. The standard MIT text uses collective attribution to the maath contributors."
     }
 }

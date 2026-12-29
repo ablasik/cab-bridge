@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import { DESK_BUTTONS } from '@/assets/desk'
-import { Stage } from '@/components/stage'
 import { useBridgeStore } from '@/hooks/use-bridge-store'
 import { EMERGENCY_BUTTON, useIsDesk } from '@/hooks/use-desk'
 import { useProfileDraft } from '@/hooks/use-profile-draft'
@@ -10,9 +9,9 @@ import { ButtonPanel } from './button-panel'
 import { ButtonSettings } from './button-settings'
 import { ExtraButtons } from './extra-buttons'
 
-export function ButtonsPage() {
+export function useButtons() {
     const t = useT()
-    const { controllerState, serialConnected } = useBridgeStore()
+    const { controllerState, serialConnected, page } = useBridgeStore()
     const { profile } = useProfileDraft()
     const isDesk = useIsDesk()
     const [selected, setSelected] = useState<number | null>(null)
@@ -48,8 +47,8 @@ export function ButtonsPage() {
         const now = signature ? signature.split(',').map(Number) : []
         const fresh = now.find((i) => !before.current.includes(i))
         before.current = now
-        if (fresh !== undefined) setSelected(fresh)
-    }, [signature])
+        if (page === 'buttons' && fresh !== undefined) setSelected(fresh)
+    }, [signature, page])
 
     const nameOf = (i: number) => {
         if (isDesk && i === EMERGENCY_BUTTON) return t('End of a lever')
@@ -57,40 +56,56 @@ export function ButtonsPage() {
         return known ? t(known.name) : t('Button {n}', { n: i })
     }
 
+    return { isDesk, index, pressed, setSelected, others, nameOf, profile }
+}
+export function ButtonView({
+    buttons
+}: {
+    buttons: ReturnType<typeof useButtons>
+}) {
+    const { isDesk, index, pressed, setSelected, others, nameOf } = buttons
     return (
-        <div className="grid h-full grid-cols-[minmax(0,1fr)_27.5rem]">
-            <Stage className="flex flex-col">
-                {isDesk && (
-                    <ButtonPanel
-                        selected={index}
-                        pressed={pressed}
-                        onSelect={setSelected}
-                    />
-                )}
-                <ExtraButtons
-                    indexes={others}
+        <div className="absolute inset-0 flex flex-col">
+            {isDesk && (
+                <ButtonPanel
                     selected={index}
                     pressed={pressed}
-                    fill={!isDesk}
-                    nameOf={nameOf}
                     onSelect={setSelected}
                 />
-            </Stage>
-            <aside className="flex min-h-0 flex-col border-l bg-card">
-                {index !== undefined && profile ? (
-                    <ButtonSettings
-                        key={index}
-                        index={index}
-                        name={nameOf(index)}
-                        nameOf={nameOf}
-                        lamps={isDesk}
-                    />
-                ) : (
-                    <p className="p-6.5 text-muted-foreground">
-                        {t('Press a button on the controller to select it.')}
-                    </p>
-                )}
-            </aside>
+            )}
+            <ExtraButtons
+                indexes={others}
+                selected={index}
+                pressed={pressed}
+                fill={!isDesk}
+                nameOf={nameOf}
+                onSelect={setSelected}
+            />
         </div>
+    )
+}
+export function ButtonsPage({
+    buttons
+}: {
+    buttons: ReturnType<typeof useButtons>
+}) {
+    const { index, profile, nameOf, isDesk } = buttons
+    const t = useT()
+    return (
+        <>
+            {index !== undefined && profile ? (
+                <ButtonSettings
+                    key={index}
+                    index={index}
+                    name={nameOf(index)}
+                    nameOf={nameOf}
+                    lamps={isDesk}
+                />
+            ) : (
+                <p className="p-6.5 text-muted-foreground">
+                    {t('Press a button on the controller to select it.')}
+                </p>
+            )}
+        </>
     )
 }

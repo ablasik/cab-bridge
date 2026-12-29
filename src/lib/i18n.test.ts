@@ -30,3 +30,27 @@ test('backend messages are translated with their details', () => {
     applyLanguage('en')
     assert.equal(tMessage('Port COM3 not found'), 'Port COM3 not found')
 })
+
+test('calibration errors distinguish the neutral detent, range and sensor', () => {
+    applyLanguage('pl')
+    try {
+        assert.equal(
+            tMessage('Neutral is too close to an end stop.'),
+            'Położenie neutralne jest zbyt blisko ogranicznika.'
+        )
+        assert.equal(
+            tMessage('Store both end stops before neutral.'),
+            'Zapisz oba skrajne położenia przed ustawieniem zera.'
+        )
+        assert.equal(
+            tMessage('This lever does not use a manual neutral point.'),
+            'Ta dźwignia nie wymaga ręcznego ustawiania zera.'
+        )
+        assert.equal(
+            tMessage('The lever sensor does not answer'),
+            'Czujnik dźwigni nie odpowiada'
+        )
+    } finally {
+        applyLanguage('en')
+    }
+})

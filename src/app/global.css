@@ -4,9 +4,9 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-    --background: oklch(0.945 0.008 255);
+    --background: oklch(0.972 0.006 255);
     --foreground: oklch(0.24 0.035 262);
-    --card: oklch(0.99 0.002 255);
+    --card: oklch(1 0 0);
     --card-foreground: oklch(0.24 0.035 262);
     --popover: oklch(0.99 0.002 255);
     --popover-foreground: oklch(0.24 0.035 262);
@@ -24,11 +24,11 @@
     --success-foreground: oklch(0.99 0 0);
     --warning: oklch(0.55 0.12 70);
     --warning-foreground: oklch(0.99 0 0);
-    --border: oklch(0.86 0.012 255);
+    --border: oklch(0.897 0.014 255);
     --input: oklch(0.8 0.014 255);
     --ring: oklch(0.5 0.1 260);
-    --stage: oklch(0.905 0.012 255);
-    --stage-light: oklch(0.955 0.006 255);
+    --stage: oklch(0.922 0.019 255);
+    --stage-light: oklch(0.995 0.002 255);
     --track: oklch(0.87 0.012 255);
     --live: oklch(0.8 0.155 82);
     --live-foreground: oklch(0.22 0.03 80);
@@ -67,8 +67,8 @@
     --border: oklch(0.38 0.025 262);
     --input: oklch(0.44 0.026 262);
     --ring: oklch(0.7 0.115 257);
-    --stage: oklch(0.44 0.03 260);
-    --stage-light: oklch(0.6 0.03 260);
+    --stage: oklch(0.3 0.039 260);
+    --stage-light: oklch(0.39 0.045 260);
     --track: oklch(0.4 0.024 262);
 }
 
@@ -156,4 +156,292 @@
     *:hover {
         scrollbar-color: var(--muted-foreground) transparent;
     }
+}
+
+@layer components {
+    .app-header {
+        @apply gap-10 px-7;
+        height: clamp(60px, 8.5vh, 74px);
+    }
+    .app-footer {
+        min-height: 38px;
+    }
+    .workspace {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) clamp(350px, 31vw, 480px);
+        height: 100%;
+        min-height: 0;
+        --inset: clamp(20px, 2.4vw, 40px);
+    }
+    .work-list,
+    .inspector {
+        min-width: 0;
+        min-height: 0;
+        overflow: auto;
+        overflow-wrap: anywhere;
+        padding: var(--inset);
+    }
+    .work-list {
+        padding: clamp(25px, 3.3vw, 60px);
+    }
+    .work-list h1,
+    .vehicle-name,
+    .work-list h2:first-child {
+        font-size: clamp(24px, 2.15vw, 36px);
+        line-height: 1.24;
+        letter-spacing: -0.032em;
+        font-weight: 660;
+    }
+    .inspector {
+        @apply border-l bg-card;
+    }
+    .inspector h2 {
+        font-size: 22px;
+        letter-spacing: -0.026em;
+        line-height: 1.28;
+        font-weight: 650;
+    }
+    .inspector h3,
+    .work-list h3 {
+        font-size: 15px;
+    }
+    .inspector p {
+        font-size: 14px;
+    }
+    .inspector > div.flex.items-center.border-b {
+        flex-wrap: wrap;
+    }
+    .inspector > div.flex.items-center.border-b > div:first-child {
+        min-width: 100%;
+    }
+    .button-inspector {
+        @apply flex flex-col p-0;
+    }
+    .button-inspector ul {
+        min-height: 145px;
+    }
+    .product-stage {
+        @apply relative isolate flex min-h-0 min-w-0 flex-col overflow-hidden;
+        background: radial-gradient(
+            ellipse at 50% 40%,
+            var(--stage-light),
+            var(--stage) 92%
+        );
+    }
+    .stage-head {
+        @apply flex items-center justify-between gap-4;
+        padding: var(--inset) var(--inset) 0;
+    }
+    .eyebrow {
+        @apply mb-1.5 block text-[11px] font-semibold tracking-[.13em] text-muted-foreground uppercase;
+    }
+    .vehicle-name {
+        @apply flex max-w-full items-center gap-2 text-left hover:text-primary;
+    }
+    .vehicle-name svg {
+        flex: none;
+    }
+    .dock-wrap {
+        @apply flex min-w-0 shrink-0 justify-center px-4;
+        padding-block: 12px var(--inset);
+    }
+    .part-dock {
+        @apply flex max-w-full items-center gap-1 overflow-x-auto rounded-xl border bg-card p-1.5 shadow-md shadow-primary/10;
+    }
+    .part-dock button,
+    .tab-strip button {
+        @apply flex shrink-0 items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium whitespace-nowrap text-muted-foreground hover:bg-muted;
+    }
+    .part-dock button[aria-current] {
+        @apply bg-primary text-primary-foreground;
+    }
+    .tab-strip {
+        @apply my-4 flex gap-1 rounded-xl bg-muted p-1;
+    }
+    .tab-strip button {
+        @apply flex-1 px-2 py-2 text-[13px];
+    }
+    .tab-strip button[aria-pressed='true'] {
+        @apply bg-card text-primary shadow-sm;
+    }
+    .jump,
+    .vehicle-row {
+        @apply flex w-full items-center gap-3 border-b py-4 text-left hover:bg-accent/50;
+    }
+    .jump svg,
+    .vehicle-row svg {
+        @apply shrink-0 text-muted-foreground;
+    }
+    .vehicle-row {
+        @apply border-0 px-4;
+    }
+    .vehicle-row[aria-pressed='true'] {
+        @apply bg-accent/60 text-primary;
+    }
+    .control-row {
+        @apply flex items-center gap-1 border-b;
+    }
+    .control-row > div {
+        flex: none;
+    }
+    .model-label {
+        --stem: clamp(30px, 5vh, 60px);
+        @apply relative rounded-lg border bg-card px-3 py-2 text-[13px] font-semibold whitespace-nowrap text-card-foreground shadow-md hover:text-primary;
+        transform: translateY(calc(-50% - var(--stem)));
+    }
+    .model-label.below {
+        --stem: clamp(55px, 10vh, 110px);
+        transform: translateY(calc(50% + var(--stem)));
+    }
+    .model-label::before,
+    .model-label::after {
+        position: absolute;
+        content: '';
+        left: 50%;
+        pointer-events: none;
+    }
+    .model-label::before {
+        width: 1px;
+        top: 100%;
+        height: var(--stem);
+        background: var(--muted-foreground);
+    }
+    .model-label.below::before {
+        top: auto;
+        bottom: 100%;
+    }
+    .model-label::after {
+        width: 14px;
+        height: 14px;
+        background: #223e66;
+        border: 3px solid white;
+        border-radius: 50%;
+        top: calc(100% + var(--stem));
+        transform: translate(-50%, -50%);
+        box-shadow: 0 0 0 4px #182e5550;
+    }
+    .model-label.below::after {
+        top: calc(-1 * var(--stem));
+    }
+    .model-label:hover::after {
+        background: var(--live);
+    }
+    @media (max-width: 1180px) {
+        .part-dock button {
+            padding: 8px;
+            font-size: 13px;
+        }
+        .part-dock svg {
+            display: none;
+        }
+        .app-header {
+            gap: 16px;
+            padding: 0 16px;
+        }
+        .app-header nav button {
+            padding: 0 10px;
+        }
+        .workspace {
+            --inset: 20px;
+        }
+    }
+    @media (max-height: 700px) {
+        .workspace {
+            --inset: 16px;
+        }
+        .stage-head {
+            padding-top: 12px;
+        }
+        .dock-wrap {
+            padding-block: 7px 12px;
+        }
+        .app-footer {
+            min-height: 31px;
+        }
+        .jump {
+            padding-block: 11px;
+        }
+        .model-label {
+            font-size: 12px;
+            padding: 5px 8px;
+            --stem: 24px;
+        }
+        .model-label.below {
+            --stem: 55px;
+        }
+    }
+    @media (max-width: 930px) {
+        .app-header nav svg,
+        .app-header > button img {
+            display: none;
+        }
+        .app-header {
+            gap: 6px;
+            padding: 0 10px;
+        }
+        .app-header nav button {
+            padding: 0 6px;
+        }
+        .part-dock button {
+            padding: 6px;
+            font-size: 12px;
+        }
+    }
+}
+@layer base {
+    button:not(:disabled),
+    summary {
+        cursor: pointer;
+    }
+    button:focus-visible,
+    summary:focus-visible {
+        outline: 2px solid var(--ring);
+        outline-offset: 2px;
+    }
+}
+.connection-pane > div {
+    flex-wrap: wrap;
+    gap: 12px;
+}
+.connection-pane > div > div:first-child {
+    flex: 1 0 100%;
+}
+.connection-pane [role='combobox'] {
+    min-width: 0;
+    flex: 1;
+}
+.cad-stage canvas {
+    mask-image:
+        linear-gradient(
+            to bottom,
+            transparent,
+            #000 11%,
+            #000 94%,
+            transparent
+        ),
+        linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
+    mask-composite: intersect;
+}
+.inspector progress {
+    appearance: none;
+    border: 0;
+    border-radius: 4px;
+    overflow: hidden;
+    background: var(--track);
+}
+.inspector progress::-webkit-progress-bar {
+    background: var(--track);
+}
+.inspector progress::-webkit-progress-value {
+    background: var(--live);
+}
+.inspector progress::-moz-progress-bar {
+    background: var(--live);
+}
+.control-row {
+    padding: 13px 6px;
+}
+.control-row[data-selected='true'] {
+    background: var(--accent);
+    box-shadow: inset 3px 0 var(--primary);
 }

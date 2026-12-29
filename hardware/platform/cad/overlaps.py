@@ -166,7 +166,7 @@ if __name__ == '__main__':
                         (round(float(trimesh.proximity.closest_point(M[o], p)[1].min()), 1), o[:34])
                         for o in S
                         if re.match(
-                            'Control top|Display plate|Direction plate|Start plate|Knob|Button (reverse|neutral|forward|panto|main)(?!.*(nut|ring))|Panel|Housing',
+                            'Control top|Display plate|Direction plate|Start plate|Knob|Button (reverse|neutral|forward|cab|panto|main)(?!.*(nut|ring))|Panel|Housing',
                             o,
                         )
                         and np.all(x.bounds[0] - 45 < M[o].bounds[1])

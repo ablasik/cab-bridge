@@ -106,15 +106,6 @@
         },
         {
             "index": 36,
-            "name": "Panto Lower",
-            "type": "Set",
-            "mqttTopic": "physics_input_et22/pantograph_front_rq_a",
-            "valueOff": 0,
-            "valueOn": -1,
-            "also": ["physics_input_et22/pantograph_back_rq"]
-        },
-        {
-            "index": 37,
             "name": "Main Switch",
             "type": "Momentary",
             "mqttTopic": "physics_input_et22/close_main_switch_rq",
@@ -122,13 +113,21 @@
             "valueOn": 1
         },
         {
-            "index": 38,
-            "name": "Panto Raise",
-            "type": "Set",
+            "index": 37,
+            "name": "Pantographs",
+            "type": "Switch",
             "mqttTopic": "physics_input_et22/pantograph_back_rq",
-            "valueOff": 0,
+            "valueOff": -1,
             "valueOn": 1,
             "also": ["physics_input_et22/pantograph_front_rq_a"]
+        },
+        {
+            "index": 38,
+            "name": "Cab On/Off",
+            "type": "Switch",
+            "mqttTopic": "physics_input_et22/active_cabin_rq",
+            "valueOff": 0,
+            "valueOn": 1
         },
         {
             "index": 61,
@@ -854,9 +853,7 @@
             "Horn Low": "Syrena niska",
             "Emergency Stop": "Hamulec nagły",
             "Horn High": "Syrena wysoka",
-            "Panto Lower": "Pantograf dół",
             "Main Switch": "Wyłącznik szybki",
-            "Panto Raise": "Pantograf góra",
             "Brake Release": "Odluźniacz",
             "SHP": "SHP",
             "CA": "CA",
@@ -927,7 +924,9 @@
             "End front L": "Koniec przód L",
             "End front R": "Koniec przód P",
             "End rear L": "Koniec tył L",
-            "End rear R": "Koniec tył P"
+            "End rear R": "Koniec tył P",
+            "Pantographs": "Pantografy",
+            "Cab On/Off": "Kabina wł./wył."
         }
     }
 }

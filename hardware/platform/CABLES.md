@@ -104,9 +104,9 @@ Both lid cables are the same. Contact and lamp 1 of a lid board belong to its **
 
 | Contact and lamp | Left module, direction plate | Right module, start plate |
 | ---------------- | ---------------------------- | ------------------------- |
-| 1 (right button) | PRZÓD                        | PANTO ▼                   |
-| 2                | 0                            | WS (main switch)          |
-| 3 (left button)  | TYŁ                          | PANTO ▲                   |
+| 1 (right button) | PRZÓD                        | WS (main switch)          |
+| 2                | 0                            | PANTO                     |
+| 3 (left button)  | TYŁ                          | KABINA                    |
 
 ### Motor and encoder
 

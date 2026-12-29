@@ -33,9 +33,8 @@ import {
 
 // ── Constants ────────────────────────────────────────────────────────
 
-export type Page =
-    'desk' | 'levers' | 'buttons' | 'screen' | 'settings' | 'editor'
-
+import type { Page } from '@/lib/navigation'
+export type { Page } from '@/lib/navigation'
 /** The controller sends 125 frames a second. */
 const SILENCE_MS = 1500
 /** -1 is a lever without a position. */
@@ -80,7 +79,10 @@ export interface BridgeState {
     /** A page with unsaved work can ask before it is left. */
     guardPage: (mayLeave: (() => Promise<boolean>) | null) => void
     mayLeavePage: () => Promise<boolean>
-    openLever: (lever: number) => void
+    editorProfile: string | null | undefined
+    openEditor: (name?: string) => Promise<void>
+    calibrating: boolean
+    openLever: (lever: number, calibrate?: boolean) => void
     setCommDrawerOpen: (open: boolean) => void
 }
 
@@ -128,6 +130,7 @@ export function BridgeProvider({ children }: { children: ReactNode }) {
     const [bridgeMode, setBridgeModeState] = useState<BridgeMode>('Mqtt')
     const [page, showPage] = useState<Page>('desk')
     const mayLeaveRef = useRef<(() => Promise<boolean>) | null>(null)
+    const [calibrating, calibrate] = useState(false)
     const [lever, setLever] = useState(0)
     const [commDrawerOpen, setCommDrawerOpen] = useState(false)
     const [displayRawAxes, setDisplayRawAxes] =
@@ -396,15 +399,29 @@ export function BridgeProvider({ children }: { children: ReactNode }) {
         []
     )
 
+    const [editorProfile, selectEditor] = useState<string | null>()
+    const openEditor = useCallback(
+        async (name?: string) => {
+            if (await mayLeavePage()) {
+                selectEditor(name ?? null)
+                showPage('editor')
+            }
+        },
+        [mayLeavePage]
+    )
     const setPage = useCallback(
         async (next: Page) => {
-            if (await mayLeavePage()) showPage(next)
+            if (await mayLeavePage()) {
+                selectEditor(undefined)
+                showPage(next)
+            }
         },
         [mayLeavePage]
     )
 
     const openLever = useCallback(
-        (index: number) => {
+        (index: number, calibration = false) => {
+            calibrate(calibration)
             setLever(index)
             setPage('levers')
         },
@@ -428,6 +445,7 @@ export function BridgeProvider({ children }: { children: ReactNode }) {
         bridgeMode,
         page,
         lever,
+        calibrating,
         commDrawerOpen,
         setActiveProfile,
         reloadActive,
@@ -439,6 +457,8 @@ export function BridgeProvider({ children }: { children: ReactNode }) {
         setPage,
         guardPage,
         mayLeavePage,
+        editorProfile,
+        openEditor,
         openLever,
         setCommDrawerOpen
     }

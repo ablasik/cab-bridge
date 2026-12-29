@@ -1,3 +1,4 @@
+import { useDemo } from '@/features/twin/demo'
 import { toast } from 'sonner'
 import { Row } from '@/components/stage'
 import { Button } from '@/components/ui/button'
@@ -16,6 +17,7 @@ import { ControllerRow } from './controller-row'
 
 export function SettingsPage() {
     const t = useT()
+    const demo = useDemo()
     const theme = useTheme()
     const language = useLanguage()
     const { leave } = useProfileDraft()
@@ -31,8 +33,8 @@ export function SettingsPage() {
     const report = (error: unknown) => toast.error(tMessage(String(error)))
 
     return (
-        <div className="h-full overflow-auto px-10 py-7.5">
-            <div className="max-w-3xl">
+        <div className="workspace">
+            <div className="work-list">
                 <h2 className="mb-3.5 text-[26px] leading-tight font-semibold">
                     {t('Settings')}
                 </h2>
@@ -62,8 +64,7 @@ export function SettingsPage() {
                         options={{ pl: 'Polski', en: 'English' }}
                     />
                 </Row>
-                <ConnectionRow />
-                <ControllerRow />
+
                 <Row
                     title={t('Send to SimRail')}
                     hint={t(
@@ -113,7 +114,33 @@ export function SettingsPage() {
                         <Button variant="outline">{t('About')}</Button>
                     </AboutDialog>
                 </Row>
+                <details>
+                    <summary className="cursor-pointer py-3 text-sm font-medium text-muted-foreground hover:text-foreground">
+                        {t('Advanced settings')}
+                    </summary>
+                    <Row
+                        title={t('Local demo')}
+                        hint={t(
+                            demo.available
+                                ? 'Explore the digital twin with simulated inputs.'
+                                : 'Disconnect the desk and SimRail and save any profile changes first.'
+                        )}
+                    >
+                        <Button
+                            variant="outline"
+                            disabled={!demo.available}
+                            onClick={demo.start}
+                        >
+                            {t('Start demo')}
+                        </Button>
+                    </Row>
+                </details>
             </div>
+            <aside className="inspector connection-pane">
+                <h2>{t('Connection')}</h2>
+                <ConnectionRow />
+                <ControllerRow />
+            </aside>
         </div>
     )
 }

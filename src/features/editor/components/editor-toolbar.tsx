@@ -28,7 +28,7 @@ import { tMessage, useT } from '@/lib/i18n'
 export function EditorToolbar({ editor }: { editor: ProfileEditorState }) {
     const t = useT()
     return (
-        <div className="flex h-11 shrink-0 items-center gap-2 border-b px-4">
+        <div className="flex min-h-14 shrink-0 flex-wrap items-center gap-2 border-b bg-card px-5 py-2">
             <h2 className="truncate text-sm font-semibold">
                 {editor.draft?.name || t('New profile')}
             </h2>

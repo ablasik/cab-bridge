@@ -15,7 +15,7 @@ const TEXTS: Record<FirstRunStep, { title: TextKey; hint: TextKey }> = {
     },
     vehicle: {
         title: 'Choose the vehicle',
-        hint: 'Pick the vehicle you will drive from the list on the right.'
+        hint: 'Choose the vehicle you will drive in Vehicles.'
     },
     levers: {
         title: 'Calibrate the levers',
@@ -37,6 +37,10 @@ export function FirstRunGuide() {
     type Action = { label: TextKey; run: () => void } | undefined
     const action = (
         {
+            vehicle: {
+                label: 'Vehicles',
+                run: () => store.setPage('vehicles')
+            },
             desk: {
                 label: 'Open settings',
                 run: () => store.setPage('settings')
@@ -48,10 +52,10 @@ export function FirstRunGuide() {
                           run: () => void store.setBridgeMode('Mqtt')
                       }
                     : undefined,
-            vehicle: undefined,
+
             levers: {
                 label: 'Calibrate',
-                run: () => store.openLever(uncalibrated ?? 0)
+                run: () => store.openLever(uncalibrated ?? 0, true)
             },
             buttons: { label: 'Buttons', run: () => store.setPage('buttons') }
         } satisfies Record<FirstRunStep, Action>
@@ -69,12 +73,22 @@ export function FirstRunGuide() {
                     total: FIRST_RUN_STEPS.length
                 })}
             </p>
-            <h3 className="mt-1 text-base font-semibold">
-                {t(TEXTS[step].title)}
-            </h3>
-            <p className="mt-0.5 text-sm text-muted-foreground">
-                {t(TEXTS[step].hint)}
-            </p>
+            {step === 'desk' && !store.serialConnected ? (
+                <p className="mt-1 text-sm text-muted-foreground">
+                    {t(
+                        'After the first USB connection, you can also set up Wi-Fi.'
+                    )}
+                </p>
+            ) : (
+                <>
+                    <h3 className="mt-1 text-base font-semibold">
+                        {t(TEXTS[step].title)}
+                    </h3>
+                    <p className="mt-0.5 text-sm text-muted-foreground">
+                        {t(TEXTS[step].hint)}
+                    </p>
+                </>
+            )}
             <div className="mt-3 flex gap-2">
                 {action && (
                     <Button size="sm" onClick={action.run}>

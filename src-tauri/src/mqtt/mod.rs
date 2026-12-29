@@ -259,7 +259,54 @@ pub fn publish(s: &mut AppState, controls: &ControllerState) {
     press_buttons(s, controls);
 }
 
-fn is_cab(topic: &str) -> bool {
+/// Lit buttons the desk itself knows, as bits: the game reports neither the cab nor the pantographs, so their buttons show the
+/// last command. None without such buttons.
+pub fn own_lamps(s: &AppState) -> Option<u64> {
+    let mut buttons = unreported(s.active_profile.as_ref()?).peekable();
+    buttons.peek()?;
+    let lit = buttons.filter(|b| s.switched_on.contains(&b.mqtt_topic));
+    let bits = lit.filter_map(|b| 1u64.checked_shl(b.index.into()));
+    Some(bits.fold(0, |all, bit| all | bit))
+}
+
+/// Buttons that switch the cab or the pantographs by turns.
+pub fn unreported(profile: &ControllerProfile) -> impl Iterator<Item = &ButtonMapping> {
+    let all = profile.buttons.iter();
+    all.filter(|b| {
+        let topic = &b.mqtt_topic;
+        b.button_type == ButtonType::Switch
+            && b.extra.state_topic.is_empty()
+            && (is_cab(topic) || topic.contains("/pantograph"))
+    })
+}
+
+/// The cab or a pantograph was switched on the screen: its button goes on from there. It is on while one of its topics is.
+pub fn switched_on_screen(s: &mut AppState, topic: &str, value: f64) {
+    let Some(profile) = &s.active_profile else {
+        return;
+    };
+    let used = |b: &&ButtonMapping| b.extra.off_topic == topic || b.topics().any(|t| t == topic);
+    let Some(b) = unreported(profile).find(used) else {
+        return;
+    };
+    s.mqtt_sent.insert(topic.to_string(), value as f32);
+    let is_on = |t: &String| {
+        let sent = s.mqtt_sent.get(t);
+        sent.is_some_and(|v| *v != b.value_off as f32 && Some(*v) != b.extra.rest.map(|r| r as f32))
+    };
+    let on = if b.extra.off_topic.is_empty() {
+        b.topics().any(is_on)
+    } else {
+        b.extra.off_topic != topic
+    };
+    if on {
+        s.switched_on.insert(b.mqtt_topic.clone());
+    } else {
+        s.switched_on.remove(&b.mqtt_topic);
+    }
+}
+
+pub fn is_cab(topic: &str) -> bool {
     topic
         .rsplit('/')
         .next()
@@ -619,9 +666,9 @@ mod tests {
             (10, "/horn"),
             (11, "/etcs_ack_button"),
             // Three buttons on the first module on the right.
-            (36, "/pantograph_set_rq"),
-            (37, "/main_switch"),
-            (38, "/pantograph_set_rq"),
+            (36, "/main_switch"),
+            (37, "/pantograph_set_rq"),
+            (38, "/active_cab"),
             // The back row of the control module.
             (60, "/springbrake_on"),
             (61, "/unlock_brake_pipe"),
@@ -831,7 +878,20 @@ mod tests {
         let topic = |f: &str| format!("physics_input_general/{f}");
         publish(&mut s, &frame(8192, 0));
         assert!(!s.mqtt_sent.contains_key(&topic("direction_rq")));
-        publish(&mut s, &frame(8192, 1 | 1 << 36));
+        let lower = ButtonMapping {
+            index: 40,
+            name: "Panto Lower".into(),
+            button_type: ButtonType::Set,
+            mqtt_topic: topic("pantograph_front_rq"),
+            value_off: 0.0,
+            value_on: -1.0,
+            extra: crate::models::ButtonExtra {
+                also: vec![topic("pantograph_back_rq")],
+                ..Default::default()
+            },
+        };
+        s.active_profile.as_mut().unwrap().buttons.push(lower);
+        publish(&mut s, &frame(8192, 1 | 1 << 40));
         publish(&mut s, &frame(8192, 0));
         assert_eq!(s.mqtt_sent[&topic("direction_rq")], 1.0);
         assert_eq!(s.mqtt_sent[&topic("pantograph_front_rq")], -1.0);
@@ -839,7 +899,7 @@ mod tests {
         // The main switch has no rest value and starts from what the game reports.
         let breaker = "physics_output_ed250/main_circuit_breaker_status";
         s.simulator_state.gauges.insert(breaker.into(), 1.0);
-        publish(&mut s, &frame(8192, 1 << 37));
+        publish(&mut s, &frame(8192, 1 << 36));
         assert_eq!(s.mqtt_sent[&topic("main_switch")], -1.0);
     }
 
@@ -1002,6 +1062,58 @@ mod tests {
         drop(connection);
         link_lost(&mut s);
         assert_eq!(s.mqtt_sent["physics_input_impuls/drive_handle"], 1.0);
+    }
+
+    #[test]
+    fn cab_and_pantographs_switch_by_turns_and_agree_with_the_screen() {
+        for name in desks().into_iter().map(|p| p.name) {
+            for index in [37, 38] {
+                let (mut s, _connection) = playing(&name);
+                let all = &s.active_profile.as_ref().unwrap().buttons;
+                let b = all.iter().find(|b| b.index == index).unwrap().clone();
+                let off_topics = match b.extra.off_topic.is_empty() {
+                    true => b.topics().cloned().collect(),
+                    false => vec![b.extra.off_topic.clone()],
+                };
+                let lit = |s: &AppState| own_lamps(s).unwrap() >> index & 1 == 1;
+                publish(&mut s, &frame(8192, 0));
+                for round in 0..2 {
+                    assert!(!lit(&s), "{name} {index}");
+                    publish(&mut s, &frame(8192, 1 << index));
+                    for t in b.topics() {
+                        assert_eq!(s.mqtt_sent[t], b.value_on as f32, "{name} {t}");
+                    }
+                    publish(&mut s, &frame(8192, 0));
+                    assert!(lit(&s), "{name} {index} {round}");
+                    publish(&mut s, &frame(8192, 1 << index));
+                    for t in &off_topics {
+                        assert_eq!(s.mqtt_sent[t], b.value_off as f32, "{name} {t}");
+                    }
+                    publish(&mut s, &frame(8192, 0));
+                }
+                switched_on_screen(&mut s, &b.mqtt_topic, b.value_on);
+                assert!(lit(&s), "{name} {index}");
+                for t in &off_topics {
+                    switched_on_screen(&mut s, t, b.value_off);
+                }
+                assert!(!lit(&s), "{name} {index}");
+            }
+        }
+    }
+
+    #[test]
+    fn one_pantograph_left_up_keeps_the_button_on() {
+        let (mut s, _connection) = playing("ed250-desk");
+        publish(&mut s, &frame(8192, 0));
+        publish(&mut s, &frame(8192, 1 << 37));
+        switched_on_screen(&mut s, "physics_input_general/pantograph_front_rq", -1.0);
+        assert_eq!(own_lamps(&s), Some(1 << 37));
+        publish(&mut s, &frame(8192, 0));
+        publish(&mut s, &frame(8192, 1 << 37));
+        assert_eq!(
+            s.mqtt_sent["physics_input_general/pantograph_back_rq"],
+            -1.0
+        );
     }
 
     /// Only this one is sent late after a gap (serial/reader.rs).

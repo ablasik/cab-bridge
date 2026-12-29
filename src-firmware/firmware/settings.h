@@ -48,7 +48,7 @@ inline int write(const Config& c, uint8_t* out, uint32_t count = 0) {
   for (int i = 0; i < LEVERS; i++) {
     const LeverConfig& l = c.levers[i];
     const uint8_t fields[] = {(uint8_t)l.source, l.points,        (uint8_t)l.low,  (uint8_t)(l.low >> 8), (uint8_t)l.neutral, (uint8_t)(l.neutral >> 8),
-                              (uint8_t)l.high,   (uint8_t)(l.high >> 8), l.zone, l.emergency, l.brake, 0, l.feel};
+                              (uint8_t)l.high,   (uint8_t)(l.high >> 8), l.zone, l.emergency, l.brake, 0, l.feel, l.strength, l.damping};
     record(LEVER + i, fields, sizeof(fields));
   }
   const int length = n - HEADER;
@@ -100,8 +100,10 @@ inline bool read(Config& c, const uint8_t* in) {
       if (n > 8) l.zone = d[8];
       if (n > 9) l.emergency = d[9];
       if (n > 10) l.brake = d[10];
+      if (n >= 15) l.strength = d[13], l.damping = d[14];
       if (n > 12) l.feel = d[12];
       else if (isModule(l.source)) l.points = 0, l.low = l.neutral = l.high = 0, l.feel = l.usualFeel();
+      l.normalizeCruise();  // Ignore a former neutral recorded at the S4 end stop.
       if (isModule(l.source) && !hasPlace(moduleOf(l.source))) l.source = Source::Off, l.points = 0;
     } else if (n > 0) {
       if (id == LAYOUT) c.layout = (Layout)d[0];

@@ -17,7 +17,7 @@ No key press emulation, no coding.
 
 <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/desk-dark.webp">
-    <img src="docs/images/desk-light.webp" alt="DragonBridge with a picture of the desk, live lever positions and the list of vehicles">
+    <img src="docs/images/desk-light.webp" alt="DragonBridge showing the digital twin, selected vehicle and lever positions">
 </picture>
 
 </div>
@@ -35,10 +35,11 @@ the train back.
 
 ## What it does
 
-- **Shows your desk as it is.** Click a lever or a button in the picture, or just press it, and set what it does.
+- **Shows a digital twin of the desk.** Pick a lever, button or the LCD on the 3D model. Switch to 2D for a fixed view.
 - **Sets up levers in the app.** Range, neutral zone and an emergency brake at the end of the travel, with a live preview.
 - **Lights the lamps** of the buttons with the train: SHP, CA, doors, ETCS.
-- **Has a screen on the desk** for pressures and for everything that has no button of its own.
+- **Organizes the LCD menu.** Drag vehicle functions into order or use the arrow buttons. Hide any you do not need.
+- **Checks the hardware.** Service shows the supply, motor temperatures, faults and diagnostic tests. Telemetry shows the driving instruments.
 - **Takes the power off when the connection is lost.** It comes back only after the lever was at zero.
 - **Works over USB**, or over Wi-Fi with a Pico 2 W.
 - **Speaks English and Polish**, in the app and on the desk.
@@ -98,7 +99,14 @@ the firmware, and puts both into a draft of a release ([release.yml](.github/wor
 1. Put the firmware on the Pico: [src-firmware/README.md](src-firmware/README.md).
 2. Plug it in and click **Connect** on the Desk page.
 3. In SimRail turn on **External input** in the control options and restart the session.
-4. Choose your vehicle. The Desk page tells you if something is still missing.
+4. Open **Vehicles**, select a profile and choose **Use this profile**. **Desk** shows the next step.
+
+Use **Settings → Advanced settings → Start demo** to try the interface offline. Close SimRail, disconnect the desk and save or undo profile changes first.
+The demo shares its simulated inputs between the views and ends when a real connection opens.
+
+Vehicle assignments and LCD visibility or order are saved together. Calibration belongs to the controller. Apply a haptic curve separately with the game closed.
+On motor modules, S1 and S6 derive neutral from both end stops. S4 uses the low end for OFF. For other drive curves, capture neutral at the detent when prompted.
+A new force profile brings its own emergency zone. Check it before driving.
 
 ## Build the desk
 
@@ -131,6 +139,7 @@ You can also start small. A Pico 2, a potentiometer and a few buttons are enough
 pnpm check            # format, lint, build, interface, Rust and firmware tests
 pnpm test:firmware    # firmware logic, runs on the computer
 pnpm build:firmware   # firmware for the Pico 2 and the Pico 2 W, needs arduino-cli
+pnpm test:ux          # production UI with a simulated controller and Chrome or Playwright Chromium
 pnpm virtual-desk     # firmware, app logic and a fake game together, see prototypes/virtual-desk
 ```
 
