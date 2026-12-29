@@ -176,7 +176,9 @@ pub fn Scene(
         e.prevent_default();
         if let Some(v) = view.borrow_mut().as_mut() {
             v.take();
-            v.orbit.zoom(0.95_f32.powf(-(e.delta_y() as f32) / 60.0));
+            #[expect(clippy::cast_possible_truncation, reason = "a turn of the wheel")]
+            let turn = e.delta_y() as f32;
+            v.orbit.zoom(0.95_f32.powf(-turn / 60.0));
         }
         redraw();
     };

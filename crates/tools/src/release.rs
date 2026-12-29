@@ -38,6 +38,9 @@ pub fn package() -> Done {
         .args(["--formats", formats]))
 }
 
+/// What a release passes on, in alphabetical order.
+const IMAGES: [&str; 2] = ["dragonbridge-pico2.uf2", "dragonbridge-pico2w.uf2"];
+
 fn said(program: &str, args: &[&str]) -> Result<Vec<u8>, Error> {
     let out = command(program).args(args).output()?;
     if !out.status.success() {
@@ -46,7 +49,7 @@ fn said(program: &str, args: &[&str]) -> Result<Vec<u8>, Error> {
     Ok(out.stdout)
 }
 
-fn copy_folder(from: &Path, to: &Path) -> Done {
+pub fn copy_folder(from: &Path, to: &Path) -> Done {
     fs::create_dir_all(to)?;
     for entry in fs::read_dir(from)? {
         let entry = entry?;
@@ -75,8 +78,9 @@ pub fn bundle() -> Done {
         .filter(|p| p.extension().is_some_and(|e| e == "uf2"))
         .collect();
     images.sort();
-    if images.is_empty() {
-        return Err("No firmware. Run cargo tool firmware first.".into());
+    if !images.iter().map(|i| name(i)).eq(IMAGES) {
+        let text = "build/firmware must hold these images and no other";
+        return Err(format!("{text}: {IMAGES:?}. Run cargo tool firmware.").into());
     }
 
     // The core as arduino-cli downloaded it. The index names its checksum.
@@ -221,6 +225,30 @@ fn notices() -> Result<String, Error> {
     Ok(out)
 }
 
+/// Both images, as they are passed on and as they were built again, have the checksum of the list.
+fn compare(bundle: &Path, rebuilt: &Path) -> Done {
+    let list = fs::read_to_string(bundle.join("SHA256SUMS.txt"))?;
+    let lines: Vec<_> = list.lines().filter_map(|l| l.split_once("  ")).collect();
+    let files = IMAGES.map(|image| format!("firmware/{image}"));
+    if lines.len() != list.lines().count() || !lines.iter().map(|l| l.1).eq(files.iter()) {
+        return Err(format!("SHA256SUMS.txt must name these files: {files:?}").into());
+    }
+    let mut same = true;
+    for (sum, file) in lines {
+        for (folder, what) in [(bundle, "passed on"), (rebuilt, "built again")] {
+            let fits = hash(&fs::read(folder.join(file))?) == sum;
+            let word = if fits { "same     " } else { "DIFFERENT" };
+            println!("{word} {file}, {what}");
+            same &= fits;
+        }
+    }
+    if same {
+        Ok(())
+    } else {
+        Err("the images differ".into())
+    }
+}
+
 /// Proves that the firmware can be built again from the folder of `bundle`: unpacks the source, puts its core and its
 /// libraries into a fresh data folder of arduino-cli, builds and compares the checksums.
 pub fn verify(bundle: &Path) -> Done {
@@ -275,19 +303,42 @@ pub fn verify(bundle: &Path) -> Done {
             .env("ARDUINO_DIRECTORIES_DATA", &data)
             .env("CARGO_TARGET_DIR", work.join("target"))
             .env("TMPDIR", work.join("tmp")))?;
-        let mut same = true;
-        for line in fs::read_to_string(bundle.join("SHA256SUMS.txt"))?.lines() {
-            let (sum, file) = line.split_once("  ").ok_or("a broken line of checksums")?;
-            let fits = hash(&fs::read(src.join("build").join(file))?) == sum;
-            println!("{} {file}", if fits { "same     " } else { "DIFFERENT" });
-            same &= fits;
-        }
-        if same {
-            Ok(())
-        } else {
-            Err(Error::from("the images differ"))
-        }
+        compare(&bundle, &src.join("build"))
     })();
     fs::remove_dir_all(&work)?;
     built
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_the_two_images_with_their_checksums_pass() {
+        let folder = tempfile::tempdir().unwrap();
+        let (bundle, rebuilt) = (folder.path().join("a"), folder.path().join("b"));
+        let list = |files: &[&str]| {
+            let line = |f: &&str| format!("{}  firmware/{f}\n", hash(b"image"));
+            let lines: Vec<_> = files.iter().map(line).collect();
+            fs::write(bundle.join("SHA256SUMS.txt"), lines.concat()).unwrap();
+        };
+        for folder in [&bundle, &rebuilt] {
+            fs::create_dir_all(folder.join("firmware")).unwrap();
+            for image in IMAGES {
+                fs::write(folder.join("firmware").join(image), "image").unwrap();
+            }
+        }
+        for wrong in [&[][..], &IMAGES[..1], &[IMAGES[0], IMAGES[0]]] {
+            list(wrong);
+            assert!(compare(&bundle, &rebuilt).is_err(), "{wrong:?}");
+        }
+        list(&IMAGES);
+        compare(&bundle, &rebuilt).unwrap();
+        for folder in [&bundle, &rebuilt] {
+            let image = folder.join("firmware").join(IMAGES[1]);
+            fs::write(&image, "other").unwrap();
+            assert!(compare(&bundle, &rebuilt).is_err());
+            fs::write(&image, "image").unwrap();
+        }
+    }
 }

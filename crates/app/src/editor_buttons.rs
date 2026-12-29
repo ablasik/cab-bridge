@@ -1,5 +1,6 @@
 //! The buttons of a profile.
 
+use crate::number::byte;
 use dragon_bridge::models::{
     ButtonExtra, ButtonMapping, ButtonType, ControllerProfile, MAX_BUTTONS,
 };
@@ -86,7 +87,7 @@ fn fields(ui: &mut Ui, button: &mut ButtonMapping) {
         {
             let ui = &mut c[1];
             kit::row(ui, tr("Index"), |ui| {
-                number(ui, &mut button.index, 0..=MAX_BUTTONS as u8 - 1, 0.1);
+                number(ui, &mut button.index, 0..=byte(MAX_BUTTONS - 1), 0.1);
             });
         }
         {

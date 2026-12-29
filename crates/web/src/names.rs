@@ -51,7 +51,10 @@ pub fn parts_of(glb: &[u8]) -> Option<Vec<(String, u32)>> {
     let part = |child: &serde_json::Value| {
         let node = nodes.get(usize::try_from(child.as_u64()?).ok()?)?;
         let copies = node["extras"]["n"].as_u64().unwrap_or(1);
-        Some((node["name"].as_str()?.to_string(), copies as u32))
+        Some((
+            node["name"].as_str()?.to_string(),
+            u32::try_from(copies).ok()?,
+        ))
     };
     desk["children"].as_array()?.iter().map(part).collect()
 }

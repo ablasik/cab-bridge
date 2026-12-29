@@ -100,6 +100,11 @@ impl Viewport {
     ) -> Option<Part> {
         let rect = ui.available_rect_before_wrap();
         let scale = ui.ctx().pixels_per_point();
+        #[expect(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            reason = "whole pixels of a window"
+        )]
         let side = |points: f32| ((points * scale) as u32).max(1);
         let size = [side(rect.width()), side(rect.height())];
         let [w, h] = size.map(|s| s as f32);

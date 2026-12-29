@@ -8,7 +8,13 @@ pub const MAX_BUTTONS: usize = 64;
 /// Milliseconds since 1970.
 pub fn now_ms() -> i64 {
     let since = std::time::UNIX_EPOCH.elapsed().unwrap_or_default();
-    since.as_millis() as i64
+    i64::try_from(since.as_millis()).unwrap_or(i64::MAX)
+}
+
+/// The game knows only 32-bit floats: the nearest one.
+#[expect(clippy::cast_possible_truncation, reason = "the format of the game")]
+pub fn to_game(value: f64) -> f32 {
+    value as f32
 }
 
 /// Raw state received from Pico over serial.

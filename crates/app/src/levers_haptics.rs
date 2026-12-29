@@ -193,7 +193,7 @@ impl Tuning {
         if apply.inner.clicked()
             && let Some(revision) = revision
         {
-            self.apply(cx, index as u8, now, revision);
+            self.apply(cx, crate::number::byte(index), now, revision);
         }
         if self.failed.load(Ordering::SeqCst) {
             let text = tr("Write rejected. Check drive and connection.");

@@ -156,6 +156,7 @@ fn fade(ui: &Ui, rect: Rect, ground: Color32) {
     let mut mesh = egui::Mesh::default();
     let (w, h) = (rect.width() * 0.14, rect.height());
     let mut strip = |from: [egui::Pos2; 2], to: [egui::Pos2; 2]| {
+        #[expect(clippy::cast_possible_truncation, reason = "a few corners")]
         let first = mesh.vertices.len() as u32;
         for (at, color) in from
             .map(|p| (p, ground))

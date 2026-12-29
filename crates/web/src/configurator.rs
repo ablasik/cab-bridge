@@ -2,12 +2,12 @@
 
 use leptos::either::Either;
 use leptos::prelude::*;
-use serde::{Deserialize, Serialize};
 use wasm_bindgen_futures::{JsFuture, spawn_local};
 
 use crate::bom::{Cables, Choices, Group, Options, Row, VAT, cost, csv, pln, printing, rows};
 use crate::data::{GITHUB, PARTS, SLICES, TABLES, USD, USD_DATE};
 use crate::remembered::remembered;
+use crate::saved::Desk;
 use crate::scene::Scene;
 use crate::steps::Stage;
 use crate::view::Shown;
@@ -53,23 +53,14 @@ const PLATES: [Plate; 5] = [
     },
 ];
 
-#[derive(Clone, Serialize, Deserialize)]
-struct Saved {
-    options: Options,
-    plate: usize,
-    choices: Choices,
-    usd: f64,
-}
-
-impl Default for Saved {
-    fn default() -> Self {
-        Self {
-            options: Options::default(),
-            plate: 0,
-            choices: Choices::default(),
-            usd: USD,
-        }
-    }
+/// The number of desks that was typed in.
+#[expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "from 1 to 20"
+)]
+fn desks(v: Option<f64>) -> u32 {
+    v.unwrap_or(1.0).round().clamp(1.0, 20.0) as u32
 }
 
 /// One choice out of a few: value, name and a note.
@@ -135,7 +126,7 @@ fn Number(
 
 #[component]
 pub fn Configurator() -> impl IntoView {
-    let saved = remembered::<Saved>("desk");
+    let saved = remembered::<Desk>("desk");
     // A plate that is not there any more must not stop the page.
     if saved.with_untracked(|s| s.plate >= PLATES.len()) {
         saved.update(|s| s.plate = 0);
@@ -324,7 +315,7 @@ pub fn Configurator() -> impl IntoView {
                         step="1"
                         value=Signal::derive(move || options.with(|o| Some(f64::from(o.desks))))
                         set={move |v: Option<f64>| {
-                            let desks = v.unwrap_or(1.0).round().clamp(1.0, 20.0) as u32;
+                            let desks = desks(v);
                             saved.update(|s| s.options.desks = desks);
                         }}
                     />
@@ -381,7 +372,7 @@ pub fn Configurator() -> impl IntoView {
                     {move || if copied.get() { "Copied" } else { "Copy" }}
                 </button>
                 <a class="button" download="dragonbridge-parts.csv" href=file>"Download CSV"</a>
-                <button type="button" class="button" on:click=move |_| saved.set(Saved::default())>
+                <button type="button" class="button" on:click=move |_| saved.set(Desk::default())>
                     "Start over"
                 </button>
             </div>
@@ -401,7 +392,7 @@ pub fn Configurator() -> impl IntoView {
 }
 
 #[component]
-fn PartRow(row: Row, saved: RwSignal<Saved>, choices: Memo<Choices>) -> impl IntoView {
+fn PartRow(row: Row, saved: RwSignal<Desk>, choices: Memo<Choices>) -> impl IntoView {
     let id = StoredValue::new(row.id());
     let have = move || id.with_value(|id| choices.with(|c| c.has(id)));
     let typed = move || id.with_value(|id| choices.with(|c| c.prices.get(id).copied()));

@@ -43,3 +43,6 @@ wgpu = { version = "30", default-features = false }
 
 [dev-dependencies]
 flate2 = "1.1"
+
+[lints]
+workspace = true

@@ -7,7 +7,7 @@ use rumqttc::{Client, Event, MqttOptions, Packet, QoS, SubscribeFilter};
 
 use crate::events::Event as Told;
 use crate::models::{
-    ButtonMapping, ButtonType, ControllerProfile, ControllerState, SimulatorState, now_ms,
+    ButtonMapping, ButtonType, ControllerProfile, ControllerState, SimulatorState, now_ms, to_game,
 };
 use crate::state::{AppState, Bridge};
 
@@ -156,7 +156,7 @@ fn connected(s: &mut AppState) {
         let mut momentary = buttons
             .iter()
             .filter(|b| b.button_type == ButtonType::Momentary);
-        momentary.any(|b| b.topics().any(|t| t == topic) && b.value_on as f32 == *sent)
+        momentary.any(|b| b.topics().any(|t| t == topic) && to_game(b.value_on) == *sent)
     });
     s.last_buttons = None;
     s.switched_on.clear();
@@ -221,9 +221,9 @@ pub fn publish(s: &mut AppState, controls: &ControllerState) {
         let sent = s.mqtt_sent.get(&axis.mqtt_topic);
         if let Some(off) = axis.power_off()
             && sent.is_none_or(|v| axis.has_power(*v))
-            && try_send(client, &axis.mqtt_topic, off as f32)
+            && try_send(client, &axis.mqtt_topic, to_game(off))
         {
-            s.mqtt_sent.insert(axis.mqtt_topic.clone(), off as f32);
+            s.mqtt_sent.insert(axis.mqtt_topic.clone(), to_game(off));
         }
     }
     let mut cab = false;
@@ -283,10 +283,10 @@ pub fn switched_on_screen(s: &mut AppState, topic: &str, value: f64) {
     let Some(b) = unreported(profile).find(used) else {
         return;
     };
-    s.mqtt_sent.insert(topic.to_string(), value as f32);
+    s.mqtt_sent.insert(topic.to_string(), to_game(value));
     let is_on = |t: &String| {
         let sent = s.mqtt_sent.get(t);
-        sent.is_some_and(|v| *v != b.value_off as f32 && Some(*v) != b.extra.rest.map(|r| r as f32))
+        sent.is_some_and(|v| *v != to_game(b.value_off) && Some(*v) != b.extra.rest.map(to_game))
     };
     let on = if b.extra.off_topic.is_empty() {
         b.topics().any(is_on)
@@ -330,7 +330,7 @@ fn try_send(client: &Client, topic: &str, value: f32) -> bool {
 /// touching it would make a switch on the same topic send its position again.
 pub fn send(s: &mut AppState, topic: &str, value: f64) -> bool {
     let client = s.mqtt_client.as_ref().filter(|_| s.mqtt_connected);
-    let sent = client.is_some_and(|c| try_send(c, topic, value as f32));
+    let sent = client.is_some_and(|c| try_send(c, topic, to_game(value)));
     if sent && is_cab(topic) {
         cab_changed(s);
     }
@@ -340,7 +340,7 @@ pub fn send(s: &mut AppState, topic: &str, value: f64) -> bool {
 /// Whether a button is an emergency brake on this topic. On some vehicles that is a position of a lever.
 fn brakes(profile: &ControllerProfile, button: &ButtonMapping, topic: &str) -> bool {
     let mut levers = profile.axes.iter().filter(|a| a.mqtt_topic == topic);
-    topic.contains("emergency_brake") || levers.any(|a| !a.has_power(button.value_on as f32))
+    topic.contains("emergency_brake") || levers.any(|a| !a.has_power(to_game(button.value_on)))
 }
 
 /// The emergency brakes among these buttons.
@@ -373,7 +373,7 @@ pub fn link_lost(s: &mut AppState) {
     for button in &profile.buttons {
         if button.button_type == ButtonType::Momentary {
             for topic in button.topics().filter(|t| !brakes(profile, button, t)) {
-                if s.mqtt_sent.get(topic) == Some(&(button.value_on as f32)) {
+                if s.mqtt_sent.get(topic) == Some(&to_game(button.value_on)) {
                     changes.push((topic.clone(), button.value_off));
                 }
             }
@@ -381,7 +381,7 @@ pub fn link_lost(s: &mut AppState) {
     }
     for (topic, value) in changes {
         if send(s, &topic, value) {
-            s.mqtt_sent.insert(topic, value as f32);
+            s.mqtt_sent.insert(topic, to_game(value));
         }
     }
     // Let go of the others too. One that is still held when the link is back does nothing.
@@ -441,7 +441,7 @@ fn press_buttons(s: &mut AppState, now: &ControllerState) {
         };
         for topic in topics {
             if send(s, topic, value) {
-                s.mqtt_sent.insert(topic.clone(), value as f32);
+                s.mqtt_sent.insert(topic.clone(), to_game(value));
             }
         }
     }
@@ -463,7 +463,7 @@ fn axis_value(axis: &crate::models::AxisMapping, controls: &ControllerState) -> 
         .axes
         .get(axis.index as usize)
         .filter(|v| **v >= 0)?;
-    Some(axis.output_value(f64::from(raw) / 16383.0) as f32)
+    Some(to_game(axis.output_value(f64::from(raw) / 16383.0)))
 }
 
 /// One value per topic. Buttons that share a topic (horn low/high, a 3-position
@@ -495,7 +495,7 @@ fn outputs(profile: &ControllerProfile, controls: &ControllerState) -> Vec<Outpu
                 // The emergency brake at the end of the drive lever is stronger than the brake lever.
                 Some(lever) if lever.is_axis => {
                     if let Some(b) = pressed {
-                        lever.value = b.value_on as f32;
+                        lever.value = to_game(b.value_on);
                         lever.pressed = true;
                         lever.emergency = brakes(profile, b, topic);
                     }
@@ -503,12 +503,12 @@ fn outputs(profile: &ControllerProfile, controls: &ControllerState) -> Vec<Outpu
                 Some(_) => {}
                 None => out.push(Output {
                     topic: topic.clone(),
-                    value: pressed.map_or(button.value_off, |b| b.value_on) as f32,
+                    value: to_game(pressed.map_or(button.value_off, |b| b.value_on)),
                     is_axis: false,
                     pressed: pressed.is_some(),
                     emergency: pressed.is_some_and(|b| brakes(profile, b, topic)),
                     on: (profile.axes.iter().any(|a| &a.mqtt_topic == topic))
-                        .then_some(button.value_on as f32),
+                        .then_some(to_game(button.value_on)),
                 }),
             }
         }
@@ -751,7 +751,7 @@ mod tests {
                     .collect();
                 assert_eq!(
                     values,
-                    [button.value_on as f32, button.value_off as f32],
+                    [to_game(button.value_on), to_game(button.value_off)],
                     "{name}"
                 );
             }
@@ -796,7 +796,7 @@ mod tests {
             publish(&mut s, &frame(16383, 0));
             assert!(drive.has_power(sent(&s)), "{}", profile.name);
             link_lost(&mut s);
-            let off = drive.power_off().unwrap() as f32;
+            let off = to_game(drive.power_off().unwrap());
             assert_eq!(sent(&s), off, "{}", profile.name);
             assert!(!drive.has_power(off), "{}", profile.name);
             // Still in power when the link is back: nothing until the lever was in the middle.
@@ -818,7 +818,7 @@ mod tests {
             assert!(drive.has_power(s.mqtt_sent[&drive.mqtt_topic]));
             s.resend_levers = Some(Instant::now());
             publish(&mut s, &frame(-1, 0));
-            let off = drive.power_off().unwrap() as f32;
+            let off = to_game(drive.power_off().unwrap());
             let sent = s.mqtt_sent.get(&drive.mqtt_topic);
             assert_eq!(sent, Some(&off), "{}", profile.name);
         }
@@ -992,7 +992,7 @@ mod tests {
         for profile in desks() {
             let (mut s, _connection) = playing(&profile.name);
             let drive = &profile.axes[0];
-            let off = drive.power_off().unwrap() as f32;
+            let off = to_game(drive.power_off().unwrap());
             connected(&mut s);
             assert!(s.resend_levers.is_some_and(|t| t > Instant::now()));
             for lever in [16383, -1, 16383] {
@@ -1075,13 +1075,13 @@ mod tests {
                     assert!(!lit(&s), "{name} {index}");
                     publish(&mut s, &frame(8192, 1 << index));
                     for t in b.topics() {
-                        assert_eq!(s.mqtt_sent[t], b.value_on as f32, "{name} {t}");
+                        assert_eq!(s.mqtt_sent[t], to_game(b.value_on), "{name} {t}");
                     }
                     publish(&mut s, &frame(8192, 0));
                     assert!(lit(&s), "{name} {index} {round}");
                     publish(&mut s, &frame(8192, 1 << index));
                     for t in &off_topics {
-                        assert_eq!(s.mqtt_sent[t], b.value_off as f32, "{name} {t}");
+                        assert_eq!(s.mqtt_sent[t], to_game(b.value_off), "{name} {t}");
                     }
                     publish(&mut s, &frame(8192, 0));
                 }

@@ -3,7 +3,7 @@
 //!
 //! Needs the crates (cargo fetch) and the Arduino libraries (cargo tool firmware, once).
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -20,6 +20,20 @@ use crate::{Done, Error, command, root};
 /// What the app shows, and the notices of a release are made from: the app and the firmware.
 pub const APP: &str = "crates/app/assets/licenses.json";
 const SITE: &str = "crates/site/assets/licenses.json";
+/// The lists with the crate and the systems each is made for.
+const LISTS: [(&str, &str, &[&str]); 2] = [
+    (
+        APP,
+        "dragon-bridge-app",
+        &[
+            "x86_64-pc-windows-msvc",
+            "aarch64-apple-darwin",
+            "x86_64-unknown-linux-gnu",
+        ],
+    ),
+    (SITE, "dragon-bridge-web", &["wasm32-unknown-unknown"]),
+];
+const STANDARD: &str = "Rust standard library";
 const NOTICES: &str = "crates/tools/notices";
 pub const SKETCH: &str = "src-firmware/firmware/sketch.yaml";
 const HTMX: &str = "src-firmware/firmware/htmx.js.h";
@@ -94,10 +108,17 @@ fn inputs() -> Result<String, Error> {
     Ok(hash(all.as_bytes()))
 }
 
+fn decisions() -> Result<HashMap<String, Decision>, Error> {
+    Ok(serde_json::from_str(&read(
+        "crates/tools/license-decisions.json",
+    )?)?)
+}
+
 /// Stops a release when a dependency changed and the lists were not made again.
 pub fn check() -> Done {
     let now = inputs()?;
-    for file in [APP, SITE] {
+    let decisions = decisions()?;
+    for (file, of, targets) in LISTS {
         let list: List = serde_json::from_str(&read(file)?)?;
         if list.inputs != now {
             return Err(format!(
@@ -105,8 +126,41 @@ pub fn check() -> Done {
             )
             .into());
         }
+        complete(&list, &decisions, &used(of, targets)?)
+            .map_err(|e| format!("{file}: {e}. Run cargo tool licenses."))?;
     }
     Ok(())
+}
+
+/// Nothing is missing in a list: a digest of the inputs does not see that.
+fn complete(list: &List, decisions: &HashMap<String, Decision>, used: &BTreeSet<String>) -> Done {
+    let crates = list.entries.iter().filter(|e| e.kind == "crate");
+    let listed: BTreeSet<_> = crates
+        .filter(|e| e.name != STANDARD)
+        .map(|e| format!("{}@{}", e.name, e.version))
+        .collect();
+    // Another feature changes the crates without changing the lock file.
+    if let Some(other) = listed.symmetric_difference(used).next() {
+        return Err(format!("{other} is used and not listed, or listed and not used").into());
+    }
+    for (number, text) in &list.texts {
+        if text.trim().is_empty() || number_of(text) != *number {
+            return Err(format!("text {number} is empty or was changed").into());
+        }
+    }
+    for e in &list.entries {
+        let id = format!("{}:{}", e.kind, e.name);
+        let known = e.texts.iter().all(|t| list.texts.contains_key(t));
+        if !known || (e.texts.is_empty() && !decisions.get(&id).is_some_and(|d| d.no_text)) {
+            return Err(format!("{id}: no licence text").into());
+        }
+    }
+    Ok(())
+}
+
+/// The number of a text in a list.
+fn number_of(text: &str) -> String {
+    hash(text.as_bytes())[..10].into()
 }
 
 /// Licence files at the top of a package folder.
@@ -141,6 +195,27 @@ fn header_comment(file: &Path) -> Result<String, Error> {
     Ok(lines.collect::<Vec<_>>().join("\n").trim().into())
 }
 
+/// The crates of others in one of ours on the given systems, as name@version.
+fn used(of: &str, targets: &[&str]) -> Result<BTreeSet<String>, Error> {
+    let mut found = BTreeSet::new();
+    for target in targets {
+        // The tree knows better than the metadata which features are on without the tests.
+        let tree = cargo(&[
+            "tree", "--locked", "-p", of, "--target", target, "-e", "normal", "--prefix", "none",
+            "--format", "{p}",
+        ])?;
+        for line in tree.lines() {
+            let mut words = line.split(' ');
+            if let (Some(name), Some(version)) = (words.next(), words.next())
+                && !name.starts_with("dragon-bridge")
+            {
+                found.insert(format!("{name}@{}", version.trim_start_matches('v')));
+            }
+        }
+    }
+    Ok(found)
+}
+
 struct Collector {
     decisions: HashMap<String, Decision>,
     sources: HashMap<String, Fetched>,
@@ -152,7 +227,7 @@ struct Collector {
 impl Collector {
     fn new() -> Result<Self, Error> {
         Ok(Self {
-            decisions: serde_json::from_str(&read("crates/tools/license-decisions.json")?)?,
+            decisions: decisions()?,
             sources: serde_json::from_str(&read(Path::new(NOTICES).join("sources.json"))?)?,
             entries: Vec::new(),
             texts: BTreeMap::new(),
@@ -189,7 +264,7 @@ impl Collector {
                 .push(format!("{id}@{version}: no licence text"));
         }
         let numbers = texts.into_iter().map(|text| {
-            let number = hash(text.as_bytes())[..10].to_string();
+            let number = number_of(&text);
             self.texts.insert(number.clone(), text);
             number
         });
@@ -211,30 +286,11 @@ impl Collector {
     fn crates(&mut self, of: &str, targets: &[&str]) -> Done {
         let meta = cargo(&["metadata", "--locked", "--format-version", "1"])?;
         let meta: Value = serde_json::from_str(&meta)?;
-        let mut found: BTreeMap<String, &Value> = BTreeMap::new();
-        for target in targets {
-            // The tree knows better than the metadata which features are on without the tests.
-            let tree = cargo(&[
-                "tree", "--locked", "-p", of, "--target", target, "-e", "normal", "--prefix",
-                "none", "--format", "{p}",
-            ])?;
-            for line in tree.lines() {
-                let mut words = line.split(' ');
-                let (Some(name), Some(version)) = (words.next(), words.next()) else {
-                    continue;
-                };
-                let version = version.trim_start_matches('v');
-                let packages = meta["packages"].as_array().into_iter().flatten();
-                let is_it = |p: &&Value| p["name"] == name && p["version"] == version;
-                let package = packages.into_iter().find(is_it);
-                let package = package.ok_or_else(|| format!("{line}: not in the metadata"))?;
-                // Our own crates have no source.
-                if !package["source"].is_null() {
-                    found.insert(format!("{name}@{version}"), package);
-                }
-            }
-        }
-        for package in found.values() {
+        for id in used(of, targets)? {
+            let mut packages = meta["packages"].as_array().into_iter().flatten();
+            let (name, version) = id.split_once('@').unwrap_or((&id, ""));
+            let package = packages.find(|p| p["name"] == name && p["version"] == version);
+            let package = package.ok_or_else(|| format!("{id}: not in the metadata"))?;
             let text = |key: &str| package[key].as_str().unwrap_or_default();
             let (name, license) = (text("name"), text("license"));
             let folder = Path::new(text("manifest_path")).parent();
@@ -265,7 +321,7 @@ impl Collector {
         let version = version.split(' ').nth(1).unwrap_or("?").to_string();
         self.add(
             "crate",
-            "Rust standard library",
+            STANDARD,
             &version,
             "MIT OR Apache-2.0",
             vec![rust_text("MIT.txt")?, rust_text("Apache-2.0.txt")?],
@@ -475,17 +531,35 @@ fn rust_text(file: &str) -> Result<String, Error> {
 pub fn write() -> Done {
     let mut app = Collector::new()?;
     app.own_copies()?;
-    app.crates(
-        "dragon-bridge-app",
-        &[
-            "x86_64-pc-windows-msvc",
-            "aarch64-apple-darwin",
-            "x86_64-unknown-linux-gnu",
-        ],
-    )?;
+    let [(app_file, of, targets), (site_file, web, browser)] = LISTS;
+    app.crates(of, targets)?;
     app.firmware()?;
-    app.write(APP)?;
+    app.write(app_file)?;
     let mut site = Collector::new()?;
-    site.crates("dragon-bridge-web", &["wasm32-unknown-unknown"])?;
-    site.write(SITE)
+    site.crates(web, browser)?;
+    site.write(site_file)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_list_without_entries_or_texts_is_refused() {
+        let decisions = decisions().unwrap();
+        let (_, of, targets) = LISTS[0];
+        let used = used(of, targets).unwrap();
+        let refused = |change: fn(&mut List)| {
+            let mut list: List = serde_json::from_str(&read(APP).unwrap()).unwrap();
+            change(&mut list);
+            complete(&list, &decisions, &used).is_err()
+        };
+        assert!(!refused(|_| {}));
+        assert!(refused(|l| l.entries.clear()));
+        assert!(refused(|l| l.entries.retain(|e| e.name != "egui")));
+        assert!(refused(|l| l.texts.clear()));
+        assert!(refused(|l| drop(l.texts.pop_first())), "one is missing");
+        assert!(refused(|l| l.entries[0].texts.clear()), "none is named");
+        assert!(refused(|l| l.texts.values_mut().for_each(String::clear)));
+    }
 }

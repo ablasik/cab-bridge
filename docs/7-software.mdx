@@ -2,7 +2,7 @@
 
 ## Folders and commands
 
-Everything but the firmware and the scripts of the hardware is Rust, in one workspace.
+Everything but the firmware and the CAD scripts is Rust, in one workspace.
 
 | Folder              | Content                                                                          |
 | ------------------- | -------------------------------------------------------------------------------- |
@@ -21,17 +21,19 @@ Everything but the firmware and the scripts of the hardware is Rust, in one work
 
 ```bash
 cargo run --release -p dragon-bridge-app   # the app
-cargo tool check           # format, lints, licence list, all tests, those of the firmware too
+cargo tool check           # format, lints, dependencies, licence list, all tests, those of the firmware too
 cargo tool package         # installer for this system, into build/package
 cargo tool firmware        # firmware for the Pico 2 and the Pico 2 W, needs arduino-cli
 cargo tool test-firmware   # firmware logic, runs on the computer
 cargo tool virtual-desk    # firmware, app logic and a fake game together
+cargo tool tables         # docs/tables.json from the boards, the model and the firmware
+cargo tool board          # circuit boards: checks and production files
 cargo tool licenses        # after a change of a dependency
 ```
 
 In RustRover the run configurations **App**, **Package** and **Check** do the same with one click. An installer is made on the system it is for: the one for Windows comes from Windows or from the release on GitHub.
 
-`cargo tool check` needs `rustup target add wasm32-unknown-unknown` once, for the website. The app writes its log into `dragon-bridge.log` in its data folder: `%APPDATA%\com.dragonbridge.app` on Windows, `~/Library/Application Support/com.dragonbridge.app` on macOS, `~/.local/share/com.dragonbridge.app` on Linux.
+`cargo tool check` needs `rustup target add wasm32-unknown-unknown` once, for the website, and [cargo-deny](https://embarkstudios.github.io/cargo-deny/), such as from `brew install cargo-deny`: it looks up known faults of the crates, so it needs the internet. The app writes its log into `dragon-bridge.log` in its data folder: `%APPDATA%\com.dragonbridge.app` on Windows, `~/Library/Application Support/com.dragonbridge.app` on macOS, `~/.local/share/com.dragonbridge.app` on Linux.
 
 A tag such as `v0.1.0` on GitHub builds the Windows installer and the firmware, and puts both into a draft of a release ([release.yml](../.github/workflows/release.yml)).
 

@@ -1,5 +1,11 @@
 //! The virtual desk: the real firmware as a process, the real app logic without its window, and a small MQTT broker in
 //! place of SimRail. `cargo tool virtual-desk [name]` runs the scenarios, see docs/7-software.mdx.
+#![expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "a test with its own small numbers"
+)]
+
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};

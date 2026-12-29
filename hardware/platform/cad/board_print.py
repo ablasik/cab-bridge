@@ -6,11 +6,31 @@ from gerbonara import ExcellonFile, GerberFile
 from gerbonara.utils import MM
 from PIL import Image, ImageDraw
 
-sys.path.insert(0, '../pcb/src')
-from gerber import ENDING, outline_points
+# KiCad's name of a layer and the ending of its file for the maker
+ENDING = {'Top': 'GTL', 'Bottom': 'GBL', 'Mask_Top': 'GTS', 'Mask_Bottom': 'GBS', 'Silkscreen_Top': 'GTO', 'Silkscreen_Bottom': 'GBO', 'Paste_Top': 'GTP', 'Paste_Bottom': 'GBP', 'Outline': 'GKO'}
 
 FINE = 2  # drawn larger by this and then scaled down
 MASK, COVERED, TIN, BARE, WHITE = (18, 19, 22), (33, 35, 40), (201, 204, 208), (112, 98, 62), (236, 236, 232)
+
+
+def outline_points(edges):
+    """Walk a single closed board outline. KiCad can reorder and reverse its segments."""
+    neighbours = {}
+    for a, b in edges:
+        neighbours.setdefault(a, []).append(b)
+        neighbours.setdefault(b, []).append(a)
+    if len(neighbours) < 3 or any(len(group) != 2 for group in neighbours.values()):
+        raise ValueError('Expected one closed board outline')
+    start = min(neighbours)
+    path = [start]
+    previous, point = start, neighbours[start][0]
+    while point != start:
+        path.append(point)
+        a, b = neighbours[point]
+        previous, point = point, b if a == previous else a
+    if len(path) != len(neighbours):
+        raise ValueError('Multiple board outlines')
+    return path
 
 
 def points(p):

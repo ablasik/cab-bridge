@@ -99,6 +99,11 @@ fn directional(at: [f32; 3], color: u32, intensity: f32) -> DirectionalLight {
 }
 
 /// Brightness of the floor: a soft sweep with a contact patch under the desk.
+#[expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "colours of a small picture"
+)]
 fn falloff() -> Texture {
     const N: usize = 512;
     let mut texels = Vec::with_capacity(N * N * 4);

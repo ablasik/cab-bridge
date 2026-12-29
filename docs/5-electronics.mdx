@@ -64,7 +64,7 @@ U1 on `main` (STUSB4500) talks to the charger. It needs no Pico for that and car
 - **The microSD card** (J8, between POWER and DATA) has its own 3.3 V from U9 and shares SPI1 with the display: clock and data behind R47 and R48, data back on GP12. RN1 holds its lines, U10 protects them. The firmware does not use it yet. When it does: the card only with 20 V, and never while a picture is on its way to the screen.
 - **Each lever board** takes its 20 V through U6 (TPS26625), an electronic fuse: 0.51 A at most, on only above 17 V. The motor chip makes 5.8 V for itself, U5 makes 3.3 V out of them.
 - **What a pushed lever sends back** is burned on the lever board: from about 22.5 V on the motor chip switches R45, R42 and R43 on through U7 and Q10 (brake chopper), D1 is the second line behind it.
-- `pcb/src/power_calc.py` calculates the limits of `main`, nothing is measured yet.
+- `cargo tool board power` calculates the limits of `main`, nothing is measured yet.
 - D1 keeps the voltage of a cable in the socket of the Pico away from the desk.
 
 ### USB of the Pico
@@ -180,10 +180,10 @@ A rule with a link comes from that source. **Own** is a rule of this project.
 6. Hot parts have copper round them and stand away from parts that mind heat. [42 checks][forty]
 7. Ceramic capacitors and sensors keep away from screws and board edges, where the board bends. [JLCPCB][place], [azonenberg][azon]
 8. Room for a finger at every plug, for its cable, for a screwdriver at every screw, and for the iron at every joint soldered by hand: at least 2 mm to plastic. [azonenberg][azon]; the 2 mm are our own.
-9. No part under or in another one. Parts stand in rows and columns, neighbours exactly on one line, a group on the middle line of its plug or chip: `spacing.py` names those that miss it by a little. Own.
+9. No part under or in another one. Parts stand in rows and columns, neighbours exactly on one line, a group on the middle line of its plug or chip: `cargo tool board spacing` names those that miss it by a little. Own.
 10. The antenna of the Pico 2 W: no copper under and beside it, on both sides, to the edge of the board, and no plug, cable or metal within 15 mm. [42 checks][forty], own.
 11. **The placement is shown to the owner before routing.** Own.
-12. **No part within 3 mm of the board edge while there is room further in.** Only plugs, sockets and what the housing fixes stand at the edge. The free area is shared out between the groups, not left in one piece beside a crowded corner: small parts keep 1 mm or more from each other, and only those that must stand at the legs of a chip come closer. `spacing.py` lists them. Own.
+12. **No part within 3 mm of the board edge while there is room further in.** Only plugs, sockets and what the housing fixes stand at the edge. The free area is shared out between the groups, not left in one piece beside a crowded corner: small parts keep 1 mm or more from each other, and only those that must stand at the legs of a chip come closer. `cargo tool board spacing` lists them. Own.
 13. **The same circuit has the same layout everywhere.** One cell is drawn once and repeated at the same distance; two halves of a board mirror each other. Chips and plugs stand on the middle lines of the board or of the group they serve. When the reason for a place is gone, the place goes too: a changed board is laid out anew, not patched. Own.
 
 ### 3. Cables and plugs
@@ -329,52 +329,53 @@ Keep this directory together. The library tables use `${KIPRJMOD}` for the local
 
 [Konnect-EDA](https://github.com/Orchis-ai-LLC/Konnect-EDA/releases) is optional. Start Konnect from the PCB Editor for the board you are working on. Its local session files are not part of the project. Checks and fabrication exports use KiCad CLI directly.
 
-These projects are the source of the boards: change them here, in the editors or through Konnect. Nothing generates or overwrites them. After a change, `save.sh` checks the saved board and writes the Gerber files, the schematic PDF and the files for the assembly, see [below](#board-scripts).
+These projects are the source of the boards: change them here, in the editors or through Konnect. Nothing generates or overwrites them. After a change, `cargo tool board save` checks the saved board and writes the Gerber files, the schematic PDF and the files for the assembly, see [below](#board-commands).
 
 ### Fields for the order
 
 The project symbol table includes [JLCPCB](../hardware/platform/pcb/kicad/JLCPCB.kicad_sym), a local library of the 88 LCSC order codes used by the five boards. In the symbol chooser search for the LCSC code or MPN. The entries use the project's own footprints. Each existing symbol and footprint pair keeps its original reference, placement and routing.
 
-Save the schematic and the PCB. In the KiCad project manager open [JLCPCB.kicad_jobset](../hardware/platform/pcb/kicad/JLCPCB.kicad_jobset) and run **JLCPCB assembly**. The job runs Python 3 and the installed KiCad CLI for the current project. Keep the sibling `src/` directory with this folder. The two order files go to [assembly](#order-the-boards). The optional stock report and job log stay in `../src/p/`.
+Save the schematic and the PCB. In the KiCad project manager open [JLCPCB.kicad_jobset](../hardware/platform/pcb/kicad/JLCPCB.kicad_jobset) and run **JLCPCB assembly**. The job runs `cargo tool board jlc` for the current project, so it needs Rust and the whole repository. The two order files go to [assembly](#order-the-boards). The optional stock report and job log stay in `../build/`.
 
 The order fields are `LCSC`, `Manufacturer`, `MPN`, `Datasheet`, `Package` and `Assembly`. The JLCPCB and LCSC URL fields link to the supplier. Use **Update PCB from Schematic** after changing fields. Preserve the package, pad numbering, polarity and mounting side when changing a part. Some pins have board-specific power roles, so check the pin types when reusing symbols.
 
-### Board scripts
+### Board commands
 
-The scripts in `hardware/platform/pcb/src/` read the projects, check them and write the production files one folder up. None of them changes a project. Working files go to `p/` and are not in git.
+`cargo tool board` reads the projects, checks them and writes the production files. None of its commands changes a project. Working files go to `hardware/platform/pcb/build/` and are not in git.
 
-| Script            | Does                                                                                                                                 |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `save.sh NAME`    | checks the saved board and writes its Gerber files, schematic PDF and assembly files. Replaces nothing until every check passes      |
-| `boards.py`       | reads the KiCad projects for all other scripts, the documents and the desk model. Also holds the cables                              |
-| `spacing.py`      | room between solder joints, and no part under or inside another one. Read its list after a change of the placement                   |
-| `retro.py`        | draws the [schematics in the old style](#the-schematics-the-old-way) again, and refuses one whose connections differ from its source |
-| `power_calc.py`   | calculates the supplies                                                                                                              |
-| `parts.py`        | the parts catalogue of JLCPCB                                                                                                        |
-| `board_checks.py` | ERC, DRC, schematic parity and the read-back of a finished Gerber archive                                                            |
+| `cargo tool board …`        | Does                                                                                                                                 |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `save NAME`                 | checks the saved board and writes its Gerber files, schematic PDF and assembly files. Replaces nothing until every check passes      |
+| `check NAME`                | ERC, DRC, schematic parity and the read-back of the saved Gerber archive                                                             |
+| `spacing`                   | room between solder joints, and no part under or inside another one. Read its list after a change of the placement                   |
+| `power`                     | calculates the supplies                                                                                                              |
+| `jlc [NAME…] [--check]`     | the [order files for JLCPCB](#order-the-boards), or whether they are up to date                                                      |
+| `parts [WORDS]`             | the parts catalogue of JLCPCB                                                                                                        |
+| `retro [NAME…]`             | draws the [schematics in the old style](#the-schematics-the-old-way) again, and refuses one whose connections differ from its source |
+
+The code is in `crates/tools/src/boards/`: `kicad.rs` reads the projects for all the others, the documents and the desk model, and holds the cables.
 
 #### Step by step
 
 1. Change the schematic in KiCad 11 and bring the change to the board with "Update PCB from Schematic". Place, route and save.
-2. `python3 spacing.py`. A new footprint with a body larger than its pads needs a line in `BODY` there.
-3. `bash save.sh NAME`. KiCad may stay open, only what is saved counts.
-4. `python3 ../../docs.py` fills the tables of the documents.
+2. `cargo tool board spacing`. A new footprint with a body larger than its pads needs a line in `BODY` of `spacing.rs`.
+3. `cargo tool board save NAME`. KiCad may stay open, only what is saved counts.
+4. `cargo tool tables` fills the tables of the documents.
 
-A new assembled part needs a matching entry in `../kicad/JLCPCB.kicad_sym` and a verified orientation in `ZERO` of `jlc.py` for polar or asymmetric parts, its mounting direction in `WAY` of `docs.py`, and a 3D model from `../../cad/models.py`, whose name is the name of the footprint for the scripts. The scripts take parts at right angles only.
+A new assembled part needs a matching entry in `JLCPCB.kicad_sym` and a verified orientation in `zero` of `jlc.rs` for polar or asymmetric parts, its mounting direction in `WAY` of `tables.rs`, and a 3D model from `hardware/platform/cad/models.py`, whose name is the name of the footprint for the tools. They take parts at right angles only.
 
 #### Run the checks
 
-Install KiCad 11, Python 3.12 or later and uv. The scripts use `kicad-cli` on PATH or the standard macOS app path. Set `KICAD_CLI` to select another executable. Run these commands from `hardware/platform/pcb/src`:
+Install KiCad 11 and Rust. The commands use `kicad-cli` on PATH or the standard macOS app path. Set `KICAD_CLI` to select another executable.
 
 ```bash
-python3 test_board_checks.py
-python3 test_jlc.py
-python3 jlc.py --check
-uv run --no-project --with gerbonara --with shapely python board_checks.py main ../kicad/desk-main.kicad_pro ../gerber/desk-main.zip
-bash save.sh main
+cargo test -p dragon-bridge-tools   # without KiCad
+cargo tool board jlc --check
+cargo tool board check main
+cargo tool board save main
 ```
 
-`fab.py` fills the zones in a private copy, exports from it and renders both sides in `p/`. `jlc.py` runs the [JLCPCB BOM and CPL export](#order-the-boards) from the same KiCad copy. `gread.py` checks missing pads and holes, open nets, shorts and copper inside keepouts. `copper.py` checks widths and clearances. `gerber.py` packs KiCad layers as GTL, GBL, GTS, GBS, GTO, GBO, GTP, GBP, GKO and, for lever, G2L and G3L. KiCad exports separate plated and non-plated Excellon drills and G85 slots.
+`save` fills the zones in a private copy, exports from it and renders both sides into `build/`. The [order files](#order-the-boards) come from the same copy. Then it reads the Gerber files back without KiCad (`gerber.rs`): missing pads and holes, open nets, shorts, copper inside keepouts, widths and clearances. The archive has the KiCad layers as GTL, GBL, GTS, GBS, GTO, GBO, GTP, GBP, GKO and, for lever, G2L and G3L. KiCad exports separate plated and non-plated Excellon drills and G85 slots.
 
 #### Copper, print and the choice of parts
 
@@ -382,25 +383,24 @@ The [rules](#rules-for-the-boards) also stand in the project of each board (Boar
 
 **Print:** letters are 1 mm high, the least JLCPCB prints readably. A part number without a clear place beside its own part is left out.
 
-**Copper up to 2 oz:** JLCPCB makes it from 0.16 mm tracks and gaps and 0.254 mm rings round plated holes. The two-layer boards keep one rule: tracks and gaps at least 0.2 mm, rings at least 0.254 mm. KiCad checks it as the design rule, and `copper.py` measures it in the Gerber files. No copper lies within 3 mm of the middle of a screw: the areas named SCREW keep it free. `main` has vias of 0.82 mm with a 0.3 mm hole, because some stand in the soldered pads of its chips and carry their heat away. Pads stand at least 0.2 mm apart, the web of mask 2 oz needs: `main` therefore has windows as large as its pads. The areas named CUT take the ground pour away where it would leave a finer gap between two of its own pieces.
+**Copper up to 2 oz:** JLCPCB makes it from 0.16 mm tracks and gaps and 0.254 mm rings round plated holes. The two-layer boards keep one rule: tracks and gaps at least 0.2 mm, rings at least 0.254 mm. KiCad checks it as the design rule, and `cargo tool board save` measures it in the Gerber files. No copper lies within 3 mm of the middle of a screw: the areas named SCREW keep it free. `main` has vias of 0.82 mm with a 0.3 mm hole, because some stand in the soldered pads of its chips and carry their heat away. Pads stand at least 0.2 mm apart, the web of mask 2 oz needs: `main` therefore has windows as large as its pads. The areas named CUT take the ground pour away where it would leave a finer gap between two of its own pieces.
 
 **USB data (D+ and D-, `main`):** the only pair of the desk. Both lines run side by side, 0.3 mm wide and 0.2 mm apart, through U5 and not past it, on the front over the ground of the back. Raspberry Pi asks for 90 Ω, which needs much wider lines (see [the rules](#rules-for-the-boards)): these are too thin for it. At 12 Mbit/s USB forgives that.
 
 **`lever`** has four layers, both inner ones are ground without tracks. Order it with 1 oz copper.
 
-**Choosing a part:** `python3 parts.py 0805 22uF 25V` searches the parts catalogue of JLCPCB on this computer, those without the feeder fee first. Without words it goes through the order files of all boards and names every part that costs the fee, and a free one of the same value if there is one; `save.sh` does that by itself. The catalogue (0.5 GB) is fetched at the first use and renewed after a week. It leaves some parts out and its stock numbers are not exact: whether a part is in stock shows on its page.
+**Choosing a part:** `cargo tool board parts 0805 22uF 25V` searches the parts catalogue of JLCPCB on this computer, those without the feeder fee first. Without words it goes through the order files of all boards and names every part that costs the fee, and a free one of the same value if there is one; `save` does that for its board by itself. The catalogue (0.5 GB) is fetched at the first use and renewed after a week. It leaves some parts out and its stock numbers are not exact: whether a part is in stock shows on its page.
 
 ## Order the boards
 
-Save the project in KiCad first. In the project manager open [JLCPCB.kicad_jobset](../hardware/platform/pcb/kicad/JLCPCB.kicad_jobset) and run **JLCPCB assembly**. This job calls `python3` and `kicad-cli` locally. Its output log is in `../src/p/jlc-job/`. No upload or order is made.
+Save the project in KiCad first. In the project manager open [JLCPCB.kicad_jobset](../hardware/platform/pcb/kicad/JLCPCB.kicad_jobset) and run **JLCPCB assembly**. This job calls `cargo tool board jlc` and `kicad-cli` locally. Its output log is in `../build/jlc-job/`. No upload or order is made.
 
-From `hardware/platform/pcb/src`, the equivalent commands are:
+The equivalent commands are:
 
 ```bash
-python3 jlc.py main             # one board
-python3 jlc.py                  # all five boards
-python3 jlc.py --check          # compare with the saved assembly files
-python3 test_jlc.py             # offline regression tests
+cargo tool board jlc main       # one board
+cargo tool board jlc            # all five boards
+cargo tool board jlc --check    # compare with the saved assembly files
 ```
 
 Set `KICAD_CLI` if KiCad is outside PATH and the standard macOS location. The exporter checks ERC, DRC and schematic parity, then reads `sch export bom` and `pcb export pos` with DNP excluded. Board geometry is read from the same KiCad files to verify orientation and pad centres. The default CLI exports alone do not account for socket splitting or supplier rotations.
@@ -413,11 +413,11 @@ Use the [BOM](https://jlcpcb.com/help/article/bill-of-materials-for-pcb-assembly
 
 The [project library](../hardware/platform/pcb/kicad/JLCPCB.kicad_sym) is a curated set of orderable parts. The schematic fields must match the PCB and the library. Set `Assembly=JLCPCB` for automated assembly and keep the original manufacturer code in `MPN`. `Package` is the project footprint code, matching the STEP file stem. For two-pin diodes, `Cathode` names the pad marked K. A mismatched code or missing placement stops the export before any order CSV is replaced.
 
-Export works offline. If `../src/p/jlc-db/parts.sqlite3` exists, each export checks manufacturer part numbers and writes a dated `desk-NAME-stock.csv` in `../src/p/`. Run `python3 parts.py` in `src/` to fetch or refresh the community catalogue. The optional CLI argument `--catalogue PATH` selects another copy. Quantities are per board. A cached count does not reserve parts or confirm today's inventory. Check the supplier before ordering, particularly [F1 C6063387](https://jlcpcb.com/partdetail/BELFUSE-0ZCF0300BF2C/C6063387) and the motor controller C46628628.
+Export works offline. If `hardware/platform/pcb/build/jlc-db/parts.sqlite3` exists, each export checks manufacturer part numbers and writes a dated `desk-NAME-stock.csv` beside it. Run `cargo tool board parts` to fetch or refresh the community catalogue. Quantities are per board. A cached count does not reserve parts or confirm today's inventory. Check the supplier before ordering, particularly [F1 C6063387](https://jlcpcb.com/partdetail/BELFUSE-0ZCF0300BF2C/C6063387) and the motor controller C46628628.
 
 ### Angles
 
-`src/jlc.py` compares our pads with the footprint that JLCPCB places at 0° and stops when they do not meet at one angle. A part on the back is counted as seen from the back. The footprints are read from the part viewer of JLCPCB, one by one, also for the upright plugs, the sockets of the Pico and every diode: `ZERO` names them by order number, because JLCPCB turns two parts of one package differently. Diodes go by the names K and A. A part with two unlike ends and without an entry stops the script.
+`jlc.rs` compares our pads with the footprint that JLCPCB places at 0° and stops when they do not meet at one angle. A part on the back is counted as seen from the back. The footprints are read from the part viewer of JLCPCB, one by one, also for the upright plugs, the sockets of the Pico and every diode: `zero` names them by order number, because JLCPCB turns two parts of one package differently. Diodes go by the names K and A. A part with two unlike ends and without an entry stops the export.
 
 **Three parts have no footprint there: the ribbon headers C7500615 and C7500633 and the motor chip C46628628.** Their angles are taken as in the KiCad library. Look at them and at the plus of C27 on `lever` with special care. In the preview pin 1 must lie at the printed dot, and the slot of its box at the gap in the printed line. If not, turn it by 180°.
 
@@ -436,7 +436,7 @@ Confirm minimum quantity, losses, handling of partial trays and the assembly fee
 
 - Use the matching Gerbers from `main r10` and `lever r5`. Standard PCBA for the black four-layer lever board with ENIG requires [edge rails and fiducials](https://jlcpcb.com/help/article/how-to-add-edge-rails-fiducials-for-pcb-assembly-order). Request supplier-added rails or panelization to reach at least 70 × 70 mm. The individual board stays 80 × 56 mm. Choose lead-free HASL for the black two-layer boards. Confirm the finished dimensions and avoid depanelizing tabs at protruding headers.
 - Check IDC keys at J2/J7/J6 on main, J1/J2 on lever and J1 on knobs. Check the positive ends of C22 and C27 on lever, C35 and BZ1 on main. For the Bottom boards, confirm the opening of J2 on knobs and J1 on lid faces the cable exit. The two headers overhang their edges by design. Check a real encoder on a 1.6 mm sample before ordering a series. See [Display unit](2-build.mdx#display-unit).
-- `jlc.py` rejects any drill within 0.20 mm of an SMD land, including an exposed pad. `gread.py` also compares both paste layers with finished Excellon holes and slots. Thermal vias are outside the solderable lands, under solder mask. There is no requirement for via-in-pad filling on these revisions.
+- The export rejects any drill within 0.20 mm of an SMD land, including an exposed pad. `save` also compares both paste layers with finished Excellon holes and slots. Thermal vias are outside the solderable lands, under solder mask. There is no requirement for via-in-pad filling on these revisions.
 - Agree the stencil with the assembler. For main U4 ask for at least 85% solder coverage after reflow and a first-article X-ray per [TI SLVSEE0E, page 23](https://www.ti.com/lit/ds/symlink/tps1h200a-q1.pdf#page=23). Stencil area is not the final joint coverage. Verify temperatures of U4, lever U1 and U6 at sustained load before a production run.
 
 ## The schematics, the old way
@@ -453,10 +453,10 @@ The five boards drawn like the diagram of a television set of the fifties: one s
 
 They are for reading. The source of the boards stays in [../kicad](#change-a-board), so change nothing here: the next run overwrites it. The sheets also open in KiCad 11. For the paper and the ink there, copy `retro.json` to the `colors` folder of the KiCad settings and choose the theme **Retro** in the preferences of the Schematic Editor.
 
-After a change of a schematic run in `../src`:
+After a change of a schematic:
 
 ```bash
-python3 retro.py main
+cargo tool board retro main
 ```
 
-Parts, values and connections come from the source. A sheet is only replaced when KiCad reads exactly the same connections from it and ERC finds nothing. A new part first needs a place in `../src/retro_sheets.py`, the script names those that have none.
+Parts, values and connections come from the source. A sheet is only replaced when KiCad reads exactly the same connections from it and ERC finds nothing. A new part first needs a place in `crates/tools/src/boards/retro_sheets.rs`, the command names those that have none.

@@ -321,7 +321,7 @@ impl Panel {
             .ranges
             .map(|r| r.map_or(Value::Array(Vec::new()), |(low, high)| json!([low, high])));
         let report = json!({
-            "date": humantime::format_rfc3339_millis(date).to_string(),
+            "date": format!("{:.3}", jiff::Timestamp::try_from(date).unwrap_or_default()),
             "version": config.map(|c| &c.version),
             "revision": config.and_then(|c| c.revision),
             "sensors": live,

@@ -1,6 +1,6 @@
 # working files of the scripts
 platform/cad/build/
-platform/pcb/src/p/
+platform/pcb/build/
 platform/pcb/kicad/*-backups/
 platform/pcb/kicad/~*.lck
 platform/pcb/kicad/_autosave-*

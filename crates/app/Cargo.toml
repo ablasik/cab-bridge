@@ -13,17 +13,15 @@ path = "src/main.rs"
 [dependencies]
 directories = "6.0.0"
 env_logger = { version = "0.11", default-features = false, features = ["humantime"] }
-chrono = { version = "0.4", default-features = false, features = ["clock"] }
 dragon-bridge = { version = "0.1.0", path = "../bridge" }
 dragon-bridge-scene = { path = "../scene" }
 dragon-bridge-ui = { path = "../ui" }
 egui = { version = "0.38", default-features = false }
 egui-lucide = "0.2.10"
 egui-wgpu = "0.38"
-egui_extras = { version = "0.38", default-features = false, features = ["svg", "webp"] }
 image = { version = "0.25", default-features = false, features = ["png", "webp"] }
 eframe = { version = "0.38", default-features = false, features = ["wgpu", "accesskit", "wayland", "x11", "clipboard", "links"] }
-humantime = "2"
+jiff = "1.1.1"
 log = "0.4.35"
 rfd = "0.18.0"
 resvg = { version = "0.50", default-features = false, features = ["text"] }
@@ -50,3 +48,6 @@ out-dir = "../../build/package"
 binaries-dir = "../../target/release"
 icons = ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"]
 resources = [{ src = "../../profiles", target = "profiles" }]
+
+[lints]
+workspace = true

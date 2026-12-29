@@ -9,7 +9,7 @@
       "type": "special_execute",
       "description": "Generate JLCPCB BOM and CPL for this board",
       "settings": {
-        "command": "python3 \"${KIPRJMOD}/../src/jlc.py\" \"${PROJECTNAME}\"",
+        "command": "cd \"${KIPRJMOD}\" && PATH=\"$HOME/.cargo/bin:$PATH\" cargo tool board jlc \"${PROJECTNAME}\"",
         "ignore_exit_code": false,
         "record_output": true,
         "output_filename": "jlc-export.log"
@@ -23,7 +23,7 @@
       "description": "JLCPCB assembly",
       "only": [],
       "settings": {
-        "output_path": "../src/p/jlc-job"
+        "output_path": "../build/jlc-job"
       }
     }
   ]

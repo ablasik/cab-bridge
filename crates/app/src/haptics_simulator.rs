@@ -79,7 +79,7 @@ impl Simulator {
             if cx.desk.shot() != shot {
                 cx.desk.look(shot);
             }
-            let angle = -self.x as f32;
+            let angle = crate::number::narrow(-self.x);
             let mut pose = Pose::default();
             pose.levers[side.min(1)] = angle;
             ui.scope_builder(UiBuilder::new().max_rect(rect), |ui| {

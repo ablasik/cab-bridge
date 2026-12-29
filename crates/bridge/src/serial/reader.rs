@@ -304,7 +304,12 @@ impl SerialReader {
                             let last = s.stepped_last_step.get(index).copied();
                             let step_idx = cal.step_at(*val, last);
                             s.stepped_last_step.insert(*index, step_idx);
-                            *val = (axis.place_of(step_idx) * 16383.0).round() as i32;
+                            #[expect(
+                                clippy::cast_possible_truncation,
+                                reason = "a place from 0 to 1"
+                            )]
+                            let raw = (axis.place_of(step_idx) * 16383.0).round() as i32;
+                            *val = raw;
                         } else if *inverted {
                             // Stored stops belong to their labels already, whichever way the lever turns.
                             *val = 16383 - *val;
@@ -535,7 +540,7 @@ mod tests {
         ] {
             let profile: ControllerProfile = serde_json::from_str(json).unwrap();
             let drive = profile.axes[0].clone();
-            let last = drive.step_labels.len() as i32 - 1;
+            let last = i32::try_from(drive.step_labels.len()).unwrap() - 1;
             let (client, _connection) = Client::new(MqttOptions::new("test", "localhost", 1), 256);
             let mut state = AppState {
                 mqtt_client: Some(client),
@@ -558,8 +563,11 @@ mod tests {
                     .get(&drive.mqtt_topic)
                     .is_some_and(|v| drive.has_power(*v))
             };
-            let powered =
-                |v: i32| drive.has_power(drive.output_value(f64::from(v) / 16383.0) as f32);
+            let powered = |v: i32| {
+                drive.has_power(crate::models::to_game(
+                    drive.output_value(f64::from(v) / 16383.0),
+                ))
+            };
             let (full, brake) = if powered(16383) {
                 (16383, 0)
             } else {
@@ -588,7 +596,7 @@ mod tests {
         let at = profile.axes.iter().position(place).unwrap();
         profile.axes[at].inverted = true;
         let (index, name) = (profile.axes[at].index, profile.name.clone());
-        let last = profile.axes[at].step_labels.len() as i32 - 1;
+        let last = i32::try_from(profile.axes[at].step_labels.len()).unwrap() - 1;
         let stop = |step: i32| 16383 - step * 16383 / last;
         for stored in [false, true] {
             for step in [0, last] {
@@ -611,7 +619,10 @@ mod tests {
                 let state = app.state();
                 let raw = state.lock().unwrap().controller_state.axes[index as usize];
                 let label = profile.axes[at].compute_display_output(f64::from(raw) / 16383.0);
-                assert_eq!(label, profile.axes[at].step_labels[step as usize]);
+                assert_eq!(
+                    label,
+                    profile.axes[at].step_labels[usize::try_from(step).unwrap()]
+                );
             }
         }
     }

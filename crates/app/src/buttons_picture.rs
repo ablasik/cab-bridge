@@ -162,7 +162,7 @@ fn panel(ui: &mut egui::Ui, cx: &mut Cx<'_>, selected: Option<u8>, area: Rect, f
 
 /// How many cards fit beside each other.
 fn columns(width: f32) -> usize {
-    (((width + GAP) / (176.0 + GAP)) as usize).max(1)
+    crate::number::index(((width + GAP) / (176.0 + GAP)).into()).max(1)
 }
 
 fn others(ui: &mut egui::Ui, cx: &mut Cx<'_>, chosen: &Buttons) {

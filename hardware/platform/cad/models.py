@@ -1,9 +1,8 @@
 # Every part of the boards as a 3D model, drawn from the data sheets: ../pcb/kicad/3dmodels/FOOTPRINT.step. KiCad shows them on the boards, board_parts.py puts the same shapes into the desk.
-# The board lies on z 0, seen from the side of the part; the middle and the direction are those of the pads (canon in ../pcb/src/boards.py).
+# The board lies on z 0, seen from the side of the part; the middle and the direction are those of the pads (canon in boards.py).
 # uv run --no-project --python 3.12 --with build123d python models.py
 import os, sys
 
-sys.path.insert(0, '../pcb/src')
 sys.dont_write_bytecode = True
 from boards import canon
 from build123d import *

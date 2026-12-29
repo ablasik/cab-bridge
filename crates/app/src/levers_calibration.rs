@@ -1,5 +1,6 @@
 //! What the desk keeps of a lever: its range, its zones and whether it has a neutral position.
 
+use crate::number::{byte, narrow};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -50,7 +51,7 @@ fn set_lever(bridge: &Bridge, index: usize, value: f64, change: Change) -> Resul
         serde_json::from_value(desk::controller_config(bridge)?).map_err(|e| e.to_string())?;
     let l = changed(&config, index, value, change).ok_or("Unknown lever")?;
     desk::set_lever(
-        index as u8,
+        byte(index),
         l.zone,
         l.emergency,
         l.brake,
@@ -245,9 +246,9 @@ fn range(ui: &mut Ui, cx: &mut Cx<'_>, index: usize, lever: &Lever, raw: Option<
                 part(from.min(at), (at - from).abs(), p.live);
             }
             if let Some(middle) = middle {
-                let zone = lever.zone as f32 / 100.0;
+                let zone = narrow(lever.zone) / 100.0;
                 part(middle - zone, zone * 2.0, p.line);
-                part(0.0, lever.emergency as f32 / 100.0 * 0.6, p.danger);
+                part(0.0, narrow(lever.emergency) / 100.0 * 0.6, p.danger);
             }
             if let Some(at) = at {
                 let x = bar.left() + at * bar.width();
@@ -301,7 +302,7 @@ fn range(ui: &mut Ui, cx: &mut Cx<'_>, index: usize, lever: &Lever, raw: Option<
                             _ => "high",
                         };
                         cx.link.change_desk(
-                            move |bridge| desk::calibrate_lever(index as u8, point.into(), bridge),
+                            move |bridge| desk::calibrate_lever(byte(index), point.into(), bridge),
                             || {},
                         );
                     }

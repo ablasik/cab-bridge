@@ -123,7 +123,7 @@ mod tests {
             Ok(())
         }
         fn wait(&mut self, time: Duration) {
-            self.acted |= self.acts_at == Some(time.as_millis() as u64);
+            self.acted |= self.acts_at.map(u128::from) == Some(time.as_millis());
         }
         fn receiving(&mut self, time: Duration) -> bool {
             self.wait(time);

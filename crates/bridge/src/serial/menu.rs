@@ -62,7 +62,7 @@ impl ScreenMenu {
                 && unreported(profile).any(|b| b.topics().any(|t| t == topic))
                 && let Some(value) = sent.get(topic)
                 && let Some(option) =
-                    (control.options.iter()).position(|o| o.value as f32 == *value)
+                    (control.options.iter()).position(|o| crate::models::to_game(o.value) == *value)
             {
                 *chosen = Some(option);
             }
@@ -108,7 +108,7 @@ impl ScreenMenu {
             ScreenAction::Turn(steps) => {
                 let from = editing? as i64;
                 let to = (from + i64::from(steps)).clamp(0, last as i64);
-                self.editing = Some((slot, to as usize));
+                self.editing = Some((slot, usize::try_from(to).unwrap_or(0)));
             }
             ScreenAction::Cancel => self.editing = None,
             ScreenAction::Press => {

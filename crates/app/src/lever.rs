@@ -73,7 +73,7 @@ pub fn cruise_travel(raw: i32) -> i32 {
     match raw {
         ..0 => -1,
         0..=8192 => 0,
-        _ => (f64::from(raw - 8193) * 16383.0 / f64::from(16383 - 8193)).round() as i32,
+        _ => crate::number::whole(f64::from(raw - 8193) * 16383.0 / f64::from(16383 - 8193)),
     }
 }
 

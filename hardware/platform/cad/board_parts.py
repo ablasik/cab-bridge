@@ -3,7 +3,6 @@
 import json, math, os, sys
 
 os.makedirs('build', exist_ok=True)
-sys.path.insert(0, '../pcb/src')
 sys.dont_write_bytecode = True
 from boards import B, canon
 from build123d import *
@@ -19,7 +18,7 @@ Z0 = 34 + (Y0 - 63.026) * math.tan(A)
 L = math.atan(36.75 / 42)  # slope with three buttons: their row is 4.699 mm up from its middle, the posts end 13.6 mm below its face
 v, w = 4.699 - 1.5, -13.6
 slope = lambda a: ((1, 0, 0), (0, -math.sin(a), math.cos(a)))
-# file: board, prefix, body name of the board, where x 0 and y 0 of the board (../pcb/src/boards.py) lie on the front face, its x and what the front looks at
+# file: board, prefix, body name of the board, where x 0 and y 0 of the board (boards.py) lie on the front face, its x and what the front looks at
 PLACE = {
     'panel-board': ('panel', 'Panel', 'PCB panel', (X, 0, 15.8), (1, 0, 0), (0, 0, 1)),
     'main-board': ('main', 'Main', 'PCB main', (X, 2.3, -50.9), (1, 0, 0), (0, 0, 1)),  # on six posts of the floor, the USB-C sockets just behind the rear wall

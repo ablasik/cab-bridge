@@ -27,20 +27,14 @@ struct Ports {
     suggested: Option<String>,
 }
 
-/// What waits for the answer whether to discard the changes of the vehicle.
-#[derive(Clone, Copy)]
-enum Leave {
-    Editor,
-    Language(&'static str),
-}
-
 #[derive(Default)]
 pub struct Settings {
     ports: Arc<Mutex<Ports>>,
     chosen: String,
     /// A connect or disconnect is under way.
     busy: Arc<AtomicBool>,
-    leave: Option<Leave>,
+    /// The editor waits for the answer whether to discard the changes of the vehicle.
+    leaving: bool,
     about: Option<About>,
 }
 
@@ -67,16 +61,14 @@ impl Content for Settings {
             controller(ui, cx);
         });
 
-        if let Some(leave) = self.leave {
+        if self.leaving {
             let text = tr("You have unsaved changes. Discard them?");
             let answer = widgets::ask(ui.ctx(), tr("Unsaved changes"), text, tr("Discard"));
             if answer == Some(true) {
                 cx.draft.discard();
-                go(cx, leave);
+                open_editor(cx);
             }
-            if answer.is_some() {
-                self.leave = None;
-            }
+            self.leaving = answer.is_none();
         }
         if let Some(about) = &mut self.about
             && !about.show(ui.ctx(), cx)
@@ -98,15 +90,6 @@ impl Settings {
             *ports.lock().unwrap_or_else(|e| e.into_inner()) = found;
             Ok(())
         });
-    }
-
-    /// Leaves with the changes of the vehicle only after a yes.
-    fn leave(&mut self, cx: &mut Cx<'_>, to: Leave) {
-        if cx.draft.dirty() {
-            self.leave = Some(to);
-        } else {
-            go(cx, to);
-        }
     }
 
     fn list(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {
@@ -135,7 +118,8 @@ impl Settings {
             let names = ["Polski", "English"];
             choose(ui, "language", tr("Language"), &mut chosen, &names);
             if chosen != was {
-                self.leave(cx, Leave::Language(ids[chosen]));
+                // Unsaved changes stay: the app only translates the names in them.
+                cx.prefs.values.language = ids[chosen].into();
             }
         });
         let hint = tr("Needs External input in the control options of the game.");
@@ -149,7 +133,11 @@ impl Settings {
         let hint = tr("Add vehicles, import and share them, and change every detail.");
         row(ui, tr("Profile editor"), Some(hint), |ui| {
             if kit::button(ui, tr("Open"), kit::Button::Normal).clicked() {
-                self.leave(cx, Leave::Editor);
+                if cx.draft.dirty() {
+                    self.leaving = true;
+                } else {
+                    open_editor(cx);
+                }
             }
         });
         let hint = tr("The data from the desk, for when something does not work.");
@@ -327,14 +315,9 @@ fn controller(ui: &mut Ui, cx: &mut Cx<'_>) {
     line(ui, p.line);
 }
 
-fn go(cx: &mut Cx<'_>, to: Leave) {
-    match to {
-        Leave::Editor => {
-            let active = cx.v.profile.as_ref().map(|p| p.name.clone());
-            cx.nav.open_editor(active);
-        }
-        Leave::Language(id) => cx.prefs.values.language = id.into(),
-    }
+fn open_editor(cx: &mut Cx<'_>) {
+    let active = cx.v.profile.as_ref().map(|p| p.name.clone());
+    cx.nav.open_editor(active);
 }
 
 fn column(ui: &mut Ui, rect: Rect, salt: &str, add: impl FnOnce(&mut Ui)) {
@@ -443,6 +426,26 @@ mod tests {
         window.run();
         assert!(!window.state().draft.dirty());
         assert_eq!(window.state().nav.page, Page::Editor);
+    }
+
+    #[test]
+    fn another_language_keeps_the_changes_without_a_question() {
+        let mut window = window("en", Page::Settings);
+        let app = window.state_mut();
+        let v = app.link.view();
+        app.draft.change(&v, |p| p.locomotive = "Other".into());
+        window.run();
+        window.get_by_label("Language: English").click();
+        window.run();
+        window.get_all_by_label("Polski").last().unwrap().click();
+        window.run();
+        window.get_by_label("Język: Polski");
+        assert!(window.query_by_label("Odrzuć").is_none());
+        let app = window.state();
+        let v = app.link.view();
+        let kept = app.draft.profile(&v).map(|p| p.locomotive.as_str());
+        assert!(app.draft.dirty());
+        assert_eq!(kept, Some("Other"));
     }
 
     #[test]

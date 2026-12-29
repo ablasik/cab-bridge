@@ -238,6 +238,11 @@ impl View {
     /// Takes the size of the canvas on the page.
     pub fn resize(&mut self) {
         let scale = web_sys::window().map_or(1.0, |w| w.device_pixel_ratio().min(2.0));
+        #[expect(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            reason = "whole pixels of a page"
+        )]
         let side = |points: i32| ((f64::from(points) * scale) as u32).max(1);
         let size = (
             side(self.canvas.client_width()),
@@ -339,6 +344,7 @@ impl View {
     pub fn draw(&mut self, now: f64) -> bool {
         let mut moves = false;
         if let Some(flight) = &self.flight {
+            #[expect(clippy::cast_possible_truncation, reason = "from 0 to 1")]
             let t = ((now - flight.begin) / DURATION).clamp(0.0, 1.0) as f32;
             let eased = 1.0 - (1.0 - t).powi(3);
             for (id, place, way) in &flight.parts {

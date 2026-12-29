@@ -6,6 +6,11 @@ use threers::core::{BufferAttribute, ObjectArena, ObjectKind};
 use threers::prelude::*;
 
 /// A tile of layer lines and noise as a normal map, from a seeded height field.
+#[expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "colours of a small picture"
+)]
 fn grain() -> Texture {
     const N: usize = 256;
     let mut seed = 19u32;

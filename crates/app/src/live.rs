@@ -68,6 +68,11 @@ impl View {
         self.port.as_deref() == Some(wifi::HOST)
     }
 
+    /// Another number after every loss of the desk.
+    pub fn connection(&self) -> u64 {
+        self.loss
+    }
+
     /// Whether a frame ever came on the open port.
     pub fn heard_any(&self) -> bool {
         self.heard.is_some()
@@ -85,7 +90,8 @@ type Job = Box<dyn FnOnce(&Bridge) -> Result<(), String> + Send>;
 pub struct Link {
     pub bridge: Bridge,
     view: Arc<Mutex<View>>,
-    jobs: mpsc::Sender<Job>,
+    /// Only the window keeps the worker going, so that all ends with it.
+    jobs: Arc<mpsc::Sender<Job>>,
     problems: mpsc::Receiver<String>,
     /// The driver connected or disconnected: the automatic connection of the start steps back.
     manual: Arc<AtomicBool>,
@@ -101,17 +107,19 @@ impl Link {
         let view = Arc::new(Mutex::new(View::default()));
         let repaint = Arc::new(repaint);
         let (jobs, work) = mpsc::channel::<Job>();
+        let jobs = Arc::new(jobs);
         let (report, problems) = mpsc::channel();
 
-        let (seen, wake, retry) = (view.clone(), repaint.clone(), jobs.clone());
+        let (seen, wake, retry) = (view.clone(), repaint.clone(), Arc::downgrade(&jobs));
         bridge.listen(move |event| {
             if take(&seen, event)
                 && let Event::Serial(gone) = event
                 && let Some(port) = gone.port.clone()
+                && let Some(jobs) = retry.upgrade()
             {
                 let search = Search {
                     view: seen.clone(),
-                    jobs: retry.clone(),
+                    jobs: (*jobs).clone(),
                     port,
                     loss: lock(&seen).loss,
                 };
@@ -129,10 +137,10 @@ impl Link {
                 wake();
             }
         });
-        let (asked, seen) = (bridge.clone(), Arc::downgrade(&view));
+        let (asked, seen, open) = (bridge.clone(), view.clone(), Arc::downgrade(&jobs));
         // The desk of a test is made up: asking the missing port would wipe it.
         if !cfg!(test) {
-            std::thread::spawn(move || poll(&asked, &seen, &*repaint));
+            std::thread::spawn(move || poll(&asked, &seen, &open, &*repaint));
         }
         Self {
             bridge,
@@ -297,7 +305,7 @@ fn take(view: &Mutex<View>, event: &Event) -> bool {
                 v.log_times.pop_front();
             }
             v.log.push_back(line.clone());
-            let now = chrono::Local::now().format("%H:%M:%S%.3f");
+            let now = jiff::ZonedDateTime::now().strftime("%H:%M:%S%.3f");
             v.log_times.push_back(now.to_string());
             v.logged += 1;
         }
@@ -366,14 +374,21 @@ impl Search {
     }
 }
 
-/// Asks the desk for its settings and sensors, as long as somebody has the view.
-fn poll(bridge: &Bridge, view: &Weak<Mutex<View>>, repaint: &(dyn Fn() + Send + Sync)) {
+/// Asks the desk for its settings and sensors, as long as the window has its link and with it the jobs.
+fn poll(
+    bridge: &Bridge,
+    view: &Mutex<View>,
+    open: &Weak<mpsc::Sender<Job>>,
+    repaint: &(dyn Fn() + Send + Sync),
+) {
     let mut missed = 0;
     loop {
         std::thread::sleep(POLL);
-        let Some(view) = view.upgrade() else { return };
+        if open.strong_count() == 0 {
+            return;
+        }
         let (port, known) = {
-            let v = lock(&view);
+            let v = lock(view);
             (v.port.clone(), v.config.as_ref().map(|c| c.revision))
         };
         if port.is_none() {
@@ -389,7 +404,7 @@ fn poll(bridge: &Bridge, view: &Weak<Mutex<View>>, repaint: &(dyn Fn() + Send + 
             _ => true,
         };
         let config = stale.then(|| parsed::<Config>(desk::controller_config(bridge)));
-        let mut v = lock(&view);
+        let mut v = lock(view);
         if v.port != port {
             continue;
         }
@@ -426,6 +441,25 @@ mod tests {
     use super::*;
     use dragon_bridge::events::SerialConnectionPayload;
 
+    #[test]
+    fn a_dropped_link_lets_its_threads_and_its_window_go() {
+        let window = Arc::new(());
+        let held = window.clone();
+        let link = Link::new(Bridge::new(Default::default()), move || {
+            let _ = &held;
+        });
+        // The thread that a window has and a test has not.
+        let (bridge, view) = (link.bridge.clone(), link.view.clone());
+        let open = Arc::downgrade(&link.jobs);
+        std::thread::spawn(move || poll(&bridge, &view, &open, &|| {}));
+        drop(link);
+        let since = Instant::now();
+        while Arc::strong_count(&window) > 1 && since.elapsed() < Duration::from_secs(5) {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        assert_eq!(Arc::strong_count(&window), 1);
+    }
+
     /// A lost Wi-Fi is looked for without an end, and what the driver does goes on.
     #[test]
     fn a_lost_desk_does_not_hold_up_other_work() {
@@ -437,7 +471,7 @@ mod tests {
         assert!(take(&link.view, &Event::Serial(lost)));
         let search = |loss| Search {
             view: link.view.clone(),
-            jobs: link.jobs.clone(),
+            jobs: (*link.jobs).clone(),
             port: "no such port".into(),
             loss,
         };

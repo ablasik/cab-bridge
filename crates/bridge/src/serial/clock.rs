@@ -4,6 +4,11 @@ use std::time::Duration;
 
 /// Time since some moment in the past.
 #[cfg(unix)]
+#[expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "nanoseconds of a second, always below 10^9"
+)]
 pub fn now() -> Duration {
     // man clock_gettime: on macOS CLOCK_UPTIME_RAW is this clock without the sleep.
     #[cfg(target_vendor = "apple")]
@@ -18,7 +23,7 @@ pub fn now() -> Duration {
     // SAFETY: `time` is valid for the whole call. The clocks exist on every system the app runs on.
     let result = unsafe { libc::clock_gettime(CLOCK, &mut time) };
     assert_eq!(result, 0, "clock_gettime");
-    Duration::new(time.tv_sec as u64, time.tv_nsec as u32)
+    Duration::new(time.tv_sec.cast_unsigned(), time.tv_nsec as u32)
 }
 
 /// QueryPerformanceCounter behind `Instant` counts "the time when the machine was in a sleep state":

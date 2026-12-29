@@ -137,7 +137,7 @@ impl Desk {
             scene.arena.add_child(parent, id);
         }
         let size = |key: &str| {
-            let value = extras[key].as_f64().map(|v| v as f32);
+            let value = extras[key].as_f64().map(narrow);
             value.ok_or_else(|| format!("the model has no {key} of the screen"))
         };
         let lcd = Texture::new(
@@ -273,8 +273,14 @@ fn extras(glb: &[u8]) -> Result<serde_json::Value, String> {
     Ok(doc["scenes"][0]["extras"].clone())
 }
 
+/// A length of the model, which is drawn with 32-bit floats.
+#[expect(clippy::cast_possible_truncation, reason = "as described")]
+fn narrow(v: f64) -> f32 {
+    v as f32
+}
+
 fn pivot(pivots: &serde_json::Value, name: &str) -> Result<Vector3, String> {
-    let at = |i: usize| pivots[name][i].as_f64().map(|v| v as f32);
+    let at = |i: usize| pivots[name][i].as_f64().map(narrow);
     match (at(0), at(1), at(2)) {
         (Some(x), Some(y), Some(z)) => Ok(Vector3::new(x, y, z)),
         _ => Err(format!("the model has no pivot for {name}")),

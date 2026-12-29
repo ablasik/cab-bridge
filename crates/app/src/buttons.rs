@@ -46,7 +46,7 @@ impl Buttons {
         let fresh = now & !self.before;
         self.before = now;
         if fresh != 0 {
-            cx.nav.button = Some(fresh.trailing_zeros() as u8);
+            cx.nav.button = u8::try_from(fresh.trailing_zeros()).ok();
         } else if cx.nav.button.is_none() && twin::is_desk(cx.v) {
             cx.nav.button = Some(6);
         }

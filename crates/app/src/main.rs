@@ -33,6 +33,7 @@ mod levers_picture;
 mod levers_widgets;
 mod live;
 mod log_drawer;
+mod number;
 mod page;
 mod prefs;
 #[cfg(test)]
@@ -509,6 +510,7 @@ impl eframe::App for App {
         if !self.demo.on {
             first_run::track(&v, &mut self.prefs.values.first_run);
         }
+        self.pages.haptics.follow(&real);
         self.shortcuts(ui, &v, gpu);
         self.close_guard(ui.ctx());
         self.travel(ui.ctx(), &v, gpu);
@@ -565,6 +567,7 @@ impl eframe::App for App {
     fn on_exit(&mut self) {
         // Also the pages that are not open: a force curve stays on the desk behind another page.
         let bridge = &self.link.bridge;
+        self.pages.haptics.follow(&self.link.view());
         self.pages.haptics.quit(bridge);
         self.pages.service.quit(bridge);
         self.pages.telemetry.quit(bridge);

@@ -20,3 +20,6 @@ libc = "0.2"
 [[example]]
 name = "virtual-desk"
 path = "../../prototypes/virtual-desk/main.rs"
+
+[lints]
+workspace = true

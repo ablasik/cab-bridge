@@ -1,5 +1,6 @@
 //! The lamps of a profile, one row for each.
 
+use crate::number::{byte, index as index_of};
 use dragon_bridge::models::{ControllerProfile, LedMapping, MAX_BUTTONS};
 use egui::{Id, Response, Ui, vec2};
 use egui_lucide::Lucide;
@@ -106,7 +107,7 @@ pub fn show(ui: &mut Ui, d: &mut ControllerProfile) {
                 ui.horizontal(|ui| {
                     let [index, name, topic, threshold, color, button, trash] = widths;
                     cell(ui, index, |ui| {
-                        number(ui, &mut led.index, 0..=MAX_LEDS as u8 - 1, 0.1)
+                        number(ui, &mut led.index, 0..=byte(MAX_LEDS - 1), 0.1)
                     })
                     .labelled_by(heads[0]);
                     cell(ui, name, |ui| text(ui, &mut led.name, tr("LED name"), None))
@@ -123,7 +124,7 @@ pub fn show(ui: &mut Ui, d: &mut ControllerProfile) {
                     let mut lit = led.button.map(f64::from);
                     cell(ui, button, |ui| optional(ui, &mut lit, "")).labelled_by(heads[5]);
                     // A button number is whole and below the count of the desk.
-                    led.button = lit.map(|v| v.clamp(0.0, (MAX_BUTTONS - 1) as f64) as u8);
+                    led.button = lit.map(|v| byte(index_of(v).min(MAX_BUTTONS - 1)));
                     cell(ui, trash, |ui| {
                         let name = i18n::format("Remove {name}", &[("name", &led.name)]);
                         let remove = icon_button(ui, Lucide::Trash, &name, true);

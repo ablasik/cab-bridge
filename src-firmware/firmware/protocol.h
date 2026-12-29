@@ -195,7 +195,7 @@ constexpr int NEEDED_MA = 1500;
 inline int motorsFor(int milliamps) { return milliamps >= 3000 ? 4 : milliamps >= 2250 ? 3 : milliamps >= NEEDED_MA ? 2 : 0; }
 /// W for each of `motors` motors, so that the desk stays within the current of its charger when the voltage is low: 11.5 W for lamps,
 /// screen and Pico behind converters of 85 %, 0.04 A for each lever board. Two modules on a side also have to stay below the 0.83 A
-/// that the fuse of their ribbon holds at 50 degrees. The same count is in hardware/platform/pcb/src/power_calc.py.
+/// that the fuse of their ribbon holds at 50 degrees. The same count is in crates/tools/src/boards/power.rs.
 /// Never more than fuse F1 of the main board carries: 2.22 A in air of 50 degrees (Bel 0ZCF, page 3).
 constexpr int FUSE_MA = 2200;
 inline float motorWatts(int milliamps, int vbusMv, int motors) {

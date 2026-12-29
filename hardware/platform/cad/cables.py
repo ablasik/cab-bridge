@@ -3,7 +3,6 @@
 from build123d import *
 import json, sys, math, os, fcntl
 
-sys.path.insert(0, '../pcb/src')
 sys.dont_write_bytecode = True
 from boards import B, CABLES
 

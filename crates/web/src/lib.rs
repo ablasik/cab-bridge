@@ -13,6 +13,7 @@ mod guide;
 pub mod names;
 #[cfg(target_arch = "wasm32")]
 mod remembered;
+pub mod saved;
 #[cfg(target_arch = "wasm32")]
 mod scene;
 pub mod steps;

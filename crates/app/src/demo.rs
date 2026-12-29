@@ -1,6 +1,7 @@
 //! A desk without a desk: the window shows made-up inputs instead of real ones. Only the view is
 //! replaced, the bridge never hears of it.
 
+use crate::number;
 use dragon_bridge_scene::Part;
 use dragon_bridge_ui as kit;
 use egui::{RichText, Sense, Stroke, Ui, vec2};
@@ -67,9 +68,9 @@ fn sample(seconds: f64) -> State {
     };
     State {
         axes: [0.5 + drive * 0.5, brake],
-        turns: [(t / 2.0) as i32, t as i32],
+        turns: [t / 2.0, t].map(|t| number::whole(t.floor())),
         pressed: if t % 1.0 < HELD {
-            vec![lit[t as usize % lit.len()]]
+            vec![lit[number::index(t) % lit.len()]]
         } else {
             Vec::new()
         },
@@ -165,7 +166,7 @@ impl Demo {
     fn fake(&self, mut v: View) -> View {
         let state = &self.state;
         let [drive, brake] = state.axes;
-        let raw = state.axes.map(|a| (a * FULL).round() as i32);
+        let raw = state.axes.map(|a| number::whole(a * FULL));
         v.port = Some("demo".into());
         v.game = true;
         v.hear_a_frame();
@@ -336,7 +337,7 @@ impl Demo {
         if page == Page::Levers {
             for (axis, name) in self.state.axes.iter().zip(["Left lever", "Right lever"]) {
                 widgets::subtitle(ui, format!("{} · {:.0}%", tr(name), axis * 100.0));
-                widgets::bar(ui, *axis as f32);
+                widgets::bar(ui, number::narrow(*axis));
             }
             return true;
         }

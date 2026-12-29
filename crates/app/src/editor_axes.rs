@@ -1,5 +1,6 @@
 //! The levers of a profile, with the starting values by their type.
 
+use crate::number::byte;
 use dragon_bridge::models::{AxisMapping, ControllerProfile, MAX_AXES};
 use dragon_bridge_ui as kit;
 use egui::Ui;
@@ -211,7 +212,7 @@ fn fields(ui: &mut Ui, axis: &mut AxisMapping) {
         {
             let ui = &mut c[1];
             kit::row(ui, tr("Index"), |ui| {
-                number(ui, &mut axis.index, 0..=MAX_AXES as u8 - 1, 0.1);
+                number(ui, &mut axis.index, 0..=byte(MAX_AXES - 1), 0.1);
             });
         }
         {

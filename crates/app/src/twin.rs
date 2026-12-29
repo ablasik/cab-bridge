@@ -204,7 +204,7 @@ fn gauge(g: &DashboardGauge, value: Option<f64>) -> Gauge {
     Gauge {
         name,
         value: format!("{v:.*} {}", usize::from(g.decimals), g.unit),
-        part: part as f32,
+        part: crate::number::narrow(part),
         color: color(match zone.map(|z| z.severity.as_str()) {
             Some("critical") => "red",
             Some("warning") => "yellow",
@@ -286,7 +286,7 @@ mod tests {
         let g = &d.gauges[0];
         assert_eq!(
             (g.value.as_str(), g.part, g.color),
-            ("3.8 bar", (3.8 / 6.0) as f32, color("red"))
+            ("3.8 bar", crate::number::narrow(3.8 / 6.0), color("red"))
         );
         assert!(dashboard(Some(&p), None, None).lights.is_empty());
         assert_eq!(dashboard(Some(&p), None, None).gauges[0].value, "—");

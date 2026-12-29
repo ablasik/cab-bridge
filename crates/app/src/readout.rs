@@ -1,5 +1,6 @@
 //! What a lever says in the game, and which lever does what.
 
+use crate::number::index;
 use dragon_bridge::models::{AxisMapping, ControllerProfile};
 
 use crate::lever::travel;
@@ -37,7 +38,7 @@ pub fn read_lever(axis: Option<&AxisMapping>, raw: i32, emergency: bool, lang: &
     let part = f64::from(raw) / MAX;
     if let Some(a) = axis.filter(|a| a.step_labels.len() > 1) {
         let last = a.step_labels.len() - 1;
-        let at = round(travel(a.neutral, part, 0.0, last as f64)) as usize;
+        let at = index(round(travel(a.neutral, part, 0.0, last as f64)));
         let at = at.min(last);
         return Readout {
             value: Some(a.step_labels[at].clone()),
@@ -98,7 +99,7 @@ pub fn decimal(number: String, lang: &str) -> String {
 /// The picture that fits a position.
 pub fn frame_at(raw: i32, frames: usize) -> usize {
     let raw = if raw < 0 { CENTER } else { raw };
-    let at = round(f64::from(raw) / MAX * (frames - 1) as f64) as usize;
+    let at = index(round(f64::from(raw) / MAX * (frames - 1) as f64));
     at.min(frames - 1)
 }
 

@@ -1,6 +1,7 @@
 //! The force curve document and what may be done with it.
 //! Angles are whole 0.01 degrees and forces whole 0.01 N, in the file and on the wire.
 
+use crate::number::whole;
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
@@ -130,7 +131,7 @@ pub fn from_preset(f: &Feel, name: &str) -> Profile {
 
 /// Rounds a half upwards, as the wire format was always made.
 fn round(v: f64) -> i32 {
-    (v + 0.5).floor() as i32
+    whole((v + 0.5).floor())
 }
 
 pub fn force_at(points: &[Knot], x: f64, way: Way) -> f64 {
@@ -206,7 +207,7 @@ pub struct Compiled {
 impl Compiled {
     pub fn wire(&self) -> Vec<[i16; 3]> {
         // A force beyond the wire format is refused by `error` long before.
-        let n = |v: i32| v.clamp(i16::MIN.into(), i16::MAX.into()) as i16;
+        let n = |v: i32| i16::try_from(v).unwrap_or(if v < 0 { i16::MIN } else { i16::MAX });
         self.points
             .iter()
             .map(|p| [n(p.x), n(p.away), n(p.back)])
@@ -328,7 +329,7 @@ pub fn move_point(
     } else {
         &[Way::Back]
     };
-    let slope = |per: f64, dx: i32| (per * f64::from(dx)).floor() as i32;
+    let slope = |per: f64, dx: i32| whole((per * f64::from(dx)).floor());
     for &key in ways {
         if i > 0 {
             let left = points[i - 1];
@@ -393,7 +394,7 @@ pub fn release(
     let seconds = seconds.min(0.05);
     let n = (seconds * 1000.0).ceil();
     let dt = seconds / n;
-    for _ in 0..n as u32 {
+    for _ in 0..whole(n) {
         let torque =
             0.105 * sample_force(points, x * 100.0, velocity) * f64::from(p.strength) / 100.0;
         let drag = 0.03 * (0.75 + 0.25 * f64::from(p.damping) / 100.0);

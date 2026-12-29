@@ -1,5 +1,6 @@
 //! The levers: their function in the game, zones, steps and calibration.
 
+use crate::number;
 use dragon_bridge::models::AxisMapping;
 use dragon_bridge_ui as kit;
 use egui::{RichText, Ui};
@@ -124,7 +125,7 @@ impl Chosen {
         let cruise = lever.is_some_and(|l| l.cruise_from_stop());
         let visual = match (cruise, position) {
             (false, _) => raw,
-            (true, Some(part)) => (part * 16383.0).round() as i32,
+            (true, Some(part)) => number::whole((part * 16383.0).into()),
             (true, None) => cruise_travel(raw),
         };
         let emergency =
@@ -242,7 +243,7 @@ impl Levers {
                 steps(ui, cx, axis, step, &mut self.captured, first);
                 first = false;
             }
-            function(ui, cx, index as u8, axis, &chosen.axes, first);
+            function(ui, cx, number::byte(index), axis, &chosen.axes, first);
         }
     }
 }

@@ -13,7 +13,7 @@ const BUILD: &str = include_str!("../../../docs/2-build.mdx");
 pub const USD: f64 = 4.1433;
 pub const USD_DATE: &str = "2026-12-28";
 
-/// docs/tables.json, written by hardware/platform/docs.py.
+/// docs/tables.json, written by `cargo tool tables`.
 pub static TABLES: LazyLock<Tables> =
     LazyLock::new(|| read(include_str!("../../../docs/tables.json")));
 pub static PARTS: LazyLock<Parts> =

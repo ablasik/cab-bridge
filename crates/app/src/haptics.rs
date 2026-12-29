@@ -223,11 +223,26 @@ impl Haptics {
         device::state(v, self.lever(v), self.p.base, valid)
     }
 
-    fn stop(&mut self, v: &View, link: &Link, ctx: &egui::Context) {
-        let pending = self.device.pending_trial();
-        let lever = pending.or_else(|| self.lever(v).and_then(|i| u8::try_from(i).ok()));
-        if let Some(lever) = lever {
+    fn stop(&self, v: &View, link: &Link, ctx: &egui::Context) {
+        let written = self.device.levers();
+        let shown = self.lever(v).and_then(|i| u8::try_from(i).ok());
+        let shown = shown.filter(|i| written.contains(i) || self.device_state(v).active);
+        // Nothing runs on the lever of this page, or the desk does not say which one it is.
+        let levers = shown.map_or(written, |lever| [lever].into());
+        for lever in levers {
             self.device.stop(&link.bridge, lever, ctx);
+        }
+    }
+
+    /// A curve is on the lever, or this window sent one that the desk does not show, yet or at all.
+    fn stoppable(&self, v: &View) -> bool {
+        self.device_state(v).active || self.device.may_run()
+    }
+
+    /// In every frame, whatever page is open: another connection has no curve and no question of the last one.
+    pub fn follow(&mut self, v: &View) {
+        if self.device.follow(v.connection()) {
+            self.drop_write();
         }
     }
 
@@ -244,8 +259,7 @@ impl Haptics {
             self.drop_write();
             self.device.stop_trial(&link.bridge);
         }
-        let active = self.device_state(v).active;
-        if !active && self.device.pending_trial().is_none() {
+        if !self.stoppable(v) {
             return;
         }
         let stops = |key: &Key| matches!(key, Key::Escape | Key::Space);
@@ -460,10 +474,8 @@ impl Haptics {
             }
             self.was_active = state.active;
         }
-        match device::show(ui, &self.device, state) {
-            Some(Action::Stop) => self.stop(cx.v, cx.link, ui.ctx()),
-            Some(action) => self.ask_to_write(action, &guard, &result, cx.v),
-            None => {}
+        if let Some(action) = device::show(ui, &self.device, state) {
+            self.ask_to_write(action, &guard, &result, cx.v);
         }
     }
 
@@ -534,7 +546,7 @@ impl Content for Haptics {
         let line = egui::Stroke::new(1.0, Palette::get().line);
         ui.painter().vline(aside.left(), aside.y_range(), line);
         let mut inside = aside.with_min_x(aside.left() + 16.0);
-        if self.device_state(cx.v).active {
+        if self.stoppable(cx.v) {
             let (rest, bottom) = inside.split_top_bottom_at_y(inside.bottom() - 46.0);
             inside = rest;
             let layout = Layout::top_down_justified(Align::Center);

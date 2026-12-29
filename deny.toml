@@ -1,0 +1,17 @@
+# Checks of the dependencies, run by `cargo tool check`. https://embarkstudios.github.io/cargo-deny
+# Licences are not here: `cargo tool licenses` judges them, also those of the firmware (crates/tools/src/policy.rs).
+
+[advisories]
+version = 2
+yanked = "deny"
+# Only what we chose ourselves can be replaced by us. Known faults count for every crate.
+unmaintained = "workspace"
+
+[bans]
+# The window and 3D libraries bring several versions of the same crates, which we cannot change.
+multiple-versions = "allow"
+
+# Only crates.io.
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

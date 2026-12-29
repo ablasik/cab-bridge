@@ -64,7 +64,7 @@ pub fn preview(cx: &Cx<'_>) -> VehiclePage {
         (c.label.clone(), value.to_owned())
     });
     VehiclePage {
-        selected: selected.map_or(-1, |s| s as i32),
+        selected: selected.and_then(|s| s.try_into().ok()).unwrap_or(-1),
         mode: 0,
         rows: rows.collect(),
     }

@@ -96,7 +96,7 @@ impl About {
             badge(ui, if sending { "MQTT" } else { tr("Off") }, true);
         });
         ui.add_space(12.0);
-        let minutes = ui.input(|i| i.time) as u64 / 60;
+        let minutes = crate::number::index(ui.input(|i| i.time)) / 60;
         ui.ctx().request_repaint_after(Duration::from_secs(30));
         let uptime = if minutes >= 60 {
             std::format!("{}h {}m", minutes / 60, minutes % 60)

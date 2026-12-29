@@ -141,7 +141,7 @@ The strongest detent needs 3.8 N. On a normal table the desk stands the 12 N wit
 - The desk feeds the Pico at VSYS through a Schottky diode, VBUS stays open. A computer at the socket of the Pico cannot feed the desk.
 - **The openings at the rear look like sockets, not like holes:** one recess for all three, an opening for the plug at both USB sockets, a narrow slot with a rounded edge for the card. The card locks 1.4 mm behind the floor of the recess, so it is pushed in with the fingernail, and springs out far enough to be taken between two fingers.
 - **The sockets at the rear can be replaced:** POWER, the card and DATA stand about 4 mm apart, and no other part comes nearer than 2.5 mm, so that hot air reaches one without melting the next.
-- **Parts keep 1 mm from each other**, measured between bodies and pads of every pair (`spacing.py`). Nearer only where the leg of a chip asks for it.
+- **Parts keep 1 mm from each other**, measured between bodies and pads of every pair (`cargo tool board spacing`). Nearer only where the leg of a chip asks for it.
 - **USB reaches the Pico through two spring contacts on `main`**, which press on its test points TP2 and TP3. Its maker names them for this use. The 40 pins do not carry USB, and a cable from one board to a plug on the same board is one cable too many.
 - **The display and both knobs share one ribbon** with ground on both sides of the clock. R37 and R38 (150 Ω) beside the Pico slow the edges, and U1 on `knobs`, a buffer with a wide threshold, makes clock and data clean again right before the display.
 - **A cable leaves its plug away from what has to come out.** The wide ribbon goes to the front and back high above the Pico, so the Pico can be changed without unplugging it.
@@ -149,7 +149,7 @@ The strongest detent needs 3.8 N. On a normal table the desk stands the 12 N wit
 - **The USB-C sockets are the version with short pegs (0.60 instead of 0.95 mm)**, because JLCPCB has it in stock and solders it. The pads are the same, so the longer version fits as well.
 - **Nothing that carries current stands beside the antenna of the Pico 2 W.** Both ribbon plugs of `main` stand 15 mm behind it.
 - **Boards are black, and the models show the real board.** The desk gets outline, holes and print from the Gerber files the maker gets, never a drawn copy, and all parts are on it. KiCad and SolidCraft use the same 3D models of the parts.
-- **JLCPCB fits everything but the switches and encoders**, so parts come from its catalogue, genuine and in stock. `pcb/src/jlc.py` writes its files and checks them.
+- **JLCPCB fits everything but the switches and encoders**, so parts come from its catalogue, genuine and in stock. `cargo tool board jlc` writes its files and checks them.
 
 ## Accepted
 
@@ -295,19 +295,18 @@ These levers need no parts of their own: the motor makes the feel, so a new leve
 | `dragonbridge-desk-public.sc`      | the whole desk, opens in SolidCraft                                                                                                                      |
 | `part-files/`, `module-housing.sc` | every part in its own file. The desk only links them                                                                                                     |
 | `print/`                           | print files and test pieces                                                                                                                              |
-| `pcb/`                             | [KiCad 11 projects](5-electronics.mdx#change-a-board), schematics as PDF (`schematics/`), Gerber files, files for JLCPCB (`assembly/`), scripts (`src/`) |
+| `pcb/`                             | [KiCad 11 projects](5-electronics.mdx#change-a-board), schematics as PDF (`schematics/`), Gerber files, files for JLCPCB (`assembly/`)                 |
 | `datasheets/`                      | which data sheets the desk is built from and where they come from                                                                                        |
 | `parts/`                           | STEP models of bought parts and where they come from                                                                                                     |
 | `parts.json`                       | how each part is printed; order number, shop and price of the bought parts                                                                               |
 | `cad/`                             | scripts that check the model and write the print files, drawings and pictures: [Change the model](#change-the-model)                                     |
-| `docs.py`                          | fills the tables in the documents from the boards and the model                                                                                          |
 
 ### Step by step
 
 1. **A part:** change it in its own file in `part-files/` (housings: `module-housing.sc`), then "Update links" in the desk.
-2. **A board:** change its project in [KiCad](5-electronics.mdx#change-a-board), then `save.sh` writes its production files, see [Change a board](5-electronics.mdx#change-a-board).
+2. **A board:** change its project in [KiCad](5-electronics.mdx#change-a-board), then `cargo tool board save` writes its production files, see [Change a board](5-electronics.mdx#change-a-board).
 3. Run the checks and write the files again: [CAD scripts](#cad-scripts).
-4. `python3 docs.py` writes `docs/tables.json`, from which all tables of these chapters come. `python3 docs.py --check` fails when it no longer matches the project.
+4. `cargo tool tables` writes `docs/tables.json`, from which all tables of these chapters come. `cargo tool tables --check` fails when it no longer matches the project.
 
 Open the models in [SolidCraft](https://solidcraft.io) and the [board projects](5-electronics.mdx#change-a-board) in [KiCad 11](https://www.kicad.org). The mechanical design scripts use SolidCraft and Bambu Studio on macOS. The PCB scripts use KiCad CLI.
 
@@ -328,13 +327,14 @@ to `build/`, which is not in git. The parameter `lever_angle` of the model turns
 | `guide.py`       | the 3D model of the [website](7-software.mdx#website), one node for each part, from the public model (`uv run --no-project --python 3.12 --with numpy python guide.py`)                             |
 | `shots.py`       | pictures for `../review/` (plain `python3`)                                                                                                                                                         |
 | `models.py`      | one 3D model for every footprint, from the data sheets. KiCad and the desk show the same shapes                                                                                                     |
-| `board_parts.py` | the parts of all boards in their place in the desk, from `../pcb/src/boards.py` and `models.py`                                                                                                     |
+| `boards.py`      | the boards for these scripts, read by `cargo tool board data` from the KiCad projects                                                                                                              |
+| `board_parts.py` | the parts of all boards in their place in the desk, from `boards.py` and `models.py`                                                                                                               |
 | `board_print.py` | what is printed on the boards: black mask, copper, pads and text as pictures from the Gerber files                                                                                                  |
 | `jst.py`         | JST PH headers and plugs from the maker's drawing                                                                                                                                                   |
 | `pico.py`        | the Pico 2 W with headers from its data sheet, with the print of both sides, for `../part-files/pico-2-w.sc` (add `--with pillow`)                                                                  |
 | `pico_file.py`   | its part file (plain `python3`)                                                                                                                                                                     |
 | `cables.py NAME` | one cable as wires and sleeve or as a flat ribbon with its sockets: panel, display, knobs, lid, motor, encoder, sensor, ribbon, ribbon-right; writes `lengths.json`                                 |
-| `cable_order.py` | the drawing of all cables for a maker of cables, `../drawings/cable-order.pdf`; run it after `../docs.py` (`uv run --no-project --with reportlab python cable_order.py`)                            |
+| `cable_order.py` | the drawing of all cables for a maker of cables, `../drawings/cable-order.pdf`; run it after `cargo tool tables` (`uv run --no-project --with reportlab python cable_order.py`)                            |
 | `print_step.py`  | the print files `../print/*.step`, their test slicing and `slice.json`: `raw`, `export`, `check` (first `verify`: no file older than its part), `table`                                             |
 | `label.py`       | the rating label `../drawings/label.pdf` (`uv run --no-project --with reportlab python label.py`); `--ce` adds the CE mark, only after the signed declaration of conformity                         |
 | `service.py`     | can every module come out without pulling at a cable: free length against needed length                                                                                                             |
@@ -343,8 +343,8 @@ to `build/`, which is not in git. The parameter `lever_angle` of the model turns
 | `collisions.py`  | the overlaps that are meant, used by `overlaps.py`                                                                                                                                                  |
 | `fit.py`         | exact STEP checks of button plates, display holders, encoder tabs, knob travel and component internals on the private desk (build123d)                                                              |
 
-After a change of the model, in this order: `solidcraft.py`, `overlaps.py all`, `fit.py`, `stability.py`, `service.py`, `print_step.py` (see [Print files](#print-files)), `shots.py`, `drawings.py`, `publish.py`, `guide.py`, then `../docs.py`.
-After a change of a board nothing by hand: `../pcb/src/save.sh NAME` ends with `board_update.sh NAME`, which makes the part file again (`board_print.py`, `board_parts.py`, `board_files.py`) and updates and saves the desk open in SolidCraft (`board_links.py`). Before it `models.py` for a new footprint, after it `cables.py` for a changed cable.
+After a change of the model, in this order: `solidcraft.py`, `overlaps.py all`, `fit.py`, `stability.py`, `service.py`, `print_step.py` (see [Print files](#print-files)), `shots.py`, `drawings.py`, `publish.py`, `guide.py`, then `cargo tool tables`.
+After a change of a board nothing by hand: `cargo tool board save NAME` ends with `board_update.sh NAME`, which makes the part file again (`board_print.py`, `board_parts.py`, `board_files.py`) and updates and saves the desk open in SolidCraft (`board_links.py`). Before it `models.py` for a new footprint, after it `cables.py` for a changed cable.
 
 SolidCraft may write here when its MCP server runs with `--allow-path <this repository>/hardware`. Open the model from the repository, not from a copy.
 

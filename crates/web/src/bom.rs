@@ -1,4 +1,4 @@
-//! The parts list of a chosen desk with its cost. Counts come from docs/tables.json, which docs.py writes from the boards
+//! The parts list of a chosen desk with its cost. Counts come from docs/tables.json, which `cargo tool tables` writes from the boards
 //! and the model, prices from parts.json. Nothing is counted a second time here.
 
 use std::collections::HashMap;
@@ -306,6 +306,11 @@ pub fn rows(tables: &Tables, parts: &Parts, slices: &Slices, usd: f64, o: &Optio
             (n, unit) => (n.parse().expect("a count"), unit.trim()),
         };
         // A tenth more for brims, supports and a failed print.
+        #[expect(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            reason = "a few rolls"
+        )]
         let need = match kilos {
             Some((_, g)) => (g * 1.1 / 1000.0).ceil() as u32,
             None if starts(text, &ONCE) => n,
@@ -468,7 +473,7 @@ mod tests {
         }
     }
 
-    /// Numbers out of the sentences that docs.py wrote.
+    /// Numbers out of the sentences that `cargo tool tables` wrote.
     fn said(words: &str) -> Vec<f64> {
         let texts = TABLES.0.values().flatten().filter_map(|b| match b {
             Block::Text(t) => Some(t.as_str()),

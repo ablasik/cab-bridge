@@ -1,5 +1,5 @@
 #!/bin/bash
-# board_update.sh NAME...  The 3D model of a board after its production files changed: its part file is made again and the desk that is open in SolidCraft shows it. ../pcb/src/save.sh runs this at its end.
+# board_update.sh NAME...  The 3D model of a board after its production files changed: its part file is made again and the desk that is open in SolidCraft shows it. `cargo tool board save` runs this at its end.
 set -eu
 cd "$(dirname "$0")"
 mkdir -p build

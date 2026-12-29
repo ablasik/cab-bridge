@@ -1,7 +1,8 @@
 //! The test on the real lever. This drives a motor in a person's hand.
 
-use std::sync::Arc;
+use std::collections::BTreeSet;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
@@ -116,7 +117,6 @@ fn stop_request(lever: u8) -> CurveRequest {
 pub enum Action {
     Trial,
     Apply,
-    Stop,
 }
 
 /// Stopping is never held back by a write that is still on its way.
@@ -176,8 +176,8 @@ pub fn show(ui: &mut egui::Ui, device: &Device, s: State) -> Option<Action> {
         }
     });
     // While a curve is on the lever the button stays at the bottom of the page instead.
-    if !s.active && stop_button(ui, false) {
-        action = Some(Action::Stop);
+    if !s.active && !device.may_run() {
+        stop_button(ui, false);
     }
     if device.failed() {
         let text = tr("Write rejected. Check drive and connection.");
@@ -192,10 +192,20 @@ pub struct Device {
     busy: Arc<AtomicUsize>,
     /// The last write was refused.
     failed: Arc<AtomicBool>,
-    /// The lever of a trial that may still run.
-    trial: Option<(u8, Instant)>,
-    /// The levers this window wrote a curve to.
-    written: u32,
+    written: Arc<Mutex<Vec<Written>>>,
+    /// Writes so far.
+    count: u64,
+    /// The connection of `written`, as [`View::connection`] counts them.
+    connection: u64,
+}
+
+/// A curve this window sent that no stop has ended yet. Whether the desk took it, or shows it, does not matter: a stop
+/// must be possible.
+struct Written {
+    lever: u8,
+    number: u64,
+    /// When a trial is over in any case.
+    until: Option<Instant>,
 }
 
 impl Default for Device {
@@ -204,8 +214,9 @@ impl Default for Device {
             send: Arc::new(|bridge, request| set_curve(request, bridge)),
             busy: Arc::default(),
             failed: Arc::default(),
-            trial: None,
-            written: 0,
+            written: Arc::default(),
+            count: 0,
+            connection: 0,
         }
     }
 }
@@ -223,11 +234,29 @@ impl Device {
         self.failed.store(true, Ordering::SeqCst);
     }
 
-    /// The lever of the trial that was sent and has not had its five seconds.
-    pub fn pending_trial(&self) -> Option<u8> {
-        self.trial
-            .filter(|(_, since)| since.elapsed() < TRIAL)
-            .map(|(lever, _)| lever)
+    fn written(&self) -> MutexGuard<'_, Vec<Written>> {
+        let mut written = self.written.lock().unwrap_or_else(|e| e.into_inner());
+        written.retain(|w| w.until.is_none_or(|until| Instant::now() < until));
+        written
+    }
+
+    /// The levers with a curve of this window that may still run.
+    pub fn levers(&self) -> BTreeSet<u8> {
+        self.written().iter().map(|w| w.lever).collect()
+    }
+
+    pub fn may_run(&self) -> bool {
+        !self.written().is_empty()
+    }
+
+    /// The desk drops its curves with the connection. True when it is another one.
+    pub fn follow(&mut self, connection: u64) -> bool {
+        let other = self.connection != connection;
+        if other {
+            self.connection = connection;
+            self.written().clear();
+        }
+        other
     }
 
     /// Sends beside the window, on a thread of its own: a stop never waits behind other work. The
@@ -241,6 +270,7 @@ impl Device {
         let (send, busy, failed) = (self.send.clone(), self.busy.clone(), self.failed.clone());
         let bridge = bridge.clone();
         let writes = !matches!(request.mode, CurveMode::Stop);
+        let (written, count, lever) = (self.written.clone(), self.count, request.lever);
         failed.store(false, Ordering::SeqCst);
         if writes {
             busy.fetch_add(1, Ordering::SeqCst);
@@ -249,6 +279,10 @@ impl Device {
             if let Err(e) = send(&bridge, request) {
                 log::warn!("Force curve: {e}");
                 failed.store(true, Ordering::SeqCst);
+            } else if !writes {
+                // Only now: a stop that failed can be sent again. A curve written since then stays.
+                let mut written = written.lock().unwrap_or_else(|e| e.into_inner());
+                written.retain(|w| w.lever != lever || w.number > count);
             }
             if writes {
                 busy.fetch_sub(1, Ordering::SeqCst);
@@ -261,34 +295,37 @@ impl Device {
 
     /// Writes a curve that the owner confirmed.
     pub fn write(&mut self, bridge: &Bridge, request: CurveRequest, ctx: &egui::Context) {
-        self.trial =
-            matches!(request.mode, CurveMode::Trial).then(|| (request.lever, Instant::now()));
-        self.written |= 1 << (request.lever % 32);
+        self.count += 1;
+        let trial = matches!(request.mode, CurveMode::Trial);
+        let sent = Written {
+            lever: request.lever,
+            number: self.count,
+            until: trial.then(|| Instant::now() + TRIAL),
+        };
+        self.written().push(sent);
         self.post(bridge, request, Some(ctx.clone()));
     }
 
-    pub fn stop(&mut self, bridge: &Bridge, lever: u8, ctx: &egui::Context) {
-        self.trial = None;
-        self.written &= !(1 << (lever % 32));
+    pub fn stop(&self, bridge: &Bridge, lever: u8, ctx: &egui::Context) {
         self.post(bridge, stop_request(lever), Some(ctx.clone()));
     }
 
     /// Stops a trial that may still run: the window is left alone.
-    pub fn stop_trial(&mut self, bridge: &Bridge) {
-        if let Some(lever) = self.pending_trial() {
-            self.trial = None;
+    pub fn stop_trial(&self, bridge: &Bridge) {
+        let trials: BTreeSet<_> = {
+            let written = self.written();
+            let trials = written.iter().filter(|w| w.until.is_some());
+            trials.map(|w| w.lever).collect()
+        };
+        for lever in trials {
             self.post(bridge, stop_request(lever), None);
         }
     }
 
     /// The window closes: stops everything it wrote, and waits until the desk heard it.
-    pub fn quit(&mut self, bridge: &Bridge) {
-        let written = std::mem::take(&mut self.written);
-        self.trial = None;
-        let stops: Vec<_> = (0..32)
-            .filter(|i| written >> i & 1 != 0)
-            .map(|lever| self.post(bridge, stop_request(lever), None))
-            .collect();
+    pub fn quit(&self, bridge: &Bridge) {
+        let stop = |lever| self.post(bridge, stop_request(lever), None);
+        let stops: Vec<_> = self.levers().into_iter().map(stop).collect();
         for stop in stops {
             stop.join().ok();
         }

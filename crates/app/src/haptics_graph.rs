@@ -1,5 +1,6 @@
 //! The chart of the grip force, with points that can be dragged.
 
+use crate::number::{narrow, whole};
 use egui::{
     Align2, Color32, CursorIcon, FontId, Pos2, Rect, Sense, Shape, Stroke, StrokeKind, Ui, vec2,
 };
@@ -28,19 +29,19 @@ impl Scale {
 
     /// Angle in 0.01 degrees and force in 0.01 N.
     fn knot(self, x: f64, force: f64) -> Pos2 {
-        self.point(across(x), 154.0 - force as f32 * 0.22)
+        self.point(across(x), 154.0 - narrow(force) * 0.22)
     }
 
     fn values(self, pos: Pos2) -> (i32, i32) {
         let p = (pos - self.at) / self.zoom;
-        let x = ((p.x - 390.0) / 344.0 * END as f32).round() as i32;
-        let force = ((154.0 - p.y) / 0.22).round() as i32;
+        let x = whole(((p.x - 390.0) / 344.0 * END as f32).into());
+        let force = whole(((154.0 - p.y) / 0.22).into());
         (x.clamp(-END, END), force)
     }
 }
 
 fn across(x: f64) -> f32 {
-    390.0 + x as f32 / END as f32 * 344.0
+    390.0 + narrow(x) / END as f32 * 344.0
 }
 
 pub struct Graph<'a> {

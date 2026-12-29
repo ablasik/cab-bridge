@@ -175,7 +175,7 @@ fn custom_haptics(ui: &mut egui::Ui, cx: &mut Cx<'_>) {
         if kit::button(ui, label, kit::Button::Normal).clicked() {
             cx.run(move |bridge| {
                 let stop = CurveRequest {
-                    lever: lever as u8,
+                    lever: crate::number::byte(lever),
                     mode: CurveMode::Stop,
                     revision: 0,
                     base: 0,

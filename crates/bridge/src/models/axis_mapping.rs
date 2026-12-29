@@ -53,6 +53,11 @@ impl AxisMapping {
     }
 
     /// What to send to take the power away. None for a lever that gives no power.
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "the number of a label"
+    )]
     pub fn power_off(&self) -> Option<f64> {
         if self.off_below.is_some() {
             return Some(self.output_min);
@@ -76,7 +81,8 @@ impl AxisMapping {
         if !self.is_labelled() {
             return f64::from(sent) > notch;
         }
-        let step = (0..self.step_labels.len()).find(|i| self.step_value(*i) as f32 == sent);
+        let step =
+            (0..self.step_labels.len()).find(|i| super::to_game(self.step_value(*i)) == sent);
         step.is_some_and(|i| i as f64 > notch)
     }
 
@@ -116,6 +122,11 @@ impl AxisMapping {
         }
     }
 
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "the number of a label, 0 when below"
+    )]
     fn step(&self, normalized: f64) -> usize {
         let last = self.step_labels.len() - 1;
         let step = self.travel(normalized, 0.0, last as f64).round();
@@ -136,6 +147,7 @@ impl AxisMapping {
         }
     }
 
+    #[expect(clippy::cast_possible_truncation, reason = "already rounded")]
     pub fn compute_display_output(&self, normalized: f64) -> String {
         if !self.step_labels.is_empty() {
             return self.step_labels[self.step(normalized)].clone();

@@ -1,9 +1,8 @@
-# One drawing of every cable for a maker of cables: ../drawings/cable-order.pdf, from ../pcb/src/boards.py and the cutting list in docs/tables.json.
+# One drawing of every cable for a maker of cables: ../drawings/cable-order.pdf, from boards.py and the cutting list in docs/tables.json.
 # uv run --no-project --with reportlab python cable_order.py
 import json
 import sys
 
-sys.path.insert(0, '../pcb/src')
 sys.dont_write_bytecode = True
 from boards import CABLES, plug
 from reportlab.lib.colors import HexColor

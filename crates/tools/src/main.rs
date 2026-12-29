@@ -1,5 +1,6 @@
 //! Everything that is run by hand or by CI: `cargo tool`, see docs/7-software.mdx.
 
+mod boards;
 mod bringup;
 mod firmware;
 mod licenses;
@@ -15,12 +16,14 @@ pub type Done = Result<(), Error>;
 const HELP: &str = "\
 cargo tool <command>
 
-  check               format, lints, tests and licence list of everything
+  check               format, lints, dependencies, tests and licence list of everything
   package             installer of the app for this system, into build/package
   firmware            firmware for the Pico 2 and the Pico 2 W, into build/firmware
   test-firmware       logic of the firmware, on this computer
   virtual-desk [name] firmware, app logic and a fake game together
   settings-page       the page of the desk with made-up readings, --cost for its size
+  board <command>     the circuit boards: checks and production files, without a command: help
+  tables [--check]    writes docs/tables.json from the boards, the model and the firmware, or only compares it
   licenses [--check]  makes the lists of licences again, or only looks whether they are up to date
   bundle              what goes with every download, into build/release
   verify <folder>     builds the firmware again from that folder and compares it";
@@ -57,6 +60,8 @@ fn check() -> Done {
     let web = "--target wasm32-unknown-unknown";
     cargo("fmt --all -- --check")?;
     licenses::check()?;
+    // Known faults and abandoned crates, and only crates.io: see deny.toml.
+    cargo("deny --locked --workspace check advisories bans sources")?;
     cargo("clippy --locked --workspace --all-targets -- -D warnings")?;
     cargo(&format!(
         "clippy --locked -p dragon-bridge-web {web} -- -D warnings"
@@ -78,6 +83,8 @@ fn main() -> ExitCode {
         "settings-page" => bringup::run(has("--cost")),
         "licenses" if has("--check") => licenses::check(),
         "licenses" => licenses::write(),
+        "board" => boards::run(rest),
+        "tables" => boards::tables::run(has("--check")),
         "bundle" => release::bundle(),
         "verify" => match rest {
             [folder] => release::verify(Path::new(folder)),

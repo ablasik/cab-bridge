@@ -1,5 +1,6 @@
 //! The left side of the editor: the document, the chart, the points and the detents.
 
+use crate::number::whole;
 use dragon_bridge_ui as kit;
 use egui::{Align, Layout, RichText, Ui, vec2};
 use egui_lucide::Lucide;
@@ -232,13 +233,13 @@ impl Haptics {
     }
 
     fn insert_point(&mut self, cx: &mut Cx<'_>, guard: &Guard, now: f64) {
-        let x = (self.simulator.x * 100.0).round() as i32;
+        let x = whole(self.simulator.x * 100.0);
         if guard.locked(x) || self.p.points.iter().any(|k| k.x == x) {
             cx.nav
                 .complain(tr("Choose a free angle outside the protected segment."));
             return;
         }
-        let force = |way| force_at(&self.p.points, f64::from(x), way).round() as i32;
+        let force = |way| whole(force_at(&self.p.points, f64::from(x), way));
         let point = Knot {
             x,
             away: force(Way::Away),
@@ -262,7 +263,7 @@ impl Haptics {
                 if controls::button(ui, plus, tr("Add detent"), normal, can).clicked() {
                     let mut next = self.p.clone();
                     next.detents.push(Detent {
-                        x: ((self.simulator.x * 100.0).round() as i32).clamp(-4044, 4044),
+                        x: whole(self.simulator.x * 100.0).clamp(-4044, 4044),
                         width: 800,
                         force: 100,
                     });

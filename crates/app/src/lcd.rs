@@ -61,6 +61,7 @@ impl Lcd {
             Face::Driving(d) => driving(&self.title, d, self.language == "pl"),
             Face::Vehicle(page) => vehicle(&self.title, page),
         };
+        #[expect(clippy::cast_possible_truncation, reason = "a small constant")]
         let [w, h] = SIZE.map(|s| s as u32);
         let mut pixels = tiny_skia::Pixmap::new(w, h).expect("the size is not zero");
         if let Ok(tree) = usvg::Tree::from_str(&svg.0, &OPTIONS) {
