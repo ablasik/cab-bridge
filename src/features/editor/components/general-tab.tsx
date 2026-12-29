@@ -77,7 +77,7 @@ export function GeneralTab({ editor }: { editor: ProfileEditorState }) {
                         value=""
                         onValueChange={(v) => update('locomotive', v)}
                     >
-                        <SelectTrigger className="h-8 w-32 text-xs">
+                        <SelectTrigger size="sm" className="w-36 text-xs">
                             <SelectValue placeholder={t('Presets')} />
                         </SelectTrigger>
                         <SelectContent>

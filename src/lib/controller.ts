@@ -22,13 +22,17 @@ const configSchema = z.object({
     board: z.string(),
     version: z.string(),
     layout: z.number(),
+    gamepad: z.number().optional(),
     levers: z.array(leverConfigSchema)
 })
 
 const stateSchema = z.object({
+    customMask: z.number().optional(),
+    trialMask: z.number().optional(),
     revision: z.number().optional(),
     levers: z.array(
         z.object({
+            value: z.number().optional(),
             raw: z.number(),
             status: z.number(),
             motor: z.number().optional(),
@@ -66,7 +70,7 @@ export type ControllerLive = z.output<typeof stateSchema>
 export type LeverPoint = 'low' | 'neutral' | 'high'
 
 /** FIRMWARE_VERSION in src-firmware/firmware/app.h: what this app was made for. */
-export const DESK_FIRMWARE = '3.2.0'
+export const DESK_FIRMWARE = '3.3.0'
 
 export function versionProblem(firmware: string) {
     const [theirs, ours] = [firmware, DESK_FIRMWARE].map((v) =>
@@ -111,6 +115,27 @@ export function deskProblem(state: ControllerLive) {
 }
 
 export const controllerApi = {
+    stopCurve: (lever: number) =>
+        invoke<void>('set_curve', {
+            request: {
+                lever,
+                mode: 'stop',
+                revision: 0,
+                base: 0,
+                strength: 0,
+                damping: 0,
+                points: []
+            }
+        }),
+    curve: (request: {
+        lever: number
+        revision: number
+        mode: 'apply' | 'trial' | 'stop'
+        base: number
+        strength: number
+        damping: number
+        points: number[][]
+    }) => invoke<void>('set_curve', { request }),
     haptics: (
         lever: number,
         feel: number,

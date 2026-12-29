@@ -9,8 +9,8 @@ export function SaveBar() {
     if (!dirty || !profile) return null
 
     return (
-        <div className="flex shrink-0 items-center gap-2.5 border-t bg-primary px-6 py-2.5 text-primary-foreground">
-            <span role="status" className="mr-auto">
+        <div className="flex shrink-0 items-center gap-2.5 border-t bg-primary px-(--shell-inset) py-2.5 text-primary-foreground">
+            <span role="status" className="mr-auto min-w-0 truncate">
                 {t('Unsaved changes: {name}', {
                     name: profile.locomotive || profile.name
                 })}

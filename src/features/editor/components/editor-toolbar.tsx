@@ -28,7 +28,7 @@ import { tMessage, useT } from '@/lib/i18n'
 export function EditorToolbar({ editor }: { editor: ProfileEditorState }) {
     const t = useT()
     return (
-        <div className="flex min-h-14 shrink-0 flex-wrap items-center gap-2 border-b bg-card px-5 py-2">
+        <div className="flex min-h-14 shrink-0 flex-wrap items-center gap-2 border-b bg-card px-5 py-3 xl:px-7">
             <h2 className="truncate text-sm font-semibold">
                 {editor.draft?.name || t('New profile')}
             </h2>
@@ -43,7 +43,7 @@ export function EditorToolbar({ editor }: { editor: ProfileEditorState }) {
             <Button
                 variant="default"
                 size="sm"
-                className="h-7 gap-1.5 text-xs"
+                className="h-8 gap-1.5 text-xs"
                 onClick={editor.save}
                 disabled={!editor.isDirty}
             >
@@ -58,7 +58,7 @@ export function EditorToolbar({ editor }: { editor: ProfileEditorState }) {
             <Button
                 variant="outline"
                 size="sm"
-                className="h-7 gap-1.5 text-xs"
+                className="h-8 gap-1.5 text-xs"
                 onClick={editor.revert}
                 disabled={!editor.isDirty || !editor.selectedName}
             >
@@ -69,7 +69,7 @@ export function EditorToolbar({ editor }: { editor: ProfileEditorState }) {
             <Button
                 variant="outline"
                 size="sm"
-                className="h-7 gap-1.5 text-xs"
+                className="h-8 gap-1.5 text-xs"
                 onClick={editor.activate}
                 disabled={!editor.selectedName}
             >
@@ -190,7 +190,7 @@ function ExportButton({ name }: { name: string | null }) {
         <Button
             variant="outline"
             size="sm"
-            className="h-7 gap-1.5 text-xs"
+            className="h-8 gap-1.5 text-xs"
             onClick={handleExport}
             disabled={!name}
         >

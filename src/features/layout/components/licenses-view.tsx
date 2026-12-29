@@ -52,7 +52,7 @@ export function LicensesView() {
                                     key={`${e.kind}${e.name}${e.version}`}
                                     className="border-b py-1.5"
                                 >
-                                    <summary className="cursor-pointer text-sm">
+                                    <summary className="cursor-pointer rounded px-2 py-1 text-sm [overflow-wrap:anywhere] hover:bg-accent">
                                         <span className="font-medium">
                                             {e.name}
                                         </span>{' '}
@@ -81,7 +81,7 @@ export function LicensesView() {
                                     {e.texts.map((id) => (
                                         <pre
                                             key={id}
-                                            className="mt-1 overflow-x-auto rounded-md bg-muted p-2 font-mono font-caption whitespace-pre-wrap select-text"
+                                            className="mt-1 rounded-md bg-muted p-3 font-mono [overflow-wrap:anywhere] font-caption whitespace-pre-wrap select-text"
                                         >
                                             {data.texts[id]}
                                         </pre>

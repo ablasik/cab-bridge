@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Activity, Cable, FileText, Joystick, Power } from 'lucide-react'
+import { Activity, Cable, Cpu, FileText, Joystick, Power } from 'lucide-react'
 import { useBridgeStore } from '@/hooks/use-bridge-store'
 import { useT } from '@/lib/i18n'
 import { Jump } from '@/features/desk/components/desk-page'
@@ -52,7 +52,7 @@ function History({ live }: { live: ControllerLive }) {
         )
     ]
     return (
-        <section className="mt-6">
+        <section className="mt-6 px-4">
             <h2>{t('Last minute')}</h2>
             {[samples, temp].map((values, i) => {
                 const known = values.filter((x) => x != null)
@@ -115,10 +115,10 @@ export function ServicePage() {
             useBridgeStore()
     const { tools, live, indices } = useTwin()
     return (
-        <div className="workspace">
+        <div className="workspace service-workspace">
             <section className="work-list">
                 <h1>{t('Service')}</h1>
-                <p className="mt-2 text-muted-foreground">
+                <p className="px-4 text-muted-foreground">
                     {t('Connect the desk and close the game before testing.')}
                 </p>
                 <div className="mt-5 border-t">
@@ -132,7 +132,13 @@ export function ServicePage() {
                         )}
                         onClick={() => setPage('settings')}
                     />
-                    <ControllerRow />
+                    <div className="service-module">
+                        <Cpu
+                            size={19}
+                            className="shrink-0 text-muted-foreground"
+                        />
+                        <ControllerRow />
+                    </div>
                     <Jump
                         icon={Power}
                         label={t('Power supply')}

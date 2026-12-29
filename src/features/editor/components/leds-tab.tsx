@@ -84,7 +84,7 @@ export function LedsTab({ editor }: { editor: ProfileEditorState }) {
 
             {/* Table header */}
             {leds.length > 0 && (
-                <div className="grid grid-cols-[2.5rem_1fr_1fr_5rem_5rem_4.5rem_2rem] gap-2 px-3 font-caption text-muted-foreground">
+                <div className="led-grid gap-2 border-x border-transparent px-3 font-caption text-muted-foreground">
                     <span>{t('Idx')}</span>
                     <span>{t('Name')}</span>
                     <span>{t('MQTT Topic')}</span>
@@ -99,7 +99,7 @@ export function LedsTab({ editor }: { editor: ProfileEditorState }) {
             {leds.map((led, idx) => (
                 <div
                     key={idx}
-                    className="grid grid-cols-[2.5rem_1fr_1fr_5rem_5rem_4.5rem_2rem] items-center gap-2 rounded-md border border-border bg-card px-3 py-1.5"
+                    className="led-grid items-center gap-2 rounded-md border border-border bg-card px-3 py-2"
                 >
                     <NumberInput
                         min={0}
@@ -110,14 +110,14 @@ export function LedsTab({ editor }: { editor: ProfileEditorState }) {
                                 index: Number(e.target.value)
                             })
                         }
-                        className="h-7 text-xs"
+                        className="h-8 px-2 text-xs"
                     />
                     <Input
                         value={led.name}
                         onChange={(e) =>
                             updateLed(idx, { name: e.target.value })
                         }
-                        className="h-7 text-xs"
+                        className="h-8 px-2 text-xs"
                         placeholder={t('LED name')}
                     />
                     <Input
@@ -125,7 +125,7 @@ export function LedsTab({ editor }: { editor: ProfileEditorState }) {
                         onChange={(e) =>
                             updateLed(idx, { mqttTopic: e.target.value })
                         }
-                        className="h-7 text-xs"
+                        className="h-8 px-2 text-xs"
                         placeholder={t('e.g. {topic}', {
                             topic: 'physics_output_eu07/shp_state'
                         })}
@@ -140,13 +140,16 @@ export function LedsTab({ editor }: { editor: ProfileEditorState }) {
                                 threshold: Number(e.target.value)
                             })
                         }
-                        className="h-7 text-xs"
+                        className="h-8 px-2 text-xs"
                     />
                     <Select
                         value={led.color}
                         onValueChange={(v) => updateLed(idx, { color: v })}
                     >
-                        <SelectTrigger className="h-7 text-xs">
+                        <SelectTrigger
+                            size="sm"
+                            className="w-full min-w-0 gap-1 px-2 text-xs"
+                        >
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -173,13 +176,13 @@ export function LedsTab({ editor }: { editor: ProfileEditorState }) {
                                         : Number(e.target.value)
                             })
                         }
-                        className="h-7 text-xs"
+                        className="h-8 px-2 text-xs"
                         aria-label={t('In button')}
                     />
                     <Button
                         variant="ghost"
                         size="icon"
-                        className="size-6"
+                        className="size-8"
                         onClick={() => removeLed(idx)}
                     >
                         <Trash2Icon className="size-3 text-destructive" />

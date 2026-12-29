@@ -50,7 +50,10 @@ export function AboutDialog({ children }: { children: React.ReactNode }) {
         <Dialog onOpenChange={() => setLicenses(false)}>
             <DialogTrigger asChild>{children}</DialogTrigger>
             <DialogContent
-                className={cn('gap-0 p-6', licenses ? 'max-w-2xl' : 'max-w-sm')}
+                className={cn(
+                    'max-h-[calc(100dvh-3rem)] gap-0 overflow-auto p-6',
+                    licenses ? 'sm:max-w-2xl' : 'sm:max-w-sm'
+                )}
             >
                 {licenses ? (
                     <>
@@ -87,7 +90,7 @@ export function AboutDialog({ children }: { children: React.ReactNode }) {
                         </p>
 
                         {/* Status badges */}
-                        <div className="mt-4 flex items-center justify-center gap-2">
+                        <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
                             <StatusBadge
                                 label={
                                     serialConnected
@@ -160,9 +163,11 @@ function StatusBadge({ label, active }: { label: string; active: boolean }) {
 
 function InfoRow({ label, value }: { label: string; value: string }) {
     return (
-        <div className="flex justify-between py-0.5">
+        <div className="flex justify-between gap-4 py-1">
             <span className="text-muted-foreground">{label}</span>
-            <span className="text-foreground">{value}</span>
+            <span className="min-w-0 text-right text-foreground [overflow-wrap:anywhere]">
+                {value}
+            </span>
         </div>
     )
 }

@@ -253,7 +253,7 @@ function StageView({
                             screenKey={screenKey}
                         />
                     </div>
-                    <div className="absolute top-3 right-4 z-10 flex gap-1">
+                    <div className="camera-actions absolute top-3 right-[var(--inset,1rem)] z-10 flex max-w-[calc(100%-2rem)] flex-wrap justify-end gap-2">
                         <select
                             aria-label={t('Camera')}
                             className={control}

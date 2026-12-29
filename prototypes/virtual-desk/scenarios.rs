@@ -25,6 +25,7 @@ pub const ALL: &[(&str, Scenario)] = &[
     ("lamp-supply", lamp_supply),
     ("buzzer", buzzer),
     ("twin", twin),
+    ("custom-curve", custom_curve),
     ("power-lost", power_lost),
     ("silent-cable", silent_cable),
     ("port-closed", port_closed),
@@ -439,6 +440,90 @@ fn feel_change() -> String {
     assert_eq!(saved["emergency"], 14.5);
     assert_eq!(saved["points"], 7);
     "USB blocked without neutral, preset emergency and midpoint restored".into()
+}
+
+fn custom_curve() -> String {
+    fn json(desk: &mut Desk, path: &str) -> serde_json::Value {
+        let text = desk.ask(path, "");
+        serde_json::from_str(text.split_once(' ').unwrap().1).unwrap()
+    }
+    fn form(desk: &mut Desk, mode: &str) -> String {
+        let rev = json(desk, "/api/config")["revision"].as_u64().unwrap();
+        format!(
+            "lever=0&base=1&mode={mode}&strength=60&damping=50&revision={rev}&points=-4444:97:97,-4290:-225:-225,-4235:-295:-295,-4202:-318:-318,-3927:-137:-137,-3828:-137:-137,-3795:-88:-88,-3784:-48:-48,-3762:-8:-8,-3718:8:8,-3663:128:128,-3553:137:137,-3322:291:291,-3300:274:274,-3179:28:28,-3146:0:0,-605:0:0,-572:48:48,-561:88:88,-539:128:128,-528:137:137,-385:137:137,-165:245:245,-88:171:191,88:-191:-171,165:-245:-245,385:-137:-137,528:-137:-137,539:-128:-128,561:-88:-88,572:-48:-48,605:0:0,4180:0:0,4444:-552:-552"
+        )
+    }
+    let mut desk = Desk::new();
+    desk.drive(0.0);
+    desk.brake(0.0);
+    desk.wait_levers(1);
+    let path = "/api/curve";
+    let link = serialport::new(desk.usb(), 0).open_native().unwrap();
+    sleep(120);
+    let before = json(&mut desk, "/api/config");
+    let trial = form(&mut desk, "trial");
+    for bad in [
+        "88:-191:-171,88:-191:-171",
+        "88:0:0",
+        "88:601:601",
+        "88:-170:-192",
+        "bad",
+    ] {
+        assert!(
+            desk.ask(path, &trial.replace("88:-191:-171", bad))
+                .starts_with("400")
+        );
+    }
+    assert!(
+        desk.ask(path, &trial.replace("-4202:-318:-318", "-4202:-310:-310"))
+            .starts_with("400")
+    );
+    assert_eq!(desk.ask(path, &trial), "200 OK");
+    sleep(140);
+    assert_eq!(json(&mut desk, "/api/state")["trialMask"], 1);
+    assert!(desk.ask(path, &trial).starts_with("409"));
+    sleep(5050);
+    assert_eq!(json(&mut desk, "/api/state")["customMask"], 0);
+    let apply = form(&mut desk, "apply");
+    assert_eq!(desk.ask(path, &apply), "200 OK");
+    sleep(120);
+    let state = json(&mut desk, "/api/state");
+    assert_eq!(state["customMask"], 1);
+    assert_eq!(state["trialMask"], 0);
+    assert_eq!(json(&mut desk, "/api/config")["levers"], before["levers"]);
+    assert_eq!(desk.ask(path, "lever=0&mode=stop"), "200 OK");
+    sleep(120);
+    assert_eq!(json(&mut desk, "/api/state")["customMask"], 0);
+    assert!(desk.ask(path, &apply).starts_with("409"));
+    desk.drive(1.0);
+    sleep(220);
+    let apply = form(&mut desk, "apply");
+    assert!(
+        desk.ask(path, &apply).starts_with("409"),
+        "must start at rest"
+    );
+    desk.drive(0.0);
+    sleep(250);
+    assert_eq!(desk.ask(path, &apply), "200 OK");
+    sleep(150);
+    assert_eq!(json(&mut desk, "/api/state")["customMask"], 1);
+    let rev = json(&mut desk, "/api/config")["revision"].as_u64().unwrap();
+    let reset = format!("lever=0&feel=1&strength=80&damping=10&revision={rev}");
+    assert_eq!(desk.ask("/api/haptics", &reset), "200 OK");
+    sleep(160);
+    assert_eq!(json(&mut desk, "/api/state")["customMask"], 0);
+    let apply = form(&mut desk, "apply");
+    assert_eq!(desk.ask(path, &apply), "200 OK");
+    sleep(120);
+    assert_eq!(json(&mut desk, "/api/state")["customMask"], 1);
+    drop(link);
+    sleep(350);
+    assert_eq!(json(&mut desk, "/api/state")["customMask"], 0);
+    drop(desk);
+    let mut w = world();
+    let trial = form(&mut w.desk, "trial");
+    assert!(w.desk.ask(path, &trial).starts_with("409"));
+    w.done("custom force, stale writes, timeout, stop, disconnect and game lock".into())
 }
 
 /// Read back controller outputs and check the service and tuning interlocks.

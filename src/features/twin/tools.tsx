@@ -71,6 +71,7 @@ export function Tuning({
         index = indices[side],
         lever = config?.levers[index],
         sensor = live?.levers[index]
+    const { openCurve, page } = useBridgeStore()
     const [draft, edit] = useState<{
         feel: number
         strength: number
@@ -142,6 +143,28 @@ export function Tuning({
     }
     return (
         <>
+            <Button
+                variant="outline"
+                type="button"
+                onClick={() =>
+                    openCurve({
+                        side,
+                        feel: feel || (brake ? 10 : 1),
+                        strength,
+                        damping,
+                        origin: page
+                    })
+                }
+            >
+                {t('Edit force curve')}
+            </Button>
+            {!!((live?.customMask ?? 0) & (1 << index)) && (
+                <p role="status" className="font-medium text-warning">
+                    {t(
+                        'Custom curve active. Saving a preset restores factory tuning.'
+                    )}
+                </p>
+            )}
             <label className="grid gap-1">
                 {t('Force profile')}
                 <select
@@ -296,7 +319,9 @@ export function Tuning({
                         'Preview only. Connect a ready desk with firmware 3.2 or newer and close the game.'
                     )}
                 </p>
-            ) : !dirty && !needsNeutral ? (
+            ) : !dirty &&
+              !needsNeutral &&
+              !((live?.customMask ?? 0) & (1 << index)) ? (
                 <p role="status">{t('In sync with desk')}</p>
             ) : null}
         </>
@@ -402,7 +427,10 @@ export function Service({
                                 : '—'
                     ]
                 ].map(([label, value]) => (
-                    <div key={label} className="rounded-md border p-2">
+                    <div
+                        key={label}
+                        className="grid gap-1 rounded-md border px-3 py-2.5"
+                    >
                         <p className="text-muted-foreground">{label}</p>
                         <strong>{value}</strong>
                     </div>
@@ -412,7 +440,7 @@ export function Service({
                 const l = live?.levers[id],
                     range = test.ranges[i]
                 return (
-                    <div key={i} className="space-y-1 border-b pb-2 text-xs">
+                    <div key={i} className="grid gap-1.5 border-b pb-4 text-sm">
                         <strong>{t(i ? 'Right lever' : 'Left lever')}</strong>
                         <p>
                             {t('Sensor')} {l?.raw ?? '—'} ·{' '}
@@ -484,7 +512,7 @@ export function Service({
             >
                 {t(recording ? 'Stop recording' : 'Record travel and buttons')}
             </button>
-            <div className="flex gap-1">
+            <div className="flex gap-2">
                 <button
                     type="button"
                     className={control + ' flex-1'}

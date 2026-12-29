@@ -85,8 +85,8 @@ export function ScreenTab({ editor }: { editor: ProfileEditorState }) {
                     key={idx}
                     className="flex flex-col gap-3 rounded-md border border-border bg-card p-3"
                 >
-                    <div className="grid grid-cols-[10rem_6.5rem_1fr_1.75rem] items-end gap-2">
-                        <div className="grid gap-1">
+                    <div className="grid grid-cols-[minmax(9rem,1fr)_8.75rem_minmax(0,2fr)_2rem] items-end gap-2">
+                        <div className="grid min-w-0 gap-1.5">
                             <Label
                                 htmlFor={`screen-label-${idx}`}
                                 className="font-caption"
@@ -100,11 +100,11 @@ export function ScreenTab({ editor }: { editor: ProfileEditorState }) {
                                 onChange={(e) =>
                                     update(idx, { label: e.target.value })
                                 }
-                                className="h-7 text-xs"
+                                className="h-8 px-2 text-xs"
                                 placeholder={t('e.g. Wiper')}
                             />
                         </div>
-                        <div className="grid gap-1">
+                        <div className="grid min-w-0 gap-1.5">
                             <Label className="font-caption">{t('Type')}</Label>
                             <Select
                                 value={control.type}
@@ -123,7 +123,7 @@ export function ScreenTab({ editor }: { editor: ProfileEditorState }) {
                                 <SelectTrigger
                                     size="sm"
                                     aria-label={t('Type')}
-                                    className="w-full text-xs data-[size=sm]:h-7"
+                                    className="w-full min-w-0 gap-1 px-2 text-xs"
                                 >
                                     <SelectValue />
                                 </SelectTrigger>
@@ -140,7 +140,7 @@ export function ScreenTab({ editor }: { editor: ProfileEditorState }) {
                                 </SelectContent>
                             </Select>
                         </div>
-                        <div className="grid gap-1">
+                        <div className="grid min-w-0 gap-1.5">
                             <Label
                                 htmlFor={`screen-topic-${idx}`}
                                 className="font-caption"
@@ -153,7 +153,7 @@ export function ScreenTab({ editor }: { editor: ProfileEditorState }) {
                                 onChange={(e) =>
                                     update(idx, { mqttTopic: e.target.value })
                                 }
-                                className="h-7 text-xs"
+                                className="h-8 px-2 text-xs"
                                 placeholder={t('e.g. {topic}', {
                                     topic: 'physics_input_impuls/wiper'
                                 })}
@@ -162,7 +162,7 @@ export function ScreenTab({ editor }: { editor: ProfileEditorState }) {
                         <Button
                             variant="ghost"
                             size="icon"
-                            className="size-7"
+                            className="size-8"
                             aria-label={t('Remove {name}', {
                                 name: control.label || t('function')
                             })}
@@ -178,7 +178,7 @@ export function ScreenTab({ editor }: { editor: ProfileEditorState }) {
 
                     <div className="flex flex-wrap items-center gap-2">
                         {control.options.map((option, o) => (
-                            <div key={o} className="flex items-center gap-1">
+                            <div key={o} className="flex items-center gap-2">
                                 {control.type === 'momentary' ? (
                                     <span className="font-caption text-muted-foreground">
                                         {o === 0 ? t('Released') : t('Pressed')}
@@ -195,7 +195,7 @@ export function ScreenTab({ editor }: { editor: ProfileEditorState }) {
                                                 label: e.target.value
                                             })
                                         }
-                                        className="h-7 w-24 text-xs"
+                                        className="h-8 w-24 text-xs"
                                     />
                                 )}
                                 <Input
@@ -208,7 +208,7 @@ export function ScreenTab({ editor }: { editor: ProfileEditorState }) {
                                             value: Number(e.target.value)
                                         })
                                     }
-                                    className="h-7 w-18 text-xs"
+                                    className="h-8 w-20 text-xs"
                                 />
                                 {control.options.length > 2 && (
                                     <Button

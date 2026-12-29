@@ -280,6 +280,7 @@ constexpr const char* POLISH[][2] = {
     {"Supply", "Zasilanie z USB-C"},
     {"The charger feeds lamps and motors.", "Ładowarka zasila lampki i silniki."},
     {"Lamps, motors and the buttons of the lever modules need a USB-C charger with 20 V and 1.5 A (30 W or more).", "Lampki, silniki i przyciski modułów dźwigni potrzebują ładowarki USB-C z 20 V i 1,5 A (30 W lub więcej)."},
+    {"Invalid curve", "Nieprawidłowa charakterystyka"},
     {"Invalid haptics", "Nieprawidłowe ustawienia oporu"},
     {"Reload settings", "Odśwież ustawienia"},
     {"Wrong lever", "Niewłaściwa dźwignia"},

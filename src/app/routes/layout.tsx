@@ -1,3 +1,4 @@
+import { HapticEditor } from '@/features/haptics/editor'
 import { VehicleList } from '@/features/desk/components/vehicle-list'
 import { ServicePage } from '@/features/twin/service-page'
 import {
@@ -26,6 +27,7 @@ const PAGES: Record<Page, ComponentType> = {
     buttons: DeskPage,
     screen: DeskPage,
     settings: SettingsPage,
+    haptics: HapticEditor,
     editor: EditorLayout
 }
 
@@ -48,6 +50,7 @@ function Layout() {
     const demo = useDemo()
     const { page, commDrawerOpen } = useBridgeStore()
     useFirstRunTracker()
+    if (page === 'haptics') return <HapticEditor />
     const Current = !demo.enabled
         ? PAGES[page]
         : page === 'buttons' || page === 'levers'

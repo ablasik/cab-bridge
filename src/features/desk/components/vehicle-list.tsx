@@ -100,7 +100,7 @@ export function VehicleList() {
                                     </span>
                                 </span>
                                 {p.name === activeProfile?.name && (
-                                    <span className="flex items-center gap-1 text-sm font-medium text-success">
+                                    <span className="flex shrink-0 items-center gap-1 text-sm font-medium text-success">
                                         <Check size={16} />
                                         {t('Active')}
                                     </span>

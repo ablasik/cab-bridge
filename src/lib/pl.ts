@@ -1,5 +1,106 @@
 /** Polish texts of the UI, by their English text. */
 export const texts = {
+    'Editor limit': 'Limit edytora',
+    'Points show the base curve. Solid lines include strength, spring, friction and detents. The red area protects emergency braking.':
+        'Punkty pokazują krzywą bazową. Linie ciągłe uwzględniają siłę, sprężynę, tarcie i zapadki. Czerwone pole chroni hamowanie nagłe.',
+    'The desk keeps its last applied curve. Changes in this window only affect the preview.':
+        'Pulpit używa ostatnio włączonej krzywej. Zmiany w tym oknie dotyczą tylko podglądu.',
+    'Custom haptics': 'Własna haptyka',
+    'Edit force curve': 'Edytuj charakterystykę',
+    'Custom curve active. Saving a preset restores factory tuning.':
+        'Własna krzywa jest aktywna. Zapis profilu przywróci charakterystykę fabryczną.',
+    'Haptics editor': 'Edytor haptyki',
+    'Too many points':
+        'Krzywa po dodaniu zapadek może mieć najwyżej 80 punktów.',
+    'Force points outside travel':
+        'Siła na końcu skoku musi być skierowana do wewnątrz lub wynosić zero.',
+    'Keep the original neutral segment':
+        'Zachowaj fabryczny przebieg w strefie spoczynkowej.',
+    'Keep the emergency braking segment':
+        'Zachowaj fabryczny przebieg w strefie hamowania nagłego.',
+    'Check directional resistance':
+        'Siła od siebie nie może przekraczać siły do siebie. Różnica może wynosić najwyżej 3 N.',
+    'Force exceeds 6 N': 'Przekroczono limit 6 N dla własnej krzywej.',
+    'Slope too steep':
+        'Zbyt stroma krzywa. Dopuszczalny zakres wynosi od −2,4 do +3,8 N/°.',
+    '3D simulation': 'Symulacja 3D',
+    'Simulation angle': 'Kąt w symulacji',
+    Pause: 'Wstrzymaj',
+    'Release lever': 'Puść dźwignię',
+    'Release the lever and clear its travel. Test at 25% for up to five seconds?':
+        'Puść dźwignię i pozostaw wolną przestrzeń na całej drodze ruchu. Uruchomić próbę z siłą 25% przez maksymalnie pięć sekund?',
+    'Apply this force curve until the desk disconnects or its lever settings change?':
+        'Włączyć tę krzywą do rozłączenia pulpitu lub zmiany ustawień dźwigni?',
+    'Physical lever': 'Dźwignia fizyczna',
+    'Preview only · connect a desk with firmware 3.3':
+        'Tylko podgląd · podłącz pulpit z firmware 3.3',
+    'Test active · max 5 s': 'Trwa próba · maks. 5 s',
+    'Custom curve active on this lever': 'Na tej dźwigni działa własna krzywa',
+    'Factory tuning active': 'Aktywne ustawienia fabryczne',
+    'Correct the graph before testing.': 'Popraw wykres przed próbą.',
+    'First select the matching factory profile and calibrate the lever.':
+        'Najpierw wybierz zgodny profil fabryczny i skalibruj dźwignię.',
+    'Close the game, disable gamepad mode and check the drive.':
+        'Zamknij grę, wyłącz tryb gamepada i sprawdź napęd.',
+    'Move the lever to neutral, OFF or released.':
+        'Ustaw dźwignię w położeniu neutralnym, OFF lub odhamowania.',
+    'Test 5 s · 25%': 'Próba 5 s · 25%',
+    'Apply for session': 'Włącz na sesję',
+    'Stop and restore preset': 'Zatrzymaj i przywróć profil',
+    'Cannot save the local library. Export your work.':
+        'Nie można zapisać biblioteki lokalnej. Wyeksportuj krzywą.',
+    'Replace this saved curve?': 'Zastąpić krzywą o tej nazwie?',
+    'Saved locally': 'Zapisano lokalnie',
+    'Discard unsaved curve changes?': 'Odrzucić niezapisane zmiany krzywej?',
+    'Invalid curve file': 'Nieprawidłowy plik krzywej',
+    'Curve exported': 'Wyeksportowano krzywą',
+    'Export failed': 'Eksport nie powiódł się',
+    'Choose a free angle outside the protected segment.':
+        'Wybierz wolny kąt poza strefą chronioną.',
+    'No vehicle': 'Brak pojazdu',
+    Import: 'Importuj',
+    'Save locally': 'Zapisz lokalnie',
+    'Curve name': 'Nazwa krzywej',
+    Library: 'Biblioteka',
+    'Load curve…': 'Wczytaj krzywą…',
+    'My curves': 'Moje krzywe',
+    'Factory profiles': 'Profile fabryczne',
+    'Unlink vehicle': 'Usuń przypisanie',
+    'Assign to vehicle': 'Przypisz do pojazdu',
+    'Delete this curve and its vehicle links?':
+        'Usunąć krzywą i jej przypisania do pojazdów?',
+    'Assigned to this vehicle': 'Przypisano do tego pojazdu',
+    'Assignments load a preview only. Activation always requires confirmation.':
+        'Przypisanie wczytuje tylko podgląd. Włączenie napędu zawsze wymaga potwierdzenia.',
+    'Away from driver': 'Od siebie',
+    'Towards driver': 'Do siebie',
+    'Edit both directions': 'Edytuj oba kierunki',
+    Compare: 'Porównaj',
+    'No comparison': 'Bez porównania',
+    'Drag a point or select an angle on the chart. The amber band protects the resting position.':
+        'Przeciągnij punkt lub wybierz kąt na wykresie. Bursztynowy pas chroni położenie spoczynkowe.',
+    Point: 'Punkt',
+    'Insert point': 'Dodaj punkt',
+    'Remove point': 'Usuń punkt',
+    Angle: 'Kąt',
+    Detents: 'Zapadki',
+    'Add detent': 'Dodaj zapadkę',
+    Centre: 'Środek',
+    Width: 'Szerokość',
+    Resistance: 'Opór',
+    'Remove detent': 'Usuń zapadkę',
+    'Return spring': 'Sprężyna powrotna',
+    Friction: 'Tarcie',
+    'New detent in the power range. Check the release simulation before activation.':
+        'Nowa zapadka w zakresie mocy. Przed włączeniem sprawdź symulację po puszczeniu dźwigni.',
+    'Factory tuning restored': 'Przywrócono ustawienia fabryczne',
+    'Edited curve · not sent': 'Zmiany nie zostały wysłane',
+    'Test ended': 'Próba zakończona',
+    'Arm the test': 'Przygotuj próbę',
+    'Base curve': 'Krzywa bazowa',
+    'Simulation only': 'Tylko symulacja',
+    'Profile mismatch': 'Niezgodny profil',
+    'Invalid curve': 'Nieprawidłowa krzywa',
     Vehicles: 'Pojazdy',
     'Active vehicle': 'Aktywny pojazd',
     'After the first USB connection, you can also set up Wi-Fi.':

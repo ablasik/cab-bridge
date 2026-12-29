@@ -13,11 +13,11 @@ export function ErrorView({
     return (
         <main
             className={cn(
-                'h-full flex flex-col items-center justify-center text-center bg-destructive/10 p-8',
+                'flex h-full flex-col items-center overflow-auto bg-destructive/10 p-8 text-center',
                 className
             )}
         >
-            <div className="text-center">
+            <div className="my-auto max-w-2xl [overflow-wrap:anywhere]">
                 <p className="text-base font-semibold text-destructive">
                     {t('Error')}
                 </p>
@@ -75,7 +75,7 @@ export function ErrorActions({
     return (
         <div
             className={cn(
-                'mt-10 flex items-center justify-center gap-x-6',
+                'mt-8 flex flex-wrap items-center justify-center gap-4',
                 className
             )}
         >

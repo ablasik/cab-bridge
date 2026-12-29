@@ -109,13 +109,13 @@ export function AxesTab({ editor }: { editor: ProfileEditorState }) {
             {axes.map((axis, idx) => (
                 <div
                     key={idx}
-                    className="rounded-md border border-border bg-card"
+                    className="overflow-clip rounded-lg border border-border bg-card"
                 >
                     {/* Row summary */}
                     <div
                         role="button"
                         tabIndex={0}
-                        className="flex w-full items-center gap-3 px-3 py-2 text-left cursor-pointer hover:bg-muted/30"
+                        className="flex w-full items-center gap-3 px-4 py-2.5 text-left cursor-pointer hover:bg-muted/30"
                         onClick={() =>
                             setExpandedIndex(expandedIndex === idx ? null : idx)
                         }
@@ -138,7 +138,7 @@ export function AxesTab({ editor }: { editor: ProfileEditorState }) {
                         <span className="w-6 text-xs text-muted-foreground">
                             {axis.index}
                         </span>
-                        <span className="flex-1 text-sm font-medium">
+                        <span className="min-w-0 flex-1 text-sm font-medium [overflow-wrap:anywhere]">
                             {axis.name || t('Unnamed')}
                         </span>
                         <span className="font-caption text-muted-foreground">
@@ -165,9 +165,9 @@ export function AxesTab({ editor }: { editor: ProfileEditorState }) {
 
                     {/* Expanded detail */}
                     {expandedIndex === idx && (
-                        <div className="grid grid-cols-2 gap-3 border-t border-border px-3 py-3">
+                        <div className="grid grid-cols-2 gap-3 border-t border-border p-4">
                             {/* Manipulator Type */}
-                            <div className="grid gap-1">
+                            <div className="grid min-w-0 gap-1.5">
                                 <Label className="font-caption">
                                     {t('Manipulator Type')}
                                 </Label>
@@ -177,7 +177,10 @@ export function AxesTab({ editor }: { editor: ProfileEditorState }) {
                                         updateAxis(idx, { manipulatorType: v })
                                     }
                                 >
-                                    <SelectTrigger className="h-7 text-xs">
+                                    <SelectTrigger
+                                        size="sm"
+                                        className="w-full min-w-0 text-xs"
+                                    >
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -195,7 +198,7 @@ export function AxesTab({ editor }: { editor: ProfileEditorState }) {
                             </div>
 
                             {/* Preset */}
-                            <div className="grid gap-1">
+                            <div className="grid min-w-0 gap-1.5">
                                 <Label className="font-caption">
                                     {t('Preset')}
                                 </Label>
@@ -208,7 +211,10 @@ export function AxesTab({ editor }: { editor: ProfileEditorState }) {
                                         if (preset) applyPreset(idx, preset)
                                     }}
                                 >
-                                    <SelectTrigger className="h-7 text-xs">
+                                    <SelectTrigger
+                                        size="sm"
+                                        className="w-full min-w-0 text-xs"
+                                    >
                                         <SelectValue
                                             placeholder={t('Apply preset')}
                                         />
@@ -240,7 +246,7 @@ export function AxesTab({ editor }: { editor: ProfileEditorState }) {
                                 </Select>
                             </div>
 
-                            <div className="grid gap-1">
+                            <div className="grid min-w-0 gap-1.5">
                                 <Label className="font-caption">
                                     {t('Name')}
                                 </Label>
@@ -251,10 +257,10 @@ export function AxesTab({ editor }: { editor: ProfileEditorState }) {
                                             name: e.target.value
                                         })
                                     }
-                                    className="h-7 text-xs"
+                                    className="h-8 text-xs"
                                 />
                             </div>
-                            <div className="grid gap-1">
+                            <div className="grid min-w-0 gap-1.5">
                                 <Label className="font-caption">
                                     {t('Index')}
                                 </Label>
@@ -267,10 +273,10 @@ export function AxesTab({ editor }: { editor: ProfileEditorState }) {
                                             index: Number(e.target.value)
                                         })
                                     }
-                                    className="h-7 w-20 text-xs"
+                                    className="h-8 w-full text-xs"
                                 />
                             </div>
-                            <div className="grid gap-1">
+                            <div className="grid min-w-0 gap-1.5">
                                 <Label className="font-caption">
                                     {t('Output Min')}
                                 </Label>
@@ -281,10 +287,10 @@ export function AxesTab({ editor }: { editor: ProfileEditorState }) {
                                             outputMin: Number(e.target.value)
                                         })
                                     }
-                                    className="h-7 w-24 text-xs"
+                                    className="h-8 w-full text-xs"
                                 />
                             </div>
-                            <div className="grid gap-1">
+                            <div className="grid min-w-0 gap-1.5">
                                 <Label className="font-caption">
                                     {t('Output Max')}
                                 </Label>
@@ -295,10 +301,10 @@ export function AxesTab({ editor }: { editor: ProfileEditorState }) {
                                             outputMax: Number(e.target.value)
                                         })
                                     }
-                                    className="h-7 w-24 text-xs"
+                                    className="h-8 w-full text-xs"
                                 />
                             </div>
-                            <div className="grid gap-1">
+                            <div className="grid min-w-0 gap-1.5">
                                 <Label className="font-caption">
                                     {t('Steps')}
                                 </Label>
@@ -309,10 +315,10 @@ export function AxesTab({ editor }: { editor: ProfileEditorState }) {
                                             steps: Number(e.target.value)
                                         })
                                     }
-                                    className="h-7 w-24 text-xs"
+                                    className="h-8 w-full text-xs"
                                 />
                             </div>
-                            <div className="grid gap-1">
+                            <div className="grid min-w-0 gap-1.5">
                                 <Label className="font-caption">
                                     {t('MQTT Topic')}
                                 </Label>
@@ -323,13 +329,13 @@ export function AxesTab({ editor }: { editor: ProfileEditorState }) {
                                             mqttTopic: e.target.value
                                         })
                                     }
-                                    className="h-7 text-xs"
+                                    className="h-8 text-xs"
                                     placeholder={t('e.g. {topic}', {
                                         topic: 'physics_input_general/drive_handle'
                                     })}
                                 />
                             </div>
-                            <div className="grid gap-1">
+                            <div className="grid min-w-0 gap-1.5">
                                 <Label className="font-caption">
                                     {t('Neutral')}
                                 </Label>
@@ -345,10 +351,10 @@ export function AxesTab({ editor }: { editor: ProfileEditorState }) {
                                                     : Number(e.target.value)
                                         })
                                     }
-                                    className="h-7 w-24 text-xs"
+                                    className="h-8 w-full text-xs"
                                 />
                             </div>
-                            <div className="grid gap-1">
+                            <div className="grid min-w-0 gap-1.5">
                                 <Label className="font-caption">
                                     {t('Off below')}
                                 </Label>
@@ -364,7 +370,7 @@ export function AxesTab({ editor }: { editor: ProfileEditorState }) {
                                                     : Number(e.target.value)
                                         })
                                     }
-                                    className="h-7 w-24 text-xs"
+                                    className="h-8 w-full text-xs"
                                 />
                             </div>
                             <div className="flex items-center gap-2">

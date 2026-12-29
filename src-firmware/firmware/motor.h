@@ -4,13 +4,13 @@
 #include <cmath>
 #include <cstdint>
 #include <cstring>
-#include "lever.h"
+#include "curve.h"
 #include "tmc9660.h"
 
 // ---- Force
 
 namespace Drive {
-// Lever and motor (StepperOnline 17HS15-1504-ME1K), hardware/platform/DESIGN.md
+// Lever and motor (StepperOnline 17HS15-1504-ME1K), docs/6-design.mdx
 constexpr float GRIP = 0.105f;       // m from the axle to the middle of the grip
 constexpr float RATIO = (float)ROTOR_TEETH / MOTOR_TEETH;
 constexpr float KT = 0.212f;         // Nm per A of current vector: 0.45 Nm with 1.5 A in both coils
@@ -18,7 +18,7 @@ constexpr float OHM = 1.3f * 2.3f;   // of a coil, 75 degrees warmer than its da
 constexpr float INERTIA = 8.6e-4f + 57e-7f * RATIO * RATIO;  // kg m2 at the axle: the lever, and the motor through the belt
 constexpr float WEIGHT = 0.094f;     // Nm, the lever lying flat
 constexpr int POLES = 50, COUNTS = ENCODER_STEPS;  // pole pairs, steps in one turn of the motor
-/// 1 when the encoder counts against the phases of the motor: to be found out on the first motor, hardware/platform/WIRING.md.
+/// 1 when the encoder counts against the phases of the motor: to be found out on the first motor, docs/5-electronics.mdx.
 constexpr int ENCODER_INVERTED = 0;
 
 // Limits
@@ -111,7 +111,7 @@ public:
   /// From the angle now (rad from the middle, positive away from the driver) to the place of the target of the spring in the chip.
   /// `dt` is the time since the last sample in seconds, `share` lowers the force of a warm motor,
   /// `most` is what the supply has for it in W.
-  float step(float x, float dt, float share, float most = Drive::WATT_MAX) {
+  float step(float x, float dt, float share, float most = Drive::WATT_MAX, const ForceCurve* curve = nullptr) {
     if (!known || dt > 0.01f) seen = x, speed = 0, ramp = 0, known = true;  // after a pause the old speed says nothing
     const float blend = 300 * dt;
     speed += blend / (1 + blend) * ((x - seen) / dt - speed);
@@ -121,6 +121,12 @@ public:
     while (line < n - 2 && ahead > at[line + 1]) line++;
     while (line > 0 && ahead < at[line]) line--;
     float f = ahead <= at[0] ? torque[0] : ahead >= at[n - 1] ? torque[n - 1] : torque[line] + slope[line] * (ahead - at[line]);
+    if (curve) {
+      // Only a validated, locally interpolated table can replace the static
+      // grip force. Gravity, start ramp, heat and supply limits below still apply.
+      const float scale = curve->trial ? .25f : curve->strength * .01f;
+      f = curve->force(ahead / Drive::RAD, speed) * Drive::GRIP * scale;
+    }
     ramp = fminf(1, ramp + dt / Drive::RAMP_S);
     f = (f - Drive::WEIGHT * ahead) * ramp;  // sin(x) = x, 10 % off at 44 degrees
 
@@ -133,7 +139,9 @@ public:
     heat += (copper - heat) * dt / Drive::HEAT_S;
     force = f;
     // The spring lags behind a moving lever, and its damper brakes more than most feels want: both taken off again.
-    return ahead + (f + fmaxf(0, Drive::DAMPER - damping[line]) * (1 - drag * 0.01f) * speed) / Drive::SPRING;
+    const float compensation = curve ? Drive::DAMPER * .25f * (1 - curve->damping * .01f)
+                                     : fmaxf(0, Drive::DAMPER - damping[line]) * (1 - drag * .01f);
+    return ahead + (f + compensation * speed) / Drive::SPRING;
   }
 
   float heat = 0, force = 0;  // W, Nm
@@ -158,6 +166,8 @@ enum class MotorFault : uint8_t { None, Silent, Garbled, Refused, Driver, MotorH
 
 /// What the rest of the firmware wants from a module.
 struct MotorOrders {
+  const ForceCurve* curve = nullptr;  // core 1 snapshot, stable until the next order
+  uint32_t curveId = 0;
   bool wanted = false;  // a lever in the settings uses it
   bool power = true;    // the charger is strong enough for this motor too
   float watt = Drive::WATT_MAX;  // what the supply has for this motor
@@ -218,6 +228,7 @@ public:
   uint32_t sampledUs = 0;
   bool angleKnown = false;   // `position` is the place of the lever
   Haptic haptic;
+  uint32_t lastCurve = 0;
 
   explicit LeverModule(uint8_t address = 3) : address(address) {}
 
@@ -612,7 +623,8 @@ private:
     const int middle = (orders.low + orders.high) / 2;
     if (!haptic.matches(orders.feel, orders.strength, orders.damping)) haptic.choose(orders.feel, orders.strength, orders.damping);
     view.fault = sensorFault();
-    const bool was = forced && middle == lastMiddle;
+    const bool was = forced && middle == lastMiddle && lastCurve == orders.curveId;
+    lastCurve = orders.curveId;
     forced = view.fault == MotorFault::None && set && fits && haptic.ready();
     lastMiddle = middle;
     if (view.fault == MotorFault::None && set && !fits && haptic.ready()) view.fault = MotorFault::Range;
@@ -622,7 +634,7 @@ private:
     const float sign = (orders.high > orders.low) != FEELS[orders.feel - 1].releasedAway ? 1 : -1;
     const int32_t zero = Drive::units(middle);
     const float x = sign * (now - zero) / Drive::UNITS_PER_RAD;
-    target = zero + (int32_t)(sign * haptic.step(x, dt < 0.0002f ? 0.0002f : dt, Heat::share(view.temperature), orders.watt) * Drive::UNITS_PER_RAD);
+    target = zero + (int32_t)(sign * haptic.step(x, dt < 0.0002f ? 0.0002f : dt, Heat::share(view.temperature), orders.watt, orders.curve) * Drive::UNITS_PER_RAD);
   }
   MotorFault sensorFault() const {
     const int t = view.temperature;

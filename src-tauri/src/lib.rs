@@ -14,7 +14,8 @@ use tauri::Manager;
 
 use commands::bridge::{get_bridge_mode, mqtt_status, set_bridge_mode};
 use commands::controller::{
-    calibrate_lever, controller_config, controller_state, set_haptics, set_lever, test_lamps,
+    calibrate_lever, controller_config, controller_state, export_curve, set_curve, set_haptics,
+    set_lever, test_lamps,
 };
 use commands::profile::{
     delete_profile, duplicate_profile, export_profile, get_active_profile, get_last_profile,
@@ -65,6 +66,8 @@ pub fn run() {
             controller_config,
             controller_state,
             set_lever,
+            export_curve,
+            set_curve,
             set_haptics,
             test_lamps,
             calibrate_lever,

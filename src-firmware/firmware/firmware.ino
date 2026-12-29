@@ -4,7 +4,7 @@
  * Core 0: web configurator, Wi-Fi, display, settings.
  * Core 1: levers, buttons and the USB report at 125 Hz.
  *
- * Build with `pnpm build:firmware`, wiring and setup in src-firmware/README.md. MIT license.
+ * Build with `pnpm build:firmware`, wiring and setup in docs/4-use.mdx. MIT license.
  */
 #include <Arduino.h>
 #include <hardware/flash.h>
@@ -211,6 +211,7 @@ void loop() {
   Net::loop();
   if (App::config.layout == Layout::Platform) {
     Display::loop();
+    Inputs::curveHeartbeat(Serial || Net::streamConnected(), !Display::gameRuns() && !sweepActive);
   } else {
     // No screen: still take the data, or DragonBridge would wait on a full buffer.
     while (Serial.available()) Serial.read();

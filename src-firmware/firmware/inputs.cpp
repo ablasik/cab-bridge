@@ -35,6 +35,29 @@ constexpr uint8_t PD_ON = 0xC0, PD_GO = 0x10;  // PD_CTRL0: memory powered and o
 constexpr uint8_t PD_FIRST_SECTOR = 3, PD_SECTORS = 2;
 
 Config config;
+// Core 0 publishes changes under the same lock as lever calibration. Core 1
+// copies a table only on change. No allocation or cross-core pointers in a step.
+struct Overlay {
+  ForceCurve data;
+  uint32_t id = 0, since = 0;
+};
+Overlay published[LEVERS], active[LEVERS];
+uint32_t sequence = 0, heartbeat = 0;
+bool attached = false, idle = false;
+uint8_t customMask = 0, trialMask = 0;
+constexpr uint32_t TRIAL_MS = 5000, HEARTBEAT_MS = 1200;
+
+void refreshCurves(uint32_t now) {
+  customMask = trialMask = 0;
+  for (int i = 0; i < LEVERS; ++i) {
+    auto& p = published[i];
+    auto& a = active[i];
+    if (p.id && (!attached || now - heartbeat > HEARTBEAT_MS ||
+        (p.data.trial && (!idle || now - p.since >= TRIAL_MS)))) p.id = 0;
+    if (p.id && a.id != p.id) a = p;
+    if (!p.id) a.id = 0;
+  }
+}
 InputState shared = {};
 Health healthNow, sharedHealth;  // of core 1, and its copy under the lock
 std::atomic<bool> scanWanted{false};
@@ -331,6 +354,22 @@ void orderModules(const LeverConfig* cfg, Source direction, uint64_t lit, bool g
       o.strength = cfg[i].strength;
       o.damping = cfg[i].damping;
       o.feel = cfg[i].feel;
+      const auto& overlay = active[i];
+      if (overlay.id) {
+        const auto& v = module->view;
+        if (!o.power || !lampSupply.on || !motorPower || lampShort.on || weakFive.on ||
+            v.fault != MotorFault::None || v.state != MotorState::Running || !v.temperature || v.temperature >= Heat::FADE ||
+            levers[i].status != LeverStatus::Ok || overlay.data.base != o.feel || !cfg[i].calibrated()) {
+          mutex_enter_blocking(&lock);
+          if (published[i].id == overlay.id) published[i].id = 0;
+          mutex_exit(&lock);
+        } else {
+          o.curve = &overlay.data;
+          o.curveId = overlay.id;
+          customMask |= 1u << i;
+          if (o.curve->trial) trialMask |= 1u << i;
+        }
+      }
       if (cfg[i].hasRange()) o.low = cfg[i].low, o.high = cfg[i].high;
     }
     o.outputs = moduleLamps(lit, m, direction == fromModule(m)) | glow << 3;
@@ -569,6 +608,7 @@ void Inputs::loop() {
   LeverConfig cfg[LEVERS];
   mutex_enter_blocking(&lock);
   for (int i = 0; i < LEVERS; i++) cfg[i] = config.levers[i];
+  refreshCurves(millis());
   const Source direction = config.direction;
   uint64_t wanted = litButtons;
   mutex_exit(&lock);
@@ -629,6 +669,8 @@ void Inputs::loop() {
   s.menuTurn = menuTurn;
   s.lightTurn = lightTurn;
   s.knobPush = knobPush;
+  s.customMask = customMask;
+  s.trialMask = trialMask;
   s.lampBits = lampMask;
   s.expander = desk ? buttonPanel.online : buttonModule.online;
   s.modules = motors.found;
@@ -686,8 +728,29 @@ void Inputs::resume() {
 
 void Inputs::scanBuses() { scanWanted = true; }
 
+void Inputs::curveHeartbeat(bool connected, bool canTest) {
+  mutex_enter_blocking(&lock);
+  attached = connected;
+  idle = canTest;
+  heartbeat = millis();
+  mutex_exit(&lock);
+}
+
+void Inputs::setCurve(int i, const ForceCurve* curve) {
+  mutex_enter_blocking(&lock);
+  auto& p = published[i];
+  if (curve && curve->fits(config.levers[i])) {
+    p.data = *curve;
+    p.since = millis();
+    if (!++sequence) ++sequence;
+    p.id = sequence;
+  } else p.id = 0;
+  mutex_exit(&lock);
+}
+
 void Inputs::setLever(int i, const LeverConfig& cfg) {
   mutex_enter_blocking(&lock);
+  published[i].id = 0;
   config.levers[i] = cfg;
   mutex_exit(&lock);
 }

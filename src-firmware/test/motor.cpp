@@ -1,6 +1,7 @@
 // The motors of the lever modules against a simulated chip, started by test.cpp.
 #undef NDEBUG
 #include "motor.h"
+#include "../firmware/app.h"
 #include <cstdio>
 
 namespace {
@@ -59,7 +60,69 @@ void checkFrames() {
   assert(f[2] == 0x2B && f[3] == 0x10 && f[7] == 0xFE && f[8] == sum(f));
 }
 
+/// The largest permitted directional split with a delayed position loop. Use
+/// rotor counts (not the fractional plant angle) as the speed filter input.
+void checkEditedCurves() {
+  ForceCurve curve;
+  for (const char* bad : {"", "0:0:0", "-4444:1:0,4444:0:0", "-4444:0:0,0:-151:150,4444:0:0",
+      "-4444:0:0,0:0:0,1:-5:-5,4444:0:0", "-4444:0:0,4444:0:0,", "-4444:0:0,4444:0:0x",
+      "-4444:999999:0,4444:0:0", "-4444:0:0,4444:0:10"}) assert(!curve.parse(bad));
+  LeverConfig lever;
+  lever.reset(Source::Module);
+  lever.set(CAL_LOW, rawAt(-44.3)), lever.set(CAL_HIGH, rawAt(44.3));
+  assert(App::centerDrive(lever));
+  curve.base = 1;
+  curve.strength = 100;
+  const auto& base = FEELS[0];
+  curve.count = base.count;
+  for (int i = 0; i < base.count; ++i) {
+    auto p = base.points[i];
+    const int split = abs(p.deg) < 200 ? 150 : 0;
+    curve.points[i] = {p.deg, (int16_t)(p.newton - split), (int16_t)(p.newton + split)};
+  }
+  // Taper at the edges of the split to respect both slope limits.
+  for (int i = 0; i < base.count; ++i) {
+    auto p = base.points[i];
+    if (p.deg >= -385 && p.deg <= 385) {
+      curve.points[i].away = p.newton - 150;
+      curve.points[i].back = p.newton + 150;
+    }
+  }
+  assert(curve.fits(lever));
+  curve.points[1].away--;
+  assert(!curve.fits(lever));
+  curve.points[1].away++;
+  assert(fabsf(curve.force(0,0)) < .001f);
+  assert(fabsf(curve.force(0,3) + 1.5f) < .001f);
+  assert(fabsf(curve.force(0,-3) - 1.5f) < .001f);
+  for (bool hand : {false,true}) {
+    for (int period : {8,12,20}) {
+      Haptic h;
+      assert(h.choose(1));
+      double x = 1.5 * Drive::RAD, velocity = 0, target = x, next = x, peak = 0;
+      constexpr double dt = .0001;
+      const double tick = 2 * M_PI / MODULE_TURN;
+      for (int k = 0; k < 20000; ++k) {
+        if (k % period == 0) {
+          const double measured = round(x / tick) * tick;
+          next = h.step(measured, period * dt, 1, Drive::WATT_MAX, &curve);
+          assert(fabs(h.force) <= Drive::FORCE_MAX + 1e-5);
+        }
+        if (k % period == 4) target = next; // 0.4 ms transport delay
+        const double torque = (target - x) * Drive::SPRING - velocity * Drive::DAMPER + Drive::WEIGHT * sin(x);
+        const double load = hand ? -.08 * velocity - .5 * x : 0;
+        velocity += dt * (torque + load) / (Drive::INERTIA + (hand ? .002 : 0));
+        x += dt * velocity;
+        assert(std::isfinite(x) && fabs(x) < 3 * Drive::RAD);
+        if (k > 15000) peak = fmax(peak, fabs(x));
+      }
+      assert(peak < tick * 2);
+    }
+  }
+}
+
 void checkLimits() {
+  checkEditedCurves();
   for (int i = 1; i <= FEEL_COUNT; i++) {
     Haptic h;
     assert(h.choose(i) && FEELS[i - 1].count <= FEEL_POINTS && FEELS[i - 1].points[0].deg == -4444 && FEELS[i - 1].points[FEELS[i - 1].count - 1].deg == 4444);

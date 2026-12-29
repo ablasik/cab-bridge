@@ -10,6 +10,7 @@ export function useKeyboardShortcuts() {
 
     useEffect(() => {
         const handler = (e: KeyboardEvent) => {
+            if (page === 'haptics') return
             const mod = e.ctrlKey || e.metaKey
             // Keep established keyboard bindings independent of the navigation layout.
             const target = mod && shortcuts[Number(e.key) - 1]

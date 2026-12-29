@@ -86,7 +86,7 @@ int main(int argc, char** argv) {
     wifi.failed = "Warsztat";
     wifi.problem = WifiProblem::WrongPassword;
   }
-  const PageInfo info = {"Pico 2 W", "3.2.0", true, wifi, 1, atoi(argv[4]), 0};
+  const PageInfo info = {"Pico 2 W", "3.3.0", true, wifi, 1, atoi(argv[4]), 0};
   const Page page(d.config, d.config, d.state, info);
   const auto make = [&] { return part == "diagnosis" ? page.diagnosis(d.health, d.system) : part == "live" ? page.live() : page.all(false); };
   if (argc == 7) {

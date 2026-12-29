@@ -48,7 +48,16 @@ const defaultState: ControllerState = {
 
 // ── Context ──────────────────────────────────────────────────────────
 
+export type CurveStart = {
+    side: number
+    feel: number
+    strength: number
+    damping: number
+    origin: Page
+}
 export interface BridgeState {
+    curveStart: CurveStart
+    openCurve: (start: CurveStart) => void
     activeProfile: ControllerProfile | null
     profiles: ProfileSummary[]
     controllerState: ControllerState
@@ -131,6 +140,13 @@ export function BridgeProvider({ children }: { children: ReactNode }) {
     const [page, showPage] = useState<Page>('desk')
     const mayLeaveRef = useRef<(() => Promise<boolean>) | null>(null)
     const [calibrating, calibrate] = useState(false)
+    const [curveStart, chooseCurve] = useState<CurveStart>({
+        side: 0,
+        feel: 1,
+        strength: 100,
+        damping: 0,
+        origin: 'desk'
+    })
     const [lever, setLever] = useState(0)
     const [commDrawerOpen, setCommDrawerOpen] = useState(false)
     const [displayRawAxes, setDisplayRawAxes] =
@@ -460,6 +476,11 @@ export function BridgeProvider({ children }: { children: ReactNode }) {
         editorProfile,
         openEditor,
         openLever,
+        curveStart,
+        openCurve(start) {
+            chooseCurve(start)
+            void setPage('haptics')
+        },
         setCommDrawerOpen
     }
 

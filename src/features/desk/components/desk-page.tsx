@@ -1,3 +1,5 @@
+import { toast } from 'sonner'
+import { controllerApi } from '@/lib/controller'
 import { screenWindow } from '@/lib/navigation'
 import { useCallback, useState } from 'react'
 import {
@@ -313,6 +315,43 @@ export function DeskPage() {
                     page === 'buttons' && 'button-inspector'
                 )}
             >
+                {!demo.enabled && !!live?.customMask && (
+                    <div className="mb-4 grid gap-2 rounded-lg border p-3 text-sm">
+                        <strong>
+                            {t(
+                                live.trialMask
+                                    ? 'Test active · max 5 s'
+                                    : 'Custom haptics'
+                            )}
+                        </strong>
+                        {twin.indices.map(
+                            (id, i) =>
+                                id >= 0 &&
+                                ((live.customMask ?? 0) & (1 << id)) !== 0 && (
+                                    <Button
+                                        key={i}
+                                        size="sm"
+                                        variant="outline"
+                                        className="h-auto whitespace-normal"
+                                        onClick={() =>
+                                            controllerApi
+                                                .stopCurve(id)
+                                                .catch(() =>
+                                                    toast.error(
+                                                        t(
+                                                            'Write rejected. Check drive and connection.'
+                                                        )
+                                                    )
+                                                )
+                                        }
+                                    >
+                                        {t(i ? 'Right lever' : 'Left lever')} ·{' '}
+                                        {t('Stop and restore preset')}
+                                    </Button>
+                                )
+                        )}
+                    </div>
+                )}
                 {home ? (
                     <>
                         {demo.enabled ? (

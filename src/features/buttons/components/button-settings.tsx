@@ -37,7 +37,7 @@ export function ButtonSettings({
 
     return (
         <>
-            <div className="px-6.5 pt-6.5">
+            <div className="button-head">
                 <h2 className="text-[26px] leading-tight font-semibold">
                     {name}
                 </h2>
@@ -104,7 +104,7 @@ export function ButtonSettings({
                     className="my-2.5"
                 />
             </div>
-            <ul className="min-h-0 flex-1 overflow-auto px-6.5 pb-4">
+            <ul className="min-h-0 flex-1 overflow-auto">
                 {found.map((f) => {
                     const key = functionKey(f)
                     const here = current && functionKey(current) === key
@@ -169,13 +169,13 @@ function Choice({
                 aria-pressed={on}
                 onClick={onClick}
                 className={cn(
-                    'flex w-full justify-between gap-2.5 rounded-md px-3 py-2 text-left outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring',
+                    'flex w-full items-center justify-between gap-3 rounded-md px-3 py-2 text-left outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring',
                     on && 'bg-accent font-semibold hover:bg-accent'
                 )}
             >
                 {children}
                 {note && (
-                    <span className="text-[13px] font-normal text-muted-foreground">
+                    <span className="max-w-[48%] text-right text-[13px] font-normal text-muted-foreground">
                         {note}
                     </span>
                 )}

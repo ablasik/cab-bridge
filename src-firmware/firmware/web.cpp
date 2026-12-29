@@ -140,6 +140,7 @@ void sendState() {
     }
     j += "]}";
   }
+  j += ",\"customMask\":" + String(s.customMask) + ",\"trialMask\":" + String(s.trialMask);
   hexButtons(buttons, sizeof(buttons), s.lampBits);
   j += ",\"lights\":\"" + String(buttons) + "\",\"lost\":" + String(s.lost);
   j += ",\"playing\":" + String(Display::gameRuns() ? "true" : "false");
@@ -226,7 +227,46 @@ void saveHaptics() {
   server.send(200, "text/plain", "OK");
 }
 
-/// Store a position of a lever or reset it. Returns the problem, or nullptr.
+/// An overlay never writes to the flash or changes the calibration.
+void setCurve() {
+  if (!fromConfigurator()) return;
+  auto number = [](const char* key, int low, int high) {
+    const String text = server.arg(key);
+    const long n = text.toInt();
+    return n >= low && n <= high && String(n) == text ? (int)n : -1;
+  };
+  const int i = number("lever", 0, LEVERS - 1);
+  if (i < 0 || App::config.layout != Layout::Platform) return server.send(400, "text/plain", "Wrong lever");
+  const String mode = server.arg("mode");
+  if (mode == "stop") {
+    Inputs::setCurve(i, nullptr);
+    ++App::revision;  // invalidate any request prepared before Stop
+    return server.send(200, "text/plain", "OK");
+  }
+  if (server.arg("revision") != String(App::revision)) return server.send(409, "text/plain", "Reload settings");
+  if (mode != "apply" && mode != "trial") return server.send(400, "text/plain", "Invalid curve");
+  if (Display::gameRuns() || App::sweeping() || App::config.gamepad || !(Serial || Net::streamConnected()))
+    return server.send(409, "text/plain", "Drive not ready");
+  const auto& l = App::config.levers[i];
+  ForceCurve curve;
+  curve.base = number("base", 1, FEEL_COUNT);
+  curve.strength = number("strength", 25, 100);
+  curve.damping = number("damping", 0, 100);
+  curve.trial = mode == "trial";
+  const String points = server.arg("points");
+  if (points.length() > 1520 || points.length() != strlen(points.c_str()) || !curve.parse(points.c_str()) || !curve.fits(l)) return server.send(400, "text/plain", "Invalid curve");
+  const InputState s = Inputs::snapshot();
+  const MotorView& m = s.motors[moduleOf(l.source)];
+  if (s.trialMask || !Drive::goodTravel(l.low, l.high) || s.status[i] != LeverStatus::Ok ||
+      !s.powerBoard || !s.lampSupply || s.lampShort || s.weakFive || m.fault != MotorFault::None ||
+      m.state != MotorState::Running || !m.temperature || m.temperature >= Heat::FADE ||
+      (l.brake || l.cruiseFromStop() ? s.axes[i] != 0 : s.axes[i] != OUT_CENTER))
+    return server.send(409, "text/plain", "Drive not ready");
+  Inputs::setCurve(i, &curve);
+  ++App::revision;
+  server.send(200, "text/plain", "OK");
+}
+
 const char* calibrate() {
   const int lever = server.arg("lever").toInt();
   const String point = server.arg("point");
@@ -480,6 +520,7 @@ void Web::begin() {
   // For the app, src-tauri/src/commands/controller.rs.
   on("/api/config", HTTP_GET, sendConfig);
   on("/api/state", HTTP_GET, sendState);
+  on("/api/curve", HTTP_POST, setCurve);
   on("/api/haptics", HTTP_POST, saveHaptics);
   on("/api/test-lamps", HTTP_POST, [] {
     if (!fromConfigurator()) return;

@@ -130,7 +130,7 @@ export function GaugesTab({ editor }: { editor: ProfileEditorState }) {
             {gauges.map((gauge, idx) => (
                 <div
                     key={idx}
-                    className="rounded-md border border-border bg-card"
+                    className="overflow-clip rounded-lg border border-border bg-card"
                 >
                     {/* Row summary */}
                     <div
@@ -146,7 +146,7 @@ export function GaugesTab({ editor }: { editor: ProfileEditorState }) {
                                 )
                             }
                         }}
-                        className="flex w-full items-center gap-3 px-3 py-2 text-left cursor-pointer hover:bg-muted/30"
+                        className="flex w-full items-center gap-3 px-4 py-2.5 text-left cursor-pointer hover:bg-muted/30"
                         onClick={() =>
                             setExpandedIndex(expandedIndex === idx ? null : idx)
                         }
@@ -156,7 +156,7 @@ export function GaugesTab({ editor }: { editor: ProfileEditorState }) {
                         ) : (
                             <ChevronRightIcon className="size-3.5 text-muted-foreground" />
                         )}
-                        <span className="flex-1 text-sm font-medium">
+                        <span className="min-w-0 flex-1 text-sm font-medium [overflow-wrap:anywhere]">
                             {gauge.name || t('Unnamed')}
                         </span>
                         <span className="font-caption text-muted-foreground">
@@ -180,9 +180,9 @@ export function GaugesTab({ editor }: { editor: ProfileEditorState }) {
 
                     {/* Expanded detail */}
                     {expandedIndex === idx && (
-                        <div className="border-t border-border px-3 py-3">
+                        <div className="border-t border-border p-4">
                             <div className="grid grid-cols-2 gap-3">
-                                <div className="grid gap-1">
+                                <div className="grid min-w-0 gap-1.5">
                                     <Label className="font-caption">
                                         {t('Name')}
                                     </Label>
@@ -193,10 +193,10 @@ export function GaugesTab({ editor }: { editor: ProfileEditorState }) {
                                                 name: e.target.value
                                             })
                                         }
-                                        className="h-7 text-xs"
+                                        className="h-8 text-xs"
                                     />
                                 </div>
-                                <div className="grid gap-1">
+                                <div className="grid min-w-0 gap-1.5">
                                     <Label className="font-caption">
                                         {t('MQTT Topic')}
                                     </Label>
@@ -207,13 +207,13 @@ export function GaugesTab({ editor }: { editor: ProfileEditorState }) {
                                                 mqttTopic: e.target.value
                                             })
                                         }
-                                        className="h-7 text-xs"
+                                        className="h-8 text-xs"
                                         placeholder={t('e.g. {topic}', {
                                             topic: 'physics_output_eu07/hasler_speed'
                                         })}
                                     />
                                 </div>
-                                <div className="grid gap-1">
+                                <div className="grid min-w-0 gap-1.5">
                                     <Label className="font-caption">
                                         {t('Unit')}
                                     </Label>
@@ -224,11 +224,11 @@ export function GaugesTab({ editor }: { editor: ProfileEditorState }) {
                                                 unit: e.target.value
                                             })
                                         }
-                                        className="h-7 w-24 text-xs"
+                                        className="h-8 w-full text-xs"
                                         placeholder="km/h"
                                     />
                                 </div>
-                                <div className="grid gap-1">
+                                <div className="grid min-w-0 gap-1.5">
                                     <Label className="font-caption">
                                         {t('Decimals')}
                                     </Label>
@@ -241,10 +241,10 @@ export function GaugesTab({ editor }: { editor: ProfileEditorState }) {
                                                 decimals: Number(e.target.value)
                                             })
                                         }
-                                        className="h-7 w-20 text-xs"
+                                        className="h-8 w-full text-xs"
                                     />
                                 </div>
-                                <div className="grid gap-1">
+                                <div className="grid min-w-0 gap-1.5">
                                     <Label className="font-caption">
                                         {t('Min')}
                                     </Label>
@@ -255,10 +255,10 @@ export function GaugesTab({ editor }: { editor: ProfileEditorState }) {
                                                 min: Number(e.target.value)
                                             })
                                         }
-                                        className="h-7 w-24 text-xs"
+                                        className="h-8 w-full text-xs"
                                     />
                                 </div>
-                                <div className="grid gap-1">
+                                <div className="grid min-w-0 gap-1.5">
                                     <Label className="font-caption">
                                         {t('Max')}
                                     </Label>
@@ -269,7 +269,7 @@ export function GaugesTab({ editor }: { editor: ProfileEditorState }) {
                                                 max: Number(e.target.value)
                                             })
                                         }
-                                        className="h-7 w-24 text-xs"
+                                        className="h-8 w-full text-xs"
                                     />
                                 </div>
                             </div>
@@ -309,7 +309,7 @@ export function GaugesTab({ editor }: { editor: ProfileEditorState }) {
                                                             )
                                                         })
                                                     }
-                                                    className="h-6 w-20 text-xs"
+                                                    className="h-8 w-24 px-2 text-xs"
                                                 />
                                                 <Select
                                                     value={zone.severity}
@@ -319,7 +319,10 @@ export function GaugesTab({ editor }: { editor: ProfileEditorState }) {
                                                         })
                                                     }
                                                 >
-                                                    <SelectTrigger className="h-6 w-24 text-xs">
+                                                    <SelectTrigger
+                                                        size="sm"
+                                                        className="w-36 min-w-0 text-xs"
+                                                    >
                                                         <SelectValue />
                                                     </SelectTrigger>
                                                     <SelectContent>
@@ -339,7 +342,7 @@ export function GaugesTab({ editor }: { editor: ProfileEditorState }) {
                                                 <Button
                                                     variant="ghost"
                                                     size="icon"
-                                                    className="size-5"
+                                                    className="size-7"
                                                     onClick={() =>
                                                         removeZone(idx, zi)
                                                     }

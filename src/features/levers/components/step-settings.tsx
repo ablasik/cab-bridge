@@ -56,13 +56,13 @@ export function StepSettings({
                     : t('Store them only when the lever and the game disagree.')
             }
         >
-            <ol className="flex gap-1">
+            <ol className="flex flex-wrap gap-1">
                 {labels.map((label, i) => (
                     <li
                         key={label + i}
                         title={label}
                         className={cn(
-                            'grid h-8.5 flex-1 place-items-center rounded-sm bg-track font-semibold',
+                            'grid h-8.5 min-w-7 flex-1 place-items-center rounded-sm bg-track font-semibold',
                             i === lit && 'bg-live text-live-foreground'
                         )}
                     >
@@ -77,7 +77,7 @@ export function StepSettings({
                             name: labels[captured.length]
                         })}
                     </p>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                         <Button onClick={capture} disabled={raw < 0}>
                             {t('Store')}
                         </Button>
@@ -90,7 +90,7 @@ export function StepSettings({
                     </div>
                 </div>
             ) : (
-                <div className="mt-3.5 flex gap-2">
+                <div className="mt-3.5 flex flex-wrap gap-2">
                     <Button
                         variant="outline"
                         disabled={!serialConnected}

@@ -49,10 +49,10 @@ export function ProfileSidebar({ editor }: { editor: ProfileEditorState }) {
     }
 
     return (
-        <div className="flex w-[clamp(225px,21vw,322px)] shrink-0 flex-col border-r bg-card">
+        <div className="flex w-[clamp(225px,21vw,322px)] shrink-0 flex-col overflow-y-auto border-r bg-card">
             <Button
                 variant="ghost"
-                className="mx-2 mt-2 justify-start"
+                className="mx-2 mt-2 shrink-0 justify-start"
                 onClick={() => setPage('vehicles')}
             >
                 <ArrowLeftIcon />
@@ -92,7 +92,7 @@ export function ProfileSidebar({ editor }: { editor: ProfileEditorState }) {
                         key={p.name}
                         onClick={() => editor.selectProfile(p.name)}
                         className={cn(
-                            'flex w-full flex-col items-start rounded-md px-2.5 py-2 text-left transition-colors cursor-pointer',
+                            'flex w-full flex-col items-start gap-0.5 rounded-md px-2.5 py-2 text-left transition-colors cursor-pointer',
                             editor.selectedName === p.name
                                 ? 'bg-accent'
                                 : 'hover:bg-muted'
@@ -101,7 +101,7 @@ export function ProfileSidebar({ editor }: { editor: ProfileEditorState }) {
                         <span className="flex w-full items-center gap-2 text-sm font-medium">
                             <span className="truncate">{p.name}</span>
                             {activeProfile?.name === p.name && (
-                                <span className="ml-auto font-caption font-normal text-primary">
+                                <span className="ml-auto shrink-0 font-caption font-normal text-primary">
                                     {t('Active')}
                                 </span>
                             )}
@@ -117,7 +117,7 @@ export function ProfileSidebar({ editor }: { editor: ProfileEditorState }) {
                             </span>
                         )}
                         {p.description && (
-                            <span className="mt-0.5 line-clamp-1 font-caption text-muted-foreground">
+                            <span className="line-clamp-1 w-full font-caption text-muted-foreground">
                                 {p.description}
                             </span>
                         )}
@@ -127,7 +127,7 @@ export function ProfileSidebar({ editor }: { editor: ProfileEditorState }) {
 
             {/* Context actions */}
             {editor.selectedName && (
-                <div className="flex gap-1 px-2 pb-2">
+                <div className="flex shrink-0 gap-2 border-t px-3 py-2">
                     <DuplicateDialog editor={editor} />
                     <DeleteDialog editor={editor} />
                 </div>
@@ -172,7 +172,7 @@ function SectionNav({ editor }: { editor: ProfileEditorState }) {
                         aria-current={active ? 'true' : undefined}
                         onClick={() => editor.setActiveSubTab(id)}
                         className={cn(
-                            'flex h-7 shrink-0 items-center justify-between rounded-md px-2.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                            'flex h-8 shrink-0 items-center justify-between rounded-md px-2.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                             active
                                 ? 'bg-accent font-medium'
                                 : 'text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -207,7 +207,7 @@ function DuplicateDialog({ editor }: { editor: ProfileEditorState }) {
                 <Button
                     variant="ghost"
                     size="sm"
-                    className="h-7 gap-1 font-caption"
+                    className="h-8 flex-1 gap-1.5 px-2 font-caption"
                 >
                     <CopyIcon className="size-3" />
                     {t('Duplicate')}
@@ -243,7 +243,7 @@ function DeleteDialog({ editor }: { editor: ProfileEditorState }) {
                 <Button
                     variant="ghost"
                     size="sm"
-                    className="h-7 gap-1 font-caption text-destructive"
+                    className="h-8 flex-1 gap-1.5 px-2 font-caption text-destructive"
                 >
                     <Trash2Icon className="size-3" />
                     {t('Delete')}

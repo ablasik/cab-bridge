@@ -23,10 +23,19 @@ export default defineConfig({
             ...chapters,
             enforce: 'pre',
             // The guide reads its steps out of the text itself (`?raw`), the plugin would compile that too.
-            transform(text, id) {
-                return id.endsWith('?raw')
-                    ? null
-                    : chapters.transform.call(this, text, id)
+            async transform(text, id) {
+                if (id.endsWith('?raw')) return null
+                const result = await chapters.transform(text, id)
+                if (!result) return null
+                // A serialized source map is accepted by both Rollup and Rolldown.
+                const { code, map } = result
+                return {
+                    code,
+                    map:
+                        map && typeof map === 'object'
+                            ? JSON.stringify(map)
+                            : map
+                }
             }
         },
         react()

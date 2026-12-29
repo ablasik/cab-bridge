@@ -151,7 +151,7 @@ export function StatusBar() {
     const t = useT(),
         demo = useDemo()
     return (
-        <footer className="app-footer flex shrink-0 items-center gap-4 border-t bg-card px-6 text-xs text-muted-foreground">
+        <footer className="app-footer flex shrink-0 items-center gap-4 border-t bg-card px-(--shell-inset) text-xs text-muted-foreground">
             <span className="flex min-w-0 items-center gap-2">
                 <span
                     className={cn(

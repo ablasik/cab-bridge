@@ -24,7 +24,7 @@
         "test": "cargo test --manifest-path src-tauri/Cargo.toml --locked",
         "virtual-desk": "node prototypes/virtual-desk/run.mjs",
         "site": "vite --config site/vite.config.ts",
-        "build:site": "tsc -p site/tsconfig.json && vite build --config site/vite.config.ts",
+        "build:site": "tsc -p tsconfig.node.json --noEmit && tsc -p site/tsconfig.json && vite build --config site/vite.config.ts",
         "test:site": "node --test site/src/*.test.ts",
         "test:ux": "pnpm build && node scripts/ui-regression.mjs",
         "test:ui": "node --test src/lib/*.test.ts scripts/*.test.mjs",

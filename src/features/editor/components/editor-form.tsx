@@ -26,7 +26,10 @@ export function EditorForm({ editor }: { editor: ProfileEditorState }) {
     const Section = SECTIONS[editor.activeSubTab]
 
     return (
-        <div className="min-h-0 flex-1 overflow-auto p-5 xl:p-7">
+        <div
+            key={editor.selectedName + '/' + editor.activeSubTab}
+            className="profile-form min-h-0 flex-1 overflow-auto p-5 xl:p-7"
+        >
             <TabErrorBoundary key={editor.activeSubTab}>
                 <Section editor={editor} />
             </TabErrorBoundary>

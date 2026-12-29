@@ -3,7 +3,7 @@
 #include "config.h"
 #include "health.h"
 
-#define FIRMWARE_VERSION "3.2.0"
+#define FIRMWARE_VERSION "3.3.0"
 
 namespace App {
 extern Config config;

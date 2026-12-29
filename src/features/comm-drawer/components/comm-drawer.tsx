@@ -192,7 +192,7 @@ export function CommDrawer() {
             </div>
 
             {/* Header row */}
-            <div className="flex h-9 shrink-0 items-center gap-2 border-b border-border px-5">
+            <div className="flex h-9 shrink-0 items-center gap-2 border-b border-border px-(--shell-inset)">
                 <div className="flex-1" />
 
                 {paused && (
@@ -231,7 +231,7 @@ export function CommDrawer() {
             {/* Log body */}
             <div
                 ref={scrollRef}
-                className="flex-1 overflow-auto px-3 py-1 font-mono text-xs leading-relaxed"
+                className="flex-1 overflow-auto px-(--shell-inset) py-2 font-mono text-xs leading-relaxed"
             >
                 {entries.length === 0 ? (
                     <div className="flex h-full items-center justify-center text-muted-foreground">
@@ -239,7 +239,7 @@ export function CommDrawer() {
                     </div>
                 ) : (
                     entries.map((entry) => (
-                        <div key={entry.id} className="flex gap-2">
+                        <div key={entry.id} className="flex gap-3 py-0.5">
                             <span className="shrink-0 font-data text-muted-foreground">
                                 {formatTime(entry.time)}
                             </span>

@@ -29,6 +29,9 @@ async function session(browser, url, online, panel = false) {
             let i = 0,
                 active = profiles[panel ? 1 : 0]
             window.rev = 7
+            window.overlay = 0
+            window.trial = 0
+            window.confirmCurve = false
             window.feel = 1
             const axes = panel
                 ? [8192, 0, -1]
@@ -81,7 +84,14 @@ async function session(browser, url, online, panel = false) {
                             )
                         return a.handler
                     }
-                    if (c.startsWith('plugin:dialog')) return false
+                    if (c.startsWith('plugin:dialog'))
+                        return window.confirmCurve ? 'Yes' : 'No'
+                    if (c === 'set_curve') {
+                        const { mode, lever } = a.request
+                        window.overlay = mode === 'stop' ? 0 : 1 << lever
+                        window.trial = mode === 'trial' ? 1 << lever : 0
+                    }
+                    if (c === 'export_curve') window.exported = a.json
                     if (c !== 'controller_state') window.calls.push([c, a])
                     if (c === 'set_active_profile')
                         active = profiles.find((p) => p.name === a.name)
@@ -106,7 +116,7 @@ async function session(browser, url, online, panel = false) {
                         get_bridge_mode: 'mqtt',
                         controller_config: {
                             board: 'Pico 2 W',
-                            version: '3.2.0',
+                            version: '3.3.0',
                             revision: window.rev,
                             layout: panel ? 0 : 1,
                             levers: (panel ? [1] : [6, 10]).map(
@@ -131,6 +141,8 @@ async function session(browser, url, online, panel = false) {
                         },
                         controller_state: {
                             revision: window.rev,
+                            customMask: window.overlay,
+                            trialMask: window.trial,
                             playing: false,
                             lampSupply: true,
                             powerBoard: true,
@@ -140,6 +152,7 @@ async function session(browser, url, online, panel = false) {
                             lights: '8000000000000000',
                             levers: axes.slice(0, 2).map((raw, i) => ({
                                 raw,
+                                value: i ? 0 : 8192,
                                 status: !i && window.feel === 7 ? 4 : 1,
                                 temperature: 35,
                                 motor: 3,
@@ -192,6 +205,82 @@ async function session(browser, url, online, panel = false) {
     }
     if (online) {
         await click('Drive lever', page.locator('.cad-stage'))
+        await click('Haptics', page.locator('aside'))
+        await click('Edit force curve')
+        const paper = page.locator('.force-chart')
+        await paper.waitFor()
+        const curveName = page.getByLabel('Curve name', { exact: true })
+        await curveName.fill('Studio S1')
+        await click('Add detent')
+        await page.locator('.detent').waitFor()
+        await click('Insert point')
+        await page.getByLabel('Edit both directions').uncheck()
+        const dot = paper.locator('circle[data-point][r="7"]')
+        const rect = await dot.boundingBox()
+        await page.mouse.move(rect.x + rect.width / 2, rect.y + rect.height / 2)
+        await page.mouse.down()
+        await page.mouse.move(
+            rect.x + rect.width / 2,
+            rect.y + rect.height / 2 + 6,
+            { steps: 4 }
+        )
+        await page.mouse.up()
+        await click('Save locally')
+        await click('Assign to vehicle')
+        await click('Export')
+        const doc = await page.evaluate(() => JSON.parse(window.exported))
+        assert.equal(doc.name, 'Studio S1')
+        assert.equal(doc.detents.length, 1)
+        assert.ok(doc.points.some((p) => p.away < p.back))
+        await page
+            .getByLabel('Compare', { exact: true })
+            .selectOption('factory:6')
+        await page.getByLabel('Simulation angle').press('ArrowRight')
+        await click('Release lever')
+        await page.locator('.simulation canvas').first().waitFor()
+        await click('Test 5 s · 25%')
+        assert.equal(
+            (await calls()).filter(([k]) => k === 'set_curve').length,
+            0
+        )
+        await page.evaluate(() => (window.confirmCurve = true))
+        await click('Test 5 s · 25%')
+        await page.getByText('Test active · max 5 s').waitFor()
+        await page.keyboard.press('Escape')
+        await page.getByText('Factory tuning active').waitFor()
+        await click('Apply for session')
+        await page.getByText('Custom curve active on this lever').waitFor()
+        await page.keyboard.press('Space')
+        await page.getByText('Factory tuning active').waitFor()
+        const requests = (await calls())
+            .filter(([k]) => k === 'set_curve')
+            .map(([, args]) => args.request)
+        assert.deepEqual(
+            requests.map((r) => r.mode),
+            ['trial', 'stop', 'apply', 'stop']
+        )
+        assert.ok(requests[0].points.length > 34)
+        await click('Back')
+        await click('Haptics', page.locator('aside'))
+        await click('Edit force curve')
+        assert.equal(await curveName.inputValue(), 'Studio S1')
+        await page.locator('input[type=file]').setInputFiles({
+            name: 'invalid.json',
+            mimeType: 'application/json',
+            buffer: Buffer.from('{}')
+        })
+        await page.getByText('Invalid curve file').first().waitFor()
+        assert.equal(await curveName.inputValue(), 'Studio S1')
+        await page.locator('input[type=file]').setInputFiles({
+            name: 'curve.json',
+            mimeType: 'application/json',
+            buffer: Buffer.from(JSON.stringify({ ...doc, name: 'Copy' }))
+        })
+        await page.waitForFunction(
+            () => document.querySelector('.curve-sheet input')?.value === 'Copy'
+        )
+        await click('Back')
+        await page.evaluate(() => (window.confirmCurve = false))
         await click('Haptics', page.locator('aside'))
         await page.getByRole('slider').first().press('ArrowLeft')
         await page.evaluate(() => window.rev++)
@@ -284,7 +373,97 @@ async function session(browser, url, online, panel = false) {
         await page
             .getByRole('heading', { name: profiles[2].name, exact: true })
             .waitFor()
+        // Exercise the smallest supported window. Every control must fit
+        // inside its column, including the native numeric stepper.
+        await page.setViewportSize({ width: 1024, height: 600 })
+        const sections = page.getByRole('navigation', {
+            name: 'Profile sections'
+        })
+        await clickSection('LEDs')
+        async function clickSection(name) {
+            await sections
+                .getByRole('button', { name: new RegExp('^' + name) })
+                .click()
+        }
+        const rows = page.locator('.led-grid')
+        await rows.nth(1).waitFor()
+        const measurements = await rows.evaluateAll((nodes) =>
+            nodes.map((row) =>
+                Array.from(row.children, (child) => {
+                    const box = child.getBoundingClientRect()
+                    return {
+                        left: box.left,
+                        right: box.right,
+                        height: box.height
+                    }
+                })
+            )
+        )
+        for (const row of measurements.slice(1)) {
+            assert.ok(row[0].right - row[0].left >= 56)
+            assert.ok(row[4].right - row[4].left >= 130)
+            for (const [i, cell] of row.entries()) {
+                assert.ok(
+                    Math.abs(cell.left - measurements[0][i].left) < 1,
+                    'Column and header are misaligned'
+                )
+                if (i > 0)
+                    assert.ok(
+                        cell.left - row[i - 1].right >= 7,
+                        'LED controls overlap'
+                    )
+                assert.equal(cell.height, row[0].height)
+            }
+        }
+        const form = page.locator('.profile-form')
+        await form.evaluate((el) => (el.scrollTop = el.scrollHeight))
+        await clickSection('Screen')
+        await form.getByRole('combobox').first().waitFor()
+        assert.ok(
+            await form.evaluate(
+                (el) => el.scrollTop === 0 && el.scrollWidth === el.clientWidth
+            )
+        )
+        assert.ok(
+            await form.getByRole('combobox').evaluateAll((nodes) =>
+                nodes.every((el) => {
+                    const row = el.parentElement
+                    return (
+                        el.offsetWidth >= 130 &&
+                        row.scrollWidth <= row.clientWidth + 1 &&
+                        el.offsetHeight ===
+                            row.nextElementSibling.querySelector('input')
+                                .offsetHeight
+                    )
+                })
+            )
+        )
+        await check()
         await key(8)
+        const assertColumnsAligned = async () => {
+            const [a, b] = await page
+                .locator('.workspace > :is(.work-list,.inspector)')
+                .evaluateAll((panes) =>
+                    panes.map((pane) =>
+                        parseFloat(getComputedStyle(pane).paddingTop)
+                    )
+                )
+            assert.ok(a >= 20 && a === b)
+        }
+        await page.locator('.service-workspace').waitFor()
+        await assertColumnsAligned()
+        const serviceRow = page.locator('.service-workspace .jump').first()
+        await serviceRow.hover()
+        const insets = await serviceRow.evaluate((row) => {
+            const bounds = row.getBoundingClientRect()
+            return [
+                row.firstElementChild.getBoundingClientRect().left -
+                    bounds.left,
+                bounds.right -
+                    row.lastElementChild.getBoundingClientRect().right
+            ]
+        })
+        assert.ok(insets.every((px) => px >= 12))
         await click('Test lamps')
         await click('Stop test')
         const commands = (await calls()).filter(([k]) =>
@@ -305,6 +484,7 @@ async function session(browser, url, online, panel = false) {
         ])
         await key(5)
         await page.locator('summary').click()
+        await assertColumnsAligned()
         assert.ok(
             await page.getByRole('button', { name: 'Start demo' }).isDisabled()
         )

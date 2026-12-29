@@ -154,7 +154,7 @@ export function DemoBar() {
     const { page, setPage } = useBridgeStore()
     if (!demo.enabled) return null
     return (
-        <div className="flex items-center gap-2 border-b bg-muted/50 px-5 py-2">
+        <div className="flex flex-wrap items-center gap-2 border-b bg-muted/50 px-(--shell-inset) py-2">
             <span className="mr-auto text-xs font-medium">
                 {t('Simulated inputs · offline')}
             </span>

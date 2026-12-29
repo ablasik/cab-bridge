@@ -25,6 +25,7 @@ struct InputState {
   bool desk;            // this Pico sits on the main board of the desk
   bool held[LEVERS];    // no power until this drive lever was at neutral
   uint8_t menuTurn, lightTurn, knobPush;  // 24 clicks per revolution, then the LIGHT and MENU switch bits
+  uint8_t customMask, trialMask;  // lever indices, not module numbers
   uint64_t lampBits;     // lamp commands after the port limit and lamp test
   uint8_t lost;         // desk: bit per lever module in use that does not answer
   bool lampSupply;      // desk: a charger with 20 V feeds the button lamps and the motors
@@ -55,6 +56,8 @@ struct GamepadReport {
 };
 
 namespace Inputs {
+void setCurve(int lever, const ForceCurve* curve);
+void curveHeartbeat(bool connected, bool idle);
 /// Whether this Pico sits on the main board of the desk. Call first, it starts the I2C bus.
 bool findDesk();
 void begin(const Config& cfg);         // core 0, before core 1 starts

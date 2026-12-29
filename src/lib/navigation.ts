@@ -8,6 +8,7 @@ export type Page =
     | 'service'
     | 'settings'
     | 'editor'
+    | 'haptics'
 
 // Preserve the original modifier + 1..6 bindings, even though related views
 // now share the same top-level tab.
