@@ -123,11 +123,19 @@ impl Frame<'_> {
 /// A page that crates/web fills. Both files carry the version, so that they fit each other.
 fn live(id: &str, version: &str) -> Html {
     let start = format!(
-        "import start from './web.js?v={version}'\nstart({{ module_or_path: './web_bg.wasm?v={version}' }})"
+        "const failed = () => {{ document.querySelector('p.wait')?.setAttribute('hidden', ''); \
+         document.getElementById('failed').hidden = false }}\n\
+         import('./web.js?v={version}').then((web) => \
+         web.default({{ module_or_path: './web_bg.wasm?v={version}' }})).catch((e) => {{ console.error(e); failed() }})"
     );
     html! {
-        main id=(id) {
+        main id=(id) data-version=(version) {
             p.wait { "Loading" }
+            p.wait #failed hidden {
+                "This page did not load. Try again, or read "
+                a href="documents/2-build.html" { "Build" } " and "
+                a href="documents/3-parts.html" { "Parts" } "."
+            }
             noscript {
                 p.wait {
                     "This page needs JavaScript and WebAssembly. All steps and parts are also in "
@@ -193,7 +201,7 @@ fn home() -> Result<Html, Error> {
                 div {
                     strong { (total) }
                     h3 { "for the parts priced so far" }
-                    p { "With VAT, without shipping and the parts that have no price yet. The list says which." }
+                    p { "With VAT and the delivery of the boards, without other shipping and the parts that have no price yet. The list says which." }
                     a href="configure.html" { "Open the parts list" }
                 }
                 div {

@@ -15,7 +15,13 @@ use web_sys::HtmlCanvasElement;
 use crate::names::Pieces;
 use crate::view::{Shown, View};
 
-const MODEL: &str = "guide.glb.gz";
+/// With the version of the page, so that it never meets the model of another one.
+fn model() -> String {
+    let page = document().query_selector("[data-version]").ok().flatten();
+    let version = page.and_then(|p| p.get_attribute("data-version"));
+    format!("guide.glb.gz?v={}", version.unwrap_or_default())
+}
+
 /// A finger that went less than this, in pixels, has clicked and not dragged.
 const CLICK: f32 = 4.0;
 
@@ -107,7 +113,7 @@ impl Drawing {
         nodes: RwSignal<Vec<Pieces>>,
         failed: RwSignal<Option<String>>,
     ) {
-        match View::open(canvas.clone(), MODEL, whole).await {
+        match View::open(canvas.clone(), &model(), whole).await {
             Ok(open) => {
                 let found = open.nodes();
                 self.view.replace(Some(open));
@@ -273,8 +279,10 @@ pub fn Scene(
     let wheel = move |e: ev::WheelEvent| pointers.wheel(&e);
 
     view! {
-        <div class="scene" role="img" aria-label=label>
+        <div class="scene">
             <canvas
+                role="img"
+                aria-label=label
                 node_ref=canvas
                 on:pointerdown=down
                 on:pointermove=turn
@@ -303,7 +311,7 @@ fn Waiting(failed: RwSignal<Option<String>>, nodes: RwSignal<Vec<Pieces>>) -> im
                 .into_any()
         }
         None if nodes.with(Vec::is_empty) => {
-            view! { <p class="wait">"Loading the 3D model, 5.5 MB"</p> }.into_any()
+            view! { <p class="wait">"Loading the 3D model, 4.6 MB"</p> }.into_any()
         }
         None => ().into_any(),
     }

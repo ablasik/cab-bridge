@@ -46,27 +46,20 @@ fn diode() -> Vec<Pin> {
 fn zero(code: &str) -> Option<Vec<Pin>> {
     Some(match code {
         "C47023" => so("1", "14", "15"),
-        "C165895" => so("1", "9", "10"),
-        "C79815" | "C29718" | "C10491" | "C2653785" | "C57928" | "C79988" | "C477943" => {
-            so("1", "4", "5")
-        }
+        "C29718" | "C10491" | "C2653785" | "C57928" | "C79988" | "C477943" => so("1", "4", "5"),
         "C2678061" => vec![
             pin("1", -1.25, -2.0),
             pin("7", 2.0, -1.25),
             pin("13", 1.25, 2.0),
         ],
-        "C551603" | "C20917" | "C8545" | "C95343" | "C67274" | "C74127" => sot(),
+        "C551603" | "C20917" | "C95343" | "C67274" | "C74127" => sot(),
         // Its sound opening looks up.
         "C94599" | "C13738" => so("1", "2", "3"),
         "C7420366" | "C151257" | "C19077558" | "C8598" | "C2297" | "C2296" | "C84256"
         | "C81598" => diode(),
-        "C158038" => row("10", 1.0),
         "C157974" | "C157915" | "C157972" => row("8", 1.0),
-        "C157981" => row("7", 1.0),
-        "C131334" | "C144395" => row("4", 1.0),
-        "C157912" | "C157968" => row("9", -1.0),
-        "C157917" => row("7", -1.0),
-        "C157926" => row("4", -1.0),
+        "C144395" => row("4", 1.0),
+        "C157968" => row("9", -1.0),
         "C7509519" => row("20", -1.0),
         // JLCPCB shows no footprint for it, taken as in the KiCad library: their engineers go by the printed dot.
         "C7500615" => vec![
@@ -83,9 +76,8 @@ fn zero(code: &str) -> Option<Vec<Pin>> {
         "C114218" => vec![pin("1", 2.8, 7.7), pin("8", -4.9, 7.7), pin("9", -5.9, 7.7)],
         "C206010" | "C404024" => so("1", "8", "9"),
         // A quarter turn from the other SOT23-6.
-        "C85364" | "C55266" => vec![pin("1", 1.0, -1.0), pin("3", 1.0, 1.0), pin("4", -1.0, 1.0)],
+        "C85364" => vec![pin("1", 1.0, -1.0), pin("3", 1.0, 1.0), pin("4", -1.0, 1.0)],
         // Pad 1 is the plus; the viewer does not name it: look at the preview.
-        // Pad 1 is the plus.
         "C2836437" | "C2044311" | "C11366" => row("2", -1.0),
         "C131337" => row("2", 1.0),
         "C2678527" => so("1", "10", "11"),
@@ -121,7 +113,7 @@ fn zero(code: &str) -> Option<Vec<Pin>> {
 }
 
 /// Two equal ends, pin 1 at the left.
-const EVEN: [&str; 4] = ["R_", "C_", "PTC_", "SRP1265A"];
+const EVEN: [&str; 3] = ["R_", "C_", "PTC_"];
 
 const FIELDS: &str =
     "Reference,Value,Footprint,Assembly,LCSC,Manufacturer,MPN,Package,Datasheet,Cathode";

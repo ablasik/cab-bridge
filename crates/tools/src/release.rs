@@ -5,6 +5,7 @@ use std::collections::HashMap;
 use std::fmt::Write as _;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::time::{Duration, UNIX_EPOCH};
 
 use serde_json::{Value, json};
 
@@ -183,12 +184,46 @@ fn letters(out: &Path, core: &Core, commit: &str, folder: &str) -> Done {
     Ok(())
 }
 
-pub fn bundle() -> Done {
-    licenses::check()?;
+/// The images, once it is sure that they, the source and the tag belong together.
+fn matching() -> Result<Vec<PathBuf>, Error> {
     if !said("git", &["status", "--porcelain", "--untracked-files=no"])?.is_empty() {
         return Err("Uncommitted changes: the source would not match the firmware.".into());
     }
+    let new = said(
+        "git",
+        &["ls-files", "--others", "--exclude-standard", "src-firmware"],
+    )?;
+    if !new.is_empty() {
+        return Err("New files in src-firmware: the source would miss them.".into());
+    }
+    // On GitHub the name of the release is the tag.
+    if std::env::var("GITHUB_REF_TYPE").is_ok_and(|t| t == "tag")
+        && std::env::var("GITHUB_REF_NAME").ok() != Some(format!("v{VERSION}"))
+    {
+        return Err(format!("the tag must be v{VERSION}, the version in Cargo.toml").into());
+    }
     let images = images()?;
+    let last = said("git", &["log", "-1", "--format=%ct", "--", "src-firmware"])?;
+    let last = Duration::from_secs(String::from_utf8(last)?.trim().parse()?);
+    for image in &images {
+        if fs::metadata(image)?
+            .modified()?
+            .duration_since(UNIX_EPOCH)?
+            < last
+        {
+            return Err(format!(
+                "{} is older than the firmware: run cargo tool firmware",
+                image.display()
+            )
+            .into());
+        }
+    }
+    Ok(images)
+}
+
+pub fn bundle() -> Done {
+    licenses::check()?;
+    let images = matching()?;
     let data = arduino_data().ok_or("no Arduino data: run cargo tool firmware once")?;
     let sketch = fs::read_to_string(root().join(SKETCH))?;
     let core = Core::read(&data, &sketch)?;

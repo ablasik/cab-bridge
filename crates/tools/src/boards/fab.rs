@@ -246,6 +246,26 @@ fn fabricate(name: Name, project: &Path, plots: &Path) -> Result<Fabricated, Err
     Ok(Fabricated { board, archive })
 }
 
+/// The files that differ between two archives. The lines with the time of the export do not count.
+fn changed(old: &[u8], new: &[u8]) -> Result<Vec<String>, Error> {
+    let read = |archive: &[u8]| -> Result<BTreeMap<String, Vec<String>>, Error> {
+        let mut archive = zip::ZipArchive::new(std::io::Cursor::new(archive))?;
+        let mut files = BTreeMap::new();
+        for i in 0..archive.len() {
+            let mut file = archive.by_index(i)?;
+            let text = std::io::read_to_string(&mut file)?;
+            let dated = |l: &&str| l.contains("CreationDate") || l.contains(" date ");
+            let lines = text.lines().filter(|l| !dated(l)).map(str::to_owned);
+            files.insert(file.name()?.into_owned(), lines.collect());
+        }
+        Ok(files)
+    };
+    let (old, new) = (read(old)?, read(new)?);
+    let names: std::collections::BTreeSet<_> = old.keys().chain(new.keys()).collect();
+    let differs = names.into_iter().filter(|n| old.get(*n) != new.get(*n));
+    Ok(differs.cloned().collect())
+}
+
 /// A picture of one side of the board.
 fn render(pcb: &Path, side: &str, stage: &Path) -> Result<Vec<u8>, Error> {
     let out = stage.join(format!("{side}.png"));
@@ -268,8 +288,19 @@ fn render(pcb: &Path, side: &str, stage: &Path) -> Result<Vec<u8>, Error> {
 
 /// Checks the files as the maker gets them.
 pub fn check(name: Name) -> Done {
-    check_project(name, &kicad::projects(), false)?;
+    // On a copy, with its zones filled as `save` fills them.
+    let stage = tempfile::tempdir()?;
+    let (project, plots) = (stage.path().join("kicad"), stage.path().join("plots"));
+    copy_folder(&kicad::projects(), &project)?;
+    std::fs::create_dir(&plots)?;
+    check_project(name, &project, true)?;
     let archive = std::fs::read(kicad::pcb().join(format!("gerber/desk-{name}.zip")))?;
+    let fresh = fabricate(name, &project, &plots)?.archive;
+    let old = changed(&archive, &fresh)?;
+    if !old.is_empty() {
+        let files = old.join(", ");
+        return Err(format!("{name}: the board has changed since these were made: {files}. Run cargo tool board save {name}").into());
+    }
     println!("{}", gerber::check(&Board::read(name)?, archive)?);
     Ok(())
 }
@@ -317,10 +348,14 @@ pub fn save(name: Name) -> Done {
         said,
     } = jlc::files(name, &project)?;
     println!("{}", said.join("\n"));
-    parts::fees(&[jlc::PartsList {
+    let list = jlc::PartsList {
         name,
         csv: orders.first().ok_or("no parts list")?.content.clone(),
-    }])?;
+    };
+    // Only a report, and it needs the catalogue.
+    if let Err(e) = parts::fees(&[list]) {
+        println!("Feeder fees not known: {e}");
+    }
 
     // Every check has passed.
     let to = |folder: &str, file: String| kicad::pcb().join(folder).join(file);

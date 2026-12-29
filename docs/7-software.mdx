@@ -2,7 +2,7 @@
 
 ## Folders and commands
 
-Everything but the firmware and the CAD scripts is Rust, in one workspace.
+Everything but the firmware is Rust, in one workspace.
 
 | Folder               | Content                                                                     |
 | -------------------- | --------------------------------------------------------------------------- |
@@ -358,7 +358,7 @@ What the desk cannot know stays "to try" and never turns green by itself. Everyt
 | Stuck contact                  | closed for 10 to 20 seconds                                            | certain that it is closed, likely a solder bridge                                                                                        | no                                                |
 | Knobs, turning                 | both contacts closed and opened                                        | certain for each contact, the direction is not checked                                                                                   | the direction                                     |
 | Lamps, one by one              | the button "Lamp" lights one output                                    | **cannot be measured**, the builder looks                                                                                                | yes                                               |
-| Display                        | test picture                                                           | **cannot be measured**: the display has no data line back to the Pico                                                                    | colours, edges, errors at 40 MHz                  |
+| Display                        | test picture                                                           | **cannot be measured**: the display has no data line back to the Pico                                                                    | colours, edges, errors at 15 MHz                  |
 | Core of the controls           | time of every round, rounds in a second                                | assumed limit: a warning below 950 rounds                                                                                                | the real time                                     |
 | Core of screen and network     | time of every round                                                    | assumed limit: a warning above 1 second                                                                                                  | the real time, also with Wi-Fi                    |
 | Free memory                    | free heap of arduino-pico, not the largest free block                  | assumed limit: a warning below 64 KB, because making the settings page takes about 45 KB                                                 | the real number, above all on the Pico 2 W        |

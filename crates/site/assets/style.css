@@ -96,8 +96,18 @@ small {
     color: var(--soft);
 }
 :focus-visible {
-    outline: 3px solid var(--cap);
+    outline: 3px solid var(--ring);
     outline-offset: 2px;
+}
+/* These are dark in both themes. */
+.top :focus-visible,
+.status :focus-visible,
+footer :focus-visible {
+    outline-color: var(--cap);
+}
+/* The stage is light in both. */
+.stage a:where(:not(.button)) {
+    color: #161a21;
 }
 code,
 pre {

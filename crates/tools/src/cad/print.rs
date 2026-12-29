@@ -340,6 +340,13 @@ fn export(bed: [f64; 2], parts: &[Part]) -> Done {
             "file.export",
             json!({"path": check_file(part, "stl"), "bodies": bodies, "chord": chord}),
         )?;
+        // What was sliced from the mesh before must not get into the table.
+        for old in ["json", "3mf"] {
+            let old = check_file(part, old);
+            if old.exists() {
+                std::fs::remove_file(old)?;
+            }
+        }
         let text = std::fs::read_to_string(&file)?;
         if text.contains("TRIANGULATED") || text.contains("TESSELLATED") {
             return Err("the print file holds a mesh".into());
@@ -421,7 +428,19 @@ fn verify(bed: [f64; 2], parts: &[Part]) -> Done {
 fn check(file: &File, parts: &[Part]) -> Done {
     verify(file.slicer.middle, parts)?;
     for part in parts {
-        let mesh = Mesh::read(&check_file(part, "stl"))?;
+        let stl = check_file(part, "stl");
+        let changed = |file: &std::path::Path| -> Result<_, Error> {
+            let read = std::fs::metadata(file).and_then(|m| m.modified());
+            Ok(read.map_err(|e| format!("{}: {e}", file.display()))?)
+        };
+        if changed(&stl)? < changed(&print_file(part))? {
+            return Err(format!(
+                "{}: the mesh is older than the print file, export again",
+                part.name
+            )
+            .into());
+        }
+        let mesh = Mesh::read(&stl)?;
         let to = check_file(part, "3mf");
         let sliced = slicer::slice(&file.slicer, &to, &part.name, &mesh, file.settings(part))?;
         let (body, letters) = match part.source()? {

@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="public/favicon.svg" width="88" alt="">
+<img src="crates/site/assets/favicon.svg" width="88" alt="">
 
 # DragonBridge
 

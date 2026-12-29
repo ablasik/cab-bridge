@@ -132,9 +132,10 @@ impl Rules {
                 .iter()
                 .any(|m| m.one.is_match(p) && m.other.is_match(q))
         };
-        // The legs of one chip.
+        // The legs of one chip. Two copies of any other part have the same name as well, and must not meet.
+        let legs = p.contains(" lead") || q.contains(" lead");
         let chip = |n: &str| n.split(" lead").next().map(str::to_owned);
-        fits(p, q) || fits(q, p) || chip(p) == chip(q)
+        fits(p, q) || fits(q, p) || (legs && chip(p) == chip(q))
     }
 
     /// The least volume that shows a missing hole: a large share of a screw or an insert lies inside another part.
@@ -536,6 +537,7 @@ mod tests {
         assert!(meant("Belt 252-2MGT3-6", "Rotor") && meant("Rotor", "Belt 252-2MGT3-6"));
         assert!(meant("Body5 (Kit:1/Screw M2x6 lid:3)", "Housing"));
         assert!(meant("Main U1 lead", "Main U1 (Board:1/x:1)"));
+        assert!(!meant("Frame", "Frame (Lever module:2/Frame:1)"));
         assert!(!meant("Frame", "Rotor") && !meant("Rotor", "Housing"));
         assert_eq!(limit("Frame", "Rotor"), Some(rules.file.least));
         assert_eq!(limit("Insert M3 a", "Housing"), Some(50.0));

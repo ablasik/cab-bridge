@@ -311,8 +311,13 @@ pub fn run(inputs: &Inputs) -> Done {
     }
     sc.run("file.save", json!({"path": new}))?;
     drop(sc);
-    let mut bad = private(&file, &without_log(&new)?)?;
-    let links = SolidCraft::open(&new)?.run("component.links", json!({}))?;
+    let looked = (|| {
+        let bad = private(&file, &without_log(&new)?)?;
+        let links = SolidCraft::open(&new)?.run("component.links", json!({}))?;
+        Ok::<_, Error>((bad, links))
+    })();
+    // It may still hold what is private: gone on every way out but the good one.
+    let (mut bad, links) = looked.inspect_err(|_| drop(fs::remove_file(&new)))?;
     let links = list(field(&links, "links"));
     bad.extend(astray(links));
     if !bad.is_empty() {

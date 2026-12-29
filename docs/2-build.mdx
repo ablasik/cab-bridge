@@ -32,7 +32,7 @@ The order matters: some screws can only be reached before other parts are in. Di
 One STEP file for every printed part: the exact solid, with real cylinders and roundings, not a mesh of triangles. The part already lies the right way in the file.
 
 - Printer: Bambu Lab P1S, 0.4 mm nozzle, textured PEI plate. **The blue filament holds carbon fibre and needs a nozzle of hardened steel**
-- Filament: **`frame` in black ASA**; **`housing`, `side-cover`, `control-housing`, `control-side-cover`, `control-top` and the three `panel-…` in Creality Hyper PETG-CF Dusk Blue**; everything else in black PETG, also the end cheeks. Test pieces: see [below](#print-the-test-pieces-first). Letters and caps see "Colours"
+- Filament: **`frame` in black ASA**; **`housing`, `side-cover`, `control-housing`, `control-side-cover`, `control-top` and the three `panel-…` in Creality Hyper PETG-CF Dusk Blue**; everything else in black PETG, also the end cheeks. Test pieces: see [below](#print-the-test-pieces-first). Letters and caps see "Colours". The weights and times in the table are calculated for PETG, for all parts
 - Before the large blue parts: print one `side-cover` and look at the colour in daylight, measure it with a multimeter on the highest range, two probes 10 mm apart: the boards sit in this plastic, so it must not conduct (more than 1 MΩ), and hold the cover against the running Pico: carbon fibre can weaken its Wi-Fi
 - Profile: "0.20mm Strength" (six walls). Its option "Arc fitting" is on: leave it on, then roundings are printed as arcs (G2 and G3)
 - Supports only for three parts, "normal (auto)", threshold 20°. `control-top`: "On build plate only" **off**, because the upper edge of the display window is a bridge of 61 mm that needs a support standing on the part.
@@ -63,10 +63,11 @@ In Bambu Studio: "Import 3MF/STL/STEP/SVG/OBJ/AMF". If the window "Step file imp
 
 | Size                    | Parameter                 | Part files                             |
 | ----------------------- | ------------------------- | -------------------------------------- |
-| seat of the 608 bearing | `brg_d`                   | `frame.sc`                             |
+| seat of the 608 bearing | features "Bearing seat …" | `frame.sc`                             |
 | socket of the stem      | `stem_socket`, `socket_d` | `rotor.sc`, `grip-g3.sc`, `grip-g2.sc` |
 | hole of the M8 insert   | feature "Insert M8 hole"  | `rotor.sc`                             |
-| holes of the M3 inserts | `m3_insert`               | `frame.sc`, `../module-housing.sc`     |
+| holes of the M3 inserts | features "Insert hole …"  | `frame.sc`                             |
+| holes of the M3 inserts | `m3_insert`               | `../module-housing.sc`                 |
 
 For the test pieces you need: one 608 bearing, one M8 insert, a few M3 inserts and one countersunk M3 screw, all from [Parts](3-parts.mdx).
 

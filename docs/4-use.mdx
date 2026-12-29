@@ -71,7 +71,7 @@ screen opens it again. Over the USB cable the same list works without that netwo
 
 It shows every lever and button live, picks the sensor of each lever, calibrates, and sets the wiring,
 screen, gamepad and Wi-Fi. The controller makes the HTML itself, in Polish or English, and
-[htmx](https://htmx.org) swaps the parts that change. The library is in the firmware, so the page needs no internet. The gamepad has buttons 0 to 31 only, so the start plate and the back row of the desk do not reach MaSzyna. The range, zones and type of a lever can also be set in DragonBridge, on the
+[htmx](https://htmx.org) swaps the parts that change. The library is in the firmware, so the page needs no internet. Leave the gamepad off in SimRail: DragonBridge sends the controls already, and the game would get every input twice. It is for other games such as the simulator MaSzyna. It has buttons 0 to 31 only, so the start plate and the back row of the desk do not reach MaSzyna. The range, zones and type of a lever can also be set in DragonBridge, on the
 Levers page. Windows 11 has the driver for the USB network built in, Windows 10
 does not. The controls themselves work on both.
 
@@ -179,7 +179,7 @@ motor. The belt has 64 and 16 teeth: both numbers stand in `lever.h`, and curren
 | broken or shorted wire of the temperature sensor | no force, the lever still works. A shorted sensor looks like a motor above 75 degrees             |
 | encoder dead or unplugged at the start           | no zero, so no angle for the game and no force. The desk says "let go of the lever"               |
 | motor at 70 degrees                              | no force until it is below 60                                                                     |
-| short at the motor, chip or motor too hot        | no force until the desk starts again, the lever still works                                       |
+| short at the motor, chip or motor too hot        | no force until its module or the desk starts again, the lever works                                   |
 | range not calibrated or not the whole travel     | no force                                                                                          |
 | charger gone or too weak                         | both reset lines go down                                                                          |
 
@@ -332,7 +332,7 @@ The words of the display on the left, in Polish and English.
 
 ### Ask for help
 
-Open an [issue](https://github.com/ablasik/dragon-bridge/issues). Say which boards (the revision is printed on them), which firmware (Settings on the display) and what the display says. Service in DragonBridge copies a report with these values. Look through it before you post it.
+Open an [issue](https://github.com/ablasik/dragon-bridge/issues). Say which boards (the revision is printed on them), which firmware (the page of the desk in the browser shows it) and what the display says. In DragonBridge open Service, Diagnostics, and press "Save report": the file holds the log, the settings, the chosen vehicle, the state of the desk and its last lines, but not its password. "Details" in an error message leads to the same place. Look through it before you post it.
 
 ## Take it apart
 

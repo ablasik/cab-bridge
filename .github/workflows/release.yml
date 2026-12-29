@@ -57,6 +57,9 @@ jobs:
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
             - run: rustup update stable
+            - run: cargo clippy --locked --workspace --all-targets -- -D warnings
+            - run: cargo install --locked cargo-deny@0.22.3
+            - run: cargo deny --locked --workspace check advisories bans sources
             - run: cargo test --locked --workspace
             - run: cargo tool virtual-desk
 

@@ -745,7 +745,15 @@ fn read(inputs: &Inputs) -> Result<File, Error> {
 pub fn run(inputs: &Inputs) -> Done {
     let (file, desk): (_, Desk) = (read(inputs)?, inputs.read("desk")?);
     let mass = super::stability::kilograms(inputs)?;
-    let mut sc = SolidCraft::desk(&desk.model())?;
+    let model = desk.model();
+    let mut sc = SolidCraft::desk(&model)?;
+    if sc.shown_unsaved(&model)? {
+        return Err(
+            "the desk has unsaved changes, and this would save them: save or undo them first"
+                .into(),
+        );
+    }
+    sc.levers_to_zero(&desk.levers)?;
     sections(&mut sc, &file)?;
     let tree = Tree::read(&mut sc)?;
     exploded(&mut sc, &tree, &file.exploded)?;

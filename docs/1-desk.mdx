@@ -38,7 +38,7 @@ The column on the right says where a value comes from: _model_ is measured in th
 | Feel                    | ten built-in force curves, S1 to S10, see [Real levers](6-design.mdx#real-levers) | firmware   |
 | Angle                   | encoder in the motor, 4000 steps for one turn, ratio 4:1 to the lever             | part       |
 | Without power           | the lever moves freely against a friction pad of 0.5 to 0.7 N                     | design     |
-| When the Pico is silent | the motor chip lets go after 30 ms                                                | design     |
+| When the Pico is silent | the motor chip lets go after 25 ms                                                | design     |
 
 ### Controls and display
 
@@ -84,7 +84,7 @@ Did you build a part of it? Please tell how it went in an [issue](https://github
 - Whoever builds a desk checks it before use, with the [first power-up](2-build.mdx#first-power-up) and the [first use](2-build.mdx#first-use), step by step. The licence gives no warranty.
 - Unplug both USB cables before you open the desk or touch a board.
 - **Never plug a ribbon the wrong way round.** Look at the slot of both headers first: a header soldered half a turn round puts 20 V on the data lines and destroys boards.
-- **The levers move by themselves** when the desk starts and looks for their zero. Keep hands and things away until they stand still. A motor pushes with 8 N at most.
+- **The levers move by themselves** when the desk starts and looks for their zero, and again whenever a lever module restarts, also while you drive: after a loose ribbon, a short loss of the 20 V or a fault of its motor. Keep hands and things away until they stand still. A motor pushes with 8 N at most.
 - If the desk got wet, smells or gets hot: unplug it and look for the reason before you use it again.
 - Never leave the desk in the sun behind a window. The panel gets to about 62 °C, with all lamps lit 68 °C (calculated). Plain PETG turns soft at 66 °C, for the blue PETG-CF the maker names no value we know.
 - Take a charger with Power Delivery from a known maker. The desk never asks for more than 20 V.

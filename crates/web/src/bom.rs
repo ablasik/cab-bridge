@@ -372,7 +372,7 @@ fn mechanics_row(row: &[String], prices: &HashMap<String, Priced>, o: &Options) 
         order: order.clone(),
         shop: shop.clone(),
         need,
-        buy: need.max(priced.map_or(1, |p| p.pack)),
+        buy: need.next_multiple_of(priced.map_or(1, |p| p.pack.max(1))),
         unit: String::new(),
         price: priced.and_then(|p| p.price),
     })

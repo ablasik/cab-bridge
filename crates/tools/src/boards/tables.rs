@@ -75,7 +75,7 @@ fn net(p: &Pad) -> String {
 /// The two ends of a cable carry the same signal, whatever the net is called on each board.
 fn same(a: &Pad, b: &Pad) -> bool {
     let (Some(x), Some(y)) = (&a.net, &b.net) else {
-        return true;
+        return a.net.is_none() && b.net.is_none();
     };
     let key = |net: &str| {
         let cut = ["_S", "0", "1"]
@@ -700,7 +700,8 @@ impl Project {
             let price = v.and_then(|v| v.price);
             let pack = usize::try_from(v.map_or(1, |v| v.pack))?;
             for (desks, sum) in cost.iter_mut().enumerate() {
-                *sum += ((desks + 1) * pieces).max(pack) as f64 * price.unwrap_or(0.0);
+                *sum += ((desks + 1) * pieces).next_multiple_of(pack.max(1)) as f64
+                    * price.unwrap_or(0.0);
             }
             let each = match price {
                 None if shop == "at hand" => String::new(),

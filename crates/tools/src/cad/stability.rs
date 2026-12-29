@@ -149,6 +149,9 @@ fn standing(inputs: &Inputs, file: &File) -> Result<Standing, Error> {
             };
         }
     }
+    if !rows.front.is_finite() {
+        return Err(format!("no body is a foot: {}", file.feet).into());
+    }
     let all = sc.run("assembly.mass_properties", json!({"every_placement": true}))?;
     let mut parts = vec![];
     for part in list(field(&all, "occurrences")) {

@@ -57,14 +57,20 @@ struct Resumed {
     frames: usize,
 }
 
+/// How long to count, and how many frames the controller sends at most in that time. A gap starts it over.
+struct Window {
+    time: Duration,
+    most: usize,
+    gap: Duration,
+}
+
 impl Resumed {
     /// Counts one read. True when no more has come in the window than the controller sends in it.
     fn count(
         slot: &mut Option<Self>,
         now: Instant,
         frames: usize,
-        gap: Duration,
-        (window, most): (Duration, usize),
+        Window { time, most, gap }: Window,
     ) -> bool {
         slot.take_if(|r| now - r.last > gap);
         let seen = slot.get_or_insert(Self {
@@ -74,7 +80,7 @@ impl Resumed {
         });
         seen.last = now;
         seen.frames += frames;
-        if now - seen.since < window {
+        if now - seen.since < time {
             return false;
         }
         let waited = seen.frames > most;
@@ -357,24 +363,28 @@ impl SerialReader {
     /// After a silence the buffers give what was done during it. It is not done now: a press could be of any age.
     /// The buffers are empty when no more frames come than the controller sends.
     fn age(&mut self, bytes: &[u8]) -> Age {
-        const WINDOW: Duration = Duration::from_millis(100);
-        /// In that time: 13, and one more for each button that moves.
-        const MOST: usize = 20;
-        /// Longer between two reads and the app was kept from reading: the count says nothing about what still waits.
-        const GAP: Duration = Duration::from_millis(50);
+        const QUICK: Window = Window {
+            time: Duration::from_millis(100),
+            // 13, and one more for each button that moves.
+            most: 20,
+            // Longer between two reads and the app was kept from reading: the count says nothing about what still waits.
+            gap: Duration::from_millis(50),
+        };
         /// Wi-Fi may never go without such a gap. Then a whole second counts, with 125 frames and some for the buttons.
-        const LONG: Duration = Duration::from_secs(1);
-        const MOST_LONG: usize = 140;
-        /// After a longer one what comes now may have waited.
-        const LONG_GAP: Duration = Duration::from_millis(250);
+        const STEADY: Window = Window {
+            time: Duration::from_secs(1),
+            most: 140,
+            // After a longer one what comes now may have waited.
+            gap: Duration::from_millis(250),
+        };
         if !self.silent {
             return Age::Fresh;
         }
         let now = Instant::now();
         let frames = bytes.split(|b| *b == b'\n').count() - 1;
         // `handle_frame` ends this: a read that decides but holds no whole frame must not start it over.
-        let quick = Resumed::count(&mut self.resumed, now, frames, GAP, (WINDOW, MOST));
-        let steady = Resumed::count(&mut self.steady, now, frames, LONG_GAP, (LONG, MOST_LONG));
+        let quick = Resumed::count(&mut self.resumed, now, frames, QUICK);
+        let steady = Resumed::count(&mut self.steady, now, frames, STEADY);
         if quick || steady {
             Age::Fresh
         } else {
