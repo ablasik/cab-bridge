@@ -199,7 +199,7 @@ pub fn check() -> Done {
             )
             .into());
         }
-        complete(&list, &decisions, &used(&product)?)
+        complete(&list, &decisions, &used(&product, SHIPPED)?)
             .map_err(|e| format!("{file}: {e}. Run cargo tool licenses."))?;
     }
     Ok(())
@@ -216,8 +216,8 @@ fn complete(list: &List, decisions: &HashMap<String, Decision>, used: &BTreeSet<
         })
         .collect();
     // Another feature changes the crates without changing the lock file.
-    if let Some(other) = listed.symmetric_difference(used).next() {
-        return Err(format!("{other} is used and not listed, or listed and not used").into());
+    if let Some(other) = used.difference(&listed).next() {
+        return Err(format!("{other} is used and not listed").into());
     }
     for (number, text) in &list.texts {
         if text.trim().is_empty() || number_of(text) != *number {
@@ -271,8 +271,14 @@ fn header_comment(file: &Path) -> Result<String, Error> {
     Ok(lines.collect::<Vec<_>>().join("\n").trim().into())
 }
 
+/// Everything in the tree of a product, also macros that only run in the compiler. Those and what they need are built for the
+/// computer at hand, so this list is another one on Windows.
+const ALL: &str = "normal";
+/// What ends up in the product, the same on every computer.
+const SHIPPED: &str = "normal,no-proc-macro";
+
 /// The crates of others in a product.
-fn used(product: &Product) -> Result<BTreeSet<CrateId>, Error> {
+fn used(product: &Product, edges: &str) -> Result<BTreeSet<CrateId>, Error> {
     let mut found = BTreeSet::new();
     for target in product.targets {
         // The tree knows better than the metadata which features are on without the tests.
@@ -284,7 +290,7 @@ fn used(product: &Product) -> Result<BTreeSet<CrateId>, Error> {
             "--target",
             target.triple(),
             "-e",
-            "normal",
+            edges,
             "--prefix",
             "none",
             "--format",
@@ -376,7 +382,7 @@ impl Collector {
         let meta = cargo(&["metadata", "--locked", "--format-version", "1"])?;
         let meta: Value = serde_json::from_str(&meta)?;
         // By their whole text, so that egui-wgpu stands before egui as it always did.
-        let mut all: Vec<_> = used(product)?.into_iter().collect();
+        let mut all: Vec<_> = used(product, ALL)?.into_iter().collect();
         all.sort_by_cached_key(CrateId::to_string);
         for id in all {
             let mut packages = meta
@@ -719,7 +725,7 @@ mod tests {
     #[test]
     fn a_list_without_entries_or_texts_is_refused() {
         let decisions = decisions().unwrap();
-        let used = used(&DESKTOP).unwrap();
+        let used = used(&DESKTOP, SHIPPED).unwrap();
         let refused = |change: fn(&mut List)| {
             let mut list: List = serde_json::from_str(&read(APP).unwrap()).unwrap();
             change(&mut list);

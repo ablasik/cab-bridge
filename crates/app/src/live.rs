@@ -17,8 +17,8 @@ use dragon_bridge::state::Bridge;
 use crate::auto_connect;
 use crate::controller::{Config, Live, Problem, problem};
 
-/// The controller sends 125 frames a second.
-const SILENCE: Duration = Duration::from_millis(1500);
+/// The controller sends 125 frames a second. In a test one frame has to last, however slowly the computer draws.
+const SILENCE: Duration = Duration::from_millis(if cfg!(test) { 60_000 } else { 1500 });
 const POLL: Duration = Duration::from_millis(100);
 /// The network of the desk comes up some seconds after its serial port.
 const RETRY: Duration = Duration::from_secs(3);

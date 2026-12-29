@@ -19,6 +19,16 @@ pub fn arduino_data() -> Option<PathBuf> {
         .find(|p| p.exists())
 }
 
+/// The same, or where arduino-cli will put it: the first build on a computer makes the folder.
+fn future_data() -> Option<PathBuf> {
+    let place = match env::consts::OS {
+        "macos" => "Library/Arduino15",
+        "windows" => "AppData/Local/Arduino15",
+        _ => ".arduino15",
+    };
+    arduino_data().or_else(|| Some(env::home_dir()?.join(place)))
+}
+
 /// Arduino IDE 2 ships the CLI, so a separate install is not needed.
 fn arduino_cli() -> PathBuf {
     let inside = "app/lib/backend/resources/arduino-cli";
@@ -52,7 +62,7 @@ pub fn build() -> Done {
         // last matching map wins).
         let maps = [
             (env::home_dir(), "."),
-            (arduino_data(), "/arduino-data"),
+            (future_data(), "/arduino-data"),
             (Some(root().join(SKETCH)), "/sketch-source"),
             (Some(work.clone()), "/build"),
         ];
