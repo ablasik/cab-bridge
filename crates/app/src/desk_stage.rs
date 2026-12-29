@@ -74,7 +74,7 @@ impl Target {
     fn point(self, pose: &Pose) -> [f32; 3] {
         match self {
             Self::Lever(side) => {
-                let (sin, cos) = pose.levers[side.index()].to_radians().sin_cos();
+                let (sin, cos) = side.of(pose.levers).to_radians().sin_cos();
                 let x = match side {
                     Side::Drive => 0.0,
                     Side::Brake => 251.0,
@@ -88,7 +88,7 @@ impl Target {
 }
 
 /// The names of the parts on the whole desk, each on a stem that ends at its part.
-pub fn labels(ui: &mut Ui, cx: &mut Cx<'_>, stage: Rect, pose: &Pose) {
+pub fn labels(ui: &Ui, cx: &mut Cx<'_>, stage: Rect, pose: &Pose) {
     let small = stage.height() < 560.0;
     let (up, down) = if small { (24.0, 55.0) } else { (48.0, 90.0) };
     for target in Target::ALL {
@@ -106,7 +106,7 @@ pub fn labels(ui: &mut Ui, cx: &mut Cx<'_>, stage: Rect, pose: &Pose) {
         let painter = ui.painter();
         painter.line_segment([foot, end], Stroke::new(1.0, Palette::get().dim));
         let ring = Stroke::new(3.0, Color32::WHITE);
-        painter.circle(foot, 6.5, rgb(0x223e66), ring);
+        painter.circle(foot, 6.5, rgb(0x22_3e_66), ring);
         if tag(ui, end + vec2(0.0, name), target.name(), "") {
             match target {
                 Target::Lever(side) => cx.nav.open_lever(lever_number(cx, side)),
@@ -138,14 +138,16 @@ pub fn camera(ui: &mut Ui, cx: &mut Cx<'_>, own: Shot) {
     let before = shots.iter().position(|s| *s == cx.desk.shot());
     let mut chosen = before.unwrap_or(0);
     let menu = kit::dropdown(ui, "camera", &mut chosen, &names);
-    if menu.changed() {
-        cx.desk.look(shots[chosen]);
+    if menu.changed()
+        && let Some(&shot) = shots.get(chosen)
+    {
+        cx.desk.look(shot);
     }
     menu.widget_info(|| egui::WidgetInfo::labeled(egui::Role::ComboBox, true, tr("Camera")));
 }
 
 /// The photo of the desk with its parts to click.
-pub fn flat(ui: &mut Ui, cx: &mut Cx<'_>) {
+pub fn flat(ui: &Ui, cx: &mut Cx<'_>) {
     let whole = ui.max_rect();
     let ground = Palette::get().floor;
     ui.painter().rect_filled(whole, 0.0, ground);

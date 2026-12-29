@@ -1,11 +1,13 @@
 //! The functions operated from the controller's own screen.
 
+use crate::i18n::Value;
 use dragon_bridge::models::{ControlType, ControllerProfile, ScreenControl, ScreenOption};
 use dragon_bridge_ui as kit;
+use dragon_bridge_ui::Choice;
 use egui::{Ui, vec2};
 use egui_lucide::Lucide;
 
-use super::fields::*;
+use super::fields::{any_number, card, choose, example, head, icon_button, remove_button, text};
 use crate::i18n::{self, tr};
 use crate::widgets::note;
 
@@ -14,10 +16,10 @@ const MAX_CONTROLS: usize = 32;
 const MAX_LABEL: usize = 16;
 const MAX_VALUE: usize = 8;
 
-const TYPES: [(ControlType, &str); 3] = [
-    (ControlType::Toggle, /* tr */ "On/off"),
-    (ControlType::Momentary, /* tr */ "Push"),
-    (ControlType::Choice, /* tr */ "Choice"),
+const TYPES: [Choice<ControlType>; 3] = [
+    Choice::new(ControlType::Toggle, /* tr */ "On/off"),
+    Choice::new(ControlType::Momentary, /* tr */ "Push"),
+    Choice::new(ControlType::Choice, /* tr */ "Choice"),
 ];
 
 fn new_control() -> ScreenControl {
@@ -40,8 +42,8 @@ pub fn show(ui: &mut Ui, d: &mut ControllerProfile) {
     let count = i18n::format(
         "{n}/{max} functions on the controller's screen",
         &[
-            ("n", &controls.len().to_string()),
-            ("max", &MAX_CONTROLS.to_string()),
+            Value::new("n", &controls.len().to_string()),
+            Value::new("max", &MAX_CONTROLS.to_string()),
         ],
     );
     if head(
@@ -103,7 +105,7 @@ fn first_line(ui: &mut Ui, control: &mut ScreenControl) -> bool {
         } else {
             &control.label
         };
-        let remove = i18n::format("Remove {name}", &[("name", name)]);
+        let remove = i18n::format("Remove {name}", &[Value::new("name", name)]);
         remove_button(ui, &remove).clicked()
     })
     .inner
@@ -127,18 +129,19 @@ fn options(ui: &mut Ui, control: &mut ScreenControl) {
                 );
             } else {
                 ui.allocate_ui(vec2(96.0, 28.0), |ui| {
-                    let name = i18n::format("Name of value {n}", &[("n", &number_of)]);
+                    let name = i18n::format("Name of value {n}", &[Value::new("n", &number_of)]);
                     let field = text(ui, &mut option.label, "", Some(MAX_VALUE));
                     field.widget_info(|| {
                         egui::WidgetInfo::labeled(egui::Role::TextInput, true, &name)
                     });
                 });
             }
-            let name = i18n::format("Value {n}", &[("n", &number_of)]);
+            let name = i18n::format("Value {n}", &[Value::new("n", &number_of)]);
             let value = any_number(ui, &mut option.value);
             value.widget_info(|| egui::WidgetInfo::labeled(egui::Role::SpinButton, true, &name));
             if many {
-                let name = i18n::format("Remove value {name}", &[("name", &option.label)]);
+                let name =
+                    i18n::format("Remove value {name}", &[Value::new("name", &option.label)]);
                 if icon_button(ui, Lucide::X, &name).clicked() {
                     removed = Some(at);
                 }

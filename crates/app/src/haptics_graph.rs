@@ -117,7 +117,9 @@ impl Graph<'_> {
         self.describe(ui, scale);
         if let Some(pos) = response.hover_pos() {
             ui.ctx().set_cursor_icon(match near(pos) {
-                Some(i) if self.guard.locked(self.profile.points[i].x) => CursorIcon::NotAllowed,
+                Some(i) if (self.profile.points.get(i)).is_some_and(|k| self.guard.locked(k.x)) => {
+                    CursorIcon::NotAllowed
+                }
                 Some(_) => CursorIcon::Grab,
                 None => CursorIcon::Crosshair,
             });
@@ -164,7 +166,7 @@ impl Graph<'_> {
     }
 
     /// Names every point for a screen reader and shows its values under the pointer.
-    fn describe(&self, ui: &mut Ui, scale: Scale) {
+    fn describe(&self, ui: &Ui, scale: Scale) {
         for (i, k) in self.profile.points.iter().enumerate() {
             let centre = scale.knot(f64::from(k.x), f64::from(k.force(self.way)));
             let at = Rect::from_center_size(centre, vec2(14.0, 14.0) * scale.zoom);

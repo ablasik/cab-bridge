@@ -8,7 +8,7 @@ pub mod text;
 pub mod theme;
 
 pub use controls::{
-    Button, button, button_at, checkbox, dropdown, dropdown_menu, icon, number_field, row,
+    Button, Choice, button, button_at, checkbox, dropdown, dropdown_menu, icon, number_field, row,
     search_field, section, segmented, slider, switch, text_field, wide_button,
 };
 pub use fonts::heading;
@@ -29,6 +29,10 @@ mod tests {
     use super::*;
 
     #[derive(Default)]
+    #[expect(
+        clippy::struct_excessive_bools,
+        reason = "each bool is the state of one control on the test page"
+    )]
     struct Form {
         pressed: bool,
         on: bool,
@@ -55,7 +59,11 @@ mod tests {
                 ui.set_max_width(400.0);
                 f.pressed |= button(ui, "Save", Button::Primary).clicked();
                 switch(ui, "Send", &mut f.on);
-                segmented(ui, &mut f.tab, &[(1, "One"), (2, "Two")]);
+                segmented(
+                    ui,
+                    &mut f.tab,
+                    &[Choice::new(1, "One"), Choice::new(2, "Two")],
+                );
                 let name = ui.label("Value").id;
                 dropdown(ui, "list", &mut f.choice, &["Red", "Blue"]).labelled_by(name);
                 slider(ui, &mut f.far, 0..=100, 1.0).labelled_by(name);

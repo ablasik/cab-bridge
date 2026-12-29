@@ -1,4 +1,17 @@
+# Smaller than usual: what does not fit is split up or gets a type of its own.
+cognitive-complexity-threshold = 15
+excessive-nesting-threshold = 6
+max-fn-params-bools = 1
+max-struct-bools = 3
+too-many-arguments-threshold = 5
+too-many-lines-threshold = 80
+type-complexity-threshold = 150
+
+doc-valid-idents = ["DragonBridge", "KiCad", "SimRail", "SolidCraft", "WebP", ".."]
+
 # A test ends at its first fault. The rule for all other code is in Cargo.toml.
+allow-dbg-in-tests = false
 allow-expect-in-tests = true
+allow-indexing-slicing-in-tests = true
 allow-panic-in-tests = true
 allow-unwrap-in-tests = true

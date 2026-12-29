@@ -159,22 +159,42 @@ pub fn Configurator() -> impl IntoView {
     let plate = Memo::new(move |_| saved.with(|s| s.plate));
     let choices = Memo::new(move |_| saved.with(|s| s.choices.clone()));
     let list = Memo::new(move |_| options.with(|o| rows(&TABLES, &PARTS, &SLICES, usd.get(), o)));
-    let sum = move || list.with(|l| choices.with(|c| cost(l, c)));
-    let table = move || list.with(|l| choices.with(|c| csv(l, c)));
-    let copied = RwSignal::new(false);
+
+    view! {
+        <header class="band">
+            <h1>"Your desk and what it costs"</h1>
+            <p>"Two lever modules with the control module between them. Choose, and the parts list follows."</p>
+        </header>
+        <div class="bench">
+            <Preview plate=plate options=options/>
+            <Questions saved=saved plate=plate options=options/>
+        </div>
+        <Costs saved=saved list=list choices=choices options=options usd=usd/>
+        <PartsList saved=saved list=list choices=choices/>
+    }
+}
+
+/// The chosen plate. A number that no plate has is the first one, as when the page is opened.
+fn drawn(plate: usize) -> &'static Plate {
+    let [first, ..] = &PLATES;
+    PLATES.get(plate).unwrap_or(first)
+}
+
+/// The desk as chosen, in 3D.
+#[component]
+fn Preview(plate: Memo<usize>, options: Memo<Options>) -> impl IntoView {
     let nodes = RwSignal::new(Vec::<Pieces>::new());
     let ballast = Memo::new(move |_| options.with(|o| o.ballast));
-
     let shown = Signal::derive(move || {
-        let (own, ballast) = (PLATES[plate.get()].id, ballast.get());
+        let (own, ballast) = (drawn(plate.get()).id, ballast.get());
         // The plates of the five drive levers lie on each other in the model.
         let spare = |name: &str| {
-            let (_, rest) = name.rsplit_once("Panel N")?;
-            let plate = rest.split_once(' ')?.0;
-            PLATES.iter().map(|p| &p.id[1..]).find(|id| *id == plate)
+            let (_, rest) = name.rsplit_once("Panel ")?;
+            let id = rest.split_once(' ')?.0;
+            PLATES.iter().map(|p| p.id).find(|known| *known == id)
         };
         let stands = |name: &&String| match spare(name) {
-            Some(plate) => plate == &own[1..],
+            Some(id) => id == own,
             None => ballast || !name.contains("Ballast"),
         };
         let standing = nodes.with(|n| n.iter().map(|n| &n.name).filter(stands).cloned().collect());
@@ -187,23 +207,83 @@ pub fn Configurator() -> impl IntoView {
             through: ballast.then(|| Pattern::new("Control housing")),
         }
     });
-    let copy = move |_| {
-        let text = table();
-        spawn_local(async move {
-            let written = JsFuture::from(window().navigator().clipboard().write_text(&text)).await;
-            if written.is_ok() {
-                copied.set(true);
-                set_timeout(move || copied.set(false), std::time::Duration::from_secs(2));
-            }
-        });
-    };
-    // The mark at the start tells Excel that the file is UTF-8.
-    let file = move || {
-        let text = js_sys::encode_uri_component(&table());
-        format!("data:text/csv;charset=utf-8,%EF%BB%BF{text}")
-    };
+
+    view! {
+        <section class="stage" aria-label="Preview">
+            <Scene
+                whole=true
+                label=Signal::derive(move || {
+                    format!("Desk with the drive lever of the {}", drawn(plate.get()).name)
+                })
+                shown=shown
+                nodes=nodes
+            />
+        </section>
+    }
+}
+
+/// What the reader chooses.
+#[component]
+fn Questions(saved: RwSignal<Desk>, plate: Memo<usize>, options: Memo<Options>) -> impl IntoView {
+    let option =
+        move |change: fn(&mut Options, bool), v| saved.update(|s| change(&mut s.options, v));
+
+    view! {
+        <form on:submit=|e| e.prevent_default()>
+            <Choice
+                title="Drive lever"
+                value=plate
+                options=PLATES.iter().enumerate()
+                    .map(|(i, p)| item(i, p.name, format!("Plate {}, feel {}", p.id, p.feel)))
+                    .collect()
+                choose=move |i| saved.update(|s| s.plate = i)
+            />
+            <PlateNote plate=plate/>
+            <Choice
+                title="Connection to the computer"
+                value=Signal::derive(move || options.with(|o| o.wifi))
+                options=vec![item(true, "USB and Wi-Fi", "Pico 2 W"), item(false, "USB only", "Pico 2")]
+                choose=move |v| option(|o, v| o.wifi = v, v)
+            />
+            <Choice
+                title="Cables"
+                value=Signal::derive(move || options.with(|o| o.cables))
+                options=vec![
+                    item(Cables::Made, "Made to order", "No crimping"),
+                    item(Cables::Own, "Crimp them yourself", "Needs the tool for JST PH and XH"),
+                ]
+                choose=move |v| saved.update(|s| s.options.cables = v)
+            />
+            <Choice
+                title="Weight inside the control module"
+                value=Signal::derive(move || options.with(|o| o.ballast))
+                options=vec![
+                    item(false, "None", ""),
+                    item(true, "Ballast box", "Only if the desk slides on your table"),
+                ]
+                choose=move |v| option(|o, v| o.ballast = v, v)
+            />
+            <label class="field">
+                "Number of desks"
+                <Number
+                    min=1.0
+                    step="1"
+                    value=Signal::derive(move || options.with(|o| Some(f64::from(o.desks))))
+                    set={move |v: Option<f64>| {
+                        let desks = desks(v);
+                        saved.update(|s| s.options.desks = desks);
+                    }}
+                />
+            </label>
+        </form>
+    }
+}
+
+/// What the chosen plate means.
+#[component]
+fn PlateNote(plate: Memo<usize>) -> impl IntoView {
     let note = move || {
-        let p = &PLATES[plate.get()];
+        let p = drawn(plate.get());
         let drawn = view! {
             " " <strong>{format!("There is no print file for plate {} yet.", p.id)}</strong> " It is drawn in "
             <a href=format!("{GITHUB}/blob/master/hardware/platform/dragonbridge-desk-public.sc")>
@@ -216,36 +296,18 @@ pub fn Configurator() -> impl IntoView {
             {(p.id != "N1").then_some(drawn)}
         }
     };
-    let warning = move || {
-        let open = sum().open;
-        let (parts, are) = if open == 1 {
-            ("part has", "is")
-        } else {
-            ("parts have", "are")
-        };
-        (open > 0).then(|| {
-            view! {
-                <p class="warn">
-                    {format!("{open} {parts} no price yet and {are} not in this sum. ")}
-                    "Type the prices you find into the list below."
-                </p>
-            }
-        })
-    };
-    let bars = move || {
-        let groups = sum().groups;
-        let highest = groups.iter().copied().fold(1.0, f64::max);
-        let bar = |(g, n): (Group, f64)| {
-            view! {
-                <div>
-                    <span>{g.name()}</span>
-                    <i style:width=format!("{}%", n / highest * 100.0)></i>
-                    <b>{pln(n)}</b>
-                </div>
-            }
-        };
-        Group::ALL.into_iter().zip(groups).map(bar).collect_view()
-    };
+    view! { <p class="note">{note}</p> }
+}
+
+/// The sum with its parts, and what it is counted with.
+#[component]
+fn Costs(
+    saved: RwSignal<Desk>,
+    list: Memo<Vec<Row>>,
+    choices: Memo<Choices>,
+    options: Memo<Options>,
+    usd: Memo<f64>,
+) -> impl IntoView {
     let prints = move || {
         let p = options.with(|o| printing(&SLICES, o));
         let kilos = |w: &Weight| format!("{:.2} kg of {}", w.grams / 1000.0, w.material.name());
@@ -256,98 +318,10 @@ pub fn Configurator() -> impl IntoView {
             kilos.join("; ")
         )
     };
-    let body = move |g: Group| {
-        let of_group = move || {
-            let all = list.get();
-            all.into_iter().filter(|r| r.group == g).collect::<Vec<_>>()
-        };
-        let key = |r: &Row| format!("{} {} {} {:?}", r.id(), r.need, r.buy, r.price);
-        view! {
-            <tbody>
-                <tr class="group"><th colspan="6" scope="rowgroup">{g.name()}</th></tr>
-                <For each=of_group key=key let:row>
-                    <PartRow row=row saved=saved choices=choices/>
-                </For>
-            </tbody>
-        }
-    };
-    let option =
-        move |change: fn(&mut Options, bool), v| saved.update(|s| change(&mut s.options, v));
 
     view! {
-        <header class="band">
-            <h1>"Your desk and what it costs"</h1>
-            <p>"Two lever modules with the control module between them. Choose, and the parts list follows."</p>
-        </header>
-        <div class="bench">
-            <section class="stage" aria-label="Preview">
-                <Scene
-                    whole=true
-                    label=Signal::derive(move || {
-                        format!("Desk with the drive lever of the {}", PLATES[plate.get()].name)
-                    })
-                    shown=shown
-                    nodes=nodes
-                />
-            </section>
-            <form on:submit=|e| e.prevent_default()>
-                <Choice
-                    title="Drive lever"
-                    value=plate
-                    options=PLATES.iter().enumerate()
-                        .map(|(i, p)| item(i, p.name, format!("Plate {}, feel {}", p.id, p.feel)))
-                        .collect()
-                    choose=move |i| saved.update(|s| s.plate = i)
-                />
-                <p class="note">{note}</p>
-                <Choice
-                    title="Connection to the computer"
-                    value=Signal::derive(move || options.with(|o| o.wifi))
-                    options=vec![item(true, "USB and Wi-Fi", "Pico 2 W"), item(false, "USB only", "Pico 2")]
-                    choose=move |v| option(|o, v| o.wifi = v, v)
-                />
-                <Choice
-                    title="Cables"
-                    value=Signal::derive(move || options.with(|o| o.cables))
-                    options=vec![
-                        item(Cables::Made, "Made to order", "No crimping"),
-                        item(Cables::Own, "Crimp them yourself", "Needs the tool for JST PH and XH"),
-                    ]
-                    choose=move |v| saved.update(|s| s.options.cables = v)
-                />
-                <Choice
-                    title="Weight inside the control module"
-                    value=ballast
-                    options=vec![
-                        item(false, "None", ""),
-                        item(true, "Ballast box", "Only if the desk slides on your table"),
-                    ]
-                    choose=move |v| option(|o, v| o.ballast = v, v)
-                />
-                <label class="field">
-                    "Number of desks"
-                    <Number
-                        min=1.0
-                        step="1"
-                        value=Signal::derive(move || options.with(|o| Some(f64::from(o.desks))))
-                        set={move |v: Option<f64>| {
-                            let desks = desks(v);
-                            saved.update(|s| s.options.desks = desks);
-                        }}
-                    />
-                </label>
-            </form>
-        </div>
         <section class="costs">
-            <div class="sum">
-                <p>
-                    {move || if sum().open > 0 { "So far" } else { "Together" }}
-                    {move || if choices.with(|c| c.vat) { ", with VAT" } else { ", without VAT" }}
-                </p>
-                <strong class="total">{move || pln(sum().total)}</strong>
-                {warning}
-            </div>
-            <div class="bars">{bars}</div>
+            <Summary list=list choices=choices/>
             <div class="fields">
                 <label class="field">
                     "Dollar in PLN"
@@ -381,6 +355,96 @@ pub fn Configurator() -> impl IntoView {
                 {prints}
             </p>
         </section>
+    }
+}
+
+/// The sum and its bar for each group.
+#[component]
+fn Summary(list: Memo<Vec<Row>>, choices: Memo<Choices>) -> impl IntoView {
+    let sum = move || list.with(|l| choices.with(|c| cost(l, c)));
+    let warning = move || {
+        let open = sum().open;
+        let (parts, are) = if open == 1 {
+            ("part has", "is")
+        } else {
+            ("parts have", "are")
+        };
+        (open > 0).then(|| {
+            view! {
+                <p class="warn">
+                    {format!("{open} {parts} no price yet and {are} not in this sum. ")}
+                    "Type the prices you find into the list below."
+                </p>
+            }
+        })
+    };
+    let bars = move || {
+        let groups = sum().groups;
+        let highest = groups.iter().copied().fold(1.0, f64::max);
+        let bar = |(g, n): (Group, f64)| {
+            view! {
+                <div>
+                    <span>{g.name()}</span>
+                    <i style:width=format!("{}%", n / highest * 100.0)></i>
+                    <b>{pln(n)}</b>
+                </div>
+            }
+        };
+        Group::ALL.into_iter().zip(groups).map(bar).collect_view()
+    };
+
+    view! {
+        <div class="sum">
+            <p>
+                {move || if sum().open > 0 { "So far" } else { "Together" }}
+                {move || if choices.with(|c| c.vat) { ", with VAT" } else { ", without VAT" }}
+            </p>
+            <strong class="total">{move || pln(sum().total)}</strong>
+            {warning}
+        </div>
+        <div class="bars">{bars}</div>
+    }
+}
+
+/// Every row, to tick off, to price and to take away.
+#[component]
+fn PartsList(saved: RwSignal<Desk>, list: Memo<Vec<Row>>, choices: Memo<Choices>) -> impl IntoView {
+    let table = move || list.with(|l| choices.with(|c| csv(l, c)));
+    let copied = RwSignal::new(false);
+    let copy = move |_| {
+        let text = table();
+        spawn_local(async move {
+            match JsFuture::from(window().navigator().clipboard().write_text(&text)).await {
+                Ok(_) => {
+                    copied.set(true);
+                    set_timeout(move || copied.set(false), std::time::Duration::from_secs(2));
+                }
+                Err(e) => leptos::logging::warn!("the list is not copied: {e:?}"),
+            }
+        });
+    };
+    // The mark at the start tells Excel that the file is UTF-8.
+    let file = move || {
+        let text = js_sys::encode_uri_component(&table());
+        format!("data:text/csv;charset=utf-8,%EF%BB%BF{text}")
+    };
+    let body = move |g: Group| {
+        let of_group = move || {
+            let all = list.get();
+            all.into_iter().filter(|r| r.group == g).collect::<Vec<_>>()
+        };
+        let key = |r: &Row| format!("{} {} {} {:?}", r.id(), r.need, r.buy, r.price);
+        view! {
+            <tbody>
+                <tr class="group"><th colspan="6" scope="rowgroup">{g.name()}</th></tr>
+                <For each=of_group key=key let:row>
+                    <PartRow row=row saved=saved choices=choices/>
+                </For>
+            </tbody>
+        }
+    };
+
+    view! {
         <section class="list">
             <div class="head">
                 <h2>"Parts list"</h2>
@@ -435,7 +499,12 @@ fn PartRow(row: Row, saved: RwSignal<Desk>, choices: Memo<Choices>) -> impl Into
             />
         }),
     };
-    let total = move || price().map_or("open".into(), |p| format!("{:.2}", p * f64::from(row.buy)));
+    let total = move || {
+        price().map_or_else(
+            || "open".into(),
+            |p| format!("{:.2}", p * f64::from(row.buy)),
+        )
+    };
     let shop = if row.shop.is_empty() {
         "any".into()
     } else {

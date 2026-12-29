@@ -51,6 +51,7 @@ impl ControllerProfile {
 
     /// The same profile with its names in `language`. The old names become a translation, so
     /// nothing is lost when the result is edited and saved. Untranslated names stay.
+    #[must_use]
     pub fn localized(mut self, language: &str) -> Self {
         if self.language == language {
             return self;
@@ -74,7 +75,7 @@ impl ControllerProfile {
                 .map(|(name, text)| (names.get(&name).cloned().unwrap_or(name), text))
                 .collect();
         }
-        let old = std::mem::replace(&mut self.language, language.to_string());
+        let old = std::mem::replace(&mut self.language, language.to_owned());
         self.translations.insert(old, back);
         self
     }
@@ -107,11 +108,11 @@ fn title<'a>(locomotive: &'a str, name: &'a str) -> &'a str {
 }
 
 fn default_language() -> String {
-    "en".to_string()
+    "en".to_owned()
 }
 
 fn default_version() -> String {
-    "1.0".to_string()
+    "1.0".to_owned()
 }
 
 /// Lightweight summary for profile list commands.
@@ -200,6 +201,6 @@ pub mod tests {
         let back = polish.localized("en");
         assert_eq!(back.buttons[0].name, "Mój przycisk");
         assert_eq!(back.buttons[1].name, english.buttons[1].name);
-        assert_eq!(back.clone().localized("de").language, "en");
+        assert_eq!(back.localized("de").language, "en");
     }
 }

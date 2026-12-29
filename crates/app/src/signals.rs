@@ -1,5 +1,6 @@
 //! Lamps and gauges that the game never reported: one that SimRail renamed would stay dark without a word.
 
+use crate::i18n::Value;
 use std::time::Duration;
 
 use dragon_bridge::models::{ControllerProfile, SimulatorState};
@@ -33,7 +34,7 @@ struct Waiting {
 }
 
 /// The hint on the desk page. The minute starts again with another vehicle, a new connection or a new visit.
-pub fn show(ui: &mut Ui, cx: &mut Cx<'_>) {
+pub fn show(ui: &mut Ui, cx: &Cx<'_>) {
     let playing = cx.v.game && cx.v.simulator.timestamp > 0;
     let Some(profile) = cx.v.profile.as_ref().filter(|_| playing) else {
         return;
@@ -65,7 +66,7 @@ pub fn show(ui: &mut Ui, cx: &mut Cx<'_>) {
         ui,
         format(
             "Not reported by the game so far: {names}. That is right for a vehicle without them. Otherwise SimRail may have renamed them, and these lamps and gauges stay dark.",
-            &[("names", &names.join(", "))],
+            &[Value::new("names", &names.join(", "))],
         ),
     );
 }

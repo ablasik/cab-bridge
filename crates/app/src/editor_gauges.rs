@@ -1,21 +1,28 @@
 //! The gauges of a profile with their zones.
 
+use crate::i18n::Value;
 use dragon_bridge::models::{ControllerProfile, DashboardGauge, GaugeZone, Severity};
 use dragon_bridge_ui as kit;
+use dragon_bridge_ui::Choice;
 use egui::Ui;
 
-use super::fields::*;
+use super::fields::{
+    Entry, any_number, card, choose, empty, entry, example, head, number, remove_button, text_row,
+};
 use crate::i18n::{self, tr};
 use crate::widgets::note;
 
-const SEVERITIES: [(Severity, &str); 3] = [
-    (Severity::Normal, /* tr */ "normal"),
-    (Severity::Warning, /* tr */ "warning"),
-    (Severity::Critical, /* tr */ "critical"),
+const SEVERITIES: [Choice<Severity>; 3] = [
+    Choice::new(Severity::Normal, /* tr */ "normal"),
+    Choice::new(Severity::Warning, /* tr */ "warning"),
+    Choice::new(Severity::Critical, /* tr */ "critical"),
 ];
 
 pub fn show(ui: &mut Ui, d: &mut ControllerProfile, open: &mut Option<usize>) {
-    let count = i18n::format("{n} gauges", &[("n", &d.gauges.len().to_string())]);
+    let count = i18n::format(
+        "{n} gauges",
+        &[Value::new("n", &d.gauges.len().to_string())],
+    );
     if head(ui, &count, tr("Add Gauge"), true) {
         d.gauges.push(DashboardGauge {
             name: String::new(),
@@ -32,8 +39,20 @@ pub fn show(ui: &mut Ui, d: &mut ControllerProfile, open: &mut Option<usize>) {
         ui.push_id(at, |ui| {
             card(ui, |ui| {
                 let range = format!("{}–{} {}", gauge.min, gauge.max, gauge.unit);
-                let zones = i18n::format("Zones: {n}", &[("n", &gauge.zones.len().to_string())]);
-                if entry(ui, open, at, None, &gauge.name, &[range, zones]) {
+                let zones = i18n::format(
+                    "Zones: {n}",
+                    &[Value::new("n", &gauge.zones.len().to_string())],
+                );
+                if entry(
+                    ui,
+                    open,
+                    &Entry {
+                        at,
+                        index: None,
+                        name: &gauge.name,
+                        details: &[range, zones],
+                    },
+                ) {
                     removed = Some(at);
                 }
                 if *open == Some(at) {
@@ -55,32 +74,32 @@ pub fn show(ui: &mut Ui, d: &mut ControllerProfile, open: &mut Option<usize>) {
 
 fn fields(ui: &mut Ui, gauge: &mut DashboardGauge) {
     ui.separator();
-    ui.columns(2, |c| {
+    ui.columns_const(|[left, right]| {
         {
-            let ui = &mut c[0];
+            let ui = &mut *left;
             text_row(ui, tr("Name"), &mut gauge.name, "");
         }
         {
-            let ui = &mut c[1];
+            let ui = &mut *right;
             let hint = example("physics_output_eu07/hasler_speed");
             text_row(ui, tr("MQTT Topic"), &mut gauge.mqtt_topic, &hint);
         }
         {
-            let ui = &mut c[0];
+            let ui = &mut *left;
             text_row(ui, tr("Unit"), &mut gauge.unit, "km/h");
         }
         {
-            let ui = &mut c[1];
+            let ui = &mut *right;
             kit::row(ui, tr("Decimals"), |ui| {
                 number(ui, &mut gauge.decimals, 0..=4, 0.05);
             });
         }
         {
-            let ui = &mut c[0];
+            let ui = &mut *left;
             kit::row(ui, tr("Min"), |ui| any_number(ui, &mut gauge.min));
         }
         {
-            let ui = &mut c[1];
+            let ui = &mut *right;
             kit::row(ui, tr("Max"), |ui| any_number(ui, &mut gauge.max));
         }
     });
@@ -106,7 +125,10 @@ fn fields(ui: &mut Ui, gauge: &mut DashboardGauge) {
                         egui::WidgetInfo::labeled(egui::Role::ComboBox, true, tr("Zones"))
                     });
                 });
-                let name = i18n::format("Remove {name}", &[("name", &format!("≤ {}", zone.hi))]);
+                let name = i18n::format(
+                    "Remove {name}",
+                    &[Value::new("name", &format!("≤ {}", zone.hi))],
+                );
                 if remove_button(ui, &name).clicked() {
                     removed = Some(at);
                 }

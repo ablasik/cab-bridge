@@ -6,10 +6,12 @@ mod tests_panel;
 
 pub use tests_panel::Panel;
 
+use crate::i18n::Value;
 use dragon_bridge::serial::wifi;
 use dragon_bridge::state::Bridge;
 use dragon_bridge_scene::Side;
 use dragon_bridge_ui as kit;
+use dragon_bridge_ui::Choice;
 use egui::{RichText, Sense, Stroke, Ui, UiBuilder, pos2, vec2};
 use egui_lucide::Lucide;
 
@@ -17,7 +19,7 @@ use crate::i18n::{self, tr};
 use crate::live::{Link, View};
 use crate::page::{Content, Cx, Page};
 use crate::twin;
-use crate::widgets::{heading, icon, jump, note, side_name, split_panel};
+use crate::widgets::{Panels, heading, icon, jump, note, side_name, split_panel};
 use dragon_bridge_ui::Palette;
 
 /// The margin the window leaves round a page.
@@ -98,11 +100,14 @@ impl Service {
 /// Wiring, Wi-Fi and updates restart the controller, so they stay on its own page.
 fn controller_row(ui: &mut Ui, v: &View) {
     let p = Palette::get();
-    let mut hint = String::new();
-    if let Some(config) = v.config.as_ref().filter(|_| v.port.is_some()) {
-        let firmware = i18n::format("firmware {version}", &[("version", &config.version)]);
-        hint = format!("{}, {firmware}. ", config.board);
-    }
+    let config = v.config.as_ref().filter(|_| v.port.is_some());
+    let mut hint = config.map_or_else(String::new, |config| {
+        let firmware = i18n::format(
+            "firmware {version}",
+            &[Value::new("version", &config.version)],
+        );
+        format!("{}, {firmware}. ", config.board)
+    });
     hint += tr("Opens the page of the desk in your browser.");
     if v.wireless() {
         hint += " ";
@@ -161,7 +166,7 @@ impl Content for Service {
 
     fn open(&mut self, _cx: &mut Cx<'_>) {
         self.panel.reset();
-        self.history = Default::default();
+        self.history = history::History::default();
     }
 
     fn show(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {
@@ -170,7 +175,10 @@ impl Content for Service {
             self.tab = Tab::Diagnostics;
             self.diagnostics.open(event);
         }
-        let (left, right) = split_panel(ui.max_rect().expand(MARGIN));
+        let Panels {
+            page: left,
+            side: right,
+        } = split_panel(ui.max_rect().expand(MARGIN));
         ui.painter().rect_filled(left, 0.0, p.page);
         ui.painter()
             .vline(right.left(), right.y_range(), Stroke::new(1.0, p.line));
@@ -182,8 +190,8 @@ impl Content for Service {
         });
         ui.scope_builder(UiBuilder::new().max_rect(right.shrink(MARGIN)), |ui| {
             let tabs = [
-                (Tab::Tests, tr("Tests")),
-                (Tab::Diagnostics, tr("Diagnostics")),
+                Choice::new(Tab::Tests, tr("Tests")),
+                Choice::new(Tab::Diagnostics, tr("Diagnostics")),
             ];
             kit::segmented(ui, &mut self.tab, &tabs);
             ui.add_space(12.0);

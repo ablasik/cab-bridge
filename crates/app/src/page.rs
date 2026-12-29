@@ -1,6 +1,6 @@
 //! What every page of the window gets and gives.
 
-use dragon_bridge::error::{Error, Result};
+use dragon_bridge::error::{BridgeError, Result};
 use dragon_bridge::models::ControllerProfile;
 use dragon_bridge_diagnostics::{EventId, Log, last_event};
 use dragon_bridge_scene::Side;
@@ -51,7 +51,7 @@ impl Page {
 }
 
 /// Where a force curve starts from in the haptics editor.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CurveStart {
     pub side: Side,
     pub feel: u8,
@@ -73,6 +73,14 @@ impl Default for CurveStart {
     }
 }
 
+/// The part of the lever page that it opens at.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum LeverView {
+    #[default]
+    Function,
+    Calibration,
+}
+
 /// Where the window is, and what is chosen on a page.
 #[derive(Debug, Default)]
 pub struct Nav {
@@ -81,8 +89,8 @@ pub struct Nav {
     pub wanted: Option<Page>,
     /// The chosen lever, by its number on the controller.
     pub lever: usize,
-    /// Open the lever page at its calibration.
-    pub calibrating: bool,
+    /// What the lever page opens at.
+    pub lever_view: LeverView,
     /// The chosen button. Its ring glows on the desk.
     pub button: Option<u8>,
     /// Flat pictures instead of the 3D desk.
@@ -95,7 +103,7 @@ pub struct Nav {
     pub log_open: bool,
     /// The settings page asked for the demo.
     pub start_demo: bool,
-    notice: Option<Notice>,
+    pub notice: Option<Notice>,
     /// The event to open in the diagnostics.
     pub event: Option<EventId>,
 }
@@ -115,14 +123,14 @@ impl Nav {
 
     pub fn open_lever(&mut self, lever: usize) {
         self.lever = lever;
-        self.calibrating = false;
+        self.lever_view = LeverView::Function;
         self.go(Page::Levers);
     }
 
     /// The page of a lever at its calibration.
     pub fn calibrate(&mut self, lever: usize) {
         self.open_lever(lever);
-        self.calibrating = true;
+        self.lever_view = LeverView::Calibration;
     }
 
     pub fn open_editor(&mut self, name: Option<String>) {
@@ -154,9 +162,9 @@ impl Nav {
     }
 
     /// Reports an error: in the words of the driver here, and all of it in the log.
-    pub fn fail(&mut self, error: &Error) {
+    pub fn fail(&mut self, error: &BridgeError) {
         let text = errors::text(error);
-        tracing::warn!(shown = %text, cause = %error.cause(), "{error}");
+        tracing::warn!(shown = %text, cause = %error.causes(), "{error}");
         self.notice = Some(Notice {
             text,
             mood: Mood::Bad,
@@ -221,7 +229,7 @@ impl Draft {
             return Ok(());
         };
         let name = profile.name.clone();
-        dragon_bridge::commands::profile::save_profile(profile, Some(name.clone()), &link.bridge)?;
+        dragon_bridge::commands::profile::save_profile(profile, Some(name.clone()), link.bridge())?;
         self.0 = None;
         link.choose_vehicle(name);
         link.reload_profiles();

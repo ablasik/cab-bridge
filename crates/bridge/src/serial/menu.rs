@@ -5,6 +5,7 @@ use std::time::{Duration, Instant};
 
 use super::protocol::ScreenEvent;
 use super::telemetry::plain;
+use crate::models::same_value;
 use crate::models::{ControlType, ControllerProfile, ScreenControl};
 use crate::mqtt::unreported;
 
@@ -13,7 +14,7 @@ pub const MAX_CONTROLS: usize = 32;
 /// How long a momentary function stays pressed.
 pub const PULSE: Duration = Duration::from_millis(500);
 
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ScreenAction {
     /// Start choosing a value.
     Edit,
@@ -65,7 +66,7 @@ impl ScreenMenu {
         let count = profile.visible_controls().count();
         if self.profile != profile.name || self.chosen.len() != count {
             self.reset();
-            self.profile = profile.name.clone();
+            self.profile.clone_from(&profile.name);
             self.chosen = vec![None; count];
         }
     }
@@ -78,8 +79,9 @@ impl ScreenMenu {
             if control.control_type != ControlType::Momentary
                 && unreported(profile).any(|b| b.topics().any(|t| t == topic))
                 && let Some(value) = sent.get(topic)
-                && let Some(option) =
-                    (control.options.iter()).position(|o| crate::models::to_game(o.value) == *value)
+                && let Some(option) = (control.options.iter()).position(|o| {
+                    same_value(crate::models::to_game(o.value).into(), (*value).into())
+                })
             {
                 *chosen = Some(option);
             }
@@ -90,11 +92,13 @@ impl ScreenMenu {
         self.sync(profile);
         let controls = profile.visible_controls().take(MAX_CONTROLS);
         controls
+            // As long as the controls, `sync` saw to it.
+            .zip(&self.chosen)
             .enumerate()
-            .map(|(i, c)| {
+            .map(|(i, (c, chosen))| {
                 let shown = match self.editing {
                     Some(editing) if editing.slot == i => Some(editing.option),
-                    _ => self.chosen[i],
+                    _ => *chosen,
                 };
                 let value = match shown.and_then(|o| c.options.get(o)) {
                     _ if c.control_type == ControlType::Momentary => "",
@@ -126,13 +130,12 @@ impl ScreenMenu {
         let editing = self.editing.filter(|e| e.slot == slot).map(|e| e.option);
         match action {
             ScreenAction::Edit => {
-                let option = self.chosen[slot].unwrap_or(0);
+                let option = self.chosen.get(slot).copied().flatten().unwrap_or(0);
                 self.editing = Some(Editing { slot, option });
             }
             ScreenAction::Turn(steps) => {
-                let from = editing? as i64;
-                let to = (from + i64::from(steps)).clamp(0, last as i64);
-                let option = usize::try_from(to).unwrap_or(0);
+                let steps = isize::try_from(steps).unwrap_or_default();
+                let option = editing?.saturating_add_signed(steps).min(last);
                 self.editing = Some(Editing { slot, option });
             }
             ScreenAction::Cancel => self.editing = None,
@@ -140,7 +143,7 @@ impl ScreenMenu {
                 let option = match control.control_type {
                     ControlType::Choice => editing?,
                     // From an unknown state the first press switches on.
-                    ControlType::Toggle => usize::from(self.chosen[slot] != Some(1)),
+                    ControlType::Toggle => usize::from(self.chosen.get(slot) != Some(&Some(1))),
                     ControlType::Momentary => 1,
                 };
                 self.editing = None;
@@ -150,8 +153,8 @@ impl ScreenMenu {
                         command: command(control, 0)?,
                     };
                     self.releases.push(release);
-                } else {
-                    self.chosen[slot] = Some(option);
+                } else if let Some(chosen) = self.chosen.get_mut(slot) {
+                    *chosen = Some(option);
                 }
                 return command(control, option);
             }
@@ -247,9 +250,9 @@ mod tests {
         assert_eq!(m.lines(&p)[1], "$M,1,p,1,,Decouple");
         let sent = m.handle(event(1, ScreenAction::Press), &p, now);
         assert_eq!(sent, Some(send("a/Decouple", 1.0)));
-        assert!(m.take_releases(now).is_empty());
+        assert_eq!(m.take_releases(now), []);
         assert_eq!(m.take_releases(now + PULSE), [send("a/Decouple", 0.0)]);
-        assert!(m.take_releases(now + PULSE).is_empty());
+        assert_eq!(m.take_releases(now + PULSE), []);
     }
 
     #[test]

@@ -1,6 +1,7 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::error::{Doubt, Fault, Item};
+use crate::models::same_value;
 use crate::models::{
     AxisMapping, ButtonMapping, ControlType, ControllerProfile, DashboardGauge, LedMapping,
     MAX_AXES, MAX_BUTTONS, ManipulatorType,
@@ -137,7 +138,7 @@ impl ValidationResult {
         let mut thresholds = HashMap::new();
         for led in leds {
             let (name, index, topic) = (&led.name, led.index, &led.mqtt_topic);
-            let other = |old: f64| old != led.threshold;
+            let other = |old: f64| !same_value(old, led.threshold);
             if !topic.is_empty() && thresholds.insert(topic, led.threshold).is_some_and(other) {
                 self.error(Fault::Thresholds(topic.clone()));
             }
@@ -226,31 +227,40 @@ impl ValidationResult {
 
     /// An empty topic is a control without MQTT; a bare field name reaches nothing.
     fn topics(&mut self, profile: &ControllerProfile) {
-        let mut topics: Vec<(&str, &str)> = Vec::new();
-        topics.extend(profile.axes.iter().map(|a| (&*a.name, &*a.mqtt_topic)));
-        topics.extend(profile.buttons.iter().map(|b| (&*b.name, &*b.mqtt_topic)));
+        let used_by = |control, topic| Used { control, topic };
+        let mut topics: Vec<Used> = Vec::new();
+        topics.extend(profile.axes.iter().map(|a| used_by(&a.name, &a.mqtt_topic)));
+        let buttons = profile.buttons.iter();
+        topics.extend(buttons.map(|b| used_by(&b.name, &b.mqtt_topic)));
         for button in &profile.buttons {
             let extra = &button.extra;
             let used = [&extra.state_topic, &extra.off_topic];
             let used = used.into_iter().filter(|t| !t.is_empty());
             let more = extra.also.iter().chain(used);
-            topics.extend(more.map(|topic| (&*button.name, &**topic)));
+            topics.extend(more.map(|topic| used_by(&button.name, topic)));
         }
-        topics.extend(profile.leds.iter().map(|l| (&*l.name, &*l.mqtt_topic)));
-        topics.extend(profile.gauges.iter().map(|g| (&*g.name, &*g.mqtt_topic)));
+        topics.extend(profile.leds.iter().map(|l| used_by(&l.name, &l.mqtt_topic)));
+        let gauges = profile.gauges.iter();
+        topics.extend(gauges.map(|g| used_by(&g.name, &g.mqtt_topic)));
         let controls = profile.screen_controls.iter();
-        topics.extend(controls.map(|c| (&*c.label, &*c.mqtt_topic)));
-        for (name, topic) in topics {
+        topics.extend(controls.map(|c| used_by(&c.label, &c.mqtt_topic)));
+        for Used { control, topic } in topics {
             if topic.is_empty() {
-                self.warning(Doubt::NoTopic(name.into()));
+                self.warning(Doubt::NoTopic(control.into()));
             } else if !topic.contains('/') {
                 self.warning(Doubt::BareTopic {
-                    name: name.into(),
+                    name: control.into(),
                     topic: topic.into(),
                 });
             }
         }
     }
+}
+
+/// A topic and the control that uses it.
+struct Used<'a> {
+    control: &'a str,
+    topic: &'a str,
 }
 
 #[cfg(test)]
@@ -275,7 +285,7 @@ mod tests {
         p.axes[1].mqtt_topic.clear();
         p.leds[1].mqtt_topic = p.leds[0].mqtt_topic.clone();
         p.leds[1].threshold = p.leds[0].threshold;
-        assert!(validate(&p).errors.is_empty());
+        assert_eq!(validate(&p).errors, []);
     }
 
     #[test]
@@ -290,10 +300,10 @@ mod tests {
             ("Axis 0 needs", |p| p.axes[0].name.clear()),
             ("Button 0 needs", |p| p.buttons[0].name.clear()),
             ("Duplicate index: Axis", |p| {
-                p.axes[1].index = p.axes[0].index
+                p.axes[1].index = p.axes[0].index;
             }),
             ("Duplicate axis topic", |p| {
-                p.axes[1].mqtt_topic = p.axes[0].mqtt_topic.clone()
+                p.axes[1].mqtt_topic = p.axes[0].mqtt_topic.clone();
             }),
             ("Conflicting LED thresholds", |p| {
                 p.leds[1].mqtt_topic = p.leds[0].mqtt_topic.clone();
@@ -301,7 +311,7 @@ mod tests {
                 p.leds[0].threshold = 0.2;
             }),
             ("Duplicate index: Button", |p| {
-                p.buttons[1].index = p.buttons[0].index
+                p.buttons[1].index = p.buttons[0].index;
             }),
             ("LED 0 needs", |p| p.leds[0].name.clear()),
             ("needs an index below 24", |p| p.leds[0].index = 24),
@@ -309,10 +319,10 @@ mod tests {
             ("does not exist", |p| p.leds[0].button = Some(64)),
             ("4 decimals", |p| p.gauges[0].decimals = 5),
             ("longer than 16", |p| {
-                p.screen_controls[0].label = "x".repeat(17)
+                p.screen_controls[0].label = "x".repeat(17);
             }),
             ("longer than 8", |p| {
-                p.screen_controls[0].options[0].label = "x".repeat(9)
+                p.screen_controls[0].options[0].label = "x".repeat(9);
             }),
         ];
         for (message, fault) in faults {

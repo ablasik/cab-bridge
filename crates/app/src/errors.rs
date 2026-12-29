@@ -1,59 +1,60 @@
 //! The words of the window for what went wrong in the bridge. A new error does not compile without them.
 
-use dragon_bridge::error::{Doubt, Error, Fault, Item, Refusal};
+use crate::i18n::Value;
+use dragon_bridge::error::{BridgeError, Doubt, Fault, Item, Refusal};
 
 use crate::i18n::{format, tr};
 
 /// Without the cause, which is in the diagnostics.
-pub fn text(error: &Error) -> String {
+pub fn text(error: &BridgeError) -> String {
     match error {
-        Error::NotConnected => tr("Controller not connected").into(),
-        Error::Ports(_) => tr("The serial ports cannot be read").into(),
-        Error::NoPort(port) => format("Port {port} not found", &[("port", port)]),
-        Error::Open { port, .. } => format(
+        BridgeError::NotConnected => tr("Controller not connected").into(),
+        BridgeError::Ports(_) => tr("The serial ports cannot be read").into(),
+        BridgeError::NoPort(port) => format("Port {port} not found", &[Value::new("port", port)]),
+        BridgeError::Open { port, .. } => format(
             "Failed to open {port}. Another program may be using it, such as the Arduino IDE.",
-            &[("port", port)],
+            &[Value::new("port", port)],
         ),
-        Error::Dtr { port, .. } => format("Failed to set DTR on {port}", &[("port", port)]),
-        Error::Reader(_) => tr("The computer cannot read the controller now").into(),
-        Error::NotReconnected(_) => tr("Reconnection failed. Connect manually.").into(),
-        Error::NeedsCable => tr(
+        BridgeError::Dtr { port, .. } => format("Failed to set DTR on {port}", &[Value::new("port", port)]),
+        BridgeError::Reader(_) => tr("The computer cannot read the controller now").into(),
+        BridgeError::NotReconnected(_) => tr("Reconnection failed. Connect manually.").into(),
+        BridgeError::NeedsCable => tr(
             "Connect the desk to this computer with the DATA cable once. After that Wi-Fi works.",
         )
         .into(),
-        Error::OldFirmware => tr(
+        BridgeError::OldFirmware => tr(
             "The desk has an older firmware than this DragonBridge. Connect it with the DATA cable and update it.",
         )
         .into(),
-        Error::Busy => tr("Another computer is connected to the desk.").into(),
-        Error::NotOnWifi(_) => tr("Controller not found on Wi-Fi").into(),
-        Error::WifiSilent(_) => tr("Controller does not answer on Wi-Fi").into(),
-        Error::Unreachable(_) => tr("Controller settings are not reachable").into(),
-        Error::Answer(_) => tr("The controller gave an odd answer").into(),
-        Error::Refused(refusal) => refused(refusal),
-        Error::InvalidCurve => tr("Invalid curve").into(),
-        Error::NotJson => tr("Choose a JSON file").into(),
-        Error::NoActiveProfile => tr("No active profile").into(),
-        Error::NoProfile(name) => format("Profile '{name}' not found", &[("name", name)]),
-        Error::ProfileExists(name) => {
-            format("A profile named '{name}' already exists", &[("name", name)])
+        BridgeError::Busy => tr("Another computer is connected to the desk.").into(),
+        BridgeError::NotOnWifi(_) => tr("Controller not found on Wi-Fi").into(),
+        BridgeError::WifiSilent(_) => tr("Controller does not answer on Wi-Fi").into(),
+        BridgeError::Unreachable(_) => tr("Controller settings are not reachable").into(),
+        BridgeError::Answer(_) => tr("The controller gave an odd answer").into(),
+        BridgeError::Refused(refusal) => refused(refusal),
+        BridgeError::InvalidCurve => tr("Invalid curve").into(),
+        BridgeError::NotJson => tr("Choose a JSON file").into(),
+        BridgeError::NoActiveProfile => tr("No active profile").into(),
+        BridgeError::NoProfile(name) => format("Profile '{name}' not found", &[Value::new("name", name)]),
+        BridgeError::ProfileExists(name) => {
+            format("A profile named '{name}' already exists", &[Value::new("name", name)])
         }
-        Error::Bundled => tr("A bundled profile cannot be deleted").into(),
-        Error::Faulty(faults) => {
+        BridgeError::Bundled => tr("A bundled profile cannot be deleted").into(),
+        BridgeError::Faulty(faults) => {
             let faults: Vec<_> = faults.iter().map(fault).collect();
             faults.join("; ")
         }
-        Error::Read { path, .. } => format(
+        BridgeError::Read { path, .. } => format(
             "Failed to read {path}",
-            &[("path", &path.display().to_string())],
+            &[Value::new("path", &path.display().to_string())],
         ),
-        Error::Parse { path, .. } => {
-            format("Error in {path}", &[("path", &path.display().to_string())])
+        BridgeError::Parse { path, .. } => {
+            format("Error in {path}", &[Value::new("path", &path.display().to_string())])
         }
-        Error::Save(_) => tr("Failed to save").into(),
-        Error::Delete(_) => tr("Failed to delete").into(),
-        Error::Export(_) => tr("Export failed").into(),
-        Error::SaveSettings(_) => tr("Failed to save the settings").into(),
+        BridgeError::Save(_) => tr("Failed to save").into(),
+        BridgeError::Delete(_) => tr("Failed to delete").into(),
+        BridgeError::Export(_) => tr("Export failed").into(),
+        BridgeError::SaveSettings(_) => tr("Failed to save the settings").into(),
     }
 }
 
@@ -86,67 +87,37 @@ pub fn fault(fault: &Fault) -> String {
         Fault::NoName => tr("Profile name is required").into(),
         Fault::NoLocomotive => tr("Locomotive required").into(),
         Fault::Empty => tr("Profile must have at least 1 axis or button").into(),
-        Fault::TooMany { item, most, found } => {
-            let values = [("max", &*most.to_string()), ("n", &found.to_string())];
-            match item {
-                Item::Axis => format("Max {max} axes allowed, found {n}", &values),
-                Item::Button => format("Max {max} buttons allowed, found {n}", &values),
-                Item::Led => format("Max {max} LEDs allowed, found {n}", &values),
-                Item::Gauge => format("Max {max} gauges allowed, found {n}", &values),
-                Item::ScreenControl => {
-                    format("Max {max} screen controls allowed, found {n}", &values)
-                }
-            }
-        }
-        Fault::Unnamed { item, number } => {
-            let values = [("n", &*number.to_string())];
-            match item {
-                Item::Axis => format("Axis {n} needs a name", &values),
-                Item::Button => format("Button {n} needs a name", &values),
-                Item::Led => format("LED {n} needs a name", &values),
-                Item::Gauge => format("Gauge {n} needs a name", &values),
-                Item::ScreenControl => format("Screen control {n} needs a name", &values),
-            }
-        }
-        Fault::SameIndex { item, index } => {
-            let values = [("n", &*index.to_string())];
-            match item {
-                Item::Button => format("Duplicate button index: {n}", &values),
-                _ => format("Duplicate axis index: {n}", &values),
-            }
-        }
-        Fault::HighIndex { item, name, most } => {
-            let values = [("name", &**name), ("max", &most.to_string())];
-            match item {
-                Item::Button => format("Button '{name}' needs an index below {max}", &values),
-                Item::Led => format("LED '{name}' needs an index below {max}", &values),
-                _ => format("Axis '{name}' needs an index below {max}", &values),
-            }
-        }
-        Fault::SameTopic(topic) => format("Duplicate axis topic: {topic}", &[("topic", topic)]),
+        Fault::TooMany { item, most, found } => too_many(*item, *most, *found),
+        Fault::Unnamed { item, number } => unnamed(*item, *number),
+        Fault::SameIndex { item, index } => same_index(*item, *index),
+        Fault::HighIndex { item, name, most } => high_index(*item, name, *most),
+        Fault::SameTopic(topic) => format(
+            "Duplicate axis topic: {topic}",
+            &[Value::new("topic", topic)],
+        ),
         Fault::NeutralOutside(name) => format(
             "Axis '{name}' has its neutral position outside the travel",
-            &[("name", name)],
+            &[Value::new("name", name)],
         ),
         Fault::StepValues(name) => format(
             "Axis '{name}' needs one stepValue for each label",
-            &[("name", name)],
+            &[Value::new("name", name)],
         ),
         Fault::Thresholds(topic) => format(
             "Conflicting LED thresholds for {topic}",
-            &[("topic", topic)],
+            &[Value::new("topic", topic)],
         ),
         Fault::Threshold(name) => format(
             "LED '{name}' needs a threshold from 0 to 1",
-            &[("name", name)],
+            &[Value::new("name", name)],
         ),
         Fault::NoSuchButton(name) => format(
             "LED '{name}' is in a button that does not exist",
-            &[("name", name)],
+            &[Value::new("name", name)],
         ),
         Fault::Decimals(name) => format(
             "Gauge '{name}' can have 4 decimals at most",
-            &[("name", name)],
+            &[Value::new("name", name)],
         ),
         Fault::Options {
             name,
@@ -155,27 +126,78 @@ pub fn fault(fault: &Fault) -> String {
         } => format(
             "Screen control '{name}' is not valid: type '{type}' with {n} options",
             &[
-                ("name", name),
-                ("type", &kind.to_string()),
-                ("n", &options.to_string()),
+                Value::new("name", name),
+                Value::new("type", &kind.to_string()),
+                Value::new("n", &options.to_string()),
             ],
         ),
         Fault::LongName { name, most } => format(
             "The name '{name}' is longer than {max} letters",
-            &[("name", name), ("max", &most.to_string())],
+            &[
+                Value::new("name", name),
+                Value::new("max", &most.to_string()),
+            ],
         ),
+    }
+}
+
+fn too_many(item: Item, most: usize, found: usize) -> String {
+    let (most, found) = (most.to_string(), found.to_string());
+    let values = [Value::new("max", &most), Value::new("n", &found)];
+    match item {
+        Item::Axis => format("Max {max} axes allowed, found {n}", &values),
+        Item::Button => format("Max {max} buttons allowed, found {n}", &values),
+        Item::Led => format("Max {max} LEDs allowed, found {n}", &values),
+        Item::Gauge => format("Max {max} gauges allowed, found {n}", &values),
+        Item::ScreenControl => format("Max {max} screen controls allowed, found {n}", &values),
+    }
+}
+
+fn unnamed(item: Item, number: usize) -> String {
+    let number = number.to_string();
+    let values = [Value::new("n", &number)];
+    match item {
+        Item::Axis => format("Axis {n} needs a name", &values),
+        Item::Button => format("Button {n} needs a name", &values),
+        Item::Led => format("LED {n} needs a name", &values),
+        Item::Gauge => format("Gauge {n} needs a name", &values),
+        Item::ScreenControl => format("Screen control {n} needs a name", &values),
+    }
+}
+
+fn same_index(item: Item, index: u8) -> String {
+    let index = index.to_string();
+    let values = [Value::new("n", &index)];
+    match item {
+        Item::Button => format("Duplicate button index: {n}", &values),
+        Item::Axis | Item::Led | Item::Gauge | Item::ScreenControl => {
+            format("Duplicate axis index: {n}", &values)
+        }
+    }
+}
+
+fn high_index(item: Item, name: &str, most: usize) -> String {
+    let most = most.to_string();
+    let values = [Value::new("name", name), Value::new("max", &most)];
+    match item {
+        Item::Button => format("Button '{name}' needs an index below {max}", &values),
+        Item::Led => format("LED '{name}' needs an index below {max}", &values),
+        Item::Axis | Item::Gauge | Item::ScreenControl => {
+            format("Axis '{name}' needs an index below {max}", &values)
+        }
     }
 }
 
 pub fn doubt(doubt: &Doubt) -> String {
     match doubt {
-        Doubt::NoStepLabels(name) => {
-            format("Stepped axis '{name}' has no stepLabels", &[("name", name)])
-        }
-        Doubt::NoTopic(name) => format("'{name}' has no MQTT topic", &[("name", name)]),
+        Doubt::NoStepLabels(name) => format(
+            "Stepped axis '{name}' has no stepLabels",
+            &[Value::new("name", name)],
+        ),
+        Doubt::NoTopic(name) => format("'{name}' has no MQTT topic", &[Value::new("name", name)]),
         Doubt::BareTopic { name, topic } => format(
             "'{name}' needs a full MQTT topic (category/field), found '{topic}'",
-            &[("name", name), ("topic", topic)],
+            &[Value::new("name", name), Value::new("topic", topic)],
         ),
     }
 }
@@ -188,7 +210,7 @@ mod tests {
     fn an_error_is_told_in_the_language_of_the_window_without_its_cause() {
         crate::i18n::install();
         let _polish = dragon_bridge_ui::text::scope("pl");
-        let silent = Error::WifiSilent(std::io::Error::other("no data"));
+        let silent = BridgeError::WifiSilent(std::io::Error::other("no data"));
         assert_eq!(text(&silent), "Kontroler nie odpowiada przez Wi-Fi");
         let faults = vec![
             Fault::HighIndex {
@@ -202,7 +224,7 @@ mod tests {
             },
         ];
         assert_eq!(
-            text(&Error::Faulty(faults)),
+            text(&BridgeError::Faulty(faults)),
             "Oś „{max}” musi mieć indeks mniejszy niż 8; Lampka 3 musi mieć nazwę"
         );
     }

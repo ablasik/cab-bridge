@@ -25,7 +25,9 @@ pub fn remembered<T: Saved + Send + Sync + 'static>(key: &'static str) -> RwSign
                 return;
             }
             // A private window or a full store: the page works without it.
-            let _ = storage.set_item(&name, &json);
+            if let Err(e) = storage.set_item(&name, &json) {
+                leptos::logging::warn!("{name} is not kept: {e:?}");
+            }
         }
     });
     signal

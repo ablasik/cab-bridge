@@ -6,7 +6,7 @@ use dragon_bridge::models::{AXIS_CENTER, AxisMapping, ControllerProfile, place_o
 
 use crate::lever::travel;
 
-#[derive(Debug, Default, PartialEq)]
+#[derive(Debug, Default, PartialEq, Eq)]
 pub struct Readout {
     /// A name or a number, as it is shown.
     pub value: Option<String>,
@@ -52,7 +52,7 @@ pub fn read_lever(
         let at = index(round(travel(a.neutral, part, 0.0, last as f64)));
         let at = at.min(last);
         return Readout {
-            value: Some(a.step_labels[at].clone()),
+            value: a.step_labels.get(at).cloned(),
             step: Some(Step {
                 at,
                 count: last + 1,

@@ -21,7 +21,7 @@ use crate::text::Pattern;
 /// How long the parts need to their place, in milliseconds.
 const DURATION: f64 = 900.0;
 /// The glow of the parts that come in.
-const NEW: Rgb = Rgb::hex(0xffb52e);
+const NEW: Rgb = Rgb::hex(0xff_b5_2e);
 
 pub struct Shown {
     pub stage: Stage,
@@ -72,11 +72,17 @@ impl Bounds {
     }
 }
 
+/// A mesh of a part with the material it has in the model.
+struct Surface {
+    id: ObjectId,
+    plain: Arc<Material>,
+}
+
 struct Part {
     pieces: Pieces,
     id: ObjectId,
     place: Vector3,
-    meshes: Vec<(ObjectId, Arc<Material>)>,
+    meshes: Vec<Surface>,
     bounds: Bounds,
 }
 
@@ -116,9 +122,9 @@ pub struct View {
     /// Frame all parts, not only the new ones.
     whole: bool,
     focus: Focus,
-    pub orbit: Orbit,
+    orbit: Orbit,
     /// Turned by hand: a new size of the window keeps the view.
-    pub free: bool,
+    free: bool,
     flight: Option<Flight>,
 }
 
@@ -151,10 +157,14 @@ async fn fetch(url: &str) -> Result<Vec<u8>, JsValue> {
     Ok(out)
 }
 
+/// The canvas as the graphics card sees it, with the card that draws on it.
+struct Gpu {
+    surface: wgpu::Surface<'static>,
+    adapter: wgpu::Adapter,
+}
+
 /// WebGPU, else WebGL 2.
-async fn gpu(
-    canvas: &HtmlCanvasElement,
-) -> Result<(wgpu::Surface<'static>, wgpu::Adapter), JsValue> {
+async fn gpu(canvas: &HtmlCanvasElement) -> Result<Gpu, JsValue> {
     let instance = |backends| {
         let mut wanted = wgpu::InstanceDescriptor::new_without_display_handle();
         wanted.backends = backends;
@@ -163,8 +173,10 @@ async fn gpu(
     let on = || wgpu::SurfaceTarget::Canvas(canvas.clone());
     // A canvas keeps its first kind of context for ever: WebGPU is asked before it gets the canvas.
     let web = instance(wgpu::Backends::BROWSER_WEBGPU);
-    if let Ok(adapter) = web.request_adapter(&Default::default()).await {
-        return Ok((web.create_surface(on()).map_err(text)?, adapter));
+    let any = wgpu::RequestAdapterOptions::default();
+    if let Ok(adapter) = web.request_adapter(&any).await {
+        let surface = web.create_surface(on()).map_err(text)?;
+        return Ok(Gpu { surface, adapter });
     }
     let gl = instance(wgpu::Backends::GL);
     let surface = gl.create_surface(on()).map_err(text)?;
@@ -173,7 +185,7 @@ async fn gpu(
         ..Default::default()
     };
     let adapter = gl.request_adapter(&wanted).await.map_err(text)?;
-    Ok((surface, adapter))
+    Ok(Gpu { surface, adapter })
 }
 
 /// Whether nothing should fly: the reader asked the system for that, or does not look.
@@ -188,24 +200,28 @@ fn still() -> bool {
 fn configuration(
     surface: &wgpu::Surface<'_>,
     adapter: &wgpu::Adapter,
-) -> wgpu::SurfaceConfiguration {
+) -> Result<wgpu::SurfaceConfiguration, JsValue> {
     let caps = surface.get_capabilities(adapter);
     let srgb = caps.formats.iter().find(|f| f.is_srgb());
     let clear = caps
         .alpha_modes
         .iter()
         .find(|m| **m == wgpu::CompositeAlphaMode::PreMultiplied);
-    wgpu::SurfaceConfiguration {
+    let format = srgb.or_else(|| caps.formats.first());
+    let format = *format.ok_or_else(|| text("the canvas takes no picture format"))?;
+    let alpha_mode = clear.or_else(|| caps.alpha_modes.first());
+    let alpha_mode = *alpha_mode.ok_or_else(|| text("the canvas takes no transparency mode"))?;
+    Ok(wgpu::SurfaceConfiguration {
         usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
-        format: *srgb.unwrap_or(&caps.formats[0]),
+        format,
         width: 1,
         height: 1,
         present_mode: wgpu::PresentMode::Fifo,
-        alpha_mode: *clear.unwrap_or(&caps.alpha_modes[0]),
+        alpha_mode,
         view_formats: vec![],
         desired_maximum_frame_latency: 2,
         color_space: wgpu::SurfaceColorSpace::Srgb,
-    }
+    })
 }
 
 fn lit_scene() -> Scene {
@@ -220,14 +236,15 @@ fn lit_scene() -> Scene {
         Rgb::default(),
     ));
     scene.add_light(HemisphereLight::new(
-        Color::from_hex(0xeaf2ff),
-        Color::from_hex(0x59606e),
+        Color::from_hex(0xea_f2_ff),
+        Color::from_hex(0x59_60_6e),
         0.75,
     ));
     for (at, light) in [([-300.0, 600.0, 350.0], 1.7), ([400.0, 200.0, -300.0], 0.7)] {
         let way = (Vector3::new(at[0], at[1], at[2]) * -1.0).normalize();
-        scene
-            .add_light(DirectionalLight::new(Color::from_hex(0xffffff), light).with_direction(way));
+        scene.add_light(
+            DirectionalLight::new(Color::from_hex(0xff_ff_ff), light).with_direction(way),
+        );
     }
     scene
 }
@@ -244,7 +261,7 @@ impl View {
         scene.update_world();
         let parts = parts(&scene, &added, names)?;
 
-        let (surface, adapter) = gpu(&canvas).await?;
+        let Gpu { surface, adapter } = gpu(&canvas).await?;
         let asked = wgpu::DeviceDescriptor {
             required_features: threers::gpu::renderer_features(&adapter),
             // The least that WebGL 2 promises is too little for the lit materials.
@@ -253,8 +270,8 @@ impl View {
         };
         let (device, queue) = adapter.request_device(&asked).await.map_err(text)?;
         let (device, queue) = (Arc::new(device), Arc::new(queue));
-        let config = configuration(&surface, &adapter);
-        let mut renderer = Renderer::new_lazy(device.clone(), queue, config.format, 1, 1);
+        let config = configuration(&surface, &adapter)?;
+        let mut renderer = Renderer::new_lazy(Arc::clone(&device), queue, config.format, 1, 1);
         renderer.set_msaa(4);
         renderer.set_tone_mapping(ToneMapping::AcesFilmic, 1.0);
         let mut view = Self {
@@ -286,8 +303,16 @@ impl View {
         self.parts.iter().map(|p| p.pieces.clone()).collect()
     }
 
-    fn size(&self) -> (f32, f32) {
-        (self.config.width as f32, self.config.height as f32)
+    fn size(&self) -> Size {
+        Size {
+            width: self.config.width as f32,
+            height: self.config.height as f32,
+        }
+    }
+
+    /// The camera, for the hand to move.
+    pub fn orbit_mut(&mut self) -> &mut Orbit {
+        &mut self.orbit
     }
 
     /// Takes the size of the canvas on the page.
@@ -299,18 +324,17 @@ impl View {
             reason = "whole pixels of a page"
         )]
         let side = |points: i32| ((f64::from(points) * scale) as u32).max(1);
-        let size = (
-            side(self.canvas.client_width()),
-            side(self.canvas.client_height()),
-        );
-        if size == (self.config.width, self.config.height) {
+        let width = side(self.canvas.client_width());
+        let height = side(self.canvas.client_height());
+        if width == self.config.width && height == self.config.height {
             return;
         }
-        (self.config.width, self.config.height) = size;
-        self.canvas.set_width(size.0);
-        self.canvas.set_height(size.1);
+        self.config.width = width;
+        self.config.height = height;
+        self.canvas.set_width(width);
+        self.canvas.set_height(height);
         self.surface.configure(&self.device, &self.config);
-        self.renderer.resize(size.0, size.1);
+        self.renderer.resize(width, height);
         let end = self.framed();
         match &mut self.flight {
             Some(flight) => flight.to = end,
@@ -326,8 +350,8 @@ impl View {
             radius,
             from,
         } = self.focus;
-        let (w, h) = self.size();
-        let away = turned(from).normalize() * Orbit::distance(radius * 1.12, w, h);
+        let Size { width, height } = self.size();
+        let away = turned(from).normalize() * Orbit::distance(radius * 1.12, width, height);
         Orbit {
             eye: middle + away,
             target: middle,
@@ -351,7 +375,7 @@ impl View {
             }
             let through = shown.through.as_ref();
             let clear = way.is_none() && through.is_some_and(|t| t.is_match(name));
-            for (id, plain) in &p.meshes {
+            for Surface { id, plain } in &p.meshes {
                 let Some(node) = self.scene.get_mut(*id) else {
                     continue;
                 };
@@ -362,7 +386,7 @@ impl View {
                     } else if clear {
                         looks.clear(plain)
                     } else {
-                        plain.clone()
+                        Arc::clone(plain)
                     };
                 }
             }
@@ -423,8 +447,8 @@ impl View {
                 self.flight = None;
             }
         }
-        let (w, h) = self.size();
-        let camera = self.orbit.camera(w, h);
+        let Size { width, height } = self.size();
+        let camera = self.orbit.camera(width, height);
         match self.surface.get_current_texture() {
             wgpu::CurrentSurfaceTexture::Success(frame)
             | wgpu::CurrentSurfaceTexture::Suboptimal(frame) => {
@@ -435,7 +459,11 @@ impl View {
                     .render(&mut self.scene, &camera, &target, false);
                 self.renderer.queue_arc().present(frame);
             }
-            _ => {
+            wgpu::CurrentSurfaceTexture::Timeout
+            | wgpu::CurrentSurfaceTexture::Occluded
+            | wgpu::CurrentSurfaceTexture::Outdated
+            | wgpu::CurrentSurfaceTexture::Lost
+            | wgpu::CurrentSurfaceTexture::Validation => {
                 self.surface.configure(&self.device, &self.config);
                 moves = true;
             }
@@ -446,18 +474,25 @@ impl View {
     /// The part at a point of the picture, 0 to 1 from the top left.
     pub fn pick(&mut self, x: f32, y: f32) -> Option<String> {
         self.scene.update_world();
-        let (w, h) = self.size();
-        let camera = self.orbit.camera(w, h);
+        let Size { width, height } = self.size();
+        let camera = self.orbit.camera(width, height);
         let mut ray = Raycaster::new(Vector3::ZERO, Vector3::UP, camera.near, camera.far);
         ray.set_from_camera(Vector2::new(x * 2.0 - 1.0, 1.0 - y * 2.0), &camera);
         let hits = ray.intersect_object(&self.scene.arena, self.scene.root, true);
         hits.iter().find_map(|hit| {
-            let holds = |p: &&Part| p.meshes.iter().any(|(id, _)| *id == hit.object);
+            let holds = |p: &&Part| p.meshes.iter().any(|mesh| mesh.id == hit.object);
             let part = self.parts.iter().find(holds)?;
             let seen = self.scene.arena.nodes.get(part.id)?.visible;
             seen.then(|| part.pieces.name.clone())
         })
     }
+}
+
+/// Of the picture, in pixels.
+#[derive(Clone, Copy)]
+struct Size {
+    width: f32,
+    height: f32,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
@@ -469,7 +504,14 @@ enum Look {
 /// Changed materials, one for all parts that shared the old one.
 #[derive(Default)]
 struct Looks {
-    made: HashMap<(*const Material, Look), Arc<Material>>,
+    made: HashMap<Changed, Arc<Material>>,
+}
+
+/// An old material and what was done to it.
+#[derive(PartialEq, Eq, Hash)]
+struct Changed {
+    plain: *const Material,
+    look: Look,
 }
 
 impl Looks {
@@ -479,16 +521,18 @@ impl Looks {
         look: Look,
         change: impl FnOnce(&mut StandardMaterial),
     ) -> Arc<Material> {
-        let made = self.made.entry((Arc::as_ptr(plain), look));
-        made.or_insert_with(|| match plain.as_ref() {
-            Material::Standard(old) => {
-                let mut m = old.clone();
-                change(&mut m);
-                Arc::new(m.into())
-            }
-            _ => plain.clone(),
-        })
-        .clone()
+        let made = self.made.entry(Changed {
+            plain: Arc::as_ptr(plain),
+            look,
+        });
+        Arc::clone(made.or_insert_with(|| {
+            let Material::Standard(old) = plain.as_ref() else {
+                return Arc::clone(plain);
+            };
+            let mut m = old.clone();
+            change(&mut m);
+            Arc::new(m.into())
+        }))
     }
 
     fn fresh(&mut self, plain: &Arc<Material>) -> Arc<Material> {
@@ -532,7 +576,10 @@ fn parts(scene: &Scene, added: &[ObjectId], names: Vec<Pieces>) -> Result<Vec<Pa
             let ObjectKind::Mesh(mesh) = &n.kind else {
                 continue;
             };
-            meshes.push((id, mesh.material.clone()));
+            meshes.push(Surface {
+                id,
+                plain: Arc::clone(&mesh.material),
+            });
             let b = mesh.geometry.bounding_box_cached();
             for i in 0..8 {
                 let side = |bit: u8, low: f32, high: f32| if i & bit == 0 { low } else { high };

@@ -50,7 +50,7 @@ const LIST: &str = ".generated";
 fn web() -> Result<BTreeMap<String, Vec<u8>>, Error> {
     // A folder of its own: this program can itself be started by a cargo that holds the other one.
     let target = Path::new(ROOT).join("target/web");
-    let done = Command::new(env::var_os("CARGO").unwrap_or("cargo".into()))
+    let done = Command::new(env::var_os("CARGO").unwrap_or_else(|| "cargo".into()))
         .current_dir(ROOT)
         .args(["build", "--locked", "--package", "dragon-bridge-web"])
         .args(["--target", "wasm32-unknown-unknown", "--profile", "web"])

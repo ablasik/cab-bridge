@@ -15,7 +15,8 @@ use crate::i18n::tr;
 use crate::lcd::Lcd;
 use crate::page::{Content, Cx, Page};
 use crate::ready::{Action, next_step};
-use crate::widgets::{eyebrow, heading, icon, jump, note, side_name, split_panel, title};
+use crate::viewport::Shown;
+use crate::widgets::{Panels, eyebrow, heading, icon, jump, note, side_name, split_panel, title};
 use crate::{desk_stage, first_run, screen, signals, twin, viewport};
 
 const INSET: f32 = 28.0;
@@ -29,35 +30,40 @@ pub fn show(
     demo: &mut Demo,
     mut panel: Option<&mut dyn Content>,
 ) {
-    let (stage, right) = split_panel(ui.max_rect());
+    let Panels {
+        page: stage,
+        side: right,
+    } = split_panel(ui.max_rect());
     ui.scope_builder(UiBuilder::new().max_rect(stage), |ui| {
-        let modular = demo.on || twin::is_desk(cx.v);
-        let replaced = !demo.on
+        let modular = demo.is_on() || twin::is_desk(cx.v);
+        let replaced = !demo.is_on()
             && match panel.as_deref_mut() {
                 Some(page) => page.picture(ui, cx),
                 None if !modular => {
-                    desk_stage::list(ui, cx, &entries(cx)[1..]);
+                    // Without the first one, the whole desk.
+                    let parts: Vec<_> = entries(cx).into_iter().skip(1).collect();
+                    desk_stage::list(ui, cx, &parts);
                     true
                 }
                 None => false,
             };
         // The first page, and one without a flat picture of its own.
-        let flat = !replaced && !demo.on && cx.nav.flat;
+        let flat = !replaced && !demo.is_on() && cx.nav.flat;
         if flat {
             desk_stage::flat(ui, cx);
         } else if !replaced {
             // The demo keeps its controls below the picture, above the dock.
-            let below = if demo.on { 210.0 } else { 0.0 };
+            let below = if demo.is_on() { 210.0 } else { 0.0 };
             let (above, controls) = stage.split_top_bottom_at_y(stage.bottom() - below);
             ui.scope_builder(UiBuilder::new().max_rect(above), |ui| picture(ui, cx, demo));
-            if demo.on {
+            if demo.is_on() {
                 let controls = controls.with_max_y(controls.bottom() - INSET - 62.0);
                 let controls = controls.shrink2(vec2(INSET, 0.0));
                 ui.scope_builder(UiBuilder::new().max_rect(controls), |ui| demo.show(ui));
             }
         }
         let switch = modular.then_some(!replaced && !flat);
-        head(ui, stage, cx, demo.on, switch);
+        head(ui, stage, cx, demo.is_on(), switch);
         dock(ui, stage, cx);
     });
     let p = Palette::get();
@@ -75,9 +81,9 @@ pub fn show(
                     ui.set_max_width(room.width());
                     custom_haptics(ui, cx);
                     match panel {
-                        Some(_) if demo.on && demo.panel(ui, cx.nav.page) => {}
+                        Some(_) if demo.is_on() && demo.panel(ui, cx.nav.page) => {}
                         Some(panel) => panel.show(ui, cx),
-                        None if demo.on => {
+                        None if demo.is_on() => {
                             title(ui, tr("Local demo"));
                             parts(ui, cx, true);
                         }
@@ -98,7 +104,7 @@ pub fn lever_number(cx: &Cx<'_>, side: Side) -> usize {
     let drive = drive.unwrap_or(0);
     match side {
         Side::Drive => drive,
-        Side::Brake => brake.unwrap_or(usize::from(drive == 0)),
+        Side::Brake => brake.unwrap_or_else(|| usize::from(drive == 0)),
     }
 }
 
@@ -108,7 +114,13 @@ fn shot(cx: &Cx<'_>) -> Shot {
         Page::Levers => Shot::DriveLever,
         Page::Buttons => Shot::Buttons,
         Page::Screen => Shot::Screen,
-        _ => Shot::Perspective,
+        Page::Desk
+        | Page::Telemetry
+        | Page::Vehicles
+        | Page::Editor
+        | Page::Haptics
+        | Page::Service
+        | Page::Settings => Shot::Perspective,
     }
 }
 
@@ -119,16 +131,24 @@ fn picture(ui: &mut egui::Ui, cx: &mut Cx<'_>, demo: &mut Demo) {
     let mut pose = twin::pose(cx.v);
     if let Some(button) = cx.nav.button.filter(|_| cx.nav.page == Page::Buttons) {
         pose.lights.retain(|l| l.button != button);
-        pose.lights.push(twin::light(button, rgb(0xffba33)));
+        pose.lights.push(twin::light(button, rgb(0xff_ba_33)));
     }
     let lcd = glass(cx);
     let stage = ui.max_rect();
-    let picked = cx.desk.show(ui, gpu, &pose, viewport::backdrop(), lcd);
-    if !demo.on && cx.nav.page == Page::Desk && cx.desk.rests_at(Shot::Perspective) {
+    let picked = cx.desk.show(
+        ui,
+        gpu,
+        Shown {
+            pose: &pose,
+            backdrop: viewport::backdrop(),
+            lcd,
+        },
+    );
+    if !demo.is_on() && cx.nav.page == Page::Desk && cx.desk.rests_at(Shot::Perspective) {
         desk_stage::labels(ui, cx, stage, &pose);
     }
     let Some(part) = picked else { return };
-    if demo.on {
+    if demo.is_on() {
         return demo.input(part);
     }
     match part {
@@ -152,7 +172,7 @@ fn glass(cx: &Cx<'_>) -> Lcd {
 }
 
 /// Force curves of the haptics editor that are on the desk, with the way back to the presets.
-fn custom_haptics(ui: &mut egui::Ui, cx: &mut Cx<'_>) {
+fn custom_haptics(ui: &mut egui::Ui, cx: &Cx<'_>) {
     let Some(live) = twin::live(cx.v).filter(|l| l.custom_mask != 0) else {
         return;
     };
@@ -191,7 +211,7 @@ fn head(ui: &mut egui::Ui, stage: Rect, cx: &mut Cx<'_>, demo: bool, solid: Opti
     ui.scope_builder(UiBuilder::new().max_rect(head), |ui| {
         eyebrow(ui, tr(if demo { "Local demo" } else { "Active vehicle" }));
         let profile = cx.v.profile.as_ref();
-        let label = profile.map_or(tr("Choose a vehicle"), |p| p.title());
+        let label = profile.map_or_else(|| tr("Choose a vehicle"), |p| p.title());
         let title = RichText::new(label).font(heading(30.0)).color(p.ink);
         let vehicle = ui.add_enabled(!demo, egui::Button::new(title).frame(false));
         if vehicle.clicked() {
@@ -226,7 +246,7 @@ fn head(ui: &mut egui::Ui, stage: Rect, cx: &mut Cx<'_>, demo: bool, solid: Opti
     ui.scope_builder(UiBuilder::new().max_rect(at).layout(layout), |ui| {
         let own = shot(cx);
         ui.allocate_ui(vec2(140.0, 36.0), |ui| desk_stage::camera(ui, cx, own));
-        if cx.desk.free && kit::button(ui, tr("Reset view"), kit::Button::Normal).clicked() {
+        if cx.desk.turned() && kit::button(ui, tr("Reset view"), kit::Button::Normal).clicked() {
             cx.desk.look(own);
         }
     });
@@ -235,9 +255,9 @@ fn head(ui: &mut egui::Ui, stage: Rect, cx: &mut Cx<'_>, demo: bool, solid: Opti
 pub struct Entry {
     pub picture: Lucide,
     pub label: String,
-    page: Page,
+    pub page: Page,
     /// The lever behind it.
-    lever: Option<usize>,
+    pub lever: Option<usize>,
 }
 
 /// The parts of the controller. One that is not the desk has its own levers.
@@ -277,7 +297,7 @@ pub fn go(cx: &mut Cx<'_>, entry: &Entry) {
 }
 
 /// The parts of the desk below the picture.
-fn dock(ui: &mut egui::Ui, stage: Rect, cx: &mut Cx<'_>) {
+fn dock(ui: &egui::Ui, stage: Rect, cx: &mut Cx<'_>) {
     let p = Palette::get();
     let font = FontId::proportional(14.0);
     let entries = entries(cx);
@@ -322,7 +342,7 @@ fn dock(ui: &mut egui::Ui, stage: Rect, cx: &mut Cx<'_>) {
 
 fn ready(ui: &mut egui::Ui, cx: &mut Cx<'_>) {
     let p = Palette::get();
-    let sending = get_bridge_mode(&cx.link.bridge) == BridgeMode::Mqtt;
+    let sending = get_bridge_mode(cx.link.bridge()) == BridgeMode::Mqtt;
     let step = next_step(cx.v, sending);
     let (picture, color, title) = match (&step, &cx.v.port) {
         (None, _) => (Lucide::CircleCheck, p.success, tr("Ready to drive")),
@@ -337,7 +357,7 @@ fn ready(ui: &mut egui::Ui, cx: &mut Cx<'_>) {
     note(
         ui,
         step.as_ref()
-            .map_or(tr("All set. You can drive."), |s| s.text),
+            .map_or_else(|| tr("All set. You can drive."), |s| s.text),
     );
     if let Some(action) = step.and_then(|s| s.action) {
         ui.add_space(10.0);

@@ -7,7 +7,7 @@ use egui::{Align, Event, Key, Layout, Modifiers, RichText, Ui, UiBuilder};
 use egui_lucide::Lucide;
 
 use dragon_bridge::commands::controller::{Curve, CurveCommand, CurveRequest, export_curve};
-use dragon_bridge::error::Error;
+use dragon_bridge::error::BridgeError;
 use dragon_bridge::state::Bridge;
 use dragon_bridge_scene::Side;
 
@@ -17,6 +17,7 @@ use crate::haptics_curve::{
     from_preset, library, protected_range,
 };
 use crate::haptics_device::{self as device, Action, Device};
+use crate::haptics_simulator::Released;
 use crate::haptics_simulator::Simulator;
 use crate::i18n::tr;
 use crate::live::{Link, View};
@@ -104,11 +105,17 @@ fn vehicle(v: &View) -> &str {
     v.profile.as_ref().map_or("", |p| p.name.as_str())
 }
 
-fn compiled(p: &Profile, v: &View, side: Side) -> (Guard, Compiled) {
+/// A curve compiled for the lever on the desk, and the range it was held to.
+struct Checked {
+    guard: Guard,
+    result: Compiled,
+}
+
+fn compiled(p: &Profile, v: &View, side: Side) -> Checked {
     let lever = twin::lever(v, side).and_then(|i| v.config.as_ref()?.levers.get(i));
     let guard = protected_range(p.feel(), lever);
     let result = compile(p, &guard);
-    (guard, result)
+    Checked { guard, result }
 }
 
 impl Haptics {
@@ -127,7 +134,7 @@ impl Haptics {
             self.undo.push(self.p.clone());
         }
         self.changed_at = now;
-        self.simulator.running = false;
+        self.simulator.pause();
         self.p = next;
     }
 
@@ -136,7 +143,7 @@ impl Haptics {
             return;
         };
         self.p = previous;
-        self.simulator.running = false;
+        self.simulator.pause();
         self.changed_at = f64::NEG_INFINITY;
         self.selected = 1;
     }
@@ -148,7 +155,7 @@ impl Haptics {
         }
         self.selected = first_selected(&next);
         self.p = next;
-        self.simulator.running = false;
+        self.simulator.pause();
         self.compare = Compare::Base;
         self.undo.clear();
         self.changed_at = f64::NEG_INFINITY;
@@ -163,7 +170,7 @@ impl Haptics {
     }
 
     fn valid(&self, v: &View) -> Option<Profile> {
-        let (_, result) = compiled(&self.p, v, self.start.side);
+        let result = compiled(&self.p, v, self.start.side).result;
         self.p.checked().filter(|_| result.error.is_none())
     }
 
@@ -195,7 +202,7 @@ impl Haptics {
 
     fn import(&mut self, cx: &mut Cx<'_>) {
         // The dialog holds the window up, so a trial ends first.
-        self.device.stop_trial(&cx.link.bridge);
+        self.device.stop_trial(cx.link.bridge());
         let dialog = rfd::FileDialog::new().add_filter("JSON", &["json"]);
         if let Some(path) = dialog.pick_file() {
             self.import_file(&path, cx);
@@ -203,7 +210,7 @@ impl Haptics {
     }
 
     fn export(&self, cx: &mut Cx<'_>) {
-        self.device.stop_trial(&cx.link.bridge);
+        self.device.stop_trial(cx.link.bridge());
         let suggested = format!("{}.json", self.p.name.trim().replace('/', "-"));
         let dialog = rfd::FileDialog::new()
             .add_filter("JSON", &["json"])
@@ -220,7 +227,7 @@ impl Haptics {
             cx.nav.complain(tr("Invalid curve file"));
             return;
         };
-        match compiled(&doc, cx.v, self.start.side).1.error {
+        match compiled(&doc, cx.v, self.start.side).result.error {
             Some(error) => cx.nav.complain(tr(error)),
             None => self.ask_to_open(doc, Place::File),
         }
@@ -230,7 +237,7 @@ impl Haptics {
         let Some(curve) = self.p.checked() else {
             return cx.nav.complain(tr("Export failed"));
         };
-        let json = serde_json::to_string_pretty(&curve).map_err(|e| Error::Export(e.into()));
+        let json = serde_json::to_string_pretty(&curve).map_err(|e| BridgeError::Export(e.into()));
         match json.and_then(|json| export_curve(path, &json)) {
             Ok(()) => cx.nav.say(tr("Curve exported")),
             Err(e) => cx.nav.fail(&e),
@@ -253,7 +260,7 @@ impl Haptics {
         // Nothing runs on the lever of this page, or the desk does not say which one it is.
         let levers = shown.map_or(written, |lever| [lever].into());
         for lever in levers {
-            self.device.stop(&link.bridge, lever, ctx);
+            self.device.stop(link.bridge(), lever, ctx);
         }
     }
 
@@ -280,7 +287,7 @@ impl Haptics {
         });
         if left {
             self.drop_write();
-            self.device.stop_trial(&link.bridge);
+            self.device.stop_trial(link.bridge());
         }
         if !self.stoppable(v) {
             return;
@@ -294,7 +301,23 @@ impl Haptics {
             i.events.retain(|e| match e {
                 Event::Key { key, .. } => !stops(key),
                 Event::Text(text) => text != " ",
-                _ => true,
+                Event::Copy
+                | Event::Cut
+                | Event::Paste(_)
+                | Event::PasteImage(_)
+                | Event::MiddleClickPaste { .. }
+                | Event::ModifiersChanged(_)
+                | Event::PointerMoved(_)
+                | Event::MouseMoved(_)
+                | Event::PointerButton { .. }
+                | Event::PointerGone
+                | Event::Zoom(_)
+                | Event::Rotate(_)
+                | Event::Ime(_)
+                | Event::Touch { .. }
+                | Event::MouseWheel { .. }
+                | Event::WindowFocused(_)
+                | Event::AccessKitActionRequest(_) => true,
             });
             pressed
         });
@@ -375,8 +398,11 @@ impl Haptics {
                     CurveCommand::Trial(curve) | CurveCommand::Apply(curve) => Some(curve.revision),
                     CurveCommand::Stop => None,
                 };
-                if state.ready && made_for.is_some() && revision == made_for {
-                    self.device.write(&cx.link.bridge, request, ui.ctx());
+                if state.gate == crate::haptics_device::Gate::Open
+                    && made_for.is_some()
+                    && revision == made_for
+                {
+                    self.device.write(cx.link.bridge(), request, ui.ctx());
                 } else {
                     self.device.refuse();
                 }
@@ -467,11 +493,16 @@ impl Haptics {
     fn aside(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {
         let now = ui.input(|i| i.time);
         ui.spacing_mut().item_spacing.y = 8.0;
-        let (guard, result) = compiled(&self.p, cx.v, self.start.side);
+        let Checked { guard, result } = compiled(&self.p, cx.v, self.start.side);
         let valid = self.p.checked().is_some() && result.error.is_none();
         let side = self.start.side;
-        self.simulator
-            .show(ui, cx, &self.p, &result.points, side, valid);
+        let curve = Released {
+            profile: &self.p,
+            points: &result.points,
+            side,
+            valid,
+        };
+        self.simulator.show(ui, cx, &curve);
         self.sliders(ui, now);
         let state = self.device_state(cx.v);
         if cx.v.live.is_some() {
@@ -544,7 +575,7 @@ fn slider(
 impl Content for Haptics {
     fn leave(&mut self, link: &Link) {
         self.question = None;
-        self.device.stop_trial(&link.bridge);
+        self.device.stop_trial(link.bridge());
     }
 
     fn quit(&mut self, bridge: &Bridge) {

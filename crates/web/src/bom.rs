@@ -13,7 +13,7 @@ pub enum Cables {
     Own,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Options {
     pub desks: u32,
     pub cables: Cables,
@@ -378,12 +378,23 @@ fn mechanics_row(row: &[String], prices: &HashMap<String, Priced>, o: &Options) 
     })
 }
 
-/// The number and the unit of an amount such as "2 m". Without a number it is one.
-fn amount(text: &str) -> (u32, &str) {
+struct Amount<'a> {
+    number: u32,
+    unit: &'a str,
+}
+
+/// An amount such as "2 m". Without a number it is one.
+fn amount(text: &str) -> Amount<'_> {
     let unit = text.trim_start_matches(|c: char| c.is_ascii_digit());
-    match text[..text.len() - unit.len()].parse() {
-        Ok(number) => (number, unit.trim()),
-        Err(_) => (1, ""),
+    match text.strip_suffix(unit).unwrap_or_default().parse() {
+        Ok(number) => Amount {
+            number,
+            unit: unit.trim(),
+        },
+        Err(_) => Amount {
+            number: 1,
+            unit: "",
+        },
     }
 }
 
@@ -412,7 +423,10 @@ fn small_row(small: &Small, weights: &[Weight], o: &Options) -> Option<Row> {
         .into_iter()
         .find(|m| filament && text.contains(m.roll()));
     let weight = weights.iter().find(|w| Some(w.material) == material);
-    let (count, unit) = amount(&small.amount);
+    let Amount {
+        number: count,
+        unit,
+    } = amount(&small.amount);
     let need = match weight {
         Some(w) => rolls(w.grams),
         None if starts(text, &ONCE) => count,
@@ -507,7 +521,15 @@ pub fn cost(list: &[Row], c: &Choices) -> Cost {
     for row in list.iter().filter(|r| !c.has(&r.id())) {
         match c.price(row) {
             Some(price) => {
-                out.groups[row.group as usize] += price * f64::from(row.buy) * factor;
+                let [boards, electronics, mechanics, printing, small] = &mut out.groups;
+                let sum = match row.group {
+                    Group::Boards => boards,
+                    Group::Electronics => electronics,
+                    Group::Mechanics => mechanics,
+                    Group::Printing => printing,
+                    Group::Small => small,
+                };
+                *sum += price * f64::from(row.buy) * factor;
             }
             None => out.open += 1,
         }
@@ -533,7 +555,7 @@ pub fn pln(n: f64) -> String {
 /// For a spreadsheet.
 pub fn csv(list: &[Row], c: &Choices) -> String {
     let mut lines = vec![
-        "Group,Part,Order number,Shop,Needed,To buy,Unit,PLN net each,PLN net,At home".to_string(),
+        "Group,Part,Order number,Shop,Needed,To buy,Unit,PLN net each,PLN net,At home".to_owned(),
     ];
     lines.extend(list.iter().map(|r| {
         let price = c.price(r);
@@ -592,10 +614,7 @@ mod tests {
             ballast: true,
             ..Default::default()
         };
-        let two = Options {
-            desks: 2,
-            ..one.clone()
-        };
+        let two = Options { desks: 2, ..one };
         near(
             sum(&Options::default(), Group::Electronics),
             said(r"Together ([\d.]+) PLN net for the parts of one desk")[0],
@@ -617,15 +636,15 @@ mod tests {
         let plain = Options::default();
         let own = Options {
             cables: Cables::Own,
-            ..plain.clone()
+            ..plain
         };
         let ballast = Options {
             ballast: true,
-            ..own.clone()
+            ..own
         };
         let usb = Options {
             wifi: false,
-            ..plain.clone()
+            ..plain
         };
         assert!(has(&plain, "Finished cables") && !has(&plain, "Crimp contact"));
         assert!(!has(&own, "Finished cables") && has(&own, "Crimp contact"));
@@ -659,7 +678,7 @@ mod tests {
         have.have = all.iter().map(Row::id).collect();
         assert_eq!(cost(&all, &have).total, 0.0);
         assert_eq!(csv(&all, &net()).split("\r\n").count(), all.len() + 1);
-        assert_eq!(pln(1234567.5), "1,234,567.50 PLN");
+        assert_eq!(pln(1_234_567.5), "1,234,567.50 PLN");
     }
 
     #[test]

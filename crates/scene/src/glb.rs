@@ -4,7 +4,7 @@
 use zerocopy::little_endian::U32;
 use zerocopy::{FromBytes, Immutable, KnownLayout, Unaligned};
 
-use crate::Error;
+use crate::SceneError;
 
 /// The start of the file with the header of its first chunk, which is always the JSON.
 #[derive(FromBytes, Immutable, KnownLayout, Unaligned)]
@@ -17,17 +17,26 @@ struct Header {
     json_kind: [u8; 4],
 }
 
-pub fn json(glb: &[u8]) -> Result<serde_json::Value, Error> {
-    let (header, rest) = Header::ref_from_prefix(glb).map_err(|_| Error::Cut)?;
+/// # Errors
+///
+/// Fails when the bytes are not a whole binary glTF 2.0 or its description is no JSON.
+pub fn json(glb: &[u8]) -> Result<serde_json::Value, SceneError> {
+    // The only fault there can be: fewer bytes than a header.
+    let Ok((header, rest)) = Header::ref_from_prefix(glb) else {
+        return Err(SceneError::Cut);
+    };
     if (&header.magic, header.version.get(), &header.json_kind) != (b"glTF", 2, b"JSON") {
-        return Err(Error::Foreign);
+        return Err(SceneError::Foreign);
     }
     if usize::try_from(header.length.get()).ok() != Some(glb.len()) {
-        return Err(Error::Cut);
+        return Err(SceneError::Cut);
     }
-    let length = usize::try_from(header.json_length.get()).map_err(|_| Error::Cut)?;
-    let json = rest.get(..length).ok_or(Error::Cut)?;
-    serde_json::from_slice(json).map_err(Error::Description)
+    // A length that does not fit a usize is longer than any model.
+    let Ok(length) = usize::try_from(header.json_length.get()) else {
+        return Err(SceneError::Cut);
+    };
+    let json = rest.get(..length).ok_or(SceneError::Cut)?;
+    serde_json::from_slice(json).map_err(SceneError::Description)
 }
 
 #[cfg(test)]
@@ -56,6 +65,6 @@ mod tests {
         }
         let mut other = good;
         other[0] = b'x';
-        assert!(matches!(json(&other), Err(Error::Foreign)));
+        assert!(matches!(json(&other), Err(SceneError::Foreign)));
     }
 }

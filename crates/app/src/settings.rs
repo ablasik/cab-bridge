@@ -1,5 +1,6 @@
 //! Connection, language, look and the desk's own settings.
 
+use crate::i18n::Value;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
@@ -47,7 +48,10 @@ impl Content for Settings {
     fn show(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {
         let p = Palette::get();
         let whole = ui.max_rect().expand(INSET);
-        let (list, right) = widgets::split_panel(whole);
+        let widgets::Panels {
+            page: list,
+            side: right,
+        } = widgets::split_panel(whole);
         ui.set_clip_rect(whole);
         // Below the line of the header.
         let fill = list.with_min_y(list.top() + 1.0);
@@ -79,14 +83,16 @@ impl Content for Settings {
 
 impl Settings {
     fn refresh(&self, cx: &Cx<'_>) {
-        let ports = self.ports.clone();
+        let ports = Arc::clone(&self.ports);
         cx.run(move |bridge| {
             let last = serial::get_last_serial(bridge).map(|l| l.port);
             let found = Ports {
                 listed: serial::list_serial_ports().unwrap_or_default(),
                 suggested: serial::find_controller().or(last),
             };
-            *ports.lock().unwrap_or_else(|e| e.into_inner()) = found;
+            *ports
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner) = found;
             Ok(())
         });
     }
@@ -107,7 +113,9 @@ impl Settings {
             let was = themes.iter().position(|t| *t == cx.prefs.values.theme);
             let mut chosen = was.unwrap_or(2);
             choose(ui, "theme", tr("Appearance"), &mut chosen, &labels);
-            cx.prefs.values.theme = themes[chosen];
+            if let Some(&theme) = themes.get(chosen) {
+                cx.prefs.values.theme = theme;
+            }
         });
         let hint = tr("Also changes the screen of the desk.");
         row(ui, tr("Language"), Some(hint), |ui| {
@@ -116,21 +124,26 @@ impl Settings {
             let mut chosen = was;
             let names = ["Polski", "English"];
             choose(ui, "language", tr("Language"), &mut chosen, &names);
-            if chosen != was {
+            if chosen != was
+                && let Some(&language) = all.get(chosen)
+            {
                 // Unsaved changes stay: the app only translates the names in them.
-                cx.prefs.values.language = Some(all[chosen]);
+                cx.prefs.values.language = Some(language);
             }
         });
         let hint = tr("Needs External input in the control options of the game.");
         row(ui, tr("Send to SimRail"), Some(hint), |ui| {
-            let mut on = bridge::get_bridge_mode(&cx.link.bridge) == BridgeMode::Mqtt;
+            let mut on = bridge::get_bridge_mode(cx.link.bridge()) == BridgeMode::Mqtt;
             if kit::switch(ui, tr("Send to SimRail"), &mut on).changed() {
                 let mode = if on {
                     BridgeMode::Mqtt
                 } else {
                     BridgeMode::Disabled
                 };
-                cx.run(move |b| bridge::set_bridge_mode(mode, b));
+                cx.run(move |b| {
+                    bridge::set_bridge_mode(mode, b);
+                    Ok(())
+                });
             }
         });
         let hint = tr("Add vehicles, import and share them, and change every detail.");
@@ -160,26 +173,10 @@ impl Settings {
                 self.about = Some(About::default());
             }
         });
-        ui.add_space(8.0);
-        kit::section(ui, "advanced", tr("Advanced settings"), false, |ui| {
-            let available = !cx.draft.dirty() && cx.v.port.is_none() && !cx.v.game;
-            let hint = if available {
-                tr("Explore the digital twin with simulated inputs.")
-            } else {
-                tr("Disconnect the desk and SimRail and save any profile changes first.")
-            };
-            row(ui, tr("Local demo"), Some(hint), |ui| {
-                ui.add_enabled_ui(available, |ui| {
-                    if kit::button(ui, tr("Start demo"), kit::Button::Normal).clicked() {
-                        cx.nav.start_demo = true;
-                        cx.nav.go(Page::Telemetry);
-                    }
-                });
-            });
-        });
+        advanced(ui, cx);
     }
 
-    fn connection(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {
+    fn connection(&mut self, ui: &mut Ui, cx: &Cx<'_>) {
         let p = Palette::get();
         let connected = cx.v.port.is_some();
         ui.add_space(14.0);
@@ -195,7 +192,10 @@ impl Settings {
         ui.add_space(8.0);
 
         let (found, suggested) = {
-            let ports = self.ports.lock().unwrap_or_else(|e| e.into_inner());
+            let ports = self
+                .ports
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
             (ports.listed.clone(), ports.suggested.clone())
         };
         if self.chosen.is_empty() {
@@ -213,13 +213,23 @@ impl Settings {
                 listed.push(port);
             }
         }
-        let name = |port: &str| {
-            if port == wifi::HOST {
-                "Wi-Fi".to_owned()
-            } else {
-                port.to_owned()
-            }
+
+        let choice = PortChoice {
+            value: &value,
+            listed: &listed,
         };
+        let refresh = self.port_row(ui, cx, &choice);
+        if refresh {
+            self.refresh(cx);
+        }
+        ui.add_space(14.0);
+        line(ui, p.line);
+    }
+
+    /// The list of ports with the button that connects. True when the list was opened.
+    fn port_row(&mut self, ui: &mut Ui, cx: &Cx<'_>, choice: &PortChoice<'_>) -> bool {
+        let value = choice.value;
+        let connected = cx.v.port.is_some();
         let busy = self.busy.load(Ordering::Relaxed);
         let mut refresh = false;
         // From the right, so the list of ports takes what the button leaves.
@@ -245,14 +255,10 @@ impl Settings {
                     let shown = if value.is_empty() {
                         tr("Select port").to_owned()
                     } else {
-                        name(&value)
+                        port_name(value)
                     };
                     let menu = kit::dropdown_menu(ui, "port", &shown, |ui| {
-                        for port in &listed {
-                            if ui.selectable_label(value == *port, name(port)).clicked() {
-                                self.chosen = (*port).to_owned();
-                            }
-                        }
+                        self.port_entries(ui, choice);
                     });
                     menu.widget_info(|| {
                         let label = std::format!("{}: {shown}", tr("Port"));
@@ -262,20 +268,26 @@ impl Settings {
                 });
             },
         );
-        if refresh {
-            self.refresh(cx);
+        refresh
+    }
+
+    fn port_entries(&mut self, ui: &mut Ui, choice: &PortChoice<'_>) {
+        for &port in choice.listed {
+            let on = choice.value == port;
+            if ui.selectable_label(on, port_name(port)).clicked() {
+                port.clone_into(&mut self.chosen);
+            }
         }
-        ui.add_space(14.0);
-        line(ui, p.line);
     }
 
     fn toggle(&self, cx: &Cx<'_>, connected: bool) {
         cx.link.take_over();
-        let (busy, port) = (self.busy.clone(), self.chosen.clone());
+        let (busy, port) = (Arc::clone(&self.busy), self.chosen.clone());
         busy.store(true, Ordering::Relaxed);
         cx.run(move |bridge| {
             let done = if connected {
-                serial::serial_disconnect(bridge)
+                serial::serial_disconnect(bridge);
+                Ok(())
             } else {
                 serial::serial_connect(port, BAUD, bridge)
             };
@@ -285,14 +297,50 @@ impl Settings {
     }
 }
 
-/// Wiring, Wi-Fi and updates restart the controller, so they stay on its own page.
-fn controller(ui: &mut Ui, cx: &mut Cx<'_>) {
-    let p = Palette::get();
-    let mut hint = String::new();
-    if let Some(config) = &cx.v.config {
-        let version = format("firmware {version}", &[("version", &config.version)]);
-        hint = std::format!("{}, {version}. ", config.board);
+fn advanced(ui: &mut Ui, cx: &mut Cx<'_>) {
+    ui.add_space(8.0);
+    kit::section(ui, "advanced", tr("Advanced settings"), false, |ui| {
+        let available = !cx.draft.dirty() && cx.v.port.is_none() && !cx.v.game;
+        let hint = if available {
+            tr("Explore the digital twin with simulated inputs.")
+        } else {
+            tr("Disconnect the desk and SimRail and save any profile changes first.")
+        };
+        row(ui, tr("Local demo"), Some(hint), |ui| {
+            ui.add_enabled_ui(available, |ui| {
+                if kit::button(ui, tr("Start demo"), kit::Button::Normal).clicked() {
+                    cx.nav.start_demo = true;
+                    cx.nav.go(Page::Telemetry);
+                }
+            });
+        });
+    });
+}
+
+/// The port that is shown, and those to choose from.
+struct PortChoice<'a> {
+    value: &'a str,
+    listed: &'a [&'a str],
+}
+
+fn port_name(port: &str) -> String {
+    if port == wifi::HOST {
+        "Wi-Fi".to_owned()
+    } else {
+        port.to_owned()
     }
+}
+
+/// Wiring, Wi-Fi and updates restart the controller, so they stay on its own page.
+fn controller(ui: &mut Ui, cx: &Cx<'_>) {
+    let p = Palette::get();
+    let mut hint = cx.v.config.as_ref().map_or_else(String::new, |config| {
+        let version = format(
+            "firmware {version}",
+            &[Value::new("version", &config.version)],
+        );
+        std::format!("{}, {version}. ", config.board)
+    });
     hint += tr("Opens the page of the desk in your browser.");
     if cx.v.wireless() {
         hint += " ";
@@ -372,7 +420,8 @@ fn row(ui: &mut Ui, title: &str, hint: Option<&str>, add: impl FnOnce(&mut Ui)) 
 /// A dropdown named for a screen reader.
 fn choose(ui: &mut Ui, id: &str, label: &str, chosen: &mut usize, options: &[&str]) {
     let menu = kit::dropdown(ui, id, chosen, options);
-    let name = std::format!("{label}: {}", options[*chosen]);
+    let shown = options.get(*chosen).copied().unwrap_or_default();
+    let name = std::format!("{label}: {shown}");
     menu.widget_info(|| egui::WidgetInfo::labeled(egui::Role::ComboBox, true, &name));
 }
 
@@ -503,7 +552,7 @@ mod tests {
         window.run();
         window.get_by_label("Start demo").click();
         window.run();
-        assert!(window.state().demo.on);
+        assert!(window.state().demo.is_on());
         assert_eq!(window.state().nav.page, Page::Telemetry);
     }
 }

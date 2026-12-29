@@ -18,9 +18,13 @@ fn grain() -> Texture {
         .map(|i| {
             seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
             let line = ((i / N) as f32 * std::f32::consts::FRAC_PI_2).sin();
-            (seed as f64 / 4_294_967_296.0) as f32 - 0.5 + 0.45 * line
+            (f64::from(seed) / 4_294_967_296.0) as f32 - 0.5 + 0.45 * line
         })
         .collect();
+    #[expect(
+        clippy::indexing_slicing,
+        reason = "both are taken modulo N, and `height` holds N * N"
+    )]
     let at = |x: usize, y: usize| height[(y % N) * N + x % N];
     let mut texels = Vec::with_capacity(N * N * 4);
     for y in 0..N {
@@ -70,7 +74,7 @@ fn unwrap(g: &mut BufferGeometry) {
 pub fn finish(arena: &mut ObjectArena) {
     let grain = Arc::new(grain());
     let mut done = crate::Shared::new();
-    for (_, node) in arena.nodes.iter_mut() {
+    for (_, node) in &mut arena.nodes {
         let ObjectKind::Mesh(mesh) = &mut node.kind else {
             continue;
         };
@@ -86,10 +90,10 @@ pub fn finish(arena: &mut ObjectArena) {
             let mut m = plain.clone();
             let depth = if node.name == "navy" { 0.105 } else { 0.065 };
             m.normal_scale = Vector2::new(depth, depth);
-            m.normal_map = Some(grain.clone());
+            m.normal_map = Some(Arc::clone(&grain));
             Arc::new(m.into())
         });
-        mesh.material = new.clone();
+        mesh.material = Arc::clone(new);
     }
 }
 

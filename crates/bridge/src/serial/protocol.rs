@@ -4,7 +4,7 @@ use crate::models::{AXIS_MAX, ControllerState, MAX_AXES, now_ms};
 /// Values in a frame of the button panel. The desk sends `MAX_AXES`.
 const PANEL_AXES: usize = 3;
 
-/// Parse a raw serial line from Pico into ControllerState.
+/// Parse a raw serial line from Pico into `ControllerState`.
 /// Format: $A,v0,v1,v2|B,XXXXXXXXXXXXXXXX|C,XXXX
 pub fn parse(line: &str) -> Option<ControllerState> {
     let (axes, buttons) = checked(line)?.strip_prefix("$A,")?.split_once("|B,")?;
@@ -32,7 +32,7 @@ pub fn parse(line: &str) -> Option<ControllerState> {
 }
 
 /// What the driver did on the controller's screen, and in which row.
-#[derive(Debug, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ScreenEvent {
     pub slot: usize,
     pub action: ScreenAction,
@@ -91,7 +91,7 @@ mod tests {
         assert_eq!(state.axes[0], 8192);
         assert_eq!(state.axes[1], 4096);
         assert_eq!(state.axes[2], 0);
-        assert_eq!(state.buttons, 0xFFFF0000);
+        assert_eq!(state.buttons, 0xFFFF_0000);
     }
 
     /// The value every description of this CRC gives, and the same as in the firmware test.
@@ -130,7 +130,8 @@ mod tests {
         let mut wrong = Vec::new();
         for from in 0..both.len() {
             for to in from + 1..=both.len() {
-                let rest = format!("{}{}", &both[..from], &both[to..]);
+                let (before, after) = (both.get(..from).unwrap(), both.get(to..).unwrap());
+                let rest = format!("{before}{after}");
                 for state in rest.lines().filter_map(parse) {
                     let same =
                         |g: &ControllerState| (&g.axes, g.buttons) == (&state.axes, state.buttons);

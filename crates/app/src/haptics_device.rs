@@ -33,9 +33,21 @@ pub struct State {
     pub available: bool,
     pub active: bool,
     pub trial: bool,
-    pub ready: bool,
-    /// Why it is not ready, as a text of the catalogue.
-    pub reason: Option<&'static str>,
+    pub gate: Gate,
+}
+
+/// Whether a curve may be written now.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Gate {
+    Open,
+    /// With the reason as a text of the catalogue, when the driver can do something about it.
+    Closed(Option<&'static str>),
+}
+
+impl Default for Gate {
+    fn default() -> Self {
+        Self::Closed(None)
+    }
 }
 
 /// `lever` is None for a desk without this lever.
@@ -75,9 +87,13 @@ pub fn state(v: &View, lever: Option<usize>, base: u8, valid: bool) -> State {
         s.value == Some(rest)
     });
     let matching = lever.is_some_and(|l| l.feel == Some(base));
-    state.ready = valid && healthy && at_rest && matching && live.trial_mask == 0;
-    if state.available && !state.ready && !trial {
-        state.reason = Some(if !valid {
+    let ready = valid && healthy && at_rest && matching && live.trial_mask == 0;
+    state.gate = if ready {
+        Gate::Open
+    } else if !state.available || trial {
+        Gate::Closed(None)
+    } else {
+        Gate::Closed(Some(if !valid {
             /* tr */
             "Correct the graph before testing."
         } else if !matching {
@@ -89,13 +105,13 @@ pub fn state(v: &View, lever: Option<usize>, base: u8, valid: bool) -> State {
         } else {
             /* tr */
             "Move the lever to neutral, OFF or released."
-        });
-    }
+        }))
+    };
     state
 }
 
 /// What the owner asked for.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Action {
     Trial,
     Apply,
@@ -142,11 +158,11 @@ pub fn show(ui: &mut egui::Ui, device: &Device, s: State) -> Option<Action> {
         "Factory tuning active"
     };
     ui.label(RichText::new(tr(status)).size(14.0).color(p.ink));
-    if let Some(reason) = s.reason {
+    if let Gate::Closed(Some(reason)) = s.gate {
         widgets::note(ui, tr(reason));
     }
     let mut action = None;
-    let idle = s.ready && !device.busy();
+    let idle = s.gate == Gate::Open && !device.busy();
     ui.horizontal_wrapped(|ui| {
         let test = tr("Test 5 s · 25%");
         if controls::button(ui, None, test, kit::Button::Normal, idle && !s.active).clicked() {
@@ -169,7 +185,7 @@ pub fn show(ui: &mut egui::Ui, device: &Device, s: State) -> Option<Action> {
 }
 
 pub struct Device {
-    pub send: Sender,
+    send: Sender,
     /// Writes of a curve on their way.
     busy: Arc<AtomicUsize>,
     /// The last write was refused.
@@ -204,6 +220,12 @@ impl Default for Device {
 }
 
 impl Device {
+    /// A test puts its own desk behind the writes.
+    #[cfg(test)]
+    pub fn send_with(&mut self, send: Sender) {
+        self.send = send;
+    }
+
     pub fn busy(&self) -> bool {
         self.busy.load(Ordering::SeqCst) > 0
     }
@@ -217,7 +239,10 @@ impl Device {
     }
 
     fn written(&self) -> MutexGuard<'_, Vec<Written>> {
-        let mut written = self.written.lock().unwrap_or_else(|e| e.into_inner());
+        let mut written = self
+            .written
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         written.retain(|w| w.until.is_none_or(|until| Instant::now() < until));
         written
     }
@@ -249,10 +274,14 @@ impl Device {
         request: CurveRequest,
         ctx: Option<egui::Context>,
     ) -> JoinHandle<()> {
-        let (send, busy, failed) = (self.send.clone(), self.busy.clone(), self.failed.clone());
+        let (send, busy, failed) = (
+            Arc::clone(&self.send),
+            Arc::clone(&self.busy),
+            Arc::clone(&self.failed),
+        );
         let bridge = bridge.clone();
         let writes = request.command != CurveCommand::Stop;
-        let (written, count, lever) = (self.written.clone(), self.count, request.lever);
+        let (written, count, lever) = (Arc::clone(&self.written), self.count, request.lever);
         failed.store(false, Ordering::SeqCst);
         if writes {
             busy.fetch_add(1, Ordering::SeqCst);
@@ -263,7 +292,9 @@ impl Device {
                 failed.store(true, Ordering::SeqCst);
             } else if !writes {
                 // Only now: a stop that failed can be sent again. A curve written since then stays.
-                let mut written = written.lock().unwrap_or_else(|e| e.into_inner());
+                let mut written = written
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
                 written.retain(|w| w.lever != lever || w.number > count);
             }
             if writes {
@@ -309,7 +340,8 @@ impl Device {
         let stop = |lever| self.post(bridge, CurveRequest::stop(lever), None);
         let stops: Vec<_> = self.levers().into_iter().map(stop).collect();
         for stop in stops {
-            stop.join().ok();
+            // A thread that died has said so itself, and the window closes either way.
+            drop(stop.join());
         }
     }
 }
@@ -320,38 +352,45 @@ mod tests {
 
     /// A connected desk with firmware 3.3, its drive lever at neutral.
     fn view() -> View {
-        let mut v = View::default();
-        v.config = serde_json::from_str(
-            r#"{"version":"3.3.0","revision":7,"layout":1,"levers":[
+        View {
+            config: serde_json::from_str(
+                r#"{"version":"3.3.0","revision":7,"layout":1,"levers":[
                 {"source":6,"low":0,"high":16383,"brake":0,"feel":1}]}"#,
-        )
-        .ok();
-        v.live = serde_json::from_str(
-            r#"{"revision":7,"lampSupply":true,"playing":false,
+            )
+            .ok(),
+            live: serde_json::from_str(
+                r#"{"revision":7,"lampSupply":true,"playing":false,
                 "levers":[{"raw":1,"value":8192,"status":1,"temperature":35,"motor":3}]}"#,
-        )
-        .ok();
-        v
+            )
+            .ok(),
+            ..View::default()
+        }
     }
 
     fn ready(change: impl FnOnce(&mut View)) -> bool {
         let mut v = view();
         change(&mut v);
-        state(&v, Some(0), 1, true).ready
+        open(&v, Some(0), 1, true)
+    }
+
+    fn open(v: &View, lever: Option<usize>, base: u8, valid: bool) -> bool {
+        state(v, lever, base, valid).gate == Gate::Open
+    }
+
+    fn config(v: &mut View) -> &mut crate::controller::Config {
+        v.config.as_mut().unwrap()
+    }
+
+    fn live(v: &mut View) -> &mut crate::controller::Live {
+        v.live.as_mut().unwrap()
     }
 
     #[test]
     fn every_condition_of_the_desk_holds_the_motor_back() {
-        fn config(v: &mut View) -> &mut crate::controller::Config {
-            v.config.as_mut().unwrap()
-        }
-        fn live(v: &mut View) -> &mut crate::controller::Live {
-            v.live.as_mut().unwrap()
-        }
         assert!(ready(|_| {}));
-        assert!(!state(&view(), None, 1, true).ready);
-        assert!(!state(&view(), Some(0), 1, false).ready, "invalid curve");
-        assert!(!state(&view(), Some(0), 6, true).ready, "another feel");
+        assert!(!open(&view(), None, 1, true));
+        assert!(!open(&view(), Some(0), 1, false), "invalid curve");
+        assert!(!open(&view(), Some(0), 6, true), "another feel");
         assert!(!ready(|v| v.config = None));
         assert!(!ready(|v| v.live = None));
         assert!(!ready(|v| config(v).revision = None));
@@ -362,6 +401,10 @@ mod tests {
         assert!(!ready(|v| live(v).playing = Some(true)), "the game runs");
         assert!(!ready(|v| live(v).playing = None));
         assert!(!ready(|v| live(v).sweeping = Some(true)));
+    }
+
+    #[test]
+    fn a_weak_supply_or_a_sick_drive_holds_the_motor_back() {
         assert!(!ready(|v| live(v).power_board = false));
         assert!(!ready(|v| live(v).lamp_supply = false));
         assert!(!ready(|v| live(v).weak_five = true));
@@ -381,8 +424,8 @@ mod tests {
         // A brake and the cruise lever of S4 rest at their end.
         let mut v = view();
         config(&mut v).levers[0].brake = true;
-        assert!(!state(&v, Some(0), 1, true).ready);
+        assert!(!open(&v, Some(0), 1, true));
         live(&mut v).levers[0].value = Some(0);
-        assert!(state(&v, Some(0), 1, true).ready);
+        assert!(open(&v, Some(0), 1, true));
     }
 }

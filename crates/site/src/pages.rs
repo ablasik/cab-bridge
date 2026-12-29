@@ -78,7 +78,7 @@ impl Frame<'_> {
             version,
         } = self;
         let title = if title.is_empty() {
-            "DragonBridge".to_string()
+            "DragonBridge".to_owned()
         } else {
             format!("{title} – DragonBridge")
         };
@@ -244,8 +244,14 @@ fn chapter(now: &documents::Chapter) -> Result<Html, Error> {
 fn licences() -> Result<Html, Error> {
     let list = include_str!("../assets/licenses.json");
     let list: serde_json::Value = serde_json::from_str(list)?;
-    let entries = list["entries"].as_array().into_iter().flatten();
-    let text = |v: &serde_json::Value| v.as_str().unwrap_or_default().to_string();
+    let missing = |what: &str| Error::from(format!("licenses.json has no {what}"));
+    let text = |v: &serde_json::Value, key: &str| {
+        let found = v.get(key).and_then(serde_json::Value::as_str);
+        found.map(str::to_owned).ok_or_else(|| missing(key))
+    };
+    let entries = list.get("entries").and_then(serde_json::Value::as_array);
+    let entries = entries.ok_or_else(|| missing("entries"))?;
+    let texts = list.get("texts").ok_or_else(|| missing("texts"))?;
     Ok(html! {
         main.band {
             h1 { "Licences" }
@@ -256,9 +262,9 @@ fn licences() -> Result<Html, Error> {
             }
             @for e in entries {
                 details {
-                    summary { (text(&e["name"])) " " (text(&e["version"])) " · " (text(&e["license"])) }
-                    @for id in e["texts"].as_array().into_iter().flatten() {
-                        pre { (text(&list["texts"][text(id)])) }
+                    summary { (text(e, "name")?) " " (text(e, "version")?) " · " (text(e, "license")?) }
+                    @for id in e.get("texts").and_then(serde_json::Value::as_array).ok_or_else(|| missing("texts"))? {
+                        pre { (text(texts, id.as_str().ok_or_else(|| missing("id of a text"))?)?) }
                     }
                 }
             }
@@ -275,7 +281,7 @@ pub fn all(version: &str) -> Result<BTreeMap<String, String>, Error> {
             root: "",
             version,
         };
-        (page.to_string(), frame.around(content))
+        (page.to_owned(), frame.around(content))
     };
     let single = [
         page("index.html", "", &home()?),

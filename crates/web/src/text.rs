@@ -19,6 +19,9 @@ impl Pattern {
         self.regex().is_some_and(|r| r.is_match(text))
     }
 
+    /// # Errors
+    ///
+    /// Fails when the pattern is no regular expression.
     pub fn check(&self) -> Result<(), regex_lite::Error> {
         self.0.as_ref().map(drop).map_err(Clone::clone)
     }
@@ -33,7 +36,7 @@ pub(crate) static MARKS: LazyLock<Pattern> =
 pub(crate) static LINK: LazyLock<Pattern> =
     LazyLock::new(|| Pattern::new(r"\[([^\]]+)\]\([^)]+\)"));
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Inline {
     Plain(String),
     Strong(String),
@@ -69,7 +72,9 @@ pub fn inline(text: &str, root: &str) -> Vec<Inline> {
     for m in MARKS.regex().iter().flat_map(|r| r.captures_iter(text)) {
         let Some(whole) = m.get(0) else { continue };
         if whole.start() > last {
-            out.push(Inline::Plain(text[last..whole.start()].into()));
+            out.push(Inline::Plain(
+                text.get(last..whole.start()).unwrap_or_default().into(),
+            ));
         }
         last = whole.end();
         out.push(if let Some(strong) = m.get(1) {
@@ -84,7 +89,7 @@ pub fn inline(text: &str, root: &str) -> Vec<Inline> {
         });
     }
     if last < text.len() {
-        out.push(Inline::Plain(text[last..].into()));
+        out.push(Inline::Plain(text.get(last..).unwrap_or_default().into()));
     }
     out
 }

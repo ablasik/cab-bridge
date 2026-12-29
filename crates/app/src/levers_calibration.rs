@@ -5,7 +5,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use dragon_bridge::commands::controller::{self as desk, LeverPoint, LeverSettings};
-use dragon_bridge::error::{Error, Refusal, Result};
+use dragon_bridge::error::{BridgeError, Refusal, Result};
 use dragon_bridge::state::Bridge;
 use dragon_bridge_ui as kit;
 use egui::{Align2, Pos2, Rect, Sense, Ui, pos2, vec2};
@@ -14,7 +14,7 @@ use egui_lucide::Lucide;
 use crate::controller::{Config, Lever};
 use crate::i18n::tr;
 use crate::lever;
-use crate::levers_widgets::setting;
+use crate::levers_widgets::{Setting, setting};
 use crate::page::Cx;
 use crate::readout::decimal;
 use crate::widgets::{heading, icon, note};
@@ -38,6 +38,13 @@ pub struct Calibration {
     pending: Arc<AtomicUsize>,
 }
 
+/// A lever of the desk, and where it stands.
+pub struct Measured<'a> {
+    pub index: usize,
+    pub lever: &'a Lever,
+    pub raw: Option<i32>,
+}
+
 /// The desk takes the whole lever: change the one it has now, and it refuses when that is old again.
 fn changed(
     config: &Config,
@@ -56,8 +63,9 @@ fn changed(
 
 fn set_lever(bridge: &Bridge, index: usize, change: impl FnOnce(&mut LeverSettings)) -> Result {
     let config: Config =
-        serde_json::from_value(desk::controller_config(bridge)?).map_err(Error::Answer)?;
-    let settings = changed(&config, index, change).ok_or(Error::Refused(Refusal::UnknownLever))?;
+        serde_json::from_value(desk::controller_config(bridge)?).map_err(BridgeError::Answer)?;
+    let settings =
+        changed(&config, index, change).ok_or(BridgeError::Refused(Refusal::UnknownLever))?;
     desk::set_lever(byte(index), settings, config.revision, bridge)
 }
 
@@ -73,7 +81,7 @@ impl Calibration {
         index: usize,
         change: impl FnOnce(&mut LeverSettings) + Send + 'static,
     ) {
-        let pending = self.pending.clone();
+        let pending = Arc::clone(&self.pending);
         pending.fetch_add(1, Ordering::SeqCst);
         cx.link.change_desk(
             move |bridge| set_lever(bridge, index, change),
@@ -84,15 +92,9 @@ impl Calibration {
     }
 
     /// Range and zones of a lever that the desk has.
-    pub fn show(
-        &mut self,
-        ui: &mut Ui,
-        cx: &mut Cx<'_>,
-        index: usize,
-        lever: &Lever,
-        raw: Option<i32>,
-    ) {
-        range(ui, cx, index, lever, raw);
+    pub fn show(&mut self, ui: &mut Ui, cx: &Cx<'_>, of: &Measured<'_>) {
+        let &Measured { index, lever, .. } = of;
+        range(ui, cx, of);
         if lever.brake || lever.cruise_from_stop() {
             return;
         }
@@ -105,7 +107,16 @@ impl Calibration {
         }
         let hint = tr("As wide as the notch, so that power starts at its edge.");
         let title = tr("Neutral zone");
-        if let Some(zone) = percent(ui, title, hint, lever.zone, 0.0..=15.0, &mut self.zone) {
+        if let Some(zone) = percent(
+            ui,
+            &Percent {
+                title,
+                hint,
+                value: lever.zone,
+                range: 0.0..=15.0,
+            },
+            &mut self.zone,
+        ) {
             self.set(cx, index, move |l| l.zone = zone);
         }
         // Only the desk has the emergency brake at the end of a lever.
@@ -118,9 +129,11 @@ impl Calibration {
         let mut switched = None;
         setting(
             ui,
-            false,
-            title,
-            hint,
+            &Setting {
+                first: false,
+                title,
+                hint,
+            },
             |ui| {
                 let mut now = on;
                 if kit::switch(ui, title, &mut now).changed() {
@@ -137,31 +150,50 @@ impl Calibration {
             let title = tr("Travel past full braking");
             let hint = tr("The emergency brake acts in the last 60 % of it.");
             let slide = &mut self.emergency;
-            if let Some(zone) = percent(ui, title, hint, lever.emergency, 3.0..=25.0, slide) {
+            if let Some(zone) = percent(
+                ui,
+                &Percent {
+                    title,
+                    hint,
+                    value: lever.emergency,
+                    range: 3.0..=25.0,
+                },
+                slide,
+            ) {
                 self.set(cx, index, move |l| l.emergency = zone);
             }
         }
     }
 }
 
-/// A slider in percent. The value to store, once it is let go.
-fn percent(
-    ui: &mut Ui,
-    title: &str,
-    hint: &str,
+/// What a slider in percent shows.
+struct Percent<'a> {
+    title: &'a str,
+    hint: &'a str,
     value: f64,
     range: std::ops::RangeInclusive<f64>,
-    slide: &mut Slide,
-) -> Option<f64> {
+}
+
+/// A slider in percent. The value to store, once it is let go.
+fn percent(ui: &mut Ui, of: &Percent<'_>, slide: &mut Slide) -> Option<f64> {
+    let &Percent {
+        title,
+        hint,
+        value,
+        ref range,
+    } = of;
+    let range = range.clone();
     let p = Palette::get();
     let mut shown = slide.moved.unwrap_or(value);
     let text = format!("{} %", (shown * 10.0).round() / 10.0);
     let text = decimal(text, crate::i18n::language());
     setting(
         ui,
-        false,
-        title,
-        Some(hint),
+        &Setting {
+            first: false,
+            title,
+            hint: Some(hint),
+        },
         |ui| {
             ui.label(egui::RichText::new(text).font(heading(14.0)).color(p.ink));
         },
@@ -230,7 +262,8 @@ fn stops(lever: &Lever) -> Vec<Stop> {
 }
 
 /// A live picture of the travel, and a button for each position to store.
-fn range(ui: &mut Ui, cx: &mut Cx<'_>, index: usize, lever: &Lever, raw: Option<i32>) {
+fn range(ui: &mut Ui, cx: &Cx<'_>, of: &Measured<'_>) {
+    let &Measured { index, lever, raw } = of;
     let stops = stops(lever);
     let hint = tr(if lever.cruise_from_stop() {
         "Store both end stops. Cruise control is off at the low stop."
@@ -243,9 +276,11 @@ fn range(ui: &mut Ui, cx: &mut Cx<'_>, index: usize, lever: &Lever, raw: Option<
     });
     setting(
         ui,
-        false,
-        tr("Range"),
-        Some(hint),
+        &Setting {
+            first: false,
+            title: tr("Range"),
+            hint: Some(hint),
+        },
         |_| {},
         |ui, _| {
             travel_bar(ui, lever, raw);
@@ -338,14 +373,7 @@ fn stop_buttons(ui: &mut Ui, cx: &Cx<'_>, index: usize, lever: &Lever, stops: &[
 }
 
 /// Driving lever or brake. Changing it clears the stored range.
-pub fn kind(
-    ui: &mut Ui,
-    cx: &mut Cx<'_>,
-    calibration: &Calibration,
-    index: usize,
-    two_ends: bool,
-    first: bool,
-) {
+pub fn kind(ui: &mut Ui, cx: &Cx<'_>, calibration: &Calibration, index: usize, two_ends: bool) {
     let title = tr("Type");
     let hint = tr(
         "Changing it clears the stored range. A lever with neutral gives no power when its sensor fails, any other stays where it was.",
@@ -357,9 +385,11 @@ pub fn kind(
     let mut chosen = usize::from(two_ends);
     setting(
         ui,
-        first,
-        title,
-        Some(hint),
+        &Setting {
+            first: false,
+            title,
+            hint: Some(hint),
+        },
         |_| {},
         |ui, label| {
             ui.spacing_mut().interact_size.x = ui.available_width();

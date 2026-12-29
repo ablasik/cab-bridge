@@ -35,7 +35,9 @@ impl Frames {
     fn get(&mut self, ui: &Ui, frame: Frame) -> &TextureHandle {
         self.0.entry(frame).or_insert_with(|| {
             let Frame { two_ends, at, gray } = frame;
-            let bytes = if two_ends { BRAKE } else { DRIVE }[at];
+            let frames = if two_ends { BRAKE } else { DRIVE };
+            // A frame that is not there cannot be read either, and is said below.
+            let bytes = frames.get(at).copied().unwrap_or_default();
             let mut picture = image::load_from_memory(bytes).unwrap_or_else(|e| {
                 tracing::error!(cause = %e, "A picture of the lever cannot be read");
                 image::DynamicImage::new_rgba8(1, 1)
@@ -52,7 +54,7 @@ impl Frames {
     }
 
     /// Over the whole free space. `raw` is -1 without a reading.
-    pub fn show(&mut self, ui: &mut Ui, two_ends: bool, raw: i32) {
+    pub fn show(&mut self, ui: &Ui, two_ends: bool, raw: i32) {
         let space = ui.max_rect();
         // The fade reaches beyond the picture, never beyond the stage.
         let painter = ui.painter().with_clip_rect(space.intersect(ui.clip_rect()));

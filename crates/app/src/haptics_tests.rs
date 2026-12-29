@@ -34,11 +34,16 @@ fn mode(request: &CurveRequest) -> &'static str {
 fn desk(language: Language) -> (Window, Sent) {
     let mut window = window(language, Page::Haptics);
     let sent = Sent::default();
-    let log = sent.clone();
-    window.state_mut().pages.haptics.device.send = Arc::new(move |_, r| {
-        log.lock().unwrap().push(r.clone());
-        Ok(())
-    });
+    let log = Arc::clone(&sent);
+    window
+        .state_mut()
+        .pages
+        .haptics
+        .device
+        .send_with(Arc::new(move |_, r| {
+            log.lock().unwrap().push(r.clone());
+            Ok(())
+        }));
     // Without a port the app does not ask the desk, so the made-up answers stay.
     window.state().link.change(|v| {
         v.port = None;
@@ -100,10 +105,16 @@ fn a_trial_is_sent_only_after_the_question_with_the_revision_of_the_click() {
     window.get_by_label(
         "Release the lever and clear its travel. Test at 25% for up to five seconds?",
     );
-    assert!(sent(&log, 0).is_empty());
+    assert_eq!(
+        sent(&log, 0),
+        [] as [dragon_bridge::commands::controller::CurveRequest; 0]
+    );
     press(&mut window, Key::Escape);
     assert!(haptics(&window).question.is_none());
-    assert!(sent(&log, 0).is_empty());
+    assert_eq!(
+        sent(&log, 0),
+        [] as [dragon_bridge::commands::controller::CurveRequest; 0]
+    );
     confirm(&mut window, TEST);
     let requests = sent(&log, 1);
     let CurveCommand::Trial(curve) = &requests[0].command else {
@@ -124,7 +135,10 @@ fn a_desk_that_changed_or_a_game_that_started_refuses_the_confirmed_curve() {
     window.run();
     click(&mut window, APPLY);
     window.get_by_label("Write rejected. Check drive and connection.");
-    assert!(sent(&log, 0).is_empty());
+    assert_eq!(
+        sent(&log, 0),
+        [] as [dragon_bridge::commands::controller::CurveRequest; 0]
+    );
 
     click(&mut window, APPLY);
     window
@@ -133,7 +147,10 @@ fn a_desk_that_changed_or_a_game_that_started_refuses_the_confirmed_curve() {
         .change(|v| v.live.as_mut().unwrap().playing = Some(true));
     window.run();
     click(&mut window, APPLY);
-    assert!(sent(&log, 0).is_empty());
+    assert_eq!(
+        sent(&log, 0),
+        [] as [dragon_bridge::commands::controller::CurveRequest; 0]
+    );
     // While the game runs the button does not even ask.
     click(&mut window, APPLY);
     assert!(haptics(&window).question.is_none());
@@ -145,7 +162,10 @@ fn escape_and_space_stop_a_curve_on_the_desk_and_nothing_else_takes_them() {
     let (mut window, log) = desk(Language::English);
     press(&mut window, Key::Escape);
     press(&mut window, Key::Space);
-    assert!(sent(&log, 0).is_empty());
+    assert_eq!(
+        sent(&log, 0),
+        [] as [dragon_bridge::commands::controller::CurveRequest; 0]
+    );
     active(&mut window, 1, 0);
     window.get_by_label("Custom curve active on this lever");
     press(&mut window, Key::Escape);
@@ -162,10 +182,13 @@ fn escape_and_space_stop_a_curve_on_the_desk_and_nothing_else_takes_them() {
     assert_eq!(modes(&log, 3).len(), 3);
 }
 
+/// One way to press the button that stops.
+type Way = fn(&mut Window, &str);
+
 /// Every way to stop a curve that the desk took, while `change` keeps the desk from showing it.
 fn stops_unseen(change: fn(&mut crate::live::View)) {
     let stop = "Stop and restore preset · Esc";
-    let ways: [fn(&mut Window, &str); 3] = [
+    let ways: [Way; 3] = [
         |window, _| press(window, Key::Escape),
         |window, _| press(window, Key::Space),
         click,
@@ -209,14 +232,19 @@ fn an_applied_curve_stops_from_the_page_of_the_other_lever() {
 fn a_stop_that_failed_can_be_sent_again_and_is_when_the_app_closes() {
     let (mut window, _) = desk(Language::English);
     let log = Sent::default();
-    let calls = log.clone();
-    window.state_mut().pages.haptics.device.send = Arc::new(move |_, r| {
-        calls.lock().unwrap().push(r.clone());
-        match r.command {
-            CurveCommand::Stop => Err(dragon_bridge::error::Error::NotConnected),
-            CurveCommand::Trial(_) | CurveCommand::Apply(_) => Ok(()),
-        }
-    });
+    let calls = Arc::clone(&log);
+    window
+        .state_mut()
+        .pages
+        .haptics
+        .device
+        .send_with(Arc::new(move |_, r| {
+            calls.lock().unwrap().push(r.clone());
+            match r.command {
+                CurveCommand::Stop => Err(dragon_bridge::error::BridgeError::NotConnected),
+                CurveCommand::Trial(_) | CurveCommand::Apply(_) => Ok(()),
+            }
+        }));
     confirm(&mut window, APPLY);
     assert_eq!(modes(&log, 1), ["apply"]);
     press(&mut window, Key::Escape);
@@ -224,7 +252,7 @@ fn a_stop_that_failed_can_be_sent_again_and_is_when_the_app_closes() {
     press(&mut window, Key::Escape);
     assert_eq!(modes(&log, 3).len(), 3);
     let app = window.state_mut();
-    crate::page::Content::quit(&mut app.pages.haptics, &app.link.bridge);
+    crate::page::Content::quit(&mut app.pages.haptics, app.link.bridge());
     assert_eq!(modes(&log, 4), ["apply", "stop", "stop", "stop"]);
 }
 
@@ -241,7 +269,7 @@ fn a_lost_desk_has_no_curve_to_stop() {
     // Also when the page is not open: the next desk is not told to stop what it never had.
     window.state_mut().nav.go(Page::Desk);
     window.run();
-    window.state().link.bridge.emit(Serial(gone));
+    window.state().link.bridge().emit(&Serial(gone));
     eframe::App::on_exit(window.state_mut());
     assert_eq!(modes(&log, 1), ["apply"]);
     window.state_mut().nav.go(Page::Haptics);
@@ -259,8 +287,8 @@ fn a_question_about_the_motor_goes_away_with_the_desk() {
         connected: false,
         port: None,
     };
-    let bridge = &window.state().link.bridge;
-    bridge.emit(dragon_bridge::events::Event::Serial(gone));
+    let bridge = &window.state().link.bridge();
+    bridge.emit(&dragon_bridge::events::Event::Serial(gone));
     window.run();
     assert!(haptics(&window).question.is_none());
 }
@@ -292,7 +320,7 @@ fn leaving_the_page_and_the_window_end_a_trial_and_an_applied_curve_stays() {
     assert_eq!(modes(&log, 5).len(), 5, "for the session");
     // The app closes: then the desk is told to drop it.
     let app = window.state_mut();
-    crate::page::Content::quit(&mut app.pages.haptics, &app.link.bridge);
+    crate::page::Content::quit(&mut app.pages.haptics, app.link.bridge());
     assert_eq!(modes(&log, 6).last(), Some(&"stop"));
 }
 
@@ -303,7 +331,10 @@ fn a_question_about_the_motor_goes_away_with_the_focus() {
     window.event(Event::WindowFocused(false));
     window.run();
     assert!(haptics(&window).question.is_none());
-    assert!(sent(&log, 0).is_empty());
+    assert_eq!(
+        sent(&log, 0),
+        [] as [dragon_bridge::commands::controller::CurveRequest; 0]
+    );
 }
 
 #[test]
@@ -336,7 +367,7 @@ fn points_detents_undo_and_the_library() {
     assert_eq!(links.values().next(), Some(&start.name));
 
     click(&mut window, "Towards driver");
-    assert!(haptics(&window).way == crate::haptics_curve::Way::Back);
+    assert_eq!(haptics(&window).way, crate::haptics_curve::Way::Back);
 
     // The link brings the saved curve back.
     window.state_mut().nav.go(Page::Desk);

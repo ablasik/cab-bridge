@@ -55,7 +55,10 @@ fn a_recording_keeps_the_travel_and_the_buttons_and_the_report_says_them() {
 }
 
 fn steps(window: &mut Window) {
-    window.state().link.change(|v| v.hear_a_frame());
+    window
+        .state()
+        .link
+        .change(super::super::live::View::hear_a_frame);
     window.run_steps(3);
 }
 
@@ -142,7 +145,11 @@ fn a_lever_leads_to_its_calibration() {
     steps(&mut window);
     let nav = &window.state().nav;
     assert_eq!(
-        (nav.page, nav.lever, nav.calibrating),
+        (
+            nav.page,
+            nav.lever,
+            nav.lever_view == crate::page::LeverView::Calibration
+        ),
         (Page::Levers, 1, true)
     );
 }
@@ -173,24 +180,31 @@ fn the_page_in_both_themes_and_in_a_small_window() {
     }
 }
 
+fn log_lost_game() {
+    tracing::warn!(
+        cause = "Connection refused (os error 61)",
+        "MQTT connection lost"
+    );
+}
+
 /// A refused disconnect, a lost game and a good start.
-fn with_events(window: &mut Window) {
-    let _guard = window.state().log.listen();
+fn log_events() {
     tracing::info!("Serial reader started");
-    for _ in 0..4 {
-        tracing::warn!(
-            cause = "Connection refused (os error 61)",
-            "MQTT connection lost"
-        );
-    }
+    (0..4).for_each(|_| log_lost_game());
     tracing::error!(
         cause = "panicked at crates/app/src/main.rs:1:1",
         "Internal error"
     );
+}
+
+fn with_events(window: &mut Window) {
+    let _guard = window.state().log.listen();
+    log_events();
     let denied = std::io::Error::from(std::io::ErrorKind::PermissionDenied);
     let app = window.state_mut();
     let _language = dragon_bridge_ui::text::scope(app.prefs.language().id());
-    app.nav.fail(&dragon_bridge::error::Error::Export(denied));
+    app.nav
+        .fail(&dragon_bridge::error::BridgeError::Export(denied));
     window.run_steps(3);
 }
 
@@ -243,7 +257,7 @@ fn a_message_without_an_event_has_no_details() {
 fn the_report_does_not_have_the_password_of_the_desk() {
     let window = window(Language::English, Page::Service);
     let app = window.state();
-    app.link.bridge.lock().user_settings.desk_key = Some("abcdefghjkmn".into());
+    app.link.bridge().lock().user_settings.desk_key = Some("abcdefghjkmn".into());
     let v = app.link.view();
     let parts = diagnostics::sections(&v, &app.link, None, &Panel::default());
     let all = parts.map(|s| s.text).join("\n");

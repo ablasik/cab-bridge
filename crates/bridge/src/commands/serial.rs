@@ -2,7 +2,7 @@ use std::sync::Mutex;
 use std::sync::atomic::Ordering;
 use std::time::Duration;
 
-use crate::error::{Error, Result};
+use crate::error::{BridgeError, Result};
 use crate::events::{Event, SerialConnectionPayload};
 use crate::models::AxisCalibration;
 use crate::mqtt;
@@ -10,8 +10,11 @@ use crate::serial::{reader, wifi};
 use crate::settings;
 use crate::state::Bridge;
 
+/// # Errors
+///
+/// Fails when the system cannot list its serial ports.
 pub fn list_serial_ports() -> Result<Vec<String>> {
-    let ports = serialport::available_ports().map_err(Error::Ports)?;
+    let ports = serialport::available_ports().map_err(BridgeError::Ports)?;
     Ok(ports.into_iter().map(|p| p.port_name).collect())
 }
 
@@ -31,8 +34,14 @@ pub fn find_controller() -> Option<String> {
 static CHANGING: Mutex<()> = Mutex::new(());
 
 /// Looking up a controller on Wi-Fi can take seconds: not for the thread of the window.
+///
+/// # Errors
+///
+/// Fails when the port or the desk on Wi-Fi cannot be opened, or the reader does not start.
 pub fn serial_connect(port: String, baud: u32, app: &Bridge) -> Result {
-    let _one = CHANGING.lock().unwrap_or_else(|e| e.into_inner());
+    let _one = CHANGING
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     // Disconnect existing connection first
     stop_reader(app);
 
@@ -47,10 +56,14 @@ pub fn serial_connect(port: String, baud: u32, app: &Bridge) -> Result {
 }
 
 /// Read the controller on an open link from now on.
+///
+/// # Errors
+///
+/// Fails when the reader thread does not start.
 pub fn attach(source: Box<dyn reader::Link>, port: String, baud: u32, app: &Bridge) -> Result {
     // Update state and persist for auto-reconnect. Locked first: a reader that fails at once has to find itself here.
     let mut s = app.lock();
-    let cancel = reader::spawn(source, app.clone()).map_err(Error::Reader)?;
+    let cancel = reader::spawn(source, app.clone()).map_err(BridgeError::Reader)?;
     s.serial_connected = true;
     s.serial_port = Some(port.clone());
     s.serial_cancel = Some(cancel);
@@ -62,7 +75,7 @@ pub fn attach(source: Box<dyn reader::Link>, port: String, baud: u32, app: &Brid
     s.try_save_settings();
     drop(s);
 
-    app.emit(Event::Serial(SerialConnectionPayload {
+    app.emit(&Event::Serial(SerialConnectionPayload {
         connected: true,
         port: Some(port),
     }));
@@ -71,38 +84,44 @@ pub fn attach(source: Box<dyn reader::Link>, port: String, baud: u32, app: &Brid
 
 fn open_serial(port: &str, baud: u32) -> Result<Box<dyn serialport::SerialPort>> {
     // Validate port exists
-    let ports = serialport::available_ports().map_err(Error::Ports)?;
+    let ports = serialport::available_ports().map_err(BridgeError::Ports)?;
     if !ports.iter().any(|p| p.port_name == port) {
-        return Err(Error::NoPort(port.into()));
+        return Err(BridgeError::NoPort(port.into()));
     }
 
     let mut serial_port = serialport::new(port, baud)
         .timeout(Duration::from_millis(100))
         .open()
-        .map_err(|source| Error::Open {
+        .map_err(|source| BridgeError::Open {
             port: port.into(),
             source,
         })?;
 
     // Toggle DTR to reset Pico's CDC state (handles stale sessions / crash recovery).
-    serial_port.write_data_terminal_ready(false).ok();
+    if let Err(e) = serial_port.write_data_terminal_ready(false) {
+        tracing::warn!(cause = %e, "The controller was not reset");
+    }
     std::thread::sleep(Duration::from_millis(50));
     serial_port
         .write_data_terminal_ready(true)
-        .map_err(|source| Error::Dtr {
+        .map_err(|source| BridgeError::Dtr {
             port: port.into(),
             source,
         })?;
 
     // Clear OS buffer. The reader thread does its own warmup flush
     // to discard stale CDC data (see reader::SerialReader::run).
-    serial_port.clear(serialport::ClearBuffer::Input).ok();
+    if let Err(e) = serial_port.clear(serialport::ClearBuffer::Input) {
+        tracing::warn!(cause = %e, "Old data of the controller was not thrown away");
+    }
 
     Ok(serial_port)
 }
 
-pub fn serial_disconnect(app: &Bridge) -> Result {
-    let _one = CHANGING.lock().unwrap_or_else(|e| e.into_inner());
+pub fn serial_disconnect(app: &Bridge) {
+    let _one = CHANGING
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     stop_reader(app);
 
     // Persist intent: user explicitly disconnected → don't auto-connect on next launch
@@ -112,12 +131,10 @@ pub fn serial_disconnect(app: &Bridge) -> Result {
         s.try_save_settings();
     }
 
-    app.emit(Event::Serial(SerialConnectionPayload {
+    app.emit(&Event::Serial(SerialConnectionPayload {
         connected: false,
         port: None,
     }));
-
-    Ok(())
 }
 
 #[derive(serde::Serialize)]
@@ -167,13 +184,17 @@ pub fn get_last_serial(app: &Bridge) -> Option<LastSerialConfig> {
 }
 
 /// Store the stops of a stepped lever, or none for even spacing.
+///
+/// # Errors
+///
+/// Fails when no profile is active or the settings cannot be written.
 pub fn save_calibration(axis_index: u8, stops: AxisCalibration, app: &Bridge) -> Result {
     let mut s = app.lock();
     let profile_name = s
         .active_profile
         .as_ref()
         .map(|p| p.name.clone())
-        .ok_or(Error::NoActiveProfile)?;
+        .ok_or(BridgeError::NoActiveProfile)?;
 
     // Reset stepped state for this axis when calibration changes.
     s.stepped_last_step.remove(&axis_index);

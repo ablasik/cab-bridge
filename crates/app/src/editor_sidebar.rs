@@ -9,6 +9,7 @@ use super::fields::icon_button;
 use super::{Editor, Name, Tab, Then};
 use crate::i18n::tr;
 use crate::page::{Cx, Page};
+use crate::widgets::Marks;
 use crate::widgets::{heading, note};
 use dragon_bridge_ui::Palette;
 
@@ -63,36 +64,18 @@ pub fn show(ui: &mut Ui, editor: &mut Editor, cx: &mut Cx<'_>) {
             let active = cx.v.profile.as_ref().map(|a| a.name.as_str());
             for s in &cx.v.profiles {
                 let selected = editor.selected.as_ref() == Some(&s.name);
-                if profile_row(ui, s, selected, active == Some(&s.name)).clicked() {
+                let marks = Marks {
+                    chosen: selected,
+                    active: active == Some(&s.name),
+                };
+                if profile_row(ui, s, marks).clicked() {
                     editor.request(cx, Then::Select(s.name.clone()));
                 }
             }
         });
 
     if editor.selected.is_some() {
-        ui.separator();
-        let size = vec2(ui.available_width(), 34.0);
-        let (row, _) = ui.allocate_exact_size(size, Sense::hover());
-        let (left, right) = row.split_left_right_at_fraction(0.5);
-        let p = Palette::get();
-        let copy = (kit::icon(Lucide::Copy, 14.0, p.ink), tr("Duplicate"));
-        if kit::button_at(
-            ui,
-            "copy",
-            left.shrink2(vec2(2.0, 0.0)),
-            copy,
-            kit::Button::Normal,
-        )
-        .clicked()
-        {
-            editor.name_dialog(Name::Duplicate);
-        }
-        let at = right.shrink2(vec2(2.0, 0.0));
-        let bin = egui::RichText::new(tr("Delete")).color(p.danger);
-        let bin = (kit::icon(Lucide::Trash, 14.0, p.danger), bin);
-        if kit::button_at(ui, "delete", at, bin, kit::Button::Normal).clicked() {
-            editor.ask_delete();
-        }
+        selected_actions(ui, editor);
     }
     if editor.draft.is_some() {
         ui.separator();
@@ -100,7 +83,38 @@ pub fn show(ui: &mut Ui, editor: &mut Editor, cx: &mut Cx<'_>) {
     }
 }
 
-fn profile_row(ui: &mut Ui, s: &ProfileSummary, selected: bool, active: bool) -> Response {
+/// What can be done with the selected profile.
+fn selected_actions(ui: &mut Ui, editor: &mut Editor) {
+    ui.separator();
+    let size = vec2(ui.available_width(), 34.0);
+    let (row, _) = ui.allocate_exact_size(size, Sense::hover());
+    let (left, right) = row.split_left_right_at_fraction(0.5);
+    let p = Palette::get();
+    let copy = (kit::icon(Lucide::Copy, 14.0, p.ink), tr("Duplicate"));
+    if kit::button_at(
+        ui,
+        "copy",
+        left.shrink2(vec2(2.0, 0.0)),
+        copy,
+        kit::Button::Normal,
+    )
+    .clicked()
+    {
+        editor.name_dialog(Name::Duplicate);
+    }
+    let at = right.shrink2(vec2(2.0, 0.0));
+    let bin = egui::RichText::new(tr("Delete")).color(p.danger);
+    let bin = (kit::icon(Lucide::Trash, 14.0, p.danger), bin);
+    if kit::button_at(ui, "delete", at, bin, kit::Button::Normal).clicked() {
+        editor.ask_delete();
+    }
+}
+
+fn profile_row(ui: &mut Ui, s: &ProfileSummary, marks: Marks) -> Response {
+    let Marks {
+        chosen: selected,
+        active,
+    } = marks;
     let p = Palette::get();
     let width = ui.available_width();
     let line = |text: &str, size: f32, rows: usize| {

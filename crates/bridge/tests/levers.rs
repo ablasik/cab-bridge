@@ -34,7 +34,7 @@ fn firmware() -> PathBuf {
     let folder = Path::new(env!("CARGO_TARGET_TMPDIR"));
     let (source, program) = (folder.join("lever.cpp"), folder.join("lever"));
     std::fs::write(&source, FIRMWARE).unwrap();
-    let compiler = std::env::var("CXX").unwrap_or("c++".into());
+    let compiler = std::env::var("CXX").unwrap_or_else(|_| "c++".into());
     let done = Command::new(compiler)
         .args(["-std=c++17", "-I"])
         .arg(root().join("src-firmware"))
@@ -94,12 +94,14 @@ impl Lever {
 fn axis(profile: &str, index: usize) -> Value {
     let file = root().join(format!("profiles/{profile}.json"));
     let profile: Value = serde_json::from_slice(&std::fs::read(file).unwrap()).unwrap();
-    profile["axes"][index].clone()
+    let axis = profile.pointer(&format!("/axes/{index}"));
+    axis.unwrap().clone()
 }
 
 fn with(mut axis: Value, change: &[(&str, Value)]) -> Value {
     for (key, value) in change {
-        axis[key] = value.clone();
+        let fields = axis.as_object_mut().unwrap();
+        fields.insert((*key).to_owned(), value.clone());
     }
     axis
 }

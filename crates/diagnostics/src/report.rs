@@ -1,6 +1,5 @@
 //! One text file with all that helps to find a fault. It is only written to the disk, nothing is sent.
 
-use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
 use crate::{Log, PREFIX, SUFFIX};
@@ -14,6 +13,10 @@ pub struct Section {
 
 impl Log {
     /// `sections` come first, then the log files, the newest at the end.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the report cannot be written.
     pub fn write_report(&self, to: &Path, sections: &[Section]) -> std::io::Result<()> {
         std::fs::write(to, self.report(sections, std::env::home_dir().as_deref()))
     }
@@ -21,8 +24,11 @@ impl Log {
     fn report(&self, sections: &[Section], home: Option<&Path>) -> String {
         let mut out = String::new();
         let mut add = |title: &str, text: &str| {
-            // Writing into a String cannot fail.
-            let _ = writeln!(out, "==== {title} ====\n{}\n", text.trim_end());
+            out += "==== ";
+            out += title;
+            out += " ====\n";
+            out += text.trim_end();
+            out += "\n\n";
         };
         for Section { title, text } in sections {
             add(title, text);

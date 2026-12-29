@@ -1,7 +1,13 @@
 //! The 3D desk: model, lights, camera and picking. It knows no window and no protocol.
 
 // threers wants its materials in an Arc, and in the browser its GPU handles stay on one thread.
-#![cfg_attr(target_arch = "wasm32", allow(clippy::arc_with_non_send_sync))]
+#![cfg_attr(
+    target_arch = "wasm32",
+    expect(
+        clippy::arc_with_non_send_sync,
+        reason = "threers asks for an Arc, a page has one thread"
+    )
+)]
 
 pub mod glb;
 mod painter;
@@ -13,7 +19,7 @@ use std::io::Read as _;
 use std::sync::Arc;
 
 use threers::core::ObjectKind;
-use threers::loaders::{GltfLoader, gltf_add_to_scene};
+use threers::loaders::{GltfLoader, GltfScene, gltf_add_to_scene};
 use threers::prelude::*;
 
 pub use painter::Painter;
@@ -24,7 +30,7 @@ const MODEL: &[u8] = include_bytes!("../assets/desk.glb.gz");
 
 /// Why the model cannot be shown.
 #[derive(Debug, thiserror::Error)]
-pub enum Error {
+pub enum SceneError {
     #[error("the model cannot be unpacked")]
     Unpack(#[source] std::io::Error),
     #[error("the model is cut short")]
@@ -35,8 +41,11 @@ pub enum Error {
     Description(#[source] serde_json::Error),
     #[error("the model cannot be read")]
     Gltf(#[source] threers::loaders::GltfError),
-    #[error("odd part {0}")]
-    OddPart(String),
+    #[error("odd part {name}")]
+    OddPart {
+        name: String,
+        source: std::num::ParseIntError,
+    },
     #[error("the model has no {0} of the screen")]
     NoScreen(&'static str),
     #[error("the model has no pivot for {0}")]
@@ -52,7 +61,7 @@ pub struct Rgb {
 }
 
 impl Rgb {
-    pub const WHITE: Self = Self::hex(0xffffff);
+    pub const WHITE: Self = Self::hex(0xff_ff_ff);
 
     /// Written as 0xrrggbb.
     pub const fn hex(hex: u32) -> Self {
@@ -84,6 +93,21 @@ impl Side {
     pub fn index(self) -> usize {
         self as usize
     }
+
+    /// Its value of a pair that has the drive lever first.
+    pub fn of<T: Copy>(self, [drive, brake]: [T; 2]) -> T {
+        match self {
+            Self::Drive => drive,
+            Self::Brake => brake,
+        }
+    }
+
+    pub fn of_mut<T>(self, [drive, brake]: &mut [T; 2]) -> &mut T {
+        match self {
+            Self::Drive => drive,
+            Self::Brake => brake,
+        }
+    }
 }
 
 /// The knobs of the desk.
@@ -94,9 +118,19 @@ pub enum Knob {
 }
 
 impl Knob {
-    /// Its place in a pair of values, the lights first.
-    pub fn index(self) -> usize {
-        self as usize
+    /// Its value of a pair that has the lights first.
+    pub fn of<T: Copy>(self, [lights, menu]: [T; 2]) -> T {
+        match self {
+            Self::Lights => lights,
+            Self::Menu => menu,
+        }
+    }
+
+    pub fn of_mut<T>(self, [lights, menu]: &mut [T; 2]) -> &mut T {
+        match self {
+            Self::Lights => lights,
+            Self::Menu => menu,
+        }
     }
 }
 
@@ -153,7 +187,7 @@ struct Ring {
 }
 
 pub struct Desk {
-    pub scene: Scene,
+    scene: Scene,
     levers: [ObjectId; 2],
     knobs: [ObjectId; 2],
     caps: Vec<Cap>,
@@ -179,19 +213,27 @@ const AXLE: Vector3 = Vector3 {
 const LEAN: f32 = 57.0;
 
 impl Desk {
-    pub fn new() -> Result<Self, Error> {
+    /// # Errors
+    ///
+    /// Fails when the built-in model cannot be unpacked or read, or lacks a part that moves or the screen.
+    pub fn new() -> Result<Self, SceneError> {
         let mut glb = Vec::new();
         flate2::read::GzDecoder::new(MODEL)
             .read_to_end(&mut glb)
-            .map_err(Error::Unpack)?;
-        let mut model = GltfLoader::parse_glb(&glb).map_err(Error::Gltf)?;
+            .map_err(SceneError::Unpack)?;
+        let mut model = GltfLoader::parse_glb(&glb).map_err(SceneError::Gltf)?;
         // The pivots and the glass of the screen, which the CAD export wrote beside the scene.
-        let extras = &glb::json(&glb)?["scenes"][0]["extras"];
-        let pivots = &extras["pivots"];
+        let written = glb::json(&glb)?;
+        let extras = written
+            .pointer("/scenes/0/extras")
+            .ok_or(SceneError::NoScreen("description"))?;
+        let pivots = extras
+            .get("pivots")
+            .ok_or_else(|| SceneError::NoPivot("any part".into()))?;
         surfaces::finish(&mut model.arena);
 
         let mut scene = Scene::new();
-        scene.background = Color::from_hex(0xcfd2d6);
+        scene.background = Color::from_hex(0xcf_d2_d6);
         let floor = studio::build(&mut scene);
         // The model has z up, the scene y.
         let mut turned = Object3D::group();
@@ -202,65 +244,25 @@ impl Desk {
             axle.position = AXLE;
             scene.add_to(turned, axle)
         });
-        let mut knobs = [turned; 2];
-        let (mut caps, mut rings, mut parts) = (Vec::new(), Vec::new(), HashMap::new());
-        for id in gltf_add_to_scene(&mut scene, model) {
-            let Some(node) = scene.get_mut(id) else {
-                continue;
-            };
-            let name = node.name.clone();
-            let (kind, number) = name.split_once('_').unwrap_or((&name, ""));
-            node.cast_shadow = !matches!(kind, "ink" | "red" | "lamp");
-            node.receive_shadow = true;
-            let mut parent = turned;
-            match kind {
-                "drive" | "brake" => {
-                    let side = if kind == "drive" {
-                        Side::Drive
-                    } else {
-                        Side::Brake
-                    };
-                    node.position = AXLE * -1.0;
-                    parent = levers[side.index()];
-                    parts.insert(id, Part::Lever(side));
-                }
-                "knob" => {
-                    let knob = if number == "menu" {
-                        Knob::Menu
-                    } else {
-                        Knob::Lights
-                    };
-                    let mut seat = Object3D::group();
-                    seat.position = pivot(pivots, &name)?;
-                    seat.rotate_x(LEAN.to_radians());
-                    parent = scene.add_to(turned, seat);
-                    knobs[knob.index()] = id;
-                    parts.insert(id, Part::Knob(knob));
-                }
-                "cap" | "lamp" => {
-                    let button = number.parse().map_err(|_| Error::OddPart(name.clone()))?;
-                    parts.insert(id, Part::Button(button));
-                    if kind == "cap" {
-                        let axis = pivot(pivots, &name)?;
-                        caps.push(Cap { button, id, axis });
-                    } else if let ObjectKind::Mesh(mesh) = &node.kind {
-                        let dark = mesh.material.clone();
-                        rings.push(Ring { button, id, dark });
-                    }
-                }
-                _ => {}
-            }
-            scene.arena.add_child(parent, id);
-        }
+        let Movable {
+            knobs,
+            caps,
+            rings,
+            mut parts,
+        } = assemble(&mut scene, model, turned, levers, pivots)?;
         let size = |key: &'static str| {
-            let value = extras[key].as_f64().map(narrow);
-            value.ok_or(Error::NoScreen(key))
+            let value = extras
+                .get(key)
+                .and_then(serde_json::Value::as_f64)
+                .map(narrow);
+            value.ok_or(SceneError::NoScreen(key))
         };
+        let [wide, high] = SCREEN;
         let lcd = Texture::new(
-            SCREEN[0],
-            SCREEN[1],
+            wide,
+            high,
             TextureFormat::Rgba8UnormSrgb,
-            [0, 0, 0, 255].repeat((SCREEN[0] * SCREEN[1]) as usize),
+            [0, 0, 0, 255].repeat((wide * high) as usize),
         );
         let plane = PlaneGeometry::new(size("width")?, size("height")?);
         let mut glass = Object3D::mesh(Mesh::new(plane, glass_material(&lcd)));
@@ -293,11 +295,12 @@ impl Desk {
                 axle.set_rotation_from_axis_angle(x, angle.to_radians());
             }
         }
-        for (i, id) in self.knobs.into_iter().enumerate() {
+        let knobs = self.knobs.into_iter().zip(pose.turns);
+        for ((id, turns), pressed) in knobs.zip(pose.knobs_pressed) {
             if let Some(knob) = self.scene.get_mut(id) {
-                let angle = -pose.turns[i] as f32 * std::f32::consts::PI / 12.0;
+                let angle = -turns as f32 * std::f32::consts::PI / 12.0;
                 knob.set_rotation_from_axis_angle(Vector3::new(0.0, 0.0, 1.0), angle);
-                knob.position.z = if pose.knobs_pressed[i] { -TRAVEL } else { 0.0 };
+                knob.position.z = if pressed { -TRAVEL } else { 0.0 };
             }
         }
         for Cap { button, id, axis } in &self.caps {
@@ -315,7 +318,7 @@ impl Desk {
                     lit.emissive_intensity = 2.2;
                     Arc::new(lit.into())
                 }
-                _ => dark.clone(),
+                _ => Arc::clone(dark),
             };
             if let Some(ObjectKind::Mesh(mesh)) = self.scene.get_mut(*id).map(|n| &mut n.kind) {
                 mesh.material = material;
@@ -363,6 +366,83 @@ impl Desk {
     }
 }
 
+/// The parts that move or light up.
+struct Movable {
+    knobs: [ObjectId; 2],
+    caps: Vec<Cap>,
+    rings: Vec<Ring>,
+    parts: HashMap<ObjectId, Part>,
+}
+
+/// Puts the parts of the model into the scene, each on what it turns with.
+fn assemble(
+    scene: &mut Scene,
+    model: GltfScene,
+    turned: ObjectId,
+    levers: [ObjectId; 2],
+    pivots: &serde_json::Value,
+) -> Result<Movable, SceneError> {
+    let mut knobs = [turned; 2];
+    let (mut caps, mut rings, mut parts) = (Vec::new(), Vec::new(), HashMap::new());
+    for id in gltf_add_to_scene(scene, model) {
+        let Some(node) = scene.get_mut(id) else {
+            continue;
+        };
+        let name = node.name.clone();
+        let (kind, number) = name.split_once('_').unwrap_or((&name, ""));
+        node.cast_shadow = !matches!(kind, "ink" | "red" | "lamp");
+        node.receive_shadow = true;
+        let mut parent = turned;
+        match kind {
+            "drive" | "brake" => {
+                let side = if kind == "drive" {
+                    Side::Drive
+                } else {
+                    Side::Brake
+                };
+                node.position = AXLE * -1.0;
+                parent = side.of(levers);
+                parts.insert(id, Part::Lever(side));
+            }
+            "knob" => {
+                let knob = if number == "menu" {
+                    Knob::Menu
+                } else {
+                    Knob::Lights
+                };
+                let mut seat = Object3D::group();
+                seat.position = pivot(pivots, &name)?;
+                seat.rotate_x(LEAN.to_radians());
+                parent = scene.add_to(turned, seat);
+                *knob.of_mut(&mut knobs) = id;
+                parts.insert(id, Part::Knob(knob));
+            }
+            "cap" | "lamp" => {
+                let button = number.parse().map_err(|source| SceneError::OddPart {
+                    name: name.clone(),
+                    source,
+                })?;
+                parts.insert(id, Part::Button(button));
+                if kind == "cap" {
+                    let axis = pivot(pivots, &name)?;
+                    caps.push(Cap { button, id, axis });
+                } else if let ObjectKind::Mesh(mesh) = &node.kind {
+                    let dark = Arc::clone(&mesh.material);
+                    rings.push(Ring { button, id, dark });
+                }
+            }
+            _ => {}
+        }
+        scene.arena.add_child(parent, id);
+    }
+    Ok(Movable {
+        knobs,
+        caps,
+        rings,
+        parts,
+    })
+}
+
 /// The picture as it is, no light falls on it.
 fn glass_material(lcd: &Texture) -> Material {
     let map = Some(Arc::new(lcd.clone()));
@@ -382,11 +462,12 @@ fn narrow(v: f64) -> f32 {
     v as f32
 }
 
-fn pivot(pivots: &serde_json::Value, name: &str) -> Result<Vector3, Error> {
-    let at = |i: usize| pivots[name][i].as_f64().map(narrow);
+fn pivot(pivots: &serde_json::Value, name: &str) -> Result<Vector3, SceneError> {
+    let place = pivots.get(name);
+    let at = |i: usize| place?.get(i)?.as_f64().map(narrow);
     match (at(0), at(1), at(2)) {
         (Some(x), Some(y), Some(z)) => Ok(Vector3::new(x, y, z)),
-        _ => Err(Error::NoPivot(name.into())),
+        _ => Err(SceneError::NoPivot(name.into())),
     }
 }
 
@@ -491,6 +572,7 @@ impl Orbit {
     }
 
     /// Part of the way to another view, 0 to 1.
+    #[must_use]
     pub fn towards(&self, end: &Self, part: f32) -> Self {
         let mix = |a: Vector3, b: Vector3| a + (b - a) * part;
         Self {

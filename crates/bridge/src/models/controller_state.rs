@@ -34,6 +34,12 @@ pub fn to_game(value: f64) -> f32 {
     value as f32
 }
 
+/// Whether two values are the same command. Both come from the same numbers of a profile, so only the exact one counts.
+#[expect(clippy::float_cmp, reason = "a value next to it is another command")]
+pub fn same_value(a: f64, b: f64) -> bool {
+    a == b
+}
+
 /// Raw state received from Pico over serial.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -74,6 +80,10 @@ impl ControllerState {
 mod hex {
     use serde::{Deserialize, Deserializer, Serializer, de::Error};
 
+    #[expect(
+        clippy::trivially_copy_pass_by_ref,
+        reason = "serde passes a reference"
+    )]
     pub fn serialize<S: Serializer>(value: &u64, s: S) -> Result<S::Ok, S::Error> {
         s.serialize_str(&format!("{value:x}"))
     }

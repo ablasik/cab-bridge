@@ -15,14 +15,14 @@ use crate::desk::Desk;
 use crate::wait;
 
 pub struct App {
-    bridge: Bridge,
+    pub bridge: Bridge,
     /// Nothing comes through, and nobody is told.
     pub cut: Arc<AtomicBool>,
     /// The app hangs and reads nothing. What the desk sends waits in the buffers.
     pub frozen: Arc<AtomicBool>,
     /// Damage in one of so many reads, 0 = none.
     pub damage: Arc<AtomicU32>,
-    settings: std::path::PathBuf,
+    pub settings: std::path::PathBuf,
 }
 
 impl App {
@@ -43,9 +43,9 @@ impl App {
         let bridge = Bridge::new(state);
         let app = Self {
             bridge,
-            cut: Default::default(),
-            frozen: Default::default(),
-            damage: Default::default(),
+            cut: Arc::default(),
+            frozen: Arc::default(),
+            damage: Arc::default(),
             settings,
         };
         app.choose(vehicle);
@@ -57,7 +57,7 @@ impl App {
     }
 
     pub fn choose(&self, vehicle: &str) {
-        profile::set_active_profile(vehicle.into(), &self.bridge).unwrap();
+        profile::set_active_profile(vehicle, &self.bridge).unwrap();
     }
 
     pub fn connect_usb(&self, desk: &Desk) {
@@ -98,13 +98,13 @@ impl App {
     fn attach(&self, inside: Box<dyn Link>, port: &str) {
         let cable = Cable {
             inside,
-            cut: self.cut.clone(),
-            frozen: self.frozen.clone(),
-            damage: self.damage.clone(),
+            cut: Arc::clone(&self.cut),
+            frozen: Arc::clone(&self.frozen),
+            damage: Arc::clone(&self.damage),
             seen: String::new(),
             random: 1,
         };
-        serial::attach(Box::new(cable), port.into(), 115200, &self.bridge).unwrap();
+        serial::attach(Box::new(cable), port.into(), 115_200, &self.bridge).unwrap();
         let start = self.state().controller_state.timestamp;
         wait("frames", Duration::from_secs(5), || {
             self.state().controller_state.timestamp > start
@@ -112,7 +112,7 @@ impl App {
     }
 
     pub fn disconnect(&self) {
-        serial::serial_disconnect(&self.bridge).unwrap();
+        serial::serial_disconnect(&self.bridge);
     }
 
     /// The app noticed that the controller is gone.
@@ -135,8 +135,9 @@ impl Drop for App {
     fn drop(&mut self) {
         // Ends the threads.
         self.disconnect();
-        bridge::set_bridge_mode(dragon_bridge::settings::BridgeMode::Disabled, &self.bridge).ok();
-        std::fs::remove_dir_all(&self.settings).ok();
+        // The test is over: what cannot be switched off or removed changes no result.
+        bridge::set_bridge_mode(dragon_bridge::settings::BridgeMode::Disabled, &self.bridge);
+        drop(std::fs::remove_dir_all(&self.settings));
     }
 }
 
@@ -153,7 +154,10 @@ struct Cable {
 impl Cable {
     /// The same damage in every run.
     fn random(&mut self, below: usize) -> usize {
-        self.random = self.random.wrapping_mul(1664525).wrapping_add(1013904223);
+        self.random = self
+            .random
+            .wrapping_mul(1_664_525)
+            .wrapping_add(1_013_904_223);
         (self.random >> 8) as usize % below.max(1)
     }
 }

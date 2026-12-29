@@ -70,7 +70,9 @@ fn sample(seconds: f64) -> State {
         axes: [0.5 + drive * 0.5, brake],
         turns: [t / 2.0, t].map(|t| number::whole(t.floor())),
         pressed: if t % 1.0 < HELD {
-            vec![lit[number::index(t) % lit.len()]]
+            // One ring after the other.
+            let turn = lit.iter().cycle().nth(number::index(t));
+            turn.copied().into_iter().collect()
         } else {
             Vec::new()
         },
@@ -82,7 +84,7 @@ fn sample(seconds: f64) -> State {
 fn press(state: &mut State, part: Part) {
     match part {
         Part::Knob(knob) => {
-            let turns = &mut state.turns[knob.index()];
+            let turns = knob.of_mut(&mut state.turns);
             *turns = (*turns + 1) % 24;
         }
         Part::Button(id) if RINGS.contains(&id) => {
@@ -97,7 +99,7 @@ fn press(state: &mut State, part: Part) {
             }
             state.pressed = vec![id];
         }
-        _ => {}
+        Part::Lever(_) | Part::Button(_) | Part::Screen => {}
     }
 }
 
@@ -113,15 +115,17 @@ fn lamp_color(button: u8) -> LampColor {
 /// A lamp in the list of the buttons.
 fn dot(color: LampColor) -> Color32 {
     match color {
-        LampColor::Orange => rgb(0xffbc36),
-        LampColor::Green => rgb(0x58e690),
-        other => twin::color(other),
+        LampColor::Orange => rgb(0xff_bc_36),
+        LampColor::Green => rgb(0x58_e6_90),
+        other @ (LampColor::Red | LampColor::Yellow | LampColor::Blue | LampColor::White) => {
+            twin::color(other)
+        }
     }
 }
 
 #[derive(Default)]
 pub struct Demo {
-    pub on: bool,
+    on: bool,
     playing: bool,
     /// The time of the window when the replay began, the time now, and when the button comes up.
     started: f64,
@@ -131,6 +135,10 @@ pub struct Demo {
 }
 
 impl Demo {
+    pub fn is_on(&self) -> bool {
+        self.on
+    }
+
     /// What the window shows instead of the real state. `now` is the time of the window in seconds.
     pub fn view(&mut self, real: View, now: f64, nav: &mut Nav, draft: &mut Draft) -> View {
         self.now = now;
@@ -194,7 +202,7 @@ impl Demo {
         .ok();
         let lit = state.lit.iter().fold(0u64, |mask, n| mask | 1 << n);
         v.live = serde_json::from_value(json!({"revision": 1, "lampSupply": true,
-            "lightTurn": state.turns[Knob::Lights.index()], "menuTurn": state.turns[Knob::Menu.index()],
+            "lightTurn": Knob::Lights.of(state.turns), "menuTurn": Knob::Menu.of(state.turns),
             "lights": format!("{lit:x}"),
             "levers": [{"raw": raw[0], "status": 1}, {"raw": raw[1], "status": 1}]}))
         .ok();
@@ -267,7 +275,7 @@ impl Demo {
 
     fn move_lever(&mut self, side: Side, to: f64) {
         self.pause();
-        self.state.axes[side.index()] = to;
+        *side.of_mut(&mut self.state.axes) = to;
     }
 
     fn toggle_lights(&mut self) {
@@ -296,7 +304,7 @@ impl Demo {
                 note(ui, tr("Click a button or turn a knob · Drag to rotate"));
                 ui.columns(2, |columns| {
                     for (side, ui) in Side::ALL.into_iter().zip(columns) {
-                        let mut percent = (self.state.axes[side.index()] * 100.0).round();
+                        let mut percent = (side.of(self.state.axes) * 100.0).round();
                         let label = ui.label(format!("{} · {percent:.0}%", side_name(side)));
                         let slider =
                             kit::slider(ui, &mut percent, 0.0..=100.0, 1.0).labelled_by(label.id);
@@ -341,13 +349,20 @@ impl Demo {
         let title = match page {
             Page::Levers => tr("Levers"),
             Page::Buttons => tr("Buttons"),
-            _ => return false,
+            Page::Desk
+            | Page::Screen
+            | Page::Telemetry
+            | Page::Vehicles
+            | Page::Editor
+            | Page::Haptics
+            | Page::Service
+            | Page::Settings => return false,
         };
         widgets::title(ui, format!("{title} · {}", tr("Local demo")));
         ui.add_space(10.0);
         if page == Page::Levers {
             for side in Side::ALL {
-                let part = self.state.axes[side.index()];
+                let part = side.of(self.state.axes);
                 widgets::subtitle(ui, format!("{} · {:.0}%", side_name(side), part * 100.0));
                 widgets::bar(ui, number::narrow(part));
             }
@@ -368,7 +383,7 @@ impl Demo {
                     Palette::get().line
                 };
                 // Dark inside, so a white lamp shows on a light panel too.
-                let dark = rgb(0x1e293b);
+                let dark = rgb(0x1e_29_3b);
                 ui.painter()
                     .circle(ring.center(), 8.0, dark, Stroke::new(3.0, color));
                 let kind = if lit {

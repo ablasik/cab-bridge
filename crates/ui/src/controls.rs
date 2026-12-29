@@ -27,13 +27,22 @@ pub enum Button {
 }
 
 impl Button {
-    /// Fill, edge and text; None is that of the style.
-    fn colors(self) -> Option<(Color32, Color32)> {
+    /// None is that of the style.
+    fn colors(self) -> Option<Colors> {
         let p = Palette::get();
         match self {
-            Self::Primary => Some((p.primary, p.on_primary)),
-            Self::Danger => Some((p.danger, p.card)),
-            Self::SmallSelected => Some((p.chosen, p.ink)),
+            Self::Primary => Some(Colors {
+                fill: p.primary,
+                ink: p.on_primary,
+            }),
+            Self::Danger => Some(Colors {
+                fill: p.danger,
+                ink: p.card,
+            }),
+            Self::SmallSelected => Some(Colors {
+                fill: p.chosen,
+                ink: p.ink,
+            }),
             Self::Normal | Self::Ghost | Self::Small => None,
         }
     }
@@ -44,8 +53,15 @@ impl Button {
 
     /// The colour of its text, for an icon beside it.
     pub fn ink(self) -> Color32 {
-        self.colors().map_or(Palette::get().ink, |(_, ink)| ink)
+        self.colors()
+            .map_or_else(|| Palette::get().ink, |colors| colors.ink)
     }
+}
+
+/// The fill of a button and the colour of its text.
+struct Colors {
+    fill: Color32,
+    ink: Color32,
 }
 
 /// An icon to put before the text of a button: `(icon(..), "Save")`.
@@ -79,7 +95,7 @@ pub fn button_at<'a>(
 
 fn sized<'a>(ui: &mut Ui, label: impl IntoAtoms<'a>, kind: Button, size: egui::Vec2) -> Response {
     ui.scope(|ui| {
-        if let Some((fill, ink)) = kind.colors() {
+        if let Some(Colors { fill, ink }) = kind.colors() {
             let widgets = &mut ui.visuals_mut().widgets;
             for (look, light) in [
                 (&mut widgets.inactive, 1.0),
@@ -285,25 +301,36 @@ pub fn number_field<T: Numeric>(
     .inner
 }
 
+/// One of the values to choose from, with the words for it.
+#[derive(Clone, Copy)]
+pub struct Choice<'a, T> {
+    pub value: T,
+    pub label: &'a str,
+}
+
+impl<'a, T> Choice<'a, T> {
+    pub const fn new(value: T, label: &'a str) -> Self {
+        Self { value, label }
+    }
+}
+
 /// Tabs over the whole width, each value with its label. True when another one was chosen.
-pub fn segmented<T: Copy + PartialEq>(ui: &mut Ui, chosen: &mut T, tabs: &[(T, &str)]) -> bool {
+pub fn segmented<T: Copy + PartialEq>(ui: &mut Ui, chosen: &mut T, tabs: &[Choice<T>]) -> bool {
     let p = Palette::get();
     let before = *chosen;
     let (whole, _) =
         ui.allocate_exact_size(vec2(ui.available_width(), HEIGHT + 4.0), Sense::hover());
     ui.painter().rect_filled(whole, RADIUS + 2, p.hover);
     let width = (whole.width() - 6.0) / tabs.len().max(1) as f32;
-    for (i, (value, label)) in tabs.iter().enumerate() {
+    // Tells this row from another one in the same place.
+    let row = tabs.first().map(|tab| tab.label);
+    for (i, Choice { value, label }) in tabs.iter().enumerate() {
         let left = whole.left() + 3.0 + i as f32 * width;
         let at = Rect::from_min_size(
             pos2(left, whole.top() + 3.0),
             vec2(width, whole.height() - 6.0),
         );
-        let tab = ui.interact(
-            at,
-            ui.scope_id().with(("segment", i, tabs[0].1)),
-            Sense::click(),
-        );
+        let tab = ui.interact(at, ui.scope_id().with(("segment", i, row)), Sense::click());
         if tab.clicked() {
             *chosen = *value;
         }

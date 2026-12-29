@@ -1,8 +1,20 @@
 //! What the website knows: the text of the guide, the parts with their prices, the steps of the 3D model. The two pages
 //! that run in the browser are here too, crates/site writes all others.
 
-// threers wants its materials in an Arc, and in the browser its GPU handles stay on one thread.
-#![cfg_attr(target_arch = "wasm32", allow(clippy::arc_with_non_send_sync))]
+#![cfg_attr(
+    target_arch = "wasm32",
+    expect(
+        clippy::arc_with_non_send_sync,
+        reason = "threers asks for an Arc, a page has one thread"
+    )
+)]
+#![cfg_attr(
+    target_arch = "wasm32",
+    expect(
+        clippy::same_name_method,
+        reason = "leptos writes a builder for every component"
+    )
+)]
 
 pub mod bom;
 #[cfg(target_arch = "wasm32")]

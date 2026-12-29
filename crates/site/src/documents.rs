@@ -14,7 +14,7 @@ pub struct Chapter {
     pub id: &'static str,
     pub name: &'static str,
     pub about: &'static str,
-    source: &'static str,
+    pub source: &'static str,
 }
 
 macro_rules! chapter {
@@ -121,7 +121,7 @@ impl Chapter {
     pub fn text(&self) -> Result<Text, Error> {
         let tables = Regex::new(r#"^<Table name="(\w+)" />\s*$"#)?;
         // comrak puts the anchor into an empty link beside the words, a heading can carry it itself.
-        let heading = Regex::new(r##"<h([1-6])><a [^>]*id="([^"]*)"[^>]*></a>(.*?)</h[1-6]>"##)?;
+        let heading = Regex::new(r#"<h([1-6])><a [^>]*id="([^"]*)"[^>]*></a>(.*?)</h[1-6]>"#)?;
         let tag = Regex::new("<[^>]+>")?;
 
         let mut options = Options::default();
@@ -136,19 +136,18 @@ impl Chapter {
         let arena = Arena::new();
         let root = parse_document(&arena, self.source, &options);
         for node in root.descendants() {
-            match &mut node.data_mut().value {
-                NodeValue::Link(link) => link.url = address(&link.url, ROOT),
-                NodeValue::HtmlBlock(block) => {
-                    let found = tables.captures(&block.literal);
-                    let name = found.ok_or_else(|| {
-                        format!(
-                            "{}: only <Table name=\"...\" /> is known, not {}",
-                            self.id, block.literal
-                        )
-                    })?;
-                    *block = NodeHtmlBlock::new(table(&name[1])?.into_string());
-                }
-                _ => {}
+            let value = &mut node.data_mut().value;
+            if let NodeValue::Link(link) = value {
+                link.url = address(&link.url, ROOT);
+            } else if let NodeValue::HtmlBlock(block) = value {
+                let found = tables.captures(&block.literal);
+                let name = found.ok_or_else(|| {
+                    format!(
+                        "{}: only <Table name=\"...\" /> is known, not {}",
+                        self.id, block.literal
+                    )
+                })?;
+                *block = NodeHtmlBlock::new(table(&name[1])?.into_string());
             }
         }
         let mut html = String::new();
@@ -194,7 +193,7 @@ mod tests {
                     .strip_prefix("https://github.com/ablasik/dragon-bridge/")
                     .and_then(|r| {
                         r.strip_prefix("blob/master/")
-                            .or(r.strip_prefix("tree/master/"))
+                            .or_else(|| r.strip_prefix("tree/master/"))
                     });
                 let good = if let Some(file) = on_github {
                     let file = file.split('#').next().unwrap_or(file).replace("%20", " ");

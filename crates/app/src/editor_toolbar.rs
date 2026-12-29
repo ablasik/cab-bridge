@@ -1,5 +1,6 @@
 //! The bar over the form: what can be done with the profile, and what is wrong with it.
 
+use crate::i18n::Value;
 use dragon_bridge::profile::ValidationResult;
 use dragon_bridge_ui as kit;
 use egui::{RichText, Ui};
@@ -126,7 +127,7 @@ pub fn validation(ui: &mut Ui, expanded: &mut bool, result: &ValidationResult) {
                             /* tr */
                             "WARN: {text}"
                         };
-                        i18n::format(pattern, &[("text", &text)])
+                        i18n::format(pattern, &[Value::new("text", &text)])
                     })
                     .collect();
                 ui.ctx().copy_text(all.join("\n"));

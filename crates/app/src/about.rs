@@ -1,5 +1,6 @@
 //! The box about the app, with the licences of what it is made of.
 
+use crate::i18n::Value;
 use std::collections::HashMap;
 use std::sync::LazyLock;
 use std::time::Duration;
@@ -51,7 +52,7 @@ pub struct About {
 
 impl About {
     /// False once it was closed.
-    pub fn show(&mut self, ctx: &Context, cx: &mut Cx<'_>) -> bool {
+    pub fn show(&mut self, ctx: &Context, cx: &Cx<'_>) -> bool {
         let shown = egui::Modal::new(egui::Id::unique("about")).show(ctx, |ui| {
             let screen = ui.ctx().content_rect().size();
             ui.set_width(if self.licences { 640.0 } else { 350.0 });
@@ -75,7 +76,7 @@ impl About {
         !(shown.inner || shown.should_close())
     }
 
-    fn about(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {
+    fn about(&mut self, ui: &mut Ui, cx: &Cx<'_>) {
         let p = Palette::get();
         let v = cx.v;
         ui.vertical_centered(|ui| {
@@ -89,12 +90,12 @@ impl About {
         ui.add_space(12.0);
         let port = v.port.as_deref().unwrap_or("---");
         let mqtt = if v.game { "MQTT" } else { "MQTT: ---" };
-        let sending = dragon_bridge::commands::bridge::get_bridge_mode(&cx.link.bridge)
+        let sending = dragon_bridge::commands::bridge::get_bridge_mode(cx.link.bridge())
             == dragon_bridge::settings::BridgeMode::Mqtt;
         centred(ui, "badges", |ui| {
             badge(
                 ui,
-                &format("Serial: {port}", &[("port", port)]),
+                &format("Serial: {port}", &[Value::new("port", port)]),
                 v.port.is_some(),
             );
             badge(ui, mqtt, v.game);
@@ -153,12 +154,7 @@ impl About {
             .max_height(height * 0.6)
             .auto_shrink([false, true])
             .show(ui, |ui| {
-                let ink = Palette::get().ink;
-                let show = |ui: &mut Ui, text: &str| {
-                    let text = RichText::new(text).monospace().size(12.0).color(ink);
-                    ui.add(egui::Label::new(text).wrap());
-                };
-                ui.collapsing("DragonBridge · MIT", |ui| show(ui, OWN));
+                ui.collapsing("DragonBridge · MIT", |ui| licence_text(ui, OWN));
                 for e in &LIST.entries {
                     let name = std::format!("{} {}", e.name, e.version);
                     let mut title = std::format!("{} · {}", name.trim_end(), e.license);
@@ -167,12 +163,9 @@ impl About {
                         title.truncate(cut);
                         title.push('…');
                     }
+                    let texts = e.texts.iter().filter_map(|t| LIST.texts.get(t));
                     ui.push_id((&e.kind, &e.name, &e.version), |ui| {
-                        ui.collapsing(title, |ui| {
-                            for text in e.texts.iter().filter_map(|t| LIST.texts.get(t)) {
-                                show(ui, text);
-                            }
-                        });
+                        ui.collapsing(title, |ui| texts.for_each(|text| licence_text(ui, text)));
                     });
                 }
             });
@@ -181,6 +174,12 @@ impl About {
             self.licences = false;
         }
     }
+}
+
+fn licence_text(ui: &mut Ui, text: &str) {
+    let ink = Palette::get().ink;
+    let text = RichText::new(text).monospace().size(12.0).color(ink);
+    ui.add(egui::Label::new(text).wrap());
 }
 
 /// A row in the middle, by its width of the frame before.

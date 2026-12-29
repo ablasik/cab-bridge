@@ -7,6 +7,8 @@ use std::sync::atomic::{AtomicBool, AtomicU16, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use dragon_bridge::models::same_value;
+
 /// A value the app sent.
 struct Sent {
     at: Instant,
@@ -30,7 +32,7 @@ struct Session {
 }
 
 pub struct Game {
-    pub port: u16,
+    port: u16,
     session: Arc<Mutex<Session>>,
     running: Option<Arc<AtomicBool>>,
     hangs: Arc<AtomicBool>,
@@ -51,10 +53,14 @@ impl Game {
         let port = ports.find(|p| open(*p).is_ok());
         Self {
             port: port.unwrap(),
-            session: Default::default(),
+            session: Arc::default(),
             running: None,
-            hangs: Default::default(),
+            hangs: Arc::default(),
         }
+    }
+
+    pub fn port(&self) -> u16 {
+        self.port
     }
 
     pub fn start(&mut self) {
@@ -66,15 +72,15 @@ impl Game {
         let listener = open(self.port).unwrap();
         listener.set_nonblocking(true).unwrap();
         let running = Arc::new(AtomicBool::new(true));
-        self.running = Some(running.clone());
-        let (session, hangs) = (self.session.clone(), self.hangs.clone());
+        self.running = Some(Arc::clone(&running));
+        let (session, hangs) = (Arc::clone(&self.session), Arc::clone(&self.hangs));
         std::thread::spawn(move || {
             let mut number = 0;
             while running.load(Ordering::Relaxed) {
                 if let Ok((socket, _)) = listener.accept() {
                     number += 1;
                     socket.set_nonblocking(false).unwrap();
-                    let (session, hangs) = (session.clone(), hangs.clone());
+                    let (session, hangs) = (Arc::clone(&session), Arc::clone(&hangs));
                     std::thread::spawn(move || serve(socket, number, &session, &hangs));
                 }
                 std::thread::sleep(Duration::from_millis(5));
@@ -88,7 +94,8 @@ impl Game {
             running.store(false, Ordering::Relaxed);
         }
         if let Some(client) = self.session.lock().unwrap().client.take() {
-            client.shutdown(Shutdown::Both).ok();
+            // The app may have closed it already.
+            drop(client.shutdown(Shutdown::Both));
         }
         std::thread::sleep(Duration::from_millis(50)); // the listener closes
     }
@@ -179,7 +186,10 @@ impl Game {
         let start = Instant::now();
         assert_eq!(self.last(topic), Some(value), "{topic}");
         std::thread::sleep(Duration::from_millis(ms));
-        let other = self.since(start, topic).into_iter().find(|v| *v != value);
+        let other = self
+            .since(start, topic)
+            .into_iter()
+            .find(|v| !same_value((*v).into(), value.into()));
         assert_eq!(other, None, "{topic} did not stay at {value}");
     }
 }
@@ -191,6 +201,40 @@ impl Drop for Game {
 }
 
 impl Session {
+    fn publish(&mut self, packet: &Packet) {
+        let (topic, end) = packet.text(0);
+        let value = f32::from_le_bytes(packet.body[end..].try_into().expect("a raw float"));
+        if value > 0.0 && self.forbidden.as_ref() == Some(&topic) {
+            self.violations.push(value);
+        }
+        crate::trace::add(format!("game: {topic} {value}"));
+        self.received.push(Sent {
+            at: Instant::now(),
+            topic,
+            value,
+        });
+    }
+
+    fn subscribe(&mut self, socket: &mut TcpStream, packet: &Packet) -> std::io::Result<()> {
+        let body = &packet.body;
+        let (mut at, mut topics) = (2, Vec::new());
+        while at < body.len() {
+            let (topic, end) = packet.text(at);
+            topics.push(topic);
+            at = end + 1; // the QoS
+        }
+        let mut answer = vec![0x90, 2 + topics.len() as u8, body[0], body[1]];
+        answer.resize(4 + topics.len(), 0);
+        socket.write_all(&answer)?;
+        self.subscribed.extend(topics.iter().cloned());
+        for topic in topics {
+            if let Some(value) = self.outputs.get(&topic).copied() {
+                self.send(&topic, value);
+            }
+        }
+        Ok(())
+    }
+
     fn send(&mut self, topic: &str, value: f32) {
         if !self.subscribed.iter().any(|t| t == topic) {
             return;
@@ -200,89 +244,83 @@ impl Session {
         body.push(1);
         body.extend(value.to_le_bytes());
         if let Some(client) = &mut self.client {
-            client
-                .write_all(&[&[0x30, body.len() as u8], &body[..]].concat())
-                .ok();
+            // A client that is gone gets the value again when it subscribes.
+            drop(client.write_all(&[&[0x30, body.len() as u8], &body[..]].concat()));
         }
     }
 }
 
 fn serve(mut socket: TcpStream, number: usize, session: &Mutex<Session>, hangs: &AtomicBool) {
     // Any error is the end of the connection.
-    let _ = (|| -> std::io::Result<()> {
+    drop(talk(&mut socket, number, session, hangs));
+    // The app may have closed it already.
+    drop(socket.shutdown(Shutdown::Both));
+}
+
+struct Packet {
+    kind: u8,
+    body: Vec<u8>,
+}
+
+impl Packet {
+    fn read(socket: &mut TcpStream) -> std::io::Result<Self> {
+        let mut byte = [0u8; 1];
+        socket.read_exact(&mut byte)?;
+        let kind = byte[0];
+        let (mut length, mut shift) = (0usize, 0);
         loop {
-            while hangs.load(Ordering::Relaxed) {
-                std::thread::sleep(Duration::from_millis(10));
-            }
-            let mut byte = [0u8; 1];
             socket.read_exact(&mut byte)?;
-            let kind = byte[0];
-            let (mut length, mut shift) = (0usize, 0);
-            loop {
-                socket.read_exact(&mut byte)?;
-                length |= usize::from(byte[0] & 0x7F) << shift;
-                shift += 7;
-                if byte[0] & 0x80 == 0 {
-                    break;
-                }
-            }
-            let mut body = vec![0; length];
-            socket.read_exact(&mut body)?;
-            let text = |at: usize| {
-                let end = at + 2 + usize::from(u16::from_be_bytes([body[at], body[at + 1]]));
-                (
-                    String::from_utf8_lossy(&body[at + 2..end]).into_owned(),
-                    end,
-                )
-            };
-            let mut s = session.lock().unwrap();
-            // A broker ends the old connection of a client that connects again (MQTT 3.1.1, 3.1.4-2). After a hang the
-            // buffers of the old ones are still full.
-            if number < s.newest {
-                return Ok(());
-            }
-            match kind >> 4 {
-                1 => {
-                    s.newest = number;
-                    s.client = Some(socket.try_clone()?);
-                    s.subscribed.clear();
-                    socket.write_all(&[0x20, 2, 0, 0])?;
-                }
-                3 => {
-                    let (topic, end) = text(0);
-                    let value = f32::from_le_bytes(body[end..].try_into().expect("a raw float"));
-                    if value > 0.0 && s.forbidden.as_ref() == Some(&topic) {
-                        s.violations.push(value);
-                    }
-                    crate::trace::add(format!("game: {topic} {value}"));
-                    s.received.push(Sent {
-                        at: Instant::now(),
-                        topic,
-                        value,
-                    });
-                }
-                8 => {
-                    let (mut at, mut topics) = (2, Vec::new());
-                    while at < body.len() {
-                        let (topic, end) = text(at);
-                        topics.push(topic);
-                        at = end + 1; // the QoS
-                    }
-                    let mut answer = vec![0x90, 2 + topics.len() as u8, body[0], body[1]];
-                    answer.resize(4 + topics.len(), 0);
-                    socket.write_all(&answer)?;
-                    s.subscribed.extend(topics.iter().cloned());
-                    for topic in topics {
-                        if let Some(value) = s.outputs.get(&topic).copied() {
-                            s.send(&topic, value);
-                        }
-                    }
-                }
-                12 => socket.write_all(&[0xD0, 0])?,
-                14 => return Ok(()),
-                _ => panic!("unexpected MQTT packet {kind:#x}"),
+            length |= usize::from(byte[0] & 0x7F) << shift;
+            shift += 7;
+            if byte[0] & 0x80 == 0 {
+                break;
             }
         }
-    })();
-    socket.shutdown(Shutdown::Both).ok();
+        let mut body = vec![0; length];
+        socket.read_exact(&mut body)?;
+        Ok(Self { kind, body })
+    }
+
+    /// The string at `at`, and where it ends.
+    fn text(&self, at: usize) -> (String, usize) {
+        let body = &self.body;
+        let end = at + 2 + usize::from(u16::from_be_bytes([body[at], body[at + 1]]));
+        (
+            String::from_utf8_lossy(&body[at + 2..end]).into_owned(),
+            end,
+        )
+    }
+}
+
+fn talk(
+    socket: &mut TcpStream,
+    number: usize,
+    session: &Mutex<Session>,
+    hangs: &AtomicBool,
+) -> std::io::Result<()> {
+    loop {
+        while hangs.load(Ordering::Relaxed) {
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        let packet = Packet::read(socket)?;
+        let mut s = session.lock().unwrap();
+        // A broker ends the old connection of a client that connects again (MQTT 3.1.1, 3.1.4-2). After a hang the
+        // buffers of the old ones are still full.
+        if number < s.newest {
+            return Ok(());
+        }
+        match packet.kind >> 4 {
+            1 => {
+                s.newest = number;
+                s.client = Some(socket.try_clone()?);
+                s.subscribed.clear();
+                socket.write_all(&[0x20, 2, 0, 0])?;
+            }
+            3 => s.publish(&packet),
+            8 => s.subscribe(socket, &packet)?,
+            12 => socket.write_all(&[0xD0, 0])?,
+            14 => return Ok(()),
+            _ => panic!("unexpected MQTT packet {:#x}", packet.kind),
+        }
+    }
 }

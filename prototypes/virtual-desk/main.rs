@@ -4,6 +4,7 @@
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
     clippy::expect_used,
+    clippy::indexing_slicing,
     clippy::panic,
     clippy::unwrap_used,
     reason = "a test with its own small numbers, which ends at the first fault"
@@ -43,17 +44,8 @@ fn main() {
         for _ in 0..workers {
             scope.spawn(|| {
                 while let Some((name, run)) = wanted.get(next.fetch_add(1, Ordering::Relaxed)) {
-                    let start = Instant::now();
-                    let result = std::panic::catch_unwind(run);
-                    let seconds = start.elapsed().as_secs_f32();
-                    match result {
-                        Ok(notes) => println!("ok    {name} ({seconds:.0} s) {notes}"),
-                        Err(e) => {
-                            failed.fetch_add(1, Ordering::Relaxed);
-                            let text = e.downcast_ref::<String>().cloned();
-                            let text = text.or(e.downcast_ref::<&str>().map(|s| s.to_string()));
-                            println!("FAIL  {name} ({seconds:.0} s) {}", text.unwrap_or_default());
-                        }
+                    if report(name, *run) == Outcome::Failed {
+                        failed.fetch_add(1, Ordering::Relaxed);
                     }
                 }
             });
@@ -64,7 +56,39 @@ fn main() {
     std::process::exit(i32::from(failed > 0));
 }
 
+#[derive(PartialEq, Eq)]
+enum Outcome {
+    Passed,
+    Failed,
+}
+
+/// Run one scenario and say how it ended.
+fn report(name: &str, run: scenarios::Scenario) -> Outcome {
+    let start = Instant::now();
+    let result = std::panic::catch_unwind(run);
+    let seconds = start.elapsed().as_secs_f32();
+    match result {
+        Ok(notes) => {
+            println!("ok    {name} ({seconds:.0} s) {notes}");
+            Outcome::Passed
+        }
+        Err(e) => {
+            let text = e.downcast_ref::<String>().cloned();
+            let text = text.or_else(|| {
+                e.downcast_ref::<&str>()
+                    .map(std::string::ToString::to_string)
+            });
+            println!("FAIL  {name} ({seconds:.0} s) {}", text.unwrap_or_default());
+            Outcome::Failed
+        }
+    }
+}
+
 /// Wait for something to become true. Returns how long it took.
+///
+/// # Panics
+///
+/// Panics when it is not true within `limit`, which fails the scenario.
 pub fn wait(what: &str, limit: Duration, mut done: impl FnMut() -> bool) -> Duration {
     let start = Instant::now();
     while !done() {

@@ -69,8 +69,7 @@ pub fn show(ui: &mut egui::Ui, cx: &mut Cx<'_>, chosen: &Buttons) {
         pos2(whole.left() + INSET, whole.top() + HEAD),
         pos2(whole.right() - INSET, whole.bottom() - DOCK),
     );
-    let mut below = free;
-    if chosen.desk {
+    let below = if chosen.desk {
         // As high as the cards need, the picture gets the rest.
         let rows = chosen.others.len().div_ceil(columns(free.width()));
         let extra = if rows == 0 {
@@ -80,8 +79,10 @@ pub fn show(ui: &mut egui::Ui, cx: &mut Cx<'_>, chosen: &Buttons) {
         };
         let (picture, rest) = free.split_top_bottom_at_y(free.bottom() - extra);
         panel(ui, cx, chosen.index, picture, floor);
-        below = rest;
-    }
+        rest
+    } else {
+        free
+    };
     if !chosen.desk || !chosen.others.is_empty() {
         ui.scope_builder(UiBuilder::new().max_rect(below), |ui| {
             ui.set_clip_rect(below);
@@ -94,7 +95,7 @@ pub fn show(ui: &mut egui::Ui, cx: &mut Cx<'_>, chosen: &Buttons) {
 }
 
 /// The desk from above. Buttons light up like the real ones.
-fn panel(ui: &mut egui::Ui, cx: &mut Cx<'_>, selected: Option<u8>, area: Rect, floor: Color32) {
+fn panel(ui: &egui::Ui, cx: &mut Cx<'_>, selected: Option<u8>, area: Rect, floor: Color32) {
     let p = Palette::get();
     let width = area.width().min(area.height() * 1.6);
     let rect = Rect::from_center_size(area.center(), vec2(width, width / 1.6));
@@ -181,12 +182,12 @@ fn others(ui: &mut egui::Ui, cx: &mut Cx<'_>, chosen: &Buttons) {
         ui.spacing_mut().button_padding = vec2(14.0, 9.0);
         for &i in &chosen.others {
             let function = profile.and_then(|p| p.buttons.iter().find(|b| b.index == i));
-            let function = function.map_or(tr("Not used"), |b| &b.name);
+            let function = function.map_or_else(|| tr("Not used"), |b| &b.name);
             let below = name_of(i, chosen.desk);
             let on = chosen.index == Some(i);
             let held = cx.v.port.is_some() && cx.v.controller.is_button_pressed(i);
             // Dark ink on the amber of a pressed button, in both themes.
-            let ink = if held { rgb(0x192133) } else { p.ink };
+            let ink = if held { rgb(0x19_21_33) } else { p.ink };
             let font = heading(14.0);
             let mut name = LayoutJob::simple_singleline(function.to_owned(), font.clone(), ink);
             name.wrap = TextWrapping::truncate_at_width(width - 28.0);

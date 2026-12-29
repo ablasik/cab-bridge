@@ -38,17 +38,17 @@ pub struct Step {
     pub action: Option<Action>,
 }
 
-fn step(text: &'static str, action: Action) -> Option<Step> {
+fn step(text: &'static str, action: Action) -> Step {
     let action = Some(action);
-    Some(Step { text, action })
+    Step { text, action }
 }
 
 /// Something that the driver does without the window.
-fn say(text: &'static str) -> Option<Step> {
-    Some(Step { text, action: None })
+fn say(text: &'static str) -> Step {
+    Step { text, action: None }
 }
 
-fn update_firmware() -> Option<Step> {
+fn update_firmware() -> Step {
     let text = tr(
         "The desk has an older firmware than this DragonBridge. Update it: Settings, Modules, Wi-Fi and updates.",
     );
@@ -60,7 +60,7 @@ pub fn next_step(v: &View, sending: bool) -> Option<Step> {
     let problem = v.problem();
     link_step(v, problem)
         .or_else(|| match &v.profile {
-            None => step(tr("Choose a vehicle"), Action::Vehicles),
+            None => Some(step(tr("Choose a vehicle"), Action::Vehicles)),
             Some(profile) => desk_step(problem)
                 .or_else(|| lever_step(v, profile, problem))
                 .or_else(|| game_step(v, profile, sending)),
@@ -71,40 +71,43 @@ pub fn next_step(v: &View, sending: bool) -> Option<Step> {
 /// The desk is there and sends.
 fn link_step(v: &View, problem: Option<Problem>) -> Option<Step> {
     if v.reconnecting {
-        step(tr("Looking for the desk again."), Action::Stop)
+        Some(step(tr("Looking for the desk again."), Action::Stop))
     } else if v.port.is_none() {
         let text = tr(
             "Plug the charger into POWER and the computer into DATA. The screen of the desk lights up.",
         );
-        step(text, Action::Connect)
+        Some(step(text, Action::Connect))
     } else if v.receiving() {
         None
     } else if problem == Some(Problem::OldFirmware) {
-        update_firmware()
+        Some(update_firmware())
     } else {
         let text =
             tr("The desk sends nothing. Unplug it and plug it in again, or choose another port.");
-        step(text, Action::Settings)
+        Some(step(text, Action::Settings))
     }
 }
 
 /// The desk has what its levers and lamps need.
 fn desk_step(problem: Option<Problem>) -> Option<Step> {
     match problem? {
-        Problem::PowerBoard => say(tr(
+        Problem::PowerBoard => Some(say(tr(
             "The power chip of the desk does not answer. Unplug the USB-C cable and plug it in again.",
+        ))),
+        Problem::SupplyFault => Some(step(
+            tr("Check the lamp and 5 V supplies."),
+            Action::Service,
         )),
-        Problem::SupplyFault => step(tr("Check the lamp and 5 V supplies."), Action::Service),
-        Problem::MotorFault => step(tr("A drive reports a fault."), Action::Service),
-        Problem::WeakCharger => say(tr(
+        Problem::MotorFault => Some(step(tr("A drive reports a fault."), Action::Service)),
+        Problem::WeakCharger => Some(say(tr(
             "Levers and button lamps need a USB-C charger with 20 V and 1.5 A (30 W or more).",
-        )),
-        Problem::Searching => say(tr(
+        ))),
+        Problem::Searching => Some(say(tr(
             "A lever looks for its zero and moves by itself. Keep your hands off it for some seconds.",
-        )),
-        Problem::NoSensor => say(tr(
+        ))),
+        Problem::NoSensor => Some(say(tr(
             "The desk gets no angle from a lever. Its settings page names the reason under Diagnosis.",
-        )),
+        ))),
         Problem::Calibrate(_) | Problem::Unreachable | Problem::OldFirmware | Problem::OldApp => {
             None
         }
@@ -114,21 +117,21 @@ fn desk_step(problem: Option<Problem>) -> Option<Step> {
 /// The levers give what the driver expects of them.
 fn lever_step(v: &View, profile: &ControllerProfile, problem: Option<Problem>) -> Option<Step> {
     if v.drive_held {
-        return say(tr(
+        return Some(say(tr(
             "Move the drive lever to zero. After that it gives power.",
-        ));
+        )));
     }
     if let Some(drive) = profile.axes.first()
         && v.controller.axis(drive.index).is_none()
     {
         let action = Action::Calibrate(drive.index.into());
-        return step(tr("The drive lever is not calibrated yet."), action);
+        return Some(step(tr("The drive lever is not calibrated yet."), action));
     }
     if let Some(Problem::Calibrate(lever)) = problem {
-        return step(
+        return Some(step(
             tr("A lever is not calibrated yet."),
             Action::Calibrate(lever),
-        );
+        ));
     }
     None
 }
@@ -137,15 +140,15 @@ fn lever_step(v: &View, profile: &ControllerProfile, problem: Option<Problem>) -
 fn game_step(v: &View, profile: &ControllerProfile, sending: bool) -> Option<Step> {
     let shows_values = !profile.gauges.is_empty() || !profile.leds.is_empty();
     if !sending {
-        step(tr("Nothing is sent to the game."), Action::TurnOn)
+        Some(step(tr("Nothing is sent to the game."), Action::TurnOn))
     } else if !v.game {
-        say(tr(
+        Some(say(tr(
             "Start SimRail and turn on External input in its control options. It connects once you sit in the cab. Turned on during a ride, it works from the next session.",
-        ))
+        )))
     } else if v.simulator.timestamp == 0 && shows_values {
-        say(tr(
+        Some(say(tr(
             "Connected, but the game has not sent a value yet. If this stays while you drive, another program uses port 1883, such as Mosquitto.",
-        ))
+        )))
     } else {
         None
     }
@@ -154,14 +157,20 @@ fn game_step(v: &View, profile: &ControllerProfile, sending: bool) -> Option<Ste
 /// What is not in the way of a drive.
 fn remark(problem: Option<Problem>) -> Option<Step> {
     match problem? {
-        Problem::Unreachable => say(tr(
+        Problem::Unreachable => Some(say(tr(
             "You can drive, but the desk cannot report its faults here. Windows 10 has no driver for its USB network: connect over Wi-Fi to see them.",
-        )),
-        Problem::OldFirmware => update_firmware(),
-        Problem::OldApp => say(tr(
+        ))),
+        Problem::OldFirmware => Some(update_firmware()),
+        Problem::OldApp => Some(say(tr(
             "You can drive, but the desk has a newer firmware than this DragonBridge. Get the newer DragonBridge.",
-        )),
-        _ => None,
+        ))),
+        Problem::PowerBoard
+        | Problem::SupplyFault
+        | Problem::WeakCharger
+        | Problem::Searching
+        | Problem::NoSensor
+        | Problem::Calibrate(_)
+        | Problem::MotorFault => None,
     }
 }
 

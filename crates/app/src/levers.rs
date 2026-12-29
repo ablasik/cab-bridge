@@ -1,20 +1,23 @@
 //! The levers: their function in the game, zones, steps and calibration.
 
+use crate::i18n::Value;
 use dragon_bridge::models::{AXIS_CENTER, AXIS_MAX, AxisMapping, KNOB_AXIS, axis_at};
 use dragon_bridge_scene::Side;
 use dragon_bridge_ui as kit;
+use dragon_bridge_ui::Choice;
 use egui::{RichText, Ui};
 
 use crate::controller::{LeverStatus, Problem, Source};
 use crate::desk_buttons::EMERGENCY_BUTTON;
 use crate::i18n::{self, tr};
 use crate::lever::{TRAVEL, cruise_travel, is_calibrated, needs_manual_neutral};
-use crate::levers_assignment::{function, steps};
-use crate::levers_calibration::{Calibration, kind, without_desk};
+use crate::levers_assignment::{Assigned, Stepped, function, steps};
+use crate::levers_calibration::{Calibration, Measured, kind, without_desk};
 use crate::levers_haptics::{Tuned, Tuning};
 use crate::levers_picture::Frames;
 use crate::levers_widgets::{fault, warning};
 use crate::number;
+use crate::page::LeverView;
 use crate::page::{Content, Cx};
 use crate::readout::{Readout, read_lever};
 use crate::twin;
@@ -80,7 +83,7 @@ impl Chosen {
     fn name(&self, index: usize) -> String {
         let axis = self.axes.iter().find(|a| usize::from(a.index) == index);
         axis.map_or_else(
-            || i18n::format("Lever {n}", &[("n", &(index + 1).to_string())]),
+            || i18n::format("Lever {n}", &[Value::new("n", &(index + 1).to_string())]),
             |a| a.name.clone(),
         )
     }
@@ -111,7 +114,7 @@ impl Chosen {
         let index = *indexes
             .iter()
             .find(|i| **i == cx.nav.lever)
-            .or(indexes.first())?;
+            .or_else(|| indexes.first())?;
         let axis = axes.iter().find(|a| usize::from(a.index) == index);
         let lever = config.and_then(|c| c.levers.get(index));
         let two_ends = lever.map_or_else(
@@ -130,7 +133,7 @@ impl Chosen {
         let position = side
             .filter(|_| v.port.is_some() && desk && v.receiving())
             .and_then(|_| twin::position(v, index));
-        let cruise = lever.is_some_and(|l| l.cruise_from_stop());
+        let cruise = lever.is_some_and(super::controller::Lever::cruise_from_stop);
         let visual = match (cruise, position) {
             (false, _) => raw,
             (true, Some(part)) => axis_at(part.into()),
@@ -142,6 +145,7 @@ impl Chosen {
         let readout = read_lever(axis, raw, emergency, language);
         let off = axis.is_some_and(|a| a.off_below.is_some()) && (0..=AXIS_CENTER).contains(&raw);
         Some(Self {
+            axes,
             indexes,
             index,
             two_ends,
@@ -150,7 +154,6 @@ impl Chosen {
             position,
             off,
             readout,
-            axes,
         })
     }
 }
@@ -198,7 +201,10 @@ impl Levers {
             tr("No desk frames").to_owned()
         } else if let Some(step) = r.step {
             let (n, total) = ((step.at + 1).to_string(), step.count.to_string());
-            i18n::format("Position {n} of {total}", &[("n", &n), ("total", &total)])
+            i18n::format(
+                "Position {n} of {total}",
+                &[Value::new("n", &n), Value::new("total", &total)],
+            )
         } else {
             r.detail.map_or(String::new(), |d| tr(d).to_owned())
         };
@@ -242,29 +248,60 @@ impl Levers {
         }
         let mut first = true;
         if calibration && let Some(lever) = lever.as_ref().filter(|l| l.source != Source::Off) {
-            self.calibration.show(ui, cx, index, lever, raw);
-            kind(ui, cx, &self.calibration, index, chosen.two_ends, false);
+            let measured = Measured { index, lever, raw };
+            self.calibration.show(ui, cx, &measured);
+            kind(ui, cx, &self.calibration, index, chosen.two_ends);
         }
         if !calibration {
             let axis = chosen.axis();
             if let Some(axis) = axis.filter(|a| a.is_labelled()) {
                 let step = chosen.readout.step.map(|s| s.at);
-                steps(ui, cx, axis, step, &mut self.captured, first);
+                let stepped = Stepped { axis, step, first };
+                steps(ui, cx, &stepped, &mut self.captured);
                 first = false;
             }
-            function(ui, cx, number::byte(index), axis, &chosen.axes, first);
+            let assigned = Assigned {
+                index: number::byte(index),
+                axis,
+                axes: &chosen.axes,
+                first,
+            };
+            function(ui, cx, &assigned);
         }
     }
+}
+
+/// A button for each lever of a controller with more than two.
+fn choose_lever(ui: &mut Ui, cx: &mut Cx<'_>, chosen: &Chosen) {
+    ui.add_space(8.0);
+    ui.horizontal_wrapped(|ui| {
+        for &i in &chosen.indexes {
+            let style = if i == chosen.index {
+                kit::Button::SmallSelected
+            } else {
+                kit::Button::Small
+            };
+            let button = kit::button(ui, chosen.name(i), style);
+            button.widget_info(|| {
+                let on = i == chosen.index;
+                egui::WidgetInfo::selected(egui::Role::Button, true, on, chosen.name(i))
+            });
+            if button.clicked() {
+                let view = cx.nav.lever_view;
+                cx.nav.open_lever(i);
+                cx.nav.lever_view = view;
+            }
+        }
+    });
 }
 
 impl Content for Levers {
     fn show(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {
         let pass = ui.ctx().cumulative_pass_nr();
         if pass > self.drawn + 1 || self.drawn == 0 {
-            self.tab = if cx.nav.calibrating {
-                Tab::Calibration
-            } else {
-                Tab::Assignment
+            self.tab = match cx.nav.lever_view {
+                LeverView::Calibration => Tab::Calibration,
+                LeverView::Function => Tab::Assignment,
             };
             self.of = None;
         }
@@ -278,26 +315,7 @@ impl Content for Levers {
         };
         widgets::title(ui, chosen.name(chosen.index));
         if chosen.indexes.len() > 2 {
-            ui.add_space(8.0);
-            ui.horizontal_wrapped(|ui| {
-                for &i in &chosen.indexes {
-                    let style = if i == chosen.index {
-                        kit::Button::SmallSelected
-                    } else {
-                        kit::Button::Small
-                    };
-                    let button = kit::button(ui, chosen.name(i), style);
-                    button.widget_info(|| {
-                        let on = i == chosen.index;
-                        egui::WidgetInfo::selected(egui::Role::Button, true, on, chosen.name(i))
-                    });
-                    if button.clicked() {
-                        let calibrating = cx.nav.calibrating;
-                        cx.nav.open_lever(i);
-                        cx.nav.calibrating = calibrating;
-                    }
-                }
-            });
+            choose_lever(ui, cx, &chosen);
         }
         let tunable = chosen.side.filter(|_| twin::is_desk(cx.v));
         let mut tabs = vec![Tab::Assignment, Tab::Haptics, Tab::Calibration];
@@ -305,14 +323,17 @@ impl Content for Levers {
         if !tabs.contains(&self.tab) {
             self.tab = Tab::Assignment;
         }
-        let tabs: Vec<_> = tabs.into_iter().map(|t| (t, t.label())).collect();
+        let tabs: Vec<_> = tabs
+            .into_iter()
+            .map(|t| Choice::new(t, t.label()))
+            .collect();
         ui.add_space(10.0);
         kit::segmented(ui, &mut self.tab, &tabs);
         let config = cx.v.config.as_ref();
         let lever = config.and_then(|c| c.levers.get(chosen.index));
         let of = Subject {
             index: chosen.index,
-            source: lever.map(|l| l.source).unwrap_or_default(),
+            source: lever.map_or_default(|l| l.source),
             tab: self.tab,
         };
         if self.of.replace(of) != Some(of) {

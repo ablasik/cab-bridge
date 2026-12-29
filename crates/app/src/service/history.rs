@@ -1,5 +1,6 @@
 //! The last minute of the supply and the motors.
 
+use crate::i18n::Value;
 use egui::{Align, Layout, RichText, Sense, Stroke, Ui, pos2, vec2};
 
 use crate::controller::Live;
@@ -74,7 +75,7 @@ impl History {
         plot(ui, tr("Peak motor temperature"), "°C", &temperatures);
         let mut said = Vec::new();
         for Fault { lever, code } in self.samples.iter().flat_map(|s| &s.faults) {
-            let name = i18n::format("Lever {n}", &[("n", &(lever + 1).to_string())]);
+            let name = i18n::format("Lever {n}", &[Value::new("n", &(lever + 1).to_string())]);
             let warning = format!("{name} · {} {code}", tr("Drive fault"));
             if !said.contains(&warning) {
                 ui.label(RichText::new(&warning).color(p.danger));
@@ -119,7 +120,7 @@ fn plot(ui: &mut Ui, label: &str, unit: &str, values: &[Option<f32>]) {
         ui.painter().line_segment([at, at + vec2(2.0, 0.0)], stroke);
         if let Some(before) = i
             .checked_sub(1)
-            .and_then(|j| values[j].map(|v| point(j, v)))
+            .and_then(|j| Some(point(j, values.get(j).copied().flatten()?)))
         {
             ui.painter()
                 .line_segment([before + vec2(2.0, 0.0), at], stroke);

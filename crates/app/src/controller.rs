@@ -67,7 +67,7 @@ impl Lever {
     }
 }
 
-/// LeverStatus in src-firmware/firmware/inputs.h.
+/// `LeverStatus` in src-firmware/firmware/inputs.h.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(from = "u8", into = "u8")]
 pub enum LeverStatus {
@@ -136,7 +136,7 @@ pub struct Config {
 }
 
 impl Config {
-    /// The modular desk: Layout::Platform in src-firmware/firmware/config.h.
+    /// The modular desk: `Layout::Platform` in src-firmware/firmware/config.h.
     pub fn is_desk(&self) -> bool {
         self.layout == 1
     }
@@ -150,7 +150,7 @@ pub struct Reading {
     pub fault: u32,
     #[serde(default)]
     pub value: Option<i32>,
-    /// MotorState in src-firmware/firmware/motor.h.
+    /// `MotorState` in src-firmware/firmware/motor.h.
     #[serde(default)]
     pub motor: Option<u32>,
     #[serde(default)]
@@ -191,28 +191,28 @@ impl From<VehicleMode> for u8 {
     }
 }
 
-/// A function on the screen of the desk. The desk sends it as a pair.
-#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
-#[serde(from = "(String, String)", into = "(String, String)")]
+/// A function on the screen of the desk. The desk sends it as an array of its name and value.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(from = "[String; 2]", into = "[String; 2]")]
 pub struct VehicleRow {
     pub name: String,
     pub value: String,
 }
 
-impl From<(String, String)> for VehicleRow {
-    fn from((name, value): (String, String)) -> Self {
+impl From<[String; 2]> for VehicleRow {
+    fn from([name, value]: [String; 2]) -> Self {
         Self { name, value }
     }
 }
 
-impl From<VehicleRow> for (String, String) {
+impl From<VehicleRow> for [String; 2] {
     fn from(row: VehicleRow) -> Self {
-        (row.name, row.value)
+        [row.name, row.value]
     }
 }
 
 /// The page of vehicle functions on the screen of the desk.
-#[derive(Clone, Debug, Default, PartialEq, Deserialize, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
 pub struct VehiclePage {
     /// The chosen row, -1 for none.
     pub selected: i32,
@@ -220,6 +220,10 @@ pub struct VehiclePage {
     pub rows: Vec<VehicleRow>,
 }
 
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "the desk's own JSON, one field for each fact"
+)]
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Live {
@@ -294,7 +298,7 @@ impl Live {
     }
 }
 
-/// FIRMWARE_VERSION in src-firmware/firmware/app.h: what this app was made for.
+/// `FIRMWARE_VERSION` in src-firmware/firmware/app.h: what this app was made for.
 pub const DESK_FIRMWARE: &str = "3.3.0";
 
 /// A version as it can be compared.

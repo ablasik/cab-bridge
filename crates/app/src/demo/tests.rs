@@ -12,7 +12,7 @@ fn it_starts_runs_brakes_and_releases() {
     let mut back = original.clone();
     press(&mut back, Part::Button(0));
     assert_eq!(back.lit, [60, 0]);
-    let mut shunting = original.clone();
+    let mut shunting = original;
     press(&mut shunting, Part::Button(63));
     assert!(shunting.lit.contains(&63));
     assert_eq!(sample(5.0).axes, [1.0, 0.0]);
@@ -42,7 +42,7 @@ fn the_view_follows_the_clock_and_the_clicks() {
     assert!(
         twin::pose(&v)
             .lights
-            .contains(&twin::light(37, rgb(0x50ef91)))
+            .contains(&twin::light(37, rgb(0x50_ef_91)))
     );
 
     demo.input(Part::Button(3));
@@ -67,10 +67,14 @@ fn it_ends_by_itself_and_never_starts_beside_a_desk_or_a_game() {
         let v = demo.view(View::default(), 101.0, &mut nav, &mut draft);
         assert!(!demo.on && v.port.is_none(), "{page:?}");
     }
-    let mut desk = View::default();
-    desk.port = Some("USB".into());
-    let mut game = View::default();
-    game.game = true;
+    let desk = View {
+        port: Some("USB".into()),
+        ..View::default()
+    };
+    let game = View {
+        game: true,
+        ..View::default()
+    };
     let real = [desk, game];
     for real in real {
         let (mut nav, mut draft) = (Nav::default(), Draft::default());

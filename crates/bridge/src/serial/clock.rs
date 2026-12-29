@@ -9,6 +9,9 @@ use std::time::Duration;
     clippy::cast_sign_loss,
     reason = "nanoseconds of a second, always below 10^9"
 )]
+/// # Panics
+///
+/// Panics when the system has no such clock, which each system the app runs on has.
 pub fn now() -> Duration {
     // man clock_gettime: on macOS CLOCK_UPTIME_RAW is this clock without the sleep.
     #[cfg(target_vendor = "apple")]
@@ -21,7 +24,7 @@ pub fn now() -> Duration {
         tv_nsec: 0,
     };
     // SAFETY: `time` is valid for the whole call. The clocks exist on every system the app runs on.
-    let result = unsafe { libc::clock_gettime(CLOCK, &mut time) };
+    let result = unsafe { libc::clock_gettime(CLOCK, &raw mut time) };
     assert_eq!(result, 0, "clock_gettime");
     Duration::new(time.tv_sec.cast_unsigned(), time.tv_nsec as u32)
 }
@@ -42,7 +45,7 @@ mod tests {
     fn runs_at_the_speed_of_an_instant() {
         let (start, instant) = (now(), std::time::Instant::now());
         std::thread::sleep(Duration::from_millis(50));
-        let (passed, real) = (now() - start, instant.elapsed());
+        let (passed, real) = (now().checked_sub(start).unwrap(), instant.elapsed());
         assert!(passed.abs_diff(real) < Duration::from_millis(20));
     }
 }

@@ -9,13 +9,22 @@ use crate::haptics_controls as controls;
 use crate::haptics_curve::{Knot, Motion, Profile, STOP, release, sample_force};
 use crate::i18n::tr;
 use crate::page::Cx;
+use crate::viewport::Shown;
 use crate::{viewport, widgets};
 use dragon_bridge_ui::Palette;
+
+/// The curve that the lever is let go on.
+pub struct Released<'a> {
+    pub profile: &'a Profile,
+    pub points: &'a [Knot],
+    pub side: Side,
+    pub valid: bool,
+}
 
 #[derive(Default)]
 pub struct Simulator {
     lever: Motion,
-    pub running: bool,
+    running: bool,
     started: f64,
     last: f64,
 }
@@ -30,6 +39,10 @@ impl Simulator {
     /// Where the lever stands, in degrees.
     pub fn x(&self) -> f64 {
         self.lever.x
+    }
+
+    pub fn pause(&mut self) {
+        self.running = false;
     }
 
     pub fn seek(&mut self, x: f64) {
@@ -48,15 +61,13 @@ impl Simulator {
         ui.ctx().request_repaint();
     }
 
-    pub fn show(
-        &mut self,
-        ui: &mut Ui,
-        cx: &mut Cx<'_>,
-        profile: &Profile,
-        points: &[Knot],
-        side: Side,
-        valid: bool,
-    ) {
+    pub fn show(&mut self, ui: &mut Ui, cx: &mut Cx<'_>, curve: &Released<'_>) {
+        let &Released {
+            profile,
+            points,
+            side,
+            valid,
+        } = curve;
         let p = Palette::get();
         if self.running && valid {
             self.step(ui, profile, points);
@@ -84,14 +95,16 @@ impl Simulator {
                 cx.desk.look(shot);
             }
             let mut pose = Pose::default();
-            pose.levers[side.index()] = crate::number::narrow(-x);
+            *side.of_mut(&mut pose.levers) = crate::number::narrow(-x);
             ui.scope_builder(UiBuilder::new().max_rect(rect), |ui| {
                 cx.desk.show(
                     ui,
                     gpu,
-                    &pose,
-                    viewport::backdrop(),
-                    crate::lcd::Lcd::driving(cx.v),
+                    Shown {
+                        pose: &pose,
+                        backdrop: viewport::backdrop(),
+                        lcd: crate::lcd::Lcd::driving(cx.v),
+                    },
                 );
             });
         }

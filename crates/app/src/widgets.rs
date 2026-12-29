@@ -131,10 +131,27 @@ pub fn side_name(side: Side) -> &'static str {
     }
 }
 
+/// How one vehicle of a list is marked.
+#[derive(Clone, Copy)]
+pub struct Marks {
+    pub chosen: bool,
+    /// The one that drives.
+    pub active: bool,
+}
+
 /// A page with a panel at its right side.
-pub fn split_panel(whole: Rect) -> (Rect, Rect) {
+pub struct Panels {
+    pub page: Rect,
+    pub side: Rect,
+}
+
+pub fn split_panel(whole: Rect) -> Panels {
     let width = (whole.width() * 0.31).clamp(350.0, 480.0);
-    whole.split_left_right_at_x(whole.right() - width)
+    let right = whole.right() - width;
+    Panels {
+        page: whole.with_max_x(right),
+        side: whole.with_min_x(right),
+    }
 }
 
 /// Whether unsaved changes may get lost. None as long as it is not answered.
@@ -153,9 +170,11 @@ pub fn ask(ctx: &egui::Context, title: &str, text: &str, yes: &str) -> Option<bo
         ui.horizontal(|ui| {
             let agreed = kit::button(ui, yes, kit::Button::Primary).clicked();
             let refused = kit::button(ui, tr("Cancel"), kit::Button::Normal).clicked();
-            agreed.then_some(true).or(refused.then_some(false))
+            agreed.then_some(true).or_else(|| refused.then_some(false))
         })
         .inner
     });
-    shown.inner.or(shown.should_close().then_some(false))
+    shown
+        .inner
+        .or_else(|| shown.should_close().then_some(false))
 }

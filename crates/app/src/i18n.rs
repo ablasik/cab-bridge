@@ -2,12 +2,16 @@
 //! `tr` and `format` come from crates/ui and follow the language of the thread.
 
 pub use dragon_bridge::models::Language;
-pub use dragon_bridge_ui::text::{SYSTEM, format, tr};
+use dragon_bridge_ui::text::Catalogue;
+pub use dragon_bridge_ui::text::{SYSTEM, Value, format, tr};
 
 const POLISH: &str = include_str!("../locales/pl.json");
 
 pub fn install() {
-    dragon_bridge_ui::text::install(&[(Language::Polish.id(), POLISH)]);
+    dragon_bridge_ui::text::install(&[Catalogue {
+        language: Language::Polish.id(),
+        json: POLISH,
+    }]);
 }
 
 /// The language of this thread.
@@ -28,7 +32,7 @@ mod tests {
         let _polish = dragon_bridge_ui::text::scope("pl");
         assert_eq!(tr("Vehicles"), "Pojazdy");
         assert_eq!(
-            format("Unsaved changes: {name}", &[("name", "EU07")]),
+            format("Unsaved changes: {name}", &[Value::new("name", "EU07")]),
             "Niezapisane zmiany: EU07"
         );
     }
@@ -40,7 +44,7 @@ mod tests {
             let mut found: Vec<_> = text
                 .split('{')
                 .skip(1)
-                .filter_map(|t| Some(t.split_once('}')?.0.to_string()))
+                .filter_map(|t| Some(t.split_once('}')?.0.to_owned()))
                 .collect();
             found.sort();
             found

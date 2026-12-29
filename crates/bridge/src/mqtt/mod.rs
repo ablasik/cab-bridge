@@ -10,7 +10,7 @@ use zerocopy::{FromBytes, Immutable, KnownLayout, Unaligned};
 use crate::events::Event as Told;
 use crate::models::{
     AxisMapping, ButtonMapping, ButtonType, ControllerProfile, ControllerState, SimulatorState,
-    now_ms, place_on_axis, to_game,
+    now_ms, place_on_axis, same_value, to_game,
 };
 use crate::settings::BridgeMode;
 use crate::state::{AppState, Bridge};
@@ -48,7 +48,8 @@ pub fn restart(app: &Bridge) {
         cancel.store(true, Ordering::Relaxed);
     }
     if let Some(client) = s.mqtt_client.take() {
-        client.try_disconnect().ok();
+        // It fails only when that client is gone already.
+        drop(client.try_disconnect());
     }
     s.mqtt_connected = false;
     s.mqtt_sent.clear();
@@ -69,7 +70,7 @@ pub fn restart(app: &Bridge) {
     let (client, connection) = Client::new(options, 256);
     let cancel = Arc::new(AtomicBool::new(false));
     s.mqtt_client = Some(client.clone());
-    s.mqtt_cancel = Some(cancel.clone());
+    s.mqtt_cancel = Some(Arc::clone(&cancel));
 
     let app = app.clone();
     let thread = std::thread::Builder::new()
@@ -77,9 +78,10 @@ pub fn restart(app: &Bridge) {
         .spawn(move || {
             // The broker ends the old connection when the new one comes: first let it send the power off.
             if let Some(previous) = previous {
-                previous.join().ok();
+                // A thread that panicked is over too.
+                drop(previous.join());
             }
-            run(app, client, connection, cancel);
+            run(&app, &client, connection, &cancel);
         });
     match thread {
         Ok(thread) => s.mqtt_thread = Some(thread),
@@ -90,7 +92,7 @@ pub fn restart(app: &Bridge) {
     }
 }
 
-fn run(app: Bridge, client: Client, mut connection: rumqttc::Connection, cancel: Arc<AtomicBool>) {
+fn run(app: &Bridge, client: &Client, mut connection: rumqttc::Connection, cancel: &AtomicBool) {
     loop {
         // Longer than rumqttc takes to connect: this timeout would start the connecting over.
         let event = match connection.recv_timeout(Duration::from_secs(10)) {
@@ -111,44 +113,47 @@ fn run(app: Bridge, client: Client, mut connection: rumqttc::Connection, cancel:
         }
 
         match event {
-            Ok(Event::Incoming(Packet::ConnAck(_))) => {
-                tracing::info!("Connected to the SimRail MQTT broker");
-                let topics = s
-                    .active_profile
-                    .as_ref()
-                    .map(subscriptions)
-                    .unwrap_or_default();
-                if !topics.is_empty()
-                    && let Err(e) = client.try_subscribe_many(topics)
-                {
-                    tracing::error!(cause = %e, "MQTT subscribe failed");
-                }
-                connected(&mut s);
-                emit_connected(&app, true);
-            }
+            Ok(Event::Incoming(Packet::ConnAck(_))) => broker_connected(app, &mut s, client),
             Ok(Event::Incoming(Packet::Publish(message))) => {
                 let Some(value) = decode(&message.payload) else {
                     continue;
                 };
                 reported(&mut s, message.topic, value);
-                emit_state(&app, &s.simulator_state);
+                emit_state(app, &s.simulator_state);
             }
             Ok(_) => {}
             Err(e) => {
                 if s.mqtt_connected {
                     tracing::warn!(cause = %e, "MQTT connection lost");
-                    s.mqtt_connected = false;
-                    // What was sent since the connection broke would be the first the game hears after the next one.
-                    connection.eventloop.clean();
-                    emit_connected(&app, false);
-                    s.simulator_state = SimulatorState::default();
-                    emit_state(&app, &s.simulator_state);
+                    connection_lost(app, &mut s, &mut connection);
                 }
                 drop(s);
                 std::thread::sleep(RETRY);
             }
         }
     }
+}
+
+/// Listens for what the profile asks for and starts with the levers.
+fn broker_connected(app: &Bridge, s: &mut AppState, client: &Client) {
+    tracing::info!("Connected to the SimRail MQTT broker");
+    let topics = s.active_profile.as_ref().map_or_default(subscriptions);
+    if !topics.is_empty()
+        && let Err(e) = client.try_subscribe_many(topics)
+    {
+        tracing::error!(cause = %e, "MQTT subscribe failed");
+    }
+    connected(s);
+    emit_connected(app, true);
+}
+
+fn connection_lost(app: &Bridge, s: &mut AppState, connection: &mut rumqttc::Connection) {
+    s.mqtt_connected = false;
+    // What was sent since the connection broke would be the first the game hears after the next one.
+    connection.eventloop.clean();
+    emit_connected(app, false);
+    s.simulator_state = SimulatorState::default();
+    emit_state(app, &s.simulator_state);
 }
 
 /// The game told a value: for a gauge, and for a lamp that is lit above its threshold.
@@ -165,13 +170,15 @@ fn reported(s: &mut AppState, topic: String, value: f64) {
 /// Nobody knows what the game has now. It gets power only after the lever was at zero.
 fn connected(s: &mut AppState) {
     let profile = s.active_profile.as_ref();
-    let buttons = profile.map(|p| &p.buttons[..]).unwrap_or_default();
+    let buttons = profile.map_or_default(|p| &p.buttons[..]);
     // A button held when the connection broke: publish() lets go of it, unless it is still held.
     s.mqtt_sent.retain(|topic, sent| {
         let mut momentary = buttons
             .iter()
             .filter(|b| b.button_type == ButtonType::Momentary);
-        momentary.any(|b| b.topics().any(|t| t == topic) && to_game(b.value_on) == *sent)
+        momentary.any(|b| {
+            b.topics().any(|t| t == topic) && same_value(to_game(b.value_on).into(), (*sent).into())
+        })
     });
     s.last_buttons = None;
     s.switched_on.clear();
@@ -293,10 +300,13 @@ pub fn switched_on_screen(s: &mut AppState, topic: &str, value: f64) {
     let Some(b) = unreported(profile).find(used) else {
         return;
     };
-    s.mqtt_sent.insert(topic.to_string(), to_game(value));
+    s.mqtt_sent.insert(topic.to_owned(), to_game(value));
     let is_on = |t: &String| {
         let sent = s.mqtt_sent.get(t);
-        sent.is_some_and(|v| *v != to_game(b.value_off) && Some(*v) != b.extra.rest.map(to_game))
+        let off = to_game(b.value_off);
+        sent.is_some_and(|v| {
+            !same_value((*v).into(), off.into()) && Some(*v) != b.extra.rest.map(to_game)
+        })
     };
     let on = if b.extra.off_topic.is_empty() {
         b.topics().any(is_on)
@@ -549,11 +559,11 @@ fn decode(payload: &[u8]) -> Option<f64> {
 
 fn emit_state(app: &Bridge, state: &SimulatorState) {
     let state = state.clone();
-    app.emit(Told::Simulator(state));
+    app.emit(&Told::Simulator(state));
 }
 
 fn emit_connected(app: &Bridge, connected: bool) {
-    app.emit(Told::Mqtt(connected));
+    app.emit(&Told::Mqtt(connected));
 }
 
 #[cfg(test)]
@@ -652,7 +662,7 @@ mod tests {
         assert_eq!(desk().axes[0].output_value(8192.0 / 16383.0), 0.0);
     }
 
-    /// The control module has a fixed bit for each button (DeskBit in src-firmware/firmware/protocol.h).
+    /// The control module has a fixed bit for each button (`DeskBit` in src-firmware/firmware/protocol.h).
     #[test]
     fn desk_buttons_keep_their_bits() {
         let fields = [
@@ -688,7 +698,7 @@ mod tests {
             let result = crate::profile::validate(&p);
             assert!(result.errors.is_empty(), "{}: {:?}", p.name, result.errors);
             assert!(result.warnings.is_empty(), "{:?}", result.warnings);
-            assert!(!subscriptions(&p).is_empty());
+            assert_ne!(subscriptions(&p).len(), 0);
         }
     }
 
@@ -748,11 +758,14 @@ mod tests {
                     .eventloop
                     .pending
                     .iter()
-                    .filter_map(|r| match r {
-                        rumqttc::Request::Publish(p) if p.topic == button.mqtt_topic => {
+                    .filter_map(|r| {
+                        if let rumqttc::Request::Publish(p) = r
+                            && p.topic == button.mqtt_topic
+                        {
                             Some(f32::from_le_bytes(p.payload[..].try_into().unwrap()))
+                        } else {
+                            None
                         }
-                        _ => None,
                     })
                     .collect();
                 assert_eq!(
@@ -852,7 +865,7 @@ mod tests {
             let topic = format!("physics_input_impuls/springbrake_{f}");
             s.mqtt_sent.get(&topic).copied()
         };
-        let state = "physics_output_impuls/spring_brake_active".to_string();
+        let state = "physics_output_impuls/spring_brake_active".to_owned();
         // Held while connecting: not a press.
         publish(&mut s, &frame(8192, 1 << 60));
         publish(&mut s, &frame(8192, 0));
@@ -923,9 +936,9 @@ mod tests {
 
     #[test]
     fn lost_link_takes_the_power_away_until_the_lever_was_at_zero() {
-        let handle = "physics_input_impuls/drive_handle".to_string();
-        let horn = "physics_input_impuls/horn".to_string();
-        let stop = "physics_input_impuls/emergency_brake_bt".to_string();
+        let handle = "physics_input_impuls/drive_handle".to_owned();
+        let horn = "physics_input_impuls/horn".to_owned();
+        let stop = "physics_input_impuls/emergency_brake_bt".to_owned();
         let (client, _connection) = Client::new(MqttOptions::new("test", HOST, 1), 64);
         let mut s = AppState {
             active_profile: Some(desk()),
@@ -1071,9 +1084,10 @@ mod tests {
                 let (mut s, _connection) = playing(&name);
                 let all = &s.active_profile.as_ref().unwrap().buttons;
                 let b = all.iter().find(|b| b.index == index).unwrap().clone();
-                let off_topics = match b.extra.off_topic.is_empty() {
-                    true => b.topics().cloned().collect(),
-                    false => vec![b.extra.off_topic.clone()],
+                let off_topics = if b.extra.off_topic.is_empty() {
+                    b.topics().cloned().collect()
+                } else {
+                    vec![b.extra.off_topic.clone()]
                 };
                 let lit = |s: &AppState| own_lamps(s).unwrap() >> index & 1 == 1;
                 publish(&mut s, &frame(8192, 0));

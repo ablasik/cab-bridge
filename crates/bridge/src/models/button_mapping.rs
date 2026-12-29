@@ -19,7 +19,7 @@ pub struct ButtonExtra {
 }
 
 /// `Momentary` and the switches send one value while pressed and another while not.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ButtonType {
     #[serde(alias = "momentary")]
     Momentary,

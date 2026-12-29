@@ -1,8 +1,9 @@
 //! What happened in the app, and the report for help.
 
+use dragon_bridge_ui::Choice;
 use std::time::SystemTime;
 
-use dragon_bridge::error::Error;
+use dragon_bridge::error::BridgeError;
 use dragon_bridge_diagnostics::{Event, EventId, Section};
 use dragon_bridge_ui as kit;
 use dragon_bridge_ui::Palette;
@@ -66,9 +67,9 @@ impl Diagnostics {
         );
         ui.add_space(12.0);
         let filters = [
-            (Filter::All, tr("All events")),
-            (Filter::Problems, tr("Problems")),
-            (Filter::Errors, tr("Only errors")),
+            Choice::new(Filter::All, tr("All events")),
+            Choice::new(Filter::Problems, tr("Problems")),
+            Choice::new(Filter::Errors, tr("Only errors")),
         ];
         kit::segmented(ui, &mut self.filter, &filters);
         ui.add_space(8.0);
@@ -94,7 +95,7 @@ impl Diagnostics {
             Level::WARN => (Lucide::TriangleAlert, p.warning, tr("Warning")),
             _ => (Lucide::Info, p.dim, tr("Information")),
         };
-        let text = event.shown.as_deref().unwrap_or(tr(&event.text));
+        let text = event.shown.as_deref().unwrap_or_else(|| tr(&event.text));
         let text = match event.times {
             1 => text.to_owned(),
             times => format!("{text} ×{times}"),
@@ -169,7 +170,7 @@ fn save(cx: &mut Cx<'_>, tests: &Panel) {
         .write_report(&path, &sections(cx.v, cx.link, cx.gpu, tests))
     {
         Ok(()) => cx.nav.say(tr("Report saved")),
-        Err(e) => cx.nav.fail(&Error::Export(e)),
+        Err(e) => cx.nav.fail(&BridgeError::Export(e)),
     }
 }
 
@@ -187,13 +188,13 @@ pub(super) fn sections(
         jiff::ZonedDateTime::now(),
         std::env::consts::OS,
         std::env::consts::ARCH,
-        gpu.map_or("none".into(), |g| format!("{} ({})", g.name, g.backend)),
+        gpu.map_or_else(|| "none".into(), |g| format!("{} ({})", g.name, g.backend)),
         i18n::language(),
         v.game,
         v.profile.as_ref().map_or("none", |p| p.name.as_str()),
     );
     // By name and not all of it: the password of the desk stays out, and so does what is added later.
-    let settings = link.bridge.lock().user_settings.clone();
+    let settings = link.bridge().lock().user_settings.clone();
     let settings = format!(
         "last vehicle: {:?}\nlast port: {:?}\nconnects by itself: {}\nto the game: {:?}\nknows the password of the desk: {}\nstored stops: {:#?}",
         settings.last_profile,

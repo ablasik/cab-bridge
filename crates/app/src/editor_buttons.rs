@@ -1,33 +1,38 @@
 //! The buttons of a profile.
 
+use crate::i18n::Value;
 use crate::number::byte;
 use dragon_bridge::models::{
     ButtonExtra, ButtonMapping, ButtonType, ControllerProfile, MAX_BUTTONS,
 };
 use dragon_bridge_ui as kit;
+use dragon_bridge_ui::Choice;
 use egui::Ui;
 
-use super::fields::*;
+use super::fields::{
+    Entry, any_number, card, choose, empty, entry, example, free_index, head, label_of, number,
+    text, text_row,
+};
 use crate::i18n::{self, tr};
 
-const TYPES: [(ButtonType, &str); 6] = [
-    (ButtonType::Momentary, /* tr */ "Momentary"),
-    (ButtonType::Toggle, /* tr */ "Toggle"),
-    (ButtonType::ThreePositionUp, /* tr */ "3-position, up"),
-    (
+const TYPES: [Choice<ButtonType>; 6] = [
+    Choice::new(ButtonType::Momentary, /* tr */ "Momentary"),
+    Choice::new(ButtonType::Toggle, /* tr */ "Toggle"),
+    Choice::new(ButtonType::ThreePositionUp, /* tr */ "3-position, up"),
+    Choice::new(
         ButtonType::ThreePositionDown,
         /* tr */ "3-position, down",
     ),
-    (ButtonType::Set, /* tr */ "Only when pressed"),
-    (ButtonType::Switch, /* tr */ "On and off in turns"),
+    Choice::new(ButtonType::Set, /* tr */ "Only when pressed"),
+    Choice::new(ButtonType::Switch, /* tr */ "On and off in turns"),
 ];
 
 pub fn show(ui: &mut Ui, d: &mut ControllerProfile, open: &mut Option<usize>) {
     let count = i18n::format(
         "{n}/{max} buttons",
         &[
-            ("n", &d.buttons.len().to_string()),
-            ("max", &MAX_BUTTONS.to_string()),
+            Value::new("n", &d.buttons.len().to_string()),
+            Value::new("max", &MAX_BUTTONS.to_string()),
         ],
     );
     if head(ui, &count, tr("Add Button"), d.buttons.len() < MAX_BUTTONS) {
@@ -51,9 +56,18 @@ pub fn show(ui: &mut Ui, d: &mut ControllerProfile, open: &mut Option<usize>) {
                 } else {
                     format!("{}/{}", button.value_off, button.value_on)
                 };
-                let kind = tr(TYPES[place_of(button.button_type, &TYPES)].1).to_owned();
+                let kind = tr(label_of(button.button_type, &TYPES)).to_owned();
                 let index = Some(button.index);
-                if entry(ui, open, at, index, &button.name, &[kind, values]) {
+                if entry(
+                    ui,
+                    open,
+                    &Entry {
+                        at,
+                        index,
+                        name: &button.name,
+                        details: &[kind, values],
+                    },
+                ) {
                     removed = Some(at);
                 }
                 if *open == Some(at) {
@@ -75,28 +89,25 @@ pub fn show(ui: &mut Ui, d: &mut ControllerProfile, open: &mut Option<usize>) {
 
 fn fields(ui: &mut Ui, button: &mut ButtonMapping) {
     ui.separator();
-    ui.columns(2, |c| {
+    ui.columns_const(|[left, right]| {
         {
-            let ui = &mut c[0];
+            let ui = &mut *left;
             text_row(ui, tr("Name"), &mut button.name, "");
         }
         {
-            let ui = &mut c[1];
+            let ui = &mut *right;
             kit::row(ui, tr("Index"), |ui| {
                 number(ui, &mut button.index, 0..=byte(MAX_BUTTONS - 1), 0.1);
             });
         }
         {
-            let ui = &mut c[0];
+            let ui = &mut *left;
             kit::row(ui, tr("Type"), |ui| {
-                let labels = TYPES.map(|t| tr(t.1));
-                let mut chosen = place_of(button.button_type, &TYPES);
-                kit::dropdown(ui, "type", &mut chosen, &labels);
-                button.button_type = TYPES[chosen].0;
+                choose(ui, "type", &mut button.button_type, &TYPES);
             });
         }
         {
-            let ui = &mut c[1];
+            let ui = &mut *right;
             let hint = example("physics_input_general/horn_signal");
             let topic = kit::row(ui, tr("MQTT Topic"), |ui| {
                 text(ui, &mut button.mqtt_topic, &hint, None)
@@ -108,22 +119,21 @@ fn fields(ui: &mut Ui, button: &mut ButtonMapping) {
                 button.extra.rest = None;
             }
         }
-        let mut side = 0;
-        if button.button_type == ButtonType::Switch {
-            {
-                let ui = &mut c[0];
-                text_row(ui, tr("State topic"), &mut button.extra.state_topic, "");
-            }
-            side = 1;
-        }
+        // A switch has its state topic on the left, and On before Off.
+        let [off, on] = if button.button_type == ButtonType::Switch {
+            text_row(left, tr("State topic"), &mut button.extra.state_topic, "");
+            [right, left]
+        } else {
+            [left, right]
+        };
         {
-            let ui = &mut c[side];
+            let ui = off;
             kit::row(ui, tr("Value Off"), |ui| {
                 any_number(ui, &mut button.value_off)
             });
         }
         {
-            let ui = &mut c[1 - side];
+            let ui = on;
             kit::row(ui, tr("Value On"), |ui| {
                 any_number(ui, &mut button.value_on)
             });

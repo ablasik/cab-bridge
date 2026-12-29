@@ -23,13 +23,16 @@ impl Bridge {
     pub fn new(state: AppState) -> Self {
         Self(Arc::new(Inner {
             state: Mutex::new(state),
-            listeners: Default::default(),
+            listeners: RwLock::default(),
         }))
     }
 
     /// The state for as long as the guard lives. A thread that panicked with it does not take it along.
     pub fn lock(&self) -> MutexGuard<'_, AppState> {
-        self.0.state.lock().unwrap_or_else(|e| e.into_inner())
+        self.0
+            .state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
     /// Called on the thread the event comes from, some with the state locked: a listener only passes it on.
@@ -38,9 +41,9 @@ impl Bridge {
         all.push(Box::new(listener));
     }
 
-    pub fn emit(&self, event: Event) {
+    pub fn emit(&self, event: &Event) {
         let all = self.0.listeners.read().unwrap_or_else(|e| e.into_inner());
-        all.iter().for_each(|listener| listener(&event));
+        all.iter().for_each(|listener| listener(event));
     }
 }
 
@@ -81,6 +84,10 @@ pub struct AppState {
 
 impl AppState {
     /// Persist current user settings to disk.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the folder or the file of the settings cannot be written.
     pub fn save_settings(&self) -> crate::error::Result {
         settings::save(&self.settings_dir, &self.user_settings)
     }

@@ -38,13 +38,14 @@ pub fn is_calibrated(lever: &Lever) -> bool {
 
 /// The positions of a stepped lever have to rise or fall. None when they do not.
 pub fn step_hysteresis(captured: &[i32]) -> Option<i32> {
-    let gaps: Vec<i32> = captured.windows(2).map(|w| w[1] - w[0]).collect();
+    let pairs = captured.iter().zip(captured.iter().skip(1));
+    let gaps: Vec<i32> = pairs.map(|(before, after)| after - before).collect();
     let one_way = gaps.iter().all(|g| *g > 0) || gaps.iter().all(|g| *g < 0);
     let least = gaps.iter().map(|g| g.abs()).min()?;
     one_way.then_some(least / 3)
 }
 
-/// The same way as `travel` in crates/bridge/src/models/axis_mapping.rs.
+/// The same way as `travel` in `crates/bridge/src/models/axis_mapping.rs`.
 pub fn travel(neutral: Option<f64>, part: f64, from: f64, to: f64) -> f64 {
     match neutral {
         None => from + part * (to - from),
@@ -53,7 +54,7 @@ pub fn travel(neutral: Option<f64>, part: f64, from: f64, to: f64) -> f64 {
     }
 }
 
-/// The desk finds its neutral in the middle: LeverConfig::centeredDrive in src-firmware/firmware/lever.h.
+/// The desk finds its neutral in the middle: `LeverConfig::centeredDrive` in src-firmware/firmware/lever.h.
 pub fn centered_drive(l: &Lever) -> bool {
     l.is_module_drive() && matches!(l.feel, Some(feels::IMPULS_DRIVE | feels::DRAGON_DRIVE))
 }

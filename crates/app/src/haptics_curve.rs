@@ -21,7 +21,7 @@ pub const MAX_DETENTS: usize = 8;
 const MAX_CURVES: usize = 160;
 const MAX_FILE: usize = 32768;
 
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Knot {
     pub x: i32,
@@ -65,7 +65,7 @@ pub struct Spot {
     pub force: i32,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Detent {
     pub x: i32,
@@ -73,7 +73,7 @@ pub struct Detent {
     pub force: i32,
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Profile {
     pub version: u8,
@@ -91,7 +91,8 @@ impl Profile {
     /// The document with its name trimmed, or None when any value is out of bounds.
     pub fn checked(&self) -> Option<Self> {
         let mut p = self.clone();
-        p.name = p.name.trim().to_owned();
+        let trimmed = p.name.trim().to_owned();
+        p.name = trimmed;
         let force = |f: i32| (-600..=600).contains(&f);
         let angle = |x: i32| (-END..=END).contains(&x);
         let ok = p.version == 1
@@ -106,9 +107,9 @@ impl Profile {
             && p.points
                 .iter()
                 .all(|k| angle(k.x) && force(k.away) && force(k.back))
-            && p.points[0].x == -END
-            && p.points[p.points.len() - 1].x == END
-            && p.points.windows(2).all(|w| w[1].x > w[0].x)
+            && p.points.first().is_some_and(|k| k.x == -END)
+            && p.points.last().is_some_and(|k| k.x == END)
+            && (p.points.iter().zip(p.points.iter().skip(1))).all(|(a, b)| b.x > a.x)
             && p.detents.iter().all(|d| {
                 angle(d.x)
                     && (100..=3000).contains(&d.width)
@@ -124,6 +125,10 @@ impl Profile {
 }
 
 /// The factory feel of a number, the first one for a number there is none of.
+#[expect(
+    clippy::indexing_slicing,
+    reason = "clamped into the feels, and the firmware header has some"
+)]
 pub fn feel(id: u8) -> &'static Feel {
     let all = factory();
     &all[usize::from(id).clamp(1, all.len()) - 1]
@@ -156,12 +161,26 @@ fn round(v: f64) -> i32 {
     whole((v + 0.5).floor())
 }
 
+/// Two neighbouring points of a curve.
+#[derive(Clone, Copy)]
+struct Segment {
+    from: Knot,
+    to: Knot,
+}
+
+/// The segment that `x` is in, the last one for what lies beyond. None for less than two points.
+fn segment(points: &[Knot], x: f64) -> Option<Segment> {
+    let mut pairs = points.iter().zip(points.iter().skip(1));
+    let last = points.iter().rev().nth(1).zip(points.last());
+    let found = pairs.find(|(_, to)| f64::from(to.x) >= x).or(last);
+    found.map(|(&from, &to)| Segment { from, to })
+}
+
 pub fn force_at(points: &[Knot], x: f64, way: Way) -> f64 {
-    let mut i = 1;
-    while i < points.len() - 1 && f64::from(points[i].x) < x {
-        i += 1;
-    }
-    let (a, b) = (points[i - 1], points[i]);
+    // No curve, no force.
+    let Some(Segment { from: a, to: b }) = segment(points, x) else {
+        return 0.0;
+    };
     let part = ((x - f64::from(a.x)) / f64::from(b.x - a.x)).clamp(0.0, 1.0);
     f64::from(a.force(way)) + f64::from(b.force(way) - a.force(way)) * part
 }
@@ -180,7 +199,7 @@ impl Guard {
     }
 }
 
-/// Same integer truncation and endpoints as ForceCurve::fits on the Pico.
+/// Same integer truncation and endpoints as `ForceCurve::fits` on the Pico.
 /// Without the desk, use the preset's nearest restoring flank for the preview.
 pub fn protected_range(f: &Feel, lever: Option<&Lever>) -> Guard {
     let p = from_preset(f, "").points;
@@ -191,18 +210,17 @@ pub fn protected_range(f: &Feel, lever: Option<&Lever>) -> Guard {
         -END
     } else if let Some(l) = own.filter(|l| l.points & 7 == 7) {
         let way = if l.high > l.low { 36000 } else { -36000 };
-        (l.neutral - (l.high + l.low) / 2) * way / 16000
+        (l.neutral - i32::midpoint(l.high, l.low)) * way / 16000
     } else {
-        p.windows(2)
-            .filter(|w| w[0].away > 0 && w[1].away <= 0)
-            .map(|w| {
-                let (a, b) = (w[0], w[1]);
+        p.iter()
+            .zip(p.iter().skip(1))
+            .filter(|(a, b)| a.away > 0 && b.away <= 0)
+            .map(|(a, b)| {
                 round(f64::from(a.x) + f64::from((b.x - a.x) * a.away) / f64::from(a.away - b.away))
             })
             .min_by_key(|root| root.abs())
             .unwrap_or(0)
     };
-    let i = (1..p.len()).find(|&i| p[i].x >= at);
     let zone = own.map_or(0, |l| round(l.emergency * 10.0)).max(
         if matches!(f.id, feels::IMPULS_DRIVE | feels::ELF_DRIVE) {
             145
@@ -213,13 +231,26 @@ pub fn protected_range(f: &Feel, lever: Option<&Lever>) -> Guard {
     let last = -END + zone.max(145) * 9 + 200;
     let brake = if zone > 0 || f.brake {
         let end = p.iter().position(|k| k.x >= last).map_or(0, |i| i + 1);
-        p[..end].to_vec()
+        p.iter().take(end).copied().collect()
     } else {
         Vec::new()
     };
+    // Without a segment to keep, the whole travel is locked.
+    let kept = segment(&p, f64::from(at)).unwrap_or(Segment {
+        from: Knot {
+            x: -END,
+            away: 0,
+            back: 0,
+        },
+        to: Knot {
+            x: END,
+            away: 0,
+            back: 0,
+        },
+    });
     Guard {
-        lo: p[i.map_or(p.len() - 2, |i| i - 1)],
-        hi: p[i.unwrap_or(p.len() - 1)],
+        lo: kept.from,
+        hi: kept.to,
         brake,
     }
 }
@@ -289,13 +320,16 @@ pub fn validate(points: &[Knot], guard: &Guard) -> Option<&'static str> {
     if points.len() > MAX_POINTS {
         return Some(/* tr */ "Too many points");
     }
-    if points.len() < 2 || points[0].away < 0 || points[points.len() - 1].back > 0 {
+    let pushes_in = points.first().is_none_or(|p| p.away < 0);
+    let pushes_out = points.last().is_none_or(|p| p.back > 0);
+    if points.len() < 2 || pushes_in || pushes_out {
         return Some(/* tr */ "Force points outside travel");
     }
     if [lo, hi].iter().any(|g| !points.iter().any(|p| p.x == g.x)) {
         return Some(/* tr */ "Keep the original neutral segment");
     }
-    for (i, p) in points.iter().enumerate() {
+    let before = std::iter::once(None).chain(points.iter().map(Some));
+    for (before, p) in before.zip(points) {
         if p.away > p.back || p.back - p.away > 300 {
             return Some(/* tr */ "Check directional resistance");
         }
@@ -310,8 +344,7 @@ pub fn validate(points: &[Knot], guard: &Guard) -> Option<&'static str> {
                 return Some(/* tr */ "Keep the original neutral segment");
             }
         }
-        if i > 0 {
-            let a = points[i - 1];
+        if let Some(a) = before {
             let dx = p.x - a.x;
             for dy in [p.away - a.away, p.back - a.back] {
                 if dx <= 0 || 10 * dy < -24 * dx || 10 * dy > 38 * dx {
@@ -330,27 +363,26 @@ pub fn move_point(p: &Profile, i: usize, ways: Ways, guard: &Guard, to: Spot) ->
     if guard.locked(old.x) || guard.locked(to.x) {
         return None;
     }
-    let last = points.len() - 1;
-    let min = if i > 0 { points[i - 1].x + 1 } else { -END };
-    let max = if i < last { points[i + 1].x - 1 } else { END };
-    let next = if i == 0 || i == last {
+    let left = i.checked_sub(1).and_then(|i| points.get(i));
+    let right = points.get(i + 1);
+    let min = left.map_or(-END, |k| k.x + 1);
+    let max = right.map_or(END, |k| k.x - 1);
+    let next = if left.is_none() || right.is_none() {
         old.x
     } else {
         to.x.max(min).min(max)
     };
     // Keep the edited force inside both adjacent slope cones and the dissipative
     // directional band. The compiled sum is checked separately.
-    let mut floor = if i == 0 { 0 } else { -600 };
-    let mut ceiling = if i == last { 0 } else { 600 };
+    let mut floor = if left.is_none() { 0 } else { -600 };
+    let mut ceiling = if right.is_none() { 0 } else { 600 };
     let slope = |per: f64, dx: i32| whole((per * f64::from(dx)).floor());
     for way in [Way::Away, Way::Back].into_iter().filter(|w| ways.has(*w)) {
-        if i > 0 {
-            let left = points[i - 1];
+        if let Some(left) = left {
             floor = floor.max(left.force(way) - slope(2.4, next - left.x));
             ceiling = ceiling.min(left.force(way) + slope(3.8, next - left.x));
         }
-        if i < last {
-            let right = points[i + 1];
+        if let Some(right) = right {
             floor = floor.max(right.force(way) - slope(3.8, right.x - next));
             ceiling = ceiling.min(right.force(way) + slope(2.4, right.x - next));
         }
@@ -368,7 +400,7 @@ pub fn move_point(p: &Profile, i: usize, ways: Ways, guard: &Guard, to: Spot) ->
     let value = to.force.clamp(floor, ceiling);
     let force = |way| if ways.has(way) { value } else { old.force(way) };
     let mut moved = p.clone();
-    moved.points[i] = Knot {
+    *moved.points.get_mut(i)? = Knot {
         x: next,
         away: force(Way::Away),
         back: force(Way::Back),
@@ -408,7 +440,7 @@ pub fn release(points: &[Knot], p: &Profile, from: Motion, seconds: f64) -> Moti
         let torque =
             0.105 * sample_force(points, x * 100.0, velocity) * f64::from(p.strength) / 100.0;
         let drag = 0.03 * (0.75 + 0.25 * f64::from(p.damping) / 100.0);
-        velocity += dt * (torque - drag * velocity) / (0.00086 + 0.0000057 * 16.0);
+        velocity += dt * (torque - drag * velocity) / (0.00086 + 0.000_005_7 * 16.0);
         x += (dt * velocity).to_degrees();
         if x.abs() > STOP {
             x = x.signum() * STOP;
@@ -425,9 +457,9 @@ pub fn extra_rest(points: &[Knot], base: &Feel, guard: &Guard) -> bool {
     }
     let roots = |knots: &[Knot]| -> Vec<f64> {
         knots
-            .windows(2)
-            .filter_map(|w| {
-                let (a, b) = (w[0], w[1]);
+            .iter()
+            .zip(knots.iter().skip(1))
+            .filter_map(|(a, b)| {
                 let (y0, y1) = (a.away + a.back, b.away + b.back);
                 (y0 > 0 && y1 <= 0)
                     .then(|| f64::from(a.x) + f64::from((b.x - a.x) * y0) / f64::from(y0 - y1))
@@ -457,7 +489,7 @@ pub fn library(saved: &[Value]) -> Vec<Profile> {
 }
 
 fn is_named(value: &Value, name: &str) -> bool {
-    value["name"].as_str().is_some_and(|n| n.trim() == name)
+    (value.get("name").and_then(Value::as_str)).is_some_and(|n| n.trim() == name)
 }
 
 /// Stores a curve, in the place of one with its name. False when it is invalid or the library is full.
@@ -465,7 +497,10 @@ pub fn upsert(saved: &mut Vec<Value>, p: &Profile) -> bool {
     let Some(value) = p.checked().and_then(|p| serde_json::to_value(p).ok()) else {
         return false;
     };
-    let name = value["name"].as_str().unwrap_or_default();
+    let name = value
+        .get("name")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
     let others = saved.iter().filter(|v| !is_named(v, name)).count();
     if others >= MAX_CURVES {
         return false;

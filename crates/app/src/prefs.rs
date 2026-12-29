@@ -24,7 +24,7 @@ pub struct FirstRun {
     pub done: bool,
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Values {
     /// None follows the system.
@@ -48,10 +48,10 @@ fn language<'de, D: serde::Deserializer<'de>>(from: D) -> Result<Option<Language
 #[derive(Default)]
 pub struct Prefs {
     pub values: Values,
-    saved: Values,
-    file: Option<PathBuf>,
+    pub saved: Values,
+    pub file: Option<PathBuf>,
     /// When the last try failed.
-    failed: Option<Instant>,
+    pub failed: Option<Instant>,
 }
 
 /// How long until a failed save is tried again.

@@ -1,4 +1,5 @@
 //! One function per scenario. Each starts its own desk, app and game, panics on a failure and returns what it measured.
+use std::fmt::Write as _;
 use std::io::{Read, Write};
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
@@ -76,7 +77,7 @@ pub struct World {
 pub fn world() -> World {
     let mut game = Game::new();
     game.start();
-    let app = App::new(game.port, "impuls2-desk");
+    let app = App::new(game.port(), "impuls2-desk");
     let mut desk = Desk::new();
     desk.drive(0.0);
     desk.brake(0.0);
@@ -115,7 +116,9 @@ impl World {
 fn drive() -> String {
     let mut w = world();
     // The start gave the game the levers and touched no switch.
-    let topics = w.game.topics(Instant::now() - Duration::from_secs(60));
+    let topics = w
+        .game
+        .topics(Instant::now().checked_sub(Duration::from_secs(60)).unwrap());
     assert_eq!(topics, [HANDLE, BRAKE]);
     w.desk.drive(1.0);
     let lever = w.game.expect(HANDLE, 1.0, 1000);
@@ -173,7 +176,10 @@ fn auto_neutral() -> String {
     let cfg: serde_json::Value = serde_json::from_str(reply.split_once(' ').unwrap().1).unwrap();
     let lever = &cfg["levers"][0];
     assert_eq!(lever["points"], 7, "{lever}");
-    let midpoint = (lever["low"].as_i64().unwrap() + lever["high"].as_i64().unwrap()) / 2;
+    let midpoint = i64::midpoint(
+        lever["low"].as_i64().unwrap(),
+        lever["high"].as_i64().unwrap(),
+    );
     assert_eq!(lever["neutral"], midpoint);
     // Boot waits for both levers. The train brake also uses two stops but must never acquire a centre.
     for (place, point) in [(0.0, "low"), (1.0, "high")] {
@@ -272,7 +278,12 @@ fn screen() -> String {
 }
 
 fn config(desk: &mut Desk) -> serde_json::Value {
-    let reply = desk.ask("/api/config", "");
+    json(desk, "/api/config")
+}
+
+/// The body of an answer of the web server.
+fn json(desk: &mut Desk, path: &str) -> serde_json::Value {
+    let reply = desk.ask(path, "");
     serde_json::from_str(reply.split_once(' ').unwrap().1).unwrap()
 }
 
@@ -347,16 +358,31 @@ fn feel_change() -> String {
     let mut desk = Desk::new();
     desk.drive(0.0);
     desk.wait_levers(1);
-    let change = |desk: &mut Desk, feel: u8| {
-        let form = format!(
-            "lever=0&feel={feel}&strength=80&damping=40&revision={}",
-            config(desk)["revision"]
-        );
-        assert_eq!(desk.ask("/api/haptics", &form), "200 OK");
-        sleep(120);
-        config(desk)["levers"][0].clone()
-    };
-    let manual = change(&mut desk, 7);
+    manual_feel_blocks_usb(&mut desk);
+    neutral_at_an_end_is_refused(&mut desk);
+    let centered = preset_recentres_neutral(&mut desk);
+    moved_end_recentres_neutral(&mut desk, &centered);
+    knob_and_page_restore_preset(&mut desk);
+    "USB blocked without neutral, preset emergency and midpoint restored".into()
+}
+
+/// The first lever after the feel was changed on the web page.
+fn change_feel(desk: &mut Desk, feel: u8) -> serde_json::Value {
+    let form = format!(
+        "lever=0&feel={feel}&strength=80&damping=40&revision={}",
+        config(desk)["revision"]
+    );
+    assert_eq!(desk.ask("/api/haptics", &form), "200 OK");
+    sleep(120);
+    config(desk)["levers"][0].clone()
+}
+
+fn middle(l: &serde_json::Value) -> i64 {
+    i64::midpoint(l["low"].as_i64().unwrap(), l["high"].as_i64().unwrap())
+}
+
+fn manual_feel_blocks_usb(desk: &mut Desk) {
+    let manual = change_feel(desk, 7);
     assert_eq!(manual["points"], 5);
     assert_eq!(manual["emergency"], 0.0);
     desk.drive(1.0);
@@ -378,7 +404,10 @@ fn feel_change() -> String {
         frames.matches("$A,-1,").count() >= 3
     });
     drop(port);
-    let before = config(&mut desk);
+}
+
+fn neutral_at_an_end_is_refused(desk: &mut Desk) {
+    let before = config(desk);
     assert_eq!(
         desk.ask("/api/calibrate", "lever=0&point=neutral"),
         "400 Neutral is too close to an end stop."
@@ -391,7 +420,11 @@ fn feel_change() -> String {
         reply.contains("Położenie neutralne jest zbyt blisko ogranicznika."),
         "{reply}"
     );
-    assert_eq!(config(&mut desk), before);
+    assert_eq!(config(desk), before);
+}
+
+/// Returns the lever with the preset back.
+fn preset_recentres_neutral(desk: &mut Desk) -> serde_json::Value {
     desk.drive(-0.7);
     sleep(300);
     assert_eq!(
@@ -399,10 +432,8 @@ fn feel_change() -> String {
         "200 OK"
     );
     desk.wait_levers(1);
-    let shifted = config(&mut desk)["levers"][0]["neutral"].as_i64().unwrap();
-    let centered = change(&mut desk, 1);
-    let middle =
-        |l: &serde_json::Value| (l["low"].as_i64().unwrap() + l["high"].as_i64().unwrap()) / 2;
+    let shifted = config(desk)["levers"][0]["neutral"].as_i64().unwrap();
+    let centered = change_feel(desk, 1);
     assert_ne!(shifted, middle(&centered));
     assert_eq!(centered["neutral"], middle(&centered));
     assert_eq!(centered["emergency"], 14.5);
@@ -410,58 +441,73 @@ fn feel_change() -> String {
         desk.ask("/api/calibrate", "lever=0&point=neutral")
             .starts_with("400")
     );
+    centered
+}
+
+fn moved_end_recentres_neutral(desk: &mut Desk, centered: &serde_json::Value) {
     // Move one end alone, within the accepted mechanical span.
     desk.tell("angle 0 -4000");
     sleep(300);
     assert_eq!(desk.ask("/api/calibrate", "lever=0&point=low"), "200 OK");
-    let new = config(&mut desk)["levers"][0].clone();
-    assert_ne!(middle(&new), middle(&centered));
+    let new = config(desk)["levers"][0].clone();
+    assert_ne!(middle(&new), middle(centered));
     assert_eq!(new["neutral"], middle(&new));
+}
+
+fn knob_and_page_restore_preset(desk: &mut Desk) {
     desk.drive(0.0);
     desk.turn(9);
     desk.push();
     desk.turn(7);
-    shows(&mut desk, "> Siła 1: S1");
+    shows(desk, "> Siła 1: S1");
     desk.push();
     desk.turn(4);
     desk.push();
-    shows(&mut desk, "> Siła 1: S5");
-    let manual = config(&mut desk)["levers"][0].clone();
+    shows(desk, "> Siła 1: S5");
+    let manual = config(desk)["levers"][0].clone();
     assert_eq!(manual["points"], 5);
     assert_eq!(manual["emergency"], 0.0);
     let form = format!(
         "revision={}&layout=1&was=1&language=1&brightness=70&volume=50&direction=6&source0=6&zone0=7&feel0=1&emergency0=0&brake0=0&source1=10&brake1=1&feel1=10",
-        config(&mut desk)["revision"]
+        config(desk)["revision"]
     );
     let reply = desk.ask("/save", &form);
     assert!(reply.starts_with("200"), "{reply}");
-    let saved = config(&mut desk)["levers"][0].clone();
+    let saved = config(desk)["levers"][0].clone();
     assert_eq!(saved["neutral"], middle(&saved));
     assert_eq!(saved["emergency"], 14.5);
     assert_eq!(saved["points"], 7);
-    "USB blocked without neutral, preset emergency and midpoint restored".into()
+}
+
+const CURVE: &str = "/api/curve";
+
+fn curve_form(desk: &mut Desk, mode: &str) -> String {
+    let rev = config(desk)["revision"].as_u64().unwrap();
+    format!(
+        "lever=0&base=1&mode={mode}&strength=60&damping=50&revision={rev}&points=-4444:97:97,-4290:-225:-225,-4235:-295:-295,-4202:-318:-318,-3927:-137:-137,-3828:-137:-137,-3795:-88:-88,-3784:-48:-48,-3762:-8:-8,-3718:8:8,-3663:128:128,-3553:137:137,-3322:291:291,-3300:274:274,-3179:28:28,-3146:0:0,-605:0:0,-572:48:48,-561:88:88,-539:128:128,-528:137:137,-385:137:137,-165:245:245,-88:171:191,88:-191:-171,165:-245:-245,385:-137:-137,528:-137:-137,539:-128:-128,561:-88:-88,572:-48:-48,605:0:0,4180:0:0,4444:-552:-552"
+    )
 }
 
 fn custom_curve() -> String {
-    fn json(desk: &mut Desk, path: &str) -> serde_json::Value {
-        let text = desk.ask(path, "");
-        serde_json::from_str(text.split_once(' ').unwrap().1).unwrap()
-    }
-    fn form(desk: &mut Desk, mode: &str) -> String {
-        let rev = json(desk, "/api/config")["revision"].as_u64().unwrap();
-        format!(
-            "lever=0&base=1&mode={mode}&strength=60&damping=50&revision={rev}&points=-4444:97:97,-4290:-225:-225,-4235:-295:-295,-4202:-318:-318,-3927:-137:-137,-3828:-137:-137,-3795:-88:-88,-3784:-48:-48,-3762:-8:-8,-3718:8:8,-3663:128:128,-3553:137:137,-3322:291:291,-3300:274:274,-3179:28:28,-3146:0:0,-605:0:0,-572:48:48,-561:88:88,-539:128:128,-528:137:137,-385:137:137,-165:245:245,-88:171:191,88:-191:-171,165:-245:-245,385:-137:-137,528:-137:-137,539:-128:-128,561:-88:-88,572:-48:-48,605:0:0,4180:0:0,4444:-552:-552"
-        )
-    }
     let mut desk = Desk::new();
     desk.drive(0.0);
     desk.brake(0.0);
     desk.wait_levers(1);
-    let path = "/api/curve";
     let link = serialport::new(desk.usb(), 0).open_native().unwrap();
     sleep(120);
-    let before = json(&mut desk, "/api/config");
-    let trial = form(&mut desk, "trial");
+    let before = config(&mut desk);
+    let trial = curve_form(&mut desk, "trial");
+    bad_curves_are_refused(&mut desk, &trial);
+    trial_times_out(&mut desk, &trial);
+    applied_curve_can_be_stopped(&mut desk, &before);
+    curve_starts_only_at_rest(&mut desk);
+    new_feel_drops_curve(&mut desk);
+    closed_link_drops_curve(&mut desk, link);
+    drop(desk);
+    game_locks_curve()
+}
+
+fn bad_curves_are_refused(desk: &mut Desk, trial: &str) {
     for bad in [
         "88:-191:-171,88:-191:-171",
         "88:0:0",
@@ -470,59 +516,76 @@ fn custom_curve() -> String {
         "bad",
     ] {
         assert!(
-            desk.ask(path, &trial.replace("88:-191:-171", bad))
+            desk.ask(CURVE, &trial.replace("88:-191:-171", bad))
                 .starts_with("400")
         );
     }
     assert!(
-        desk.ask(path, &trial.replace("-4202:-318:-318", "-4202:-310:-310"))
+        desk.ask(CURVE, &trial.replace("-4202:-318:-318", "-4202:-310:-310"))
             .starts_with("400")
     );
-    assert_eq!(desk.ask(path, &trial), "200 OK");
+}
+
+fn trial_times_out(desk: &mut Desk, trial: &str) {
+    assert_eq!(desk.ask(CURVE, trial), "200 OK");
     sleep(140);
-    assert_eq!(json(&mut desk, "/api/state")["trialMask"], 1);
-    assert!(desk.ask(path, &trial).starts_with("409"));
+    assert_eq!(json(desk, "/api/state")["trialMask"], 1);
+    assert!(desk.ask(CURVE, trial).starts_with("409"));
     sleep(5050);
-    assert_eq!(json(&mut desk, "/api/state")["customMask"], 0);
-    let apply = form(&mut desk, "apply");
-    assert_eq!(desk.ask(path, &apply), "200 OK");
+    assert_eq!(json(desk, "/api/state")["customMask"], 0);
+}
+
+fn applied_curve_can_be_stopped(desk: &mut Desk, before: &serde_json::Value) {
+    let apply = curve_form(desk, "apply");
+    assert_eq!(desk.ask(CURVE, &apply), "200 OK");
     sleep(120);
-    let state = json(&mut desk, "/api/state");
+    let state = json(desk, "/api/state");
     assert_eq!(state["customMask"], 1);
     assert_eq!(state["trialMask"], 0);
-    assert_eq!(json(&mut desk, "/api/config")["levers"], before["levers"]);
-    assert_eq!(desk.ask(path, "lever=0&mode=stop"), "200 OK");
+    assert_eq!(config(desk)["levers"], before["levers"]);
+    assert_eq!(desk.ask(CURVE, "lever=0&mode=stop"), "200 OK");
     sleep(120);
-    assert_eq!(json(&mut desk, "/api/state")["customMask"], 0);
-    assert!(desk.ask(path, &apply).starts_with("409"));
+    assert_eq!(json(desk, "/api/state")["customMask"], 0);
+    assert!(desk.ask(CURVE, &apply).starts_with("409"));
+}
+
+fn curve_starts_only_at_rest(desk: &mut Desk) {
     desk.drive(1.0);
     sleep(220);
-    let apply = form(&mut desk, "apply");
+    let apply = curve_form(desk, "apply");
     assert!(
-        desk.ask(path, &apply).starts_with("409"),
+        desk.ask(CURVE, &apply).starts_with("409"),
         "must start at rest"
     );
     desk.drive(0.0);
     sleep(250);
-    assert_eq!(desk.ask(path, &apply), "200 OK");
+    assert_eq!(desk.ask(CURVE, &apply), "200 OK");
     sleep(150);
-    assert_eq!(json(&mut desk, "/api/state")["customMask"], 1);
-    let rev = json(&mut desk, "/api/config")["revision"].as_u64().unwrap();
+    assert_eq!(json(desk, "/api/state")["customMask"], 1);
+}
+
+fn new_feel_drops_curve(desk: &mut Desk) {
+    let rev = config(desk)["revision"].as_u64().unwrap();
     let reset = format!("lever=0&feel=1&strength=80&damping=10&revision={rev}");
     assert_eq!(desk.ask("/api/haptics", &reset), "200 OK");
     sleep(160);
-    assert_eq!(json(&mut desk, "/api/state")["customMask"], 0);
-    let apply = form(&mut desk, "apply");
-    assert_eq!(desk.ask(path, &apply), "200 OK");
+    assert_eq!(json(desk, "/api/state")["customMask"], 0);
+}
+
+fn closed_link_drops_curve(desk: &mut Desk, link: serialport::TTYPort) {
+    let apply = curve_form(desk, "apply");
+    assert_eq!(desk.ask(CURVE, &apply), "200 OK");
     sleep(120);
-    assert_eq!(json(&mut desk, "/api/state")["customMask"], 1);
+    assert_eq!(json(desk, "/api/state")["customMask"], 1);
     drop(link);
     sleep(350);
-    assert_eq!(json(&mut desk, "/api/state")["customMask"], 0);
-    drop(desk);
+    assert_eq!(json(desk, "/api/state")["customMask"], 0);
+}
+
+fn game_locks_curve() -> String {
     let mut w = world();
-    let trial = form(&mut w.desk, "trial");
-    assert!(w.desk.ask(path, &trial).starts_with("409"));
+    let trial = curve_form(&mut w.desk, "trial");
+    assert!(w.desk.ask(CURVE, &trial).starts_with("409"));
     w.done("custom force, stale writes, timeout, stop, disconnect and game lock".into())
 }
 
@@ -537,6 +600,15 @@ fn twin() -> String {
         "lever=0&feel=5&strength=60&damping=40&revision={}",
         old["revision"]
     );
+    bad_tuning_is_refused(&mut desk, &form);
+    tuning_is_stored_once(&mut desk, &form);
+    lamps_and_knob_are_read_back(&mut desk);
+    drop(desk);
+    game_locks_tuning();
+    "tuning, calibration, lamp read-back and game interlocks".into()
+}
+
+fn bad_tuning_is_refused(desk: &mut Desk, form: &str) {
     for bad in ["strength=101", "strength=24", "strength=a", "strength=60x"] {
         assert!(
             desk.ask("/api/haptics", &form.replace("strength=60", bad))
@@ -547,19 +619,24 @@ fn twin() -> String {
         desk.ask("/api/haptics", &form.replace("feel=5", "feel=2"))
             .starts_with("400")
     );
-    assert_eq!(desk.ask("/api/haptics", &form), "200 OK");
-    assert!(desk.ask("/api/haptics", &form).starts_with("409"));
-    let new = config(&mut desk);
+}
+
+fn tuning_is_stored_once(desk: &mut Desk, form: &str) {
+    assert_eq!(desk.ask("/api/haptics", form), "200 OK");
+    assert!(desk.ask("/api/haptics", form).starts_with("409"));
+    let new = config(desk);
     assert_eq!(new["levers"][0]["strength"], 60);
     assert_eq!(new["levers"][0]["damping"], 40);
     assert_eq!(new["levers"][0]["feel"], 5);
     assert_eq!(new["levers"][0]["emergency"], 0.0);
     assert_eq!(new["levers"][0]["points"], 5);
     assert_eq!(new["levers"][0]["neutral"], 0);
+}
+
+fn lamps_and_knob_are_read_back(desk: &mut Desk) {
     assert_eq!(desk.ask("/api/test-lamps", "enabled=1"), "200 OK");
     sleep(120);
-    let state = desk.ask("/api/state", "");
-    let state: serde_json::Value = serde_json::from_str(state.split_once(' ').unwrap().1).unwrap();
+    let state = json(desk, "/api/state");
     assert_ne!(
         u64::from_str_radix(state["lights"].as_str().unwrap(), 16).unwrap(),
         0
@@ -567,12 +644,13 @@ fn twin() -> String {
     assert_eq!(desk.ask("/api/test-lamps", "enabled=0"), "200 OK");
     desk.turn(2);
     sleep(120);
-    let next = desk.ask("/api/state", "");
-    let next: serde_json::Value = serde_json::from_str(next.split_once(' ').unwrap().1).unwrap();
+    let next = json(desk, "/api/state");
     assert_eq!(next["menuTurn"], 2);
     assert_eq!(next["knobPush"], 0);
     assert!(next.get("vehicle").is_none());
-    drop(desk);
+}
+
+fn game_locks_tuning() {
     let mut w = world();
     let form = format!(
         "lever=0&feel=0&strength=100&damping=0&revision={}",
@@ -592,7 +670,6 @@ fn twin() -> String {
             .ask("/api/test-lamps", "enabled=1")
             .starts_with("409")
     );
-    "tuning, calibration, lamp read-back and game interlocks".into()
 }
 
 /// The lamps have a brightness of their own, and a short of their supply is named only while several of them are lit.
@@ -798,17 +875,20 @@ fn wifi_drop() -> String {
 
 /// The password of the desk: learned over the cable, wanted by port 7070 and by the web server.
 fn wifi_password() -> String {
-    use dragon_bridge::error::Error;
+    use dragon_bridge::error::BridgeError;
     let mut w = world();
     let key = w.app.learned();
     let refused = |r: dragon_bridge::error::Result<_>| r.err().expect("refused");
     assert!(matches!(
         refused(App::knock(&w.desk, "abcdefghjkmn")),
-        Error::NeedsCable
+        BridgeError::NeedsCable
     ));
     w.app.go_wireless(&w.desk);
     w.full_power();
-    assert!(matches!(refused(App::knock(&w.desk, &key)), Error::Busy));
+    assert!(matches!(
+        refused(App::knock(&w.desk, &key)),
+        BridgeError::Busy
+    ));
     w.game.stays(HANDLE, 1.0, 300);
 
     for path in [
@@ -839,7 +919,7 @@ fn wifi_password() -> String {
     w.app.wait_lost(4000);
     assert!(matches!(
         refused(App::knock(&w.desk, &key)),
-        Error::NeedsCable
+        BridgeError::NeedsCable
     ));
     w.app.connect_usb(&w.desk);
     wait("new password", Duration::from_secs(5), || {
@@ -903,7 +983,12 @@ fn game_restart() -> String {
         w.needs_neutral();
         assert!(
             !w.game
-                .since(Instant::now() - Duration::from_millis(700), HANDLE)
+                .since(
+                    Instant::now()
+                        .checked_sub(Duration::from_millis(700))
+                        .unwrap(),
+                    HANDLE
+                )
                 .contains(&-1.0)
         );
     }
@@ -1002,7 +1087,7 @@ fn brake_without_lever() -> String {
     assert_eq!(desk.ask("/api/calibrate", "lever=1&point=reset"), "200 OK");
     let mut game = Game::new();
     game.start();
-    let app = App::new(game.port, "eu07-desk");
+    let app = App::new(game.port(), "eu07-desk");
     app.connect_usb(&desk);
     app.wait_game();
     game.expect("physics_input_general/drive_handle", 0.0, 2000);
@@ -1035,7 +1120,7 @@ fn sensor_failure() -> String {
             sleep(5);
         }
         let off = start.elapsed();
-        notes += &format!("{name}: power off after {off:.1?}. ");
+        write!(notes, "{name}: power off after {off:.1?}. ").unwrap();
         sleep(500);
         // The desk is still there: only the lever is gone.
         assert!(w.app.state().serial_connected);
@@ -1219,7 +1304,10 @@ fn press_in_a_gap() -> String {
     // Once, not again with the next line.
     sleep(300);
     assert_eq!(
-        w.game.since(Instant::now() - Duration::from_secs(5), CAB),
+        w.game.since(
+            Instant::now().checked_sub(Duration::from_secs(5)).unwrap(),
+            CAB
+        ),
         [1.0]
     );
     w.done(String::new())
@@ -1237,10 +1325,11 @@ pub fn select_cab(desk: &mut Desk) {
     // In particular, -32 then +1 used to leave the cursor on the first row.
     let screen = desk.screen();
     let row = |needle: &str| {
-        screen
+        let at = screen
             .split('|')
             .position(|line| line.contains(needle))
-            .unwrap_or_else(|| panic!("missing {needle} on {screen}")) as i32
+            .unwrap_or_else(|| panic!("missing {needle} on {screen}"));
+        i32::try_from(at).unwrap()
     };
     let steps = row("Cab active") - row(">");
     if steps != 0 {
@@ -1283,7 +1372,7 @@ fn press_in_a_long_stall() -> String {
     w.desk.push();
     sleep(3000);
     assert!(
-        !w.game.topics(start).contains(&CAB.to_string()),
+        !w.game.topics(start).contains(&CAB.to_owned()),
         "an old press"
     );
     select_cab(&mut w.desk);
@@ -1439,7 +1528,9 @@ fn knob_order() -> String {
     w.desk.turn(1);
     w.game.expect(CAB, 1.0, 2000);
     shows(&mut w.desk, ">Raise panto");
-    let topics = w.game.topics(Instant::now() - Duration::from_secs(60));
+    let topics = w
+        .game
+        .topics(Instant::now().checked_sub(Duration::from_secs(60)).unwrap());
     assert!(!topics.iter().any(|t| t.ends_with("/pantograph_set_rq")));
     w.done(String::new())
 }
@@ -1459,10 +1550,12 @@ fn restart_in_power() -> String {
     );
     for (i, lever) in config["levers"].as_array().unwrap().iter().enumerate() {
         let brake = &lever["brake"];
-        form += &format!(
+        write!(
+            form,
             "&source{i}={}&zone{i}={}&emergency{i}={}&brake{i}={brake}",
             lever["source"], lever["zone"], lever["emergency"]
-        );
+        )
+        .unwrap();
     }
     // Saving restarts the desk, so it is refused while the game runs.
     assert!(w.desk.ask("/save", &form).starts_with("400"));
@@ -1484,7 +1577,7 @@ fn button_panel() -> String {
     };
     let mut game = Game::new();
     game.start();
-    let app = App::new(game.port, "impuls2");
+    let app = App::new(game.port(), "impuls2");
     let mut desk = Desk::panel();
     // It works without calibration, and with the lever in power it gives none at the start.
     desk.tell("pot 0 4095");
@@ -1658,7 +1751,7 @@ fn vehicles() -> String {
     format!("{count} vehicles")
 }
 
-/// A driver who never rests, across the wrap of the 32-bit clock. VIRTUAL_DESK_MINUTES makes it longer.
+/// A driver who never rests, across the wrap of the 32-bit clock. `VIRTUAL_DESK_MINUTES` makes it longer.
 fn long_run() -> String {
     let minutes = std::env::var("VIRTUAL_DESK_MINUTES")
         .ok()
@@ -1689,7 +1782,7 @@ fn long_run() -> String {
         w.game.expect(HORN, 0.0, 500);
         w.desk.drive(-1.0);
         w.game.expect(HANDLE, -1.0, 1000);
-        w.desk.brake((round % 6) as f64 / 5.0);
+        w.desk.brake(f64::from(round % 6) / 5.0);
         w.game.expect(BRAKE, (round % 6) as f32, 1000);
         w.desk.drive(0.0);
         w.game.expect(HANDLE, 0.0, 1000);

@@ -3,7 +3,7 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
-use crate::error::{Error, Result};
+use crate::error::{BridgeError, Result};
 use crate::models::AxisCalibration;
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -31,7 +31,7 @@ pub struct UserSettings {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum BridgeMode {
     Disabled,
-    /// Also for "KeypressLegacy" of older versions.
+    /// Also for "`KeypressLegacy`" of older versions.
     #[default]
     #[serde(other)]
     Mqtt,
@@ -52,7 +52,7 @@ impl UserSettings {
 
     pub fn set_calibration(&mut self, profile: &str, axis_index: u8, cal: AxisCalibration) {
         self.calibrations
-            .entry(profile.to_string())
+            .entry(profile.to_owned())
             .or_default()
             .insert(axis_index.to_string(), cal);
     }
@@ -64,7 +64,9 @@ pub fn load(dir: &Path) -> UserSettings {
     match std::fs::read(&path) {
         Ok(content) => serde_json::from_slice(&content).unwrap_or_else(|e| {
             tracing::error!(cause = %e, "The settings are not readable and start over");
-            std::fs::rename(&path, dir.join("settings.json.bak")).ok();
+            if let Err(e) = std::fs::rename(&path, dir.join("settings.json.bak")) {
+                tracing::warn!(cause = %e, "The unreadable settings were not kept");
+            }
             UserSettings::default()
         }),
         Err(_) => UserSettings::default(),
@@ -72,6 +74,10 @@ pub fn load(dir: &Path) -> UserSettings {
 }
 
 /// The old file stays complete until the new one is, also when the power fails.
+///
+/// # Errors
+///
+/// Fails when the new file cannot be written or put in the place of the old one.
 pub fn write_file(path: &Path, content: &str) -> std::io::Result<()> {
     let new = path.with_extension("json.new");
     let mut file = std::fs::File::create(&new)?;
@@ -81,6 +87,10 @@ pub fn write_file(path: &Path, content: &str) -> std::io::Result<()> {
 }
 
 /// Save settings to the given directory.
+///
+/// # Errors
+///
+/// Fails when the folder or the file of the settings cannot be written.
 pub fn save(dir: &Path, settings: &UserSettings) -> Result {
     let write = || {
         std::fs::create_dir_all(dir)?;
@@ -89,7 +99,7 @@ pub fn save(dir: &Path, settings: &UserSettings) -> Result {
             &serde_json::to_string_pretty(settings)?,
         )
     };
-    write().map_err(Error::SaveSettings)
+    write().map_err(BridgeError::SaveSettings)
 }
 
 #[cfg(test)]

@@ -2,6 +2,7 @@
 
 use dragon_bridge::state::Bridge;
 use dragon_bridge_scene::{Light, Rgb, Side};
+use dragon_bridge_ui::Choice;
 use dragon_bridge_ui::{self as kit, Palette};
 use egui::{Color32, Sense, Stroke, Ui, vec2};
 
@@ -34,7 +35,7 @@ struct Haptics {
 
 impl Haptics {
     fn show(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {
-        let sides = Side::ALL.map(|side| (side, side_name(side)));
+        let sides = Side::ALL.map(|side| Choice::new(side, side_name(side)));
         // Its own id, or the segments collide with the tabs above.
         ui.push_id("side", |ui| kit::segmented(ui, &mut self.side, &sides));
         let side = self.side;
@@ -49,7 +50,7 @@ impl Haptics {
             self.of = of;
             self.tuning.reset();
         }
-        let index = lever.unwrap_or(side.index());
+        let index = lever.unwrap_or_else(|| side.index());
         let shown = Tuned {
             side,
             index,
@@ -103,9 +104,10 @@ fn levers(ui: &mut Ui, cx: &Cx<'_>) {
         for (side, ui) in Side::ALL.into_iter().zip(columns) {
             ui.label(egui::RichText::new(side_name(side)).size(12.0).color(p.dim));
             let part = position(cx, side);
-            let value = part.map_or("—".to_owned(), |part| {
-                format!("{:.1}° · {:.0}%", angle(cx, side, part), part * 100.0)
-            });
+            let value = part.map_or_else(
+                || "—".to_owned(),
+                |part| format!("{:.1}° · {:.0}%", angle(cx, side, part), part * 100.0),
+            );
             ui.label(egui::RichText::new(value).font(heading(14.0)).color(p.ink));
             widgets::bar(ui, part.unwrap_or(0.0));
         }
@@ -169,9 +171,9 @@ impl Content for Telemetry {
         levers(ui, cx);
         ui.add_space(10.0);
         let tabs = [
-            (Tab::Values, tr("Telemetry")),
-            (Tab::Haptics, tr("Haptics")),
-            (Tab::Service, tr("Service")),
+            Choice::new(Tab::Values, tr("Telemetry")),
+            Choice::new(Tab::Haptics, tr("Haptics")),
+            Choice::new(Tab::Service, tr("Service")),
         ];
         if kit::segmented(ui, &mut self.tab, &tabs) {
             // A tab starts afresh, like a new page.

@@ -1,6 +1,8 @@
 //! Small controls of the profile editor that several tabs use.
 
+use crate::i18n::Value;
 use dragon_bridge_ui as kit;
+use dragon_bridge_ui::Choice;
 use egui::{Align2, Color32, FontId, Response, Sense, Stroke, Ui, pos2, vec2};
 use egui_lucide::Lucide;
 
@@ -59,32 +61,51 @@ pub fn any_number(ui: &mut Ui, value: &mut f64) -> Response {
     number(ui, value, f64::MIN..=f64::MAX, 0.1)
 }
 
+/// What stands in a number field, and the value it was typed over.
+#[derive(Clone)]
+struct Typed {
+    shown: String,
+    over: Option<f64>,
+}
+
 /// A number that may be left empty.
 pub fn optional(ui: &mut Ui, value: &mut Option<f64>, hint: &str) -> Response {
     // What is being typed ("-", "1.") stays as long as the value it was typed over.
     let id = ui.next_auto_id().with("typed");
-    let typed = ui.data(|d| d.get_temp::<(String, Option<f64>)>(id));
+    let typed = ui.data(|d| d.get_temp::<Typed>(id));
     let mut shown = match typed {
-        Some((shown, of)) if of == *value => shown,
-        _ => value.map(|v| v.to_string()).unwrap_or_default(),
+        Some(typed) if typed.over == *value => typed.shown,
+        _ => value.map_or_default(|v| v.to_string()),
     };
     let response = text(ui, &mut shown, hint, None);
-    if response.changed()
-        && let Some(new) = parse_optional(&shown)
-    {
-        *value = new;
+    if response.changed() {
+        match parse_optional(&shown) {
+            Number::Empty => *value = None,
+            Number::Given(new) => *value = Some(new),
+            Number::Unfinished => {}
+        }
     }
-    ui.data_mut(|d| d.insert_temp(id, (shown, *value)));
+    let over = *value;
+    ui.data_mut(|d| d.insert_temp(id, Typed { shown, over }));
     response
 }
 
-/// Some(None) for an empty field, None for what is not a number yet.
-fn parse_optional(text: &str) -> Option<Option<f64>> {
+/// What a field for a number holds that may also be empty.
+#[derive(Debug, PartialEq)]
+enum Number {
+    Empty,
+    Given(f64),
+    /// Not a number yet.
+    Unfinished,
+}
+
+fn parse_optional(text: &str) -> Number {
     let text = text.trim().replace(',', ".");
     if text.is_empty() {
-        return Some(None);
+        return Number::Empty;
     }
-    text.parse().ok().filter(|v: &f64| v.is_finite()).map(Some)
+    let number = text.parse().ok().filter(|v: &f64| v.is_finite());
+    number.map_or(Number::Unfinished, Number::Given)
 }
 
 /// A choice among named values. A value that is not among them stays until another one is chosen.
@@ -92,18 +113,26 @@ pub fn choose<T: Copy + PartialEq>(
     ui: &mut Ui,
     id: &str,
     value: &mut T,
-    options: &[(T, &str)],
+    options: &[Choice<T>],
 ) -> Response {
-    let labels: Vec<&str> = options.iter().map(|(_, label)| tr(label)).collect();
+    let labels: Vec<&str> = options.iter().map(|o| tr(o.label)).collect();
     let mut selected = place_of(*value, options);
     let response = kit::dropdown(ui, id, &mut selected, &labels);
-    *value = options[selected].0;
+    if let Some(chosen) = options.get(selected) {
+        *value = chosen.value;
+    }
     response
 }
 
 /// The options name every value.
-pub fn place_of<T: PartialEq>(value: T, options: &[(T, &str)]) -> usize {
-    options.iter().position(|(v, _)| *v == value).unwrap_or(0)
+pub fn place_of<T: Copy + PartialEq>(value: T, options: &[Choice<T>]) -> usize {
+    options.iter().position(|o| o.value == value).unwrap_or(0)
+}
+
+/// The label of a value. The options name every value.
+pub fn label_of<'a, T: Copy + PartialEq>(value: T, options: &[Choice<'a, T>]) -> &'a str {
+    let named = options.iter().find(|o| o.value == value);
+    named.or_else(|| options.first()).map_or("", |o| o.label)
 }
 
 /// A dropdown that does something with the chosen entry instead of showing it.
@@ -135,15 +164,23 @@ pub fn empty(ui: &mut Ui, text: &str) {
     ui.vertical_centered(|ui| note(ui, text));
 }
 
+/// What the head of one entry of a list shows.
+pub struct Entry<'a> {
+    /// Its place in the list.
+    pub at: usize,
+    pub index: Option<u8>,
+    pub name: &'a str,
+    pub details: &'a [String],
+}
+
 /// The head of an entry that opens and closes. True when it is to be removed.
-pub fn entry(
-    ui: &mut Ui,
-    open: &mut Option<usize>,
-    at: usize,
-    index: Option<u8>,
-    name: &str,
-    details: &[String],
-) -> bool {
+pub fn entry(ui: &mut Ui, open: &mut Option<usize>, head: &Entry<'_>) -> bool {
+    let &Entry {
+        at,
+        index,
+        name,
+        details,
+    } = head;
     let p = Palette::get();
     let shown = *open == Some(at);
     let name = if name.is_empty() { tr("Unnamed") } else { name };
@@ -186,7 +223,7 @@ pub fn entry(
     let trash = egui::Rect::from_center_size(pos2(rect.right() - 20.0, y), vec2(28.0, 28.0));
     let removed = ui
         .scope_builder(egui::UiBuilder::new().max_rect(trash), |ui| {
-            let label = i18n::format("Remove {name}", &[("name", name)]);
+            let label = i18n::format("Remove {name}", &[Value::new("name", name)]);
             remove_button(ui, &label).clicked()
         })
         .inner;
@@ -212,14 +249,13 @@ pub fn card<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
 
 /// The hint of a topic field.
 pub fn example(topic: &str) -> String {
-    i18n::format("e.g. {topic}", &[("topic", topic)])
+    i18n::format("e.g. {topic}", &[Value::new("topic", topic)])
 }
 
 /// The first index that nothing uses.
-pub fn free_index(used: impl Iterator<Item = u8> + Clone) -> u8 {
-    (0..u8::MAX)
-        .find(|i| !used.clone().any(|u| u == *i))
-        .unwrap_or(u8::MAX)
+pub fn free_index(used: impl Iterator<Item = u8>) -> u8 {
+    let used: Vec<u8> = used.collect();
+    (0..u8::MAX).find(|i| !used.contains(i)).unwrap_or(u8::MAX)
 }
 
 #[cfg(test)]
@@ -228,9 +264,9 @@ mod tests {
 
     #[test]
     fn an_empty_field_is_no_value_and_half_a_number_changes_nothing() {
-        assert_eq!(parse_optional(" "), Some(None));
-        assert_eq!(parse_optional("2,5"), Some(Some(2.5)));
-        assert_eq!(parse_optional("-"), None);
+        assert_eq!(parse_optional(" "), Number::Empty);
+        assert_eq!(parse_optional("2,5"), Number::Given(2.5));
+        assert_eq!(parse_optional("-"), Number::Unfinished);
         assert_eq!(free_index([0, 2].into_iter()), 1);
     }
 }

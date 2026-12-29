@@ -17,7 +17,7 @@ use state::{AppState, Bridge};
 
 /// Loads the settings and connects to the game. `data` is the app's own folder.
 pub fn start(data: PathBuf, bundled: PathBuf) -> Bridge {
-    std::fs::create_dir_all(&data).ok();
+    make_folder(&data);
     tracing::info!(folder = %data.display(), "Settings folder");
     tracing::info!(folder = %bundled.display(), "Bundled profiles");
     let user_settings = settings::load(&data);
@@ -34,6 +34,12 @@ pub fn start(data: PathBuf, bundled: PathBuf) -> Bridge {
     });
     mqtt::restart(&bridge);
     bridge
+}
+
+fn make_folder(folder: &std::path::Path) {
+    if let Err(e) = std::fs::create_dir_all(folder) {
+        tracing::warn!(cause = %e, "The settings folder was not made");
+    }
 }
 
 /// Lets go of the controls and tells the game so.

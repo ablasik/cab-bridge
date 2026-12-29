@@ -1,12 +1,14 @@
 //! Hours of driving with random but repeatable inputs, broken links and restarts: `cargo tool virtual-desk soak`.
-//! VIRTUAL_DESK_MINUTES sets the length (180), VIRTUAL_DESK_SEED the inputs (1). Every step checks that there is no power
+//! `VIRTUAL_DESK_MINUTES` sets the length (180), `VIRTUAL_DESK_SEED` the inputs (1). Every step checks that there is no power
 //! without the desk, that no button stays pressed, and that levers and game agree in the end.
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
+use dragon_bridge::models::same_value;
+
 use crate::damage::Random;
 use crate::desk::{Desk, memory};
-use crate::scenarios::*;
+use crate::scenarios::{BRAKE, CAB, HANDLE, LIGHTS, MAIN_SWITCH, STOP, World, select_cab, world};
 use crate::{sleep, wait};
 
 /// Long enough for a computer that is busy with something else. What it really takes is in the report.
@@ -158,7 +160,7 @@ impl Soak {
             let last = || self.w.game.last(&topic(field));
             let what = format!("release of {field}");
             wait(&what, Duration::from_millis(LIMIT_MS), || {
-                last().is_none_or(|v| v == off)
+                last().is_none_or(|v| same_value(v.into(), off.into()))
             });
         }
     }
@@ -208,114 +210,18 @@ impl Soak {
         let ms = self.between(1200, 5000);
         let start = Instant::now();
         let kind = self.random.below(if self.restarts { 9 } else { 7 });
-        let mut lets_go = true;
+        // A hanging app lets go of the button in the hang, and a Pico without power has forgotten it.
+        let lets_go = !matches!(kind, 1 | 7);
         let name = match kind {
-            0 => {
-                self.w.app.cut.store(true, Ordering::Relaxed);
-                let off = self.link_gone(start);
-                self.silence.add(off);
-                sleep(ms);
-                self.w.app.cut.store(false, Ordering::Relaxed);
-                "silent cable"
-            }
-            1 => {
-                self.w.app.frozen.store(true, Ordering::Relaxed);
-                // On USB the buffers are full after a moment, on Wi-Fi the app finds it later.
-                let braked = self.chance(50);
-                if braked {
-                    self.w.desk.emergency();
-                    sleep(300);
-                    self.w.desk.drive(1.0);
-                }
-                sleep(ms);
-                if hold {
-                    self.w.desk.press(held.bit, false);
-                    lets_go = false;
-                }
-                self.w.app.frozen.store(false, Ordering::Relaxed);
-                self.gone(start);
-                if braked && self.wifi {
-                    self.w.game.expect(STOP, 1.0, LIMIT_MS);
-                }
-                let released = || self.w.game.last(STOP).is_none_or(|v| v == -1.0);
-                wait(
-                    "release of the emergency brake",
-                    Duration::from_millis(LIMIT_MS),
-                    released,
-                );
-                if braked {
-                    "app hangs, emergency brake in it"
-                } else {
-                    "app hangs"
-                }
-            }
-            2 if self.wifi => {
-                self.w.desk.tell("wifi 0");
-                let off = self.link_gone(start);
-                self.silence.add(off);
-                sleep(ms);
-                self.w.desk.tell("wifi 1");
-                "Wi-Fi away"
-            }
-            2 => {
-                self.w.desk.forget_usb();
-                self.w.desk.tell("usb 0");
-                let off = self.link_gone(start);
-                self.error.add(off);
-                sleep(ms);
-                self.w.desk.tell("usb 1");
-                "USB unplugged"
-            }
-            3 => {
-                self.w.app.disconnect();
-                let off = self.link_gone(start);
-                self.error.add(off);
-                self.wifi = !self.wifi;
-                "other link"
-            }
-            4 => {
-                self.w.game.forbid(Some(HANDLE));
-                self.w.game.stop();
-                sleep(ms);
-                self.w.game.start();
-                wait("game", Duration::from_secs(10), || {
-                    self.w.app.state().mqtt_connected
-                });
-                "game restarted"
-            }
-            5 | 6 => {
-                let (dead, alive) = [
-                    ("ribbon 0 0", "ribbon 0 1"),
-                    ("module 0 0", "module 0 1"),
-                    ("bus 0", "bus 1"),
-                ][self.random.below(3)];
-                self.w.desk.tell(dead);
-                self.gone(start);
-                self.silence.add(start.elapsed());
-                sleep(ms);
-                self.w.desk.tell(alive);
-                self.w.desk.wait_levers(1);
-                dead
-            }
-            7 => {
-                self.w.desk.lose_power();
-                let off = self.link_gone(start);
-                self.error.add(off);
-                self.w.desk.power_on();
-                self.w.desk.tell("gentle");
-                self.w.desk.drive(1.0);
-                lets_go = false;
-                "power lost"
-            }
-            _ => {
-                self.w.desk.forget_usb();
-                self.w.desk.tell("restart");
-                let off = self.link_gone(start);
-                self.error.add(off);
-                self.w.desk.usb();
-                self.w.desk.wait_levers(1);
-                "Pico restarted"
-            }
+            0 => self.silent_cable(start, ms),
+            1 => self.app_hangs(start, ms, hold.then_some(held.bit)),
+            2 if self.wifi => self.wifi_away(start, ms),
+            2 => self.usb_unplugged(start, ms),
+            3 => self.other_link(start),
+            4 => self.game_restarted(ms),
+            5 | 6 => self.dead_sensor(start, ms),
+            7 => self.power_lost(start),
+            _ => self.pico_restarted(start),
         };
         self.reconnect_if_lost();
         if hold && lets_go {
@@ -326,8 +232,124 @@ impl Soak {
         format!("{name} for {ms} ms, {held} pressed")
     }
 
+    fn silent_cable(&mut self, start: Instant, ms: u64) -> &'static str {
+        self.w.app.cut.store(true, Ordering::Relaxed);
+        let off = self.link_gone(start);
+        self.silence.add(off);
+        sleep(ms);
+        self.w.app.cut.store(false, Ordering::Relaxed);
+        "silent cable"
+    }
+
+    fn app_hangs(&mut self, start: Instant, ms: u64, held: Option<u8>) -> &'static str {
+        self.w.app.frozen.store(true, Ordering::Relaxed);
+        // On USB the buffers are full after a moment, on Wi-Fi the app finds it later.
+        let braked = self.chance(50);
+        if braked {
+            self.w.desk.emergency();
+            sleep(300);
+            self.w.desk.drive(1.0);
+        }
+        sleep(ms);
+        if let Some(bit) = held {
+            self.w.desk.press(bit, false);
+        }
+        self.w.app.frozen.store(false, Ordering::Relaxed);
+        self.gone(start);
+        if braked && self.wifi {
+            self.w.game.expect(STOP, 1.0, LIMIT_MS);
+        }
+        let released = || {
+            let last = self.w.game.last(STOP);
+            last.is_none_or(|v| same_value(v.into(), -1.0))
+        };
+        wait(
+            "release of the emergency brake",
+            Duration::from_millis(LIMIT_MS),
+            released,
+        );
+        if braked {
+            "app hangs, emergency brake in it"
+        } else {
+            "app hangs"
+        }
+    }
+
+    fn wifi_away(&mut self, start: Instant, ms: u64) -> &'static str {
+        self.w.desk.tell("wifi 0");
+        let off = self.link_gone(start);
+        self.silence.add(off);
+        sleep(ms);
+        self.w.desk.tell("wifi 1");
+        "Wi-Fi away"
+    }
+
+    fn usb_unplugged(&mut self, start: Instant, ms: u64) -> &'static str {
+        self.w.desk.forget_usb();
+        self.w.desk.tell("usb 0");
+        let off = self.link_gone(start);
+        self.error.add(off);
+        sleep(ms);
+        self.w.desk.tell("usb 1");
+        "USB unplugged"
+    }
+
+    fn other_link(&mut self, start: Instant) -> &'static str {
+        self.w.app.disconnect();
+        let off = self.link_gone(start);
+        self.error.add(off);
+        self.wifi = !self.wifi;
+        "other link"
+    }
+
+    fn game_restarted(&mut self, ms: u64) -> &'static str {
+        self.w.game.forbid(Some(HANDLE));
+        self.w.game.stop();
+        sleep(ms);
+        self.w.game.start();
+        wait("game", Duration::from_secs(10), || {
+            self.w.app.state().mqtt_connected
+        });
+        "game restarted"
+    }
+
+    fn dead_sensor(&mut self, start: Instant, ms: u64) -> &'static str {
+        let (dead, alive) = [
+            ("ribbon 0 0", "ribbon 0 1"),
+            ("module 0 0", "module 0 1"),
+            ("bus 0", "bus 1"),
+        ][self.random.below(3)];
+        self.w.desk.tell(dead);
+        self.gone(start);
+        self.silence.add(start.elapsed());
+        sleep(ms);
+        self.w.desk.tell(alive);
+        self.w.desk.wait_levers(1);
+        dead
+    }
+
+    fn power_lost(&mut self, start: Instant) -> &'static str {
+        self.w.desk.lose_power();
+        let off = self.link_gone(start);
+        self.error.add(off);
+        self.w.desk.power_on();
+        self.w.desk.tell("gentle");
+        self.w.desk.drive(1.0);
+        "power lost"
+    }
+
+    fn pico_restarted(&mut self, start: Instant) -> &'static str {
+        self.w.desk.forget_usb();
+        self.w.desk.tell("restart");
+        let off = self.link_gone(start);
+        self.error.add(off);
+        self.w.desk.usb();
+        self.w.desk.wait_levers(1);
+        "Pico restarted"
+    }
+
     /// The power is off, and has to stay off. A lever that was braking already goes on with it.
-    fn gone(&mut self, start: Instant) {
+    fn gone(&self, start: Instant) {
         let off = || self.w.game.last(HANDLE).is_some_and(|v| v <= 0.0);
         wait(
             "end of the power",
@@ -339,7 +361,7 @@ impl Soak {
     }
 
     /// The same without the desk: its buttons are let go of too, also the one that is still held.
-    fn link_gone(&mut self, start: Instant) -> Duration {
+    fn link_gone(&self, start: Instant) -> Duration {
         self.gone(start);
         let off = start.elapsed();
         self.all_released();

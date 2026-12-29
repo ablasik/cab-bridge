@@ -51,13 +51,17 @@ impl TelemetrySender {
 }
 
 /// One line per gauge and lamp the game has reported a value for.
-/// `own`: lit buttons the desk knows by itself (mqtt::own_lamps).
+/// `own`: lit buttons the desk knows by itself (`mqtt::own_lamps`).
 pub fn lines(profile: &ControllerProfile, state: &SimulatorState, own: Option<u64>) -> Vec<String> {
     let gauges = profile.gauges.iter().take(MAX_GAUGES).enumerate();
     let gauges = gauges.filter_map(|(i, g)| {
         let value = *state.gauges.get(&g.mqtt_topic)?;
         let part = ((value - g.min) / (g.max - g.min)).clamp(0.0, 1.0);
-        let zone = g.zones.iter().find(|z| value <= z.hi).or(g.zones.last());
+        let zone = g
+            .zones
+            .iter()
+            .find(|z| value <= z.hi)
+            .or_else(|| g.zones.last());
         let severity = match zone.map(|z| z.severity) {
             Some(Severity::Critical) => 2,
             Some(Severity::Warning) => 1,
@@ -177,7 +181,7 @@ mod tests {
     fn sends_only_what_the_game_reported() {
         let out = lines(&impuls(), &state(5.0), None);
         assert_eq!(out, ["$G,0,833,0,5.0 bar,Brake Pipe", "$L,0,1,r,SHP"]);
-        assert!(lines(&impuls(), &SimulatorState::default(), None).is_empty());
+        assert_eq!(lines(&impuls(), &SimulatorState::default(), None).len(), 0);
         assert!(lines(&impuls(), &state(1.0), None)[0].contains(",2,1.0 bar,"));
     }
 

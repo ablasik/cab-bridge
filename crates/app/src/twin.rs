@@ -16,15 +16,15 @@ use crate::live::View;
 pub const RINGS: [u8; 18] = [
     3, 4, 5, 8, 10, 7, 6, 11, 60, 61, 62, 63, 2, 1, 0, 38, 37, 36,
 ];
-const GREY: Color32 = rgb(0x677284);
+const GREY: Color32 = rgb(0x67_72_84);
 
 pub fn color(of: LampColor) -> Color32 {
     match of {
-        LampColor::Red => rgb(0xff414a),
-        LampColor::Orange => rgb(0xff9822),
-        LampColor::Yellow => rgb(0xffda35),
-        LampColor::Green => rgb(0x50ef91),
-        LampColor::Blue => rgb(0x49b8ff),
+        LampColor::Red => rgb(0xff_41_4a),
+        LampColor::Orange => rgb(0xff_98_22),
+        LampColor::Yellow => rgb(0xff_da_35),
+        LampColor::Green => rgb(0x50_ef_91),
+        LampColor::Blue => rgb(0x49_b8_ff),
         LampColor::White => Color32::WHITE,
     }
 }
@@ -74,7 +74,7 @@ pub fn levers(v: &View) -> [Option<usize>; 2] {
 }
 
 pub fn lever(v: &View, side: Side) -> Option<usize> {
-    levers(v)[side.index()]
+    side.of(levers(v))
 }
 
 /// Where a lever stands from 0 to 1, or None without a usable reading.
@@ -93,7 +93,7 @@ pub fn position(v: &View, index: usize) -> Option<f32> {
         }
     }
     let raw = *v.controller.axes.get(index)? as f32;
-    let part = if lever.is_some_and(|l| l.cruise_from_stop()) {
+    let part = if lever.is_some_and(super::controller::Lever::cruise_from_stop) {
         // Up to the middle is OFF, the rest is the travel.
         let first = (AXIS_CENTER + 1) as f32;
         (raw - first).max(0.0) / (AXIS_MAX as f32 - first)
@@ -135,7 +135,7 @@ pub struct Gauge {
     pub color: Color32,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Lamp {
     pub name: String,
     pub on: bool,
@@ -217,7 +217,11 @@ fn gauge(g: &DashboardGauge, value: Option<f64>) -> Gauge {
             color: GREY,
         };
     };
-    let zone = g.zones.iter().find(|z| v <= z.hi).or(g.zones.last());
+    let zone = g
+        .zones
+        .iter()
+        .find(|z| v <= z.hi)
+        .or_else(|| g.zones.last());
     let part = if g.max > g.min {
         ((v - g.min) / (g.max - g.min)).clamp(0.0, 1.0)
     } else {
@@ -249,8 +253,10 @@ mod tests {
 
     #[test]
     fn the_desk_decides_which_lamps_glow() {
-        let mut v = View::default();
-        v.profile = serde_json::from_str(include_str!("../../../profiles/impuls2-desk.json")).ok();
+        let mut v = View {
+            profile: serde_json::from_str(include_str!("../../../profiles/impuls2-desk.json")).ok(),
+            ..View::default()
+        };
         let leds = &v.profile.as_ref().unwrap().leds;
         let led = leds
             .iter()
@@ -269,12 +275,14 @@ mod tests {
 
     #[test]
     fn real_encoder_endpoints_come_before_a_processed_axis() {
-        let mut v = View::default();
-        v.config = serde_json::from_str(
+        let mut v = View {
+            config: serde_json::from_str(
             r#"{"revision":2,"version":"3.3.0","layout":1,"levers":[
             {"source":10,"low":0,"high":0,"brake":1},{"source":6,"low":4500,"high":500,"brake":0}]}"#,
         )
-        .ok();
+        .ok(),
+            ..View::default()
+        };
         v.live = serde_json::from_str(
             r#"{"revision":2,"lampSupply":true,"levers":[{"raw":0,"status":0},{"raw":3500,"status":1}]}"#,
         )
@@ -290,8 +298,8 @@ mod tests {
         let p: ControllerProfile =
             serde_json::from_str(include_str!("../../../profiles/impuls2-desk.json")).unwrap();
         let mut s = SimulatorState {
-            gauges: Default::default(),
-            lamps: Default::default(),
+            gauges: std::collections::HashMap::default(),
+            lamps: std::collections::HashMap::default(),
             timestamp: 1,
         };
         s.gauges.insert(p.gauges[0].mqtt_topic.clone(), 3.8);
@@ -314,7 +322,10 @@ mod tests {
                 color(LampColor::Red)
             )
         );
-        assert!(dashboard(Some(&p), None, None).lights.is_empty());
+        assert_eq!(
+            dashboard(Some(&p), None, None).lights,
+            [] as [dragon_bridge_scene::Light; 0]
+        );
         assert_eq!(dashboard(Some(&p), None, None).gauges[0].value, "—");
     }
 }

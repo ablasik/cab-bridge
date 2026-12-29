@@ -88,8 +88,8 @@ impl AxisMapping {
         if !self.is_labelled() {
             return f64::from(sent) > notch;
         }
-        let step =
-            (0..self.step_labels.len()).find(|i| super::to_game(self.step_value(*i)) == sent);
+        let step = (0..self.step_labels.len())
+            .find(|i| super::same_value(super::to_game(self.step_value(*i)).into(), sent.into()));
         step.is_some_and(|i| i as f64 > notch)
     }
 
@@ -155,14 +155,16 @@ impl AxisMapping {
 
     #[expect(clippy::cast_possible_truncation, reason = "already rounded")]
     pub fn compute_display_output(&self, normalized: f64) -> String {
-        if !self.step_labels.is_empty() {
-            return self.step_labels[self.step(normalized)].clone();
+        if !self.step_labels.is_empty()
+            && let Some(label) = self.step_labels.get(self.step(normalized))
+        {
+            return label.clone();
         }
         let val = self.level(normalized);
         if self.steps > 0 {
             format!("{}", val.round() as i64)
         } else {
-            format!("{:.1}", val)
+            format!("{val:.1}")
         }
     }
 }

@@ -1,5 +1,6 @@
 //! The buttons of the desk by their number in the protocol (docs/7-software.mdx).
 
+use crate::i18n::Value;
 use crate::i18n::{self, tr};
 
 /// Bit the desk sets while a lever is pushed into its emergency zone.
@@ -46,6 +47,6 @@ pub fn name_of(index: u8, desk: bool) -> String {
     }
     match DESK_BUTTONS.iter().find(|b| desk && b.index == index) {
         Some(known) => tr(known.name).to_owned(),
-        None => i18n::format("Button {n}", &[("n", &index.to_string())]),
+        None => i18n::format("Button {n}", &[Value::new("n", &index.to_string())]),
     }
 }

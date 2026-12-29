@@ -8,7 +8,7 @@ use egui_lucide::Lucide;
 
 use crate::i18n::tr;
 use crate::page::{Content, Cx, Page};
-use crate::widgets::{self, eyebrow, heading, icon, note, split_panel};
+use crate::widgets::{self, Marks, Panels, eyebrow, heading, icon, note, split_panel};
 use dragon_bridge_ui::Palette;
 
 const INSET: f32 = 28.0;
@@ -42,7 +42,10 @@ impl Content for Vehicles {
 
     fn show(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {
         let p = Palette::get();
-        let (list, right) = split_panel(ui.max_rect().expand(INSET));
+        let Panels {
+            page: list,
+            side: right,
+        } = split_panel(ui.max_rect().expand(INSET));
         ui.painter().rect_filled(list, 0.0, p.page);
         ui.painter()
             .vline(right.left(), right.y_range(), Stroke::new(1.0, p.line));
@@ -61,11 +64,16 @@ impl Content for Vehicles {
         let chosen = visible
             .iter()
             .find(|s| Some(&s.name) == wanted.as_ref())
-            .or(visible.first())
+            .or_else(|| visible.first())
             .map(|s| (*s).clone());
 
         ui.scope_builder(UiBuilder::new().max_rect(list.shrink(INSET)), |ui| {
-            self.list(ui, cx, &visible, chosen.as_ref(), active.as_deref());
+            let listed = Listed {
+                visible: &visible,
+                chosen: chosen.as_ref(),
+                active: active.as_deref(),
+            };
+            self.list(ui, cx, &listed);
         });
         ui.scope_builder(UiBuilder::new().max_rect(right.shrink(INSET)), |ui| {
             egui::ScrollArea::vertical()
@@ -81,15 +89,20 @@ impl Content for Vehicles {
     }
 }
 
+/// The vehicles that the search left, with the chosen and the driving one.
+struct Listed<'a> {
+    visible: &'a [&'a ProfileSummary],
+    chosen: Option<&'a ProfileSummary>,
+    active: Option<&'a str>,
+}
+
 impl Vehicles {
-    fn list(
-        &mut self,
-        ui: &mut Ui,
-        cx: &mut Cx<'_>,
-        visible: &[&ProfileSummary],
-        chosen: Option<&ProfileSummary>,
-        active: Option<&str>,
-    ) {
+    fn list(&mut self, ui: &mut Ui, cx: &mut Cx<'_>, listed: &Listed<'_>) {
+        let &Listed {
+            visible,
+            chosen,
+            active,
+        } = listed;
         let p = Palette::get();
         ui.label(
             RichText::new(tr("Vehicles"))
@@ -118,8 +131,11 @@ impl Vehicles {
             .show(ui, |ui| {
                 ui.spacing_mut().item_spacing.y = 0.0;
                 for s in visible {
-                    let selected = chosen.is_some_and(|c| c.name == s.name);
-                    if vehicle_row(ui, s, selected, active == Some(&s.name)).clicked() {
+                    let marks = Marks {
+                        chosen: chosen.is_some_and(|c| c.name == s.name),
+                        active: active == Some(&s.name),
+                    };
+                    if vehicle_row(ui, s, marks).clicked() {
                         self.chosen = Some(s.name.clone());
                         // The panel beside the list is laid out from the choice of the frame before.
                         ui.ctx().request_repaint();
@@ -191,7 +207,7 @@ impl Vehicles {
         let language = dragon_bridge_ui::text::language();
         let known = |d: &Detail| d.name == name && d.language == language;
         if !self.detail.as_ref().is_some_and(known) {
-            let loaded = profile::load_profile(name.to_owned(), &cx.link.bridge);
+            let loaded = profile::load_profile(name, cx.link.bridge());
             let profile = loaded.map_err(|e| cx.nav.fail(&e)).ok();
             self.detail = Some(Detail {
                 name: name.to_owned(),
@@ -211,7 +227,7 @@ impl Vehicles {
         }
     }
 
-    fn question(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {
+    fn question(&mut self, ui: &Ui, cx: &mut Cx<'_>) {
         if self.pending.is_none() {
             return;
         }
@@ -235,7 +251,11 @@ fn go(cx: &mut Cx<'_>, then: Then) {
     }
 }
 
-fn vehicle_row(ui: &mut Ui, s: &ProfileSummary, selected: bool, active: bool) -> Response {
+fn vehicle_row(ui: &mut Ui, s: &ProfileSummary, marks: Marks) -> Response {
+    let Marks {
+        chosen: selected,
+        active,
+    } = marks;
     let p = Palette::get();
     let name = s.title();
     let detail = if s.description.is_empty() {
@@ -269,7 +289,7 @@ fn vehicle_row(ui: &mut Ui, s: &ProfileSummary, selected: bool, active: bool) ->
         22.0,
         p.dim,
     );
-    let top = y - (detail.size().y + 22.0) / 2.0;
+    let top = y - f32::midpoint(detail.size().y, 22.0);
     ui.painter().text(
         pos2(rect.left() + 50.0, top),
         Align2::LEFT_TOP,

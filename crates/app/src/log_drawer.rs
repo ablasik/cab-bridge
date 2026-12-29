@@ -27,7 +27,7 @@ pub struct LogDrawer {
 }
 
 impl LogDrawer {
-    pub fn show(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {
+    pub fn show(&mut self, ui: &Ui, cx: &mut Cx<'_>) {
         let pass = ui.ctx().cumulative_pass_nr();
         if self.height == 0.0 || pass > self.pass + 1 {
             *self = Self {

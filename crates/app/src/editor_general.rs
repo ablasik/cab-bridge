@@ -39,8 +39,9 @@ pub fn show(ui: &mut Ui, d: &mut ControllerProfile) {
             ui.allocate_ui_with_layout(egui::vec2(width, 28.0), layout, |ui| {
                 text(ui, &mut d.locomotive, tr("e.g. EU07"), None);
             });
-            if let Some(chosen) = pick(ui, "locomotive", tr("Presets"), &LOCOMOTIVES) {
-                d.locomotive = LOCOMOTIVES[chosen].into();
+            let chosen = pick(ui, "locomotive", tr("Presets"), &LOCOMOTIVES);
+            if let Some(&name) = chosen.and_then(|i| LOCOMOTIVES.get(i)) {
+                d.locomotive = name.into();
             }
         });
     });

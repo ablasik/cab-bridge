@@ -104,12 +104,12 @@ fn profiles() -> Vec<(String, Value)> {
     for entry in std::fs::read_dir(folder).unwrap() {
         let path = entry.unwrap().path();
         let file = path.file_name().unwrap().to_str().unwrap().to_owned();
-        if file.ends_with(".json") && !file.starts_with('_') {
+        if path.extension().is_some_and(|e| e == "json") && !file.starts_with('_') {
             let text = std::fs::read_to_string(&path).unwrap();
             all.push((file, serde_json::from_str(&text).unwrap()));
         }
     }
-    assert!(!all.is_empty());
+    assert_ne!(all, [] as [(std::string::String, serde_json::Value); 0]);
     all
 }
 
@@ -158,8 +158,11 @@ impl<'a> Wiki<'a> {
         };
         for &v in values {
             let r = ok(text, v);
-            let known =
-                |u: &Undocumented| u.vehicle == self.vehicle && u.value == v && u.topic == t;
+            let known = |u: &Undocumented| {
+                u.vehicle == self.vehicle
+                    && dragon_bridge::models::same_value(u.value, v)
+                    && u.topic == t
+            };
             if UNDOCUMENTED.iter().any(known) {
                 assert_ne!(r, Some(true), "{v} for {t} is documented now");
             } else if r.is_none() {
@@ -182,15 +185,27 @@ impl<'a> Wiki<'a> {
 }
 
 fn check(wiki: &mut Wiki<'_>, profile: &Value) {
-    let num = |v: &Value| v.as_f64().unwrap();
+    check_axes(wiki, profile);
+    let buttons = list(profile, "buttons");
+    check_buttons(wiki, buttons);
+    check_directions(wiki, buttons);
+    check_pairs(wiki, buttons);
+    check_screen_and_outputs(wiki, profile);
+}
+
+fn number(v: &Value) -> f64 {
+    v.as_f64().unwrap()
+}
+
+fn check_axes(wiki: &mut Wiki<'_>, profile: &Value) {
     for a in list(profile, "axes") {
         // A labelled lever sends one value per label, as the app counts them.
         let n = list(a, "stepLabels").len();
-        let (min, max) = (num(&a["outputMin"]), num(&a["outputMax"]));
+        let (min, max) = (number(&a["outputMin"]), number(&a["outputMax"]));
         let step = |i: usize| {
             a["stepValues"][i]
                 .as_f64()
-                .unwrap_or((min + i as f64).min(max))
+                .unwrap_or_else(|| (min + i as f64).min(max))
         };
         let sent: Vec<f64> = if n > 1 {
             (0..n).map(step).collect()
@@ -203,13 +218,15 @@ fn check(wiki: &mut Wiki<'_>, profile: &Value) {
             &sent,
         );
     }
-    let buttons = list(profile, "buttons");
+}
+
+fn check_buttons(wiki: &mut Wiki<'_>, buttons: &[Value]) {
     for b in buttons {
         let what = format!("button {}", str_of(b, "name"));
         // "Set" sends only its on value; the others send the off value on release.
-        let mut sent = vec![num(&b["valueOn"])];
+        let mut sent = vec![number(&b["valueOn"])];
         if str_of(b, "type") != "Set" {
-            sent.push(num(&b["valueOff"]));
+            sent.push(number(&b["valueOff"]));
         }
         sent.extend(b["rest"].as_f64());
         let also = list(b, "also").iter().filter_map(Value::as_str);
@@ -217,12 +234,15 @@ fn check(wiki: &mut Wiki<'_>, profile: &Value) {
             wiki.input(&what, t, &sent);
         }
         if !str_of(b, "offTopic").is_empty() {
-            wiki.input(&what, str_of(b, "offTopic"), &[num(&b["valueOff"])]);
+            wiki.input(&what, str_of(b, "offTopic"), &[number(&b["valueOff"])]);
         }
         if !str_of(b, "stateTopic").is_empty() {
             wiki.topic(&what, str_of(b, "stateTopic"), "physics_output_");
         }
     }
+}
+
+fn check_directions(wiki: &mut Wiki<'_>, buttons: &[Value]) {
     // Direction buttons: the value must be the one the wiki names for that word.
     for b in buttons {
         let word = match str_of(b, "name") {
@@ -238,6 +258,9 @@ fn check(wiki: &mut Wiki<'_>, profile: &Value) {
             ));
         }
     }
+}
+
+fn check_pairs(wiki: &mut Wiki<'_>, buttons: &[Value]) {
     // A raise/lower (up/down, on/off, open/close) pair must act on the same
     // topics, and each value must be the one the wiki names with that word.
     let topics = |b: &Value| {
@@ -282,10 +305,13 @@ fn check(wiki: &mut Wiki<'_>, profile: &Value) {
             }
         }
     }
+}
+
+fn check_screen_and_outputs(wiki: &mut Wiki<'_>, profile: &Value) {
     for c in list(profile, "screenControls") {
         let values: Vec<f64> = list(c, "options")
             .iter()
-            .map(|o| num(&o["value"]))
+            .map(|o| number(&o["value"]))
             .collect();
         wiki.input(
             &format!("control {}", str_of(c, "label")),
@@ -309,7 +335,7 @@ fn every_field_and_value_of_a_profile_is_in_the_wiki() {
         let name = file.trim_end_matches(".json");
         let name = name
             .strip_suffix("-desk")
-            .or(name.strip_suffix("-basic"))
+            .or_else(|| name.strip_suffix("-basic"))
             .unwrap_or(name);
         let vehicle = if name == "traxx-e186" { "e186" } else { name };
         assert!(

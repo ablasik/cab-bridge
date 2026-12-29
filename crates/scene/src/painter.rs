@@ -17,7 +17,7 @@ const PICTURE: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 /// The glow is blurred at these many sizes, each half of the last, with these kernels.
 const KERNELS: [f32; 5] = [3.0, 5.0, 7.0, 9.0, 11.0];
 
-/// The glow is the one of UnrealBloomPass in three.js: strength 0.24, radius 0.3, threshold 1.12. In
+/// The glow is the one of `UnrealBloomPass` in three.js: strength 0.24, radius 0.3, threshold 1.12. In
 /// threers it takes most of a frame, as each of its passes runs the shader of all effects.
 const SHADER: &str = r"
 @group(0) @binding(0) var linear: sampler;
@@ -105,7 +105,7 @@ impl Painter {
     pub fn new(device: Arc<wgpu::Device>, queue: Arc<wgpu::Queue>, size: [u32; 2]) -> Self {
         let [w, h] = size;
         // Its format must be the one of the target: only then does the scene get its samples.
-        let renderer = Renderer::new_lazy(device.clone(), queue.clone(), LIGHT, w, h);
+        let renderer = Renderer::new_lazy(Arc::clone(&device), Arc::clone(&queue), LIGHT, w, h);
         let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("glow"),
             source: wgpu::ShaderSource::Wgsl(format!("{}{SHADER}", fullscreen::VS).into()),
@@ -118,17 +118,17 @@ impl Painter {
                     module: &module,
                     entry_point: Some(fullscreen::VS_ENTRY),
                     buffers: &[],
-                    compilation_options: Default::default(),
+                    compilation_options: wgpu::PipelineCompilationOptions::default(),
                 },
                 fragment: Some(wgpu::FragmentState {
                     module: &module,
                     entry_point: Some(entry),
                     targets: &[Some(format.into())],
-                    compilation_options: Default::default(),
+                    compilation_options: wgpu::PipelineCompilationOptions::default(),
                 }),
-                primitive: Default::default(),
+                primitive: wgpu::PrimitiveState::default(),
                 depth_stencil: None,
-                multisample: Default::default(),
+                multisample: wgpu::MultisampleState::default(),
                 multiview_mask: None,
                 cache: None,
             })
@@ -177,7 +177,9 @@ impl Painter {
         let sheet = &self.sheet;
         self.renderer
             .render_to(&mut desk.scene, camera, &sheet.scene);
-        let mut encoder = self.device.create_command_encoder(&Default::default());
+        let mut encoder = self
+            .device
+            .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
         let mut pass = |to: &Fbo, pipeline, from| {
             fullscreen::draw(&mut encoder, &to.view, Load::Clear, pipeline, from);
         };
@@ -195,8 +197,11 @@ impl Painter {
     }
 }
 
-fn view(texture: &wgpu::TextureView) -> wgpu::BindingResource<'_> {
-    wgpu::BindingResource::TextureView(texture)
+fn view(binding: u32, texture: &wgpu::TextureView) -> wgpu::BindGroupEntry<'_> {
+    wgpu::BindGroupEntry {
+        binding,
+        resource: wgpu::BindingResource::TextureView(texture),
+    }
 }
 
 impl Sheet {
@@ -207,15 +212,12 @@ impl Sheet {
         [bright, blur, dark, lit]: [&wgpu::RenderPipeline; 4],
         [w, h]: [u32; 2],
     ) -> Self {
-        let bind = |pipeline: &wgpu::RenderPipeline, rest: &[(u32, wgpu::BindingResource<'_>)]| {
+        let bind = |pipeline: &wgpu::RenderPipeline, rest: &[wgpu::BindGroupEntry<'_>]| {
             let mut entries = vec![wgpu::BindGroupEntry {
                 binding: 0,
                 resource: wgpu::BindingResource::Sampler(sampler),
             }];
-            entries.extend(rest.iter().map(|(binding, resource)| wgpu::BindGroupEntry {
-                binding: *binding,
-                resource: resource.clone(),
-            }));
+            entries.extend_from_slice(rest);
             device.create_bind_group(&wgpu::BindGroupDescriptor {
                 label: None,
                 layout: &pipeline.get_bind_group_layout(0),
@@ -240,10 +242,11 @@ impl Sheet {
                 let [dx, dy] = to.texel();
                 let values = [x * dx, y * dy, kernel, 0.0].map(f32::to_le_bytes);
                 queue.write_buffer(&uniform, 0, values.as_flattened());
-                let from = bind(
-                    blur,
-                    &[(1, view(&from.view)), (2, uniform.as_entire_binding())],
-                );
+                let shape = wgpu::BindGroupEntry {
+                    binding: 2,
+                    resource: uniform.as_entire_binding(),
+                };
+                let from = bind(blur, &[view(1, &from.view), shape]);
                 Blur { from, to }
             };
             let last = blurs.last().map_or(&bright_to, |[_, down]| &down.to);
@@ -252,8 +255,9 @@ impl Sheet {
             blurs.push([across, down]);
             size = size.map(|side| side.div_ceil(2));
         }
-        let image = || (1, view(&scene.color_view));
-        let glow = (3..).zip(blurs.iter().map(|[_, down]| view(&down.to.view)));
+        let image = || view(1, &scene.color_view);
+        let glow = (3..).zip(&blurs);
+        let glow = glow.map(|(place, [_, down])| view(place, &down.to.view));
         let all: Vec<_> = std::iter::once(image()).chain(glow).collect();
         Self {
             bright_from: bind(bright, &[image()]),

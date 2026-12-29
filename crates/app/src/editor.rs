@@ -19,6 +19,7 @@ mod sidebar;
 #[path = "editor_toolbar.rs"]
 mod toolbar;
 
+use crate::i18n::Value;
 use dragon_bridge::commands::profile;
 use dragon_bridge::models::ControllerProfile;
 use dragon_bridge_ui as kit;
@@ -92,7 +93,7 @@ fn empty_profile() -> ControllerProfile {
         leds: Vec::new(),
         gauges: Vec::new(),
         screen_controls: Vec::new(),
-        translations: Default::default(),
+        translations: std::collections::BTreeMap::default(),
     }
 }
 
@@ -164,7 +165,7 @@ impl Editor {
         toolbar::show(ui, self, cx);
         ui.separator();
         let Some(draft) = &mut self.draft else { return };
-        let faults = profile::validate_profile(draft.clone());
+        let faults = profile::validate_profile(draft);
         toolbar::validation(ui, &mut self.faults_open, &faults);
         egui::ScrollArea::vertical()
             .id_salt((&self.selected, self.tab))
@@ -202,18 +203,18 @@ impl Editor {
         match then {
             Then::Activate => true,
             Then::Save | Then::Delete => active.is_some() && active == self.selected.as_ref(),
-            _ => false,
+            Then::New | Then::Select(_) | Then::Duplicate(_) => false,
         }
     }
 
     fn run(&mut self, cx: &mut Cx<'_>, then: Then) {
-        let bridge = &cx.link.bridge;
+        let bridge = cx.link.bridge();
         match then {
             Then::New => {
                 self.show_profile(None, empty_profile());
                 self.dirty = true;
             }
-            Then::Select(name) => match profile::load_profile(name.clone(), bridge) {
+            Then::Select(name) => match profile::load_profile(&name, bridge) {
                 Ok(loaded) => self.show_profile(Some(name), loaded),
                 Err(e) => cx.nav.fail(&e),
             },
@@ -221,7 +222,7 @@ impl Editor {
                 let Some(source) = self.selected.clone() else {
                     return;
                 };
-                match profile::duplicate_profile(source, new.clone(), bridge) {
+                match profile::duplicate_profile(&source, new.clone(), bridge) {
                     Ok(copy) => {
                         let tab = self.tab;
                         self.show_profile(Some(new.clone()), copy);
@@ -243,7 +244,7 @@ impl Editor {
                     return;
                 };
                 let active = cx.v.profile.as_ref().is_some_and(|a| a.name == name);
-                match profile::delete_profile(name.clone(), bridge) {
+                match profile::delete_profile(&name, bridge) {
                     Ok(()) => {
                         (self.selected, self.draft, self.dirty) = (None, None, false);
                         if active {
@@ -266,18 +267,18 @@ impl Editor {
     }
 
     /// Saves the draft, or a copy of it under `new`. A saved active vehicle is activated again.
-    fn store(&mut self, cx: &mut Cx<'_>, new: Option<String>) {
+    fn store(&mut self, cx: &mut Cx<'_>, new: Option<&str>) {
         let Some(mut data) = self.draft.clone() else {
             return;
         };
-        let original = match &new {
+        let original = match new {
             Some(name) => {
-                data.name = name.clone();
+                name.clone_into(&mut data.name);
                 None
             }
             None => self.selected.clone(),
         };
-        if let Err(e) = profile::save_profile(data.clone(), original.clone(), &cx.link.bridge) {
+        if let Err(e) = profile::save_profile(data.clone(), original.clone(), cx.link.bridge()) {
             return cx.nav.fail(&e);
         }
         let name = data.name.clone();
@@ -298,7 +299,7 @@ impl Editor {
         let Some(name) = self.selected.clone() else {
             return;
         };
-        match profile::load_profile(name, &cx.link.bridge) {
+        match profile::load_profile(&name, cx.link.bridge()) {
             Ok(loaded) => (self.draft, self.dirty, self.open) = (Some(loaded), false, None),
             Err(e) => cx.nav.fail(&e),
         }
@@ -314,7 +315,7 @@ impl Editor {
 
     fn import_from(&mut self, cx: &mut Cx<'_>, path: &std::path::Path) {
         let path = path.to_string_lossy().into_owned();
-        match profile::import_profile(path, &cx.link.bridge) {
+        match profile::import_profile(&path, cx.link.bridge()) {
             Ok(imported) => {
                 cx.link.reload_profiles();
                 say(cx, r#"Imported "{name}""#, &imported.name);
@@ -324,7 +325,7 @@ impl Editor {
         }
     }
 
-    fn export(&mut self, cx: &mut Cx<'_>) {
+    fn export(&self, cx: &mut Cx<'_>) {
         let Some(name) = self.selected.clone() else {
             return;
         };
@@ -335,7 +336,7 @@ impl Editor {
             return;
         };
         let path = path.to_string_lossy().into_owned();
-        match profile::export_profile(name.clone(), path, &cx.link.bridge) {
+        match profile::export_profile(&name, &path, cx.link.bridge()) {
             Ok(()) => say(cx, r#"Exported "{name}""#, &name),
             Err(e) => cx.nav.fail(&e),
         }
@@ -349,7 +350,7 @@ impl Editor {
         self.dialog = Some(Dialog::Delete);
     }
 
-    fn dialogs(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {
+    fn dialogs(&mut self, ui: &Ui, cx: &mut Cx<'_>) {
         match self.dialog.take() {
             None => {}
             Some(Dialog::Discard(then)) => match widgets::ask_to_discard(ui.ctx()) {
@@ -364,7 +365,7 @@ impl Editor {
             },
             Some(Dialog::Delete) => {
                 let name = self.selected.clone().unwrap_or_default();
-                let title = i18n::format(r#"Delete "{name}"?"#, &[("name", &name)]);
+                let title = i18n::format(r#"Delete "{name}"?"#, &[Value::new("name", &name)]);
                 let text = tr("This cannot be undone.");
                 match widgets::ask(ui.ctx(), &title, text, tr("Delete")) {
                     None => self.dialog = Some(Dialog::Delete),
@@ -376,7 +377,7 @@ impl Editor {
         }
     }
 
-    fn ask_name(&mut self, ui: &mut Ui, cx: &mut Cx<'_>, kind: Name, mut typed: String) {
+    fn ask_name(&mut self, ui: &Ui, cx: &mut Cx<'_>, kind: Name, mut typed: String) {
         let (title, yes) = match kind {
             Name::SaveAs => (tr("Save As"), tr("Save")),
             Name::Duplicate => (tr("Duplicate Profile"), tr("Duplicate")),
@@ -409,7 +410,7 @@ impl Editor {
         if agreed {
             let name = typed.trim().to_owned();
             match kind {
-                Name::SaveAs => self.store(cx, Some(name)),
+                Name::SaveAs => self.store(cx, Some(&name)),
                 Name::Duplicate => self.request(cx, Then::Duplicate(name)),
             }
         } else if !refused && !shown.should_close() {
@@ -419,7 +420,8 @@ impl Editor {
 }
 
 fn say(cx: &mut Cx<'_>, pattern: &str, name: &str) {
-    cx.nav.say(i18n::format(pattern, &[("name", name)]));
+    cx.nav
+        .say(i18n::format(pattern, &[Value::new("name", name)]));
 }
 
 #[cfg(test)]

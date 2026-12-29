@@ -99,7 +99,7 @@ impl Panel {
         }
     }
 
-    pub fn show(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {
+    pub fn show(&mut self, ui: &mut Ui, cx: &Cx<'_>) {
         let v = cx.v;
         let of = Desk {
             connected: v.port.is_some(),
@@ -126,7 +126,7 @@ impl Panel {
         supplies(ui, v.config.as_ref().map(|c| c.version.as_str()), live);
         for side in Side::ALL {
             let reading = twin::lever(v, side).and_then(|i| live?.levers.get(i));
-            lever(ui, side, reading, self.ranges[side.index()]);
+            lever(ui, side, reading, side.of(self.ranges));
         }
         ui.add_space(8.0);
         self.rings(ui, &pressed);
@@ -146,9 +146,11 @@ impl Panel {
             self.message = Some(/* tr */ "Report copied");
         }
         ui.add_space(6.0);
-        let message = self.message.or((!can_test(live)).then_some(
-            /* tr */ "Connect the desk and close the game before testing.",
-        ));
+        let message = self.message.or_else(|| {
+            (!can_test(live)).then_some(
+                /* tr */ "Connect the desk and close the game before testing.",
+            )
+        });
         if let Some(message) = message {
             let text = ui.label(
                 RichText::new(tr(message))
@@ -156,7 +158,7 @@ impl Panel {
                     .color(Palette::get().ink),
             );
             ui.ctx().accesskit_node_builder(text.id, |node| {
-                node.set_live(egui::accesskit::Live::Polite)
+                node.set_live(egui::accesskit::Live::Polite);
             });
         }
     }
@@ -200,7 +202,11 @@ impl Panel {
         let (answer, heard) = mpsc::channel();
         cx.run(move |bridge| {
             // The answer goes below the buttons, not into a message of the window.
-            answer.send(desk::test_lamps(on, bridge).is_ok()).ok();
+            // The page that asked may be gone.
+            let taken = desk::test_lamps(on, bridge).is_ok();
+            if answer.send(taken).is_err() {
+                // Nobody waits for the answer any more.
+            }
             Ok(())
         });
         self.request = Some(Request { on, answer: heard });
@@ -255,39 +261,42 @@ impl Panel {
     }
 
     fn rings(&self, ui: &mut Ui, pressed: &[u8]) {
-        let p = Palette::get();
         let gap = 4.0;
         let width = (ui.available_width() - 5.0 * gap) / 6.0;
         ui.scope(|ui| {
             ui.spacing_mut().item_spacing = vec2(gap, gap);
             for row in RINGS.chunks(6) {
                 ui.horizontal(|ui| {
-                    for n in row {
-                        let (rect, cell) =
-                            ui.allocate_exact_size(vec2(width, 24.0), Sense::hover());
-                        let down = pressed.contains(n);
-                        let (fill, ink) = if down {
-                            (p.primary, p.on_primary)
-                        } else if self.buttons.contains(n) {
-                            (p.success.gamma_multiply(0.3), p.ink)
-                        } else {
-                            (p.hover, p.ink)
-                        };
-                        cell.widget_info(|| {
-                            egui::WidgetInfo::selected(egui::Role::Label, true, down, n.to_string())
-                        });
-                        ui.painter().rect_filled(rect, 4.0, fill);
-                        ui.painter().text(
-                            rect.center(),
-                            Align2::CENTER_CENTER,
-                            n,
-                            FontId::proportional(12.0),
-                            ink,
-                        );
+                    for &n in row {
+                        self.ring(ui, n, width, pressed.contains(&n));
                     }
                 });
             }
         });
+    }
+
+    /// The ring of one button of the desk: down now, or pressed before.
+    fn ring(&self, ui: &mut Ui, n: u8, width: f32, down: bool) {
+        let p = Palette::get();
+        let (rect, cell) = ui.allocate_exact_size(vec2(width, 24.0), Sense::hover());
+        let (fill, ink) = if down {
+            (p.primary, p.on_primary)
+        } else if self.buttons.contains(&n) {
+            (p.success.gamma_multiply(0.3), p.ink)
+        } else {
+            (p.hover, p.ink)
+        };
+        cell.widget_info(|| {
+            egui::WidgetInfo::selected(egui::Role::Label, true, down, n.to_string())
+        });
+        ui.painter().rect_filled(rect, 4.0, fill);
+        ui.painter().text(
+            rect.center(),
+            Align2::CENTER_CENTER,
+            n,
+            FontId::proportional(12.0),
+            ink,
+        );
     }
 
     pub(super) fn report(

@@ -6,15 +6,22 @@ use egui_lucide::Lucide;
 use crate::widgets::{heading, icon, note};
 use dragon_bridge_ui::Palette;
 
+/// The head of one setting: its name, and what it means.
+pub struct Setting<'a> {
+    /// The first one needs no line above it.
+    pub first: bool,
+    pub title: &'a str,
+    pub hint: Option<&'a str>,
+}
+
 /// One setting: its name with something at the end of the line, what it means, its control.
 pub fn setting<R>(
     ui: &mut Ui,
-    first: bool,
-    title: &str,
-    hint: Option<&str>,
+    head: &Setting<'_>,
     aside: impl FnOnce(&mut Ui),
     add: impl FnOnce(&mut Ui, egui::Id) -> R,
 ) -> R {
+    let &Setting { first, title, hint } = head;
     let p = Palette::get();
     ui.add_space(if first { 12.0 } else { 16.0 });
     if !first {

@@ -5,10 +5,10 @@ use std::path::PathBuf;
 
 use crate::models::ControlType;
 
-pub type Result<T = ()> = std::result::Result<T, Error>;
+pub type Result<T = ()> = std::result::Result<T, BridgeError>;
 
 #[derive(Debug, thiserror::Error)]
-pub enum Error {
+pub enum BridgeError {
     #[error("Controller not connected")]
     NotConnected,
     #[error("The serial ports cannot be listed")]
@@ -28,7 +28,7 @@ pub enum Error {
     #[error("The reader of the controller did not start")]
     Reader(#[source] io::Error),
     #[error("A lost controller did not come back")]
-    NotReconnected(#[source] Box<Error>),
+    NotReconnected(#[source] Box<Self>),
 
     /// The computer does not know the password of the desk yet.
     #[error("The desk needs the DATA cable once before Wi-Fi works")]
@@ -80,7 +80,7 @@ pub enum Error {
     SaveSettings(#[source] io::Error),
 }
 
-impl Error {
+impl BridgeError {
     /// Whether the desk refused the connection until something is done with the cable: trying again does not help.
     pub fn needs_cable(&self) -> bool {
         matches!(self, Self::NeedsCable | Self::OldFirmware)
@@ -88,14 +88,14 @@ impl Error {
 
     /// All of it in one line.
     pub fn full(&self) -> String {
-        match self.cause() {
+        match self.causes() {
             cause if cause.is_empty() => self.to_string(),
             cause => format!("{self}: {cause}"),
         }
     }
 
     /// What lies under it, the nearest first. Empty when it says all itself.
-    pub fn cause(&self) -> String {
+    pub fn causes(&self) -> String {
         let first = std::error::Error::source(self);
         let causes = std::iter::successors(first, |e| e.source());
         let causes: Vec<_> = causes.map(ToString::to_string).collect();
@@ -196,7 +196,7 @@ impl std::fmt::Display for Item {
 }
 
 /// Why a profile cannot be used.
-#[derive(Debug, Clone, PartialEq, thiserror::Error)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum Fault {
     #[error("Profile name is required")]
     NoName,
@@ -277,16 +277,16 @@ mod tests {
 
     #[test]
     fn a_cause_goes_down_to_the_last_one() {
-        let lost = Error::WifiSilent(io::Error::other("no data"));
-        assert_eq!(lost.cause(), "no data");
-        let given_up = Error::NotReconnected(Box::new(lost));
+        let lost = BridgeError::WifiSilent(io::Error::other("no data"));
+        assert_eq!(lost.causes(), "no data");
+        let given_up = BridgeError::NotReconnected(Box::new(lost));
         assert_eq!(
-            given_up.cause(),
+            given_up.causes(),
             "Controller does not answer on Wi-Fi: no data"
         );
-        assert_eq!(Error::Busy.cause(), "");
+        assert_eq!(BridgeError::Busy.causes(), "");
         assert_eq!(
-            Error::Busy.full(),
+            BridgeError::Busy.full(),
             "Another computer is connected to the desk"
         );
     }

@@ -1,17 +1,22 @@
 //! The levers of a profile, with the starting values by their type.
 
+use crate::i18n::Value;
 use crate::number::byte;
 use dragon_bridge::models::{AxisMapping, ControllerProfile, MAX_AXES, ManipulatorType};
 use dragon_bridge_ui as kit;
+use dragon_bridge_ui::Choice;
 use egui::Ui;
 
-use super::fields::*;
+use super::fields::{
+    Entry, any_number, card, choose, empty, entry, example, free_index, head, label_of, number,
+    optional, pick, text_row,
+};
 use crate::i18n::{self, tr};
 
-const TYPES: [(ManipulatorType, &str); 3] = [
-    (ManipulatorType::Universal, /* tr */ "Universal"),
-    (ManipulatorType::Kombihebel, /* tr */ "Kombihebel"),
-    (ManipulatorType::Stepped, /* tr */ "Stepped"),
+const TYPES: [Choice<ManipulatorType>; 3] = [
+    Choice::new(ManipulatorType::Universal, /* tr */ "Universal"),
+    Choice::new(ManipulatorType::Kombihebel, /* tr */ "Kombihebel"),
+    Choice::new(ManipulatorType::Stepped, /* tr */ "Stepped"),
 ];
 
 /// Starting values for a lever, by its type.
@@ -136,8 +141,8 @@ pub fn show(ui: &mut Ui, d: &mut ControllerProfile, open: &mut Option<usize>) {
     let count = i18n::format(
         "{n}/{max} axes",
         &[
-            ("n", &d.axes.len().to_string()),
-            ("max", &MAX_AXES.to_string()),
+            Value::new("n", &d.axes.len().to_string()),
+            Value::new("max", &MAX_AXES.to_string()),
         ],
     );
     if head(ui, &count, tr("Add Axis"), d.axes.len() < MAX_AXES) {
@@ -148,16 +153,25 @@ pub fn show(ui: &mut Ui, d: &mut ControllerProfile, open: &mut Option<usize>) {
     for (at, axis) in d.axes.iter_mut().enumerate() {
         ui.push_id(at, |ui| {
             card(ui, |ui| {
-                let kind = TYPES[place_of(axis.manipulator_type, &TYPES)].1;
+                let kind = label_of(axis.manipulator_type, &TYPES);
                 let range = i18n::format(
                     "{min} to {max}",
                     &[
-                        ("min", &axis.output_min.to_string()),
-                        ("max", &axis.output_max.to_string()),
+                        Value::new("min", &axis.output_min.to_string()),
+                        Value::new("max", &axis.output_max.to_string()),
                     ],
                 );
                 let details = [tr(kind).to_owned(), range];
-                if entry(ui, open, at, Some(axis.index), &axis.name, &details) {
+                if entry(
+                    ui,
+                    open,
+                    &Entry {
+                        at,
+                        index: Some(axis.index),
+                        name: &axis.name,
+                        details: &details,
+                    },
+                ) {
                     removed = Some(at);
                 }
                 if *open == Some(at) {
@@ -179,15 +193,15 @@ pub fn show(ui: &mut Ui, d: &mut ControllerProfile, open: &mut Option<usize>) {
 
 fn fields(ui: &mut Ui, axis: &mut AxisMapping) {
     ui.separator();
-    ui.columns(2, |c| {
+    ui.columns_const(|[left, right]| {
         {
-            let ui = &mut c[0];
+            let ui = &mut *left;
             kit::row(ui, tr("Manipulator Type"), |ui| {
                 choose(ui, "type", &mut axis.manipulator_type, &TYPES);
             });
         }
         {
-            let ui = &mut c[1];
+            let ui = &mut *right;
             kit::row(ui, tr("Preset"), |ui| {
                 let own: Vec<&Preset> = PRESETS
                     .iter()
@@ -204,48 +218,48 @@ fn fields(ui: &mut Ui, axis: &mut AxisMapping) {
             });
         }
     });
-    ui.columns(2, |c| {
+    ui.columns_const(|[left, right]| {
         {
-            let ui = &mut c[0];
+            let ui = &mut *left;
             text_row(ui, tr("Name"), &mut axis.name, "");
         }
         {
-            let ui = &mut c[1];
+            let ui = &mut *right;
             kit::row(ui, tr("Index"), |ui| {
                 number(ui, &mut axis.index, 0..=byte(MAX_AXES - 1), 0.1);
             });
         }
         {
-            let ui = &mut c[0];
+            let ui = &mut *left;
             kit::row(ui, tr("Output Min"), |ui| {
                 any_number(ui, &mut axis.output_min)
             });
         }
         {
-            let ui = &mut c[1];
+            let ui = &mut *right;
             kit::row(ui, tr("Output Max"), |ui| {
                 any_number(ui, &mut axis.output_max)
             });
         }
         {
-            let ui = &mut c[0];
+            let ui = &mut *left;
             kit::row(ui, tr("Steps"), |ui| {
                 number(ui, &mut axis.steps, 0..=u32::MAX, 0.1);
             });
         }
         {
-            let ui = &mut c[1];
+            let ui = &mut *right;
             let hint = example("physics_input_general/drive_handle");
             text_row(ui, tr("MQTT Topic"), &mut axis.mqtt_topic, &hint);
         }
         {
-            let ui = &mut c[0];
+            let ui = &mut *left;
             kit::row(ui, tr("Neutral"), |ui| {
                 optional(ui, &mut axis.neutral, tr("None"));
             });
         }
         {
-            let ui = &mut c[1];
+            let ui = &mut *right;
             kit::row(ui, tr("Off below"), |ui| {
                 optional(ui, &mut axis.off_below, tr("None"));
             });

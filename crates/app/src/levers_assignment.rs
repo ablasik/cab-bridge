@@ -1,5 +1,6 @@
 //! The function of a lever in the game, and the stored positions of a lever that stops at each.
 
+use crate::i18n::Value;
 use dragon_bridge::commands::serial::save_calibration;
 use dragon_bridge::models::{AxisCalibration, AxisMapping};
 use dragon_bridge_ui as kit;
@@ -7,22 +8,24 @@ use egui::{Align2, Sense, Ui, vec2};
 
 use crate::i18n::{self, tr};
 use crate::lever::step_hysteresis;
-use crate::levers_widgets::setting;
+use crate::levers_widgets::{Setting, setting};
 use crate::page::Cx;
 use crate::readout::assign_lever;
 use crate::widgets::heading;
 use dragon_bridge_ui::Palette;
 
+/// A lever that stops at each of its positions.
+pub struct Stepped<'a> {
+    pub axis: &'a AxisMapping,
+    /// The position it stands at.
+    pub step: Option<usize>,
+    /// Its setting is the first one of the panel.
+    pub first: bool,
+}
+
 /// Stops that are not evenly spaced can be stored. `captured` is what was stored so far.
-pub fn steps(
-    ui: &mut Ui,
-    cx: &mut Cx<'_>,
-    axis: &AxisMapping,
-    step: Option<usize>,
-    captured: &mut Option<Vec<i32>>,
-    first: bool,
-) {
-    let p = Palette::get();
+pub fn steps(ui: &mut Ui, cx: &mut Cx<'_>, of: &Stepped<'_>, captured: &mut Option<Vec<i32>>) {
+    let &Stepped { axis, step, first } = of;
     let labels = &axis.step_labels;
     let raw = cx.v.raw_axes.get(usize::from(axis.index));
     let raw = raw.copied().unwrap_or(-1);
@@ -33,66 +36,21 @@ pub fn steps(
     let mut save = None;
     setting(
         ui,
-        first,
-        tr("Positions"),
-        hint,
+        &Setting {
+            first,
+            title: tr("Positions"),
+            hint,
+        },
         |_| {},
         |ui, _| {
-            ui.horizontal_wrapped(|ui| {
-                ui.spacing_mut().item_spacing = vec2(4.0, 4.0);
-                let room = ui.available_width() + 4.0;
-                let width = (room / labels.len() as f32 - 4.5).max(28.0);
-                for (i, label) in labels.iter().enumerate() {
-                    let (rect, place) = ui.allocate_exact_size(vec2(width, 34.0), Sense::hover());
-                    let on = lit == Some(i);
-                    let (fill, ink) = if on {
-                        (p.live, egui::Color32::from_rgb(0x1d, 0x16, 0x05))
-                    } else {
-                        (p.track, p.ink)
-                    };
-                    ui.painter().rect_filled(rect, 4.0, fill);
-                    let number = (i + 1).to_string();
-                    let font = heading(14.0);
-                    ui.painter()
-                        .text(rect.center(), Align2::CENTER_CENTER, number, font, ink);
-                    place.on_hover_text(label);
-                }
-            });
+            positions(ui, labels, lit);
             ui.add_space(10.0);
             match captured {
-                Some(taken) => {
-                    let name = labels.get(taken.len()).map_or("", String::as_str);
-                    ui.label(i18n::format("Move the lever to: {name}", &[("name", name)]));
-                    let mut cancel = false;
-                    ui.horizontal_wrapped(|ui| {
-                        let store = ui.add_enabled_ui(raw >= 0, |ui| {
-                            kit::button(ui, tr("Store"), kit::Button::Primary)
-                        });
-                        if store.inner.clicked() {
-                            taken.push(raw);
-                            if taken.len() >= labels.len() {
-                                match step_hysteresis(taken) {
-                                    Some(hysteresis) => {
-                                        save = Some(AxisCalibration {
-                                            step_thresholds: std::mem::take(taken),
-                                            hysteresis,
-                                        });
-                                    }
-                                    None => {
-                                        cx.nav.complain(tr(
-                                            "The positions did not follow each other. Start again.",
-                                        ));
-                                        taken.clear();
-                                    }
-                                }
-                            }
-                        }
-                        cancel = kit::button(ui, tr("Cancel"), kit::Button::Normal).clicked();
-                    });
-                    if cancel {
-                        *captured = None;
-                    }
-                }
+                Some(taken) => match capture(ui, cx, &Capture { labels, raw }, taken) {
+                    Captured::Waiting => {}
+                    Captured::Cancelled => *captured = None,
+                    Captured::Stops(stops) => save = Some(stops),
+                },
                 None => {
                     ui.horizontal_wrapped(|ui| {
                         let store = ui.add_enabled_ui(cx.v.port.is_some(), |ui| {
@@ -110,7 +68,7 @@ pub fn steps(
         },
     );
     if let Some(stops) = save {
-        match save_calibration(axis.index, stops, &cx.link.bridge) {
+        match save_calibration(axis.index, stops, cx.link.bridge()) {
             Ok(()) => cx.nav.say(tr("Positions stored")),
             Err(e) => cx.nav.fail(&e),
         }
@@ -118,25 +76,111 @@ pub fn steps(
     }
 }
 
-pub fn function(
-    ui: &mut Ui,
-    cx: &mut Cx<'_>,
-    index: u8,
-    axis: Option<&AxisMapping>,
-    axes: &[AxisMapping],
-    first: bool,
-) {
+/// The positions of the lever, the one it stands at lit.
+fn positions(ui: &mut Ui, labels: &[String], lit: Option<usize>) {
+    let p = Palette::get();
+    ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().item_spacing = vec2(4.0, 4.0);
+        let room = ui.available_width() + 4.0;
+        let width = (room / labels.len() as f32 - 4.5).max(28.0);
+        for (i, label) in labels.iter().enumerate() {
+            let (rect, place) = ui.allocate_exact_size(vec2(width, 34.0), Sense::hover());
+            let on = lit == Some(i);
+            let (fill, ink) = if on {
+                (p.live, egui::Color32::from_rgb(0x1d, 0x16, 0x05))
+            } else {
+                (p.track, p.ink)
+            };
+            ui.painter().rect_filled(rect, 4.0, fill);
+            let number = (i + 1).to_string();
+            let font = heading(14.0);
+            ui.painter()
+                .text(rect.center(), Align2::CENTER_CENTER, number, font, ink);
+            place.on_hover_text(label);
+        }
+    });
+}
+
+/// What the capture of the positions waits for.
+struct Capture<'a> {
+    labels: &'a [String],
+    /// Where the lever stands now, -1 while unknown.
+    raw: i32,
+}
+
+enum Captured {
+    Waiting,
+    Cancelled,
+    Stops(AxisCalibration),
+}
+
+/// One position after the other, until all of them are taken.
+fn capture(ui: &mut Ui, cx: &mut Cx<'_>, of: &Capture<'_>, taken: &mut Vec<i32>) -> Captured {
+    let &Capture { labels, raw } = of;
+
+    let name = labels.get(taken.len()).map_or("", String::as_str);
+    ui.label(i18n::format(
+        "Move the lever to: {name}",
+        &[Value::new("name", name)],
+    ));
+    let mut cancel = false;
+    let mut stored = Captured::Waiting;
+    ui.horizontal_wrapped(|ui| {
+        let store = ui.add_enabled_ui(raw >= 0, |ui| {
+            kit::button(ui, tr("Store"), kit::Button::Primary)
+        });
+        if store.inner.clicked() {
+            taken.push(raw);
+            if taken.len() >= labels.len() {
+                if let Some(hysteresis) = step_hysteresis(taken) {
+                    stored = Captured::Stops(AxisCalibration {
+                        step_thresholds: std::mem::take(taken),
+                        hysteresis,
+                    });
+                } else {
+                    cx.nav
+                        .complain(tr("The positions did not follow each other. Start again."));
+                    taken.clear();
+                }
+            }
+        }
+        cancel = kit::button(ui, tr("Cancel"), kit::Button::Normal).clicked();
+    });
+    if cancel {
+        stored = Captured::Cancelled;
+    }
+    stored
+}
+
+/// The lever whose function in the game is chosen.
+pub struct Assigned<'a> {
+    pub index: u8,
+    pub axis: Option<&'a AxisMapping>,
+    /// The functions to choose from.
+    pub axes: &'a [AxisMapping],
+    pub first: bool,
+}
+
+pub fn function(ui: &mut Ui, cx: &mut Cx<'_>, of: &Assigned<'_>) {
+    let &Assigned {
+        index,
+        axis,
+        axes,
+        first,
+    } = of;
     let title = tr("Function in the game");
     let mut from = None;
     setting(
         ui,
-        first,
-        title,
-        None,
+        &Setting {
+            first,
+            title,
+            hint: None,
+        },
         |_| {},
         |ui, label| {
             ui.spacing_mut().interact_size.x = ui.available_width();
-            let current = axis.map_or(tr("Not used"), |a| &a.name);
+            let current = axis.map_or_else(|| tr("Not used"), |a| &a.name);
             kit::dropdown_menu(ui, "lever-function", current, |ui| {
                 for a in axes {
                     if ui.selectable_label(a.index == index, &a.name).clicked() {

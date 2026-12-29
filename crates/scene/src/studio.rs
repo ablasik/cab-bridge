@@ -30,7 +30,7 @@ fn soft_boxes() -> [SoftBox; 4] {
     let soft = SoftBox::new;
     [
         soft([0.0, 5.0, -2.0], [10.0, 4.0], Rgb::WHITE, 1.35),
-        soft([-5.0, 2.0, 1.0], [3.0, 7.0], Rgb::hex(0xf9fafb), 3.3),
+        soft([-5.0, 2.0, 1.0], [3.0, 7.0], Rgb::hex(0xf9_fa_fb), 3.3),
         soft([5.0, 3.0, -2.0], [2.0, 6.0], Rgb::WHITE, 3.6),
         soft([0.0, 1.0, 5.0], [7.0, 1.0], Rgb::WHITE, 1.65),
     ]
@@ -62,7 +62,7 @@ fn radiance(boxes: &[SoftBox], wall: [f32; 3], dir: Vector3) -> [f32; 3] {
 
 /// The room of the desk as image light.
 fn environment() -> Arc<CubeTexture> {
-    room::<256>(&soft_boxes(), Rgb::hex(0x393f4e))
+    room::<256>(&soft_boxes(), Rgb::hex(0x39_3f_4e))
 }
 
 /// A room as image light, `N` pixels a side. Cube maps are stored mirrored in x.
@@ -128,16 +128,16 @@ fn falloff() -> Texture {
 pub fn build(scene: &mut Scene) -> ObjectId {
     scene.environment = Some(environment());
     scene.add_light(HemisphereLight::new(
-        Color::from_hex(0xe1ecff),
-        Color::from_hex(0xaab3bf),
+        Color::from_hex(0xe1_ec_ff),
+        Color::from_hex(0xaa_b3_bf),
         0.5,
     ));
     scene.add_light(directional(
         [400.0, 300.0, -450.0],
-        Rgb::hex(0xcee1ff),
+        Rgb::hex(0xce_e1_ff),
         0.55,
     ));
-    let mut key = directional([-300.0, 680.0, 235.0], Rgb::hex(0xfffaf4), 1.05);
+    let mut key = directional([-300.0, 680.0, 235.0], Rgb::hex(0xff_fa_f4), 1.05);
     key.cast_shadow = true;
     key.shadow.map_size = 2048;
     key.shadow.bias = -0.0002;
@@ -160,10 +160,10 @@ pub fn build(scene: &mut Scene) -> ObjectId {
         o.receive_shadow = true;
         scene.add(o)
     };
-    let mut ground = BasicMaterial::new(Color::from_hex(0xf4f7fc));
+    let mut ground = BasicMaterial::new(Color::from_hex(0xf4_f7_fc));
     ground.map = Some(Arc::new(falloff()));
     let ground = plane(ground, -66.0);
-    let mut shadow = BasicMaterial::new(Color::from_hex(0x000000))
+    let mut shadow = BasicMaterial::new(Color::from_hex(0x00_00_00))
         .with_transparent(true)
         .with_opacity(0.095);
     shadow.shadow_only = true;

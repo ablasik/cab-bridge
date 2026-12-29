@@ -10,7 +10,7 @@ pub struct AxisCalibration {
     /// ADC value at each detent position, rising or falling.
     #[serde(default)]
     pub step_thresholds: Vec<i32>,
-    /// Hysteresis units for step boundary debouncing (auto-computed as min_gap / 3).
+    /// Hysteresis units for step boundary debouncing (auto-computed as `min_gap` / 3).
     #[serde(default)]
     pub hysteresis: i32,
 }
@@ -32,8 +32,9 @@ impl AxisCalibration {
         let mirror = if first <= end { 1 } else { -1 };
         let raw = raw * mirror;
         let boundaries: Vec<i32> = stops
-            .windows(2)
-            .map(|pair| (pair[0] + pair[1]) / 2 * mirror)
+            .iter()
+            .zip(stops.iter().skip(1))
+            .map(|(low, high)| i32::midpoint(*low, *high) * mirror)
             .collect();
         let step = boundaries.iter().filter(|b| raw > **b).count();
 
@@ -43,8 +44,11 @@ impl AxisCalibration {
         let near = self.hysteresis;
         let stays = near > 0
             && match step.cmp(&last) {
-                Ordering::Greater => raw <= boundaries[last] + near,
-                Ordering::Less => raw >= boundaries[last - 1] - near,
+                Ordering::Greater => boundaries.get(last).is_some_and(|b| raw <= b + near),
+                Ordering::Less => {
+                    let below = last.checked_sub(1).and_then(|i| boundaries.get(i));
+                    below.is_some_and(|b| raw >= b - near)
+                }
                 Ordering::Equal => true,
             };
         if stays {

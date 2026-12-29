@@ -36,6 +36,13 @@ pub fn backdrop() -> Backdrop {
     }
 }
 
+/// What the desk shows in one frame.
+pub struct Shown<'a> {
+    pub pose: &'a Pose,
+    pub backdrop: Backdrop,
+    pub lcd: Lcd,
+}
+
 pub struct Viewport {
     desk: Desk,
     picture: Option<Picture>,
@@ -49,14 +56,14 @@ pub struct Viewport {
     /// The size of the picture in pixels.
     size: [f32; 2],
     /// Turned by hand.
-    pub free: bool,
+    free: bool,
     backdrop: Backdrop,
     /// What the screen of the desk shows.
     lcd: Option<Lcd>,
 }
 
 impl Viewport {
-    pub fn new() -> Result<Self, dragon_bridge_scene::Error> {
+    pub fn new() -> Result<Self, dragon_bridge_scene::SceneError> {
         Ok(Self {
             desk: Desk::new()?,
             picture: None,
@@ -104,14 +111,17 @@ impl Viewport {
         self.flight = self.orbit.map(|from| Flight { from, done: 0.0 });
     }
 
+    /// Whether the driver turned the view by hand.
+    pub fn turned(&self) -> bool {
+        self.free
+    }
+
     /// Draws the desk into the free space. Returns the part that was clicked.
     pub fn show(
         &mut self,
         ui: &mut egui::Ui,
         gpu: &egui_wgpu::RenderState,
-        pose: &Pose,
-        backdrop: Backdrop,
-        lcd: Lcd,
+        shown: Shown<'_>,
     ) -> Option<Part> {
         let rect = ui.available_rect_before_wrap();
         let full = ui.ctx().pixels_per_point();
@@ -131,19 +141,7 @@ impl Viewport {
         if resized {
             self.resize(gpu, size);
         }
-        let mut changed = self.desk.set_pose(pose) || resized;
-        if self.backdrop != backdrop {
-            self.backdrop = backdrop;
-            self.desk.set_backdrop(backdrop);
-            changed = true;
-        }
-        if self.lcd.as_ref() != Some(&lcd) {
-            let image = lcd.paint();
-            self.desk
-                .set_screen(image.pixels().iter().flat_map(|p| p.to_array()).collect());
-            self.lcd = Some(lcd);
-            changed = true;
-        }
+        let mut changed = self.update(shown) || resized;
         let orbit = self.steer(ui, &pointer, w, h);
         changed |= self.orbit != Some(orbit);
         self.orbit = Some(orbit);
@@ -168,6 +166,34 @@ impl Viewport {
         )
     }
 
+    /// Puts what is to be shown on the desk. True when the picture has to be drawn again.
+    fn update(&mut self, shown: Shown<'_>) -> bool {
+        let Shown {
+            pose,
+            backdrop,
+            lcd,
+        } = shown;
+        let posed = self.desk.set_pose(pose);
+        let other_backdrop = self.backdrop != backdrop;
+        if other_backdrop {
+            self.backdrop = backdrop;
+            self.desk.set_backdrop(backdrop);
+        }
+        let written = self.lcd.as_ref() != Some(&lcd);
+        if written {
+            let image = lcd.paint();
+            self.desk.set_screen(
+                image
+                    .pixels()
+                    .iter()
+                    .flat_map(egui::Color32::to_array)
+                    .collect(),
+            );
+            self.lcd = Some(lcd);
+        }
+        posed || other_backdrop || written
+    }
+
     /// The camera of this frame: by hand, in flight, or at the chosen view.
     fn steer(&mut self, ui: &egui::Ui, pointer: &egui::Response, w: f32, h: f32) -> Orbit {
         let end = Orbit::new(self.shot, w, h);
@@ -184,7 +210,7 @@ impl Viewport {
         } else {
             1.0
         };
-        if drag != egui::Vec2::ZERO || zoom != 1.0 {
+        if drag != egui::Vec2::ZERO || (zoom - 1.0).abs() > f32::EPSILON {
             let turn = std::f32::consts::TAU / pointer.rect.height();
             orbit.turn(-drag.x * turn, -drag.y * turn);
             orbit.zoom(1.0 / zoom);

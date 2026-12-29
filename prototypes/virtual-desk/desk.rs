@@ -58,7 +58,7 @@ impl Desk {
         Self::with_flash(READY.get().unwrap(), 0, false)
     }
 
-    /// `clock` is the first value of millis().
+    /// `clock` is the first value of `millis()`.
     pub fn with_clock(clock: u32) -> Self {
         Self::with_flash(READY.get().unwrap(), clock, false)
     }
@@ -77,14 +77,15 @@ impl Desk {
         static COUNT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
         let number = COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let flash = file(&format!("flash-{}-{number}.bin", std::process::id()));
-        std::fs::remove_file(&flash).ok();
+        // Usually there is none.
+        drop(std::fs::remove_file(&flash));
         if !content.is_empty() {
             std::fs::write(&flash, content).unwrap();
         }
         let mut desk = Self {
             process: Self::start(&flash, clock, panel),
             panel,
-            lines: Default::default(),
+            lines: Arc::default(),
             flash,
         };
         desk.listen();
@@ -108,7 +109,7 @@ impl Desk {
     }
 
     fn listen(&mut self) {
-        let (out, lines) = (self.process.stdout.take().unwrap(), self.lines.clone());
+        let (out, lines) = (self.process.stdout.take().unwrap(), Arc::clone(&self.lines));
         std::thread::spawn(move || {
             for line in BufReader::new(out).lines().map_while(Result::ok) {
                 if !line.starts_with("answer") && !line.starts_with("screen") {
@@ -135,9 +136,11 @@ impl Desk {
 
     pub fn tell(&mut self, line: &str) {
         crate::trace::add(format!("hand: {line}"));
-        if writeln!(self.process.stdin.as_mut().unwrap(), "{line}").is_err() {
-            panic!("the firmware ended: {}", self.process.wait().unwrap());
-        }
+        assert!(
+            writeln!(self.process.stdin.as_mut().unwrap(), "{line}").is_ok(),
+            "the firmware ended: {}",
+            self.process.wait().unwrap()
+        );
     }
 
     /// The newest line that starts with `word`.
@@ -147,7 +150,7 @@ impl Desk {
             .iter()
             .rev()
             .find_map(|l| l.strip_prefix(word))
-            .map(|l| l.trim_start().to_string())
+            .map(|l| l.trim_start().to_owned())
     }
 
     fn answer(&mut self, line: &str, word: &str) -> String {
@@ -291,8 +294,9 @@ pub fn memory(process: u32) -> u64 {
 
 impl Drop for Desk {
     fn drop(&mut self) {
-        self.process.kill().ok();
-        self.process.wait().ok();
-        std::fs::remove_file(&self.flash).ok();
+        // The firmware may have ended already, and a failed clean-up changes no result.
+        drop(self.process.kill());
+        drop(self.process.wait());
+        drop(std::fs::remove_file(&self.flash));
     }
 }

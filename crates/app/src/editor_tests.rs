@@ -17,7 +17,8 @@ pub(crate) struct Own {
 
 impl Drop for Own {
     fn drop(&mut self) {
-        std::fs::remove_dir_all(&self.folder).ok();
+        // A folder left in the temporary ones harms nothing.
+        drop(std::fs::remove_dir_all(&self.folder));
     }
 }
 
@@ -28,7 +29,7 @@ impl Own {
             std::env::temp_dir().join(format!("dragon-editor-{}-{name}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
         {
-            let mut s = window.state().link.bridge.lock();
+            let mut s = window.state().link.bridge().lock();
             s.profile_dirs.user = folder.join("profiles");
             s.settings_dir = folder.clone();
             s.bridge_mode = dragon_bridge::settings::BridgeMode::Disabled;
@@ -80,8 +81,8 @@ impl Own {
     }
 
     fn saved(&self, name: &str) -> ControllerProfile {
-        let bridge = &self.window.state().link.bridge;
-        profile::load_profile(name.into(), bridge).unwrap()
+        let bridge = &self.window.state().link.bridge();
+        profile::load_profile(name, bridge).unwrap()
     }
 
     fn ctrl(&mut self, key: Key) {
@@ -212,6 +213,24 @@ fn the_active_vehicle_follows_its_saved_profile_and_shared_changes_are_asked_abo
     });
 }
 
+/// A gauge with a zone, so that its fields are in the picture.
+fn with_a_gauge(d: &mut dragon_bridge::models::ControllerProfile) {
+    if d.gauges.is_empty() {
+        d.gauges.push(dragon_bridge::models::DashboardGauge {
+            name: "Speed".into(),
+            mqtt_topic: "physics_output_eu07/hasler_speed".into(),
+            unit: "km/h".into(),
+            min: 0.0,
+            max: 160.0,
+            decimals: 0,
+            zones: vec![dragon_bridge::models::GaugeZone {
+                hi: 160.0,
+                severity: dragon_bridge::models::Severity::Warning,
+            }],
+        });
+    }
+}
+
 #[test]
 fn pictures_of_the_editor() {
     for language in Language::ALL {
@@ -237,21 +256,7 @@ fn pictures_of_the_editor() {
                     let editor = &mut own.window.state_mut().pages.editor;
                     (editor.tab, editor.open) = (tab, Some(0));
                     if tab == Tab::Gauges {
-                        let d = editor.draft.as_mut().unwrap();
-                        if d.gauges.is_empty() {
-                            d.gauges.push(dragon_bridge::models::DashboardGauge {
-                                name: "Speed".into(),
-                                mqtt_topic: "physics_output_eu07/hasler_speed".into(),
-                                unit: "km/h".into(),
-                                min: 0.0,
-                                max: 160.0,
-                                decimals: 0,
-                                zones: vec![dragon_bridge::models::GaugeZone {
-                                    hi: 160.0,
-                                    severity: dragon_bridge::models::Severity::Warning,
-                                }],
-                            });
-                        }
+                        with_a_gauge(editor.draft.as_mut().unwrap());
                     }
                     own.window.run_steps(8);
                     let name = format!(

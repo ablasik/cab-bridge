@@ -1,6 +1,6 @@
 use serde_json::Value;
 
-use crate::error::{Error, Result};
+use crate::error::{BridgeError, Result};
 use crate::serial::settings_page;
 use crate::state::Bridge;
 
@@ -11,22 +11,28 @@ fn ask(app: &Bridge, path: &str, form: Option<&str>) -> Result<String> {
         let s = app.lock();
         (s.serial_port.clone(), s.user_settings.desk_key.clone())
     };
-    let port = port.ok_or(Error::NotConnected)?;
+    let port = port.ok_or(BridgeError::NotConnected)?;
     settings_page::request(&port, path, form, key.as_deref())
 }
 
 fn read(app: &Bridge, path: &str) -> Result<Value> {
-    serde_json::from_str(&ask(app, path, None)?).map_err(Error::Answer)
+    serde_json::from_str(&ask(app, path, None)?).map_err(BridgeError::Answer)
 }
 
 fn change(app: &Bridge, path: &str, form: &str) -> Result {
     ask(app, path, Some(form)).map(drop)
 }
 
+/// # Errors
+///
+/// Fails when the desk is not connected, not reachable or answers with something else than JSON.
 pub fn controller_config(app: &Bridge) -> Result<Value> {
     read(app, "/api/config")
 }
 
+/// # Errors
+///
+/// Fails when the desk is not connected, not reachable or answers with something else than JSON.
 pub fn controller_state(app: &Bridge) -> Result<Value> {
     read(app, "/api/state")
 }
@@ -42,6 +48,10 @@ pub struct Tuning {
 }
 
 /// The desk refuses a lever that was read before its last change, its `revision`.
+///
+/// # Errors
+///
+/// Fails when the desk is not connected, not reachable or refuses the tuning.
 pub fn set_haptics(lever: u8, tuning: Tuning, revision: u32, app: &Bridge) -> Result {
     let Tuning {
         feel,
@@ -54,6 +64,9 @@ pub fn set_haptics(lever: u8, tuning: Tuning, revision: u32, app: &Bridge) -> Re
     change(app, "/api/haptics", &form)
 }
 
+/// # Errors
+///
+/// Fails when the desk is not connected, not reachable or refuses the test.
 pub fn test_lamps(enabled: bool, app: &Bridge) -> Result {
     let form = format!("enabled={}", u8::from(enabled));
     change(app, "/api/test-lamps", &form)
@@ -109,7 +122,7 @@ impl CurveRequest {
             CurveCommand::Stop => return Ok(format!("lever={lever}&mode=stop")),
         };
         if !(2..=80).contains(&curve.points.len()) {
-            return Err(Error::InvalidCurve);
+            return Err(BridgeError::InvalidCurve);
         }
         let points: Vec<_> = curve
             .points
@@ -127,6 +140,9 @@ impl CurveRequest {
     }
 }
 
+/// # Errors
+///
+/// Fails when the curve cannot be put into a form, or the desk is not connected, not reachable or refuses it.
 pub fn set_curve(request: &CurveRequest, app: &Bridge) -> Result {
     change(app, "/api/curve", &request.form()?)
 }
@@ -142,6 +158,10 @@ pub struct LeverSettings {
 }
 
 /// The desk refuses a lever that was read before its last change, its `revision`.
+///
+/// # Errors
+///
+/// Fails when the desk is not connected, not reachable or refuses the change.
 pub fn set_lever(
     lever: u8,
     settings: LeverSettings,
@@ -156,7 +176,7 @@ pub fn set_lever(
     let brake = u8::from(brake);
     let mut form = format!("lever={lever}&zone={zone}&emergency={emergency}&brake={brake}");
     if let Some(revision) = revision {
-        form += &format!("&revision={revision}");
+        form = format!("{form}&revision={revision}");
     }
     change(app, "/api/lever", &form)
 }
@@ -181,6 +201,10 @@ impl LeverPoint {
 }
 
 /// Store the current position.
+///
+/// # Errors
+///
+/// Fails when the desk is not connected, not reachable or refuses to store the position.
 pub fn calibrate_lever(lever: u8, point: LeverPoint, app: &Bridge) -> Result {
     let point = match point {
         LeverPoint::Low => "low",
@@ -195,17 +219,21 @@ pub fn calibrate_lever(lever: u8, point: LeverPoint, app: &Bridge) -> Result {
 }
 
 /// Writes a force curve where the owner chose to keep it.
+///
+/// # Errors
+///
+/// Fails when `json` is no object or longer than 32 KiB, the file is not named `.json`, or it cannot be written.
 pub fn export_curve(path: &std::path::Path, json: &str) -> Result {
     if json.len() > 32768 || !serde_json::from_str::<Value>(json).is_ok_and(|v| v.is_object()) {
-        return Err(Error::InvalidCurve);
+        return Err(BridgeError::InvalidCurve);
     }
     if !path
         .extension()
         .is_some_and(|ext| ext.eq_ignore_ascii_case("json"))
     {
-        return Err(Error::NotJson);
+        return Err(BridgeError::NotJson);
     }
-    std::fs::write(path, json).map_err(Error::Export)
+    std::fs::write(path, json).map_err(BridgeError::Export)
 }
 
 #[cfg(test)]

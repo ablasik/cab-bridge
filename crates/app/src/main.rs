@@ -51,6 +51,7 @@ mod vehicles;
 mod viewport;
 mod widgets;
 
+use crate::i18n::Value;
 use std::time::{Duration, Instant};
 
 use dragon_bridge_diagnostics::{EventId, Log, Started};
@@ -138,7 +139,7 @@ impl App {
         dragon_bridge_ui::install(&cc.egui_ctx);
         i18n::install();
         let language = prefs.language();
-        dragon_bridge::commands::profile::set_language(language, &bridge)?;
+        dragon_bridge::commands::profile::set_language(language, &bridge);
         let ctx = cc.egui_ctx.clone();
         let mut nav = Nav::default();
         if crash.is_some() {
@@ -189,7 +190,14 @@ impl App {
             let active = match page {
                 Page::Desk => self.nav.page.beside_the_desk() || self.nav.page == Page::Haptics,
                 Page::Vehicles => matches!(self.nav.page, Page::Vehicles | Page::Editor),
-                _ => self.nav.page == page,
+                Page::Levers
+                | Page::Buttons
+                | Page::Screen
+                | Page::Telemetry
+                | Page::Editor
+                | Page::Haptics
+                | Page::Service
+                | Page::Settings => self.nav.page == page,
             };
             let ink = if active { p.primary } else { p.dim };
             let text = ui
@@ -277,18 +285,18 @@ impl App {
         }
     }
 
-    fn footer(&mut self, ui: &mut egui::Ui, rect: Rect, v: &View) {
+    fn footer(&mut self, ui: &egui::Ui, rect: Rect, v: &View) {
         let p = Palette::get();
         let y = rect.center().y;
         ui.painter().rect_filled(rect, 0.0, p.card);
         let line = Stroke::new(1.0, p.line);
         ui.painter().hline(rect.x_range(), rect.top(), line);
-        let live = self.demo.on || v.port.is_some() && v.receiving();
+        let live = self.demo.is_on() || v.port.is_some() && v.receiving();
         let dot = if live { p.success } else { p.dim };
         ui.painter()
             .circle_filled(pos2(rect.left() + 32.0, y), 4.0, dot);
         let desk = match &v.port {
-            _ if self.demo.on => tr("Simulated inputs · offline").to_owned(),
+            _ if self.demo.is_on() => tr("Simulated inputs · offline").to_owned(),
             None => tr("Desk not connected").to_owned(),
             Some(port) if live => format!("{port} · {}", tr("Desk live")),
             Some(port) => format!("{port} · {}", tr("No desk frames")),
@@ -333,7 +341,10 @@ impl App {
             return;
         };
         let p = Palette::get();
-        let text = i18n::format("Unsaved changes: {name}", &[("name", profile.title())]);
+        let text = i18n::format(
+            "Unsaved changes: {name}",
+            &[Value::new("name", profile.title())],
+        );
         ui.painter().rect_filled(rect, 0.0, p.card);
         let top = Rect::from_min_size(rect.min, vec2(rect.width(), 2.0));
         ui.painter().rect_filled(top, 0.0, p.primary);
@@ -341,7 +352,7 @@ impl App {
         let inside = rect.shrink2(vec2(INSET, 0.0));
         ui.scope_builder(UiBuilder::new().max_rect(inside).layout(layout), |ui| {
             if kit::button(ui, tr("Save"), kit::Button::Primary).clicked() {
-                self.save();
+                self.save_draft();
             }
             if kit::button(ui, tr("Undo"), kit::Button::Normal).clicked() {
                 self.draft.discard();
@@ -354,7 +365,7 @@ impl App {
         });
     }
 
-    fn save(&mut self) {
+    fn save_draft(&mut self) {
         if !self.draft.dirty() {
             return;
         }
@@ -444,7 +455,7 @@ impl App {
                 gpu,
             };
             if !self.pages.get(page).is_some_and(|p| p.save(&mut cx)) {
-                self.save();
+                self.save_draft();
             }
         }
     }
@@ -538,7 +549,7 @@ impl eframe::App for App {
             .demo
             .view(real.clone(), now, &mut self.nav, &mut self.draft);
         let gpu = frame.wgpu_render_state();
-        if !self.demo.on {
+        if !self.demo.is_on() {
             first_run::track(&v, &mut self.prefs.values.first_run);
         }
         self.pages.haptics.follow(&real);
@@ -593,18 +604,18 @@ impl eframe::App for App {
         self.notices(ui, page);
         if let Some(problem) = self.prefs.save_changes() {
             self.nav
-                .fail(&dragon_bridge::error::Error::SaveSettings(problem));
+                .fail(&dragon_bridge::error::BridgeError::SaveSettings(problem));
         }
     }
 
     fn on_exit(&mut self) {
         // Also the pages that are not open: a force curve stays on the desk behind another page.
-        let bridge = &self.link.bridge;
+        let bridge = self.link.bridge();
         self.pages.haptics.follow(&self.link.view());
         self.pages.haptics.quit(bridge);
         self.pages.service.quit(bridge);
         self.pages.telemetry.quit(bridge);
-        dragon_bridge::stop(&self.link.bridge);
+        dragon_bridge::stop(self.link.bridge());
     }
 }
 

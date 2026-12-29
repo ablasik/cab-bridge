@@ -5,13 +5,17 @@ use std::net::{TcpStream, ToSocketAddrs};
 use std::time::Duration;
 
 use super::wifi;
-use crate::error::{Error, Refusal, Result};
+use crate::error::{BridgeError, Refusal, Result};
 
 const USB_ADDRESS: &str = "192.168.7.1";
 const TIMEOUT: Duration = Duration::from_secs(2);
 const MAX_ANSWER: u64 = 64 * 1024;
 
 /// Ask the controller connected on `port`. A form makes it a POST. `key` is the password of the desk, for Wi-Fi only.
+///
+/// # Errors
+///
+/// Fails when the desk is not reachable or refuses the request.
 pub fn request(port: &str, path: &str, form: Option<&str>, key: Option<&str>) -> Result<String> {
     let key = key.filter(|_| port == wifi::HOST);
     let host = if port == wifi::HOST {
@@ -19,7 +23,7 @@ pub fn request(port: &str, path: &str, form: Option<&str>, key: Option<&str>) ->
     } else {
         USB_ADDRESS
     };
-    exchange((host, 80), host, path, form, key).map_err(Error::Unreachable)?
+    exchange((host, 80), host, path, form, key).map_err(BridgeError::Unreachable)?
 }
 
 /// The outer error is the connection, the inner one is what the controller refused.
@@ -31,7 +35,7 @@ fn exchange(
     key: Option<&str>,
 ) -> std::io::Result<Result<String>> {
     let address = address.to_socket_addrs()?.next();
-    let address = address.ok_or(std::io::Error::from(ErrorKind::NotFound))?;
+    let address = address.ok_or_else(|| std::io::Error::from(ErrorKind::NotFound))?;
     let mut socket = TcpStream::connect_timeout(&address, TIMEOUT)?;
     socket.set_read_timeout(Some(TIMEOUT))?;
     socket.set_write_timeout(Some(TIMEOUT))?;
@@ -55,7 +59,7 @@ fn exchange(
         }
         match socket.read(&mut buf)? {
             0 => return Err(ErrorKind::UnexpectedEof.into()),
-            n => answer.extend_from_slice(&buf[..n]),
+            n => answer.extend_from_slice(buf.get(..n).ok_or(ErrorKind::InvalidData)?),
         }
     }
 }
@@ -63,11 +67,11 @@ fn exchange(
 /// The body once it is complete, as an error for any status but 200.
 fn parse(answer: &[u8]) -> Option<Result<String>> {
     let end = answer.windows(4).position(|w| w == b"\r\n\r\n")?;
-    let head = String::from_utf8_lossy(&answer[..end]).to_ascii_lowercase();
+    let head = String::from_utf8_lossy(answer.get(..end)?).to_ascii_lowercase();
     let mut lines = head.lines();
-    let status = lines.next()?.split(' ').nth(1)?.to_string();
+    let status = lines.next()?.split(' ').nth(1)?.to_owned();
     if status == "401" {
-        return Some(Err(Error::NeedsCable));
+        return Some(Err(BridgeError::NeedsCable));
     }
     let ok = status == "200";
     let length: usize = lines
@@ -78,7 +82,7 @@ fn parse(answer: &[u8]) -> Option<Result<String>> {
     Some(if ok {
         Ok(body)
     } else {
-        Err(Error::Refused(Refusal::of(body)))
+        Err(BridgeError::Refused(Refusal::of(body)))
     })
 }
 
@@ -113,7 +117,7 @@ mod tests {
         let get = exchange(address, "x", "/api/config", None, None).unwrap();
         assert_eq!(get.unwrap(), "{\"a\"");
         let post = exchange(address, "x", "/api/lever", Some("lever=1"), Some("abc")).unwrap();
-        assert!(matches!(post, Err(Error::Refused(Refusal::Other(why))) if why == "no"));
+        assert!(matches!(post, Err(BridgeError::Refused(Refusal::Other(why))) if why == "no"));
 
         let requests = controller.join().unwrap();
         assert!(requests[0].starts_with("GET /api/config HTTP/1.1\r\n"));
@@ -123,6 +127,6 @@ mod tests {
         assert!(requests[1].contains("X-DragonBridge: 1\r\nX-DragonBridge-Key: abc\r\n"));
         assert!(!requests[0].contains("Key"));
         let refused = parse(b"HTTP/1.1 401 Unauthorized\r\nWWW-Authenticate: x\r\n\r\n");
-        assert!(matches!(refused, Some(Err(Error::NeedsCable))));
+        assert!(matches!(refused, Some(Err(BridgeError::NeedsCable))));
     }
 }

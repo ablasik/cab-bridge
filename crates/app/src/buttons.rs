@@ -139,17 +139,22 @@ impl Content for Buttons {
             self.reveal = true;
         }
         ui.add_space(8.0);
+        let functions = Functions {
+            profile: &profile,
+            button: index,
+            desk: chosen.desk,
+        };
 
         if tall {
             egui::ScrollArea::vertical()
                 .id_salt(("functions", index))
                 .max_height(ui.available_height().max(145.0))
                 .auto_shrink(false)
-                .show(ui, |ui| self.list(ui, cx, &profile, index, chosen.desk));
+                .show(ui, |ui| self.list(ui, cx, &functions));
         } else {
             // Scrolling to the function would push the name of the button out of sight.
             self.reveal = false;
-            self.list(ui, cx, &profile, index, chosen.desk);
+            self.list(ui, cx, &functions);
         }
     }
 }
@@ -172,15 +177,21 @@ fn order(name: &str) -> String {
     lower.chars().map(fold).collect()
 }
 
+/// The button whose function is chosen from the list.
+struct Functions<'a> {
+    profile: &'a dragon_bridge::models::ControllerProfile,
+    button: u8,
+    /// It is on the desk.
+    desk: bool,
+}
+
 impl Buttons {
-    fn list(
-        &mut self,
-        ui: &mut egui::Ui,
-        cx: &mut Cx<'_>,
-        profile: &dragon_bridge::models::ControllerProfile,
-        index: u8,
-        desk: bool,
-    ) {
+    fn list(&mut self, ui: &mut egui::Ui, cx: &mut Cx<'_>, of: &Functions<'_>) {
+        let &Functions {
+            profile,
+            button: index,
+            desk,
+        } = of;
         let current = profile.buttons.iter().find(|b| b.index == index);
         let current = current.map(|b| function_key(&function_of(b)));
         let wanted = self.search.trim().to_lowercase();

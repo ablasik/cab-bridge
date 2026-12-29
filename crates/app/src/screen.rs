@@ -32,20 +32,26 @@ fn move_item<T: Clone>(source: &[T], from: usize, to: usize) -> Option<Vec<T>> {
     Some(next)
 }
 
-/// The same five-row window as firstControl() in display.cpp: the shown rows and the chosen one among them.
-fn screen_window(
-    controls: &[ScreenControl],
-    selected: usize,
-) -> (Vec<&ScreenControl>, Option<usize>) {
+/// The rows that the screen of the desk shows at once.
+struct Window<'a> {
+    rows: Vec<&'a ScreenControl>,
+    /// The chosen one among `rows`.
+    chosen: Option<usize>,
+}
+
+/// The same five-row window as `firstControl()` in display.cpp.
+fn screen_window(controls: &[ScreenControl], selected: usize) -> Window<'_> {
     let shown = |c: &&ScreenControl| !c.hidden;
     let visible: Vec<_> = controls.iter().filter(shown).collect();
     let at = controls
         .get(selected)
         .filter(|c| !c.hidden)
-        .map(|_| controls[..selected].iter().filter(shown).count());
+        .map(|_| controls.iter().take(selected).filter(shown).count());
     let first = (at.unwrap_or(0) / 5 * 5).min(visible.len().saturating_sub(5));
-    let items = visible.into_iter().skip(first).take(5).collect();
-    (items, at.map(|at| at - first))
+    Window {
+        rows: visible.into_iter().skip(first).take(5).collect(),
+        chosen: at.map(|at| at - first),
+    }
 }
 
 /// What the desk would show for the vehicle as it is being edited.
@@ -54,8 +60,8 @@ pub fn preview(cx: &Cx<'_>) -> VehiclePage {
         .draft
         .profile(cx.v)
         .map_or(&[][..], |p| &p.screen_controls);
-    let (items, selected) = screen_window(controls, cx.nav.screen_row);
-    let rows = items.into_iter().map(|c| {
+    let window = screen_window(controls, cx.nav.screen_row);
+    let rows = window.rows.into_iter().map(|c| {
         let value = match c.control_type {
             ControlType::Momentary => "",
             ControlType::Choice => tr("Set value"),
@@ -67,7 +73,7 @@ pub fn preview(cx: &Cx<'_>) -> VehiclePage {
         }
     });
     VehiclePage {
-        selected: selected.and_then(|s| s.try_into().ok()).unwrap_or(-1),
+        selected: window.chosen.and_then(|s| s.try_into().ok()).unwrap_or(-1),
         mode: VehicleMode::List,
         rows: rows.collect(),
     }
@@ -90,15 +96,15 @@ fn describe(c: &ScreenControl) -> String {
 }
 
 /// An arrow button of a row.
-fn arrow(ui: &mut Ui, rect: Rect, picture: Lucide, name: String, enabled: bool) -> bool {
+fn arrow(ui: &Ui, rect: Rect, picture: Lucide, name: &str, enabled: bool) -> bool {
     let p = Palette::get();
     let sense = if enabled {
         Sense::click()
     } else {
         Sense::hover()
     };
-    let button = ui.interact(rect, ui.scope_id().with(&name), sense);
-    button.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, &name));
+    let button = ui.interact(rect, ui.scope_id().with(name), sense);
+    button.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, name));
     if enabled && (button.hovered() || button.has_focus()) {
         ui.painter().rect_filled(rect, 6.0, p.hover);
     }
@@ -168,7 +174,7 @@ fn row(ui: &mut Ui, at: usize, count: usize, c: &ScreenControl, chosen: bool) ->
         ui.add(egui::Label::new(how).truncate().selectable(false));
     });
     let named = |key: &str| format!("{key} {}", c.label);
-    if arrow(ui, up, Lucide::ArrowUp, named(tr("Move up")), at > 0) {
+    if arrow(ui, up, Lucide::ArrowUp, &named(tr("Move up")), at > 0) {
         change = Some(Change::Carry {
             from: at,
             to: at - 1,
@@ -178,7 +184,7 @@ fn row(ui: &mut Ui, at: usize, count: usize, c: &ScreenControl, chosen: bool) ->
         ui,
         down,
         Lucide::ArrowDown,
-        named(tr("Move down")),
+        &named(tr("Move down")),
         at + 1 < count,
     ) {
         change = Some(Change::Carry {
@@ -247,7 +253,7 @@ impl Content for Screen {
             .min((stage.height() - 180.0) * 1.23)
             .min(608.0);
         let case = Rect::from_center_size(stage.center(), vec2(width, (width - 32.0) / 1.5 + 32.0));
-        ui.painter().rect_filled(case, 16.0, kit::rgb(0x1e293b));
+        ui.painter().rect_filled(case, 16.0, kit::rgb(0x1e_29_3b));
         let lcd = Lcd::vehicle(preview(cx));
         ui.scope_builder(UiBuilder::new().max_rect(case.shrink(16.0)), |ui| {
             self.flat.show(ui, lcd, width - 32.0);
@@ -289,16 +295,17 @@ mod tests {
     #[test]
     fn five_shown_commands_in_firmware_order_keep_the_last_page_full() {
         let all: Vec<_> = (0..9).map(|i| control(&i.to_string(), i == 2)).collect();
-        let labels = |at| {
-            let (items, selected) = screen_window(&all, at);
-            let labels: String = items.iter().map(|c| c.label.as_str()).collect();
-            (labels, selected)
+        let shows = |at, labels: &str, chosen| {
+            let window = screen_window(&all, at);
+            let shown: String = window.rows.iter().map(|c| c.label.as_str()).collect();
+            assert_eq!(shown, labels);
+            assert_eq!(window.chosen, chosen);
         };
-        assert_eq!(labels(1), ("01345".into(), Some(1)));
-        assert_eq!(labels(8), ("45678".into(), Some(4)));
-        assert_eq!(labels(2).1, None);
-        let (items, selected) = screen_window(&[], 0);
-        assert!(items.is_empty() && selected.is_none());
+        shows(1, "01345", Some(1));
+        shows(8, "45678", Some(4));
+        assert_eq!(screen_window(&all, 2).chosen, None);
+        let empty = screen_window(&[], 0);
+        assert!(empty.rows.is_empty() && empty.chosen.is_none());
     }
 
     fn shown(window: &crate::testing::Window) -> Vec<(String, bool)> {

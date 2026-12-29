@@ -1,40 +1,55 @@
-use crate::error::{Error, Result};
+use crate::error::{BridgeError, Result};
 use crate::models::{ControllerProfile, Language, ProfileSummary};
 use crate::mqtt;
 use crate::profile::{self, ProfileDirs};
 use crate::state::Bridge;
 
-fn dirs_and_language(app: &Bridge) -> (ProfileDirs, Language) {
+/// Where the profiles are and which language their names are wanted in.
+struct Library {
+    dirs: ProfileDirs,
+    language: Language,
+}
+
+fn library(app: &Bridge) -> Library {
     let s = app.lock();
-    (s.profile_dirs.clone(), s.language)
+    Library {
+        dirs: s.profile_dirs.clone(),
+        language: s.language,
+    }
 }
 
 /// Language of the names in the active profile and of the controller's screen.
-pub fn set_language(language: Language, app: &Bridge) -> Result {
+pub fn set_language(language: Language, app: &Bridge) {
     let mut s = app.lock();
     s.active_profile = s.active_profile.take().map(|p| p.localized(language.id()));
     s.language = language;
-    Ok(())
 }
 
 /// The names of an edited, unsaved profile in the current language.
 pub fn localize_profile(profile_data: ControllerProfile, app: &Bridge) -> ControllerProfile {
-    profile_data.localized(dirs_and_language(app).1.id())
+    profile_data.localized(library(app).language.id())
 }
 
-pub fn list_profiles(app: &Bridge) -> Result<Vec<ProfileSummary>> {
-    let (dirs, language) = dirs_and_language(app);
-    Ok(profile::list_profiles(&dirs, language.id()))
+/// An unreadable profile is left out.
+pub fn list_profiles(app: &Bridge) -> Vec<ProfileSummary> {
+    let Library { dirs, language } = library(app);
+    profile::list_profiles(&dirs, language.id())
 }
 
-pub fn load_profile(name: String, app: &Bridge) -> Result<ControllerProfile> {
-    let (dirs, language) = dirs_and_language(app);
-    Ok(profile::load_profile_by_name(&dirs, &name)?.localized(language.id()))
+/// # Errors
+///
+/// Fails when there is no readable profile of this name.
+pub fn load_profile(name: &str, app: &Bridge) -> Result<ControllerProfile> {
+    let Library { dirs, language } = library(app);
+    Ok(profile::load_profile_by_name(&dirs, name)?.localized(language.id()))
 }
 
-pub fn set_active_profile(name: String, app: &Bridge) -> Result<ControllerProfile> {
-    let (dirs, language) = dirs_and_language(app);
-    let p = profile::load_profile_by_name(&dirs, &name)?;
+/// # Errors
+///
+/// Fails when there is no readable profile of this name, or it has faults.
+pub fn set_active_profile(name: &str, app: &Bridge) -> Result<ControllerProfile> {
+    let Library { dirs, language } = library(app);
+    let p = profile::load_profile_by_name(&dirs, name)?;
     // A JSON file may have changed outside the editor. Keep the current vehicle on failure.
     ensure_valid(&p)?;
     let p = p.localized(language.id());
@@ -43,16 +58,16 @@ pub fn set_active_profile(name: String, app: &Bridge) -> Result<ControllerProfil
     mqtt::link_lost(&mut s);
     s.stepped_last_step.clear();
     s.active_profile = Some(p.clone());
-    s.user_settings.last_profile = Some(name);
+    s.user_settings.last_profile = Some(name.to_owned());
     s.try_save_settings();
     drop(s);
     mqtt::restart(app);
     Ok(p)
 }
 
-pub fn get_active_profile(app: &Bridge) -> Result<Option<ControllerProfile>> {
+pub fn get_active_profile(app: &Bridge) -> Option<ControllerProfile> {
     let s = app.lock();
-    Ok(s.active_profile.clone())
+    s.active_profile.clone()
 }
 
 pub fn get_last_profile(app: &Bridge) -> Option<String> {
@@ -65,18 +80,22 @@ fn ensure_valid(profile: &ControllerProfile) -> Result {
     if faults.is_empty() {
         Ok(())
     } else {
-        Err(Error::Faulty(faults))
+        Err(BridgeError::Faulty(faults))
     }
 }
 
 /// `original_name` is the name it was loaded with, None for a new profile. Another name renames it.
+///
+/// # Errors
+///
+/// Fails when the profile has faults, its name is taken, or it or the moved stops cannot be written.
 pub fn save_profile(
     profile_data: ControllerProfile,
     original_name: Option<String>,
     app: &Bridge,
 ) -> Result {
     ensure_valid(&profile_data)?;
-    let (dirs, _) = dirs_and_language(app);
+    let dirs = library(app).dirs;
     profile::store(&dirs, &profile_data, original_name.as_deref())?;
 
     // The stored stops of the levers are kept by name.
@@ -91,9 +110,12 @@ pub fn save_profile(
     Ok(())
 }
 
-pub fn delete_profile(name: String, app: &Bridge) -> Result {
-    let (dirs, _) = dirs_and_language(app);
-    profile::delete_profile(&dirs, &name)?;
+/// # Errors
+///
+/// Fails for a bundled or unknown profile, and when the file cannot be removed.
+pub fn delete_profile(name: &str, app: &Bridge) -> Result {
+    let dirs = library(app).dirs;
+    profile::delete_profile(&dirs, name)?;
 
     // If deleted profile was active, clear it
     let mut s = app.lock();
@@ -108,36 +130,45 @@ pub fn delete_profile(name: String, app: &Bridge) -> Result {
     Ok(())
 }
 
+/// # Errors
+///
+/// Fails when the source is not there, the new name is taken or the copy cannot be written.
 pub fn duplicate_profile(
-    source_name: String,
+    source_name: &str,
     new_name: String,
     app: &Bridge,
 ) -> Result<ControllerProfile> {
-    let (dirs, language) = dirs_and_language(app);
-    let mut p = profile::load_profile_by_name(&dirs, &source_name)?;
+    let Library { dirs, language } = library(app);
+    let mut p = profile::load_profile_by_name(&dirs, source_name)?;
     p.name = new_name;
     profile::store(&dirs, &p, None)?;
     Ok(p.localized(language.id()))
 }
 
-pub fn validate_profile(profile_data: ControllerProfile) -> profile::ValidationResult {
-    profile::validate(&profile_data)
+pub fn validate_profile(profile_data: &ControllerProfile) -> profile::ValidationResult {
+    profile::validate(profile_data)
 }
 
-pub fn import_profile(path: String, app: &Bridge) -> Result<ControllerProfile> {
-    let mut p = profile::load_profile_from_path(std::path::Path::new(&path))?;
+/// # Errors
+///
+/// Fails when the file cannot be read, is no valid profile or cannot be stored.
+pub fn import_profile(path: &str, app: &Bridge) -> Result<ControllerProfile> {
+    let mut p = profile::load_profile_from_path(std::path::Path::new(path))?;
     ensure_valid(&p)?;
-    let (dirs, language) = dirs_and_language(app);
+    let Library { dirs, language } = library(app);
     p.name = profile::free_name(&dirs, &p.name);
     profile::store(&dirs, &p, None)?;
     Ok(p.localized(language.id()))
 }
 
-pub fn export_profile(name: String, path: String, app: &Bridge) -> Result {
-    let (dirs, _) = dirs_and_language(app);
-    let p = profile::load_profile_by_name(&dirs, &name)?;
-    let json = serde_json::to_string_pretty(&p).map_err(|e| Error::Export(e.into()))?;
-    std::fs::write(&path, json).map_err(Error::Export)
+/// # Errors
+///
+/// Fails when the profile is not there or the file cannot be written.
+pub fn export_profile(name: &str, path: &str, app: &Bridge) -> Result {
+    let dirs = library(app).dirs;
+    let p = profile::load_profile_by_name(&dirs, name)?;
+    let json = serde_json::to_string_pretty(&p).map_err(|e| BridgeError::Export(e.into()))?;
+    std::fs::write(path, json).map_err(BridgeError::Export)
 }
 
 #[cfg(test)]
@@ -171,11 +202,11 @@ mod tests {
             ..Default::default()
         };
         let app = Bridge::new(state);
-        let result = set_active_profile(edited.name.clone(), &app);
-        let active = get_active_profile(&app).unwrap().unwrap();
+        let result = set_active_profile(&edited.name, &app);
+        let active = get_active_profile(&app).unwrap();
         std::fs::remove_dir_all(dir).unwrap();
         let topic = edited.axes[0].mqtt_topic.clone();
-        assert!(matches!(result, Err(Error::Faulty(f)) if f == [Fault::SameTopic(topic)]));
+        assert!(matches!(result, Err(BridgeError::Faulty(f)) if f == [Fault::SameTopic(topic)]));
         assert_eq!(active.name, current.name);
     }
 }

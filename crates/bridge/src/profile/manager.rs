@@ -1,7 +1,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use crate::error::{Error, Result};
+use crate::error::{BridgeError, Result};
 use crate::models::{ControllerProfile, ProfileSummary};
 
 /// Resolves the profiles directory relative to the executable (dev fallback).
@@ -10,7 +10,7 @@ pub fn profiles_dir() -> PathBuf {
     let exe = std::env::current_exe().unwrap_or_default();
     // In dev: exe is in target/debug, profiles is at repo root
     // Walk up until we find a `profiles` directory
-    let mut dir = exe.parent().map(Path::to_path_buf).unwrap_or_default();
+    let mut dir = exe.parent().map_or_default(Path::to_path_buf);
     for _ in 0..6 {
         // Beside the program on Windows, then the places in an app of macOS and in a package of Linux.
         for place in [
@@ -40,8 +40,14 @@ pub struct ProfileDirs {
     pub bundled: PathBuf,
 }
 
+/// A profile and the file it was read from.
+struct Stored {
+    path: PathBuf,
+    profile: ControllerProfile,
+}
+
 /// Every readable profile in one directory with its file. A leading underscore marks a template.
-fn profiles_in(dir: &Path) -> Vec<(PathBuf, ControllerProfile)> {
+fn profiles_in(dir: &Path) -> Vec<Stored> {
     let mut found = Vec::new();
     for entry in fs::read_dir(dir).into_iter().flatten().flatten() {
         let path = entry.path();
@@ -52,11 +58,11 @@ fn profiles_in(dir: &Path) -> Vec<(PathBuf, ControllerProfile)> {
             continue;
         }
         match load_profile_from_path(&path) {
-            Ok(p) => found.push((path, p)),
+            Ok(profile) => found.push(Stored { path, profile }),
             Err(e) => tracing::warn!(cause = %e.full(), "An unreadable profile is left out"),
         }
     }
-    found.sort_by(|a, b| a.1.name.cmp(&b.1.name));
+    found.sort_by(|a, b| a.profile.name.cmp(&b.profile.name));
     found
 }
 
@@ -64,10 +70,8 @@ pub fn list_profiles(dirs: &ProfileDirs, language: &str) -> Vec<ProfileSummary> 
     let mut summaries: Vec<ProfileSummary> = Vec::new();
     let own = profiles_in(&dirs.user);
     let bundled = profiles_in(&dirs.bundled);
-    let has = |list: &[(PathBuf, ControllerProfile)], name: &str| {
-        list.iter().any(|(_, p)| p.name == name)
-    };
-    for (_, profile) in own.iter().chain(&bundled) {
+    let has = |list: &[Stored], name: &str| list.iter().any(|s| s.profile.name == name);
+    for Stored { profile, .. } in own.iter().chain(&bundled) {
         if summaries.iter().any(|s| s.name == profile.name) {
             continue;
         }
@@ -82,26 +86,36 @@ pub fn list_profiles(dirs: &ProfileDirs, language: &str) -> Vec<ProfileSummary> 
     summaries
 }
 
-fn find(dir: &Path, name: &str) -> Option<(PathBuf, ControllerProfile)> {
-    profiles_in(dir).into_iter().find(|(_, p)| p.name == name)
+fn find(dir: &Path, name: &str) -> Option<Stored> {
+    profiles_in(dir)
+        .into_iter()
+        .find(|s| s.profile.name == name)
 }
 
+/// # Errors
+///
+/// Fails when there is no readable profile of this name.
 pub fn load_profile_by_name(dirs: &ProfileDirs, name: &str) -> Result<ControllerProfile> {
     find(&dirs.user, name)
         .or_else(|| find(&dirs.bundled, name))
-        .map(|(_, p)| p)
-        .ok_or_else(|| Error::NoProfile(name.into()))
+        .map(|stored| stored.profile)
+        .ok_or_else(|| BridgeError::NoProfile(name.into()))
 }
 
+/// # Errors
+///
+/// Fails when the file cannot be read or is no profile.
 pub fn load_profile_from_path(path: &Path) -> Result<ControllerProfile> {
-    let content = fs::read_to_string(path).map_err(|source| Error::Read {
+    let content = fs::read_to_string(path).map_err(|source| BridgeError::Read {
         path: path.into(),
         source,
     })?;
     // Notepad on Windows may add a byte order mark.
-    serde_json::from_str(content.trim_start_matches('\u{feff}')).map_err(|source| Error::Parse {
-        path: path.into(),
-        source,
+    serde_json::from_str(content.trim_start_matches('\u{feff}')).map_err(|source| {
+        BridgeError::Parse {
+            path: path.into(),
+            source,
+        }
     })
 }
 
@@ -112,40 +126,50 @@ fn exists(dirs: &ProfileDirs, name: &str) -> bool {
 /// The name, or the name with a number when it is taken.
 pub fn free_name(dirs: &ProfileDirs, name: &str) -> String {
     let numbered = (2..).map(|n| format!("{name}-{n}"));
-    let mut names = std::iter::once(name.to_string()).chain(numbered);
+    let mut names = std::iter::once(name.to_owned()).chain(numbered);
     names.find(|n| !exists(dirs, n)).unwrap_or_default()
 }
 
 /// Save a profile loaded as `original`, None for a new one. Never replaces another profile.
+///
+/// # Errors
+///
+/// Fails when the name belongs to another profile, or a file cannot be written or removed.
 pub fn store(dirs: &ProfileDirs, profile: &ControllerProfile, original: Option<&str>) -> Result {
     if original != Some(&profile.name) && exists(dirs, &profile.name) {
-        return Err(Error::ProfileExists(profile.name.clone()));
+        return Err(BridgeError::ProfileExists(profile.name.clone()));
     }
     save_profile(dirs, profile)?;
     match original.and_then(|name| find(&dirs.user, name)) {
-        Some((path, old)) if old.name != profile.name => {
-            fs::remove_file(path).map_err(Error::Delete)
+        Some(old) if old.profile.name != profile.name => {
+            fs::remove_file(old.path).map_err(BridgeError::Delete)
         }
         _ => Ok(()),
     }
 }
 
 fn save_profile(dirs: &ProfileDirs, profile: &ControllerProfile) -> Result {
-    fs::create_dir_all(&dirs.user).map_err(Error::Save)?;
-    let path = find(&dirs.user, &profile.name)
-        .map_or_else(|| free_path(&dirs.user, &profile.name), |(path, _)| path);
-    let json = serde_json::to_string_pretty(profile).map_err(|e| Error::Save(e.into()))?;
-    crate::settings::write_file(&path, &json).map_err(Error::Save)
+    fs::create_dir_all(&dirs.user).map_err(BridgeError::Save)?;
+    let path = find(&dirs.user, &profile.name).map_or_else(
+        || free_path(&dirs.user, &profile.name),
+        |stored| stored.path,
+    );
+    let json = serde_json::to_string_pretty(profile).map_err(|e| BridgeError::Save(e.into()))?;
+    crate::settings::write_file(&path, &json).map_err(BridgeError::Save)
 }
 
 /// Deleting an edited bundled profile brings the original back.
+///
+/// # Errors
+///
+/// Fails for a bundled or unknown profile, and when the file cannot be removed.
 pub fn delete_profile(dirs: &ProfileDirs, name: &str) -> Result {
-    if let Some((path, _)) = find(&dirs.user, name) {
-        return fs::remove_file(&path).map_err(Error::Delete);
+    if let Some(stored) = find(&dirs.user, name) {
+        return fs::remove_file(&stored.path).map_err(BridgeError::Delete);
     }
     match find(&dirs.bundled, name) {
-        Some(_) => Err(Error::Bundled),
-        None => Err(Error::NoProfile(name.into())),
+        Some(_) => Err(BridgeError::Bundled),
+        None => Err(BridgeError::NoProfile(name.into())),
     }
 }
 

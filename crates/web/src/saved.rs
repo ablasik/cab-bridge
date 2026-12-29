@@ -68,19 +68,24 @@ impl Saved for Desk {
         #[derive(Deserialize)]
         struct FirstOptions {
             desks: u32,
-            cables: String,
+            cables: FirstCables,
             ballast: bool,
             wifi: bool,
+        }
+        #[derive(Deserialize)]
+        #[serde(rename_all = "lowercase")]
+        enum FirstCables {
+            Made,
+            Own,
         }
         let old: First = serde_json::from_str(json).ok()?;
         let plate = old.plate.strip_prefix('N')?.parse::<usize>().ok()?;
         Some(Self {
             options: Options {
                 desks: old.options.desks.clamp(1, 20),
-                cables: match old.options.cables.as_str() {
-                    "made" => Cables::Made,
-                    "own" => Cables::Own,
-                    _ => return None,
+                cables: match old.options.cables {
+                    FirstCables::Made => Cables::Made,
+                    FirstCables::Own => Cables::Own,
                 },
                 ballast: old.options.ballast,
                 wifi: old.options.wifi,

@@ -53,27 +53,53 @@ impl Chapter {
 
 /// A step of the guide, both numbers from 0. Written as in the address of the page and in the browser of the visitor: 2-3
 /// is the third step of the second chapter.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy)]
 pub struct StepId {
-    pub chapter: usize,
-    pub step: usize,
+    chapter: usize,
+    step: usize,
+    of: &'static Chapter,
+    does: &'static Step,
 }
+
+impl PartialEq for StepId {
+    fn eq(&self, other: &Self) -> bool {
+        (self.chapter, self.step) == (other.chapter, other.step)
+    }
+}
+
+impl Eq for StepId {}
 
 impl StepId {
     /// Every step of the guide in its order.
     pub fn all() -> Vec<Self> {
         let chapters = CHAPTERS.iter().enumerate();
         chapters
-            .flat_map(|(chapter, c)| (0..c.steps.len()).map(move |step| Self { chapter, step }))
+            .flat_map(|(chapter, of)| {
+                let steps = of.steps.iter().enumerate();
+                steps.map(move |(step, does)| Self {
+                    chapter,
+                    step,
+                    of,
+                    does,
+                })
+            })
             .collect()
     }
 
+    pub fn chapter_number(self) -> usize {
+        self.chapter
+    }
+
+    pub fn step_number(self) -> usize {
+        self.step
+    }
+
     pub fn chapter(self) -> &'static Chapter {
-        &CHAPTERS[self.chapter]
+        self.of
     }
 
     pub fn step(self) -> &'static Step {
-        &self.chapter().steps[self.step]
+        self.does
     }
 }
 
@@ -128,10 +154,10 @@ pub struct Stage {
 pub fn stage(nodes: &[Pieces], now: StepId) -> Stage {
     let names = || nodes.iter().map(|n| &n.name);
     let mut standing = HashSet::new();
-    let mut first = now.chapter;
-    while CHAPTERS[first].on_desk {
-        first -= 1;
-    }
+    // The chapter that began on an empty bench.
+    let before = CHAPTERS.iter().take(now.chapter + 1);
+    let mut before = before.collect::<Vec<_>>().into_iter();
+    let first = before.rposition(|c| !c.on_desk).unwrap_or(0);
     let mut stand = |parts: &Pattern| {
         standing.extend(names().filter(|n| parts.is_match(n)).cloned());
     };
@@ -147,8 +173,9 @@ pub fn stage(nodes: &[Pieces], now: StepId) -> Stage {
         } else {
             steps.len()
         };
-        steps[..done]
+        steps
             .iter()
+            .take(done)
             .flat_map(|s| &s.add)
             .for_each(|m| stand(&m.parts));
     }
@@ -646,10 +673,10 @@ mod tests {
     #[test]
     fn the_finished_desk_has_every_part() {
         let nodes = nodes();
-        let last = StepId {
-            chapter: CHAPTERS.len() - 1,
-            step: 0,
-        };
+        let last = StepId::all()
+            .into_iter()
+            .find(|id| id.chapter == CHAPTERS.len() - 1)
+            .unwrap();
         let done = stage(&nodes, last).standing;
         let left = nodes
             .iter()

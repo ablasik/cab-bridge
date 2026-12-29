@@ -32,6 +32,10 @@ fn read<T: serde::de::DeserializeOwned>(json: &str) -> serde_json::Result<T> {
 
 /// Whether everything built into the program can be read. The pages leave out what cannot, so the site is not written
 /// without this.
+///
+/// # Errors
+///
+/// Fails when a built-in table, slice or pattern cannot be read, or a table has a wrong row.
 pub fn check() -> Result<(), Box<dyn std::error::Error>> {
     read::<Tables>(TABLES_JSON)?;
     read::<Parts>(PARTS_JSON)?;
@@ -50,8 +54,11 @@ pub fn check() -> Result<(), Box<dyn std::error::Error>> {
             }
         }
     }
-    let names = BOUGHT.iter().chain(OWN.iter()).map(|(pattern, _)| pattern);
-    let steps = CHAPTERS.iter().flat_map(|c| c.patterns());
+    let names = BOUGHT
+        .iter()
+        .chain(OWN.iter())
+        .map(|naming| &naming.pattern);
+    let steps = CHAPTERS.iter().flat_map(super::steps::Chapter::patterns);
     for pattern in names.chain(steps).chain([&*MARKS, &*LINK]) {
         pattern.check()?;
     }

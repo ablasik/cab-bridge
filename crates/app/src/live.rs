@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex, MutexGuard, Weak, mpsc};
 use std::time::{Duration, Instant};
 
 use dragon_bridge::commands::{controller as desk, profile, serial};
-use dragon_bridge::error::{Error, Result};
+use dragon_bridge::error::{BridgeError, Result};
 use dragon_bridge::events::Event;
 use dragon_bridge::models::{
     ControllerProfile, ControllerState, Language, ProfileSummary, SimulatorState,
@@ -36,13 +36,29 @@ pub struct LogLine {
     pub text: String,
 }
 
+/// Whether the desk answers what it is asked.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Answers {
+    #[default]
+    Yes,
+    Silent,
+}
+
+fn answers(answered: bool) -> Answers {
+    if answered {
+        Answers::Yes
+    } else {
+        Answers::Silent
+    }
+}
+
 #[derive(Clone, Debug, Default)]
 pub struct View {
     pub controller: ControllerState,
     pub drive_held: bool,
     /// The levers before calibration, as the desk reads them.
     pub raw_axes: Vec<i32>,
-    heard: Option<Instant>,
+    pub heard: Option<Instant>,
     pub simulator: SimulatorState,
     /// The open port.
     pub port: Option<String>,
@@ -50,10 +66,10 @@ pub struct View {
     /// A lost connection is being looked for.
     pub reconnecting: bool,
     /// Which loss that is: tries for an older one stop.
-    loss: u64,
+    pub loss: u64,
     pub config: Option<Config>,
     pub live: Option<Live>,
-    failed: bool,
+    pub answers: Answers,
     pub profile: Option<ControllerProfile>,
     pub profiles: Vec<ProfileSummary>,
     /// The last lines from the desk, the newest at the end.
@@ -70,7 +86,8 @@ impl View {
 
     pub fn problem(&self) -> Option<Problem> {
         self.port.as_ref()?;
-        problem(self.config.as_ref(), self.live.as_ref(), self.failed)
+        let silent = self.answers == Answers::Silent;
+        problem(self.config.as_ref(), self.live.as_ref(), silent)
     }
 
     pub fn wireless(&self) -> bool {
@@ -97,17 +114,18 @@ type Job = Box<dyn FnOnce(&Bridge) -> Result + Send>;
 
 /// The bridge with the view of it. Slow work runs on its own thread, the window never waits.
 pub struct Link {
-    pub bridge: Bridge,
+    bridge: Bridge,
     view: Arc<Mutex<View>>,
     /// Only the window keeps the worker going, so that all ends with it.
     jobs: Arc<mpsc::Sender<Job>>,
-    problems: mpsc::Receiver<Error>,
+    problems: mpsc::Receiver<BridgeError>,
     /// The driver connected or disconnected: the automatic connection of the start steps back.
     manual: Arc<AtomicBool>,
 }
 
 fn lock(view: &Mutex<View>) -> MutexGuard<'_, View> {
-    view.lock().unwrap_or_else(|e| e.into_inner())
+    view.lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
 impl Link {
@@ -119,7 +137,11 @@ impl Link {
         let jobs = Arc::new(jobs);
         let (report, problems) = mpsc::channel();
 
-        let (seen, wake, retry) = (view.clone(), repaint.clone(), Arc::downgrade(&jobs));
+        let (seen, wake, retry) = (
+            Arc::clone(&view),
+            Arc::clone(&repaint),
+            Arc::downgrade(&jobs),
+        );
         bridge.listen(move |event| {
             if take(&seen, event)
                 && let Event::Serial(gone) = event
@@ -127,7 +149,7 @@ impl Link {
                 && let Some(jobs) = retry.upgrade()
             {
                 let search = Search {
-                    view: seen.clone(),
+                    view: Arc::clone(&seen),
                     jobs: (*jobs).clone(),
                     port,
                     loss: lock(&seen).loss,
@@ -137,16 +159,17 @@ impl Link {
             wake();
         });
 
-        let (worker, wake) = (bridge.clone(), repaint.clone());
+        let (worker, wake) = (bridge.clone(), Arc::clone(&repaint));
         std::thread::spawn(move || {
             for job in work {
                 if let Err(e) = job(&worker) {
-                    report.send(e).ok();
+                    // Nobody listens once the window is gone.
+                    drop(report.send(e));
                 }
                 wake();
             }
         });
-        let (asked, seen, open) = (bridge.clone(), view.clone(), Arc::downgrade(&jobs));
+        let (asked, seen, open) = (bridge.clone(), Arc::clone(&view), Arc::downgrade(&jobs));
         // The desk of a test is made up: asking the missing port would wipe it.
         if !cfg!(test) {
             std::thread::spawn(move || poll(&asked, &seen, &open, &*repaint));
@@ -160,12 +183,16 @@ impl Link {
         }
     }
 
+    pub fn bridge(&self) -> &Bridge {
+        &self.bridge
+    }
+
     /// Opens the vehicle and the port of the last time.
     pub fn resume(&self) {
-        let view = self.view.clone();
-        let (manual, jobs) = (self.manual.clone(), self.jobs.clone());
+        let view = Arc::clone(&self.view);
+        let (manual, jobs) = (Arc::clone(&self.manual), Arc::clone(&self.jobs));
         self.run(move |bridge| {
-            let profiles = profile::list_profiles(bridge)?;
+            let profiles = profile::list_profiles(bridge);
             let last = profile::get_last_profile(bridge);
             let known = last.filter(|l| profiles.iter().any(|p| p.name == *l));
             let name = known.or_else(|| match profiles.as_slice() {
@@ -174,7 +201,7 @@ impl Link {
             });
             lock(&view).profiles = profiles;
             if let Some(name) = name {
-                let active = profile::set_active_profile(name, bridge)?;
+                let active = profile::set_active_profile(&name, bridge)?;
                 lock(&view).profile = Some(active);
             }
             if let Some(last) = serial::get_last_serial(bridge).filter(|l| l.auto_connect) {
@@ -186,7 +213,8 @@ impl Link {
                 // Beside the jobs: what the driver does must not wait for it.
                 std::thread::spawn(move || {
                     if let Err(e) = auto_connect::run(desk, &last.port, last.baud) {
-                        jobs.send(Box::new(|_| Err(e))).ok();
+                        // The window may be gone by now.
+                        drop(jobs.send(Box::new(|_| Err(e))));
                     }
                 });
             }
@@ -210,13 +238,14 @@ impl Link {
     }
 
     /// What went wrong since the last call.
-    pub fn problems(&self) -> impl Iterator<Item = Error> + '_ {
+    pub fn problems(&self) -> impl Iterator<Item = BridgeError> + '_ {
         self.problems.try_iter()
     }
 
     /// Slow or refusable work beside the window. An error shows up in `problems`.
     pub fn run(&self, job: impl FnOnce(&Bridge) -> Result + Send + 'static) {
-        self.jobs.send(Box::new(job)).ok();
+        // The worker ends only with the window.
+        drop(self.jobs.send(Box::new(job)));
     }
 
     /// A change of the desk's settings, then a fresh read of them: firmware without a revision
@@ -226,7 +255,7 @@ impl Link {
         change: impl FnOnce(&Bridge) -> Result + Send + 'static,
         done: impl FnOnce() + Send + 'static,
     ) {
-        let view = self.view.clone();
+        let view = Arc::clone(&self.view);
         self.run(move |bridge| {
             let changed = change(bridge);
             if let Some(config) = parsed::<Config>(desk::controller_config(bridge)) {
@@ -238,18 +267,18 @@ impl Link {
     }
 
     pub fn choose_vehicle(&self, name: String) {
-        let view = self.view.clone();
+        let view = Arc::clone(&self.view);
         self.run(move |bridge| {
-            let active = profile::set_active_profile(name, bridge)?;
+            let active = profile::set_active_profile(&name, bridge)?;
             lock(&view).profile = Some(active);
             Ok(())
         });
     }
 
     pub fn reload_profiles(&self) {
-        let view = self.view.clone();
+        let view = Arc::clone(&self.view);
         self.run(move |bridge| {
-            let profiles = profile::list_profiles(bridge)?;
+            let profiles = profile::list_profiles(bridge);
             lock(&view).profiles = profiles;
             Ok(())
         });
@@ -257,12 +286,12 @@ impl Link {
 
     /// The names in the vehicles and on the screen of the desk follow the language of the window.
     pub fn set_language(&self, language: Language) {
-        let view = self.view.clone();
+        let view = Arc::clone(&self.view);
         self.run(move |bridge| {
-            profile::set_language(language, bridge)?;
+            profile::set_language(language, bridge);
             let (active, profiles) = (
-                profile::get_active_profile(bridge)?,
-                profile::list_profiles(bridge)?,
+                profile::get_active_profile(bridge),
+                profile::list_profiles(bridge),
             );
             let mut v = lock(&view);
             (v.profile, v.profiles) = (active, profiles);
@@ -284,7 +313,10 @@ impl Link {
 
     pub fn disconnect(&self) {
         self.take_over();
-        self.run(serial::serial_disconnect);
+        self.run(|bridge| {
+            serial::serial_disconnect(bridge);
+            Ok(())
+        });
     }
 
     pub fn send_to_game(&self) {
@@ -292,7 +324,8 @@ impl Link {
             dragon_bridge::commands::bridge::set_bridge_mode(
                 dragon_bridge::settings::BridgeMode::Mqtt,
                 bridge,
-            )
+            );
+            Ok(())
         });
     }
 }
@@ -309,7 +342,7 @@ fn take(view: &Mutex<View>, event: &Event) -> bool {
             v.heard = Some(Instant::now());
             v.controller = frame.state.clone();
             v.drive_held = frame.drive_held;
-            v.raw_axes = frame.raw_axes.clone();
+            v.raw_axes.clone_from(&frame.raw_axes);
         }
         Event::Simulator(state) => v.simulator = state.clone(),
         Event::Mqtt(connected) => v.game = *connected,
@@ -329,7 +362,7 @@ fn take(view: &Mutex<View>, event: &Event) -> bool {
             if !link.connected {
                 (v.controller, v.heard) = Default::default();
                 v.raw_axes.clear();
-                (v.config, v.live, v.failed) = Default::default();
+                (v.config, v.live, v.answers) = Default::default();
                 v.reconnecting = link.port.is_some();
                 v.loss += 1;
                 return v.reconnecting;
@@ -357,8 +390,8 @@ impl Search {
         std::thread::spawn(move || {
             std::thread::sleep(AGAIN);
             let jobs = self.jobs.clone();
-            jobs.send(Box::new(move |bridge| self.try_now(bridge, attempt)))
-                .ok();
+            // The window may have closed while this waited.
+            drop(jobs.send(Box::new(move |bridge| self.try_now(bridge, attempt))));
         });
     }
 
@@ -379,7 +412,7 @@ impl Search {
                 self.try_later(attempt + 1);
                 return Ok(());
             }
-            Err(e) => Error::NotReconnected(Box::new(e)),
+            Err(e) => BridgeError::NotReconnected(Box::new(e)),
         };
         if !self.over() {
             lock(&self.view).reconnecting = false;
@@ -426,14 +459,14 @@ fn poll(
             missed = if live.is_some() { 0 } else { missed + 1 };
             if live.is_some() || missed >= MISSES {
                 // A desk that went quiet is a problem, not a desk without one.
-                v.failed = live.is_none();
+                v.answers = answers(live.is_some());
                 v.live = live;
             }
         }
         let silent = matches!(config, Some(None));
         if let Some(config) = config {
-            v.failed = config.is_none();
-            v.config = config.or(v.config.take());
+            v.answers = answers(config.is_some());
+            v.config = config.or_else(|| v.config.take());
         }
         drop(v);
         repaint();
@@ -444,7 +477,7 @@ fn poll(
 }
 
 fn parsed<T: serde::de::DeserializeOwned>(answer: Result<serde_json::Value>) -> Option<T> {
-    let parsed = answer.and_then(|a| serde_json::from_value(a).map_err(Error::Answer));
+    let parsed = answer.and_then(|a| serde_json::from_value(a).map_err(BridgeError::Answer));
     parsed
         .inspect_err(
             |e| tracing::warn!(cause = %e.full(), "The settings of the desk were not read"),
@@ -460,12 +493,15 @@ mod tests {
     #[test]
     fn a_dropped_link_lets_its_threads_and_its_window_go() {
         let window = Arc::new(());
-        let held = window.clone();
-        let link = Link::new(Bridge::new(Default::default()), move || {
-            let _ = &held;
-        });
+        let held = Arc::clone(&window);
+        let link = Link::new(
+            Bridge::new(dragon_bridge::state::AppState::default()),
+            move || {
+                let _ = &held;
+            },
+        );
         // The thread that a window has and a test has not.
-        let (bridge, view) = (link.bridge.clone(), link.view.clone());
+        let (bridge, view) = (link.bridge.clone(), Arc::clone(&link.view));
         let open = Arc::downgrade(&link.jobs);
         std::thread::spawn(move || poll(&bridge, &view, &open, &|| {}));
         drop(link);
@@ -479,14 +515,17 @@ mod tests {
     /// A lost Wi-Fi is looked for without an end, and what the driver does goes on.
     #[test]
     fn a_lost_desk_does_not_hold_up_other_work() {
-        let link = Link::new(Bridge::new(Default::default()), || {});
+        let link = Link::new(
+            Bridge::new(dragon_bridge::state::AppState::default()),
+            || {},
+        );
         let lost = SerialConnectionPayload {
             connected: false,
             port: Some("no such port".into()),
         };
         assert!(take(&link.view, &Event::Serial(lost)));
         let search = |loss| Search {
-            view: link.view.clone(),
+            view: Arc::clone(&link.view),
             jobs: (*link.jobs).clone(),
             port: "no such port".into(),
             loss,
@@ -497,13 +536,13 @@ mod tests {
         search(1).try_later(1);
         let (done, wait) = mpsc::channel();
         link.run(move |_| {
-            done.send(()).ok();
+            done.send(()).unwrap();
             Ok(())
         });
         assert!(wait.recv_timeout(Duration::from_secs(1)).is_ok());
         // The third refusal ends the search and says so.
         let said = link.problems.recv_timeout(Duration::from_secs(5));
-        assert!(matches!(said, Ok(Error::NotReconnected(_))));
+        assert!(matches!(said, Ok(BridgeError::NotReconnected(_))));
         assert!(!lock(&link.view).reconnecting);
     }
 }

@@ -103,7 +103,7 @@ impl Tuning {
         let needs_neutral = lever.is_some_and(needs_manual_neutral);
         let shown = self.draft.map_or_else(
             || desk::Tuning {
-                feel: lever.and_then(|l| l.feel).unwrap_or(usual(of.side)),
+                feel: lever.and_then(|l| l.feel).unwrap_or_else(|| usual(of.side)),
                 strength: lever.and_then(|l| l.strength).unwrap_or(100),
                 damping: lever.and_then(|l| l.damping).unwrap_or(0),
             },
@@ -119,20 +119,14 @@ impl Tuning {
             let text = tr("Custom curve active. Saving a preset restores factory tuning.");
             ui.colored_label(p.warning, text);
         }
-        let now = sliders(ui, shown, brake, busy, of.angle);
+        let angle = of.angle;
+        let now = sliders(ui, shown, &Sliders { brake, busy, angle });
         if now != shown {
             let tuning = now;
             let revision = self.draft.map_or(revision, |draft| draft.revision);
             self.draft = Some(Draft { tuning, revision });
         }
-        let mut calibrate = false;
-        if needs_neutral {
-            ui.add_space(6.0);
-            ui.label(tr(
-                "Neutral is missing. Calibrate this lever before driving.",
-            ));
-            calibrate = kit::button(ui, tr("Calibration"), kit::Button::Normal).clicked();
-        }
+        let calibrate = needs_neutral && asks_for_neutral(ui);
 
         let on_desk = lever.and_then(stored);
         let differs = self.draft.is_some_and(|d| Some(d.tuning) != on_desk);
@@ -185,7 +179,7 @@ impl Tuning {
     fn apply(&mut self, cx: &Cx<'_>, lever: u8, tuning: desk::Tuning, revision: u32) {
         self.applying = true;
         self.failed.store(false, Ordering::SeqCst);
-        let (pending, failed) = (self.pending.clone(), self.failed.clone());
+        let (pending, failed) = (Arc::clone(&self.pending), Arc::clone(&self.failed));
         pending.fetch_add(1, Ordering::SeqCst);
         // The refusal is said below the button, not by the window.
         cx.link.change_desk(
@@ -201,6 +195,15 @@ impl Tuning {
             },
         );
     }
+}
+
+/// True asks for the calibration.
+fn asks_for_neutral(ui: &mut Ui) -> bool {
+    ui.add_space(6.0);
+    ui.label(tr(
+        "Neutral is missing. Calibrate this lever before driving.",
+    ));
+    kit::button(ui, tr("Calibration"), kit::Button::Normal).clicked()
 }
 
 /// The curve editor starts from the preset, or from the usual one of a lever without force.
@@ -219,8 +222,18 @@ fn curve_start(from: desk::Tuning, brake: bool, side: Side, origin: Page) -> Cur
     }
 }
 
+/// The lever that the sliders are about.
+struct Sliders {
+    brake: bool,
+    /// A write is on its way.
+    busy: bool,
+    /// Where the lever stands, in degrees.
+    angle: f32,
+}
+
 /// The preset with its picture, and what can be changed about it.
-fn sliders(ui: &mut Ui, shown: desk::Tuning, brake: bool, busy: bool, angle: f32) -> desk::Tuning {
+fn sliders(ui: &mut Ui, shown: desk::Tuning, of: &Sliders) -> desk::Tuning {
+    let &Sliders { brake, busy, angle } = of;
     let mut now = shown;
     ui.add_space(6.0);
     let label = ui.label(tr("Force profile")).id;
@@ -236,7 +249,8 @@ fn sliders(ui: &mut Ui, shown: desk::Tuning, brake: bool, busy: bool, angle: f32
         ui.spacing_mut().interact_size.x = ui.available_width();
         kit::dropdown(ui, "lever-feel", &mut chosen, &names).labelled_by(label);
     });
-    now.feel = chosen.checked_sub(1).map_or(NO_FORCE, |i| offered[i].id);
+    let feel = chosen.checked_sub(1).and_then(|i| offered.get(i));
+    now.feel = feel.map_or(NO_FORCE, |f| f.id);
 
     ui.add_space(6.0);
     let curve = factory().iter().find(|f| f.id == shown.feel);

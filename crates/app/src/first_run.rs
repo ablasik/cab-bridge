@@ -1,5 +1,6 @@
 //! The steps from a new install to the first drive, on the desk page.
 
+use crate::i18n::Value;
 use dragon_bridge::commands::bridge::get_bridge_mode;
 use dragon_bridge::models::KNOB_AXIS;
 use dragon_bridge::settings::BridgeMode;
@@ -30,11 +31,18 @@ struct Input {
     /// Frames come in from the desk, over USB or Wi-Fi.
     receiving: bool,
     game: bool,
-    has_vehicle: bool,
-    /// A lever that has no position yet.
-    uncalibrated: Option<u8>,
+    levers: Levers,
     /// A button was pressed at least once.
     buttons_pressed: bool,
+}
+
+/// The levers of the chosen vehicle.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Levers {
+    NoVehicle,
+    /// The first one that has no position yet.
+    Uncalibrated(u8),
+    Ready,
 }
 
 /// The first step that is not done, None when the desk is ready to drive.
@@ -43,12 +51,12 @@ fn next_step(s: &Input) -> Option<Step> {
         Some(Step::Desk)
     } else if !s.game {
         Some(Step::Game)
-    } else if !s.has_vehicle {
-        Some(Step::Vehicle)
-    } else if s.uncalibrated.is_some() {
-        Some(Step::Levers)
     } else {
-        (!s.buttons_pressed).then_some(Step::Buttons)
+        match s.levers {
+            Levers::NoVehicle => Some(Step::Vehicle),
+            Levers::Uncalibrated(_) => Some(Step::Levers),
+            Levers::Ready => (!s.buttons_pressed).then_some(Step::Buttons),
+        }
     }
 }
 
@@ -67,8 +75,11 @@ fn input(v: &View, flags: FirstRun) -> Input {
     Input {
         receiving: v.receiving(),
         game: v.game,
-        has_vehicle: v.profile.is_some(),
-        uncalibrated: first_uncalibrated(axes.filter(|i| *i != KNOB_AXIS), &v.controller.axes),
+        levers: match first_uncalibrated(axes.filter(|i| *i != KNOB_AXIS), &v.controller.axes) {
+            _ if v.profile.is_none() => Levers::NoVehicle,
+            Some(axis) => Levers::Uncalibrated(axis),
+            None => Levers::Ready,
+        },
         buttons_pressed: flags.buttons,
     }
 }
@@ -127,7 +138,7 @@ pub fn show(ui: &mut Ui, cx: &mut Cx<'_>) {
         return;
     };
     let p = Palette::get();
-    let sending = || get_bridge_mode(&cx.link.bridge) != BridgeMode::Disabled;
+    let sending = || get_bridge_mode(cx.link.bridge()) != BridgeMode::Disabled;
     let action = match step {
         Step::Vehicle => Some(/* tr */ "Vehicles"),
         Step::Desk => Some(/* tr */ "Open settings"),
@@ -143,7 +154,10 @@ pub fn show(ui: &mut Ui, cx: &mut Cx<'_>) {
     card.show(ui, |ui| {
         ui.set_width(ui.available_width());
         let (n, total) = ((step as usize + 1).to_string(), STEPS.to_string());
-        let count = format("Step {n} of {total}", &[("n", &n), ("total", &total)]);
+        let count = format(
+            "Step {n} of {total}",
+            &[Value::new("n", &n), Value::new("total", &total)],
+        );
         note(ui, std::format!("{} · {count}", tr("First drive")));
         if step == Step::Desk && cx.v.port.is_none() {
             note(
@@ -165,7 +179,13 @@ pub fn show(ui: &mut Ui, cx: &mut Cx<'_>) {
                     Step::Vehicle => cx.nav.go(Page::Vehicles),
                     Step::Desk => cx.nav.go(Page::Settings),
                     Step::Game => cx.link.send_to_game(),
-                    Step::Levers => cx.nav.calibrate(input.uncalibrated.unwrap_or(0).into()),
+                    Step::Levers => {
+                        let axis = match input.levers {
+                            Levers::Uncalibrated(axis) => axis,
+                            Levers::NoVehicle | Levers::Ready => 0,
+                        };
+                        cx.nav.calibrate(axis.into());
+                    }
                     Step::Buttons => cx.nav.go(Page::Buttons),
                 }
             }
@@ -188,17 +208,16 @@ mod tests {
         let ready = || Input {
             receiving: true,
             game: true,
-            has_vehicle: true,
-            uncalibrated: None,
+            levers: Levers::Ready,
             buttons_pressed: true,
         };
         assert_eq!(next_step(&ready()), None);
         let mut s = ready();
         s.buttons_pressed = false;
         assert_eq!(next_step(&s), Some(Step::Buttons));
-        s.uncalibrated = Some(0);
+        s.levers = Levers::Uncalibrated(0);
         assert_eq!(next_step(&s), Some(Step::Levers));
-        s.has_vehicle = false;
+        s.levers = Levers::NoVehicle;
         assert_eq!(next_step(&s), Some(Step::Vehicle));
         s.game = false;
         assert_eq!(next_step(&s), Some(Step::Game));

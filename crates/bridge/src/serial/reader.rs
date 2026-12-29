@@ -3,6 +3,7 @@
 /// Reads raw bytes from the Pico, accumulates lines, parses protocol frames,
 /// then hands the controls to the MQTT client and the UI.
 use std::io::{Read, Write};
+use std::ops::ControlFlow;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
@@ -25,9 +26,13 @@ impl<T: Read + Write + Send> Link for T {}
 ///
 /// Returns cancel flag — set to `true` to stop the thread gracefully.
 /// The thread checks the flag on each read timeout (~100ms worst case).
+///
+/// # Errors
+///
+/// Fails when the system does not start the thread.
 pub fn spawn(port: Box<dyn Link>, app: Bridge) -> std::io::Result<Arc<AtomicBool>> {
     let cancel = Arc::new(AtomicBool::new(false));
-    let cancel_flag = cancel.clone();
+    let cancel_flag = Arc::clone(&cancel);
 
     std::thread::Builder::new()
         .name("serial-reader".into())
@@ -171,7 +176,11 @@ fn corrected(s: &mut AppState, frame: &ControllerState) -> ControllerState {
             .filter(|stops| {
                 axis.is_labelled() && stops.step_thresholds.len() == axis.step_labels.len()
             });
-        out.axes[usize::from(axis.index)] = if let Some(stops) = stops {
+        // `raw` was read at this place, so it is there.
+        let Some(place) = out.axes.get_mut(usize::from(axis.index)) else {
+            continue;
+        };
+        *place = if let Some(stops) = stops {
             let last = s.stepped_last_step.get(&axis.index).copied();
             let step = stops.step_at(raw, last);
             s.stepped_last_step.insert(axis.index, step);
@@ -210,59 +219,96 @@ impl SerialReader {
     const SILENCE: Duration = Duration::from_secs(1);
 
     fn run(&mut self) {
-        let cancel = self.cancel.clone();
-        tracing::info!(milliseconds = %Self::WARMUP.as_millis(), "Serial reader warms up");
+        let cancel = Arc::clone(&self.cancel);
         let mut buf = [0u8; 512];
-
-        // Phase 1: warmup — read and discard to flush stale CDC data.
-        let warmup_end = std::time::Instant::now() + Self::WARMUP;
-        while !cancel.load(Ordering::Relaxed) && std::time::Instant::now() < warmup_end {
-            match self.port.read(&mut buf) {
-                Ok(_) => {} // discard
-                Err(ref e) if e.kind() == std::io::ErrorKind::TimedOut => {}
-                Err(e) => {
-                    tracing::error!(cause = %e, "Serial read error");
-                    self.lost(&cancel);
-                    return;
-                }
-            }
+        if !self.warmed_up(&cancel, &mut buf) {
+            return;
         }
-        self.line_buf.clear();
-        self.heard = Instant::now();
-        tracing::info!("Serial reader started");
 
         // Phase 2: normal operation.
-        let mut returned = (self.clock)();
-        while !cancel.load(Ordering::Relaxed) {
-            let read = self.port.read(&mut buf);
-            // A computer that hangs or sleeps is a silence too: what comes now waited in the buffers.
-            if (self.clock)() - returned > Self::SILENCE {
-                self.silence(&cancel);
-                self.resumed = None;
-            }
-            returned = (self.clock)();
-            match read {
-                Ok(n) => {
-                    let age = self.age(&buf[..n]);
-                    self.process_bytes(&buf[..n], age);
-                }
-                // The link stands still again: what comes next may have waited too.
-                Err(ref e) if e.kind() == std::io::ErrorKind::TimedOut => self.resumed = None,
-                Err(e) => {
-                    tracing::error!(cause = %e, "Serial read error");
-                    self.lost(&cancel);
-                    break;
-                }
-            }
-            if self.heard.elapsed() > Self::SILENCE {
-                self.silence(&cancel);
-            }
-        }
+        self.read_until_cancelled(&cancel, &mut buf);
 
         if cancel.load(Ordering::Relaxed) {
             self.power_off(&cancel);
         }
         tracing::info!("Serial reader stopped");
+    }
+
+    /// Phase 1: read and discard to flush stale CDC data. False when the port was lost meanwhile.
+    fn warmed_up(&mut self, cancel: &AtomicBool, buf: &mut [u8]) -> bool {
+        tracing::info!(milliseconds = %Self::WARMUP.as_millis(), "Serial reader warms up");
+        if let Err(e) = self.warm_up(cancel, buf) {
+            self.read_failed(&e, cancel);
+            return false;
+        }
+        self.line_buf.clear();
+        self.heard = Instant::now();
+        tracing::info!("Serial reader started");
+        true
+    }
+
+    fn read_failed(&mut self, e: &std::io::Error, cancel: &AtomicBool) {
+        tracing::error!(cause = %e, "Serial read error");
+        self.lost(cancel);
+    }
+
+    fn warm_up(&mut self, cancel: &AtomicBool, buf: &mut [u8]) -> std::io::Result<()> {
+        let warmup_end = std::time::Instant::now() + Self::WARMUP;
+        while !cancel.load(Ordering::Relaxed) && std::time::Instant::now() < warmup_end {
+            match self.port.read(buf) {
+                Ok(_) => {} // discard
+                Err(ref e) if e.kind() == std::io::ErrorKind::TimedOut => {}
+                Err(e) => return Err(e),
+            }
+        }
+        Ok(())
+    }
+
+    fn read_until_cancelled(&mut self, cancel: &AtomicBool, buf: &mut [u8]) {
+        let mut returned = (self.clock)();
+        while !cancel.load(Ordering::Relaxed) {
+            let read = self.port.read(buf);
+            // A computer that hangs or sleeps is a silence too: what comes now waited in the buffers.
+            if (self.clock)().saturating_sub(returned) > Self::SILENCE {
+                self.silence(cancel);
+                self.resumed = None;
+            }
+            returned = (self.clock)();
+            if self.take_in(read, buf, cancel).is_break() {
+                break;
+            }
+            if self.heard.elapsed() > Self::SILENCE {
+                self.silence(cancel);
+            }
+        }
+    }
+
+    /// What one read gave. Breaks when the port is lost.
+    fn take_in(
+        &mut self,
+        read: std::io::Result<usize>,
+        buf: &[u8],
+        cancel: &AtomicBool,
+    ) -> ControlFlow<()> {
+        match read {
+            Ok(n) => {
+                let Some(bytes) = buf.get(..n) else {
+                    let claim = "the port claims more bytes than it had room for";
+                    let e = std::io::Error::new(std::io::ErrorKind::InvalidData, claim);
+                    self.read_failed(&e, cancel);
+                    return ControlFlow::Break(());
+                };
+                let age = self.age(bytes);
+                self.process_bytes(bytes, age);
+            }
+            // The link stands still again: what comes next may have waited too.
+            Err(ref e) if e.kind() == std::io::ErrorKind::TimedOut => self.resumed = None,
+            Err(e) => {
+                self.read_failed(&e, cancel);
+                return ControlFlow::Break(());
+            }
+        }
+        ControlFlow::Continue(())
     }
 
     fn silence(&mut self, cancel: &AtomicBool) {
@@ -288,7 +334,7 @@ impl SerialReader {
             since: now,
             frames: 0,
         });
-        resumed.frames += bytes.iter().filter(|b| **b == b'\n').count();
+        resumed.frames += bytes.split(|b| *b == b'\n').count() - 1;
         if now - resumed.since < WINDOW {
             return Age::Old;
         }
@@ -313,7 +359,7 @@ impl SerialReader {
                 continue; // not for the log on the screen
             }
             if !line.is_empty() {
-                self.app.emit(Event::Raw(line.to_string()));
+                self.app.emit(&Event::Raw(line.to_owned()));
             }
 
             match (protocol::parse(line), age) {
@@ -343,7 +389,7 @@ impl SerialReader {
         if !cable || s.user_settings.desk_key.as_deref() == Some(key) {
             return;
         }
-        s.user_settings.desk_key = Some(key.to_string());
+        s.user_settings.desk_key = Some(key.to_owned());
         s.try_save_settings();
     }
 
@@ -352,7 +398,9 @@ impl SerialReader {
         if self.missed == 0 {
             return 0;
         }
-        let until = *self.missed_until.get_or_insert(Instant::now() + PULSE);
+        let until = *self
+            .missed_until
+            .get_or_insert_with(|| Instant::now() + PULSE);
         if Instant::now() >= until {
             self.missed = 0;
             self.missed_until = None;
@@ -409,7 +457,7 @@ impl SerialReader {
             tracing::warn!(cause = %e, "Controller does not take screen data");
             self.screen.telemetry.failed(now);
         }
-        self.app.emit(Event::Controller(ControllerStatePayload {
+        self.app.emit(&Event::Controller(ControllerStatePayload {
             state,
             raw_axes: frame.axes.clone(),
             drive_held,
@@ -446,7 +494,7 @@ impl SerialReader {
             s.serial_cancel = None;
             s.serial_port.take()
         };
-        self.app.emit(Event::Serial(SerialConnectionPayload {
+        self.app.emit(&Event::Serial(SerialConnectionPayload {
             connected: false,
             port,
         }));
@@ -480,7 +528,7 @@ mod tests {
 
     fn reader(state: AppState) -> (SerialReader, Bridge) {
         let app = Bridge::new(state);
-        let reader = SerialReader::new(Box::new(Nothing), app.clone(), Default::default());
+        let reader = SerialReader::new(Box::new(Nothing), app.clone(), Arc::default());
         (reader, app)
     }
 
@@ -505,7 +553,7 @@ mod tests {
     #[test]
     fn the_password_comes_over_the_cable_only() {
         let root = std::env::temp_dir().join(format!("dragonbridge-key-{}", std::process::id()));
-        for (port, learned) in [("COM3", Some("abc".to_string())), (wifi::HOST, None)] {
+        for (port, learned) in [("COM3", Some("abc".to_owned())), (wifi::HOST, None)] {
             let state = AppState {
                 serial_port: Some(port.into()),
                 settings_dir: root.clone(),
@@ -515,7 +563,7 @@ mod tests {
             reader.process_bytes(protocol::with_checksum("$W,abc").as_bytes(), Age::Fresh);
             assert_eq!(app.lock().user_settings.desk_key, learned);
         }
-        std::fs::remove_dir_all(&root).ok();
+        drop(std::fs::remove_dir_all(&root));
     }
 
     /// The desk protects the levers only while it hears of a game.
@@ -528,7 +576,7 @@ mod tests {
             });
             let wire = Wire::default();
             let port = Box::new(wire.clone());
-            let mut reader = SerialReader::new(port, app.clone(), Default::default());
+            let mut reader = SerialReader::new(port, app, Arc::default());
             reader.process_bytes(
                 protocol::with_checksum("$A,1,2,3|B,0000000000000000").as_bytes(),
                 Age::Fresh,
@@ -635,7 +683,7 @@ mod tests {
                     state.user_settings.set_calibration(&name, index, cal);
                 }
                 let (mut reader, app) = reader(state);
-                let mut axes = vec!["0".to_string(); 9];
+                let mut axes = vec!["0".to_owned(); 9];
                 axes[index as usize] = stop(step).to_string();
                 let frame = format!("$A,{}|B,{:016X}", axes.join(","), 0);
                 reader.process_bytes(protocol::with_checksum(&frame).as_bytes(), Age::Fresh);
@@ -712,7 +760,7 @@ mod tests {
             ..Default::default()
         });
         let seen = Arc::new(Mutex::new(Vec::new()));
-        let seen_too = seen.clone();
+        let seen_too = Arc::clone(&seen);
         app.listen(move |event| {
             if let Event::Controller(all) = event {
                 seen_too.lock().unwrap().push(all.state.buttons);
@@ -723,7 +771,7 @@ mod tests {
             start: Instant::now() + SerialReader::WARMUP + Duration::from_millis(50),
             steps: steps.into_iter(),
             next: None,
-            cancel: reader.cancel.clone(),
+            cancel: Arc::clone(&reader.cancel),
         });
         reader.clock = || clock::now() + SLEPT.get();
         reader.run();

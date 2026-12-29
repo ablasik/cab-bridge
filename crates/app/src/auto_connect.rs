@@ -60,7 +60,8 @@ impl Desk for Real {
     }
 
     fn disconnect(&mut self) -> Result {
-        serial::serial_disconnect(&self.bridge)
+        serial::serial_disconnect(&self.bridge);
+        Ok(())
     }
 
     fn wait(&mut self, time: Duration) {
@@ -73,7 +74,7 @@ impl Desk for Real {
             if self
                 .view
                 .lock()
-                .unwrap_or_else(|e| e.into_inner())
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
                 .heard_any()
             {
                 return true;
@@ -135,11 +136,11 @@ mod tests {
         }
     }
 
-    fn calls(fake: Fake<'_>) -> Vec<String> {
+    fn calls(fake: &Fake<'_>) -> Vec<String> {
         let calls = RefCell::default();
         let fake = Fake {
             calls: Some(&calls),
-            ..fake
+            ..*fake
         };
         run(fake, "COM1", 115_200).unwrap();
         calls.into_inner()
@@ -148,7 +149,7 @@ mod tests {
     #[test]
     fn a_silent_port_is_tried_again_and_a_manual_action_takes_over() {
         let silent = |acts_at| {
-            calls(Fake {
+            calls(&Fake {
                 acts_at,
                 ..Default::default()
             })
@@ -161,11 +162,11 @@ mod tests {
             acts_at_discovery: true,
             ..Default::default()
         };
-        assert_eq!(calls(during_discovery), [""; 0]);
+        assert_eq!(calls(&during_discovery), [""; 0]);
         let healthy = Fake {
             healthy: true,
             ..Default::default()
         };
-        assert_eq!(calls(healthy), ["COM1"]);
+        assert_eq!(calls(&healthy), ["COM1"]);
     }
 }

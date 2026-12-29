@@ -69,7 +69,7 @@ fn wrong(count: usize, damage: Damage) -> usize {
 }
 
 fn frame(random: &mut Random) -> String {
-    let [a, b, c] = [(); 3].map(|_| random.below(16384));
+    let [a, b, c] = [(); 3].map(|()| random.below(16384));
     let buttons = 1u64 << random.below(64);
     with_checksum(&format!(
         "$A,{a},{b},{c},-1,-1,-1,-1,-1,4681|B,{buttons:016X}"

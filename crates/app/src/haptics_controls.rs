@@ -36,16 +36,27 @@ pub fn numeric(value: i32) -> String {
     format!("{:.2}", f64::from(value) / 100.0)
 }
 
+/// What a field for a value in hundredths shows.
+pub struct Field<'a> {
+    pub label: &'a str,
+    pub value: i32,
+    pub range: RangeInclusive<i32>,
+    pub enabled: bool,
+}
+
 /// A field for a value in hundredths. It commits when it is left, so that a minus sign or a
 /// decimal separator can be typed first. Returns the new value.
 pub fn field(
     ui: &mut Ui,
     salt: impl std::hash::Hash + std::fmt::Debug,
-    label: &str,
-    value: i32,
-    range: RangeInclusive<i32>,
-    enabled: bool,
+    of: Field<'_>,
 ) -> Option<i32> {
+    let Field {
+        label,
+        value,
+        range,
+        enabled,
+    } = of;
     let id = ui.make_persistent_id(salt);
     let mut text: String = ui
         .data(|d| d.get_temp(id))

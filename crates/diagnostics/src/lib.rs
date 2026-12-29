@@ -80,7 +80,9 @@ impl Log {
     }
 
     fn lock(&self) -> MutexGuard<'_, VecDeque<Event>> {
-        self.events.lock().unwrap_or_else(|e| e.into_inner())
+        self.events
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
     fn keep(&self, level: Level, found: Found) {
@@ -209,14 +211,18 @@ pub fn start(folder: &Path) -> Started {
         tracing::error!(cause = %e, "The log file cannot be written");
     }
     let crash = last_crash(folder);
-    let note = folder.join(CRASH);
+    note_crashes(folder.join(CRASH));
+    Started { log, crash }
+}
+
+/// A panic goes to the log, and to a note for the next start.
+fn note_crashes(note: std::path::PathBuf) {
     std::panic::set_hook(Box::new(move |panic| {
         let trace = std::backtrace::Backtrace::force_capture();
         tracing::error!(cause = %panic, %trace, "Internal error");
         // Nothing is left to do when that fails too.
-        let _ = std::fs::write(&note, panic.to_string());
+        drop(std::fs::write(&note, panic.to_string()));
     }));
-    Started { log, crash }
 }
 
 fn last_crash(folder: &Path) -> Option<EventId> {
@@ -249,16 +255,25 @@ mod tests {
                 tracing::warn!(cause = %"no data", shown = "Brak danych", other = 1, "Lost");
             }
             tracing::info!(cause = "", "Found");
-            tracing::info!(target: "wgpu_core", "of a library");
-            tracing::warn!(target: "wgpu_core", "of a library");
         });
-        let [lost, found, library] = events.as_slice() else {
+        let [lost, found] = events.as_slice() else {
             panic!("{events:?}");
         };
         assert_eq!((lost.text.as_str(), lost.times), ("Lost", 3));
         assert_eq!(lost.cause.as_deref(), Some("no data"));
         assert_eq!(lost.shown.as_deref(), Some("Brak danych"));
         assert_eq!((found.level, &found.cause), (Level::INFO, &None));
+    }
+
+    #[test]
+    fn a_library_is_heard_from_warnings_on() {
+        let events = logged(|| {
+            tracing::info!(target: "wgpu_core", "of a library");
+            tracing::warn!(target: "wgpu_core", "of a library");
+        });
+        let [library] = events.as_slice() else {
+            panic!("{events:?}");
+        };
         assert_eq!(library.source, "wgpu_core");
         assert_eq!(last_event(), Some(library.id));
     }

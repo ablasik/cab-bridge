@@ -1,11 +1,12 @@
 //! The left side of the editor: the document, the chart, the points and the detents.
 
 use dragon_bridge_ui as kit;
+use dragon_bridge_ui::Choice;
 use egui::{Align, Layout, RichText, Ui, vec2};
 use egui_lucide::Lucide;
 
 use super::{Compare, Haptics, Place, Question, compiled, vehicle};
-use crate::haptics_controls::{self as controls, field};
+use crate::haptics_controls::{self as controls, Field, field};
 use crate::haptics_curve::{
     self as curve, Compiled, Detent, END, Guard, Knot, MAX_DETENTS, MAX_POINTS, Profile, Spot, Way,
     Ways, binding, extra_rest, feel, force_at, from_preset, library,
@@ -22,8 +23,8 @@ impl Haptics {
     /// The name, the library and the link to the vehicle.
     fn documents(&mut self, ui: &mut Ui, cx: &mut Cx<'_>, now: f64) {
         let curves = library(&cx.prefs.values.curves);
-        ui.columns(2, |columns| {
-            let ui = &mut columns[0];
+        ui.columns_const(|[left, right]| {
+            let ui = &mut *left;
             let caption = ui.label(RichText::new(tr("Curve name")).size(13.0));
             let mut name = self.p.name.clone();
             let response = kit::text_field(ui, &mut name, "");
@@ -32,7 +33,7 @@ impl Haptics {
                 next.name = name.chars().take(64).collect();
                 self.change(next, now);
             }
-            let ui = &mut columns[1];
+            let ui = &mut *right;
             ui.label(RichText::new(tr("Library")).size(13.0));
             let mut chosen = None;
             let load = tr("Load curve…");
@@ -100,7 +101,7 @@ impl Haptics {
             Compare::Factory(id) => from_preset(feel(*id), "Base"),
             Compare::Saved(name) => curves.iter().find(|a| a.name == *name)?.clone(),
         };
-        let (_, result) = compiled(&original, v, self.start.side);
+        let result = compiled(&original, v, self.start.side).result;
         Some(Overlay {
             points: result.points,
             gain: f64::from(original.strength) / 100.0,
@@ -108,7 +109,7 @@ impl Haptics {
     }
 
     /// The chart with what belongs to it.
-    fn paper(&mut self, ui: &mut Ui, cx: &mut Cx<'_>, guard: &Guard, result: &Compiled) {
+    fn paper(&mut self, ui: &mut Ui, cx: &Cx<'_>, guard: &Guard, result: &Compiled) {
         let p = Palette::get();
         let curves = library(&cx.prefs.values.curves);
         let now = ui.input(|i| i.time);
@@ -120,8 +121,8 @@ impl Haptics {
                 ui.horizontal_wrapped(|ui| {
                     ui.label(RichText::new(tr("Grip force")).font(widgets::heading(16.0)));
                     let ways = [
-                        (Way::Away, tr("Away from driver")),
-                        (Way::Back, tr("Towards driver")),
+                        Choice::new(Way::Away, tr("Away from driver")),
+                        Choice::new(Way::Back, tr("Towards driver")),
                     ];
                     kit::segmented(ui, &mut self.way, &ways);
                 });
@@ -185,40 +186,56 @@ impl Haptics {
     fn point_fields(&mut self, ui: &mut Ui, cx: &mut Cx<'_>, guard: &Guard, now: f64) {
         let n = self.p.points.len();
         let i = self.selected.min(n - 1);
-        let point = self.p.points[i];
+        let Some(&point) = self.p.points.get(i) else {
+            return;
+        };
         let fixed = guard.locked(point.x);
         let inner = i > 0 && i < n - 1;
-        ui.horizontal_wrapped(|ui| {
-            let title = format!("{} {} / {n}", tr("Point"), i + 1);
-            ui.label(RichText::new(title).font(widgets::heading(16.0)));
-            let plus = Some(Lucide::Plus);
-            let normal = kit::Button::Normal;
-            if controls::button(ui, plus, tr("Insert point"), normal, n < MAX_POINTS).clicked() {
-                self.insert_point(cx, guard, now);
-            }
-            if controls::button(ui, None, tr("Remove point"), normal, !fixed && inner).clicked() {
-                let mut next = self.p.clone();
-                next.points.remove(i);
-                self.change(next, now);
-                self.selected = i - 1;
-            }
-        });
-        let before = i.checked_sub(1).map_or(-END, |j| self.p.points[j].x);
+        self.point_buttons(ui, cx, guard, now);
+        let before = i.checked_sub(1).and_then(|j| self.p.points.get(j));
+        let before = before.map_or(-END, |k| k.x);
         let after = self.p.points.get(i + 1).map_or(END, |k| k.x);
         let mut angle = None;
         let mut away = None;
         let mut back = None;
-        ui.columns(3, |c| {
+        ui.columns_const(|[first, second, third]| {
             let label = format!("{} (°)", tr("Angle"));
             let range = before + 1..=after - 1;
             let free = !fixed && inner;
-            angle = field(&mut c[0], ("angle", i), &label, point.x, range, free);
+            angle = field(
+                first,
+                ("angle", i),
+                Field {
+                    label: &label,
+                    value: point.x,
+                    range,
+                    enabled: free,
+                },
+            );
             let label = format!("{} (N)", tr("Away from driver"));
             let force = -600..=600;
             let range = force.clone();
-            away = field(&mut c[1], ("away", i), &label, point.away, range, !fixed);
+            away = field(
+                second,
+                ("away", i),
+                Field {
+                    label: &label,
+                    value: point.away,
+                    range,
+                    enabled: !fixed,
+                },
+            );
             let label = format!("{} (N)", tr("Towards driver"));
-            back = field(&mut c[2], ("back", i), &label, point.back, force, !fixed);
+            back = field(
+                third,
+                ("back", i),
+                Field {
+                    label: &label,
+                    value: point.back,
+                    range: force,
+                    enabled: !fixed,
+                },
+            );
         });
         let one_or_both = |way| {
             if self.both {
@@ -241,6 +258,30 @@ impl Haptics {
         if let Some(next) = curve::move_point(&self.p, i, ways, guard, to) {
             self.change(next, now);
         }
+    }
+
+    /// The title of the chosen point, with what inserts and removes one.
+    fn point_buttons(&mut self, ui: &mut Ui, cx: &mut Cx<'_>, guard: &Guard, now: f64) {
+        let n = self.p.points.len();
+        let i = self.selected.min(n - 1);
+        // A point that is not there cannot be removed.
+        let fixed = self.p.points.get(i).is_none_or(|k| guard.locked(k.x));
+        let inner = i > 0 && i < n - 1;
+        ui.horizontal_wrapped(|ui| {
+            let title = format!("{} {} / {n}", tr("Point"), i + 1);
+            ui.label(RichText::new(title).font(widgets::heading(16.0)));
+            let plus = Some(Lucide::Plus);
+            let normal = kit::Button::Normal;
+            if controls::button(ui, plus, tr("Insert point"), normal, n < MAX_POINTS).clicked() {
+                self.insert_point(cx, guard, now);
+            }
+            if controls::button(ui, None, tr("Remove point"), normal, !fixed && inner).clicked() {
+                let mut next = self.p.clone();
+                next.points.remove(i);
+                self.change(next, now);
+                self.selected = i - 1;
+            }
+        });
     }
 
     fn insert_point(&mut self, cx: &mut Cx<'_>, guard: &Guard, now: f64) {
@@ -293,7 +334,16 @@ impl Haptics {
                         |ui| {
                             ui.set_width(width);
                             let label = format!("{} ({unit})", tr(label));
-                            field(ui, (key, index), &label, value, range, true)
+                            field(
+                                ui,
+                                (key, index),
+                                Field {
+                                    label: &label,
+                                    value,
+                                    range,
+                                    enabled: true,
+                                },
+                            )
                         },
                     )
                     .inner
@@ -317,8 +367,10 @@ impl Haptics {
                     next = Some(p);
                 } else if let Some(changed) = changed_detent(d, x, wide, force) {
                     let mut p = self.p.clone();
-                    p.detents[index] = changed;
-                    next = Some(p);
+                    if let Some(detent) = p.detents.get_mut(index) {
+                        *detent = changed;
+                        next = Some(p);
+                    }
                 }
             });
         }
@@ -332,11 +384,12 @@ impl Haptics {
         let now = ui.input(|i| i.time);
         ui.spacing_mut().item_spacing.y = 10.0;
         self.documents(ui, cx, now);
-        let (guard, result) = compiled(&self.p, cx.v, self.start.side);
+        let checked = compiled(&self.p, cx.v, self.start.side);
         self.selected = self.selected.min(self.p.points.len() - 1);
-        self.paper(ui, cx, &guard, &result);
-        let (guard, result) = compiled(&self.p, cx.v, self.start.side);
-        if extra_rest(&result.points, self.p.feel(), &guard) {
+        self.paper(ui, cx, &checked.guard, &checked.result);
+        // Again: the paper may have changed the curve.
+        let checked = compiled(&self.p, cx.v, self.start.side);
+        if extra_rest(&checked.result.points, self.p.feel(), &checked.guard) {
             let text = tr(
                 "New detent in the power range. Check the release simulation before activation.",
             );
@@ -348,11 +401,11 @@ impl Haptics {
                 "Points show the base curve. Solid lines include strength, spring, friction and detents. The red area protects emergency braking.",
             ),
         );
-        if let Some(error) = result.error {
+        if let Some(error) = checked.result.error {
             let text = RichText::new(tr(error)).size(14.0).color(p.danger);
             ui.label(text.font(widgets::heading(14.0)));
         }
-        self.point_fields(ui, cx, &guard, now);
+        self.point_fields(ui, cx, &checked.guard, now);
         self.detents(ui, now);
     }
 }

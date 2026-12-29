@@ -30,7 +30,7 @@ pub struct Force {
     pub force: i32,
 }
 
-#[derive(Debug, PartialEq)]
+#[derive(Debug, PartialEq, Eq)]
 pub struct Feel {
     /// The number of the feel: 1 is S1.
     pub id: u8,

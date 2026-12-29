@@ -3,7 +3,7 @@ use std::io::{ErrorKind, Read, Write};
 use std::net::{TcpStream, ToSocketAddrs};
 use std::time::{Duration, Instant};
 
-use crate::error::{Error, Result};
+use crate::error::{BridgeError, Result};
 
 use super::protocol::{parse_key, with_checksum};
 
@@ -19,24 +19,33 @@ pub struct WifiStream {
 }
 
 /// `key` is the password that the desk told over the cable.
+///
+/// # Errors
+///
+/// Fails without a password, when the desk is not found or does not answer, and when it refuses the password.
 pub fn connect(key: Option<&str>) -> Result<WifiStream> {
-    let key = key.ok_or(Error::NeedsCable)?;
-    let addresses = (HOST, PORT).to_socket_addrs().map_err(Error::NotOnWifi)?;
-    let mut failed = Error::NotOnWifi(ErrorKind::NotFound.into());
+    let key = key.ok_or(BridgeError::NeedsCable)?;
+    let addresses = (HOST, PORT)
+        .to_socket_addrs()
+        .map_err(BridgeError::NotOnWifi)?;
+    let mut failed = BridgeError::NotOnWifi(ErrorKind::NotFound.into());
     for address in addresses {
         match TcpStream::connect_timeout(&address, SILENCE) {
             Ok(socket) => {
-                let mut stream = WifiStream::new(socket).map_err(Error::WifiSilent)?;
+                let mut stream = WifiStream::new(socket).map_err(BridgeError::WifiSilent)?;
                 stream.log_in(key)?;
                 return Ok(stream);
             }
-            Err(e) => failed = Error::WifiSilent(e),
+            Err(e) => failed = BridgeError::WifiSilent(e),
         }
     }
     Err(failed)
 }
 
 impl WifiStream {
+    /// # Errors
+    ///
+    /// Fails when the socket does not take its settings.
     pub fn new(socket: TcpStream) -> std::io::Result<Self> {
         socket.set_read_timeout(Some(Duration::from_millis(100)))?;
         socket.set_write_timeout(Some(Duration::from_millis(100)))?;
@@ -48,23 +57,27 @@ impl WifiStream {
     }
 
     /// The desk sends nothing before the right password.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the desk does not answer, or refuses because of the password, another computer or old firmware.
     pub fn log_in(&mut self, key: &str) -> Result {
         self.write_all(with_checksum(&format!("$W,{key}")).as_bytes())
-            .map_err(Error::WifiSilent)?;
+            .map_err(BridgeError::WifiSilent)?;
         // Byte by byte: what follows the answer belongs to the reader.
         let (mut line, mut byte) = (Vec::new(), [0u8]);
         while byte[0] != b'\n' && line.len() < 64 {
             match self.read(&mut byte) {
                 Ok(_) => line.push(byte[0]),
                 Err(e) if e.kind() == ErrorKind::TimedOut => {}
-                Err(e) => return Err(Error::WifiSilent(e)),
+                Err(e) => return Err(BridgeError::WifiSilent(e)),
             }
         }
         match parse_key(String::from_utf8_lossy(&line).trim()) {
             Some("ok") => Ok(()),
-            Some("no") => Err(Error::NeedsCable),
-            Some("busy") => Err(Error::Busy),
-            _ => Err(Error::OldFirmware),
+            Some("no") => Err(BridgeError::NeedsCable),
+            Some("busy") => Err(BridgeError::Busy),
+            _ => Err(BridgeError::OldFirmware),
         }
     }
 }
@@ -127,11 +140,11 @@ mod tests {
         let ok = [line("$W,ok"), b"$A,1"].concat().leak();
         let (taken, rest) = ask(ok);
         assert!(taken.is_ok() && rest == b"$A,1");
-        assert!(matches!(ask(line("$W,no")).0, Err(Error::NeedsCable)));
-        assert!(matches!(ask(line("$W,busy")).0, Err(Error::Busy)));
+        assert!(matches!(ask(line("$W,no")).0, Err(BridgeError::NeedsCable)));
+        assert!(matches!(ask(line("$W,busy")).0, Err(BridgeError::Busy)));
         let old = ask(b"$A,8192,4096,0|B,0000000000000000|C,0000\n").0;
-        assert!(matches!(old, Err(Error::OldFirmware)));
-        assert!(matches!(connect(None), Err(Error::NeedsCable)));
+        assert!(matches!(old, Err(BridgeError::OldFirmware)));
+        assert!(matches!(connect(None), Err(BridgeError::NeedsCable)));
     }
 
     #[test]
