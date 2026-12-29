@@ -1,0 +1,790 @@
+//! The DragonBridge app.
+
+// No console window beside it on Windows. Its log goes into a file.
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+
+mod about;
+mod auto_connect;
+mod buttons;
+mod buttons_picture;
+mod controller;
+mod demo;
+mod desk_buttons;
+mod desk_page;
+mod desk_stage;
+mod editor;
+mod feels;
+mod first_run;
+mod functions;
+mod haptics;
+mod haptics_controls;
+mod haptics_curve;
+mod haptics_device;
+mod haptics_graph;
+mod haptics_simulator;
+mod i18n;
+mod lcd;
+mod lever;
+mod levers;
+mod levers_assignment;
+mod levers_calibration;
+mod levers_haptics;
+mod levers_picture;
+mod levers_widgets;
+mod live;
+mod log_drawer;
+mod page;
+mod prefs;
+#[cfg(test)]
+mod profile_tests;
+mod readout;
+mod ready;
+mod screen;
+mod service;
+mod settings;
+mod signals;
+mod telemetry;
+mod twin;
+mod vehicles;
+mod viewport;
+mod widgets;
+
+use std::time::{Duration, Instant};
+
+use dragon_bridge_ui as kit;
+use egui::{Align2, Color32, FontId, Key, Pos2, Rect, Sense, Stroke, UiBuilder, pos2, vec2};
+use egui_lucide::Lucide;
+
+use dragon_bridge_ui::Palette;
+use i18n::tr;
+use live::{Link, View};
+use page::{Content, Cx, Draft, Nav, Notice, Page};
+use prefs::{Prefs, Theme};
+use widgets::{heading, icon};
+
+const HEADER: f32 = 66.0;
+const FOOTER: f32 = 38.0;
+const SAVE_BAR: f32 = 52.0;
+const INSET: f32 = 28.0;
+/// How long a message stays.
+const NOTICE: Duration = Duration::from_secs(6);
+
+/// Every page keeps its state while another one is open.
+#[derive(Default)]
+struct Pages {
+    levers: levers::Levers,
+    buttons: buttons::Buttons,
+    screen: screen::Screen,
+    telemetry: telemetry::Telemetry,
+    vehicles: vehicles::Vehicles,
+    editor: editor::Editor,
+    haptics: haptics::Haptics,
+    service: service::Service,
+    settings: settings::Settings,
+}
+
+impl Pages {
+    /// None is the first page, which has nothing of its own.
+    fn get(&mut self, page: Page) -> Option<&mut dyn Content> {
+        Some(match page {
+            Page::Desk => return None,
+            Page::Levers => &mut self.levers,
+            Page::Buttons => &mut self.buttons,
+            Page::Screen => &mut self.screen,
+            Page::Telemetry => &mut self.telemetry,
+            Page::Vehicles => &mut self.vehicles,
+            Page::Editor => &mut self.editor,
+            Page::Haptics => &mut self.haptics,
+            Page::Service => &mut self.service,
+            Page::Settings => &mut self.settings,
+        })
+    }
+}
+
+struct App {
+    desk: viewport::Viewport,
+    link: Link,
+    nav: Nav,
+    draft: Draft,
+    prefs: Prefs,
+    pages: Pages,
+    demo: demo::Demo,
+    log: log_drawer::LogDrawer,
+    /// The language the bridge knows.
+    language: &'static str,
+    notice: Option<(Notice, Instant)>,
+    /// The window was asked to close while something is not saved.
+    closing: bool,
+}
+
+impl App {
+    fn new(
+        cc: &eframe::CreationContext<'_>,
+        bridge: dragon_bridge::state::Bridge,
+        prefs: Prefs,
+    ) -> Result<Self, String> {
+        dragon_bridge_ui::install(&cc.egui_ctx);
+        i18n::install();
+        let language = prefs.language();
+        dragon_bridge::commands::profile::set_language(language.into(), &bridge)?;
+        let ctx = cc.egui_ctx.clone();
+        Ok(Self {
+            desk: viewport::Viewport::new()?,
+            link: Link::new(bridge, move || ctx.request_repaint()),
+            nav: Nav::default(),
+            draft: Draft::default(),
+            prefs,
+            pages: Pages::default(),
+            demo: demo::Demo::default(),
+            log: log_drawer::LogDrawer::default(),
+            language,
+            notice: None,
+            closing: false,
+        })
+    }
+
+    fn header(&mut self, ui: &mut egui::Ui, rect: Rect, v: &View) {
+        let p = Palette::get();
+        let y = rect.center().y;
+        ui.painter().rect_filled(rect, 0.0, p.card);
+        let line = Stroke::new(1.0, p.line);
+        ui.painter().hline(rect.x_range(), rect.bottom(), line);
+        logo(ui, pos2(rect.left() + 44.0, y));
+        let at = pos2(rect.left() + 70.0, y);
+        let ink = p.ink;
+        let name = ui
+            .painter()
+            .text(at, Align2::LEFT_CENTER, "DragonBridge", heading(20.0), ink);
+
+        let mut left = name.right() + 40.0;
+        for (page, picture, label) in [
+            (Page::Desk, Lucide::Box, tr("Desk")),
+            (Page::Vehicles, Lucide::TrainFront, tr("Vehicles")),
+            (Page::Service, Lucide::Wrench, tr("Service")),
+        ] {
+            let active = match page {
+                Page::Desk => self.nav.page.beside_the_desk() || self.nav.page == Page::Haptics,
+                Page::Vehicles => matches!(self.nav.page, Page::Vehicles | Page::Editor),
+                _ => self.nav.page == page,
+            };
+            let ink = if active { p.primary } else { p.dim };
+            let text = ui
+                .painter()
+                .layout_no_wrap(label.into(), heading(15.0), ink);
+            let width = text.size().x + 58.0;
+            let at = Rect::from_min_size(pos2(left, rect.top()), vec2(width, rect.height()));
+            left += width + 4.0;
+            let tab = ui.interact(at, ui.scope_id().with(("page", label)), Sense::click());
+            tab.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, active, label));
+            if tab.hovered() || tab.has_focus() {
+                ui.painter()
+                    .rect_filled(at.shrink2(vec2(0.0, 12.0)), 6.0, p.hover);
+            }
+            if active {
+                let under = Rect::from_min_max(
+                    pos2(at.left() + 8.0, at.bottom() - 3.0),
+                    at.max - vec2(8.0, 0.0),
+                );
+                ui.painter().rect_filled(under, 0.0, p.primary);
+            }
+            icon(ui, picture, pos2(at.left() + 24.0, y), 18.0, ink);
+            ui.painter()
+                .galley(pos2(at.left() + 41.0, y - text.size().y / 2.0), text, ink);
+            if tab.clicked() {
+                self.nav.go(page);
+            }
+        }
+
+        let mut right = rect.right() - 24.0;
+        let mut item =
+            |ui: &mut egui::Ui, picture: Lucide, text: &str, tip: &str, color: Color32| {
+                let label = ui
+                    .painter()
+                    .layout_no_wrap(text.into(), heading(14.0), p.ink);
+                let width = if text.is_empty() {
+                    32.0
+                } else {
+                    label.size().x + 42.0
+                };
+                let at = Rect::from_min_size(pos2(right - width, y - 16.0), vec2(width, 32.0));
+                right -= width + 4.0;
+                let id = ui.scope_id().with(("header", tip));
+                let button = ui.interact(at, id, Sense::click()).on_hover_text(tip);
+                button.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tip));
+                if button.hovered() || button.has_focus() {
+                    ui.painter().rect_filled(at, 6.0, p.hover);
+                }
+                icon(ui, picture, pos2(at.left() + 16.0, y), 16.0, color);
+                let at = pos2(at.left() + 31.0, y - label.size().y / 2.0);
+                ui.painter().galley(at, label, p.ink);
+                button.clicked()
+            };
+        let mut settings = item(ui, Lucide::Settings, "", tr("Settings"), p.ink);
+        let dark = dragon_bridge_ui::theme::is_dark();
+        let (sun, theme) = if dark {
+            (Lucide::Sun, tr("Light theme"))
+        } else {
+            (Lucide::Moon, tr("Dark theme"))
+        };
+        if item(ui, sun, "", theme, p.ink) {
+            self.prefs.values.theme = if dark { Theme::Light } else { Theme::Dark };
+        }
+        let state = |on: bool| if on { p.success } else { p.dim };
+        settings |= item(ui, Lucide::Activity, "SimRail", game_text(v), state(v.game));
+        let (plug, port) = match &v.port {
+            None => (Lucide::Unplug, tr("Disconnected")),
+            Some(_) if v.wireless() => (Lucide::Wifi, "Wi-Fi"),
+            Some(_) => (Lucide::Usb, "USB"),
+        };
+        let on = v.port.is_some();
+        let desk = if on {
+            tr("Desk connected")
+        } else {
+            tr("Desk not connected")
+        };
+        settings |= item(ui, plug, port, desk, state(on));
+        if settings {
+            self.nav.go(Page::Settings);
+        }
+    }
+
+    fn footer(&mut self, ui: &mut egui::Ui, rect: Rect, v: &View) {
+        let p = Palette::get();
+        let y = rect.center().y;
+        ui.painter().rect_filled(rect, 0.0, p.card);
+        let line = Stroke::new(1.0, p.line);
+        ui.painter().hline(rect.x_range(), rect.top(), line);
+        let live = self.demo.on || v.port.is_some() && v.receiving();
+        let dot = if live { p.success } else { p.dim };
+        ui.painter()
+            .circle_filled(pos2(rect.left() + 32.0, y), 4.0, dot);
+        let desk = match &v.port {
+            _ if self.demo.on => tr("Simulated inputs · offline").to_owned(),
+            None => tr("Desk not connected").to_owned(),
+            Some(port) if live => format!("{port} · {}", tr("Desk live")),
+            Some(port) => format!("{port} · {}", tr("No desk frames")),
+        };
+        let font = FontId::proportional(12.0);
+        let at = pos2(rect.left() + 44.0, y);
+        let end = ui
+            .painter()
+            .text(at, Align2::LEFT_CENTER, desk, font.clone(), p.dim)
+            .right();
+        ui.painter().vline(end + 16.0, y - 8.0..=y + 8.0, line);
+        let at = pos2(end + 32.0, y);
+        ui.painter()
+            .text(at, Align2::LEFT_CENTER, game_text(v), font.clone(), p.dim);
+
+        let at = Rect::from_min_max(
+            pos2(rect.right() - 112.0, rect.top() + 5.0),
+            rect.max - vec2(24.0, 5.0),
+        );
+        let log = ui.interact(at, ui.scope_id().with("log"), Sense::click());
+        let open = self.nav.log_open;
+        log.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, open, tr("Log")));
+        if open || log.hovered() || log.has_focus() {
+            ui.painter().rect_filled(at, 4.0, p.hover);
+        }
+        icon(ui, Lucide::FileText, pos2(at.left() + 14.0, y), 14.0, p.dim);
+        ui.painter().text(
+            pos2(at.left() + 28.0, y),
+            Align2::LEFT_CENTER,
+            tr("Log"),
+            font,
+            p.dim,
+        );
+        if log.clicked() {
+            self.nav.log_open = !open;
+        }
+    }
+
+    /// Appears under every page as long as the vehicle has changes that are not saved.
+    fn save_bar(&mut self, ui: &mut egui::Ui, rect: Rect, v: &View) {
+        let Some(profile) = self.draft.profile(v) else {
+            return;
+        };
+        let p = Palette::get();
+        let name = if profile.locomotive.is_empty() {
+            &profile.name
+        } else {
+            &profile.locomotive
+        };
+        let text = i18n::format("Unsaved changes: {name}", &[("name", name)]);
+        ui.painter().rect_filled(rect, 0.0, p.card);
+        let top = Rect::from_min_size(rect.min, vec2(rect.width(), 2.0));
+        ui.painter().rect_filled(top, 0.0, p.primary);
+        let layout = egui::Layout::right_to_left(egui::Align::Center);
+        let inside = rect.shrink2(vec2(INSET, 0.0));
+        ui.scope_builder(UiBuilder::new().max_rect(inside).layout(layout), |ui| {
+            if kit::button(ui, tr("Save"), kit::Button::Primary).clicked() {
+                self.save(v);
+            }
+            if kit::button(ui, tr("Undo"), kit::Button::Normal).clicked() {
+                self.draft.discard();
+            }
+            ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                ui.add(
+                    egui::Label::new(egui::RichText::new(text).size(14.0).color(p.ink)).truncate(),
+                );
+            });
+        });
+    }
+
+    fn save(&mut self, _v: &View) {
+        if !self.draft.dirty() {
+            return;
+        }
+        match self.draft.save(&self.link) {
+            Ok(()) => self.nav.say(tr("Changes saved")),
+            Err(e) => self.nav.complain(i18n::error(&e)),
+        }
+    }
+
+    /// Whether leaving the window or the vehicle would lose something.
+    fn dirty(&mut self) -> bool {
+        let page = self.nav.page;
+        self.draft.dirty() || self.pages.get(page).is_some_and(|p| p.dirty())
+    }
+
+    /// Goes to the page that was asked for, once nothing gets lost by it.
+    fn travel(&mut self, ctx: &egui::Context, v: &View, gpu: Option<&egui_wgpu::RenderState>) {
+        let Some(next) = self.nav.wanted else { return };
+        let page = self.nav.page;
+        let current = self.pages.get(page).filter(|p| next != page && p.dirty());
+        if let Some(current) = current {
+            match discard_question(ctx) {
+                None => return,
+                Some(false) => {
+                    self.nav.wanted = None;
+                    return;
+                }
+                Some(true) => current.discard(),
+            }
+        }
+        self.nav.wanted = None;
+        if next != page
+            && let Some(left) = self.pages.get(page)
+        {
+            left.leave(&self.link);
+        }
+        self.nav.page = next;
+        let mut cx = Cx {
+            v,
+            link: &self.link,
+            nav: &mut self.nav,
+            draft: &mut self.draft,
+            prefs: &mut self.prefs,
+            desk: &mut self.desk,
+            gpu,
+        };
+        if let Some(page) = self.pages.get(next) {
+            page.open(&mut cx);
+        }
+    }
+
+    fn shortcuts(&mut self, ui: &egui::Ui, v: &View, gpu: Option<&egui_wgpu::RenderState>) {
+        const NUMBERS: [Key; 8] = [
+            Key::Num1,
+            Key::Num2,
+            Key::Num3,
+            Key::Num4,
+            Key::Num5,
+            Key::Num6,
+            Key::Num7,
+            Key::Num8,
+        ];
+        // The haptics editor has keys of its own.
+        if self.nav.page == Page::Haptics {
+            return;
+        }
+        let pressed = |key| ui.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, key));
+        for (key, page) in NUMBERS.into_iter().zip(Page::SHORTCUTS) {
+            if pressed(key) {
+                self.nav.go(page);
+            }
+        }
+        if pressed(Key::J) {
+            self.nav.log_open = !self.nav.log_open;
+        }
+        if pressed(Key::S) {
+            let page = self.nav.page;
+            let mut cx = Cx {
+                v,
+                link: &self.link,
+                nav: &mut self.nav,
+                draft: &mut self.draft,
+                prefs: &mut self.prefs,
+                desk: &mut self.desk,
+                gpu,
+            };
+            if !self.pages.get(page).is_some_and(|p| p.save(&mut cx)) {
+                self.save(v);
+            }
+        }
+    }
+
+    fn close_guard(&mut self, ctx: &egui::Context) {
+        if ctx.input(|i| i.viewport().close_requested()) && self.dirty() {
+            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+            self.closing = true;
+        }
+        if !self.closing {
+            return;
+        }
+        match discard_question(ctx) {
+            None => {}
+            Some(false) => self.closing = false,
+            Some(true) => {
+                self.closing = false;
+                self.draft.discard();
+                let page = self.nav.page;
+                if let Some(page) = self.pages.get(page) {
+                    page.discard();
+                }
+                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+            }
+        }
+    }
+
+    fn notices(&mut self, ui: &egui::Ui, free: Rect) {
+        if let Some(problem) = self.link.problems().last() {
+            log::warn!("{problem}");
+            self.nav.complain(i18n::error(&problem));
+        }
+        if let Some(notice) = self.nav.take_notice() {
+            self.notice = Some((notice, Instant::now()));
+        }
+        let Some((notice, since)) = &self.notice else {
+            return;
+        };
+        let left = NOTICE.saturating_sub(since.elapsed());
+        let part = left.as_secs_f32() / NOTICE.as_secs_f32();
+        let (corner, close) = (free.shrink(16.0), tr("Close"));
+        let closed = kit::notice(ui.ctx(), corner, &notice.text, notice.bad, close, part);
+        ui.ctx().request_repaint_after(Duration::from_millis(100));
+        if closed || left.is_zero() {
+            self.notice = None;
+        }
+    }
+}
+
+fn game_text(v: &View) -> &'static str {
+    if v.game {
+        tr("SimRail connected")
+    } else {
+        tr("SimRail not connected")
+    }
+}
+
+fn discard_question(ctx: &egui::Context) -> Option<bool> {
+    let text = tr("You have unsaved changes. Discard them?");
+    widgets::ask(ctx, tr("Unsaved changes"), text, tr("Discard"))
+}
+
+/// A D from a pillar and an arch of a bridge.
+fn logo(ui: &egui::Ui, centre: Pos2) {
+    const SVG: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><rect width="1024" height="1024" rx="225" fill="#34507d"/><path fill="#eab038" d="M232 208H352V816H232Z"/><path fill="#fff" d="M408 208H488A304 304 0 0 1 488 816H408V696H488A184 184 0 0 0 488 328H408Z"/></svg>"##;
+    let rect = Rect::from_center_size(centre, vec2(32.0, 32.0));
+    egui::Image::from_bytes("bytes://dragon-bridge.svg", SVG.as_bytes()).paint_at(ui, rect);
+}
+
+impl eframe::App for App {
+    fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
+        let language = self.prefs.language();
+        let _language = dragon_bridge_ui::text::scope(language);
+        if language != self.language {
+            self.language = language;
+            self.draft.localize(language);
+            self.link.set_language(language);
+        }
+        let dark = self.prefs.dark(ui.ctx());
+        dragon_bridge_ui::theme::apply(ui.ctx(), dark);
+
+        let real = self.link.view();
+        let now = ui.input(|i| i.time);
+        let v = self
+            .demo
+            .view(real.clone(), now, &mut self.nav, &mut self.draft);
+        let gpu = frame.wgpu_render_state();
+        if !self.demo.on {
+            first_run::track(&v, &mut self.prefs.values.first_run);
+        }
+        self.shortcuts(ui, &v, gpu);
+        self.close_guard(ui.ctx());
+        self.travel(ui.ctx(), &v, gpu);
+        if self.nav.page == Page::Haptics {
+            self.pages.haptics.before(ui.ctx(), &v, &self.link);
+        }
+
+        let whole = ui.max_rect();
+        let (top, rest) = whole.split_top_bottom_at_y(whole.top() + HEADER);
+        let (rest, bottom) = rest.split_top_bottom_at_y(rest.bottom() - FOOTER);
+        let bar = if self.draft.dirty() { SAVE_BAR } else { 0.0 };
+        let (page, save_bar) = rest.split_top_bottom_at_y(rest.bottom() - bar);
+        ui.painter().rect_filled(page, 0.0, Palette::get().card);
+        self.header(ui, top, &real);
+
+        let mut cx = Cx {
+            v: &v,
+            link: &self.link,
+            nav: &mut self.nav,
+            draft: &mut self.draft,
+            prefs: &mut self.prefs,
+            desk: &mut self.desk,
+            gpu,
+        };
+        let name = cx.nav.page;
+        let content = self.pages.get(name);
+        if name.beside_the_desk() {
+            ui.scope_builder(UiBuilder::new().max_rect(page), |ui| {
+                desk_page::show(ui, &mut cx, &mut self.demo, content);
+            });
+        } else if let Some(content) = content {
+            ui.scope_builder(
+                UiBuilder::new().max_rect(page.shrink(INSET)).id_salt(name),
+                |ui| {
+                    content.show(ui, &mut cx);
+                },
+            );
+        }
+        if cx.nav.log_open {
+            ui.scope_builder(UiBuilder::new().max_rect(page).id_salt("log"), |ui| {
+                self.log.show(ui, &mut cx);
+            });
+        }
+        if bar > 0.0 {
+            self.save_bar(ui, save_bar, &v);
+        }
+        self.footer(ui, bottom, &real);
+        self.notices(ui, page);
+        if let Some(problem) = self.prefs.save_changes() {
+            self.nav.complain(problem);
+        }
+    }
+
+    fn on_exit(&mut self) {
+        // Also the pages that are not open: a force curve stays on the desk behind another page.
+        let bridge = &self.link.bridge;
+        self.pages.haptics.quit(bridge);
+        self.pages.service.quit(bridge);
+        self.pages.telemetry.quit(bridge);
+        dragon_bridge::stop(&self.link.bridge);
+    }
+}
+
+/// What happened since the last start. The run before stays beside it, for a report after a crash.
+fn start_log(file: &std::path::Path) {
+    // The first start has none.
+    let _ = std::fs::rename(file, file.with_extension("old.log"));
+    let mut log = env_logger::Builder::new();
+    log.filter_level(log::LevelFilter::Warn);
+    log.filter_module("dragon_bridge", log::LevelFilter::Info);
+    if let Ok(file) = std::fs::File::create(file) {
+        log.target(env_logger::Target::Pipe(Box::new(file)));
+    }
+    log.init();
+    std::panic::set_hook(Box::new(|panic| log::error!("{panic}")));
+}
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    // The same folder as before, so settings and own vehicles stay.
+    let dirs = directories::BaseDirs::new().ok_or("no home folder")?;
+    let data = dirs.data_dir().join("com.dragonbridge.app");
+    std::fs::create_dir_all(&data)?;
+    // Two running apps would take the connection to the game from each other. The system frees the file with the process.
+    let running = std::fs::File::create(data.join("running.lock"))?;
+    if let Err(std::fs::TryLockError::WouldBlock) = running.try_lock() {
+        rfd::MessageDialog::new()
+            .set_title("DragonBridge")
+            .set_description("DragonBridge is already running.")
+            .show();
+        return Ok(());
+    }
+    start_log(&data.join("dragon-bridge.log"));
+    let prefs = Prefs::load(data.join("window.json"));
+    let bridge = dragon_bridge::start(data, dragon_bridge::profile::profiles_dir());
+    let options = eframe::NativeOptions {
+        viewport: egui::ViewportBuilder::default()
+            .with_title("DragonBridge")
+            .with_icon(eframe::icon_data::from_png_bytes(include_bytes!(
+                "../icons/128x128@2x.png"
+            ))?)
+            .with_inner_size([1280.0, 720.0])
+            .with_min_inner_size([1024.0, 600.0]),
+        ..Default::default()
+    };
+    let create = move |cc: &eframe::CreationContext<'_>| -> Result<Box<dyn eframe::App>, _> {
+        let app = App::new(cc, bridge, prefs)?;
+        app.link.resume();
+        Ok(Box::new(app))
+    };
+    Ok(eframe::run_native(
+        "DragonBridge",
+        options,
+        Box::new(create),
+    )?)
+}
+
+/// A window with a made-up desk, for the tests of the pages. It opens no port and connects to no game.
+#[cfg(test)]
+mod testing {
+    use dragon_bridge::profile::ProfileDirs;
+    use dragon_bridge::state::{AppState, Bridge};
+    use egui_kittest::Harness;
+
+    use super::*;
+
+    pub type Window = Harness<'static, App>;
+
+    /// The Impuls at the desk, driving: connected, calibrated and with the game.
+    pub fn window(language: &str, page: Page) -> Window {
+        let mut prefs = Prefs::default();
+        prefs.values.language = language.into();
+        let mut window = Harness::builder()
+            .with_size([1600.0, 1000.0])
+            // Finished work of the other thread wakes the window for some more frames.
+            .with_max_steps(20)
+            .wgpu()
+            .build_eframe(|cc| {
+                let bundled =
+                    std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../profiles");
+                // Nothing is saved: the folder of the user does not exist.
+                let user = std::env::temp_dir().join("dragon-bridge-no-profiles");
+                let state = AppState {
+                    bridge_mode: "Mqtt".into(),
+                    profile_dirs: ProfileDirs { user, bundled },
+                    ..Default::default()
+                };
+                App::new(cc, Bridge::new(state), prefs).unwrap()
+            });
+        window.state().link.change(|v| {
+            v.profile = serde_json::from_str(include_str!("../../../profiles/impuls2-desk.json")).ok();
+            v.controller.axes = vec![8192, 0, -1, -1, -1, -1, -1, -1, 0];
+            v.simulator.timestamp = 1;
+            v.config = serde_json::from_str(r#"{"board":"Pico 2 W","version":"3.3.0","revision":7,"layout":1,"levers":[
+                {"source":6,"points":7,"low":0,"neutral":8192,"high":16383,"zone":4,"emergency":0,"brake":0,"feel":1,"strength":100,"damping":0},
+                {"source":10,"points":7,"low":0,"neutral":8192,"high":16383,"zone":4,"emergency":0,"brake":1,"feel":10,"strength":100,"damping":0}]}"#).ok();
+            v.live = serde_json::from_str(r#"{"revision":7,"lampSupply":true,"powerBoard":true,"portMv":20000,"lampVolts":true,"playing":false,"lights":"8000000000000000",
+                "levers":[{"raw":8192,"value":8192,"status":1,"temperature":35,"motor":3,"fault":0},{"raw":0,"value":0,"status":1,"temperature":35,"motor":3,"fault":0}]}"#).ok();
+            v.port = Some("USB".into());
+            v.game = true;
+            v.hear_a_frame();
+        });
+        window.state_mut().nav.go(page);
+        window.run();
+        window
+    }
+
+    /// Draws the window, and saves the picture into the folder `PICTURES` when that is set.
+    pub fn picture(window: &mut Window, name: &str) -> image::RgbaImage {
+        let picture = window.render().unwrap();
+        if let Some(folder) = std::env::var_os("PICTURES") {
+            let file = std::path::Path::new(&folder).join(format!("{name}.png"));
+            picture.save(file).unwrap();
+        }
+        picture
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use dragon_bridge_scene::Shot;
+    use egui_kittest::kittest::Queryable as _;
+
+    use super::testing::{picture, window};
+    use super::*;
+
+    #[test]
+    fn the_window_shows_the_desk_and_turns_to_a_part() {
+        let mut window = window("pl", Page::Desk);
+        window.get_by_label("Gotowy do jazdy");
+        let blue = picture(&mut window, "desk-light").get_pixel(560, 690).0;
+        assert!(blue[2] > blue[0] + 20, "no desk in the picture: {blue:?}");
+        window.get_all_by_label("Hamulec").next().unwrap().click();
+        window.run();
+        assert_eq!(
+            (window.state().nav.page, window.state().nav.lever),
+            (Page::Levers, 1)
+        );
+        assert_eq!(window.state().desk.shot(), Shot::TrainBrake);
+    }
+
+    #[test]
+    fn the_theme_changes_and_a_lost_desk_is_said() {
+        let mut window = window("en", Page::Desk);
+        window.get_by_label("Ready to drive");
+        window.get_by_label("Dark theme").click();
+        window.run();
+        window.get_by_label("Light theme");
+        picture(&mut window, "desk-dark");
+        window.state().link.change(|v| v.port = None);
+        window.run();
+        window.get_by_label("Connect the desk");
+    }
+
+    #[test]
+    fn the_desk_has_a_flat_picture_and_other_cameras() {
+        let mut window = window("en", Page::Desk);
+        window.get_by_label("2D").click();
+        window.run();
+        picture(&mut window, "desk-flat");
+        window.get_by_label("Drive/Brake").click();
+        window.run();
+        assert_eq!(window.state().nav.page, Page::Levers);
+        picture(&mut window, "levers-flat");
+        window.get_by_label("3D").click();
+        window.state_mut().nav.go(Page::Desk);
+        window.run();
+        window.state_mut().desk.look(Shot::Overhead);
+        window.run();
+        assert_eq!(window.state().desk.shot(), Shot::Overhead);
+        picture(&mut window, "desk-overhead");
+    }
+
+    #[test]
+    fn another_language_keeps_unsaved_changes() {
+        let mut window = window("en", Page::Desk);
+        let app = window.state_mut();
+        let v = app.link.view();
+        app.draft.change(&v, |p| p.axes[1].name = "Mine".into());
+        app.prefs.values.language = "pl".into();
+        window.run();
+        let app = window.state();
+        assert!(app.draft.dirty());
+        let v = app.link.view();
+        let axes = &app.draft.profile(&v).unwrap().axes;
+        assert_eq!(
+            (axes[0].name.as_str(), axes[1].name.as_str()),
+            ("Jazda/Hamulec", "Mine")
+        );
+    }
+
+    #[test]
+    fn changes_ask_for_a_save_and_can_be_undone() {
+        let mut window = window("en", Page::Desk);
+        let app = window.state_mut();
+        let v = app.link.view();
+        app.draft.change(&v, |p| p.locomotive = "Other".into());
+        window.run();
+        window.get_by_label("Unsaved changes: Other");
+        picture(&mut window, "save-bar");
+        window.get_by_label("Undo").click();
+        window.run();
+        assert!(!window.state().draft.dirty());
+    }
+
+    #[test]
+    fn every_page_opens_in_both_languages() {
+        for language in ["en", "pl"] {
+            let mut window = window(language, Page::Desk);
+            for page in Page::SHORTCUTS
+                .into_iter()
+                .chain([Page::Haptics, Page::Editor])
+            {
+                window.state_mut().nav.go(page);
+                window.run();
+                assert_eq!(window.state().nav.page, page);
+            }
+        }
+    }
+}

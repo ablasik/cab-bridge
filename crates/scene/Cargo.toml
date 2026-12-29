@@ -1,0 +1,12 @@
+[package]
+name = "dragon-bridge-scene"
+description = "The 3D desk: model, lights, camera and picking"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+flate2 = "1.1"
+serde_json = "1"
+threers = { version = "=0.1.8", default-features = false, features = ["render"] }

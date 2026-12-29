@@ -48,8 +48,8 @@ Needs [Arduino IDE 2](https://www.arduino.cc/en/software) or `arduino-cli`. The 
 the toolchain.
 
 ```bash
-pnpm build:firmware   # build/firmware/dragonbridge-<board>.uf2
-pnpm test:firmware    # lever maths and settings, runs on the PC
+cargo tool firmware        # build/firmware/dragonbridge-<board>.uf2
+cargo tool test-firmware   # lever maths and settings, runs on the PC
 ```
 
 Hold BOOTSEL while plugging the Pico in and copy the file for your board onto the drive that appears.

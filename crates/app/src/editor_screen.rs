@@ -1,0 +1,160 @@
+//! The functions operated from the controller's own screen.
+
+use dragon_bridge::models::{ControllerProfile, ScreenControl, ScreenOption};
+use dragon_bridge_ui as kit;
+use egui::{Ui, vec2};
+use egui_lucide::Lucide;
+
+use super::fields::*;
+use crate::i18n::{self, tr};
+use crate::widgets::note;
+
+/// Limits of the controller's screen (src-firmware/firmware/telemetry.h).
+const MAX_CONTROLS: usize = 32;
+const MAX_LABEL: usize = 16;
+const MAX_VALUE: usize = 8;
+
+const TYPES: [(&str, &str); 3] = [
+    ("toggle", /* tr */ "On/off"),
+    ("momentary", /* tr */ "Push"),
+    ("choice", /* tr */ "Choice"),
+];
+
+fn new_control() -> ScreenControl {
+    let option = |label: &str, value| ScreenOption {
+        label: label.into(),
+        value,
+    };
+    ScreenControl {
+        label: String::new(),
+        control_type: "toggle".into(),
+        mqtt_topic: String::new(),
+        options: vec![option(tr("Off"), 0.0), option(tr("On"), 1.0)],
+        confirm: false,
+        hidden: false,
+    }
+}
+
+pub fn show(ui: &mut Ui, d: &mut ControllerProfile) {
+    let controls = &mut d.screen_controls;
+    let count = i18n::format(
+        "{n}/{max} functions on the controller's screen",
+        &[
+            ("n", &controls.len().to_string()),
+            ("max", &MAX_CONTROLS.to_string()),
+        ],
+    );
+    if head(
+        ui,
+        &count,
+        tr("Add function"),
+        controls.len() < MAX_CONTROLS,
+    ) {
+        controls.push(new_control());
+    }
+    let mut removed = None;
+    for (at, control) in controls.iter_mut().enumerate() {
+        ui.push_id(at, |ui| {
+            card(ui, |ui| {
+                if first_line(ui, control) {
+                    removed = Some(at);
+                }
+                options(ui, control);
+            });
+        });
+    }
+    if let Some(at) = removed {
+        controls.remove(at);
+    }
+}
+
+fn caption(ui: &mut Ui, width: f32, text: &str, add: impl FnOnce(&mut Ui) -> egui::Response) {
+    ui.allocate_ui(vec2(width, 48.0), |ui| {
+        ui.vertical(|ui| {
+            ui.set_width(width);
+            ui.spacing_mut().combo_width = width;
+            let id = ui.label(egui::RichText::new(text).size(12.0)).id;
+            add(ui).labelled_by(id);
+        });
+    });
+}
+
+/// Label, type and topic. True when the function is to be removed.
+fn first_line(ui: &mut Ui, control: &mut ScreenControl) -> bool {
+    ui.horizontal(|ui| {
+        caption(ui, 150.0, tr("Label"), |ui| {
+            text(ui, &mut control.label, tr("e.g. Wiper"), Some(MAX_LABEL))
+        });
+        caption(ui, 130.0, tr("Type"), |ui| {
+            let response = choose(ui, "type", &mut control.control_type, &TYPES);
+            // Only a choice has more than two values.
+            if control.control_type != "choice" {
+                control.options.truncate(2);
+            }
+            response
+        });
+        let width = (ui.available_width() - 40.0).max(120.0);
+        caption(ui, width, tr("MQTT Topic"), |ui| {
+            let hint = example("physics_input_impuls/wiper");
+            text(ui, &mut control.mqtt_topic, &hint, None)
+        });
+        let name = if control.label.is_empty() {
+            tr("function")
+        } else {
+            &control.label
+        };
+        let remove = i18n::format("Remove {name}", &[("name", name)]);
+        icon_button(ui, Lucide::Trash, &remove, true).clicked()
+    })
+    .inner
+}
+
+fn options(ui: &mut Ui, control: &mut ScreenControl) {
+    ui.horizontal_wrapped(|ui| {
+        let momentary = control.control_type == "momentary";
+        let many = control.options.len() > 2;
+        let mut removed = None;
+        for (at, option) in control.options.iter_mut().enumerate() {
+            let number_of = (at + 1).to_string();
+            if momentary {
+                note(
+                    ui,
+                    if at == 0 {
+                        tr("Released")
+                    } else {
+                        tr("Pressed")
+                    },
+                );
+            } else {
+                ui.allocate_ui(vec2(96.0, 28.0), |ui| {
+                    let name = i18n::format("Name of value {n}", &[("n", &number_of)]);
+                    let field = text(ui, &mut option.label, "", Some(MAX_VALUE));
+                    field.widget_info(|| {
+                        egui::WidgetInfo::labeled(egui::Role::TextInput, true, &name)
+                    });
+                });
+            }
+            let name = i18n::format("Value {n}", &[("n", &number_of)]);
+            let value = any_number(ui, &mut option.value);
+            value.widget_info(|| egui::WidgetInfo::labeled(egui::Role::SpinButton, true, &name));
+            if many {
+                let name = i18n::format("Remove value {name}", &[("name", &option.label)]);
+                if icon_button(ui, Lucide::X, &name, false).clicked() {
+                    removed = Some(at);
+                }
+            }
+        }
+        if let Some(at) = removed {
+            control.options.remove(at);
+        }
+        if control.control_type == "choice"
+            && kit::button(ui, tr("Add value"), kit::Button::Normal).clicked()
+        {
+            control.options.push(ScreenOption {
+                label: String::new(),
+                value: 0.0,
+            });
+        }
+        kit::checkbox(ui, tr("Ask first"), &mut control.confirm);
+    });
+}

@@ -1,4 +1,4 @@
-// The settings page of the firmware on a PC, with made-up readings. serve.mjs compiles and runs it.
+// The settings page of the firmware on a PC, with made-up readings. `cargo tool settings-page` compiles and runs it.
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>

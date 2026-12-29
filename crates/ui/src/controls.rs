@@ -1,0 +1,378 @@
+//! The controls of egui in the sizes of DragonBridge, and the few that egui lacks.
+
+use std::ops::RangeInclusive;
+
+use egui::emath::Numeric;
+use egui::{
+    Align2, AsIdSalt, Color32, ComboBox, DragValue, FontId, Id, Image, IntoAtoms, Rect, Response,
+    Role, Sense, Stroke, TextEdit, Ui, UiBuilder, WidgetInfo, pos2, vec2,
+};
+use egui_lucide::Lucide;
+
+use crate::fonts::heading;
+use crate::theme::{HEIGHT, Palette, RADIUS};
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Button {
+    #[default]
+    Normal,
+    Primary,
+    /// It stops or deletes something.
+    Danger,
+    /// Without a frame until the pointer is on it.
+    Ghost,
+    Small,
+    /// A small one that is on.
+    SmallSelected,
+}
+
+impl Button {
+    /// Fill, edge and text; None is that of the style.
+    fn colors(self) -> Option<(Color32, Color32)> {
+        let p = Palette::get();
+        match self {
+            Self::Primary => Some((p.primary, p.on_primary)),
+            Self::Danger => Some((p.danger, p.card)),
+            Self::SmallSelected => Some((p.chosen, p.ink)),
+            Self::Normal | Self::Ghost | Self::Small => None,
+        }
+    }
+
+    fn small(self) -> bool {
+        matches!(self, Self::Small | Self::SmallSelected)
+    }
+
+    /// The colour of its text, for an icon beside it.
+    pub fn ink(self) -> Color32 {
+        self.colors().map_or(Palette::get().ink, |(_, ink)| ink)
+    }
+}
+
+/// An icon to put before the text of a button: `(icon(..), "Save")`.
+pub fn icon(icon: Lucide, size: f32, color: Color32) -> Image<'static> {
+    icon.size(size).color(color).image()
+}
+
+pub fn button<'a>(ui: &mut Ui, label: impl IntoAtoms<'a>, kind: Button) -> Response {
+    let height = if kind.small() { 28.0 } else { HEIGHT };
+    sized(ui, label, kind, vec2(0.0, height))
+}
+
+/// A button as wide as there is room.
+pub fn wide_button<'a>(ui: &mut Ui, label: impl IntoAtoms<'a>, kind: Button) -> Response {
+    let size = vec2(ui.available_width(), HEIGHT);
+    sized(ui, label, kind, size)
+}
+
+/// A button that fills a place.
+pub fn button_at<'a>(
+    ui: &mut Ui,
+    id: impl AsIdSalt,
+    place: Rect,
+    label: impl IntoAtoms<'a>,
+    kind: Button,
+) -> Response {
+    let builder = UiBuilder::new().id_salt(id).max_rect(place);
+    ui.scope_builder(builder, |ui| sized(ui, label, kind, place.size()))
+        .inner
+}
+
+fn sized<'a>(ui: &mut Ui, label: impl IntoAtoms<'a>, kind: Button, size: egui::Vec2) -> Response {
+    ui.scope(|ui| {
+        if let Some((fill, ink)) = kind.colors() {
+            let widgets = &mut ui.visuals_mut().widgets;
+            for (look, light) in [
+                (&mut widgets.inactive, 1.0),
+                (&mut widgets.hovered, 0.9),
+                (&mut widgets.active, 0.8),
+            ] {
+                let fill = Palette::get().card.lerp_to_gamma(fill, light);
+                (look.weak_bg_fill, look.bg_stroke.color) = (fill, fill);
+                look.fg_stroke.color = ink;
+            }
+        }
+        if kind.small() {
+            ui.spacing_mut().button_padding = vec2(10.0, 4.0);
+        }
+        let mut button = egui::Button::new(label).min_size(size);
+        if kind == Button::Ghost {
+            button = button.frame_when_inactive(false);
+        }
+        // Its text stands in the middle, also when it is wider than it needs.
+        let layout = egui::Layout::centered_and_justified(egui::Direction::LeftToRight);
+        let response = if size.x > 0.0 {
+            ui.allocate_ui_with_layout(size, layout, |ui| ui.add(button))
+                .inner
+        } else {
+            ui.add(button)
+        };
+        focus_ring(ui, &response);
+        response
+    })
+    .inner
+}
+
+fn focus_ring(ui: &Ui, response: &Response) {
+    if response.has_focus() {
+        let ring = Stroke::new(2.0, Palette::get().primary);
+        let around = response.rect.expand(2.0);
+        ui.painter()
+            .rect_stroke(around, RADIUS + 2, ring, egui::StrokeKind::Middle);
+    }
+}
+
+/// A list that folds out, for one of `options`. It takes the width there is.
+pub fn dropdown<S: AsRef<str>>(
+    ui: &mut Ui,
+    id: impl AsIdSalt,
+    chosen: &mut usize,
+    options: &[S],
+) -> Response {
+    let shown = options.get(*chosen).map_or("", AsRef::as_ref);
+    let before = *chosen;
+    let mut response = dropdown_menu(ui, id, shown, |ui| {
+        for (i, option) in options.iter().enumerate() {
+            ui.selectable_value(chosen, i, option.as_ref());
+        }
+    });
+    if *chosen != before {
+        response.mark_changed();
+    }
+    response
+}
+
+/// The same with content of its own.
+pub fn dropdown_menu(
+    ui: &mut Ui,
+    id: impl AsIdSalt,
+    shown: &str,
+    add: impl FnOnce(&mut Ui),
+) -> Response {
+    ui.scope(|ui| {
+        ui.spacing_mut().interact_size.y = HEIGHT;
+        let combo = ComboBox::from_id_salt(id)
+            .width(ui.available_width())
+            .selected_text(shown)
+            .truncate()
+            .icon(|ui, at, _, _| {
+                let chevron = icon(Lucide::ChevronDown, 15.0, Palette::get().dim);
+                chevron.paint_at(ui, Rect::from_center_size(at.center(), vec2(15.0, 15.0)));
+            });
+        let menu = combo.show_ui(ui, |ui| {
+            ui.spacing_mut().interact_size.y = 30.0;
+            add(ui);
+        });
+        focus_ring(ui, &menu.response);
+        named(ui, menu.response)
+    })
+    .inner
+}
+
+/// A value outside of the range stays until the slider is moved.
+pub fn slider<T: Numeric>(
+    ui: &mut Ui,
+    value: &mut T,
+    range: RangeInclusive<T>,
+    step: f64,
+) -> Response {
+    ui.scope(|ui| {
+        ui.spacing_mut().slider_width = ui.available_width();
+        let p = Palette::get();
+        let v = ui.visuals_mut();
+        v.selection.bg_fill = p.primary;
+        v.widgets.inactive.bg_fill = p.track;
+        for look in [
+            &mut v.widgets.inactive,
+            &mut v.widgets.hovered,
+            &mut v.widgets.active,
+        ] {
+            look.fg_stroke = Stroke::new(1.5, p.primary);
+        }
+        let slider = egui::Slider::new(value, range)
+            .step_by(step)
+            .show_value(false)
+            .clamping(egui::SliderClamping::Edits);
+        ui.add(slider)
+    })
+    .inner
+}
+
+pub fn checkbox(ui: &mut Ui, label: &str, value: &mut bool) -> Response {
+    ui.scope(|ui| {
+        ui.visuals_mut().widgets.inactive.bg_stroke.color = Palette::get().edge;
+        ui.checkbox(value, label)
+    })
+    .inner
+}
+
+/// A knob in a pill, for a setting that acts at once. `label` is its name for a screen reader.
+pub fn switch(ui: &mut Ui, label: &str, on: &mut bool) -> Response {
+    let (rect, mut response) = ui.allocate_exact_size(vec2(36.0, 20.0), Sense::click());
+    if response.clicked() {
+        *on = !*on;
+        response.mark_changed();
+    }
+    let (now, enabled) = (*on, ui.is_enabled());
+    response.widget_info(|| WidgetInfo::selected(Role::CheckBox, enabled, now, label));
+    let p = Palette::get();
+    let part = ui.ctx().animate_bool_responsive(response.id, now);
+    let radius = rect.height() / 2.0;
+    let track = p.edge.lerp_to_gamma(p.primary, part);
+    ui.painter().rect_filled(rect, radius, track);
+    let x = egui::lerp(rect.left() + radius..=rect.right() - radius, part);
+    ui.painter()
+        .circle_filled(pos2(x, rect.center().y), radius - 2.0, p.card);
+    focus_ring(ui, &response);
+    response
+}
+
+fn field(ui: &mut Ui, edit: TextEdit<'_>, left: i8) -> Response {
+    ui.scope(|ui| {
+        ui.visuals_mut().widgets.inactive.bg_stroke = Stroke::new(1.0, Palette::get().edge);
+        let edit = edit
+            .margin(egui::Margin {
+                left,
+                right: 10,
+                top: 8,
+                bottom: 8,
+            })
+            .min_size(vec2(0.0, HEIGHT))
+            .align(Align2::LEFT_CENTER)
+            .desired_width(ui.available_width());
+        let response = ui.add(edit);
+        named(ui, response)
+    })
+    .inner
+}
+
+pub fn text_field(ui: &mut Ui, value: &mut String, hint: &str) -> Response {
+    let edit = TextEdit::singleline(value).hint_text(hint);
+    field(ui, edit, 10)
+}
+
+pub fn search_field(ui: &mut Ui, id: egui::Id, value: &mut String, hint: &str) -> Response {
+    let edit = TextEdit::singleline(value).id(id).hint_text(hint);
+    let response = field(ui, edit, 34);
+    let (ink, enabled) = (Palette::get().dim, ui.is_enabled());
+    let at = pos2(response.rect.left() + 19.0, response.rect.center().y);
+    icon(Lucide::Search, 15.0, ink).paint_at(ui, Rect::from_center_size(at, vec2(15.0, 15.0)));
+    let text = value.clone();
+    response.widget_info(|| {
+        let mut info = WidgetInfo::labeled(Role::TextInput, enabled, hint);
+        info.current_text_value = Some(text.clone());
+        info
+    });
+    response
+}
+
+/// A number to drag or type. One outside of the range stays until it is edited.
+pub fn number_field<T: Numeric>(
+    ui: &mut Ui,
+    value: &mut T,
+    range: RangeInclusive<T>,
+    speed: f64,
+) -> Response {
+    ui.scope(|ui| {
+        ui.visuals_mut().widgets.inactive.weak_bg_fill = Palette::get().card;
+        let number = DragValue::new(value)
+            .speed(speed)
+            .range(range)
+            .clamp_existing_to_range(false)
+            .min_size(vec2(72.0, HEIGHT));
+        let response = ui.add(number);
+        named(ui, response)
+    })
+    .inner
+}
+
+/// Tabs over the whole width. True when another one was chosen.
+pub fn segmented(ui: &mut Ui, chosen: &mut usize, labels: &[&str]) -> bool {
+    let p = Palette::get();
+    let before = *chosen;
+    let (whole, _) =
+        ui.allocate_exact_size(vec2(ui.available_width(), HEIGHT + 4.0), Sense::hover());
+    ui.painter().rect_filled(whole, RADIUS + 2, p.hover);
+    let width = (whole.width() - 6.0) / labels.len().max(1) as f32;
+    for (i, label) in labels.iter().enumerate() {
+        let left = whole.left() + 3.0 + i as f32 * width;
+        let at = Rect::from_min_size(
+            pos2(left, whole.top() + 3.0),
+            vec2(width, whole.height() - 6.0),
+        );
+        let tab = ui.interact(
+            at,
+            ui.scope_id().with(("segment", i, labels[0])),
+            Sense::click(),
+        );
+        if tab.clicked() {
+            *chosen = i;
+        }
+        let on = *chosen == i;
+        let enabled = ui.is_enabled();
+        tab.widget_info(|| WidgetInfo::selected(Role::Button, enabled, on, *label));
+        if on {
+            ui.painter().rect_filled(at, RADIUS, p.card);
+        }
+        let ink = if on || tab.hovered() { p.ink } else { p.dim };
+        let font = if on {
+            heading(14.0)
+        } else {
+            FontId::proportional(14.0)
+        };
+        let painter = ui.painter().with_clip_rect(at.intersect(ui.clip_rect()));
+        painter.text(at.center(), Align2::CENTER_CENTER, label, font, ink);
+        focus_ring(ui, &tab);
+    }
+    *chosen != before
+}
+
+/// A part of a page that folds.
+pub fn section<R>(
+    ui: &mut Ui,
+    id: impl AsIdSalt,
+    title: &str,
+    open: bool,
+    add: impl FnOnce(&mut Ui) -> R,
+) -> Option<R> {
+    let title = egui::RichText::new(title)
+        .font(heading(14.0))
+        .color(Palette::get().dim);
+    let folding = egui::CollapsingHeader::new(title)
+        .id_salt(id)
+        .default_open(open);
+    folding.show_unindented(ui, add).body_returned
+}
+
+/// The names in a form.
+const COLUMN: f32 = 124.0;
+
+/// The label of the row that is being drawn, for the controls in it.
+fn row_label() -> Id {
+    Id::unique("label of the row")
+}
+
+/// Takes its name from the row of the form it is in.
+fn named(ui: &Ui, response: Response) -> Response {
+    match ui.data(|d| d.get_temp(row_label())) {
+        Some(label) => response.labelled_by(label),
+        None => response,
+    }
+}
+
+/// A row of a form: its name in a column, the control in the rest.
+pub fn row<R>(ui: &mut Ui, label: &str, add: impl FnOnce(&mut Ui) -> R) -> R {
+    ui.horizontal(|ui| {
+        ui.set_min_height(HEIGHT);
+        let name = egui::RichText::new(label).color(Palette::get().dim);
+        let left = egui::Layout::left_to_right(egui::Align::Center);
+        let name = ui.allocate_ui_with_layout(vec2(COLUMN, HEIGHT), left, |ui| {
+            ui.set_min_size(vec2(COLUMN, HEIGHT));
+            ui.add(egui::Label::new(name).truncate())
+        });
+        ui.data_mut(|d| d.insert_temp(row_label(), name.inner.id));
+        let shown = add(ui);
+        ui.data_mut(|d| d.remove::<Id>(row_label()));
+        shown
+    })
+    .inner
+}

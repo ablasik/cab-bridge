@@ -1,0 +1,479 @@
+//! The force curve document and what may be done with it.
+//! Angles are whole 0.01 degrees and forces whole 0.01 N, in the file and on the wire.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+
+use crate::controller::Lever;
+use crate::feels::{Feel, factory};
+
+/// The end of the travel.
+pub const END: i32 = 4444;
+/// Where the model of the lever stops, in degrees.
+pub const STOP: f64 = 44.3;
+pub const MAX_POINTS: usize = 80;
+pub const MAX_DETENTS: usize = 8;
+const MAX_CURVES: usize = 160;
+const MAX_FILE: usize = 32768;
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Knot {
+    pub x: i32,
+    pub away: i32,
+    pub back: i32,
+}
+
+impl Knot {
+    pub fn force(&self, way: Way) -> i32 {
+        match way {
+            Way::Away => self.away,
+            Way::Back => self.back,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Way {
+    #[default]
+    Away,
+    Back,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Detent {
+    pub x: i32,
+    pub width: i32,
+    pub force: i32,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Profile {
+    pub version: u8,
+    pub name: String,
+    pub base: u8,
+    pub strength: u8,
+    pub damping: u8,
+    pub friction: i32,
+    pub spring: i32,
+    pub points: Vec<Knot>,
+    pub detents: Vec<Detent>,
+}
+
+impl Profile {
+    /// The document with its name trimmed, or None when any value is out of bounds.
+    pub fn checked(&self) -> Option<Self> {
+        let mut p = self.clone();
+        p.name = p.name.trim().to_owned();
+        let force = |f: i32| (-600..=600).contains(&f);
+        let angle = |x: i32| (-END..=END).contains(&x);
+        let ok = p.version == 1
+            && (1..=64).contains(&p.name.chars().count())
+            && (1..=10).contains(&p.base)
+            && (25..=100).contains(&p.strength)
+            && p.damping <= 100
+            && (0..=120).contains(&p.friction)
+            && (0..=10).contains(&p.spring)
+            && (2..=MAX_POINTS).contains(&p.points.len())
+            && p.detents.len() <= MAX_DETENTS
+            && p.points
+                .iter()
+                .all(|k| angle(k.x) && force(k.away) && force(k.back))
+            && p.points[0].x == -END
+            && p.points[p.points.len() - 1].x == END
+            && p.points.windows(2).all(|w| w[1].x > w[0].x)
+            && p.detents.iter().all(|d| {
+                angle(d.x)
+                    && (100..=3000).contains(&d.width)
+                    && (1..=400).contains(&d.force)
+                    && 2 * d.x.abs() + d.width <= 2 * END
+            });
+        ok.then_some(p)
+    }
+
+    pub fn feel(&self) -> &'static Feel {
+        feel(self.base)
+    }
+}
+
+/// The factory feel of a number, the first one for a number there is none of.
+pub fn feel(id: u8) -> &'static Feel {
+    let all = factory();
+    &all[usize::from(id).clamp(1, all.len()) - 1]
+}
+
+pub fn from_preset(f: &Feel, name: &str) -> Profile {
+    Profile {
+        version: 1,
+        name: name.into(),
+        base: f.id,
+        strength: 100,
+        damping: 0,
+        friction: 0,
+        spring: 0,
+        detents: Vec::new(),
+        points: f
+            .points
+            .iter()
+            .map(|&(x, y)| Knot {
+                x,
+                away: y,
+                back: y,
+            })
+            .collect(),
+    }
+}
+
+/// Rounds a half upwards, as the wire format was always made.
+fn round(v: f64) -> i32 {
+    (v + 0.5).floor() as i32
+}
+
+pub fn force_at(points: &[Knot], x: f64, way: Way) -> f64 {
+    let mut i = 1;
+    while i < points.len() - 1 && f64::from(points[i].x) < x {
+        i += 1;
+    }
+    let (a, b) = (points[i - 1], points[i]);
+    let part = ((x - f64::from(a.x)) / f64::from(b.x - a.x)).clamp(0.0, 1.0);
+    f64::from(a.force(way)) + f64::from(b.force(way) - a.force(way)) * part
+}
+
+/// What no curve may change: the neutral segment and the emergency braking.
+#[derive(Clone, Debug)]
+pub struct Guard {
+    pub lo: Knot,
+    pub hi: Knot,
+    pub brake: Vec<Knot>,
+}
+
+impl Guard {
+    pub fn locked(&self, x: i32) -> bool {
+        (self.lo.x..=self.hi.x).contains(&x) || self.brake.last().is_some_and(|b| x <= b.x)
+    }
+}
+
+/// Same integer truncation and endpoints as ForceCurve::fits on the Pico.
+/// Without the desk, use the preset's nearest restoring flank for the preview.
+pub fn protected_range(f: &Feel, lever: Option<&Lever>) -> Guard {
+    let p = from_preset(f, "").points;
+    let own = lever.filter(|l| l.feel == Some(f.id));
+    let at = if f.brake {
+        END
+    } else if f.id == 4 {
+        -END
+    } else if let Some(l) = own.filter(|l| l.points & 7 == 7) {
+        let way = if l.high > l.low { 36000 } else { -36000 };
+        (l.neutral - (l.high + l.low) / 2) * way / 16000
+    } else {
+        p.windows(2)
+            .filter(|w| w[0].away > 0 && w[1].away <= 0)
+            .map(|w| {
+                let (a, b) = (w[0], w[1]);
+                round(f64::from(a.x) + f64::from((b.x - a.x) * a.away) / f64::from(a.away - b.away))
+            })
+            .min_by_key(|root| root.abs())
+            .unwrap_or(0)
+    };
+    let i = (1..p.len()).find(|&i| p[i].x >= at);
+    let zone = own
+        .map_or(0, |l| round(l.emergency * 10.0))
+        .max(if matches!(f.id, 1 | 8) { 145 } else { 0 });
+    let last = -END + zone.max(145) * 9 + 200;
+    let brake = if zone > 0 || f.brake {
+        let end = p.iter().position(|k| k.x >= last).map_or(0, |i| i + 1);
+        p[..end].to_vec()
+    } else {
+        Vec::new()
+    };
+    Guard {
+        lo: p[i.map_or(p.len() - 2, |i| i - 1)],
+        hi: p[i.unwrap_or(p.len() - 1)],
+        brake,
+    }
+}
+
+pub struct Compiled {
+    pub points: Vec<Knot>,
+    /// Why it may not drive the motor, as a text of the catalogue.
+    pub error: Option<&'static str>,
+}
+
+impl Compiled {
+    pub fn wire(&self) -> Vec<[i16; 3]> {
+        // A force beyond the wire format is refused by `error` long before.
+        let n = |v: i32| v.clamp(i16::MIN.into(), i16::MAX.into()) as i16;
+        self.points
+            .iter()
+            .map(|p| [n(p.x), n(p.away), n(p.back)])
+            .collect()
+    }
+}
+
+/// The table the motor follows: the points with spring, detents and friction.
+pub fn compile(p: &Profile, guard: &Guard) -> Compiled {
+    let boundary = guard.brake.last().map(|k| k.x);
+    let mut xs: BTreeSet<i32> = p.points.iter().map(|k| k.x).collect();
+    for d in &p.detents {
+        xs.extend((-2..=2).map(|i| d.x + round(f64::from(i * d.width) / 4.0)));
+    }
+    let points: Vec<Knot> = xs
+        .into_iter()
+        .map(|x| {
+            // Spring pulls towards the protected interval. It does not shift neutral.
+            let outside = x - x.clamp(guard.lo.x.min(guard.hi.x), guard.hi.x);
+            let mut bias = -f64::from(p.spring) * f64::from(outside) / 100.0;
+            for d in &p.detents {
+                let t = f64::from((x - d.x) * 2) / f64::from(d.width);
+                let sign = if t == 0.0 { 0.0 } else { t.signum() };
+                bias -= sign * f64::from(d.force) * (1.0 - (2.0 * t.abs() - 1.0).abs()).max(0.0);
+            }
+            let fade = boundary.map_or(1.0, |b| (f64::from(x - b) / 700.0).clamp(0.0, 1.0));
+            bias *= fade;
+            let friction =
+                f64::from(p.friction) * (f64::from(END - x.abs()) / 200.0).min(1.0) * fade;
+            let at = f64::from(x);
+            Knot {
+                x,
+                away: round(force_at(&p.points, at, Way::Away) + bias - friction),
+                back: round(force_at(&p.points, at, Way::Back) + bias + friction),
+            }
+        })
+        .collect();
+    let error = validate(&points, guard);
+    Compiled { points, error }
+}
+
+pub fn validate(points: &[Knot], guard: &Guard) -> Option<&'static str> {
+    let Guard { lo, hi, brake } = guard;
+    if brake
+        .iter()
+        .enumerate()
+        .any(|(i, a)| points.get(i) != Some(a))
+    {
+        return Some(/* tr */ "Keep the emergency braking segment");
+    }
+    if points.len() > MAX_POINTS {
+        return Some(/* tr */ "Too many points");
+    }
+    if points.len() < 2 || points[0].away < 0 || points[points.len() - 1].back > 0 {
+        return Some(/* tr */ "Force points outside travel");
+    }
+    if [lo, hi].iter().any(|g| !points.iter().any(|p| p.x == g.x)) {
+        return Some(/* tr */ "Keep the original neutral segment");
+    }
+    for (i, p) in points.iter().enumerate() {
+        if p.away > p.back || p.back - p.away > 300 {
+            return Some(/* tr */ "Check directional resistance");
+        }
+        if p.away < -600 || p.back > 600 {
+            return Some(/* tr */ "Force exceeds 6 N");
+        }
+        if (lo.x..=hi.x).contains(&p.x) {
+            let span = hi.x - lo.x;
+            let off =
+                (p.away + p.back - 2 * lo.away) * span - 2 * (hi.away - lo.away) * (p.x - lo.x);
+            if off.abs() > span {
+                return Some(/* tr */ "Keep the original neutral segment");
+            }
+        }
+        if i > 0 {
+            let a = points[i - 1];
+            let dx = p.x - a.x;
+            for dy in [p.away - a.away, p.back - a.back] {
+                if dx <= 0 || 10 * dy < -24 * dx || 10 * dy > 38 * dx {
+                    return Some(/* tr */ "Slope too steep");
+                }
+            }
+        }
+    }
+    None
+}
+
+/// Moves a point as far towards `x` and `force` as the limits allow. None when nothing may move.
+pub fn move_point(
+    p: &Profile,
+    i: usize,
+    way: Way,
+    both: bool,
+    guard: &Guard,
+    x: i32,
+    force: i32,
+) -> Option<Profile> {
+    let points = &p.points;
+    let old = *points.get(i)?;
+    if guard.locked(old.x) || guard.locked(x) {
+        return None;
+    }
+    let last = points.len() - 1;
+    let min = if i > 0 { points[i - 1].x + 1 } else { -END };
+    let max = if i < last { points[i + 1].x - 1 } else { END };
+    let next = if i == 0 || i == last {
+        old.x
+    } else {
+        x.max(min).min(max)
+    };
+    // Keep the edited force inside both adjacent slope cones and the dissipative
+    // directional band. The compiled sum is checked separately.
+    let mut floor = if i == 0 { 0 } else { -600 };
+    let mut ceiling = if i == last { 0 } else { 600 };
+    let ways: &[Way] = if both {
+        &[Way::Away, Way::Back]
+    } else if way == Way::Away {
+        &[Way::Away]
+    } else {
+        &[Way::Back]
+    };
+    let slope = |per: f64, dx: i32| (per * f64::from(dx)).floor() as i32;
+    for &key in ways {
+        if i > 0 {
+            let left = points[i - 1];
+            floor = floor.max(left.force(key) - slope(2.4, next - left.x));
+            ceiling = ceiling.min(left.force(key) + slope(3.8, next - left.x));
+        }
+        if i < last {
+            let right = points[i + 1];
+            floor = floor.max(right.force(key) - slope(3.8, right.x - next));
+            ceiling = ceiling.min(right.force(key) + slope(2.4, right.x - next));
+        }
+    }
+    if !both {
+        floor = floor.max(match way {
+            Way::Away => old.back - 300,
+            Way::Back => old.away,
+        });
+        ceiling = ceiling.min(match way {
+            Way::Away => old.back,
+            Way::Back => old.away + 300,
+        });
+    }
+    if floor > ceiling {
+        return None;
+    }
+    let value = force.clamp(floor, ceiling);
+    let mut moved = p.clone();
+    moved.points[i] = Knot {
+        x: next,
+        away: if both || way == Way::Away {
+            value
+        } else {
+            old.away
+        },
+        back: if both || way == Way::Back {
+            value
+        } else {
+            old.back
+        },
+    };
+    Some(moved)
+}
+
+/// The force in newtons at a lever that moves at `speed` rad/s.
+pub fn sample_force(points: &[Knot], x: f64, speed: f64) -> f64 {
+    let (a, b) = (
+        force_at(points, x, Way::Away),
+        force_at(points, x, Way::Back),
+    );
+    (a + b + (a - b) * (speed / 2.4).clamp(-1.0, 1.0)) / 200.0
+}
+
+/// Free response at the grip. x in degrees, velocity in rad/s. Integrate with small fixed
+/// substeps so contact with a stop cannot depend on the refresh rate.
+pub fn release(
+    points: &[Knot],
+    p: &Profile,
+    mut x: f64,
+    mut velocity: f64,
+    seconds: f64,
+) -> (f64, f64) {
+    let seconds = seconds.min(0.05);
+    let n = (seconds * 1000.0).ceil();
+    let dt = seconds / n;
+    for _ in 0..n as u32 {
+        let torque =
+            0.105 * sample_force(points, x * 100.0, velocity) * f64::from(p.strength) / 100.0;
+        let drag = 0.03 * (0.75 + 0.25 * f64::from(p.damping) / 100.0);
+        velocity += dt * (torque - drag * velocity) / (0.00086 + 0.0000057 * 16.0);
+        x += (dt * velocity).to_degrees();
+        if x.abs() > STOP {
+            x = x.signum() * STOP;
+            velocity = 0.0;
+        }
+    }
+    (x, velocity)
+}
+
+/// A newly added stable equilibrium on the traction side should be explicit.
+pub fn extra_rest(points: &[Knot], base: &Feel, guard: &Guard) -> bool {
+    if base.brake {
+        return false;
+    }
+    let roots = |knots: &[Knot]| -> Vec<f64> {
+        knots
+            .windows(2)
+            .filter_map(|w| {
+                let (a, b) = (w[0], w[1]);
+                let (y0, y1) = (a.away + a.back, b.away + b.back);
+                (y0 > 0 && y1 <= 0)
+                    .then(|| f64::from(a.x) + f64::from((b.x - a.x) * y0) / f64::from(y0 - y1))
+            })
+            .collect()
+    };
+    let original = roots(&from_preset(base, "").points);
+    roots(points)
+        .into_iter()
+        .any(|x| x > f64::from(guard.hi.x) && !original.iter().any(|r| (r - x).abs() < 50.0))
+}
+
+/// A curve from a file.
+pub fn imported(json: &str) -> Option<Profile> {
+    if json.len() > MAX_FILE {
+        return None;
+    }
+    serde_json::from_str::<Profile>(json).ok()?.checked()
+}
+
+/// The saved curves that can be read. Others stay in the file as they are.
+pub fn library(saved: &[Value]) -> Vec<Profile> {
+    saved
+        .iter()
+        .filter_map(|v| Profile::deserialize(v).ok()?.checked())
+        .collect()
+}
+
+fn is_named(value: &Value, name: &str) -> bool {
+    value["name"].as_str().is_some_and(|n| n.trim() == name)
+}
+
+/// Stores a curve, in the place of one with its name. False when it is invalid or the library is full.
+pub fn upsert(saved: &mut Vec<Value>, p: &Profile) -> bool {
+    let Some(value) = p.checked().and_then(|p| serde_json::to_value(p).ok()) else {
+        return false;
+    };
+    let name = value["name"].as_str().unwrap_or_default();
+    let others = saved.iter().filter(|v| !is_named(v, name)).count();
+    if others >= MAX_CURVES {
+        return false;
+    }
+    saved.retain(|v| !is_named(v, name));
+    saved.push(value);
+    true
+}
+
+pub fn remove(saved: &mut Vec<Value>, links: &mut BTreeMap<String, String>, name: &str) {
+    saved.retain(|v| !is_named(v, name));
+    links.retain(|_, n| n != name);
+}
+
+/// The key of the curve of one lever of one vehicle.
+pub fn binding(vehicle: &str, side: usize) -> String {
+    serde_json::json!([vehicle, side]).to_string()
+}
+
+#[cfg(test)]
+#[path = "haptics_curve_tests.rs"]
+mod tests;

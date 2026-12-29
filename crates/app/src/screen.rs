@@ -1,0 +1,325 @@
+//! The functions on the screen of the desk: their order and which of them are shown.
+
+use dragon_bridge::models::ScreenControl;
+use dragon_bridge_ui as kit;
+use egui::{Rect, Sense, Stroke, Ui, UiBuilder, pos2, vec2};
+use egui_lucide::Lucide;
+
+use crate::controller::VehiclePage;
+use crate::i18n::tr;
+use crate::lcd::{Lcd, Monitor};
+use crate::page::{Content, Cx};
+use crate::twin;
+use crate::widgets::{self, heading, icon, note};
+use dragon_bridge_ui::Palette;
+
+const ROW: f32 = 56.0;
+
+#[derive(Default)]
+pub struct Screen {
+    /// The preview for a controller that is not the desk.
+    flat: Monitor,
+}
+
+/// `source` with one item carried to another place. None when nothing would change.
+fn move_item<T: Clone>(source: &[T], from: usize, to: usize) -> Option<Vec<T>> {
+    if from == to || from >= source.len() || to >= source.len() {
+        return None;
+    }
+    let mut next = source.to_vec();
+    let item = next.remove(from);
+    next.insert(to, item);
+    Some(next)
+}
+
+/// The same five-row window as firstControl() in display.cpp: the shown rows and the chosen one among them.
+fn screen_window(
+    controls: &[ScreenControl],
+    selected: usize,
+) -> (Vec<&ScreenControl>, Option<usize>) {
+    let shown = |c: &&ScreenControl| !c.hidden;
+    let visible: Vec<_> = controls.iter().filter(shown).collect();
+    let at = controls
+        .get(selected)
+        .filter(|c| !c.hidden)
+        .map(|_| controls[..selected].iter().filter(shown).count());
+    let first = (at.unwrap_or(0) / 5 * 5).min(visible.len().saturating_sub(5));
+    let items = visible.into_iter().skip(first).take(5).collect();
+    (items, at.map(|at| at - first))
+}
+
+/// What the desk would show for the vehicle as it is being edited.
+pub fn preview(cx: &Cx<'_>) -> VehiclePage {
+    let controls = cx
+        .draft
+        .profile(cx.v)
+        .map_or(&[][..], |p| &p.screen_controls);
+    let (items, selected) = screen_window(controls, cx.nav.screen_row);
+    let rows = items.into_iter().map(|c| {
+        let value = match c.control_type.as_str() {
+            "momentary" => "",
+            "choice" => tr("Set value"),
+            _ => tr("Toggle action"),
+        };
+        (c.label.clone(), value.to_owned())
+    });
+    VehiclePage {
+        selected: selected.map_or(-1, |s| s as i32),
+        mode: 0,
+        rows: rows.collect(),
+    }
+}
+
+fn describe(c: &ScreenControl) -> String {
+    let how = match c.control_type.as_str() {
+        "choice" => {
+            let labels: Vec<_> = c.options.iter().map(|o| o.label.as_str()).collect();
+            labels.join(", ")
+        }
+        "toggle" => tr("On and off").into(),
+        _ => tr("One press").into(),
+    };
+    if c.confirm {
+        format!("{how}. {}", tr("Asks first."))
+    } else {
+        how
+    }
+}
+
+/// An arrow button of a row.
+fn arrow(ui: &mut Ui, rect: Rect, picture: Lucide, name: String, enabled: bool) -> bool {
+    let p = Palette::get();
+    let sense = if enabled {
+        Sense::click()
+    } else {
+        Sense::hover()
+    };
+    let button = ui.interact(rect, ui.scope_id().with(&name), sense);
+    button.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, &name));
+    if enabled && (button.hovered() || button.has_focus()) {
+        ui.painter().rect_filled(rect, 6.0, p.hover);
+    }
+    let ink = if enabled { p.ink } else { p.track };
+    icon(ui, picture, rect.center(), 16.0, ink);
+    button.clicked()
+}
+
+struct Changes {
+    select: Option<usize>,
+    show: Option<(usize, bool)>,
+    carry: Option<(usize, usize)>,
+}
+
+fn row(ui: &mut Ui, at: usize, count: usize, c: &ScreenControl, chosen: bool, out: &mut Changes) {
+    let p = Palette::get();
+    let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), ROW), Sense::hover());
+    let area = ui.interact(rect, ui.scope_id().with("row"), Sense::click_and_drag());
+    area.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, chosen, &c.label));
+    if area.clicked() {
+        out.select = Some(at);
+    }
+    area.dnd_set_drag_payload(at);
+    if let Some(from) = area.dnd_release_payload::<usize>() {
+        out.carry = Some((*from, at));
+    }
+    if chosen {
+        ui.painter().rect_filled(rect, 0.0, p.hover);
+        let mark = Rect::from_min_size(rect.min, vec2(3.0, ROW));
+        ui.painter().rect_filled(mark, 0.0, p.primary);
+    } else if area.has_focus() || area.dnd_hover_payload::<usize>().is_some() {
+        ui.painter().rect_filled(rect, 0.0, p.hover);
+    }
+    let line = Stroke::new(1.0, p.line);
+    ui.painter().hline(rect.x_range(), rect.bottom(), line);
+    let y = rect.center().y;
+    icon(
+        ui,
+        Lucide::GripVertical,
+        pos2(rect.left() + 18.0, y),
+        16.0,
+        p.dim,
+    );
+
+    let right = rect.right() - 12.0;
+    let pill = vec2(36.0, 20.0);
+    let switch = Rect::from_min_size(pos2(right - pill.x, y - pill.y / 2.0), pill);
+    let button = |x: f32| Rect::from_center_size(pos2(x, y), vec2(28.0, 28.0));
+    let down = button(switch.left() - 22.0);
+    let up = button(down.left() - 18.0);
+    let text = Rect::from_min_max(
+        pos2(rect.left() + 34.0, rect.top() + 9.0),
+        pos2(up.left() - 6.0, rect.bottom()),
+    );
+    ui.scope_builder(UiBuilder::new().max_rect(text), |ui| {
+        ui.spacing_mut().item_spacing.y = 1.0;
+        let name = egui::RichText::new(&c.label)
+            .font(heading(14.0))
+            .color(p.ink);
+        ui.add(egui::Label::new(name).truncate().selectable(false));
+        let how = egui::RichText::new(describe(c)).size(12.0).color(p.dim);
+        ui.add(egui::Label::new(how).truncate().selectable(false));
+    });
+    let named = |key: &str| format!("{key} {}", c.label);
+    if arrow(ui, up, Lucide::ArrowUp, named(tr("Move up")), at > 0) {
+        out.carry = Some((at, at - 1));
+    }
+    if arrow(
+        ui,
+        down,
+        Lucide::ArrowDown,
+        named(tr("Move down")),
+        at + 1 < count,
+    ) {
+        out.carry = Some((at, at + 1));
+    }
+    let mut on = !c.hidden;
+    let place = UiBuilder::new().max_rect(switch);
+    let shown = ui.scope_builder(place, |ui| kit::switch(ui, &c.label, &mut on));
+    if shown.inner.changed() {
+        out.select = Some(at);
+        out.show = Some((at, on));
+    }
+}
+
+impl Content for Screen {
+    fn show(&mut self, ui: &mut egui::Ui, cx: &mut Cx<'_>) {
+        widgets::title(ui, tr("Screen"));
+        let controls = cx
+            .draft
+            .profile(cx.v)
+            .map_or_else(Vec::new, |p| p.screen_controls.clone());
+        note(
+            ui,
+            tr(if controls.is_empty() {
+                "This vehicle has no functions for the screen. Add them in the profile editor, under Settings."
+            } else {
+                "Functions you operate with the knob on the screen of the desk."
+            }),
+        );
+        ui.add_space(12.0);
+        ui.spacing_mut().item_spacing.y = 0.0;
+        let mut out = Changes {
+            select: None,
+            show: None,
+            carry: None,
+        };
+        for (i, c) in controls.iter().enumerate() {
+            let chosen = cx.nav.screen_row == i;
+            ui.push_id(i, |ui| row(ui, i, controls.len(), c, chosen, &mut out));
+        }
+        if let Some(at) = out.select {
+            cx.nav.screen_row = at;
+        }
+        if let Some((at, on)) = out.show {
+            cx.draft.change(cx.v, |p| {
+                if let Some(c) = p.screen_controls.get_mut(at) {
+                    c.hidden = !on;
+                }
+            });
+        }
+        if let Some((from, to)) = out.carry
+            && let Some(next) = move_item(&controls, from, to)
+        {
+            cx.nav.screen_row = to;
+            cx.draft.change(cx.v, |p| p.screen_controls = next);
+        }
+    }
+
+    fn picture(&mut self, ui: &mut egui::Ui, cx: &mut Cx<'_>) -> bool {
+        if !cx.nav.flat && twin::is_desk(cx.v) {
+            return false;
+        }
+        let stage = ui.max_rect();
+        let width = (stage.width() * 0.85)
+            .min((stage.height() - 180.0) * 1.23)
+            .min(608.0);
+        let case = Rect::from_center_size(stage.center(), vec2(width, (width - 32.0) / 1.5 + 32.0));
+        ui.painter()
+            .rect_filled(case, 16.0, egui::Color32::from_rgb(0x1e, 0x29, 0x3b));
+        let lcd = Lcd::vehicle(preview(cx));
+        ui.scope_builder(UiBuilder::new().max_rect(case.shrink(16.0)), |ui| {
+            self.flat.show(ui, lcd, width - 32.0);
+        });
+        true
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use egui_kittest::kittest::Queryable as _;
+
+    use super::*;
+    use crate::page::Page;
+    use crate::testing::{picture, window};
+
+    fn control(label: &str, hidden: bool) -> ScreenControl {
+        ScreenControl {
+            label: label.into(),
+            control_type: "momentary".into(),
+            mqtt_topic: String::new(),
+            options: Vec::new(),
+            confirm: false,
+            hidden,
+        }
+    }
+
+    #[test]
+    fn reordering_keeps_every_control() {
+        let before = ["a", "b", "c"];
+        let after = move_item(&before, 0, 2).unwrap();
+        assert_eq!(after, ["b", "c", "a"]);
+        assert_eq!(move_item(&after, 2, 0).unwrap(), before);
+        for to in [0, 3] {
+            assert_eq!(move_item(&before, 0, to), None);
+        }
+    }
+
+    #[test]
+    fn five_shown_commands_in_firmware_order_keep_the_last_page_full() {
+        let all: Vec<_> = (0..9).map(|i| control(&i.to_string(), i == 2)).collect();
+        let labels = |at| {
+            let (items, selected) = screen_window(&all, at);
+            let labels: String = items.iter().map(|c| c.label.as_str()).collect();
+            (labels, selected)
+        };
+        assert_eq!(labels(1), ("01345".into(), Some(1)));
+        assert_eq!(labels(8), ("45678".into(), Some(4)));
+        assert_eq!(labels(2).1, None);
+        let (items, selected) = screen_window(&[], 0);
+        assert!(items.is_empty() && selected.is_none());
+    }
+
+    fn shown(window: &crate::testing::Window) -> Vec<(String, bool)> {
+        let app = window.state();
+        let v = app.link.view();
+        let profile = app.draft.profile(&v).unwrap();
+        let all = &profile.screen_controls;
+        all.iter().map(|c| (c.label.clone(), c.hidden)).collect()
+    }
+
+    #[test]
+    fn a_function_moves_and_hides_in_the_draft() {
+        let mut window = window("en", Page::Screen);
+        let before = shown(&window);
+        picture(&mut window, "screen-light");
+        let first = before[0].0.clone();
+        window.get_by_label(&format!("Move down {first}")).click();
+        window.run();
+        assert_eq!(shown(&window)[1], before[0]);
+        assert_eq!(window.state().nav.screen_row, 1);
+        window
+            .get_by_role_and_label(egui::accesskit::Role::CheckBox, &first)
+            .click();
+        window.run();
+        assert_eq!(shown(&window)[1], (first, true));
+        assert!(window.state().draft.dirty());
+    }
+
+    #[test]
+    fn the_screen_page_reads_well_in_polish_and_dark() {
+        let mut window = window("pl", Page::Screen);
+        window.get_by_label("Ciemny").click();
+        window.run();
+        picture(&mut window, "screen-dark-pl");
+    }
+}

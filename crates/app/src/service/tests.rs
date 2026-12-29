@@ -1,0 +1,159 @@
+use std::time::{Duration, UNIX_EPOCH};
+
+use egui_kittest::kittest::Queryable as _;
+
+use super::tests_panel::can_test;
+use super::*;
+use crate::controller::Live;
+use crate::testing::{Window, picture, window};
+
+fn said(live: &str) -> Live {
+    serde_json::from_str(live).unwrap()
+}
+
+#[test]
+fn the_lamps_are_tested_only_on_a_resting_desk() {
+    let ok = r#"{"lampSupply":true,"playing":false,"levers":[]}"#;
+    assert!(can_test(Some(&said(ok))));
+    assert!(!can_test(None));
+    for wrong in [
+        r#"{"lampSupply":true,"levers":[]}"#,
+        r#"{"lampSupply":true,"playing":true,"levers":[]}"#,
+        r#"{"lampSupply":true,"playing":false,"sweeping":true,"levers":[]}"#,
+        r#"{"lampSupply":false,"playing":false,"levers":[]}"#,
+        r#"{"lampSupply":true,"playing":false,"weakFive":true,"levers":[]}"#,
+        r#"{"lampSupply":true,"playing":false,"lampShort":true,"levers":[]}"#,
+    ] {
+        assert!(!can_test(Some(&said(wrong))), "{wrong}");
+    }
+}
+
+#[test]
+fn a_recording_keeps_the_travel_and_the_buttons_and_the_report_says_them() {
+    let mut panel = Panel::default();
+    panel.record([Some(0.5), None], &[3]);
+    panel.record([Some(0.2), None], &[3, 4]);
+    panel.record([Some(0.9), None], &[]);
+    assert_eq!(panel.ranges, [Some((0.2, 0.9)), None]);
+    assert_eq!(panel.buttons, [3, 4]);
+    let live = said(r#"{"lampSupply":true,"portMv":20000,"levers":[]}"#);
+    let report = panel.report(None, Some(&live), UNIX_EPOCH + Duration::from_secs(1));
+    let report: serde_json::Value = serde_json::from_str(&report).unwrap();
+    assert_eq!(report["date"], "1970-01-01T00:00:01.000Z");
+    assert_eq!(report["sensors"]["portMv"], 20000);
+    assert_eq!(report["test"]["ranges"][1], serde_json::json!([]));
+    assert_eq!(report["test"]["buttons"], serde_json::json!([3, 4]));
+}
+
+fn steps(window: &mut Window) {
+    window.state().link.change(|v| v.hear_a_frame());
+    window.run_steps(3);
+}
+
+#[test]
+fn a_recording_and_the_lamp_test_from_the_page() {
+    let mut window = window("en", Page::Service);
+    steps(&mut window);
+    window.get_by_label("Record travel and buttons").click();
+    steps(&mut window);
+    window
+        .state()
+        .link
+        .change(|v| v.controller.buttons = 1 << 3);
+    steps(&mut window);
+    window.get_by_label("Stop recording").click();
+    steps(&mut window);
+    assert_eq!(
+        window.get_all_by_label_contains("Travel recorded").count(),
+        2
+    );
+
+    // The bridge of the test has no port, so the desk refuses and nothing is sent.
+    window.get_by_label("Test lamps").click();
+    for _ in 0..100 {
+        std::thread::sleep(Duration::from_millis(5));
+        steps(&mut window);
+        if window
+            .query_by_label("Write rejected. Check drive and connection.")
+            .is_some()
+        {
+            break;
+        }
+    }
+    window.get_by_label("Write rejected. Check drive and connection.");
+    assert!(!window.state().pages.service.panel.lamps_on);
+}
+
+#[test]
+fn leaving_the_page_ends_the_lamp_test() {
+    let mut window = window("en", Page::Service);
+    window.state_mut().pages.service.panel.lamps_on = true;
+    window.state_mut().nav.go(Page::Desk);
+    window.run_steps(2);
+    assert!(!window.state().pages.service.panel.lamps_on);
+    // The stop went to the bridge, which has no desk and says so.
+    for _ in 0..100 {
+        std::thread::sleep(Duration::from_millis(5));
+        window.run_steps(1);
+        if window.state().notice.is_some() {
+            break;
+        }
+    }
+    assert!(window.state().notice.as_ref().is_some_and(|n| n.0.bad));
+}
+
+#[test]
+fn the_game_drives_and_the_lamps_stay_alone() {
+    let mut window = window("en", Page::Service);
+    window.state().link.change(|v| {
+        v.live.as_mut().unwrap().playing = Some(true);
+    });
+    steps(&mut window);
+    window.get_by_label("Test lamps").click();
+    steps(&mut window);
+    assert!(!window.state().pages.service.panel.lamps_on);
+    // Under the title and, because no test is possible, under the buttons.
+    let why = "Connect the desk and close the game before testing.";
+    assert_eq!(window.get_all_by_label(why).count(), 2);
+}
+
+#[test]
+fn a_lever_leads_to_its_calibration() {
+    let mut window = window("en", Page::Service);
+    steps(&mut window);
+    window
+        .get_by_role_and_label(egui::Role::Button, "Right lever")
+        .click();
+    steps(&mut window);
+    let nav = &window.state().nav;
+    assert_eq!(
+        (nav.page, nav.lever, nav.calibrating),
+        (Page::Levers, 1, true)
+    );
+}
+
+#[test]
+fn the_page_in_both_themes_and_in_a_small_window() {
+    for (language, dark, size) in [
+        ("pl", false, [1600.0, 1000.0]),
+        ("pl", true, [1600.0, 1000.0]),
+        ("en", false, [1600.0, 1000.0]),
+        ("pl", false, [1024.0, 600.0]),
+    ] {
+        let mut window = window(language, Page::Service);
+        window.state_mut().prefs.values.theme = if dark {
+            crate::prefs::Theme::Dark
+        } else {
+            crate::prefs::Theme::Light
+        };
+        window.set_size(vec2(size[0], size[1]));
+        for _ in 0..3 {
+            steps(&mut window);
+        }
+        let theme = if dark { "dark" } else { "light" };
+        picture(
+            &mut window,
+            &format!("service-{language}-{theme}-{}", size[0]),
+        );
+    }
+}

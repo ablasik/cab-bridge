@@ -1,0 +1,501 @@
+//! The 3D desk: model, lights, camera and picking. It knows no window and no protocol.
+
+// threers wants its materials in an Arc, and in the browser its GPU handles stay on one thread.
+#![cfg_attr(target_arch = "wasm32", allow(clippy::arc_with_non_send_sync))]
+
+mod studio;
+mod surfaces;
+
+use std::collections::HashMap;
+use std::io::Read as _;
+use std::sync::Arc;
+
+use threers::core::ObjectKind;
+use threers::loaders::{GltfLoader, gltf_add_to_scene};
+use threers::postprocessing::{
+    EffectComposer, GtaoPass, OutputPass, SsaaRenderPass, UnrealBloomPass,
+};
+use threers::prelude::*;
+
+pub use studio::{SoftBox, room};
+pub use threers;
+
+const MODEL: &[u8] = include_bytes!("../assets/desk.glb.gz");
+
+/// Where the movable parts stand.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Pose {
+    /// Drive lever and train brake in degrees, 0 is upright.
+    pub levers: [f32; 2],
+    /// Clicks of the knobs, lights and menu.
+    pub turns: [i32; 2],
+    pub knobs_pressed: [bool; 2],
+    /// Numbers of the pressed buttons.
+    pub pressed: Vec<u8>,
+    /// Glowing rings by button number, as 0xrrggbb.
+    pub lights: Vec<(u8, u32)>,
+}
+
+/// What the pointer hits.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Part {
+    /// 0 is the drive lever, 1 the train brake.
+    Lever(usize),
+    /// 0 is lights, 1 the menu.
+    Knob(usize),
+    Button(u8),
+    Screen,
+}
+
+pub struct Desk {
+    pub scene: Scene,
+    levers: [ObjectId; 2],
+    knobs: [ObjectId; 2],
+    caps: Vec<(u8, ObjectId, Vector3)>,
+    rings: Vec<(u8, ObjectId, Arc<Material>)>,
+    parts: HashMap<ObjectId, Part>,
+    pose: Pose,
+    floor: ObjectId,
+    glass: ObjectId,
+    /// What the glass shows.
+    lcd: Texture,
+}
+
+/// The pixels of the screen.
+pub const SCREEN: [u32; 2] = [480, 320];
+
+/// The axle of the levers, in the model.
+const AXLE: Vector3 = Vector3 {
+    x: 0.0,
+    y: -16.0,
+    z: 0.0,
+};
+/// The screen and the knobs lean back by this angle.
+const LEAN: f32 = 57.0;
+
+impl Desk {
+    pub fn new() -> Result<Self, String> {
+        let mut glb = Vec::new();
+        flate2::read::GzDecoder::new(MODEL)
+            .read_to_end(&mut glb)
+            .map_err(|e| e.to_string())?;
+        let mut model = GltfLoader::parse_glb(&glb).map_err(|e| format!("{e:?}"))?;
+        let extras = extras(&glb)?;
+        let pivots = &extras["pivots"];
+        surfaces::finish(&mut model.arena);
+
+        let mut scene = Scene::new();
+        scene.background = Color::from_hex(0xcfd2d6);
+        let floor = studio::build(&mut scene);
+        // The model has z up, the scene y.
+        let mut turned = Object3D::group();
+        turned.rotate_x(-std::f32::consts::FRAC_PI_2);
+        let turned = scene.add(turned);
+        let levers = std::array::from_fn(|_| {
+            let mut axle = Object3D::group();
+            axle.position = AXLE;
+            scene.add_to(turned, axle)
+        });
+        let mut knobs = [turned; 2];
+        let (mut caps, mut rings, mut parts) = (Vec::new(), Vec::new(), HashMap::new());
+        for id in gltf_add_to_scene(&mut scene, model) {
+            let Some(node) = scene.get_mut(id) else {
+                continue;
+            };
+            let name = node.name.clone();
+            let (kind, number) = name.split_once('_').unwrap_or((&name, ""));
+            node.cast_shadow = !matches!(kind, "ink" | "red" | "lamp");
+            node.receive_shadow = true;
+            let mut parent = turned;
+            match kind {
+                "drive" | "brake" => {
+                    let i = usize::from(kind == "brake");
+                    node.position = AXLE * -1.0;
+                    parent = levers[i];
+                    parts.insert(id, Part::Lever(i));
+                }
+                "knob" => {
+                    let i = usize::from(number == "menu");
+                    let mut seat = Object3D::group();
+                    seat.position = pivot(pivots, &name)?;
+                    seat.rotate_x(LEAN.to_radians());
+                    parent = scene.add_to(turned, seat);
+                    knobs[i] = id;
+                    parts.insert(id, Part::Knob(i));
+                }
+                "cap" | "lamp" => {
+                    let number = number.parse().map_err(|_| format!("odd part {name}"))?;
+                    parts.insert(id, Part::Button(number));
+                    if kind == "cap" {
+                        caps.push((number, id, pivot(pivots, &name)?));
+                    } else if let ObjectKind::Mesh(mesh) = &node.kind {
+                        rings.push((number, id, mesh.material.clone()));
+                    }
+                }
+                _ => {}
+            }
+            scene.arena.add_child(parent, id);
+        }
+        let size = |key: &str| {
+            let value = extras[key].as_f64().map(|v| v as f32);
+            value.ok_or_else(|| format!("the model has no {key} of the screen"))
+        };
+        let lcd = Texture::new(
+            SCREEN[0],
+            SCREEN[1],
+            TextureFormat::Rgba8UnormSrgb,
+            [0, 0, 0, 255].repeat((SCREEN[0] * SCREEN[1]) as usize),
+        );
+        let plane = PlaneGeometry::new(size("width")?, size("height")?);
+        let mut glass = Object3D::mesh(Mesh::new(plane, glass_material(&lcd)));
+        glass.position = pivot(&extras, "lcd")?;
+        glass.rotate_x(LEAN.to_radians());
+        let glass = scene.add_to(turned, glass);
+        parts.insert(glass, Part::Screen);
+        Ok(Self {
+            scene,
+            levers,
+            knobs,
+            caps,
+            rings,
+            parts,
+            pose: Pose::default(),
+            floor,
+            glass,
+            lcd,
+        })
+    }
+
+    /// Moves the parts. Returns whether anything changed.
+    pub fn set_pose(&mut self, pose: &Pose) -> bool {
+        if self.pose == *pose {
+            return false;
+        }
+        let x = Vector3::new(1.0, 0.0, 0.0);
+        for (id, angle) in self.levers.into_iter().zip(pose.levers) {
+            if let Some(axle) = self.scene.get_mut(id) {
+                axle.set_rotation_from_axis_angle(x, angle.to_radians());
+            }
+        }
+        for (i, id) in self.knobs.into_iter().enumerate() {
+            if let Some(knob) = self.scene.get_mut(id) {
+                let angle = -pose.turns[i] as f32 * std::f32::consts::PI / 12.0;
+                knob.set_rotation_from_axis_angle(Vector3::new(0.0, 0.0, 1.0), angle);
+                knob.position.z = if pose.knobs_pressed[i] { -TRAVEL } else { 0.0 };
+            }
+        }
+        for (number, id, axis) in &self.caps {
+            if let Some(cap) = self.scene.get_mut(*id) {
+                let down = if pose.pressed.contains(number) {
+                    -TRAVEL
+                } else {
+                    0.0
+                };
+                cap.position = *axis * down;
+            }
+        }
+        for (number, id, dark) in &self.rings {
+            let light = pose.lights.iter().find(|(n, _)| n == number);
+            let material = match (light, dark.as_ref()) {
+                (Some((_, color)), Material::Standard(plain)) => {
+                    let mut lit = plain.clone();
+                    lit.emissive = Color::from_hex(*color);
+                    lit.emissive_intensity = 2.2;
+                    Arc::new(lit.into())
+                }
+                _ => dark.clone(),
+            };
+            if let Some(ObjectKind::Mesh(mesh)) = self.scene.get_mut(*id).map(|n| &mut n.kind) {
+                mesh.material = material;
+            }
+        }
+        self.pose = pose.clone();
+        true
+    }
+
+    /// New pixels for the screen, RGBA from the top left, [`SCREEN`] of them.
+    pub fn set_screen(&mut self, rgba: Vec<u8>) {
+        if !self.lcd.replace_rgba_bytes(rgba) {
+            return;
+        }
+        let material = glass_material(&self.lcd);
+        if let Some(ObjectKind::Mesh(mesh)) = self.scene.get_mut(self.glass).map(|n| &mut n.kind) {
+            mesh.material = Arc::new(material);
+        }
+    }
+
+    /// The colours of the background and the floor, as 0xrrggbb.
+    pub fn set_backdrop(&mut self, background: u32, floor: u32) {
+        self.scene.background = Color::from_hex(background);
+        if let Some(ObjectKind::Mesh(mesh)) = self.scene.get_mut(self.floor).map(|n| &mut n.kind)
+            && let Material::Basic(old) = mesh.material.as_ref()
+        {
+            let mut new = old.clone();
+            new.color = Color::from_hex(floor);
+            mesh.material = Arc::new(new.into());
+        }
+    }
+
+    /// The movable part at a point of the picture, -1 to 1 with y up.
+    pub fn pick(&mut self, x: f32, y: f32, camera: &PerspectiveCamera) -> Option<Part> {
+        self.scene.update_world();
+        let mut ray = Raycaster::new(Vector3::ZERO, Vector3::UP, camera.near, camera.far);
+        ray.set_from_camera(Vector2::new(x, y), camera);
+        ray.intersect_object(&self.scene.arena, self.scene.root, true)
+            .first()
+            .and_then(|hit| self.parts.get(&hit.object).copied())
+    }
+}
+
+/// The picture as it is, no light falls on it.
+fn glass_material(lcd: &Texture) -> Material {
+    let map = Some(Arc::new(lcd.clone()));
+    BasicMaterial {
+        map,
+        ..Default::default()
+    }
+    .into()
+}
+
+/// How far a button or knob goes down, in millimetres.
+const TRAVEL: f32 = 0.65;
+
+/// The pivots and the glass of the screen, which the CAD export wrote beside the scene.
+fn extras(glb: &[u8]) -> Result<serde_json::Value, String> {
+    let size = glb
+        .get(12..16)
+        .and_then(|b| b.try_into().ok())
+        .map(u32::from_le_bytes);
+    let json = size
+        .and_then(|n| glb.get(20..20 + n as usize))
+        .ok_or("the model is cut short")?;
+    let doc: serde_json::Value = serde_json::from_slice(json).map_err(|e| e.to_string())?;
+    Ok(doc["scenes"][0]["extras"].clone())
+}
+
+fn pivot(pivots: &serde_json::Value, name: &str) -> Result<Vector3, String> {
+    let at = |i: usize| pivots[name][i].as_f64().map(|v| v as f32);
+    match (at(0), at(1), at(2)) {
+        (Some(x), Some(y), Some(z)) => Ok(Vector3::new(x, y, z)),
+        _ => Err(format!("the model has no pivot for {name}")),
+    }
+}
+
+/// The views of the desk.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Shot {
+    #[default]
+    Perspective,
+    Front,
+    Overhead,
+    DriveLever,
+    TrainBrake,
+    Buttons,
+    Screen,
+}
+
+/// What the camera sees from top to bottom, in degrees.
+const FIELD: f32 = 27.0;
+
+/// A camera that turns round a point.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Orbit {
+    pub eye: Vector3,
+    pub target: Vector3,
+}
+
+impl Orbit {
+    /// The desk fills the picture in any window, so a narrow one steps back.
+    pub fn new(shot: Shot, width: f32, height: f32) -> Self {
+        let tall = height / width;
+        let away = |x: f32, y: f32, z: f32, distance: f32, fit: f32| {
+            Vector3::new(x, y, z).normalize() * (distance * (fit * tall).max(1.0))
+        };
+        let middle = Vector3::new(125.6, 21.0, 10.0);
+        let (target, offset) = match shot {
+            Shot::Perspective => (middle, away(0.59, 0.82, 1.0, 948.0, 1.37)),
+            Shot::Front => (middle, away(0.0, 0.35, 1.0, 740.0, 1.32)),
+            Shot::Overhead => (middle, away(0.0, 1.0, 0.001, 735.0, 1.32)),
+            Shot::DriveLever => (
+                Vector3::new(0.0, 76.0, 15.0),
+                away(-0.74, 0.54, 1.0, 396.0, 1.16),
+            ),
+            Shot::TrainBrake => (
+                Vector3::new(251.2, 76.0, 15.0),
+                away(0.74, 0.54, 1.0, 396.0, 1.16),
+            ),
+            Shot::Buttons => (
+                Vector3::new(125.6, 36.0, 2.0),
+                away(0.0, 1.0, 0.24, 563.0, 1.47),
+            ),
+            Shot::Screen => (
+                Vector3::new(112.6, 69.1, -83.4),
+                away(0.0, 0.545, 0.839, 194.0, 1.32),
+            ),
+        };
+        Self {
+            eye: target + offset,
+            target,
+        }
+    }
+
+    /// Turns by angles in radians. It never goes under the table.
+    pub fn turn(&mut self, round: f32, up: f32) {
+        self.turn_down_to(0.49 * std::f32::consts::PI, round, up);
+    }
+
+    /// Turns by angles in radians, down to `lowest`, the angle from straight above.
+    pub fn turn_down_to(&mut self, lowest: f32, round: f32, up: f32) {
+        let offset = self.eye - self.target;
+        let distance = offset.length();
+        let around = offset.x.atan2(offset.z) + round;
+        let down = ((offset.y / distance).clamp(-1.0, 1.0).acos() + up).clamp(0.001, lowest);
+        let flat = distance * down.sin();
+        self.eye = self.target
+            + Vector3::new(
+                flat * around.sin(),
+                distance * down.cos(),
+                flat * around.cos(),
+            );
+    }
+
+    pub fn zoom(&mut self, factor: f32) {
+        let offset = self.eye - self.target;
+        let distance = offset.length();
+        self.eye = self.target + offset * ((distance * factor).clamp(90.0, 1800.0) / distance);
+    }
+
+    /// Moves the picture by parts of its height.
+    pub fn pan(&mut self, right: f32, up: f32) {
+        let offset = self.eye - self.target;
+        let tall = 2.0 * offset.length() * (FIELD.to_radians() / 2.0).tan();
+        let ahead = offset.normalize() * -1.0;
+        let side = ahead.cross(Vector3::new(0.0, 1.0, 0.0)).normalize();
+        let by = (side * right + side.cross(ahead) * up) * -tall;
+        self.eye = self.eye + by;
+        self.target = self.target + by;
+    }
+
+    /// How far a camera stands to have a ball in its picture.
+    pub fn distance(radius: f32, width: f32, height: f32) -> f32 {
+        radius / (FIELD.to_radians() / 2.0).sin() / (width / height).min(1.0)
+    }
+
+    /// Part of the way to another view, 0 to 1.
+    pub fn towards(&self, end: &Self, part: f32) -> Self {
+        let mix = |a: Vector3, b: Vector3| a + (b - a) * part;
+        Self {
+            eye: mix(self.eye, end.eye),
+            target: mix(self.target, end.target),
+        }
+    }
+
+    /// Where a point of the scene is in the picture, from 0 to 1 from the top left. None behind the camera.
+    pub fn project(&self, point: [f32; 3], width: f32, height: f32) -> Option<[f32; 2]> {
+        let ahead = (self.target - self.eye).normalize();
+        let right = ahead.cross(Vector3::new(0.0, 1.0, 0.0)).normalize();
+        let up = right.cross(ahead);
+        let to = Vector3::new(point[0], point[1], point[2]) - self.eye;
+        let depth = to.dot(ahead);
+        let tall = depth * (FIELD.to_radians() / 2.0).tan();
+        let part = |along: f32, half: f32| along / half * 0.5 + 0.5;
+        (depth > 0.0).then(|| {
+            [
+                part(to.dot(right), tall * width / height),
+                part(-to.dot(up), tall),
+            ]
+        })
+    }
+
+    pub fn camera(&self, width: f32, height: f32) -> PerspectiveCamera {
+        let mut camera = PerspectiveCamera::new(FIELD, width / height, 3.0, 5000.0);
+        camera.position = self.eye;
+        camera.look_at(self.target);
+        camera
+    }
+}
+
+/// The passes of a picture: the scene, contact shade, the glow of the lamps.
+pub fn composer(width: u32, height: u32) -> EffectComposer {
+    let mut chain = EffectComposer::with_size(width, height);
+    // Four samples a pixel. The renderer's own MSAA does not reach the half-float targets of a chain.
+    let mut picture = SsaaRenderPass::new(0, 0);
+    picture.sample_level = 2;
+    picture.unbiased = false;
+    chain.add_pass(picture);
+    let mut shade = GtaoPass::new(0, 0, width, height);
+    shade.radius = 10.0;
+    chain.add_pass(shade);
+    chain.add_pass(UnrealBloomPass::new(width, height, 0.24, 0.3, 1.12));
+    chain.add_pass(OutputPass::new());
+    chain
+}
+
+/// Shares one changed material among the meshes that shared the old one.
+pub(crate) type Shared = HashMap<*const Material, Arc<Material>>;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_camera_keeps_its_distance_and_stays_above_the_table() {
+        let mut orbit = Orbit::new(Shot::Perspective, 16.0, 10.0);
+        let distance = |o: &Orbit| (o.eye - o.target).length();
+        let before = distance(&orbit);
+        orbit.turn(1.0, 9.0);
+        assert!((distance(&orbit) - before).abs() < 0.1 && orbit.eye.y > orbit.target.y);
+        orbit.zoom(0.001);
+        assert!((distance(&orbit) - 90.0).abs() < 0.1);
+    }
+
+    #[test]
+    fn a_projected_point_is_where_the_pointer_finds_its_part() {
+        let mut desk = Desk::new().unwrap();
+        let orbit = Orbit::new(Shot::Perspective, 1600.0, 1000.0);
+        let camera = orbit.camera(1600.0, 1000.0);
+        let mut at = |point| {
+            let [x, y] = orbit.project(point, 1600.0, 1000.0).unwrap();
+            desk.pick(x * 2.0 - 1.0, 1.0 - y * 2.0, &camera)
+        };
+        assert_eq!(at([112.6, 69.1, -83.4]), Some(Part::Screen));
+        assert_eq!(at([251.0, 114.0, 16.0]), Some(Part::Lever(1)));
+    }
+
+    #[test]
+    fn the_model_has_every_movable_part() {
+        let mut desk = Desk::new().unwrap();
+        assert_eq!((desk.caps.len(), desk.rings.len()), (18, 18));
+        assert_ne!(desk.knobs[0], desk.knobs[1]);
+        assert!(desk.set_pose(&Pose {
+            levers: [10.0, 0.0],
+            ..Default::default()
+        }));
+        assert!(!desk.set_pose(&Pose {
+            levers: [10.0, 0.0],
+            ..Default::default()
+        }));
+    }
+
+    #[test]
+    fn the_pointer_finds_the_brake_and_misses_the_floor() {
+        let mut desk = Desk::new().unwrap();
+        let camera = Orbit::new(Shot::Perspective, 1600.0, 1000.0).camera(1600.0, 1000.0);
+        let mut at = |x: f32, y: f32| desk.pick(x / 800.0 - 1.0, 1.0 - y / 500.0, &camera);
+        assert_eq!(at(1062.0, 420.0), Some(Part::Lever(1)));
+        assert_eq!(at(560.0, 340.0), Some(Part::Lever(0)));
+        assert_eq!(at(790.0, 531.0), Some(Part::Button(10)));
+        assert_eq!(at(100.0, 100.0), None);
+    }
+
+    #[test]
+    fn the_glass_takes_a_picture_and_the_pointer_finds_it() {
+        let mut desk = Desk::new().unwrap();
+        desk.set_screen(vec![200; (SCREEN[0] * SCREEN[1] * 4) as usize]);
+        assert_eq!(desk.lcd.upload_seq, 1);
+        desk.set_screen(vec![0; 4]);
+        assert_eq!(desk.lcd.upload_seq, 1);
+        let camera = Orbit::new(Shot::Screen, 1600.0, 1000.0).camera(1600.0, 1000.0);
+        assert_eq!(desk.pick(0.0, 0.0, &camera), Some(Part::Screen));
+    }
+}

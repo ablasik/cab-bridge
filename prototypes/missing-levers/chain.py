@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """From the notch to the value the game gets, with the real code: the lever angle goes through `LeverConfig::position`
 (src-firmware/firmware/lever.h, compiled here with c++) and the 14-bit result through `AxisMapping::output_value`
-(src-tauri/src/models/axis_mapping.rs, run through `cargo test`). Every new lever is checked this way; run `python3 chain.py`.
+(crates/bridge/src/models/axis_mapping.rs, run through `cargo test`). Every new lever is checked this way; run `python3 chain.py`.
 Calibration is the way the firmware does it: low and high are the two hard stops, neutral is the notch of a drive lever."""
 import json, os, subprocess, sys, tempfile
 
@@ -38,7 +38,7 @@ def firmware(low, high, neutral, angles):
 
 
 class Axis:
-    """The real `AxisMapping::output_value`: `cargo test` runs it for the 14-bit positions (src-tauri/src/models/axis_mapping.rs)."""
+    """The real `AxisMapping::output_value`: `cargo test` runs it for the 14-bit positions (crates/bridge/src/models/axis_mapping.rs)."""
 
     def __init__(self, a):
         self.a = a
@@ -49,7 +49,7 @@ class Axis:
             json.dump({'axis': self.a, 'positions': positions}, open(fin, 'w'))
             env = dict(os.environ, CHAIN_IN=fin, CHAIN_OUT=fout)
             cargo = os.path.expanduser('~/.cargo/bin/cargo')
-            proc = subprocess.run([cargo, 'test', '--manifest-path', os.path.join(ROOT, 'src-tauri', 'Cargo.toml'), '--locked', '--lib',
+            proc = subprocess.run([cargo, 'test', '--manifest-path', os.path.join(ROOT, 'Cargo.toml'), '-p', 'dragon-bridge', '--locked', '--lib',
                             'values_for_chain_py', '--', '--ignored'], env=env, capture_output=True, text=True)
             if not os.path.exists(fout):
                 sys.exit(proc.stdout + proc.stderr)

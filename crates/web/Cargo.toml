@@ -1,0 +1,45 @@
+[package]
+name = "dragon-bridge-web"
+description = "What the website knows: steps, parts, costs, and its two pages that run in the browser"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+regex-lite = "0.1"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+console_error_panic_hook = "0.1"
+dragon-bridge-scene = { path = "../scene" }
+flate2 = "1.1"
+js-sys = "0.3"
+leptos = { version = "0.8", features = ["csr"] }
+threers = { version = "=0.1.8", default-features = false, features = ["webgl"] }
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+web-sys = { version = "0.3", features = [
+    "Clipboard",
+    "HtmlCanvasElement",
+    "Location",
+    "MediaQueryList",
+    "Navigator",
+    "Performance",
+    "PointerEvent",
+    "ResizeObserver",
+    "Response",
+    "ScrollIntoViewOptions",
+    "ScrollLogicalPosition",
+    "Storage",
+    "WheelEvent",
+    "Window",
+] }
+wgpu = { version = "30", default-features = false }
+
+[dev-dependencies]
+flate2 = "1.1"

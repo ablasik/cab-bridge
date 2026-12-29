@@ -1,0 +1,273 @@
+//! The editor in a window that may write into a folder of its own.
+
+use std::path::PathBuf;
+use std::time::Duration;
+
+use egui_kittest::kittest::Queryable as _;
+
+use super::*;
+use crate::page::Page;
+use crate::testing::{Window, picture, window};
+
+/// A window that may write: into a folder of its own, and without a game.
+pub(crate) struct Own {
+    pub window: Window,
+    pub folder: PathBuf,
+}
+
+impl Drop for Own {
+    fn drop(&mut self) {
+        std::fs::remove_dir_all(&self.folder).ok();
+    }
+}
+
+impl Own {
+    pub fn new(language: &str, name: &str) -> Self {
+        let window = window(language, Page::Desk);
+        let folder =
+            std::env::temp_dir().join(format!("dragon-editor-{}-{name}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        {
+            let mut s = window.state().link.bridge.state().lock().unwrap();
+            s.profile_dirs.user = folder.join("profiles");
+            s.settings_dir = folder.clone();
+            s.bridge_mode = "Disabled".into();
+        }
+        Self { window, folder }
+    }
+
+    /// Steps until the threads of the bridge answered.
+    pub fn until(&mut self, done: impl Fn(&Window) -> bool) {
+        for _ in 0..300 {
+            self.window.run_steps(8);
+            if done(&self.window) {
+                // What arrived during the last frame shows in the next ones.
+                self.window.run_steps(8);
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        panic!("no answer");
+    }
+
+    pub fn click(&mut self, label: &str) {
+        assert!(self.window.query_by_label(label).is_some(), "no {label}");
+        self.window.get_by_label(label).click();
+        self.window.run_steps(8);
+    }
+
+    fn type_into(&mut self, label: &str, text: &str) {
+        let role = egui::accesskit::Role::TextInput;
+        self.window.get_by_role_and_label(role, label).focus();
+        self.window.run_steps(8);
+        self.window
+            .get_by_role_and_label(role, label)
+            .type_text(text);
+        self.window.run_steps(8);
+    }
+
+    fn edit(&mut self, name: &str) {
+        self.window.state_mut().nav.open_editor(Some(name.into()));
+        self.until(|w| !w.state().link.view().profiles.is_empty());
+    }
+
+    fn editor(&self) -> &Editor {
+        &self.window.state().pages.editor
+    }
+
+    fn draft(&self) -> &ControllerProfile {
+        self.editor().draft.as_ref().unwrap()
+    }
+
+    fn saved(&self, name: &str) -> ControllerProfile {
+        let bridge = &self.window.state().link.bridge;
+        profile::load_profile(name.into(), bridge).unwrap()
+    }
+
+    fn ctrl(&mut self, key: Key) {
+        self.window.key_press_modifiers(Modifiers::COMMAND, key);
+        self.window.run_steps(8);
+    }
+}
+
+#[test]
+fn an_edit_is_saved_beside_the_bundled_profile_and_delete_brings_it_back() {
+    let mut own = Own::new("en", "save");
+    own.edit("eu07-desk");
+    assert!(!own.editor().dirty);
+    own.type_into("Description", "!");
+    assert!(own.editor().dirty);
+    own.ctrl(Key::S);
+    assert!(!own.editor().dirty);
+    assert!(own.saved("eu07-desk").description.contains('!'));
+    own.until(|w| w.state().link.view().profiles.iter().any(|p| p.changed));
+
+    own.click("Delete");
+    own.window.get_by_label("This cannot be undone.");
+    // The button of the question is the last one with this name.
+    own.window
+        .get_all_by_label("Delete")
+        .last()
+        .unwrap()
+        .click();
+    own.window.run_steps(8);
+    assert!(own.editor().draft.is_none());
+    assert!(!own.saved("eu07-desk").description.contains('!'));
+}
+
+#[test]
+fn a_new_profile_is_refused_until_it_is_complete_and_leaving_it_asks() {
+    let mut own = Own::new("en", "new");
+    own.edit("eu07-desk");
+    own.ctrl(Key::N);
+    assert!(own.editor().selected.is_none() && own.editor().dirty);
+    own.type_into("Name", "Mine");
+    own.ctrl(Key::S);
+    assert!(own.editor().dirty, "saved without a locomotive");
+
+    own.window.state_mut().nav.go(Page::Vehicles);
+    own.window.run_steps(8);
+    own.window
+        .get_by_label("You have unsaved changes. Discard them?");
+    own.click("Cancel");
+    assert_eq!(own.window.state().nav.page, Page::Editor);
+
+    own.type_into("Locomotive", "EU07");
+    own.click("Axes");
+    own.click("Add Axis");
+    own.click("Unnamed");
+    own.type_into("Name", "Drive");
+    own.ctrl(Key::S);
+    assert!(!own.editor().dirty);
+    assert_eq!(own.saved("Mine").axes[0].name, "Drive");
+
+    // A rename leaves one file.
+    own.click("General");
+    own.type_into("Name", "2");
+    own.click("Save");
+    assert_eq!(own.editor().selected.as_deref(), Some("Mine2"));
+    let files = std::fs::read_dir(own.folder.join("profiles")).unwrap();
+    assert_eq!(files.count(), 1);
+}
+
+#[test]
+fn copies_and_imports_get_their_own_names_and_revert_reads_the_file_again() {
+    let mut own = Own::new("en", "copy");
+    own.edit("eu07-desk");
+    own.type_into("Description", "!");
+    own.click("Revert");
+    assert!(!own.editor().dirty && !own.draft().description.contains('!'));
+
+    own.click("Duplicate");
+    own.type_into("New profile name", "Copy");
+    own.window
+        .get_all_by_label("Duplicate")
+        .last()
+        .unwrap()
+        .click();
+    own.window.run_steps(8);
+    assert_eq!(own.editor().selected.as_deref(), Some("Copy"));
+
+    own.click("Save As");
+    own.type_into("New profile name", "Third");
+    own.window.key_press(Key::Enter);
+    own.window.run_steps(8);
+    assert_eq!(own.editor().selected.as_deref(), Some("Third"));
+    assert_eq!(own.saved("Copy").axes.len(), own.saved("Third").axes.len());
+
+    let file = own.folder.join("in.json");
+    std::fs::write(&file, serde_json::to_vec(own.draft()).unwrap()).unwrap();
+    let app = own.window.state_mut();
+    let v = app.link.view();
+    let mut cx = Cx {
+        v: &v,
+        link: &app.link,
+        nav: &mut app.nav,
+        draft: &mut app.draft,
+        prefs: &mut app.prefs,
+        desk: &mut app.desk,
+        gpu: None,
+    };
+    app.pages.editor.import_from(&mut cx, &file);
+    assert_eq!(own.editor().selected.as_deref(), Some("Third-2"));
+}
+
+#[test]
+fn the_active_vehicle_follows_its_saved_profile_and_shared_changes_are_asked_about() {
+    let mut own = Own::new("en", "active");
+    own.edit("impuls2-desk");
+    let app = own.window.state_mut();
+    let v = app.link.view();
+    app.draft.change(&v, |p| p.locomotive = "Shared".into());
+    own.type_into("Description", "!");
+    // The bar of the desk pages has a button of the same name.
+    own.ctrl(Key::S);
+    assert!(own.editor().dirty, "saved without the question");
+    own.click("Discard");
+    assert!(!own.editor().dirty && !own.window.state().draft.dirty());
+    own.until(|w| {
+        let active = w.state().link.view().profile;
+        active.is_some_and(|p| p.description.contains('!'))
+    });
+}
+
+#[test]
+fn pictures_of_the_editor() {
+    for language in ["en", "pl"] {
+        let mut own = Own::new(language, language);
+        own.edit("impuls2-desk");
+        for dark in [false, true] {
+            let theme = if dark {
+                crate::prefs::Theme::Dark
+            } else {
+                crate::prefs::Theme::Light
+            };
+            own.window.state_mut().prefs.values.theme = theme;
+            for size in [[1600.0, 1000.0], [1024.0, 600.0]] {
+                own.window.set_size(size.into());
+                for tab in [
+                    Tab::General,
+                    Tab::Axes,
+                    Tab::Buttons,
+                    Tab::Leds,
+                    Tab::Gauges,
+                    Tab::Screen,
+                ] {
+                    let editor = &mut own.window.state_mut().pages.editor;
+                    (editor.tab, editor.open) = (tab, Some(0));
+                    if tab == Tab::Gauges {
+                        let d = editor.draft.as_mut().unwrap();
+                        if d.gauges.is_empty() {
+                            d.gauges.push(dragon_bridge::models::DashboardGauge {
+                                name: "Speed".into(),
+                                mqtt_topic: "physics_output_eu07/hasler_speed".into(),
+                                unit: "km/h".into(),
+                                min: 0.0,
+                                max: 160.0,
+                                decimals: 0,
+                                zones: vec![dragon_bridge::models::GaugeZone {
+                                    hi: 160.0,
+                                    severity: "warning".into(),
+                                }],
+                            });
+                        }
+                    }
+                    own.window.run_steps(8);
+                    let name = format!(
+                        "editor-{language}-{}-{}-{tab:?}",
+                        if dark { "dark" } else { "light" },
+                        size[0]
+                    );
+                    picture(&mut own.window, &name);
+                    assert!(
+                        !own.editor().dirty,
+                        "{tab:?} changed the profile by showing it"
+                    );
+                    if tab == Tab::Gauges {
+                        own.window.state_mut().pages.editor.dirty = false;
+                    }
+                }
+            }
+        }
+    }
+}

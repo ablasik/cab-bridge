@@ -4,7 +4,7 @@ Source: the official SimRail wiki, [Introduction](https://wiki.simrail.eu/en/MQT
 and [Fields](https://wiki.simrail.eu/en/MQTT/fields), read on Dec 22, 2026.
 The tables list field names and values only; the linked pages have the descriptions.
 A blank value means the wiki gives no values.
-`docs/simrail-mqtt-fields.json` holds the same tables as data; `src/lib/profiles.test.ts` checks every profile against it.
+`docs/simrail-mqtt-fields.json` holds the same tables as data; the tests of `crates/bridge` check every profile against it.
 
 ## Connection
 
@@ -1190,7 +1190,7 @@ Checked on Dec 24, 2026 against the official SimRail wiki (public, no sign-in ne
 - Wagons are not driven; they have no profile.
 - Fixed: the ČD 163 profile had no radiostop. It now has a confirmed "Radiostop" control on
   `physics_input_163/radio_radiostop` (0 released, 1 pressed, both documented), with Polish text.
-- Added `src/lib/profiles.test.ts` (runs in `pnpm test:ui`). For every shipped profile it checks that each topic is on the
+- Added a test (now in `crates/bridge/src/profile`). For every shipped profile it checks that each topic is on the
   wiki page of that vehicle and that every value the profile sends is allowed there. It reads
   `docs/simrail-mqtt-fields.json`, a copy of the wiki tables. It also checks the Polish text of every label.
   All profiles pass. A value without a source must be listed in the test and here.

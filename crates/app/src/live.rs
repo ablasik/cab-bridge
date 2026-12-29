@@ -1,0 +1,456 @@
+//! The state of the desk and the game as the window shows it, and the threads that keep it fresh.
+
+use std::collections::VecDeque;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard, Weak, mpsc};
+use std::time::{Duration, Instant};
+
+use dragon_bridge::commands::{controller as desk, profile, serial};
+use dragon_bridge::events::Event;
+use dragon_bridge::models::{ControllerProfile, ControllerState, ProfileSummary, SimulatorState};
+use dragon_bridge::serial::wifi;
+use dragon_bridge::state::Bridge;
+
+use crate::auto_connect;
+use crate::controller::{Config, Live, Problem, problem};
+
+/// The controller sends 125 frames a second.
+const SILENCE: Duration = Duration::from_millis(1500);
+const POLL: Duration = Duration::from_millis(100);
+/// The network of the desk comes up some seconds after its serial port.
+const RETRY: Duration = Duration::from_secs(3);
+/// One lost answer is no reason to clear the page.
+const MISSES: u32 = 3;
+/// Lines kept for the log.
+const LOG: usize = 500;
+const BAUD: u32 = 115_200;
+
+#[derive(Clone, Debug, Default)]
+pub struct View {
+    pub controller: ControllerState,
+    pub drive_held: bool,
+    /// The levers before calibration, as the desk reads them.
+    pub raw_axes: Vec<i32>,
+    heard: Option<Instant>,
+    pub simulator: SimulatorState,
+    /// The open port.
+    pub port: Option<String>,
+    pub game: bool,
+    /// A lost connection is being looked for.
+    pub reconnecting: bool,
+    /// Which loss that is: tries for an older one stop.
+    loss: u64,
+    pub config: Option<Config>,
+    pub live: Option<Live>,
+    failed: bool,
+    pub profile: Option<ControllerProfile>,
+    pub profiles: Vec<ProfileSummary>,
+    /// The last lines from the desk, the newest at the end.
+    pub log: VecDeque<String>,
+    /// When each line of `log` came.
+    pub log_times: VecDeque<String>,
+    /// All lines so far, also those that left `log`.
+    pub logged: u64,
+}
+
+impl View {
+    /// Frames come in. An open port alone may be another device.
+    pub fn receiving(&self) -> bool {
+        self.heard.is_some_and(|at| at.elapsed() < SILENCE)
+    }
+
+    pub fn problem(&self) -> Option<Problem> {
+        self.port.as_ref()?;
+        problem(self.config.as_ref(), self.live.as_ref(), self.failed)
+    }
+
+    pub fn wireless(&self) -> bool {
+        self.port.as_deref() == Some(wifi::HOST)
+    }
+
+    /// Whether a frame ever came on the open port.
+    pub fn heard_any(&self) -> bool {
+        self.heard.is_some()
+    }
+
+    /// For the demo and the tests: a frame came in just now.
+    pub fn hear_a_frame(&mut self) {
+        self.heard = Some(Instant::now());
+    }
+}
+
+type Job = Box<dyn FnOnce(&Bridge) -> Result<(), String> + Send>;
+
+/// The bridge with the view of it. Slow work runs on its own thread, the window never waits.
+pub struct Link {
+    pub bridge: Bridge,
+    view: Arc<Mutex<View>>,
+    jobs: mpsc::Sender<Job>,
+    problems: mpsc::Receiver<String>,
+    /// The driver connected or disconnected: the automatic connection of the start steps back.
+    manual: Arc<AtomicBool>,
+}
+
+fn lock(view: &Mutex<View>) -> MutexGuard<'_, View> {
+    view.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+impl Link {
+    /// `repaint` wakes the window up.
+    pub fn new(bridge: Bridge, repaint: impl Fn() + Send + Sync + 'static) -> Self {
+        let view = Arc::new(Mutex::new(View::default()));
+        let repaint = Arc::new(repaint);
+        let (jobs, work) = mpsc::channel::<Job>();
+        let (report, problems) = mpsc::channel();
+
+        let (seen, wake, retry) = (view.clone(), repaint.clone(), jobs.clone());
+        bridge.listen(move |event| {
+            if take(&seen, event)
+                && let Event::Serial(gone) = event
+                && let Some(port) = gone.port.clone()
+            {
+                let search = Search {
+                    view: seen.clone(),
+                    jobs: retry.clone(),
+                    port,
+                    loss: lock(&seen).loss,
+                };
+                search.try_later(1);
+            }
+            wake();
+        });
+
+        let (worker, wake) = (bridge.clone(), repaint.clone());
+        std::thread::spawn(move || {
+            for job in work {
+                if let Err(e) = job(&worker) {
+                    report.send(e).ok();
+                }
+                wake();
+            }
+        });
+        let (asked, seen) = (bridge.clone(), Arc::downgrade(&view));
+        // The desk of a test is made up: asking the missing port would wipe it.
+        if !cfg!(test) {
+            std::thread::spawn(move || poll(&asked, &seen, &*repaint));
+        }
+        Self {
+            bridge,
+            view,
+            jobs,
+            problems,
+            manual: Arc::default(),
+        }
+    }
+
+    /// Opens the vehicle and the port of the last time.
+    pub fn resume(&self) {
+        let view = self.view.clone();
+        let (manual, jobs) = (self.manual.clone(), self.jobs.clone());
+        self.run(move |bridge| {
+            let profiles = profile::list_profiles(bridge)?;
+            let last = profile::get_last_profile(bridge);
+            let known = last.filter(|l| profiles.iter().any(|p| p.name == *l));
+            let name = known.or_else(|| match profiles.as_slice() {
+                [only] => Some(only.name.clone()),
+                _ => None,
+            });
+            lock(&view).profiles = profiles;
+            if let Some(name) = name {
+                let active = profile::set_active_profile(name, bridge)?;
+                lock(&view).profile = Some(active);
+            }
+            if let Some(last) = serial::get_last_serial(bridge).filter(|l| l.auto_connect) {
+                let desk = auto_connect::Real {
+                    bridge: bridge.clone(),
+                    view,
+                    manual,
+                };
+                // Beside the jobs: what the driver does must not wait for it.
+                std::thread::spawn(move || {
+                    if let Err(e) = auto_connect::run(desk, &last.port, last.baud) {
+                        jobs.send(Box::new(|_| Err(e))).ok();
+                    }
+                });
+            }
+            Ok(())
+        });
+    }
+
+    /// Before a manual connect or disconnect: the automatic ones stop.
+    pub fn take_over(&self) {
+        self.manual.store(true, Ordering::Relaxed);
+        lock(&self.view).reconnecting = false;
+    }
+
+    pub fn view(&self) -> View {
+        lock(&self.view).clone()
+    }
+
+    #[cfg(test)]
+    pub fn change(&self, change: impl FnOnce(&mut View)) {
+        change(&mut lock(&self.view));
+    }
+
+    /// What went wrong since the last call.
+    pub fn problems(&self) -> impl Iterator<Item = String> + '_ {
+        self.problems.try_iter()
+    }
+
+    /// Slow or refusable work beside the window. An error shows up in `problems`.
+    pub fn run(&self, job: impl FnOnce(&Bridge) -> Result<(), String> + Send + 'static) {
+        self.jobs.send(Box::new(job)).ok();
+    }
+
+    /// A change of the desk's settings, then a fresh read of them: firmware without a revision
+    /// tells nothing by itself. `done` is called in any case.
+    pub fn change_desk(
+        &self,
+        change: impl FnOnce(&Bridge) -> Result<(), String> + Send + 'static,
+        done: impl FnOnce() + Send + 'static,
+    ) {
+        let view = self.view.clone();
+        self.run(move |bridge| {
+            let changed = change(bridge);
+            if let Some(config) = parsed::<Config>(desk::controller_config(bridge)) {
+                lock(&view).config = Some(config);
+            }
+            done();
+            changed
+        });
+    }
+
+    pub fn choose_vehicle(&self, name: String) {
+        let view = self.view.clone();
+        self.run(move |bridge| {
+            let active = profile::set_active_profile(name, bridge)?;
+            lock(&view).profile = Some(active);
+            Ok(())
+        });
+    }
+
+    pub fn reload_profiles(&self) {
+        let view = self.view.clone();
+        self.run(move |bridge| {
+            let profiles = profile::list_profiles(bridge)?;
+            lock(&view).profiles = profiles;
+            Ok(())
+        });
+    }
+
+    /// The names in the vehicles and on the screen of the desk follow the language of the window.
+    pub fn set_language(&self, language: &'static str) {
+        let view = self.view.clone();
+        self.run(move |bridge| {
+            profile::set_language(language.into(), bridge)?;
+            let (active, profiles) = (
+                profile::get_active_profile(bridge)?,
+                profile::list_profiles(bridge)?,
+            );
+            let mut v = lock(&view);
+            (v.profile, v.profiles) = (active, profiles);
+            Ok(())
+        });
+    }
+
+    /// Takes the only desk that is plugged in, or the port used last time. False when there is none.
+    pub fn connect(&self) -> bool {
+        self.take_over();
+        let last = serial::get_last_serial(&self.bridge).map(|l| l.port);
+        let last = last.filter(|p| there(p));
+        let Some(port) = serial::find_controller().or(last) else {
+            return false;
+        };
+        self.run(|bridge| serial::serial_connect(port, BAUD, bridge));
+        true
+    }
+
+    pub fn disconnect(&self) {
+        self.take_over();
+        self.run(serial::serial_disconnect);
+    }
+
+    pub fn send_to_game(&self) {
+        self.run(|bridge| dragon_bridge::commands::bridge::set_bridge_mode("Mqtt".into(), bridge));
+    }
+}
+
+pub fn there(port: &str) -> bool {
+    port == wifi::HOST || serial::list_serial_ports().is_ok_and(|all| all.iter().any(|p| p == port))
+}
+
+/// Puts an event into the view. True when a port went away by itself.
+fn take(view: &Mutex<View>, event: &Event) -> bool {
+    let mut v = lock(view);
+    match event {
+        Event::Controller(frame) => {
+            v.heard = Some(Instant::now());
+            v.controller = frame.state.clone();
+            v.drive_held = frame.drive_held;
+            v.raw_axes = frame.raw_axes.clone();
+        }
+        Event::Simulator(state) => v.simulator = state.clone(),
+        Event::Mqtt(connected) => v.game = *connected,
+        Event::Raw(line) => {
+            if v.log.len() == LOG {
+                v.log.pop_front();
+                v.log_times.pop_front();
+            }
+            v.log.push_back(line.clone());
+            let now = chrono::Local::now().format("%H:%M:%S%.3f");
+            v.log_times.push_back(now.to_string());
+            v.logged += 1;
+        }
+        Event::Serial(link) => {
+            v.port = link.port.clone().filter(|_| link.connected);
+            if !link.connected {
+                (v.controller, v.heard) = Default::default();
+                v.raw_axes.clear();
+                (v.config, v.live, v.failed) = Default::default();
+                v.reconnecting = link.port.is_some();
+                v.loss += 1;
+                return v.reconnecting;
+            }
+            v.reconnecting = false;
+        }
+    }
+    false
+}
+
+/// How long until a lost port is tried again.
+const AGAIN: Duration = Duration::from_secs(if cfg!(test) { 0 } else { 2 });
+
+/// Looks for a lost port: three times, and for Wi-Fi until it is back, a router restart takes minutes.
+struct Search {
+    view: Arc<Mutex<View>>,
+    jobs: mpsc::Sender<Job>,
+    port: String,
+    loss: u64,
+}
+
+impl Search {
+    /// It waits beside the jobs: what the driver does in the meantime must not stand behind it.
+    fn try_later(self, attempt: u32) {
+        std::thread::spawn(move || {
+            std::thread::sleep(AGAIN);
+            let jobs = self.jobs.clone();
+            jobs.send(Box::new(move |bridge| self.try_now(bridge, attempt)))
+                .ok();
+        });
+    }
+
+    /// Stopped, connected by hand, or lost once more, which has a search of its own.
+    fn over(&self) -> bool {
+        let v = lock(&self.view);
+        !v.reconnecting || v.loss != self.loss
+    }
+
+    fn try_now(self, bridge: &Bridge, attempt: u32) -> Result<(), String> {
+        if self.over() {
+            return Ok(());
+        }
+        let refused = match serial::serial_connect(self.port.clone(), BAUD, bridge) {
+            Ok(()) => return Ok(()),
+            // Another password: trying again does not help.
+            Err(e) if e.contains("DATA cable") => e,
+            Err(_) if attempt < 3 || self.port == wifi::HOST => {
+                self.try_later(attempt + 1);
+                return Ok(());
+            }
+            Err(_) => "Reconnection failed. Connect manually.".into(),
+        };
+        if !self.over() {
+            lock(&self.view).reconnecting = false;
+        }
+        Err(refused)
+    }
+}
+
+/// Asks the desk for its settings and sensors, as long as somebody has the view.
+fn poll(bridge: &Bridge, view: &Weak<Mutex<View>>, repaint: &(dyn Fn() + Send + Sync)) {
+    let mut missed = 0;
+    loop {
+        std::thread::sleep(POLL);
+        let Some(view) = view.upgrade() else { return };
+        let (port, known) = {
+            let v = lock(&view);
+            (v.port.clone(), v.config.as_ref().map(|c| c.revision))
+        };
+        if port.is_none() {
+            continue;
+        }
+        let live = known
+            .is_some()
+            .then(|| parsed::<Live>(desk::controller_state(bridge)));
+        // Something was changed on the screen or the page of the desk.
+        let stale = match (&live, known) {
+            (Some(Some(live)), Some(revision)) => live.revision != revision,
+            (Some(None), _) => false,
+            _ => true,
+        };
+        let config = stale.then(|| parsed::<Config>(desk::controller_config(bridge)));
+        let mut v = lock(&view);
+        if v.port != port {
+            continue;
+        }
+        if let Some(live) = live {
+            missed = if live.is_some() { 0 } else { missed + 1 };
+            if live.is_some() || missed >= MISSES {
+                // A desk that went quiet is a problem, not a desk without one.
+                v.failed = live.is_none();
+                v.live = live;
+            }
+        }
+        let silent = matches!(config, Some(None));
+        if let Some(config) = config {
+            v.failed = config.is_none();
+            v.config = config.or(v.config.take());
+        }
+        drop(v);
+        repaint();
+        if silent {
+            std::thread::sleep(RETRY);
+        }
+    }
+}
+
+fn parsed<T: serde::de::DeserializeOwned>(answer: Result<serde_json::Value, String>) -> Option<T> {
+    let parsed = answer.and_then(|a| serde_json::from_value(a).map_err(|e| e.to_string()));
+    parsed
+        .inspect_err(|e| log::warn!("Controller settings: {e}"))
+        .ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use dragon_bridge::events::SerialConnectionPayload;
+
+    /// A lost Wi-Fi is looked for without an end, and what the driver does goes on.
+    #[test]
+    fn a_lost_desk_does_not_hold_up_other_work() {
+        let link = Link::new(Bridge::new(Default::default()), || {});
+        let lost = SerialConnectionPayload {
+            connected: false,
+            port: Some("no such port".into()),
+        };
+        assert!(take(&link.view, &Event::Serial(lost)));
+        let search = |loss| Search {
+            view: link.view.clone(),
+            jobs: link.jobs.clone(),
+            port: "no such port".into(),
+            loss,
+        };
+        // The search for an older loss ends at once and leaves the new one alone.
+        assert_eq!(search(0).try_now(&link.bridge, 3), Ok(()));
+        assert!(lock(&link.view).reconnecting);
+        search(1).try_later(1);
+        let (done, wait) = mpsc::channel();
+        link.run(move |_| done.send(()).map_err(|e| e.to_string()));
+        assert!(wait.recv_timeout(Duration::from_secs(1)).is_ok());
+        // The third refusal ends the search and says so.
+        let said = link.problems.recv_timeout(Duration::from_secs(5));
+        assert!(said.is_ok_and(|s| s.starts_with("Reconnection failed")));
+        assert!(!lock(&link.view).reconnecting);
+    }
+}

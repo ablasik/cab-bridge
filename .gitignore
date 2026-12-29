@@ -1,9 +1,6 @@
-# Dependencies and build output
-node_modules/
-dist/
+# Build output
 target/
 /build/
-*.tsbuildinfo
 
 # Logs, secrets and local settings
 *.log
@@ -36,5 +33,3 @@ desktop.ini
 # Python scripts of the hardware folder
 __pycache__/
 *.pyc
-# made by the build of Tauri
-src-tauri/gen/schemas/

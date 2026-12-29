@@ -12,7 +12,7 @@ No key press emulation, no coding.
 [![App: MIT](https://img.shields.io/badge/app-MIT-26426f)](LICENSE)
 [![Desk: CC BY-NC-SA 4.0](https://img.shields.io/badge/desk-CC%20BY--NC--SA%204.0-26426f)](LICENSE-HARDWARE)
 ![Status: early development](https://img.shields.io/badge/status-early%20development-efb229)
-![Tauri 2](https://img.shields.io/badge/Tauri-2-26426f)
+![Rust](https://img.shields.io/badge/Rust-egui-26426f)
 ![Raspberry Pi Pico](https://img.shields.io/badge/Raspberry%20Pi-Pico%202-26426f)
 
 <picture>
@@ -62,22 +62,20 @@ opens to external hardware. None of them has been tried in the game yet.
 
 ## Get started
 
-You need [Node.js](https://nodejs.org), [pnpm](https://pnpm.io/installation), [Rust](https://rustup.rs) and the
-[Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) of your system. The app is made for Windows, where
-SimRail runs. It is developed on macOS.
+You need [Rust](https://rustup.rs). The app is made for Windows, where SimRail runs. It is developed on macOS.
 
 ```bash
 git clone https://github.com/ablasik/dragon-bridge.git
 cd dragon-bridge
-pnpm install
-pnpm tauri dev
+cargo run --release -p dragon-bridge-app
 ```
 
-`pnpm tauri build` makes an installer for the system you are on. How to go on: [connect the desk and the game](docs/4-use.mdx#connect-the-desk-and-the-game).
+`cargo tool package` makes an installer for the system you are on, `cargo tool` lists [all commands](docs/7-software.mdx#folders-and-commands).
+How to go on: [connect the desk and the game](docs/4-use.mdx#connect-the-desk-and-the-game).
 
 ## Documentation
 
-Everything stands once, in eight chapters. **`pnpm site` opens them as a website**, with every step of the assembly in 3D and a
+Everything stands once, in eight chapters. **`cargo run --release -p dragon-bridge-site` writes them as a [website](docs/7-software.mdx#website)**, with every step of the assembly in 3D and a
 configurator that adds up parts and costs. On GitHub the chapters can be read too, but without their tables.
 
 | Chapter                                  | Content                                                                   |

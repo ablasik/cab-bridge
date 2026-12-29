@@ -1,5 +1,5 @@
 // What the firmware needs from Arduino, the Pico SDK and its libraries, for a build on a Mac or Linux PC.
-// run.mjs puts this file in place of all those headers. Declarations only, the behaviour is in host.cpp.
+// crates/tools/src/firmware.rs puts this file in place of all those headers. Declarations only, the behaviour is in host.cpp.
 #pragma once
 #include <algorithm>
 #include <cmath>

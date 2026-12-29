@@ -1,4 +1,4 @@
-// Runs on the PC: pnpm test:firmware
+// Runs on the PC: cargo tool test-firmware
 #undef NDEBUG
 #include <cassert>
 #include <cstdio>
@@ -1030,7 +1030,7 @@ int main() {
   assert(a.problem());
 
   assert(crc16("123456789", 9) == 0x29B1);  // the value every description of this CRC gives
-  // Same frame as the parser test in src-tauri/src/serial/protocol.rs expects.
+  // Same frame as the parser test in crates/bridge/src/serial/protocol.rs expects.
   char frame[FRAME_SIZE];
   const int axes[] = {8192, 4096, NO_AXIS};
   const int n = formatFrame(frame, sizeof(frame), axes, 3, 1ull << 59 | 0xFFFF0000u);
@@ -1240,7 +1240,7 @@ int main() {
   say("$B,0000000000000000", 10000);
   assert(!game.playing(10500));
 
-  // Same lines as the test in src-tauri/src/serial/telemetry.rs.
+  // Same lines as the test in crates/bridge/src/serial/telemetry.rs.
   Telemetry tele;
   auto send = [&tele](const char* data, int damage, uint32_t now) {
     char line[160];
@@ -1261,7 +1261,7 @@ int main() {
   tele.expire(4500);
   assert(tele.known() == 1u << 10);
 
-  // Same lines as the test in src-tauri/src/serial/menu.rs.
+  // Same lines as the test in crates/bridge/src/serial/menu.rs.
   send("$M,0,p,0,On,Heating", 0, 5000);
   send("$M,1,p,1,,Decouple", 0, 5000);
   send("$M,2,e,0,Slow,Wiper", 0, 5000);
@@ -1294,7 +1294,7 @@ int main() {
   tele.expire(9000);
   assert(tele.controlCount() == 0);
 
-  // Same lines as the test in src-tauri/src/serial/telemetry.rs. Lamps go dark without the app.
+  // Same lines as the test in crates/bridge/src/serial/telemetry.rs. Lamps go dark without the app.
   send("$B,00000848", 0, 5000);
   assert(tele.lamps(5000) == 0x848 && tele.lamps(9000) == 0);
   send("$B,0800000000000848", 0, 5000);

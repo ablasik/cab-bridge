@@ -1,0 +1,254 @@
+//! The levers of a profile, with the starting values by their type.
+
+use dragon_bridge::models::{AxisMapping, ControllerProfile, MAX_AXES};
+use dragon_bridge_ui as kit;
+use egui::Ui;
+
+use super::fields::*;
+use crate::i18n::{self, tr};
+
+const TYPES: [(&str, &str); 3] = [
+    ("universal", /* tr */ "Universal"),
+    ("kombihebel", /* tr */ "Kombihebel"),
+    ("stepped", /* tr */ "Stepped"),
+];
+
+/// Starting values for a lever, by its type.
+struct Preset {
+    kind: &'static str,
+    label: &'static str,
+    name: &'static str,
+    min: f64,
+    max: f64,
+    steps: u32,
+    step_labels: &'static [&'static str],
+}
+
+const PRESETS: [Preset; 6] = [
+    Preset {
+        kind: "universal",
+        label: /* tr */ "Throttle EU07 (0–43)",
+        name: /* tr */ "Throttle",
+        min: 0.0,
+        max: 43.0,
+        steps: 43,
+        step_labels: &[],
+    },
+    Preset {
+        kind: "universal",
+        label: /* tr */ "Shunt Regulator (0–6)",
+        name: /* tr */ "Shunt Regulator",
+        min: 0.0,
+        max: 6.0,
+        steps: 6,
+        step_labels: &[],
+    },
+    Preset {
+        kind: "universal",
+        label: /* tr */ "AFB (0.0–1.0)",
+        name: /* tr */ "AFB",
+        min: 0.0,
+        max: 1.0,
+        steps: 0,
+        step_labels: &[],
+    },
+    Preset {
+        kind: "kombihebel",
+        label: /* tr */ "Drive/Brake (−1 to 1)",
+        name: /* tr */ "Drive/Brake",
+        min: -1.0,
+        max: 1.0,
+        steps: 0,
+        step_labels: &[],
+    },
+    Preset {
+        kind: "stepped",
+        label: /* tr */ "Train Brake EU07 (9 pos)",
+        name: /* tr */ "Train Brake",
+        min: 0.0,
+        max: 8.0,
+        steps: 9,
+        step_labels: &[
+            /* tr */ "Off",
+            /* tr */ "Fill",
+            /* tr */ "Drive",
+            /* tr */ "Initial",
+            /* tr */ "Stage 1",
+            /* tr */ "Stage 2",
+            /* tr */ "Full Svc",
+            /* tr */ "Re-apply",
+            /* tr */ "Emergency",
+        ],
+    },
+    Preset {
+        kind: "stepped",
+        label: /* tr */ "Brake Valve generic (12 pos)",
+        name: /* tr */ "Brake Valve",
+        min: 0.0,
+        max: 11.0,
+        steps: 12,
+        step_labels: &[
+            /* tr */ "Release",
+            /* tr */ "Running",
+            /* tr */ "Lap",
+            /* tr */ "Apply 1",
+            /* tr */ "Apply 2",
+            /* tr */ "Apply 3",
+            /* tr */ "Apply 4",
+            /* tr */ "Apply 5",
+            /* tr */ "Apply 6",
+            /* tr */ "Apply 7",
+            /* tr */ "Full Svc",
+            /* tr */ "Emergency",
+        ],
+    },
+];
+
+fn apply(axis: &mut AxisMapping, preset: &Preset) {
+    axis.name = tr(preset.name).into();
+    axis.manipulator_type = preset.kind.into();
+    (axis.output_min, axis.output_max, axis.steps) = (preset.min, preset.max, preset.steps);
+    axis.step_labels = preset.step_labels.iter().map(|l| tr(l).into()).collect();
+    // They belong to the old range.
+    (axis.neutral, axis.off_below) = (None, None);
+    axis.step_values.clear();
+}
+
+fn new_axis(index: u8) -> AxisMapping {
+    AxisMapping {
+        index,
+        name: String::new(),
+        mqtt_topic: String::new(),
+        output_min: 0.0,
+        output_max: 43.0,
+        steps: 43,
+        inverted: false,
+        step_labels: Vec::new(),
+        step_values: Vec::new(),
+        neutral: None,
+        off_below: None,
+        manipulator_type: "universal".into(),
+    }
+}
+
+pub fn show(ui: &mut Ui, d: &mut ControllerProfile, open: &mut Option<usize>) {
+    let count = i18n::format(
+        "{n}/{max} axes",
+        &[
+            ("n", &d.axes.len().to_string()),
+            ("max", &MAX_AXES.to_string()),
+        ],
+    );
+    if head(ui, &count, tr("Add Axis"), d.axes.len() < MAX_AXES) {
+        let index = free_index(d.axes.iter().map(|a| a.index));
+        d.axes.push(new_axis(index));
+    }
+    let mut removed = None;
+    for (at, axis) in d.axes.iter_mut().enumerate() {
+        ui.push_id(at, |ui| {
+            card(ui, |ui| {
+                let kind = TYPES.iter().find(|t| t.0 == axis.manipulator_type);
+                let range = i18n::format(
+                    "{min} to {max}",
+                    &[
+                        ("min", &axis.output_min.to_string()),
+                        ("max", &axis.output_max.to_string()),
+                    ],
+                );
+                let details = [tr(kind.unwrap_or(&TYPES[0]).1).to_owned(), range];
+                if entry(ui, open, at, Some(axis.index), &axis.name, &details) {
+                    removed = Some(at);
+                }
+                if *open == Some(at) {
+                    fields(ui, axis);
+                }
+            });
+        });
+    }
+    if let Some(at) = removed {
+        d.axes.remove(at);
+        if *open == Some(at) {
+            *open = None;
+        }
+    }
+    if d.axes.is_empty() {
+        empty(ui, tr("No axes configured"));
+    }
+}
+
+fn fields(ui: &mut Ui, axis: &mut AxisMapping) {
+    ui.separator();
+    ui.columns(2, |c| {
+        {
+            let ui = &mut c[0];
+            kit::row(ui, tr("Manipulator Type"), |ui| {
+                choose(ui, "type", &mut axis.manipulator_type, &TYPES);
+            });
+        }
+        {
+            let ui = &mut c[1];
+            kit::row(ui, tr("Preset"), |ui| {
+                let own: Vec<&Preset> = PRESETS
+                    .iter()
+                    .filter(|p| p.kind == axis.manipulator_type)
+                    .collect();
+                let mut labels: Vec<&str> = own.iter().map(|p| tr(p.label)).collect();
+                if own.is_empty() {
+                    labels.push(tr("No presets for this type"));
+                }
+                let chosen = pick(ui, "preset", tr("Apply preset"), &labels);
+                if let Some(preset) = chosen.and_then(|i| own.get(i)) {
+                    apply(axis, preset);
+                }
+            });
+        }
+    });
+    ui.columns(2, |c| {
+        {
+            let ui = &mut c[0];
+            text_row(ui, tr("Name"), &mut axis.name, "");
+        }
+        {
+            let ui = &mut c[1];
+            kit::row(ui, tr("Index"), |ui| {
+                number(ui, &mut axis.index, 0..=MAX_AXES as u8 - 1, 0.1);
+            });
+        }
+        {
+            let ui = &mut c[0];
+            kit::row(ui, tr("Output Min"), |ui| {
+                any_number(ui, &mut axis.output_min)
+            });
+        }
+        {
+            let ui = &mut c[1];
+            kit::row(ui, tr("Output Max"), |ui| {
+                any_number(ui, &mut axis.output_max)
+            });
+        }
+        {
+            let ui = &mut c[0];
+            kit::row(ui, tr("Steps"), |ui| {
+                number(ui, &mut axis.steps, 0..=u32::MAX, 0.1);
+            });
+        }
+        {
+            let ui = &mut c[1];
+            let hint = example("physics_input_general/drive_handle");
+            text_row(ui, tr("MQTT Topic"), &mut axis.mqtt_topic, &hint);
+        }
+        {
+            let ui = &mut c[0];
+            kit::row(ui, tr("Neutral"), |ui| {
+                optional(ui, &mut axis.neutral, tr("None"));
+            });
+        }
+        {
+            let ui = &mut c[1];
+            kit::row(ui, tr("Off below"), |ui| {
+                optional(ui, &mut axis.off_below, tr("None"));
+            });
+        }
+    });
+    kit::checkbox(ui, tr("Inverted"), &mut axis.inverted);
+}

@@ -1,7 +1,7 @@
 """The 3D model of the assembly guide on the website: every part of the public desk as a node of its own.
 
 Run after publish.py: uv run --no-project --python 3.12 --with numpy python guide.py
-Writes ../../../site/public/guide.glb.gz. The names of the nodes are the paths in bodies.json, site/src/steps.ts picks parts by them."""
+Writes ../../../crates/site/assets/guide.glb.gz. The names of the nodes are the paths in bodies.json, crates/web/src/steps.rs picks parts by them."""
 from collections import defaultdict
 from pathlib import Path
 from zipfile import ZipFile
@@ -16,7 +16,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 MODEL = HERE.parent / 'dragonbridge-desk-public.sc'
 WORK = HERE / 'build/guide'
-OUT = HERE.parents[2] / 'site/public/guide.glb.gz'
+OUT = HERE.parents[2] / 'crates/site/assets/guide.glb.gz'
 SHARES = 3
 # One node for all of it: nobody mounts a single resistor, wire or letter.
 WHOLE = r'.*(Main board|Pico 2 W|Panel board|Knob board|Lever board|Direction board|/Cable [^/]+|Ribbon [^/]+|Motor 17HS[^/]+)'

@@ -1,0 +1,156 @@
+use std::time::{Duration, Instant};
+
+use egui::accesskit::Role;
+use egui_kittest::kittest::Queryable as _;
+
+use crate::page::Page;
+use crate::testing::{Window, picture, window};
+
+fn lever(language: &str, lever: usize, calibrating: bool) -> Window {
+    let mut window = window(language, Page::Desk);
+    window.state_mut().nav.open_lever(lever, calibrating);
+    window.run();
+    window
+}
+
+fn click(window: &mut Window, label: &str) {
+    window.get_by_label(label).click();
+    window.run();
+}
+
+fn noticed(window: &Window) -> String {
+    let notice = window.state().notice.as_ref();
+    notice.map_or(String::new(), |n| n.0.text.clone())
+}
+
+/// The desk with a working drive lever, heard just now.
+fn answer(window: &mut Window) {
+    window.state().link.change(|v| {
+        v.live = serde_json::from_str(r#"{"revision":7,"lampSupply":true,"playing":false,"levers":[{"raw":12288,"status":1,"motor":3},{"raw":0,"status":1,"motor":3}]}"#).ok();
+        v.hear_a_frame();
+    });
+    window.run();
+}
+
+/// Waits for the thread of the desk, which answers with an error here: no port is open.
+fn wait_for(window: &mut Window, notice: &str) {
+    let since = Instant::now();
+    loop {
+        window.run();
+        if noticed(window).contains(notice) {
+            return;
+        }
+        assert!(since.elapsed() < Duration::from_secs(5), "no {notice}");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
+#[test]
+fn a_function_swaps_the_levers() {
+    let mut window = lever("en", 0, false);
+    picture(&mut window, "levers-light-en");
+    window
+        .get_by_role_and_label(Role::ComboBox, "Function in the game")
+        .click();
+    window.run();
+    window
+        .get_all_by_label("Train Brake")
+        .last()
+        .expect("an option")
+        .click();
+    window.run();
+    let app = window.state();
+    let v = app.link.view();
+    let axes = &app.draft.profile(&v).unwrap().axes;
+    assert!(app.draft.dirty());
+    assert_eq!((axes[0].index, axes[1].index), (1, 0));
+}
+
+#[test]
+fn the_positions_are_stored_one_by_one() {
+    let mut window = lever("en", 1, false);
+    picture(&mut window, "levers-steps");
+    click(&mut window, "Store the positions");
+    for (n, raw) in [100, 3000, 6000, 5000, 12000, 15000]
+        .into_iter()
+        .enumerate()
+    {
+        window.state().link.change(|v| v.raw_axes = vec![0, raw]);
+        window.run();
+        if n == 0 {
+            picture(&mut window, "levers-capture");
+        }
+        click(&mut window, "Store");
+    }
+    assert!(noticed(&window).starts_with("The positions did not follow each other"));
+    window.get_by_label("Move the lever to: Fast charge");
+    click(&mut window, "Cancel");
+    window.get_by_label("Store the positions");
+}
+
+#[test]
+fn the_calibration_stores_through_the_desk() {
+    let mut window = lever("en", 0, true);
+    window.get_by_label("Neutral zone");
+    window.get_by_role_and_label(Role::CheckBox, "Emergency brake at the end");
+    answer(&mut window);
+    picture(&mut window, "levers-calibration");
+    click(&mut window, "Brake, to the stop, stored");
+    wait_for(&mut window, "Controller not connected");
+}
+
+#[test]
+fn the_haptics_tab_drafts_a_preset_and_opens_the_curve() {
+    let mut window = lever("en", 0, false);
+    click(&mut window, "Haptics");
+    answer(&mut window);
+    window.get_by_label("In sync with desk");
+    picture(&mut window, "levers-haptics");
+    window
+        .get_by_role_and_label(Role::ComboBox, "Force profile")
+        .click();
+    window.run();
+    click(&mut window, "S5 Traxx, drive");
+    window.get_by_label("Undo");
+    window
+        .state()
+        .link
+        .change(|v| v.config.as_mut().unwrap().revision = Some(8));
+    window.run();
+    answer(&mut window);
+    click(&mut window, "Keep my draft");
+    click(&mut window, "Edit force curve");
+    let app = window.state();
+    assert_eq!(app.nav.page, Page::Haptics);
+    assert_eq!((app.nav.curve.side, app.nav.curve.feel), (0, 5));
+}
+
+#[test]
+fn a_foreign_controller_shows_pictures_of_its_levers() {
+    let mut window = lever("pl", 0, false);
+    window
+        .state()
+        .link
+        .change(|v| v.controller.axes = vec![12000, 0, -1]);
+    window.run();
+    assert!(window.query_by_label("Haptyka").is_none());
+    let shown = picture(&mut window, "levers-foreign");
+    // The photo in the middle of the stage is nearly white round the lever.
+    assert!(shown.get_pixel(300, 620).0[0] > 150);
+}
+
+#[test]
+fn polish_in_both_themes_and_in_a_small_window() {
+    let mut window = lever("pl", 0, false);
+    picture(&mut window, "levers-pl-light");
+    window.get_by_label("Ciemny").click();
+    window.run();
+    picture(&mut window, "levers-pl-dark");
+    for (tab, name) in [("Haptyka", "haptics"), ("Kalibracja", "calibration")] {
+        click(&mut window, tab);
+        window.set_size(egui::vec2(1024.0, 600.0));
+        window.run();
+        answer(&mut window);
+        picture(&mut window, &format!("levers-pl-{name}-small"));
+    }
+}

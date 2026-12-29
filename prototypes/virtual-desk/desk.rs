@@ -15,7 +15,7 @@ const NEUTRAL: f64 = 0.5;
 const MODULES: [usize; 2] = [0, 4];
 
 fn file(name: &str) -> PathBuf {
-    let dir = std::env::var("VIRTUAL_DESK").expect("start this with pnpm virtual-desk");
+    let dir = std::env::var("VIRTUAL_DESK").expect("start this with cargo tool virtual-desk");
     PathBuf::from(dir).join(name)
 }
 

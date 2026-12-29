@@ -1,0 +1,18 @@
+# Rebuild the firmware from this folder
+
+This proves and lets you do the relinking of LGPL-2.1, section 6. Needs Rust (tested with 1.100)
+and the Arduino command line tool 1.4.1 (it ships with Arduino IDE 2). The compiler is
+the RISC-V toolchain that arduino-cli downloads by itself for the core (package
+pqt-gcc-riscv 5.0.0-9576866, GCC 16.1.0, newlib 4.6.0).
+
+1. Unpack `source.tar.gz` into a new folder.
+2. Make a data folder for arduino-cli and set `ARDUINO_DIRECTORIES_DATA` to it.
+3. Unpack `{zip}` into `<data>/internal/{folder}/`
+   (the content of the `rp2040-{core}` folder inside the zip) and copy `core-installed.json`
+   there as `installed.json`. Copy the folders of `libraries/` into `<data>/internal/`.
+   Without steps 2 and 3, arduino-cli downloads the identical core itself
+   ({url}, {checksum}).
+4. In the unpacked source run `cargo tool firmware`. The images appear in `build/firmware`.
+5. Compare with `SHA256SUMS.txt`. Built on another system the first 512 bytes may differ, a filler block of the tool that writes the file; everything after them is the same. To use a modified library, edit it in step 3 before building.
+
+`cargo tool verify <this folder>` does all of it and compares the result.

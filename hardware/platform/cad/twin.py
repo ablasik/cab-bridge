@@ -10,7 +10,7 @@ import numpy as np
 import trimesh
 
 HERE = Path(__file__).resolve().parent
-OUT = HERE.parents[2] / 'src/assets/desk'
+OUT = HERE.parents[2] / 'crates/scene/assets'
 SRC = HERE / 'build/twin'
 MODEL = HERE.parent / 'dragonbridge-desk-public.sc'
 # Numbers on the controller, in SolidCraft's GQ16 order.

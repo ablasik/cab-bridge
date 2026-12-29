@@ -1,0 +1,355 @@
+//! The page as the owner uses it. The desk is made up: nothing is sent anywhere.
+
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+
+use dragon_bridge::commands::controller::CurveMode;
+use egui::{Event, Key, Modifiers, vec2};
+use egui_kittest::kittest::Queryable as _;
+
+use crate::haptics_curve::library;
+use crate::page::Page;
+use crate::prefs::Theme;
+use crate::testing::{Window, picture, window};
+
+const TEST: &str = "Test 5 s · 25%";
+const APPLY: &str = "Apply for session";
+
+const LIVE: &str = r#"{"revision":7,"lampSupply":true,"powerBoard":true,"playing":false,"levers":[
+    {"raw":8192,"value":8192,"status":1,"temperature":35,"motor":3},
+    {"raw":0,"value":0,"status":1,"temperature":35,"motor":3}]}"#;
+
+/// Mode, lever, revision and number of points of every request.
+type Sent = Arc<Mutex<Vec<(&'static str, u8, u32, usize)>>>;
+
+fn desk(language: &str) -> (Window, Sent) {
+    let mut window = window(language, Page::Haptics);
+    let sent = Sent::default();
+    let log = sent.clone();
+    window.state_mut().pages.haptics.device.send = Arc::new(move |_, r| {
+        let mode = match r.mode {
+            CurveMode::Trial => "trial",
+            CurveMode::Apply => "apply",
+            CurveMode::Stop => "stop",
+        };
+        log.lock()
+            .unwrap()
+            .push((mode, r.lever, r.revision, r.points.len()));
+        Ok(())
+    });
+    // Without a port the app does not ask the desk, so the made-up answers stay.
+    window.state().link.change(|v| {
+        v.port = None;
+        // The app may have asked for them already, and got nothing.
+        v.live = serde_json::from_str(LIVE).ok();
+    });
+    // Tall enough to click everything without scrolling.
+    window.set_size(vec2(1600.0, 1500.0));
+    window.run();
+    (window, sent)
+}
+
+/// The requests once `n` of them arrived.
+fn sent(sent: &Sent, n: usize) -> Vec<(&'static str, u8, u32, usize)> {
+    let since = Instant::now();
+    while sent.lock().unwrap().len() < n && since.elapsed() < Duration::from_secs(5) {
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    std::thread::sleep(Duration::from_millis(30));
+    sent.lock().unwrap().clone()
+}
+
+fn modes(log: &Sent, n: usize) -> Vec<&'static str> {
+    sent(log, n).iter().map(|r| r.0).collect()
+}
+
+fn click(window: &mut Window, label: &str) {
+    window.get_all_by_label(label).last().unwrap().click();
+    window.run();
+}
+
+/// The button of the page, then the one of the question, which has the same name.
+fn confirm(window: &mut Window, label: &str) {
+    click(window, label);
+    click(window, label);
+}
+
+fn press(window: &mut Window, key: Key) {
+    window.key_press(key);
+    window.run();
+}
+
+fn active(window: &mut Window, custom: u32, trial: u32) {
+    window.state().link.change(|v| {
+        let live = v.live.as_mut().unwrap();
+        (live.custom_mask, live.trial_mask) = (custom, trial);
+    });
+    window.run();
+}
+
+fn haptics(window: &Window) -> &super::Haptics {
+    &window.state().pages.haptics
+}
+
+#[test]
+fn a_trial_is_sent_only_after_the_question_with_the_revision_of_the_click() {
+    let (mut window, log) = desk("en");
+    click(&mut window, TEST);
+    window.get_by_label(
+        "Release the lever and clear its travel. Test at 25% for up to five seconds?",
+    );
+    assert!(sent(&log, 0).is_empty());
+    press(&mut window, Key::Escape);
+    assert!(haptics(&window).question.is_none());
+    assert!(sent(&log, 0).is_empty());
+    confirm(&mut window, TEST);
+    let requests = sent(&log, 1);
+    assert_eq!(
+        (requests[0].0, requests[0].1, requests[0].2),
+        ("trial", 0, 7)
+    );
+    assert!(requests[0].3 >= 2 && requests[0].3 <= 80);
+}
+
+#[test]
+fn a_desk_that_changed_or_a_game_that_started_refuses_the_confirmed_curve() {
+    let (mut window, log) = desk("en");
+    click(&mut window, APPLY);
+    window.state().link.change(|v| {
+        v.config.as_mut().unwrap().revision = Some(8);
+        v.live.as_mut().unwrap().revision = Some(8);
+    });
+    window.run();
+    click(&mut window, APPLY);
+    window.get_by_label("Write rejected. Check drive and connection.");
+    assert!(sent(&log, 0).is_empty());
+
+    click(&mut window, APPLY);
+    window
+        .state()
+        .link
+        .change(|v| v.live.as_mut().unwrap().playing = Some(true));
+    window.run();
+    click(&mut window, APPLY);
+    assert!(sent(&log, 0).is_empty());
+    // While the game runs the button does not even ask.
+    click(&mut window, APPLY);
+    assert!(haptics(&window).question.is_none());
+    window.get_by_label("Close the game, disable gamepad mode and check the drive.");
+}
+
+#[test]
+fn escape_and_space_stop_a_curve_on_the_desk_and_nothing_else_takes_them() {
+    let (mut window, log) = desk("en");
+    press(&mut window, Key::Escape);
+    press(&mut window, Key::Space);
+    assert!(sent(&log, 0).is_empty());
+    active(&mut window, 1, 0);
+    window.get_by_label("Custom curve active on this lever");
+    press(&mut window, Key::Escape);
+    assert_eq!(modes(&log, 1), ["stop"]);
+    // A button with the keyboard focus must not act on the Space that stops.
+    window.get_by_label("Undo");
+    window.get_by_label("Insert point").focus();
+    window.run();
+    let points = haptics(&window).p.points.len();
+    press(&mut window, Key::Space);
+    assert_eq!(modes(&log, 2), ["stop", "stop"]);
+    assert_eq!(haptics(&window).p.points.len(), points);
+    click(&mut window, "Stop and restore preset · Esc");
+    assert_eq!(modes(&log, 3).len(), 3);
+}
+
+#[test]
+fn leaving_the_page_and_the_window_end_a_trial_and_an_applied_curve_stays() {
+    let (mut window, log) = desk("en");
+    confirm(&mut window, TEST);
+    assert_eq!(modes(&log, 1), ["trial"]);
+    window.event(Event::WindowFocused(false));
+    window.run();
+    assert_eq!(modes(&log, 2), ["trial", "stop"]);
+    window.event(Event::WindowFocused(true));
+
+    confirm(&mut window, TEST);
+    assert_eq!(modes(&log, 3).last(), Some(&"trial"));
+    window.state_mut().nav.go(Page::Desk);
+    window.run();
+    assert_eq!(modes(&log, 4).last(), Some(&"stop"));
+
+    window.state_mut().nav.go(Page::Haptics);
+    window.run();
+    confirm(&mut window, APPLY);
+    assert_eq!(modes(&log, 5).last(), Some(&"apply"));
+    window.event(Event::WindowFocused(false));
+    window.run();
+    window.state_mut().nav.go(Page::Desk);
+    window.run();
+    assert_eq!(modes(&log, 5).len(), 5, "for the session");
+    // The app closes: then the desk is told to drop it.
+    let app = window.state_mut();
+    crate::page::Content::quit(&mut app.pages.haptics, &app.link.bridge);
+    assert_eq!(modes(&log, 6).last(), Some(&"stop"));
+}
+
+#[test]
+fn a_question_about_the_motor_goes_away_with_the_focus() {
+    let (mut window, log) = desk("en");
+    click(&mut window, TEST);
+    window.event(Event::WindowFocused(false));
+    window.run();
+    assert!(haptics(&window).question.is_none());
+    assert!(sent(&log, 0).is_empty());
+}
+
+#[test]
+fn points_detents_undo_and_the_library() {
+    let (mut window, _) = desk("en");
+    let start = haptics(&window).p.clone();
+    assert_eq!(start.name, "S1 Impuls, drive");
+    click(&mut window, "Insert point");
+    assert_eq!(haptics(&window).p.points.len(), start.points.len() + 1);
+    assert!(haptics(&window).dirty_curve());
+    click(&mut window, "Undo");
+    assert_eq!(haptics(&window).p, start);
+
+    click(&mut window, "Add detent");
+    assert_eq!(haptics(&window).p.detents[0].x, 1600);
+    window.get_by_label(
+        "New detent in the power range. Check the release simulation before activation.",
+    );
+    window.key_press_modifiers(Modifiers::COMMAND, Key::Z);
+    window.run();
+    assert_eq!(haptics(&window).p, start);
+
+    click(&mut window, "Save locally");
+    assert_eq!(
+        library(&window.state().prefs.values.curves),
+        std::slice::from_ref(&start)
+    );
+    click(&mut window, "Assign to vehicle");
+    let links = &window.state().prefs.values.curve_links;
+    assert_eq!(links.values().next(), Some(&start.name));
+
+    click(&mut window, "Towards driver");
+    assert!(haptics(&window).way == crate::haptics_curve::Way::Back);
+
+    // The link brings the saved curve back.
+    window.state_mut().nav.go(Page::Desk);
+    window.run();
+    window.state_mut().nav.go(Page::Haptics);
+    window.run();
+    assert_eq!(haptics(&window).p, start);
+
+    click(&mut window, "Delete");
+    click(&mut window, "Delete");
+    let values = &window.state().prefs.values;
+    assert!(values.curves.is_empty() && values.curve_links.is_empty());
+}
+
+#[test]
+fn a_point_is_dragged_and_leaving_with_changes_asks() {
+    let (mut window, _) = desk("en");
+    let before = haptics(&window).p.clone();
+    let at = before.points.iter().position(|k| k.x == 605).unwrap();
+    let next = &before.points[at + 2];
+    let name = format!(
+        "{:.2}° · {:.2} N",
+        f64::from(next.x) / 100.0,
+        f64::from(next.away) / 100.0
+    );
+    let centre = window.get_by_label(&name).rect().center();
+    window.drag_at(centre);
+    window.run();
+    window.hover_at(centre - vec2(0.0, 30.0));
+    window.run();
+    window.drop_at(centre - vec2(0.0, 30.0));
+    window.run();
+    assert_ne!(haptics(&window).p, before);
+    assert_eq!(haptics(&window).selected, at + 2);
+    window.state_mut().nav.go(Page::Desk);
+    window.run();
+    window.get_by_label("You have unsaved changes. Discard them?");
+    click(&mut window, "Discard");
+    assert_eq!(window.state().nav.page, Page::Desk);
+}
+
+#[test]
+fn a_typed_value_is_taken_when_the_field_is_left() {
+    let (mut window, _) = desk("en");
+    let at = haptics(&window).selected;
+    let label = "Away from driver (N)";
+    window.get_all_by_label(label).last().unwrap().focus();
+    window.run();
+    window.key_press_modifiers(Modifiers::COMMAND, Key::A);
+    window
+        .get_all_by_label(label)
+        .last()
+        .unwrap()
+        .type_text("-1,5");
+    window.run();
+    assert_eq!(haptics(&window).p.points[at].away, -137);
+    press(&mut window, Key::Enter);
+    assert_eq!(haptics(&window).p.points[at].away, -150);
+}
+
+#[test]
+fn a_released_lever_swings_back_and_a_file_goes_out_and_comes_in() {
+    let (mut window, _) = desk("en");
+    // On the flank of the neutral detent: it swings back towards the middle.
+    window.state_mut().pages.haptics.simulator.seek(3.0);
+    window.run();
+    window.get_by_label("Release lever").click();
+    for _ in 0..3 {
+        window.step();
+    }
+    assert!(haptics(&window).simulator.x < 2.0);
+    window.get_by_label("Pause").click();
+    window.run();
+
+    let file = std::env::temp_dir().join(format!("dragon-curve-{}.json", std::process::id()));
+    let mut other = haptics(&window).p.clone();
+    other.name = "Mine".into();
+    std::fs::write(&file, serde_json::to_string(&other).unwrap()).unwrap();
+    let app = window.state_mut();
+    let v = app.link.view();
+    let mut cx = crate::page::Cx {
+        v: &v,
+        link: &app.link,
+        nav: &mut app.nav,
+        draft: &mut app.draft,
+        prefs: &mut app.prefs,
+        desk: &mut app.desk,
+        gpu: None,
+    };
+    app.pages.haptics.import_file(&file, &mut cx);
+    assert_eq!(app.pages.haptics.p, other);
+    assert!(app.pages.haptics.dirty_curve(), "not in the library yet");
+    app.pages.haptics.export_to(&file, &mut cx);
+    let written = std::fs::read_to_string(&file).unwrap();
+    assert_eq!(
+        crate::haptics_curve::imported(&written),
+        Some(other.clone())
+    );
+    std::fs::write(&file, "{}").unwrap();
+    app.pages.haptics.import_file(&file, &mut cx);
+    assert_eq!(app.pages.haptics.p, other);
+    std::fs::remove_file(file).unwrap();
+}
+
+#[test]
+fn it_is_drawn_in_both_themes_and_in_the_smallest_window() {
+    let (mut window, _) = desk("pl");
+    window.get_by_label("Edytor haptyki");
+    window.set_size(vec2(1600.0, 1000.0));
+    window.run();
+    picture(&mut window, "haptics-light");
+    window.set_size(vec2(1024.0, 600.0));
+    window.run();
+    picture(&mut window, "haptics-small");
+    window.state_mut().prefs.values.theme = Theme::Dark;
+    active(&mut window, 1, 0);
+    picture(&mut window, "haptics-small-dark");
+    window.set_size(vec2(1600.0, 1000.0));
+    window.run();
+    picture(&mut window, "haptics-dark");
+}

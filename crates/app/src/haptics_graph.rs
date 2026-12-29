@@ -1,0 +1,274 @@
+//! The chart of the grip force, with points that can be dragged.
+
+use egui::{
+    Align2, Color32, CursorIcon, FontId, Pos2, Rect, Sense, Shape, Stroke, StrokeKind, Ui, vec2,
+};
+
+use crate::haptics_curve::{END, Guard, Knot, Profile, Way, force_at, move_point};
+use crate::i18n::tr;
+use dragon_bridge_ui::Palette;
+
+/// The chart is drawn in a picture of this size and scaled into the window.
+const SIZE: egui::Vec2 = vec2(760.0, 326.0);
+
+#[derive(Clone, Copy)]
+struct Scale {
+    at: Pos2,
+    zoom: f32,
+}
+
+impl Scale {
+    fn point(self, x: f32, y: f32) -> Pos2 {
+        self.at + vec2(x, y) * self.zoom
+    }
+
+    fn rect(self, x: f32, y: f32, w: f32, h: f32) -> Rect {
+        Rect::from_min_size(self.point(x, y), vec2(w, h) * self.zoom)
+    }
+
+    /// Angle in 0.01 degrees and force in 0.01 N.
+    fn knot(self, x: f64, force: f64) -> Pos2 {
+        self.point(across(x), 154.0 - force as f32 * 0.22)
+    }
+
+    fn values(self, pos: Pos2) -> (i32, i32) {
+        let p = (pos - self.at) / self.zoom;
+        let x = ((p.x - 390.0) / 344.0 * END as f32).round() as i32;
+        let force = ((154.0 - p.y) / 0.22).round() as i32;
+        (x.clamp(-END, END), force)
+    }
+}
+
+fn across(x: f64) -> f32 {
+    390.0 + x as f32 / END as f32 * 344.0
+}
+
+pub struct Graph<'a> {
+    pub profile: &'a Profile,
+    pub points: &'a [Knot],
+    pub guard: &'a Guard,
+    pub compare: Option<&'a [(i32, f64, f64)]>,
+    pub way: Way,
+    pub both: bool,
+    pub selected: usize,
+    /// In degrees.
+    pub cursor: f64,
+}
+
+#[derive(Default)]
+pub struct Touched {
+    pub select: Option<usize>,
+    /// An angle in degrees.
+    pub seek: Option<f64>,
+    pub change: Option<Profile>,
+}
+
+impl Graph<'_> {
+    pub fn show(&self, ui: &mut Ui) -> Touched {
+        let width = ui.available_width();
+        let height = (width * SIZE.y / SIZE.x).min(ui.ctx().content_rect().height() * 0.36);
+        let (rect, response) = ui.allocate_exact_size(vec2(width, height), Sense::click_and_drag());
+        response.widget_info(|| {
+            egui::WidgetInfo::labeled(egui::Role::Canvas, true, tr("Force profile"))
+        });
+        let zoom = (width / SIZE.x).min(height / SIZE.y);
+        let scale = Scale {
+            at: rect.center() - SIZE * zoom / 2.0,
+            zoom,
+        };
+        self.paint(ui, scale);
+        let near = |pos: Pos2| {
+            let distance = |k: &Knot| {
+                scale
+                    .knot(f64::from(k.x), f64::from(k.force(self.way)))
+                    .distance(pos)
+            };
+            let points = self.profile.points.iter().enumerate();
+            points
+                .map(|(i, k)| (i, distance(k)))
+                .filter(|(_, d)| *d <= (9.0 * zoom).max(5.0))
+                .min_by(|a, b| a.1.total_cmp(&b.1))
+                .map(|(i, _)| i)
+        };
+        self.describe(ui, scale);
+        if let Some(pos) = response.hover_pos() {
+            ui.ctx().set_cursor_icon(match near(pos) {
+                Some(i) if self.guard.locked(self.profile.points[i].x) => CursorIcon::NotAllowed,
+                Some(_) => CursorIcon::Grab,
+                None => CursorIcon::Crosshair,
+            });
+        }
+
+        let mut touched = Touched::default();
+        // What the pointer holds since it was pressed: a point, or the cursor.
+        let id = response.id.with("held");
+        let (pressed, down, pos, moved) = ui.input(|i| {
+            let p = &i.pointer;
+            (
+                p.primary_pressed(),
+                p.primary_down(),
+                p.interact_pos(),
+                p.delta() != egui::Vec2::ZERO,
+            )
+        });
+        let mut held: Option<Option<usize>> = ui.data(|d| d.get_temp(id));
+        if let Some(pos) = pos {
+            if pressed && response.contains_pointer() {
+                held = Some(near(pos));
+                match near(pos) {
+                    Some(i) => touched.select = Some(i),
+                    None => touched.seek = Some(f64::from(scale.values(pos).0) / 100.0),
+                }
+            } else if let Some(held) = held.filter(|_| moved) {
+                let (x, force) = scale.values(pos);
+                match held {
+                    Some(i) => {
+                        let profile = self.profile;
+                        touched.change =
+                            move_point(profile, i, self.way, self.both, self.guard, x, force);
+                    }
+                    None => touched.seek = Some(f64::from(x) / 100.0),
+                }
+            }
+        }
+        ui.data_mut(|d| match held.filter(|_| down) {
+            Some(held) => {
+                d.insert_temp(id, held);
+            }
+            None => d.remove::<Option<usize>>(id),
+        });
+        touched
+    }
+
+    /// Names every point for a screen reader and shows its values under the pointer.
+    fn describe(&self, ui: &mut Ui, scale: Scale) {
+        for (i, k) in self.profile.points.iter().enumerate() {
+            let centre = scale.knot(f64::from(k.x), f64::from(k.force(self.way)));
+            let at = Rect::from_center_size(centre, vec2(14.0, 14.0) * scale.zoom);
+            let name = format!(
+                "{:.2}° · {:.2} N",
+                f64::from(k.x) / 100.0,
+                f64::from(k.force(self.way)) / 100.0
+            );
+            let point = ui.interact(at, ui.scope_id().with(("point", i)), Sense::hover());
+            point.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Image, true, &name));
+            point.on_hover_text(name);
+        }
+    }
+
+    fn paint(&self, ui: &Ui, s: Scale) {
+        let p = Palette::get();
+        let painter = ui.painter();
+        let color = |way| match way {
+            Way::Away => p.primary,
+            Way::Back => p.success,
+        };
+        let text = |x, y, align, label: String| {
+            let font = FontId::proportional((14.0 * s.zoom).max(9.0));
+            painter.text(s.point(x, y), align, label, font, p.dim);
+        };
+        let fill = |rect: Rect, color: Color32, opacity: f32| {
+            painter.rect_filled(rect, 0.0, color.gamma_multiply(opacity));
+        };
+        fill(s.rect(46.0, 6.0, 688.0, 16.0), p.danger, 0.09);
+        fill(s.rect(46.0, 286.0, 688.0, 9.0), p.danger, 0.09);
+        let plot = s.rect(46.0, 22.0, 688.0, 264.0);
+        painter.rect_filled(plot, 6.0 * s.zoom, p.hover.gamma_multiply(0.35));
+        if let Some(last) = self.guard.brake.last() {
+            let width = across(f64::from(last.x)) - 46.0;
+            fill(s.rect(46.0, 22.0, width, 264.0), p.danger, 0.14);
+        }
+        let lo = across(f64::from(self.guard.lo.x));
+        let width = across(f64::from(self.guard.hi.x)) - lo;
+        fill(s.rect(lo, 22.0, width, 264.0), p.live, 0.23);
+        for n in (-600..=600).step_by(200) {
+            let y = 154.0 - n as f32 * 0.22;
+            let ink = if n == 0 { p.dim } else { p.line };
+            painter.line_segment([s.point(46.0, y), s.point(734.0, y)], Stroke::new(1.0, ink));
+            text(34.0, y, Align2::RIGHT_CENTER, (n / 100).to_string());
+        }
+        for n in (-4000..=4000).step_by(1000) {
+            let x = across(f64::from(n));
+            painter.line_segment(
+                [s.point(x, 22.0), s.point(x, 286.0)],
+                Stroke::new(1.0, p.line),
+            );
+            text(x, 307.0, Align2::CENTER_CENTER, format!("{}°", n / 100));
+        }
+        text(20.0, 10.0, Align2::LEFT_CENTER, "N".into());
+        let limit = format!("{} ±6 N", tr("Editor limit"));
+        text(54.0, 14.0, Align2::LEFT_CENTER, limit);
+
+        let line = |knots: &[Knot], way: Way, gain: f64| -> Vec<Pos2> {
+            knots
+                .iter()
+                .map(|k| s.knot(f64::from(k.x), f64::from(k.force(way)) * gain))
+                .collect()
+        };
+        if let Some(compare) = self.compare {
+            let points: Vec<Pos2> = compare
+                .iter()
+                .map(|&(x, away, back)| {
+                    let force = if self.way == Way::Away { away } else { back };
+                    s.knot(f64::from(x), force)
+                })
+                .collect();
+            let stroke = Stroke::new(2.0 * s.zoom, p.dim);
+            painter.extend(Shape::dashed_line(
+                &points,
+                stroke,
+                6.0 * s.zoom,
+                4.0 * s.zoom,
+            ));
+        }
+        let gain = f64::from(self.profile.strength) / 100.0;
+        for way in [Way::Away, Way::Back] {
+            let (opacity, width) = if way == self.way {
+                (1.0, 2.8)
+            } else {
+                (0.55, 1.9)
+            };
+            let stroke = Stroke::new(width * s.zoom, color(way).gamma_multiply(opacity));
+            painter.add(Shape::line(line(self.points, way, gain), stroke));
+        }
+        let ink = color(self.way);
+        painter.extend(Shape::dashed_line(
+            &line(&self.profile.points, self.way, 1.0),
+            Stroke::new(1.0, ink.gamma_multiply(0.55)),
+            3.0 * s.zoom,
+            4.0 * s.zoom,
+        ));
+        let x = across(self.cursor * 100.0);
+        painter.line_segment(
+            [s.point(x, 18.0), s.point(x, 290.0)],
+            Stroke::new(2.5 * s.zoom, p.live),
+        );
+        let force = force_at(self.points, self.cursor * 100.0, self.way) * gain;
+        painter.circle_filled(s.knot(self.cursor * 100.0, force), 5.0 * s.zoom, p.live);
+        for (i, k) in self.profile.points.iter().enumerate() {
+            let centre = s.knot(f64::from(k.x), f64::from(k.force(self.way)));
+            let stroke = if self.guard.locked(k.x) {
+                p.warning
+            } else {
+                ink
+            };
+            let (radius, fill) = if i == self.selected {
+                (7.0, ink)
+            } else {
+                (4.7, p.card)
+            };
+            painter.circle(
+                centre,
+                radius * s.zoom,
+                fill,
+                Stroke::new(2.0 * s.zoom, stroke),
+            );
+        }
+        painter.rect_stroke(
+            plot,
+            6.0 * s.zoom,
+            Stroke::new(1.0, p.line),
+            StrokeKind::Inside,
+        );
+    }
+}

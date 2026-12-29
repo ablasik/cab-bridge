@@ -7,7 +7,7 @@
 
 constexpr int AXES = LEVERS + 1, KNOB_AXIS = LEVERS;
 
-/// The app has the same numbers (src/lib/controller.ts). Searching: the lever does not know its angle yet. NoPower: a lever module
+/// The app has the same numbers (crates/app/src/controller.rs). Searching: the lever does not know its angle yet. NoPower: a lever module
 /// without its 20 V.
 enum class LeverStatus : uint8_t { Off, Ok, NoSensor, NoMagnet, NotCalibrated, Searching, NoPower, Count };
 

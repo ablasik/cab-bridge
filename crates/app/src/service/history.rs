@@ -1,0 +1,120 @@
+//! The last minute of the supply and the motors.
+
+use egui::{Align, Layout, RichText, Sense, Stroke, Ui, pos2, vec2};
+
+use crate::controller::Live;
+use crate::i18n::{self, tr};
+use crate::widgets::heading;
+use dragon_bridge_ui::Palette;
+
+const SAMPLES: usize = 60;
+
+#[derive(Default)]
+pub struct History {
+    pub(super) samples: Vec<Sample>,
+    taken: f64,
+}
+
+pub(super) struct Sample {
+    volts: Option<f32>,
+    temperature: Option<f32>,
+    /// Lever and fault code.
+    faults: Vec<(usize, u32)>,
+}
+
+impl History {
+    /// Takes a sample each second. It starts over after the desk was gone.
+    fn take(&mut self, live: &Live, now: f64) {
+        if !self.samples.is_empty() && now - self.taken < 1.0 {
+            return;
+        }
+        self.taken = now;
+        if self.samples.len() == SAMPLES {
+            self.samples.remove(0);
+        }
+        self.samples.push(Sample {
+            volts: live.port_mv.map(|mv| mv as f32 / 1000.0),
+            temperature: live
+                .levers
+                .iter()
+                .filter_map(|l| l.temperature)
+                .reduce(f32::max),
+            faults: (live.levers.iter().enumerate())
+                .filter_map(|(i, l)| (l.fault != 0).then_some((i, l.fault)))
+                .collect(),
+        });
+    }
+
+    pub fn show(&mut self, ui: &mut Ui, live: Option<&Live>) {
+        let Some(live) = live else {
+            self.samples.clear();
+            return;
+        };
+        self.take(live, ui.input(|i| i.time));
+        ui.ctx()
+            .request_repaint_after(std::time::Duration::from_secs(1));
+        let p = Palette::get();
+        ui.add_space(24.0);
+        ui.label(
+            RichText::new(tr("Last minute"))
+                .font(heading(22.0))
+                .color(p.ink),
+        );
+        let volts: Vec<_> = self.samples.iter().map(|s| s.volts).collect();
+        plot(ui, "USB-C", "V", &volts);
+        let temperatures: Vec<_> = self.samples.iter().map(|s| s.temperature).collect();
+        plot(ui, tr("Peak motor temperature"), "°C", &temperatures);
+        let mut said = Vec::new();
+        for (lever, fault) in self.samples.iter().flat_map(|s| &s.faults) {
+            let name = i18n::format("Lever {n}", &[("n", &(lever + 1).to_string())]);
+            let warning = format!("{name} · {} {fault}", tr("Drive fault"));
+            if !said.contains(&warning) {
+                ui.label(RichText::new(&warning).color(p.danger));
+                said.push(warning);
+            }
+        }
+    }
+}
+
+fn plot(ui: &mut Ui, label: &str, unit: &str, values: &[Option<f32>]) {
+    let known = values.iter().flatten().copied();
+    let Some(min) = known.clone().reduce(f32::min) else {
+        return;
+    };
+    let max = known.fold(min, f32::max);
+    let p = Palette::get();
+    ui.add_space(14.0);
+    ui.horizontal(|ui| {
+        ui.label(RichText::new(label).font(heading(14.0)).color(p.ink));
+        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            ui.label(RichText::new(format!("{min:.2} – {max:.2} {unit}")).color(p.ink));
+        });
+    });
+    let (rect, plot) = ui.allocate_exact_size(vec2(ui.available_width(), 56.0), Sense::hover());
+    plot.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Image, true, label));
+    ui.painter().rect_filled(rect, 6.0, p.hover);
+    // The newest value is at the right end, one step for each second.
+    let (low, high) = (min.floor() - 1.0, max.ceil() + 1.0);
+    let step = rect.width() / SAMPLES as f32;
+    let point = |i: usize, v: f32| {
+        let x = rect.right() - (values.len() - i) as f32 * step;
+        let part = (v - low) / (high - low);
+        pos2(
+            x,
+            rect.bottom() - (5.0 + 50.0 * part) * rect.height() / 60.0,
+        )
+    };
+    let stroke = Stroke::new(2.0, p.primary);
+    for (i, value) in values.iter().enumerate() {
+        let Some(value) = *value else { continue };
+        let at = point(i, value);
+        ui.painter().line_segment([at, at + vec2(2.0, 0.0)], stroke);
+        if let Some(before) = i
+            .checked_sub(1)
+            .and_then(|j| values[j].map(|v| point(j, v)))
+        {
+            ui.painter()
+                .line_segment([before + vec2(2.0, 0.0), at], stroke);
+        }
+    }
+}

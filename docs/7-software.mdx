@@ -2,24 +2,36 @@
 
 ## Folders and commands
 
-| Folder              | Content                                                                     |
-| ------------------- | --------------------------------------------------------------------------- |
-| `src`               | interface: React, TypeScript, Tailwind CSS, shadcn/ui                       |
-| `src-tauri`         | backend: Rust, serial port, Wi-Fi and MQTT                                  |
-| `src-firmware`      | firmware of the Pico and its settings page                                  |
-| `profiles`          | vehicle profiles                                                            |
-| `hardware/platform` | the desk: CAD, circuit boards, print files                                  |
-| `site`              | website: 3D guide, configurator and these chapters                          |
-| `docs`              | these chapters, `tables.json` with their tables, `simrail-mqtt-fields.json` |
-| `prototypes`        | the virtual desk and other tests without hardware                           |
+Everything but the firmware and the scripts of the hardware is Rust, in one workspace.
+
+| Folder              | Content                                                                          |
+| ------------------- | -------------------------------------------------------------------------------- |
+| `crates/app`        | the app: its window with egui                                                    |
+| `crates/bridge`     | what it does: serial port, Wi-Fi, MQTT, profiles                                 |
+| `crates/scene`      | the 3D desk, drawn with threers                                                  |
+| `crates/ui`         | colours, fonts, controls and texts of the window                                 |
+| `crates/web`        | data, 3D guide and configurator of the website                                   |
+| `crates/site`       | writes the website with these chapters                                           |
+| `crates/tools`      | the commands below, licences and what goes with a release                        |
+| `src-firmware`      | firmware of the Pico and its settings page                                       |
+| `profiles`          | vehicle profiles                                                                 |
+| `hardware/platform` | the desk: CAD, circuit boards, print files                                       |
+| `docs`              | these chapters, `tables.json` with their tables, `simrail-mqtt-fields.json`      |
+| `prototypes`        | the virtual desk and other tests without hardware                                |
 
 ```bash
-pnpm check            # format, lint, build, interface, Rust and firmware tests
-pnpm test:firmware    # firmware logic, runs on the computer
-pnpm build:firmware   # firmware for the Pico 2 and the Pico 2 W, needs arduino-cli
-pnpm test:ux          # production UI with a simulated controller and Chrome or Playwright Chromium
-pnpm virtual-desk     # firmware, app logic and a fake game together
+cargo run --release -p dragon-bridge-app   # the app
+cargo tool check           # format, lints, licence list, all tests, those of the firmware too
+cargo tool package         # installer for this system, into build/package
+cargo tool firmware        # firmware for the Pico 2 and the Pico 2 W, needs arduino-cli
+cargo tool test-firmware   # firmware logic, runs on the computer
+cargo tool virtual-desk    # firmware, app logic and a fake game together
+cargo tool licenses        # after a change of a dependency
 ```
+
+In RustRover the run configurations **App**, **Package** and **Check** do the same with one click. An installer is made on the system it is for: the one for Windows comes from Windows or from the release on GitHub.
+
+`cargo tool check` needs `rustup target add wasm32-unknown-unknown` once, for the website. The app writes its log into `dragon-bridge.log` in its data folder: `%APPDATA%\com.dragonbridge.app` on Windows, `~/Library/Application Support/com.dragonbridge.app` on macOS, `~/.local/share/com.dragonbridge.app` on Linux.
 
 A tag such as `v0.1.0` on GitHub builds the Windows installer and the firmware, and puts both into a draft of a release ([release.yml](../.github/workflows/release.yml)).
 
@@ -302,11 +314,11 @@ desk that does not work and says what to do. Nothing here has run on a real boar
 - `src-firmware/firmware/health.h`: what the two cores note while they run
 - `src-firmware/firmware/diagnosis.h`: the verdicts, the advice and all limits
 - `page.h`, `texts.h`, `web.cpp`, `display.cpp`: the page, its Polish texts, its addresses and the test picture
-- `harness.cpp` and `serve.mjs` in this folder: the same page on a Mac with made-up readings
+- `prototypes/bringup/harness.cpp`: the same page on this computer with made-up readings
 
 ```bash
-node prototypes/bringup/serve.mjs          # http://localhost:8123/?tab=4&scene=fresh, good, faults or panel
-node prototypes/bringup/serve.mjs --cost   # size and memory of the page
+cargo tool settings-page          # http://localhost:8123/?tab=4&scene=fresh, good, faults or panel
+cargo tool settings-page --cost   # size and memory of the page
 ```
 
 ### How it works
@@ -376,10 +388,10 @@ The whole chain without hardware: levers and buttons, the firmware, the app logi
 and the screen.
 
 ```bash
-pnpm virtual-desk                 # all scenarios, over a minute, exit code 1 when one fails
-pnpm virtual-desk cab-change      # one or more by name
-VIRTUAL_DESK_MINUTES=60 pnpm virtual-desk long-run
-pnpm virtual-desk soak            # three hours, not part of the normal run
+cargo tool virtual-desk                 # all scenarios, over a minute, exit code 1 when one fails
+cargo tool virtual-desk cab-change      # one or more by name
+VIRTUAL_DESK_MINUTES=60 cargo tool virtual-desk long-run
+cargo tool virtual-desk soak            # three hours, not part of the normal run
 ```
 
 It needs a C++ compiler and the Rust setup of the app, and has been run on macOS on Apple silicon only. Every scenario
@@ -392,14 +404,14 @@ has its own desk, app and game on free ports, so a running SimRail or DragonBrid
 | Firmware | `firmware.ino`, `inputs.cpp`, `wires.cpp`, `net.cpp`, `web.cpp`, `display.cpp` and all their headers, unchanged, on two threads | Arduino, the Pico SDK and the libraries: `host.h`, `host.cpp`. `dhcp.c` is left out                                                                                                     |
 | Desk     |                                                                                                                                 | register models of the MCP23017, TLC59108F, STUSB4500 and TCA9534A with the time of a 400 kHz bus, the motor chips and levers of `src-firmware/test/motor.h` on RS-485, flash as a file |
 | Link     | the reader for the serial port and Wi-Fi                                                                                        | USB is a pseudo terminal, Wi-Fi a TCP connection on this computer                                                                                                                       |
-| App      | `serial`, `mqtt`, `profile` and the commands for connecting, on Tauri's mock runtime                                            | the window                                                                                                                                                                              |
+| App      | `serial`, `mqtt`, `profile` and the commands for connecting                                            | the window                                                                                                                                                                              |
 | Game     |                                                                                                                                 | `game.rs`, an MQTT 3.1.1 broker after [SimRail fields](8-simrail.mdx)                                                                                                                   |
 
 The protocol exists only in the firmware and in the app. The firmware is built with the address and undefined
 behaviour sanitizers, so a bad memory access ends the run. A watchdog reset and a
 write that would block count as failures too.
 
-The hand on a lever is stiff, so the scenarios say where it is and feel no force; the forces are tested in `pnpm test:firmware`. It lets go
+The hand on a lever is stiff, so the scenarios say where it is and feel no force; the forces are tested in `cargo tool test-firmware`. It lets go
 while the lever looks for its zero. The motor chip aligns its motor in 0.05 s and not in a second, to keep the scenarios short.
 
 ### Scenarios
@@ -465,27 +477,32 @@ On the simulated hardware, so only an order of magnitude for the real one:
 
 The page of the project: the desk, a build guide in 3D, a configurator with parts list and costs, and the way to every document.
 
-It shows the chapters in `docs/`, which are MDX: Markdown with `<Table name="..." />` for a table out of `docs/tables.json`. The steps of the 3D guide come from [Build](2-build.mdx), the counts from `tables.json`, the prices from `hardware/platform/parts.json`, the print times from `cad/slice.json`. Change them there and build the page again. GitHub shows the chapters too, without the tables.
+The site is written in Rust. The home page and these chapters are plain HTML. The build guide and the configurator run in the browser as WebAssembly, their 3D view needs WebGPU or WebGL 2.
+
+The chapters in `docs/` are Markdown with one addition: `<Table name="..." />` puts in a table out of `docs/tables.json`. The steps of the 3D guide come from [Build](2-build.mdx), the counts from `tables.json`, the prices from `hardware/platform/parts.json`, the print times from `cad/slice.json`. Change them there and build the page again. GitHub shows the chapters too, without the tables.
 
 ```bash
-pnpm site          # http://localhost:1430
-pnpm build:site    # into build/site
-pnpm test:site
+rustup target add wasm32-unknown-unknown    # once
+cargo run --release -p dragon-bridge-site   # into build/site
+python3 -m http.server 1430 -d build/site   # http://localhost:1430
+cargo test -p dragon-bridge-web -p dragon-bridge-site
 ```
 
-| File                  | Content                                                                                    |
-| --------------------- | ------------------------------------------------------------------------------------------ |
-| `src/steps.ts`        | which parts come in at which step, from where, and the camera                              |
-| `src/bom.ts`          | parts list and costs of a chosen desk                                                      |
-| `src/markdown.ts`     | reads steps and tables out of the documents                                                |
-| `src/scene.tsx`       | the 3D view                                                                                |
-| `public/guide.glb.gz` | the desk, one node for each part, written by [guide.py](../hardware/platform/cad/guide.py) |
+| File                              | Content                                                                                    |
+| --------------------------------- | ------------------------------------------------------------------------------------------ |
+| `crates/web/src/steps.rs`         | which parts come in at which step, from where, and the camera                              |
+| `crates/web/src/bom.rs`           | parts list and costs of a chosen desk                                                      |
+| `crates/web/src/text.rs`          | reads the steps out of the documents                                                       |
+| `crates/web/src/view.rs`          | the 3D view                                                                                |
+| `crates/site/src/documents.rs`    | the chapters as HTML                                                                       |
+| `crates/site/src/pages.rs`        | the home page and the frame of all pages                                                   |
+| `crates/site/assets/guide.glb.gz` | the desk, one node for each part, written by [guide.py](../hardware/platform/cad/guide.py) |
 
-After a change of the model run `guide.py`, after a new step in [Build](2-build.mdx) add its scene to `src/steps.ts`. `pnpm test:site` names what is missing.
+After a change of the model run `guide.py`, after a new step in [Build](2-build.mdx) add its scene to `crates/web/src/steps.rs`. The tests name what is missing, and every link that leads nowhere.
 
 ## Pictures and 3D model of the app
 
-Renders of the full model of the desk, made with `render.py` in Blender 5. `screen.png` is
+Renders of the full model of the desk, made with `hardware/platform/cad/render.py` in Blender 5. `screen.png` is
 the drive page as the firmware draws it.
 
 The full model holds CAD files of the makers of bought parts, so it is not in this repository. Use
@@ -497,11 +514,11 @@ different there.
 2. In an empty folder run `blender -b -P render.py -- <folder of the OBJ files> <target>` for `hero`, `panel`,
    `lever 0,1,...,16` and `brake`. Set `BLENDER_USER_RESOURCES` to an empty folder first: the script starts from
    factory settings, and that must not touch your own Blender add-ons.
-3. Copy `out/*.webp` here. `out/*.json` has the place of every button in percent, for `index.ts`.
+3. Copy `out/hero.webp` and `out/panel.webp` to `crates/app/assets/`, the levers to `crates/app/assets/levers/`. `out/*.json` has the place of every button in percent, for `desk_buttons.rs`.
 
 ### Digital twin
 
-The Digital twin page loads the public SolidCraft assembly on demand through React Three Fiber.
+The Digital twin page draws the public SolidCraft assembly with threers.
 From `hardware/platform/cad` run `uv run --no-project --python 3.12 --with trimesh --with numpy --with scipy python twin.py` with SolidCraft installed to rebuild `desk.glb.gz`.
 The exporter uses a separate session, zeroes the two joints and keeps the installed N1/N7 plates and G3/G2 grips.
 It exports the outside of the assembled desk, including the 18 rings and movable button centres, the two knobs and the LCD plane.
@@ -529,13 +546,13 @@ To rebuild the header, use Python 3 with Pillow 12.1 or later and `rsvg-convert`
 [Roboto Medium](https://raw.githubusercontent.com/googlefonts/roboto-2/main/src/hinted/Roboto-Medium.ttf)
 and [Roboto Bold](https://raw.githubusercontent.com/googlefonts/roboto-2/main/src/hinted/Roboto-Bold.ttf)
 from the hinted Roboto 2 sources into one directory. The generator verifies both source hashes.
-The [Apache 2.0 notice](../scripts/notices/roboto.txt) accompanies the generated subset.
+The [Apache 2.0 notice](../crates/tools/notices/roboto.txt) accompanies the generated subset.
 
 ```sh
 python3 src-firmware/art/generate.py /path/to/ttf-directory
-node src-firmware/test/run.mjs
-node src-firmware/build.mjs
-node prototypes/virtual-desk/run.mjs screen knob-order lamp-supply buzzer nobody-reads
+cargo tool test-firmware
+cargo tool firmware
+cargo tool virtual-desk screen knob-order lamp-supply buzzer nobody-reads
 ```
 
 The glyph order follows `polish.h`. Keep the ASCII and Polish tables in sync. The renderer measures
@@ -552,4 +569,4 @@ checks command order and text. It cannot measure viewing angles, display latency
 The configurator uses the same SVG files and Roboto faces. With FontTools and Brotli installed,
 run `python3 src-firmware/art/web.py /path/to/ttf-directory` to regenerate `web_art.h`.
 The web server sends the subset fonts, the artwork and `desk.css.h` as one stylesheet from flash.
-Run `node prototypes/bringup/serve.mjs` to preview it locally with simulated sensor values.
+Run `cargo tool settings-page` to preview it locally with simulated sensor values.

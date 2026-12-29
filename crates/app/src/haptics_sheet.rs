@@ -1,0 +1,359 @@
+//! The left side of the editor: the document, the chart, the points and the detents.
+
+use dragon_bridge_ui as kit;
+use egui::{Align, Layout, RichText, Ui, vec2};
+use egui_lucide::Lucide;
+
+use super::{Compare, Haptics, Question, compiled, vehicle};
+use crate::haptics_controls::{self as controls, field};
+use crate::haptics_curve::{
+    self as curve, Compiled, Detent, END, Guard, Knot, MAX_DETENTS, MAX_POINTS, Profile, Way,
+    binding, extra_rest, feel, force_at, from_preset, library,
+};
+use crate::haptics_graph::Graph;
+use crate::i18n::tr;
+use crate::live::View;
+use crate::page::Cx;
+use crate::{feels, widgets};
+use dragon_bridge_ui::Palette;
+
+impl Haptics {
+    /// The name, the library and the link to the vehicle.
+    fn documents(&mut self, ui: &mut Ui, cx: &mut Cx<'_>, now: f64) {
+        let curves = library(&cx.prefs.values.curves);
+        ui.columns(2, |columns| {
+            let ui = &mut columns[0];
+            let caption = ui.label(RichText::new(tr("Curve name")).size(13.0));
+            let mut name = self.p.name.clone();
+            let response = kit::text_field(ui, &mut name, "");
+            if response.labelled_by(caption.id).changed() {
+                let mut next = self.p.clone();
+                next.name = name.chars().take(64).collect();
+                self.change(next, now);
+            }
+            let ui = &mut columns[1];
+            ui.label(RichText::new(tr("Library")).size(13.0));
+            let mut chosen = None;
+            let load = tr("Load curve…");
+            kit::dropdown_menu(ui, "curve-library", load, |ui| {
+                ui.weak(tr("My curves"));
+                for a in &curves {
+                    if ui.selectable_label(false, &a.name).clicked() {
+                        chosen = Some((a.clone(), true));
+                    }
+                }
+                ui.weak(tr("Factory profiles"));
+                for f in feels::factory() {
+                    if ui.selectable_label(false, f.name()).clicked() {
+                        chosen = Some((from_preset(f, f.name()), true));
+                    }
+                }
+            })
+            .widget_info(|| egui::WidgetInfo::labeled(egui::Role::ComboBox, true, tr("Library")));
+            if let Some((next, local)) = chosen {
+                self.ask_to_open(next, local);
+            }
+        });
+        let link = binding(vehicle(cx.v), self.start.side);
+        let assigned = cx.prefs.values.curve_links.get(&link).cloned();
+        let linked = assigned.as_ref() == Some(&self.p.name);
+        let stored = curves.contains(&self.p);
+        let known = curves.iter().any(|a| a.name == self.saved.name);
+        let clean = !self.dirty_curve();
+        ui.horizontal(|ui| {
+            ui.label(RichText::new(self.p.feel().name()).size(14.0));
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                let delete = tr("Delete");
+                if controls::icon_button(ui, Lucide::Trash, delete, clean && known).clicked() {
+                    self.question = Some(Question::Delete(self.saved.name.clone()));
+                }
+                let text = if linked {
+                    tr("Unlink vehicle")
+                } else {
+                    tr("Assign to vehicle")
+                };
+                let can = clean && !vehicle(cx.v).is_empty() && stored;
+                if controls::button(ui, None, text, kit::Button::Normal, can).clicked() {
+                    let links = &mut cx.prefs.values.curve_links;
+                    if linked {
+                        links.remove(&link);
+                    } else {
+                        links.insert(link.clone(), self.p.name.clone());
+                    }
+                }
+            });
+        });
+        if let Some(name) = assigned {
+            widgets::note(ui, format!("{} · {name}", tr("Assigned to this vehicle")));
+        }
+        widgets::note(
+            ui,
+            tr("Assignments load a preview only. Activation always requires confirmation."),
+        );
+    }
+
+    fn comparison(&self, v: &View, curves: &[Profile]) -> Option<Vec<(i32, f64, f64)>> {
+        let original = match &self.compare {
+            Compare::Nothing => return None,
+            Compare::Base => from_preset(self.p.feel(), "Base"),
+            Compare::Factory(id) => from_preset(feel(*id), "Base"),
+            Compare::Saved(name) => curves.iter().find(|a| a.name == *name)?.clone(),
+        };
+        let gain = f64::from(original.strength) / 100.0;
+        let (_, result) = compiled(&original, v, self.start.side);
+        let scaled = |k: &Knot| (k.x, f64::from(k.away) * gain, f64::from(k.back) * gain);
+        Some(result.points.iter().map(scaled).collect())
+    }
+
+    /// The chart with what belongs to it.
+    fn paper(&mut self, ui: &mut Ui, cx: &mut Cx<'_>, guard: &Guard, result: &Compiled) {
+        let p = Palette::get();
+        let curves = library(&cx.prefs.values.curves);
+        let now = ui.input(|i| i.time);
+        egui::Frame::new()
+            .stroke(egui::Stroke::new(1.0, p.line))
+            .corner_radius(13.0)
+            .inner_margin(14.0)
+            .show(ui, |ui| {
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(RichText::new(tr("Grip force")).font(widgets::heading(16.0)));
+                    let mut chosen = usize::from(self.way == Way::Back);
+                    let labels = [tr("Away from driver"), tr("Towards driver")];
+                    if widgets::tabs(ui, &mut chosen, &labels) {
+                        self.way = [Way::Away, Way::Back][chosen.min(1)];
+                    }
+                });
+                let overlay = self.comparison(cx.v, &curves);
+                let touched = Graph {
+                    profile: &self.p,
+                    points: &result.points,
+                    guard,
+                    compare: overlay.as_deref(),
+                    way: self.way,
+                    both: self.both,
+                    selected: self.selected,
+                    cursor: self.simulator.x,
+                }
+                .show(ui);
+                if let Some(i) = touched.select {
+                    self.selected = i;
+                }
+                if let Some(x) = touched.seek {
+                    self.simulator.seek(x);
+                }
+                if let Some(next) = touched.change {
+                    self.change(next, now);
+                }
+                ui.horizontal(|ui| {
+                    kit::checkbox(ui, tr("Edit both directions"), &mut self.both);
+                    let factory = |id| feel(id).name();
+                    let compare = tr("Compare");
+                    let base = format!("{compare} · S{}", self.p.base);
+                    let text = match &self.compare {
+                        Compare::Nothing => tr("No comparison").to_owned(),
+                        Compare::Base => base.clone(),
+                        Compare::Factory(id) => format!("{compare} · {}", factory(*id)),
+                        Compare::Saved(name) => format!("{compare} · {name}"),
+                    };
+                    let room = vec2(ui.available_width().min(420.0), 36.0);
+                    let mine = &mut self.compare;
+                    let others = feels::factory().iter().filter(|f| f.id != self.p.base);
+                    let list = |ui: &mut Ui| kit::dropdown_menu(ui, "curve-compare", &text, |ui| {
+                        ui.selectable_value(mine, Compare::Nothing, tr("No comparison"));
+                        ui.selectable_value(mine, Compare::Base, base);
+                        for f in others {
+                            let label = format!("{compare} · {}", f.name());
+                            ui.selectable_value(mine, Compare::Factory(f.id), label);
+                        }
+                        for a in &curves {
+                            let label = format!("{compare} · {}", a.name);
+                            ui.selectable_value(mine, Compare::Saved(a.name.clone()), label);
+                        }
+                    });
+                    ui.allocate_ui(room, list).inner.widget_info(|| {
+                        egui::WidgetInfo::labeled(egui::Role::ComboBox, true, compare)
+                    });
+                });
+                widgets::note(
+                    ui,
+                    tr("Drag a point or select an angle on the chart. The amber band protects the resting position."),
+                );
+            });
+    }
+
+    fn point_fields(&mut self, ui: &mut Ui, cx: &mut Cx<'_>, guard: &Guard, now: f64) {
+        let n = self.p.points.len();
+        let i = self.selected.min(n - 1);
+        let point = self.p.points[i];
+        let fixed = guard.locked(point.x);
+        let inner = i > 0 && i < n - 1;
+        ui.horizontal_wrapped(|ui| {
+            let title = format!("{} {} / {n}", tr("Point"), i + 1);
+            ui.label(RichText::new(title).font(widgets::heading(16.0)));
+            let plus = Some(Lucide::Plus);
+            let normal = kit::Button::Normal;
+            if controls::button(ui, plus, tr("Insert point"), normal, n < MAX_POINTS).clicked() {
+                self.insert_point(cx, guard, now);
+            }
+            if controls::button(ui, None, tr("Remove point"), normal, !fixed && inner).clicked() {
+                let mut next = self.p.clone();
+                next.points.remove(i);
+                self.change(next, now);
+                self.selected = i - 1;
+            }
+        });
+        let before = i.checked_sub(1).map_or(-END, |j| self.p.points[j].x);
+        let after = self.p.points.get(i + 1).map_or(END, |k| k.x);
+        let mut angle = None;
+        let mut away = None;
+        let mut back = None;
+        ui.columns(3, |c| {
+            let label = format!("{} (°)", tr("Angle"));
+            let range = (before + 1, after - 1);
+            let free = !fixed && inner;
+            angle = field(&mut c[0], ("angle", i), &label, point.x, range, free);
+            let label = format!("{} (N)", tr("Away from driver"));
+            let range = (-600, 600);
+            away = field(&mut c[1], ("away", i), &label, point.away, range, !fixed);
+            let label = format!("{} (N)", tr("Towards driver"));
+            back = field(&mut c[2], ("back", i), &label, point.back, range, !fixed);
+        });
+        // A new angle keeps the force of the chosen direction.
+        let way = self.way;
+        let moved = angle
+            .map(|x| (way, false, x, point.force(way)))
+            .or_else(|| away.map(|f| (Way::Away, self.both, point.x, f)))
+            .or_else(|| back.map(|f| (Way::Back, self.both, point.x, f)));
+        if let Some((way, both, x, force)) = moved
+            && let Some(next) = curve::move_point(&self.p, i, way, both, guard, x, force)
+        {
+            self.change(next, now);
+        }
+    }
+
+    fn insert_point(&mut self, cx: &mut Cx<'_>, guard: &Guard, now: f64) {
+        let x = (self.simulator.x * 100.0).round() as i32;
+        if guard.locked(x) || self.p.points.iter().any(|k| k.x == x) {
+            cx.nav
+                .complain(tr("Choose a free angle outside the protected segment."));
+            return;
+        }
+        let force = |way| force_at(&self.p.points, f64::from(x), way).round() as i32;
+        let point = Knot {
+            x,
+            away: force(Way::Away),
+            back: force(Way::Back),
+        };
+        let mut next = self.p.clone();
+        let at = next.points.partition_point(|k| k.x < x);
+        next.points.insert(at, point);
+        self.change(next, now);
+        self.selected = at;
+    }
+
+    fn detents(&mut self, ui: &mut Ui, now: f64) {
+        ui.horizontal(|ui| {
+            let title = format!("{} · {}/{MAX_DETENTS}", tr("Detents"), self.p.detents.len());
+            ui.label(RichText::new(title).font(widgets::heading(16.0)));
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                let can = self.p.detents.len() < MAX_DETENTS;
+                let plus = Some(Lucide::Plus);
+                let normal = kit::Button::Normal;
+                if controls::button(ui, plus, tr("Add detent"), normal, can).clicked() {
+                    let mut next = self.p.clone();
+                    next.detents.push(Detent {
+                        x: ((self.simulator.x * 100.0).round() as i32).clamp(-4044, 4044),
+                        width: 800,
+                        force: 100,
+                    });
+                    self.change(next, now);
+                }
+            });
+        });
+        let mut next = None;
+        for (index, d) in self.p.detents.iter().copied().enumerate() {
+            ui.horizontal(|ui| {
+                let width = (ui.available_width() - 70.0) / 3.0;
+                let column = |ui: &mut Ui, key, label: &str, unit, value, range| {
+                    ui.allocate_ui_with_layout(
+                        vec2(width, 48.0),
+                        Layout::top_down(Align::Min),
+                        |ui| {
+                            ui.set_width(width);
+                            let label = format!("{} ({unit})", tr(label));
+                            field(ui, (key, index), &label, value, range, true)
+                        },
+                    )
+                    .inner
+                };
+                let half = d.width / 2;
+                let range = (-END + half, END - half);
+                let x = column(ui, "centre", /* tr */ "Centre", "°", d.x, range);
+                let range = (100, 3000);
+                let wide = column(ui, "width", /* tr */ "Width", "°", d.width, range);
+                let range = (1, 400);
+                let force = column(ui, "force", /* tr */ "Resistance", "N", d.force, range);
+                let remove = tr("Remove detent");
+                if controls::icon_button(ui, Lucide::Trash, remove, true).clicked() {
+                    let mut p = self.p.clone();
+                    p.detents.remove(index);
+                    next = Some(p);
+                } else if let Some(changed) = changed_detent(d, x, wide, force) {
+                    let mut p = self.p.clone();
+                    p.detents[index] = changed;
+                    next = Some(p);
+                }
+            });
+        }
+        if let Some(next) = next {
+            self.change(next, now);
+        }
+    }
+
+    pub(super) fn sheet(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {
+        let p = Palette::get();
+        let now = ui.input(|i| i.time);
+        ui.spacing_mut().item_spacing.y = 10.0;
+        self.documents(ui, cx, now);
+        let (guard, result) = compiled(&self.p, cx.v, self.start.side);
+        self.selected = self.selected.min(self.p.points.len() - 1);
+        self.paper(ui, cx, &guard, &result);
+        let (guard, result) = compiled(&self.p, cx.v, self.start.side);
+        if extra_rest(&result.points, self.p.feel(), &guard) {
+            let text = tr(
+                "New detent in the power range. Check the release simulation before activation.",
+            );
+            ui.label(RichText::new(text).size(13.0).color(p.warning));
+        }
+        widgets::note(
+            ui,
+            tr(
+                "Points show the base curve. Solid lines include strength, spring, friction and detents. The red area protects emergency braking.",
+            ),
+        );
+        if let Some(error) = result.error {
+            let text = RichText::new(tr(error)).size(14.0).color(p.danger);
+            ui.label(text.font(widgets::heading(14.0)));
+        }
+        self.point_fields(ui, cx, &guard, now);
+        self.detents(ui, now);
+    }
+}
+
+/// The detent with a new value, kept inside the travel. None when nothing was typed.
+fn changed_detent(
+    d: Detent,
+    x: Option<i32>,
+    width: Option<i32>,
+    force: Option<i32>,
+) -> Option<Detent> {
+    x.or(width).or(force)?;
+    let width = width.unwrap_or(d.width);
+    // Whole hundredths that keep both edges inside.
+    let reach = END - (width + 1) / 2;
+    Some(Detent {
+        x: x.unwrap_or(d.x).clamp(-reach, reach),
+        width,
+        force: force.unwrap_or(d.force),
+    })
+}

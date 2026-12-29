@@ -1,0 +1,18 @@
+[package]
+name = "dragon-bridge-ui"
+version = "0.1.0"
+edition = "2024"
+description = "The look, controls and texts of DragonBridge, on top of egui"
+license = "MIT"
+publish = false
+
+[dependencies]
+egui = { version = "0.38", default-features = false }
+egui-lucide = "0.2.10"
+egui_extras = { version = "0.38", default-features = false, features = ["svg"] }
+log = "0.4.35"
+serde_json = "1.0.157"
+sys-locale = "0.3.2"
+
+[dev-dependencies]
+egui_kittest = "0.38"

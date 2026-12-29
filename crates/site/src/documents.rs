@@ -1,0 +1,273 @@
+//! The chapters in docs/ as HTML. Beside Markdown they use `<Table name="..." />`, a table out of docs/tables.json.
+
+use std::sync::LazyLock;
+
+use comrak::nodes::{NodeHtmlBlock, NodeValue};
+use comrak::{Arena, Options, format_html, parse_document};
+use dragon_bridge_web::bom::Block;
+use dragon_bridge_web::data::TABLES;
+use dragon_bridge_web::text::{Inline, address, inline};
+use maud::{Html, html};
+use regex_lite::Regex;
+
+pub struct Chapter {
+    pub id: &'static str,
+    pub name: &'static str,
+    pub about: &'static str,
+    source: &'static str,
+}
+
+macro_rules! chapter {
+    ($id:literal, $name:literal, $about:literal) => {
+        Chapter {
+            id: $id,
+            name: $name,
+            about: $about,
+            source: include_str!(concat!("../../../docs/", $id, ".mdx")),
+        }
+    };
+}
+
+pub const CHAPTERS: [Chapter; 8] = [
+    chapter!(
+        "1-desk",
+        "The desk",
+        "Size, power, limits, safety, licences"
+    ),
+    chapter!(
+        "2-build",
+        "Build",
+        "Printing, cables, first power-up, assembly"
+    ),
+    chapter!("3-parts", "Parts", "Counts, order numbers, shops, prices"),
+    chapter!(
+        "4-use",
+        "Use and repair",
+        "Settings, screen, faults, taking it apart"
+    ),
+    chapter!(
+        "5-electronics",
+        "Electronics",
+        "Every pin, every board, how to order them"
+    ),
+    chapter!(
+        "6-design",
+        "Design",
+        "Why it is built this way, real levers, CAD"
+    ),
+    chapter!(
+        "7-software",
+        "Software",
+        "Commands, protocol, tests, this website"
+    ),
+    chapter!(
+        "8-simrail",
+        "SimRail",
+        "Every field the game takes and reports"
+    ),
+];
+
+/// The way from a chapter to the root of the site.
+const ROOT: &str = "../";
+
+pub struct Text {
+    pub html: Html,
+    /// Anchor and words of the headings of the second level.
+    pub headings: Vec<(String, String)>,
+}
+
+/// A line with its bold words, code and links. `root`: see [`address`].
+pub fn line(text: &str, root: &str) -> Html {
+    html! {
+        @for part in inline(text, root) {
+            @match part {
+                Inline::Plain(t) => (t),
+                Inline::Strong(t) => strong { (t) },
+                Inline::Code(t) => code { (t) },
+                Inline::Link { text, href } => a href=(href) { (text) },
+            }
+        }
+    }
+}
+
+fn table(name: &str) -> Html {
+    let blocks = TABLES.0.get(name);
+    let blocks = blocks.unwrap_or_else(|| panic!("no table {name} in docs/tables.json"));
+    html! {
+        @for block in blocks {
+            @match block {
+                Block::Text(text) => p { (line(text, ROOT)) },
+                Block::Grid { head, rows } => div.table {
+                    table {
+                        thead { tr { @for cell in head { th { (cell) } } } }
+                        tbody {
+                            @for row in rows {
+                                tr { @for cell in row { td { (line(cell, ROOT)) } } }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+impl Chapter {
+    pub fn text(&self) -> Text {
+        static TABLE: LazyLock<Regex> =
+            LazyLock::new(|| Regex::new(r#"^<Table name="(\w+)" />\s*$"#).expect("fixed"));
+        // comrak puts the anchor into an empty link beside the words, a heading can carry it itself.
+        static HEADING: LazyLock<Regex> = LazyLock::new(|| {
+            Regex::new(r##"<h([1-6])><a [^>]*id="([^"]*)"[^>]*></a>(.*?)</h[1-6]>"##)
+                .expect("fixed")
+        });
+        static TAG: LazyLock<Regex> = LazyLock::new(|| Regex::new("<[^>]+>").expect("fixed"));
+
+        let mut options = Options::default();
+        options.extension.table = true;
+        options.extension.autolink = true;
+        options.extension.strikethrough = true;
+        options.extension.tasklist = true;
+        options.extension.header_id_prefix = Some(String::new());
+        // The chapters are ours, and the tables go in as HTML.
+        options.render.r#unsafe = true;
+
+        let arena = Arena::new();
+        let root = parse_document(&arena, self.source, &options);
+        for node in root.descendants() {
+            match &mut node.data_mut().value {
+                NodeValue::Link(link) => link.url = address(&link.url, ROOT),
+                NodeValue::HtmlBlock(block) => {
+                    let found = TABLE.captures(&block.literal);
+                    let name = found.unwrap_or_else(|| {
+                        panic!(
+                            "{}: only <Table name=\"...\" /> is known, not {}",
+                            self.id, block.literal
+                        )
+                    });
+                    *block = NodeHtmlBlock::new(table(&name[1]).into_string());
+                }
+                _ => {}
+            }
+        }
+        let mut html = String::new();
+        format_html(root, &options, &mut html).expect("a string takes everything");
+        let html = HEADING.replace_all(&html, r#"<h$1 id="$2">$3</h$1>"#);
+        // A table wider than the page scrolls by itself. Those of tables.json have their frame already.
+        let html = html
+            .replace("<table>\n", "<div class=\"table\"><table>\n")
+            .replace("</table>\n", "</table></div>\n");
+        let titles = Regex::new(r#"<h2 id="([^"]*)">(.*?)</h2>"#).expect("fixed");
+        let headings = titles
+            .captures_iter(&html)
+            .map(|m| (m[1].to_string(), TAG.replace_all(&m[2], "").into_owned()))
+            .collect();
+        Text {
+            html: Html::from_already_escaped(html),
+            headings,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::{BTreeSet, HashMap};
+    use std::path::Path;
+    use std::process::Command;
+
+    use super::*;
+    use crate::ROOT as REPOSITORY;
+
+    #[test]
+    fn every_link_of_the_site_leads_somewhere() {
+        let pages: HashMap<_, _> = crate::pages::all("1").into_iter().collect();
+        let link = Regex::new(r#"(?:href|src)="([^"]*)""#).unwrap();
+        let mut wrong = Vec::new();
+        for (page, html) in &pages {
+            for m in link.captures_iter(html) {
+                let href = &m[1];
+                let on_github = href
+                    .strip_prefix("https://github.com/ablasik/dragon-bridge/")
+                    .and_then(|r| {
+                        r.strip_prefix("blob/master/")
+                            .or(r.strip_prefix("tree/master/"))
+                    });
+                let good = if let Some(file) = on_github {
+                    let file = file.split('#').next().unwrap_or(file).replace("%20", " ");
+                    Path::new(REPOSITORY).join(file).exists()
+                } else if href.contains(':') {
+                    true
+                } else {
+                    let (path, place) = href.split_once('#').unwrap_or((href, ""));
+                    let path = path.split('?').next().unwrap_or(path);
+                    let target = match path.strip_prefix("../") {
+                        Some(rest) => rest,
+                        None if path.is_empty() => page,
+                        None => path,
+                    };
+                    let files = crate::FILES.map(|(name, _)| name);
+                    files.contains(&target)
+                        || target == "web.js"
+                        || pages.get(target).is_some_and(|to| {
+                            place.is_empty()
+                                || target == "guide.html"
+                                || to.contains(&format!("id=\"{place}\""))
+                        })
+                };
+                if !good {
+                    wrong.push(format!("{page}: {href}"));
+                }
+            }
+        }
+        assert_eq!(wrong, Vec::<String>::new());
+    }
+
+    #[test]
+    fn every_link_of_the_readme_leads_somewhere() {
+        let readme = std::fs::read_to_string(Path::new(REPOSITORY).join("README.md")).unwrap();
+        let link = Regex::new(r"\]\(([^)\s]+)\)").unwrap();
+        for m in link.captures_iter(&readme) {
+            let (file, place) = m[1].split_once('#').unwrap_or((&m[1], ""));
+            if m[1].contains(':') || file.is_empty() {
+                continue;
+            }
+            assert!(Path::new(REPOSITORY).join(file).exists(), "{}", &m[1]);
+            let chapter = CHAPTERS
+                .iter()
+                .find(|c| file == format!("docs/{}.mdx", c.id));
+            if let Some(chapter) = chapter.filter(|_| !place.is_empty()) {
+                let html = chapter.text().html.into_string();
+                assert!(html.contains(&format!("id=\"{place}\"")), "{}", &m[1]);
+            }
+        }
+    }
+
+    #[test]
+    fn every_table_is_shown() {
+        let all: String = CHAPTERS.iter().map(|c| c.source).collect();
+        let left = TABLES
+            .0
+            .keys()
+            .filter(|t| !all.contains(&format!("<Table name=\"{t}\" />")));
+        assert_eq!(left.collect::<Vec<_>>(), Vec::<&String>::new());
+    }
+
+    #[test]
+    fn the_documentation_is_in_docs_only() {
+        let files = Command::new("git")
+            .current_dir(REPOSITORY)
+            .args(["ls-files", "-co", "--exclude-standard", "*.md", "*.mdx"])
+            .output()
+            .unwrap();
+        let known: BTreeSet<_> = CHAPTERS
+            .iter()
+            .map(|c| format!("docs/{}.mdx", c.id))
+            .collect();
+        let files = String::from_utf8(files.stdout).unwrap();
+        let other = files
+            .lines()
+            .filter(|f| *f != "README.md" && !known.contains(*f))
+            .filter(|f| Path::new(REPOSITORY).join(f).exists());
+        assert_eq!(other.collect::<Vec<_>>(), Vec::<&str>::new());
+    }
+}

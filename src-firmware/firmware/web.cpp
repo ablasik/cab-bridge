@@ -517,7 +517,7 @@ void Web::begin() {
     rp2040.rebootToBootloader();
   });
 
-  // For the app, src-tauri/src/commands/controller.rs.
+  // For the app, crates/bridge/src/commands/controller.rs.
   on("/api/config", HTTP_GET, sendConfig);
   on("/api/state", HTTP_GET, sendState);
   on("/api/curve", HTTP_POST, setCurve);

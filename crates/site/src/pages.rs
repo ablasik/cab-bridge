@@ -1,0 +1,267 @@
+//! The pages of the site.
+
+use dragon_bridge_web::bom::{Choices, Options, cost, pln, printing, rows};
+use dragon_bridge_web::data::{GITHUB, PARTS, SLICES, TABLES, USD, figure, safety};
+use dragon_bridge_web::steps;
+use maud::{DOCTYPE, Html, html};
+
+use crate::documents::{self, line};
+
+const PAGES: [(&str, &str); 4] = [
+    ("index.html", "The desk"),
+    ("guide.html", "Build guide"),
+    ("configure.html", "Configurator"),
+    ("documents/1-desk.html", "Documentation"),
+];
+
+const FACTS: [&str; 8] = [
+    "Width × depth × height",
+    "Weight",
+    "Force at the grip",
+    "Feel",
+    "Buttons",
+    "Knobs",
+    "Display",
+    "Input",
+];
+
+/// DragonBridge logo: a D from a pillar and an arch of a bridge. The same shapes are in favicon.svg.
+fn brand() -> Html {
+    html! {
+        span.logo aria-hidden="true" {
+            svg viewBox="160 160 704 704" width="19" height="19" {
+                path fill="var(--cap)" d="M232 208H352V816H232Z" {}
+                path fill="currentColor" d="M408 208H488A304 304 0 0 1 488 816H408V696H488A184 184 0 0 0 488 328H408Z" {}
+            }
+        }
+        "DragonBridge"
+    }
+}
+
+/// `root`: the way from the page to the root of the site.
+struct Frame<'a> {
+    title: &'a str,
+    page: &'a str,
+    root: &'a str,
+    version: &'a str,
+}
+
+impl Frame<'_> {
+    fn around(&self, content: &Html) -> String {
+        let Self {
+            title,
+            page,
+            root,
+            version,
+        } = self;
+        let title = if title.is_empty() {
+            "DragonBridge".to_string()
+        } else {
+            format!("{title} – DragonBridge")
+        };
+        html! {
+            (DOCTYPE)
+            html lang="en" {
+                head {
+                    meta charset="utf-8";
+                    meta name="viewport" content="width=device-width, initial-scale=1";
+                    title { (title) }
+                    meta name="description" content="An open, 3D-printable control desk for SimRail: build guide in 3D, configurator with parts list and costs, documentation.";
+                    link rel="icon" type="image/svg+xml" href={ (root) "favicon.svg" };
+                    link rel="stylesheet" href={ (root) "style.css?v=" (version) };
+                }
+                body {
+                    header.top {
+                        a.brand href={ (root) "index.html" } { (brand()) }
+                        nav aria-label="Pages" {
+                            @for (file, name) in PAGES {
+                                a href={ (root) (file) } aria-current=[(file == *page).then_some("page")] { (name) }
+                            }
+                            a href=(GITHUB) { "GitHub" }
+                        }
+                    }
+                    (content)
+                    @if *page != "guide.html" {
+                        footer {
+                            p {
+                                "© Andrzej Błasik. An independent project without any connection to the makers of the \
+                                 vehicles or of SimRail. "
+                                a href={ (root) "licences.html" } { "Licences" }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .into_string()
+    }
+}
+
+/// A page that crates/web fills. Both files carry the version, so that they fit each other.
+fn live(id: &str, version: &str) -> Html {
+    let start = format!(
+        "import start from './web.js?v={version}'\nstart({{ module_or_path: './web_bg.wasm?v={version}' }})"
+    );
+    html! {
+        main id=(id) {
+            p.wait { "Loading" }
+            noscript {
+                p.wait {
+                    "This page needs JavaScript and WebAssembly. All steps and parts are also in "
+                    a href="documents/2-build.html" { "Build" } " and "
+                    a href="documents/3-parts.html" { "Parts" } "."
+                }
+            }
+        }
+        script type="module" { (Html::from_already_escaped(start)) }
+    }
+}
+
+fn home() -> Html {
+    let options = Options::default();
+    let list = rows(&TABLES, &PARTS, &SLICES, USD, &options);
+    let total = pln(cost(&list, &Choices::default()).total.round()).replace(".00", "");
+    let hours = (f64::from(printing(&SLICES, &options).minutes) / 60.0).round();
+    let steps: usize = steps::CHAPTERS.iter().map(|c| c.steps.len()).sum();
+    html! {
+        main {
+            section.hero {
+                div {
+                    h1 { "Drive SimRail with real levers, buttons and lamps" }
+                    p {
+                        "DragonBridge is an open control desk you print and build yourself. The game gets the position \
+                         of the lever, the desk gets the lamps and pressures of the train back."
+                    }
+                    p.links {
+                        a.button.main href="guide.html" { "See how it is built" }
+                        a.button href="configure.html" { "Choose yours and its cost" }
+                    }
+                }
+                img src="hero.webp" width="1500" height="1050" alt="Blue control desk with a T-shaped drive lever, a display, twelve buttons and a brake lever with a ball grip";
+            }
+            section.status {
+                h2 { "Nobody has built this desk yet" }
+                p {
+                    "It is checked on the computer only. Print the test pieces and one lever before you order boards \
+                     and parts for the whole desk. "
+                    a href="documents/1-desk.html#not-tested-yet" { "What is not tested" }
+                }
+            }
+            section.band.three {
+                div {
+                    strong { (steps) }
+                    h3 { "steps in 3D" }
+                    p { "Every part flies to its place. Turn the desk, look inside, tick off what is done." }
+                    a href="guide.html" { "Open the guide" }
+                }
+                div {
+                    strong { (total) }
+                    h3 { "for the parts priced so far" }
+                    p { "With VAT, without shipping and the parts that have no price yet. The list says which." }
+                    a href="configure.html" { "Open the parts list" }
+                }
+                div {
+                    strong { (hours) " h" }
+                    h3 { "of printing" }
+                    p { "On a printer with a bed of 256 mm. The files are STEP, turned as they lie on the bed." }
+                    a href={ (GITHUB) "/tree/master/hardware/platform/print" } { "Open the print files" }
+                }
+            }
+            section.band.facts {
+                h2 { "The desk in figures" }
+                dl { @for name in FACTS { div { dt { (name) } dd { (figure(name)) } } } }
+            }
+            section.band.safety {
+                h2 { "Safety" }
+                ul { @for rule in safety() { li { (line(&rule, "")) } } }
+            }
+        }
+    }
+}
+
+fn chapter(now: &documents::Chapter) -> Html {
+    let text = now.text();
+    html! {
+        main.documents {
+            nav aria-label="Chapters" {
+                ol {
+                    @for c in &documents::CHAPTERS {
+                        li {
+                            @if c.id == now.id {
+                                a href={ "../documents/" (c.id) ".html" } aria-current="page" { (c.name) }
+                                ul { @for (id, words) in &text.headings {
+                                    li { a href={ "#" (id) } { (Html::from_already_escaped(words.clone())) } }
+                                } }
+                            } @else {
+                                a href={ "../documents/" (c.id) ".html" } { (c.name) small { (c.about) } }
+                            }
+                        }
+                    }
+                }
+            }
+            article { (text.html) }
+        }
+    }
+}
+
+/// The notices of what the browser gets. Written by `cargo tool licenses`.
+fn licences() -> Html {
+    let list = include_str!("../assets/licenses.json");
+    let list: serde_json::Value = serde_json::from_str(list).expect("our own list of licences");
+    let entries = list["entries"].as_array().into_iter().flatten();
+    let text = |v: &serde_json::Value| v.as_str().unwrap_or_default().to_string();
+    html! {
+        main.band {
+            h1 { "Licences" }
+            p {
+                "The code of DragonBridge and the hardware have "
+                a href="documents/1-desk.html#licences" { "licences of their own" }
+                ". The guide and the configurator contain these libraries:"
+            }
+            @for e in entries {
+                details {
+                    summary { (text(&e["name"])) " " (text(&e["version"])) " · " (text(&e["license"])) }
+                    @for id in e["texts"].as_array().into_iter().flatten() {
+                        pre { (text(&list["texts"][text(id)])) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Every page as its file and its HTML.
+pub fn all(version: &str) -> Vec<(String, String)> {
+    let page = |page: &str, title: &str, content: &Html| {
+        let frame = Frame {
+            title,
+            page,
+            root: "",
+            version,
+        };
+        (page.to_string(), frame.around(content))
+    };
+    let mut out = vec![
+        page("index.html", "", &home()),
+        page("licences.html", "Licences", &licences()),
+        page("guide.html", "Build guide", &live("guide", version)),
+        page(
+            "configure.html",
+            "Configurator",
+            &live("configurator", version),
+        ),
+    ];
+    out.extend(documents::CHAPTERS.iter().map(|c| {
+        let frame = Frame {
+            title: c.name,
+            page: "documents/1-desk.html",
+            root: "../",
+            version,
+        };
+        (
+            format!("documents/{}.html", c.id),
+            frame.around(&chapter(c)),
+        )
+    }));
+    out
+}

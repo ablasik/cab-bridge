@@ -1,4 +1,4 @@
-//! Hours of driving with random but repeatable inputs, broken links and restarts: `pnpm virtual-desk soak`.
+//! Hours of driving with random but repeatable inputs, broken links and restarts: `cargo tool virtual-desk soak`.
 //! VIRTUAL_DESK_MINUTES sets the length (180), VIRTUAL_DESK_SEED the inputs (1). Every step checks that there is no power
 //! without the desk, that no button stays pressed, and that levers and game agree in the end.
 use std::sync::atomic::Ordering;

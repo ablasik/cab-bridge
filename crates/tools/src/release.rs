@@ -1,0 +1,293 @@
+//! The installer of the app, and what the LGPL parts of the firmware ask for beside every download and every sold module:
+//! notices, the text of the licence, the exact arduino-pico core, our source, the build steps and the written offer.
+
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use serde_json::{Value, json};
+
+use crate::firmware::arduino_data;
+use crate::licenses::{
+    self, APP, List, SKETCH, built_core, core_version, hash, libraries, library_folder,
+};
+use crate::{Done, Error, command, root, run};
+
+const PACKAGER: &str = "0.11.8";
+const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+pub fn package() -> Done {
+    licenses::check()?;
+    let tools = root().join("target/tools");
+    let program = tools
+        .join("bin/cargo-packager")
+        .with_extension(std::env::consts::EXE_EXTENSION);
+    if !program.exists() {
+        run(command("cargo")
+            .args(["install", "cargo-packager", "--version", PACKAGER])
+            .args(["--locked", "--root"])
+            .arg(&tools))?;
+    }
+    run(command("cargo").args(["build", "--release", "--locked", "-p", "dragon-bridge-app"]))?;
+    let formats = match std::env::consts::OS {
+        "windows" => "nsis",
+        "macos" => "app,dmg",
+        _ => "deb,appimage",
+    };
+    run(command(&program.to_string_lossy())
+        .args(["--release", "--packages", "dragon-bridge-app"])
+        .args(["--formats", formats]))
+}
+
+fn said(program: &str, args: &[&str]) -> Result<Vec<u8>, Error> {
+    let out = command(program).args(args).output()?;
+    if !out.status.success() {
+        return Err(format!("{program}: {}", String::from_utf8_lossy(&out.stderr)).into());
+    }
+    Ok(out.stdout)
+}
+
+fn copy_folder(from: &Path, to: &Path) -> Done {
+    fs::create_dir_all(to)?;
+    for entry in fs::read_dir(from)? {
+        let entry = entry?;
+        let target = to.join(entry.file_name());
+        if entry.file_type()?.is_dir() {
+            copy_folder(&entry.path(), &target)?;
+        } else {
+            fs::copy(entry.path(), target)?;
+        }
+    }
+    Ok(())
+}
+
+fn name(path: &Path) -> String {
+    let name = path.file_name().unwrap_or_default();
+    name.to_string_lossy().into_owned()
+}
+
+pub fn bundle() -> Done {
+    licenses::check()?;
+    if !said("git", &["status", "--porcelain", "--untracked-files=no"])?.is_empty() {
+        return Err("Uncommitted changes: the source would not match the firmware.".into());
+    }
+    let mut images: Vec<PathBuf> = fs::read_dir(root().join("build/firmware"))?
+        .filter_map(|e| Some(e.ok()?.path()))
+        .filter(|p| p.extension().is_some_and(|e| e == "uf2"))
+        .collect();
+    images.sort();
+    if images.is_empty() {
+        return Err("No firmware. Run cargo tool firmware first.".into());
+    }
+
+    // The core as arduino-cli downloaded it. The index names its checksum.
+    let data = arduino_data().ok_or("no Arduino data: run cargo tool firmware once")?;
+    let sketch = fs::read_to_string(root().join(SKETCH))?;
+    let core = core_version(&sketch)?;
+    let index = fs::read(data.join("package_rp2040_index.json"))?;
+    let index: Value = serde_json::from_slice(&index)?;
+    let platforms = index["packages"][0]["platforms"].as_array();
+    let platform = platforms
+        .and_then(|all| all.iter().find(|p| p["version"] == core.as_str()))
+        .ok_or("the index of arduino-pico does not know this core")?;
+    let text = |key: &str| platform[key].as_str().unwrap_or_default().to_string();
+    let (url, checksum) = (text("url"), text("checksum"));
+    let zip = format!("rp2040-{core}.zip");
+    let cached = data.join("staging/packages").join(&zip);
+    if !cached.exists() {
+        return Err(format!(
+            "{} not found. Download {url} ({checksum}) there.",
+            cached.display()
+        )
+        .into());
+    }
+    let zip_bytes = fs::read(&cached)?;
+    let zip_hash = hash(&zip_bytes);
+    if format!("SHA-256:{zip_hash}") != checksum {
+        return Err(format!("{zip} does not match the checksum of the index").into());
+    }
+
+    let out = root()
+        .join("build/release")
+        .join(format!("dragonbridge-{VERSION}-notices"));
+    if out.exists() {
+        fs::remove_dir_all(&out)?;
+    }
+    fs::create_dir_all(out.join("firmware"))?;
+    fs::write(out.join(&zip), &zip_bytes)?;
+    let cached = cached.to_string_lossy();
+    let lgpl = said("unzip", &["-p", &cached, &format!("rp2040-{core}/LICENSE")])?;
+    fs::write(out.join("LICENSE-LGPL-2.1.txt"), lgpl)?;
+    fs::copy(
+        root().join("LICENSE"),
+        out.join("LICENSE-DragonBridge-MIT.txt"),
+    )?;
+
+    // Our source: what the firmware is built from, and the tool that builds it.
+    let commit = String::from_utf8(said("git", &["rev-parse", "HEAD"])?)?;
+    let commit = commit.trim();
+    run(command("git")
+        .args(["archive", "--format=tar.gz", "-o"])
+        .arg(out.join("source.tar.gz"))
+        .args(["HEAD", "src-firmware", "crates/tools", ".cargo"])
+        .args(["Cargo.toml", "Cargo.lock", "LICENSE", "README.md"]))?;
+
+    let mut kept = Vec::new();
+    for (library, version) in libraries(&sketch) {
+        let folder = library_folder(&data, &library, &version)?;
+        copy_folder(&folder, &out.join("libraries").join(name(&folder)))?;
+        kept.push(name(&folder));
+    }
+    let folder = built_core(&data, &core)?;
+    let folder = name(&folder);
+    fs::copy(
+        data.join("internal").join(&folder).join("installed.json"),
+        out.join("core-installed.json"),
+    )?;
+
+    let mut sums = String::new();
+    for image in &images {
+        let file = name(image);
+        fs::copy(image, out.join("firmware").join(&file))?;
+        sums += &format!("{}  firmware/{file}\n", hash(&fs::read(image)?));
+    }
+    fs::write(out.join("SHA256SUMS.txt"), sums)?;
+    let manifest = json!({
+        "version": VERSION,
+        "commit": commit,
+        "core": { "version": core, "zip": zip, "sha256": zip_hash, "url": url, "folder": folder },
+        "libraries": kept,
+    });
+    fs::write(
+        out.join("manifest.json"),
+        serde_json::to_string_pretty(&manifest)? + "\n",
+    )?;
+    fs::write(out.join("NOTICES.txt"), notices()?)?;
+
+    let short = &commit[..12.min(commit.len())];
+    for (file, template) in [
+        ("README.txt", include_str!("../release/README.txt")),
+        (
+            "NOTICE-ON-PACKAGE.txt",
+            include_str!("../release/NOTICE-ON-PACKAGE.txt"),
+        ),
+        (
+            "WRITTEN-OFFER.template.txt",
+            include_str!("../release/WRITTEN-OFFER.template.txt"),
+        ),
+        ("REBUILD.txt", include_str!("../release/REBUILD.txt")),
+    ] {
+        let filled = template
+            .replace("{version}", VERSION)
+            .replace("{core}", &core)
+            .replace("{zip}", &zip)
+            .replace("{commit}", short)
+            .replace("{folder}", &folder)
+            .replace("{url}", &url)
+            .replace("{checksum}", &checksum);
+        fs::write(out.join(file), filled)?;
+    }
+    println!("{}", out.display());
+    Ok(())
+}
+
+/// Every entry of the list, each different text once.
+fn notices() -> Result<String, Error> {
+    let list: List = serde_json::from_slice(&fs::read(root().join(APP))?)?;
+    let mut out = format!("DragonBridge {VERSION}: notices of the software it contains\n");
+    let mut shown: Vec<(&str, String)> = Vec::new();
+    for e in &list.entries {
+        let title = format!("{} {}", e.name, e.version);
+        out += &format!(
+            "\n{}\n{}: {title}\nLicence: {}\n",
+            "=".repeat(72),
+            e.kind,
+            e.license
+        );
+        for url in &e.sources {
+            out += &format!("Text from: {url}\n");
+        }
+        if let Some(note) = &e.note {
+            out += &format!("Note: {note}\n");
+        }
+        for id in &e.texts {
+            if let Some((_, before)) = shown.iter().find(|(known, _)| known == id) {
+                out += &format!("\n(text of {before} above)\n");
+            } else {
+                out += &format!("\n{}\n", list.texts[id]);
+                shown.push((id, title.clone()));
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// Proves that the firmware can be built again from the folder of `bundle`: unpacks the source, puts its core and its
+/// libraries into a fresh data folder of arduino-cli, builds and compares the checksums.
+pub fn verify(bundle: &Path) -> Done {
+    let bundle = bundle.canonicalize()?;
+    let manifest: Value = serde_json::from_slice(&fs::read(bundle.join("manifest.json"))?)?;
+    let text = |v: &Value| v.as_str().unwrap_or_default().to_string();
+    let work = std::env::temp_dir().join(format!("dragonbridge-relink-{}", std::process::id()));
+    let (src, data) = (work.join("src"), work.join("data"));
+    let internal = data.join("internal");
+    fs::create_dir_all(&src)?;
+    fs::create_dir_all(&internal)?;
+    fs::create_dir_all(work.join("tmp"))?;
+    let built = (|| {
+        run(command("tar")
+            .arg("-xzf")
+            .arg(bundle.join("source.tar.gz"))
+            .arg("-C")
+            .arg(&src))?;
+        // The compilers are those that arduino-cli fetched for the core, to save the download.
+        let normal = arduino_data().ok_or("no Arduino data")?.join("internal");
+        for entry in fs::read_dir(normal)? {
+            let path = entry?.path();
+            if name(&path).starts_with("rp2040_pqt-") {
+                copy_folder(&path, &internal.join(name(&path)))?;
+            }
+        }
+        let core = &manifest["core"];
+        run(command("unzip")
+            .arg("-q")
+            .arg(bundle.join(text(&core["zip"])))
+            .arg("-d")
+            .arg(&work))?;
+        let folder = internal.join(text(&core["folder"]));
+        fs::rename(
+            work.join(format!("rp2040-{}", text(&core["version"]))),
+            &folder,
+        )?;
+        fs::copy(
+            bundle.join("core-installed.json"),
+            folder.join("installed.json"),
+        )?;
+        for library in manifest["libraries"].as_array().into_iter().flatten() {
+            let library = text(library);
+            copy_folder(
+                &bundle.join("libraries").join(&library),
+                &internal.join(&library),
+            )?;
+        }
+        run(command("cargo")
+            .current_dir(&src)
+            .args(["tool", "firmware"])
+            .env("ARDUINO_DIRECTORIES_DATA", &data)
+            .env("CARGO_TARGET_DIR", work.join("target"))
+            .env("TMPDIR", work.join("tmp")))?;
+        let mut same = true;
+        for line in fs::read_to_string(bundle.join("SHA256SUMS.txt"))?.lines() {
+            let (sum, file) = line.split_once("  ").ok_or("a broken line of checksums")?;
+            let fits = hash(&fs::read(src.join("build").join(file))?) == sum;
+            println!("{} {file}", if fits { "same     " } else { "DIFFERENT" });
+            same &= fits;
+        }
+        if same {
+            Ok(())
+        } else {
+            Err(Error::from("the images differ"))
+        }
+    })();
+    fs::remove_dir_all(&work)?;
+    built
+}

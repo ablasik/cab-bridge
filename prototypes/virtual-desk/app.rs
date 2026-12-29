@@ -2,22 +2,20 @@
 use std::io::{Error, ErrorKind, Read, Write};
 use std::net::TcpStream;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, MutexGuard};
 use std::time::Duration;
 
 use dragon_bridge::commands::{bridge, profile, serial};
 use dragon_bridge::profile::ProfileDirs;
 use dragon_bridge::serial::reader::Link;
 use dragon_bridge::serial::wifi::WifiStream;
-use dragon_bridge::state::AppState;
-use tauri::Manager;
-use tauri::test::{MockRuntime, mock_builder, mock_context, noop_assets};
+use dragon_bridge::state::{AppState, Bridge};
 
 use crate::desk::Desk;
 use crate::wait;
 
 pub struct App {
-    tauri: tauri::App<MockRuntime>,
+    bridge: Bridge,
     /// Nothing comes through, and nobody is told.
     pub cut: Arc<AtomicBool>,
     /// The app hangs and reads nothing. What the desk sends waits in the buffers.
@@ -42,12 +40,9 @@ impl App {
             settings_dir: settings.clone(),
             ..Default::default()
         };
-        let tauri = mock_builder()
-            .manage(Mutex::new(state))
-            .build(mock_context(noop_assets()))
-            .unwrap();
+        let bridge = Bridge::new(state);
         let app = Self {
-            tauri,
+            bridge,
             cut: Default::default(),
             frozen: Default::default(),
             damage: Default::default(),
@@ -58,16 +53,11 @@ impl App {
     }
 
     pub fn state(&self) -> MutexGuard<'_, AppState> {
-        self.tauri
-            .state::<Mutex<AppState>>()
-            .inner()
-            .lock()
-            .unwrap()
+        self.bridge.state().lock().unwrap()
     }
 
     pub fn choose(&self, vehicle: &str) {
-        let handle = self.tauri.handle();
-        profile::set_active_profile(vehicle.into(), handle.clone(), handle.state()).unwrap();
+        profile::set_active_profile(vehicle.into(), &self.bridge).unwrap();
     }
 
     pub fn connect_usb(&self, desk: &Desk) {
@@ -114,7 +104,7 @@ impl App {
             seen: String::new(),
             random: 1,
         };
-        serial::attach(Box::new(cable), port.into(), 115200, self.tauri.handle());
+        serial::attach(Box::new(cable), port.into(), 115200, &self.bridge);
         let start = self.state().controller_state.timestamp;
         wait("frames", Duration::from_secs(5), || {
             self.state().controller_state.timestamp > start
@@ -122,8 +112,7 @@ impl App {
     }
 
     pub fn disconnect(&self) {
-        let handle = self.tauri.handle();
-        serial::serial_disconnect(handle.clone(), handle.state()).unwrap();
+        serial::serial_disconnect(&self.bridge).unwrap();
     }
 
     /// The app noticed that the controller is gone.
@@ -146,8 +135,7 @@ impl Drop for App {
     fn drop(&mut self) {
         // Ends the threads.
         self.disconnect();
-        let handle = self.tauri.handle();
-        bridge::set_bridge_mode("Disabled".into(), handle.clone(), handle.state()).ok();
+        bridge::set_bridge_mode("Disabled".into(), &self.bridge).ok();
         std::fs::remove_dir_all(&self.settings).ok();
     }
 }
