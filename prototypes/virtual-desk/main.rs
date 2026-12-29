@@ -33,7 +33,12 @@ fn main() {
     if args.iter().any(|a| a == soak.0) {
         wanted.push(&soak);
     }
-    assert!(!wanted.is_empty(), "unknown scenario");
+    for name in &args {
+        assert!(
+            wanted.iter().any(|(known, _)| known == name),
+            "unknown scenario {name}"
+        );
+    }
     desk::prepare();
     std::panic::set_hook(Box::new(|_| {})); // reported below
 

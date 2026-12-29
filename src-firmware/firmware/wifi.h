@@ -51,6 +51,24 @@ inline bool ownNetwork(uint32_t own, uint32_t local, uint32_t remote, uint32_t h
   return local == own && (remote & NET) == (own & NET) && (home & NET) != (own & NET);
 }
 
+/// What the web server must not read on. It takes a request apart before anybody is asked for the password: a form in parts that ends
+/// early keeps it in a loop for ever, and every "&" costs memory.
+class RequestGuard {
+public:
+  bool refused() const { return bad; }
+  void feed(char c) {
+    static constexpr char PARTS[] = "multipart/";
+    c = c >= 'A' && c <= 'Z' ? c + 32 : c;
+    at = c == PARTS[at] ? at + 1 : c == PARTS[0];
+    if (!PARTS[at]) bad = true, at = 0;
+    if (c == '&' && ++fields > 200) bad = true;
+  }
+
+private:
+  bool bad = false;
+  int at = 0, fields = 0;
+};
+
 /// Without an early end, so that the time does not tell how much was right. An empty key fits nothing.
 inline bool sameKey(const char* key, const char* given) {
   const size_t n = strlen(key);

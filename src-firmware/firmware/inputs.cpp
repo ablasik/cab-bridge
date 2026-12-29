@@ -411,7 +411,7 @@ void addKnobEvent(Inputs::KnobEvent event) {
   event.ms = millis();
   mutex_enter_blocking(&lock);
   Inputs::KnobEvent* last = knobEventCount ? &knobEvents[knobEventCount - 1] : nullptr;
-  if (event.steps && last && !last->press) last->steps += event.steps;
+  if (event.steps && last && last->press == event.press) last->steps += event.steps;
   else if (knobEventCount < 16) knobEvents[knobEventCount++] = event;
   mutex_exit(&lock);
 }

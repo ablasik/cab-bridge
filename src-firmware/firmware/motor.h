@@ -262,7 +262,12 @@ public:
     return true;
   }
 
-  void goOn(uint32_t us) { heardUs = us; }
+  /// A target from before the pause belongs to a place where the lever may no longer be: ask for the angle first.
+  void goOn(uint32_t us) {
+    heardUs = us;
+    if (stage == Stage::Write) stage = Stage::Read;
+    if (stage == Stage::SearchWrite) stage = Stage::SearchRead;
+  }
 
   /// The next question, false while there is none.
   bool next(uint32_t us, Talk& t) {
@@ -452,6 +457,7 @@ private:
   int8_t way = 1;
   bool turned = false, returning = false;
   bool zeroed = false, counts = false;  // the mark was found, the encoder has moved
+  bool obeyed = false;                  // the lever has gone where its motor pushed
   uint32_t markUs = 0;
 
   void enter(Stage s, uint32_t us) {
@@ -491,7 +497,7 @@ private:
   void give(MotorFault why, uint16_t detail, uint32_t us, uint32_t pause = TRY_AGAIN_US) {
     enter(Stage::Off, us);
     view.fault = why, view.refused = detail, view.state = MotorState::Resting;
-    angleKnown = false;
+    angleKnown = limp = false;
     rest.start(us, pause);
   }
 
@@ -547,7 +553,7 @@ private:
       case Stage::Arm:
         if (advance(count(ARM))) return;
         enter(Stage::SearchRead, us);
-        from = seen = mark = low = high = place = FAR, way = 1, turned = returning = zeroed = counts = false, markUs = sampledUs = us;
+        from = seen = mark = low = high = place = FAR, way = 1, turned = returning = zeroed = counts = obeyed = false, markUs = sampledUs = us;
         return;
       case Stage::SearchRead: return search((int32_t)value, us);
       case Stage::SearchWrite: stage = Stage::SearchRead; return;
@@ -587,11 +593,13 @@ private:
       mark = place = now, markUs = us;
     }
     if (returning && (home - now) * way <= DEGREE / 2) return enter(Stage::Strong, us);
-    if ((now - mark) * way > DEGREE) mark = now, markUs = us;
+    if ((now - mark) * way > DEGREE) mark = now, markUs = us, obeyed = true;
     const bool wrong = (now - mark) * way < -3 * DEGREE;
     if (wrong || us - markUs > BLOCKED_US) {
-      if (returning) return enter(Stage::Strong, us);  // a hand has it: the zero is known, that is enough
+      // First of all: the chip calls its alignment done even when a hand kept the motor from turning, and then the force has the
+      // wrong sign. Only a lever that has followed its motor may get the full force.
       if (wrong) return give(MotorFault::WrongWay, 0, us);
+      if (returning) return obeyed ? enter(Stage::Strong, us) : give(MotorFault::Held, 0, us);  // a hand has it, but the zero is known
       if (turned) {
         const bool all = high - low > 70 * DEGREE;
         // The mark comes once in a turn of the motor, and that is more than the travel. Three tries, then the belt has to be moved.

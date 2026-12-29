@@ -4,6 +4,7 @@
 #include <WiFi.h>
 #include <tusb.h>
 #include "app.h"
+#include "display.h"
 #include "dhcp.h"
 #include "inputs.h"
 #include "web.h"
@@ -136,7 +137,8 @@ void wifiLoop() {
   }
   if (setupPass[0]) {
     static bool ended = false;
-    if (endSetupMs && !ended && (int32_t)(millis() - endSetupMs) > 0) {
+    // Not in a game: after the restart the levers look for their zero.
+    if (endSetupMs && !ended && (int32_t)(millis() - endSetupMs) > 0 && !Display::gameRuns()) {
       ended = true;
       App::restartSoon();
     }

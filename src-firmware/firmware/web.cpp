@@ -32,15 +32,20 @@ struct Visitor : WiFiClient {
     if (n > 0 && !came) came = true, sinceMs = millis();
     return late() ? 0 : n;
   }
-  int read() override { return late() ? -1 : WiFiClient::read(); }
+  int read() override {
+    const int c = late() ? -1 : WiFiClient::read();
+    if (c >= 0) guard.feed(c);
+    return guard.refused() ? -1 : c;
+  }
   uint8_t connected() override { return !late() && WiFiClient::connected(); }
   size_t write(const uint8_t* data, size_t length) override { return late() ? 0 : WiFiClient::write(data, length); }
 
 private:
   bool came = false;
   uint32_t sinceMs = 0;
+  RequestGuard guard;
   bool late() {
-    if (!came || millis() - sinceMs < PATIENCE_MS) return false;
+    if (!guard.refused() && (!came || millis() - sinceMs < PATIENCE_MS)) return false;
     setTimeout(0);  // or every line that is still missing would take another wait
     return true;
   }
@@ -61,16 +66,21 @@ String jsonText(const char* text) {
   return out + '"';
 }
 
-/// Another site open in the browser can post a form here, but it cannot add this header. A site that points its own
-/// name at this address could, but its name is not ours.
-bool fromConfigurator() {
+/// Whether the browser asked for the desk by a name of its own. Another site can point its name at this address, and would then
+/// count as the same site.
+bool ourName() {
   String host = server.hostHeader();
   if (const int port = host.indexOf(':'); port >= 0) host = host.substring(0, port);
   bool ours = host == "192.168.7.1" || host == Net::SETUP_ADDRESS || host.equalsIgnoreCase(String(Net::HOST) + ".local");
 #ifdef PICO_CYW43_SUPPORTED
   ours = ours || host == WiFi.localIP().toString();
 #endif
-  if (ours && server.header("X-DragonBridge") == "1") return true;
+  return ours;
+}
+
+/// Another site open in the browser can post a form here, but it cannot add this header.
+bool fromConfigurator() {
+  if (server.header("X-DragonBridge") == "1") return true;
   server.sendHeader("HX-Reswap", "none");  // or this text would take the place of the page
   server.send(403, "text/plain", "Use the configurator page");
   return false;
@@ -209,7 +219,7 @@ void saveHaptics() {
     return server.send(400, "text/plain", "Invalid haptics");
   if (Display::gameRuns() || App::sweeping()) return server.send(409, "text/plain", PLAYING);
   LeverConfig& l = App::config.levers[i];
-  if (!isModule(l.source) || (feel && FEELS[feel - 1].releasedAway != l.brake))
+  if (!isModule(l.source) || !l.fits(feel))
     return server.send(400, "text/plain", "Wrong lever");
   const InputState s = Inputs::snapshot();
   const MotorView& m = s.motors[moduleOf(l.source)];
@@ -412,6 +422,9 @@ void save() {
   if (!problem && next.layout != App::config.layout && desk != (next.layout == Layout::Platform)) {
     problem = desk ? "This is the main board of the modular desk, its wiring cannot be changed" : "The main board of the modular desk does not answer";
   }
+  for (const LeverConfig& l : next.levers) {
+    if (!problem && isModule(l.source) && !l.fits(l.feel)) problem = "This feel belongs to the other type of lever";
+  }
   if (problem) return answer(problem, "bad");
 
   next.assigned = true;
@@ -441,6 +454,7 @@ void storePoint() {
 
 /// Over Wi-Fi the desk asks for its password. The app sends it in a header of its own, a browser asks the user.
 bool allowed() {
+  if (!ourName()) return server.send(403, "text/plain", "Open the desk by its own address"), false;
   if (Net::trusted(server.client().localIP(), server.client().remoteIP())) return true;
   if (sameKey(App::config.key, server.header("X-DragonBridge-Key").c_str())) return true;
   if (App::config.key[0] && server.authenticate(Net::USER, App::config.key)) return true;

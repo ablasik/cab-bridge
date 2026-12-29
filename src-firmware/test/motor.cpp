@@ -247,6 +247,15 @@ void checkSearch() {
   d.go(14);
   assert(d.left.view.state == MotorState::Running && d.left.view.fault == MotorFault::None);
 
+  // The motor pushes the wrong way and carries the lever over its mark: that is no zero to work with, and never the full force.
+  for (const double from : {6.0, 7.0, 7.9, 20.0}) {
+    Rig bad(1);
+    SimLever& turned = bad.chips[0][0].lever;
+    bad.chips[0][0].sense = -1, turned.degrees = from;
+    bad.start(8);
+    assert(bad.left.view.state != MotorState::Running && bad.left.view.fault == MotorFault::WrongWay && turned.most <= Drive::WEAK * 1.01);
+  }
+
   // An unplugged encoder shows its mark at once and never moves: no zero, and no angle for the game.
   Rig open;
   open.chips[0][0].unplugged = true, open.chips[0][0].lever.degrees = 30;
@@ -327,6 +336,11 @@ void checkLosses() {
   d.chips[0][0].lever.hand = NAN;
   d.go(9);
   assert(d.left.view.state == MotorState::Running);
+
+  // After a pause no target from before it goes out.
+  for (int i = 0; !d.left.inHurry(); i++) assert(i < 1000), d.go(50e-6, 50);
+  d.motors.goOn(d.clock());
+  assert(!d.left.inHurry());
 
   // For an hour and a half nothing happens, and the clock starts again at 0 meanwhile. The chips do not calculate here, only answer.
   {

@@ -68,6 +68,7 @@ struct SimChip {
   int temperature = 13216;
   int noise = 0;
   double alignTime = 1e6;
+  double sense = 1;  // -1 after an alignment that a hand has spoiled: the force has the wrong sign
   SimLever lever;
 
   int64_t position() const { return offset + (int64_t)floor(counted * SimLever::UNITS / 819.2) * 4096 / 5; }
@@ -76,7 +77,7 @@ struct SimChip {
     if (on == (state != Reset)) return;
     *this = [&] {
       SimChip fresh;
-      fresh.there = there, fresh.bootOnly = bootOnly, fresh.line = line, fresh.lever = lever, fresh.contacts = contacts, fresh.temperature = temperature, fresh.noise = noise, fresh.alignTime = alignTime, fresh.dead = dead, fresh.stuckIndex = stuckIndex, fresh.unplugged = unplugged, fresh.counted = counted;
+      fresh.there = there, fresh.bootOnly = bootOnly, fresh.line = line, fresh.lever = lever, fresh.contacts = contacts, fresh.temperature = temperature, fresh.noise = noise, fresh.alignTime = alignTime, fresh.dead = dead, fresh.stuckIndex = stuckIndex, fresh.unplugged = unplugged, fresh.counted = counted, fresh.sense = sense;
       return fresh;
     }();
     state = on ? Bootloader : Reset;
@@ -98,7 +99,7 @@ struct SimChip {
           const double way = (double)((int64_t)set[Tmc::TARGET_POSITION] - position()), speed = lever.speed * 218741 * Drive::RATIO;
           amps = (way * set[Tmc::POSITION_P] - speed) * set[Tmc::VELOCITY_P] / 16777216 * 78 / 1024 / 1000;
         } else amps = set[Tmc::TARGET_TORQUE] / 1000.0;
-        amps = std::max(-most, std::min(most, amps));
+        amps = sense * std::max(-most, std::min(most, amps));
       }
     }
     const bool passed = lever.step(amps);

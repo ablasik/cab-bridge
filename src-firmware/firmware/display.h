@@ -4,6 +4,8 @@
 namespace Display {
 void begin();
 void loop();
+/// Take the data of DragonBridge. Part of loop(), and all that a desk without a screen needs.
+void listen();
 /// Show a picture that makes faults of the cable visible, for a minute or until a knob is used.
 void testPicture();
 /// Whether a game runs, as far as DragonBridge says.

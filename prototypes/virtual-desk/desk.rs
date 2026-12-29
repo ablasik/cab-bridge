@@ -126,6 +126,7 @@ impl Desk {
         self.process.wait().unwrap();
     }
     pub fn power_on(&mut self) {
+        assert_eq!(self.heard("fault "), None, "fault in the firmware");
         self.lines.lock().unwrap().clear();
         self.process = Self::start(&self.flash, 0, self.panel);
         self.listen();
@@ -294,9 +295,15 @@ pub fn memory(process: u32) -> u64 {
 
 impl Drop for Desk {
     fn drop(&mut self) {
+        let fault = self.heard("fault ");
         // The firmware may have ended already, and a failed clean-up changes no result.
         drop(self.process.kill());
         drop(self.process.wait());
         drop(std::fs::remove_file(&self.flash));
+        // Whatever the scenario itself looked at. A second panic would end the whole run.
+        assert!(
+            std::thread::panicking() || fault.is_none(),
+            "fault in the firmware: {fault:?}"
+        );
     }
 }

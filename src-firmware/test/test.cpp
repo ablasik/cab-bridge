@@ -669,6 +669,15 @@ static void checkDoor() {
 
   assert(sameKey("abc", "abc") && !sameKey("abc", "abd") && !sameKey("abc", "ab") && !sameKey("abc", "abcd") && !sameKey("", ""));
 
+  const auto refused = [](const std::string& request) {
+    RequestGuard guard;
+    for (const char c : request) guard.feed(c);
+    return guard.refused();
+  };
+  assert(refused("POST / HTTP/1.1\r\nContent-Type: Multipart/form-data; boundary=x\r\n") && refused("mmultipart/"));
+  assert(!refused("POST /save HTTP/1.1\r\nContent-Type: application/x-www-form-urlencoded\r\n\r\na=1&b=2&c=multi"));
+  assert(!refused(std::string(200, '&')) && refused(std::string(201, '&')));
+
   using Is = StreamDoor::Is;
   const auto say = [](const char* line, const char* key) {
     StreamDoor door;

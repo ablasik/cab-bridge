@@ -686,9 +686,12 @@ Line selectedLine() {
 }
 
 /// The setup network took the place of the home network, only a restart brings that back.
+/// The desk restarts after the game: its levers look for their zero.
+bool setupLeft = false;
+
 void leaveSetup() {
   showSetup = false;
-  if (App::config.ssid[0]) App::restartSoon();
+  setupLeft = App::config.ssid[0];
   frame();
 }
 
@@ -900,7 +903,10 @@ void handleInput() {
       } else if (line.item == KIND) {
         choiceBrake = !choiceBrake;
       } else if (line.item == FEEL) {
-        choiceFeel = constrain(choiceFeel + steps, 0, FEEL_COUNT);
+        const LeverConfig& cfg = App::config.levers[line.lever];
+        for (int left = abs(steps), way = steps > 0 ? 1 : -1, f = choiceFeel + way; left && f >= 0 && f <= FEEL_COUNT; f += way) {
+          if (cfg.fits(f)) choiceFeel = f, left--;
+        }
       } else {
         choice = stepModule(choice, steps, moduleSetting(line));
       }
@@ -949,10 +955,15 @@ void Display::begin() {
   backlight();
 }
 
-void Display::loop() {
+void Display::listen() {
   while (Serial.available()) telemetry.feed(Serial.read(), millis());
   for (int c; (c = Net::streamRead()) >= 0;) telemetry.feed(c, millis());
   telemetry.expire(millis());
+}
+
+void Display::loop() {
+  listen();
+  if (setupLeft && !gameRuns()) setupLeft = false, App::restartSoon();
   Inputs::setLamps(telemetry.lamps(millis()));
   Inputs::setLight(App::config.dimLamps, App::config.glow);
   if (telemetry.knobPositions) Inputs::setKnobPositions(telemetry.knobPositions);
@@ -966,10 +977,13 @@ void Display::loop() {
   sound();
   // The picture must not change while it is on its way: everything that draws comes after this line.
   if (!tft.getBuffer() || !flush()) return;
-  if (telemetry.language >= 0 && telemetry.language != language()) {
-    App::config.language = (Language)telemetry.language;
-    languageSaved = false;
-    frame();
+  if (telemetry.language >= 0) {
+    if (telemetry.language != language()) {
+      App::config.language = (Language)telemetry.language;
+      languageSaved = false;
+      frame();
+    }
+    telemetry.language = -1;  // done: without DragonBridge the driver chooses on the screen
   }
   // Not at once: whoever sends one language after the other must not wear out the flash.
   if (!languageSaved && millis() - languageMs > 60000) {

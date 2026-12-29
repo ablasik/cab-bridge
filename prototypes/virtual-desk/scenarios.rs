@@ -311,7 +311,8 @@ fn cruise_stop() -> String {
     desk.turn(7);
     shows(&mut desk, "> Siła 1: S1");
     desk.push();
-    desk.turn(3);
+    // The feels of a brake are left out.
+    desk.turn(1);
     desk.push();
     shows(&mut desk, "> Siła 1: S4");
     desk.turn(-7);
@@ -461,7 +462,7 @@ fn knob_and_page_restore_preset(desk: &mut Desk) {
     desk.turn(7);
     shows(desk, "> Siła 1: S1");
     desk.push();
-    desk.turn(4);
+    desk.turn(2);
     desk.push();
     shows(desk, "> Siła 1: S5");
     let manual = config(desk)["levers"][0].clone();
@@ -470,6 +471,17 @@ fn knob_and_page_restore_preset(desk: &mut Desk) {
     let form = format!(
         "revision={}&layout=1&was=1&language=1&brightness=70&volume=50&direction=6&source0=6&zone0=7&feel0=1&emergency0=0&brake0=0&source1=10&brake1=1&feel1=10",
         config(desk)["revision"]
+    );
+    // The feel of a brake would push a drive lever the wrong way.
+    let mirrored = desk.ask("/save", &form.replace("feel0=1&", "feel0=10&"));
+    assert!(mirrored.contains("other type of lever"), "{mirrored}");
+    for foreign in ["@foreign=1", "@host=evil.example"] {
+        let reply = desk.ask("/save", &format!("{form}&{foreign}"));
+        assert!(reply.starts_with("403"), "{reply}");
+    }
+    assert!(
+        desk.ask("/api/config", "@host=evil.example")
+            .starts_with("403")
     );
     let reply = desk.ask("/save", &form);
     assert!(reply.starts_with("200"), "{reply}");

@@ -286,8 +286,9 @@ struct WebServer {
   void collectHeaders(const char*, const char*) {}
   void begin() {}
   void handleClient();
-  String hostHeader() { return "192.168.7.1"; }
-  String header(const char* name) { return !strcmp(name, "X-DragonBridge-Key") ? arg("@key") : String("1"); }
+  /// "@host" is the name a browser asked for, "@foreign" a form of another site, which cannot add our header.
+  String hostHeader() { return hasArg("@host") ? arg("@host") : String("192.168.7.1"); }
+  String header(const char* name) { return !strcmp(name, "X-DragonBridge-Key") ? arg("@key") : String(hasArg("@foreign") ? "" : "1"); }
   bool hasArg(const String& name) { return args.count(name); }
   String arg(const String& name) { return hasArg(name) ? args[name] : String(); }
   void sendHeader(const char*, const char*) {}

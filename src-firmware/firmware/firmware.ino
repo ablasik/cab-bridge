@@ -70,12 +70,14 @@ void sweepLoop() {
 
 /// The panel has no screen: hold its calibration button for three seconds instead.
 void panelButton() {
+  static bool used = false;  // one sweep for one push: a stuck button must not write the flash for ever
   if (App::config.layout != Layout::Panel || digitalRead(PanelPins::CALIBRATE)) {
     heldSinceMs = 0;
+    used = false;
     return;
   }
   if (!heldSinceMs) heldSinceMs = millis();
-  if (!sweepActive && millis() - heldSinceMs >= HOLD_MS) App::startSweep();
+  if (!used && !sweepActive && millis() - heldSinceMs >= HOLD_MS) used = true, App::startSweep();
 }
 
 /// Off in use, fast blink while sweeping, slow blink when a lever needs attention.
@@ -180,7 +182,7 @@ SystemHealth App::health() {
   return systemHealth;
 }
 
-void App::restartSoon() { restartAtMs = millis() + RESTART_MS; }
+void App::restartSoon() { restartAtMs = (millis() + RESTART_MS) | 1; }  // 0 means never
 
 void setup() {
   static_assert((int)Restart::Brownout == RP2040::BROWNOUT_RESET && (int)Restart::Watchdog == RP2040::WDT_RESET, "the same list");
@@ -213,12 +215,10 @@ void loop() {
     Display::loop();
     Inputs::curveHeartbeat(Serial || Net::streamConnected(), !Display::gameRuns() && !sweepActive);
   } else {
-    // No screen: still take the data, or DragonBridge would wait on a full buffer.
-    while (Serial.available()) Serial.read();
-    while (Net::streamRead() >= 0) {}
+    Display::listen();  // no screen, but whether a game runs counts here too
   }
   statusLed();
-  if (restartAtMs && millis() > restartAtMs) rp2040.reboot();
+  if (restartAtMs && (int32_t)(millis() - restartAtMs) > 0) rp2040.reboot();
 }
 
 void setup1() {

@@ -379,7 +379,7 @@ private:
     h += select("brake" + n) + option(0, l.brake, t(l.cruiseFromStop() ? "Cruise control" : "Driving, with a neutral position")) + option(1, l.brake, t("Train brake or other, two ends")) + "</select></label>";
     if (isModule(l.source)) {
       h += "<label class=\"setting\"><h3>" + t("Feel of the lever") + "</h3>" + hint("Its motor imitates this lever. It needs the range between the two hard stops. Another feel also sets the travel past full braking.") + select("feel" + n) + option(0, l.feel, t("No force"));
-      for (int f = 1; f <= FEEL_COUNT; f++) h += option(f, l.feel, c.language == Language::Polish ? FEELS[f - 1].polish : FEELS[f - 1].english);
+      for (int f = 1; f <= FEEL_COUNT; f++) if (l.fits(f) || f == l.feel) h += option(f, l.feel, c.language == Language::Polish ? FEELS[f - 1].polish : FEELS[f - 1].english);
       h += "</select></label>";
     }
 

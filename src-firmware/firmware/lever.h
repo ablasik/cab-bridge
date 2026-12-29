@@ -103,6 +103,9 @@ struct LeverConfig {
   /// The levers of the Impuls, until the user chooses.
   uint8_t usualFeel() const { return !isModule(source) ? 0 : brake ? FEEL_BRAKE : FEEL_DRIVE; }
 
+  /// The table of a brake is the mirror of one for driving: on the other kind of lever its forces would push the wrong way.
+  bool fits(uint8_t f) const { return !f || (f <= FEEL_COUNT && FEELS[f - 1].releasedAway == brake); }
+
   /// Another feel brings its own emergency brake zone: the end of most levers is a normal position.
   void setFeel(uint8_t f) {
     if (f == feel) return;
