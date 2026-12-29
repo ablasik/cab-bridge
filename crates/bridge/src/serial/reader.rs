@@ -53,6 +53,7 @@ enum Age {
 /// Data that comes again after a silence.
 struct Resumed {
     since: Instant,
+    last: Instant,
     frames: usize,
 }
 
@@ -326,14 +327,19 @@ impl SerialReader {
         const WINDOW: Duration = Duration::from_millis(100);
         /// In that time: 13, and one more for each button that moves.
         const MOST: usize = 20;
+        /// Longer between two reads and the app was kept from reading: the count says nothing about what still waits.
+        const GAP: Duration = Duration::from_millis(50);
         if !self.silent {
             return Age::Fresh;
         }
         let now = Instant::now();
+        self.resumed.take_if(|r| now - r.last > GAP);
         let resumed = self.resumed.get_or_insert(Resumed {
             since: now,
+            last: now,
             frames: 0,
         });
+        resumed.last = now;
         resumed.frames += bytes.split(|b| *b == b'\n').count() - 1;
         if now - resumed.since < WINDOW {
             return Age::Old;
@@ -726,6 +732,10 @@ mod tests {
                 self.next = Some((at, text));
                 return Err(std::io::ErrorKind::TimedOut.into());
             }
+            if text == "busy" {
+                std::thread::sleep(Duration::from_millis(120));
+                return self.read(buf);
+            }
             if text == "sleep" {
                 SLEPT.set(Duration::from_secs(3600));
                 return self.read(buf);
@@ -805,10 +815,23 @@ mod tests {
     /// The buffers hold a lot and the computer is busy, so even a read of old data takes some milliseconds.
     #[test]
     fn a_press_from_a_slow_backlog_is_too_old() {
+        let read = |buttons| (5, frame(buttons).repeat(6));
         let mut steps = quiet(3);
         steps.push((1200, frame(0)));
-        steps.extend(vec![(3, frame(0)); 50]);
-        steps.extend([(3, frame(HORN)), (3, frame(HORN)), (3, frame(0))]);
+        steps.extend(vec![read(0); 30]);
+        steps.extend([read(HORN), read(0)]);
+        steps.extend(quiet(60));
+        let seen = acted_on(steps);
+        assert!(seen.len() > 5 && seen.iter().all(|b| *b == 0), "{seen:?}");
+    }
+
+    /// The app gets no time for a while in the middle of old data, so it has read little of it when it looks again.
+    #[test]
+    fn a_press_from_a_backlog_that_the_app_was_kept_from_is_too_old() {
+        let read = |buttons| (0, frame(buttons).repeat(6));
+        let mut steps = quiet(3);
+        steps.extend([(1200, frame(0)), read(0), (0, "busy".into()), read(0)]);
+        steps.extend([read(HORN), read(0)]);
         steps.extend(quiet(60));
         let seen = acted_on(steps);
         assert!(seen.len() > 5 && seen.iter().all(|b| *b == 0), "{seen:?}");
