@@ -1,7 +1,8 @@
 //! Draws the desk into a PNG: `cargo run --release -p dragon-bridge-scene --example picture -- out.png`
 
-use dragon_bridge_scene::{Desk, Light, Orbit, Pose, Rgb, Shot, composer, threers};
+use dragon_bridge_scene::{Desk, Light, Orbit, Painter, Pose, Rgb, Shot, threers};
 use threers::renderer::HeadlessRenderer;
+use threers::renderer::readback::texture_bytes;
 
 fn main() {
     let (w, h) = (1600, 1000);
@@ -16,12 +17,14 @@ fn main() {
         ..Default::default()
     });
     eprintln!("model and light {:?}", start.elapsed());
-    let mut hr = HeadlessRenderer::builder().size(w, h).build().unwrap();
-    let mut chain = composer(w, h);
+    let hr = HeadlessRenderer::builder().size(w, h).build().unwrap();
+    let (device, queue) = (hr.device(), hr.queue());
+    let mut painter = Painter::new(device.clone(), queue.clone(), [w, h]);
     let camera = Orbit::new(Shot::Perspective, w as f32, h as f32).camera(w as f32, h as f32);
     for _ in 0..3 {
         let start = std::time::Instant::now();
-        let rgba = hr.compose(&mut chain, &mut desk.scene, &camera);
+        painter.draw(&mut desk, &camera);
+        let rgba = texture_bytes(device, queue, &painter.picture().texture);
         eprintln!("frame {:?}", start.elapsed());
         std::fs::write(&out, threers::encode_png(w, h, &rgba)).unwrap();
     }

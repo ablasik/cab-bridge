@@ -2,23 +2,20 @@
 
 use std::sync::Arc;
 
-use dragon_bridge_scene::{Backdrop, Desk, Orbit, Part, Pose, Shot, composer, threers};
+use dragon_bridge_scene::{Backdrop, Desk, Orbit, Painter, Part, Pose, Shot};
 use dragon_bridge_ui::Palette;
-use threers::postprocessing::{EffectComposer, Target};
-use threers::renderer::Renderer;
 
 use crate::lcd::Lcd;
 use crate::twin;
 
-/// What egui samples: already encoded for the screen.
-const FORMAT: egui_wgpu::wgpu::TextureFormat = egui_wgpu::wgpu::TextureFormat::Rgba8Unorm;
+/// The most pixels of the 3D picture. A larger one is drawn at this size and stretched, so a window on
+/// a 6K screen stays as smooth as a small one.
+const MOST_PIXELS: f32 = 4.0e6;
 /// How long the camera takes to another view.
 const FLIGHT: f32 = 0.37;
 
 struct Picture {
-    renderer: Renderer,
-    chain: EffectComposer,
-    target: Target,
+    painter: Painter,
     texture: egui::TextureId,
     size: [u32; 2],
 }
@@ -117,7 +114,8 @@ impl Viewport {
         lcd: Lcd,
     ) -> Option<Part> {
         let rect = ui.available_rect_before_wrap();
-        let scale = ui.ctx().pixels_per_point();
+        let full = ui.ctx().pixels_per_point();
+        let scale = full * (MOST_PIXELS / (rect.area() * full * full)).sqrt().min(1.0);
         #[expect(
             clippy::cast_possible_truncation,
             clippy::cast_sign_loss,
@@ -153,13 +151,7 @@ impl Viewport {
         let camera = orbit.camera(w, h);
         let picture = self.picture.as_mut()?;
         if changed {
-            let target = picture.target.clone();
-            picture.chain.render_to_target(
-                &mut picture.renderer,
-                &mut self.desk.scene,
-                &camera,
-                target,
-            );
+            picture.painter.draw(&mut self.desk, &camera);
         }
         let whole = egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0));
         ui.painter()
@@ -212,34 +204,27 @@ impl Viewport {
         if self.free { orbit } else { end }
     }
 
-    fn resize(&mut self, gpu: &egui_wgpu::RenderState, size @ [w, h]: [u32; 2]) {
-        let mut renderer = match self.picture.take() {
+    fn resize(&mut self, gpu: &egui_wgpu::RenderState, size: [u32; 2]) {
+        let painter = match self.picture.take() {
             Some(old) => {
                 gpu.renderer.write().free_texture(&old.texture);
-                let mut renderer = old.renderer;
-                renderer.resize(w, h);
-                renderer
+                let mut painter = old.painter;
+                painter.resize(size);
+                painter
             }
-            None => Renderer::new_lazy(
+            None => Painter::new(
                 Arc::new(gpu.device.clone()),
                 Arc::new(gpu.queue.clone()),
-                FORMAT,
-                w,
-                h,
+                size,
             ),
         };
-        let mut chain = composer(w, h);
-        chain.set_screen_format(FORMAT);
-        let target = Target::new(&mut renderer, w, h, FORMAT);
         let texture = gpu.renderer.write().register_native_texture(
             &gpu.device,
-            &target.render_target().color_view,
+            &painter.picture().view,
             egui_wgpu::wgpu::FilterMode::Linear,
         );
         self.picture = Some(Picture {
-            renderer,
-            chain,
-            target,
+            painter,
             texture,
             size,
         });

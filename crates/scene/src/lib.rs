@@ -4,6 +4,7 @@
 #![cfg_attr(target_arch = "wasm32", allow(clippy::arc_with_non_send_sync))]
 
 pub mod glb;
+mod painter;
 mod studio;
 mod surfaces;
 
@@ -13,11 +14,9 @@ use std::sync::Arc;
 
 use threers::core::ObjectKind;
 use threers::loaders::{GltfLoader, gltf_add_to_scene};
-use threers::postprocessing::{
-    EffectComposer, GtaoPass, OutputPass, SsaaRenderPass, UnrealBloomPass,
-};
 use threers::prelude::*;
 
+pub use painter::Painter;
 pub use studio::{SoftBox, room};
 pub use threers;
 
@@ -326,6 +325,11 @@ impl Desk {
         true
     }
 
+    /// Whether a lamp is on.
+    fn lit(&self) -> bool {
+        !self.pose.lights.is_empty()
+    }
+
     /// New pixels for the screen, RGBA from the top left, [`SCREEN`] of them.
     pub fn set_screen(&mut self, rgba: Vec<u8>) {
         if !self.lcd.replace_rgba_bytes(rgba) {
@@ -518,22 +522,6 @@ impl Orbit {
         camera.look_at(self.target);
         camera
     }
-}
-
-/// The passes of a picture: the scene, contact shade, the glow of the lamps.
-pub fn composer(width: u32, height: u32) -> EffectComposer {
-    let mut chain = EffectComposer::with_size(width, height);
-    // Four samples a pixel. The renderer's own MSAA does not reach the half-float targets of a chain.
-    let mut picture = SsaaRenderPass::new(0, 0);
-    picture.sample_level = 2;
-    picture.unbiased = false;
-    chain.add_pass(picture);
-    let mut shade = GtaoPass::new(0, 0, width, height);
-    shade.radius = 10.0;
-    chain.add_pass(shade);
-    chain.add_pass(UnrealBloomPass::new(width, height, 0.24, 0.3, 1.12));
-    chain.add_pass(OutputPass::new());
-    chain
 }
 
 /// Shares one changed material among the meshes that shared the old one.
