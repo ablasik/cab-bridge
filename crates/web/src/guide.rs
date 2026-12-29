@@ -7,39 +7,30 @@ use leptos::prelude::*;
 use wasm_bindgen::JsCast as _;
 
 use crate::data;
-use crate::names::{counted, name_of};
+use crate::names::{Pieces, counted, name_of};
 use crate::remembered::remembered;
 use crate::scene::{Scene, Text};
-use crate::steps::{CHAPTERS, stage};
+use crate::steps::{CHAPTERS, StepId, stage};
 use crate::view::Shown;
 
-/// Every step as chapter and step.
-fn order() -> Vec<(usize, usize)> {
-    let steps = |(c, chapter): (usize, &crate::steps::Chapter)| {
-        (0..chapter.steps.len()).map(move |s| (c, s))
-    };
-    CHAPTERS.iter().enumerate().flat_map(steps).collect()
-}
-
-fn id((chapter, step): (usize, usize)) -> String {
-    format!("{}-{}", chapter + 1, step + 1)
-}
-
 /// The number of the step in the address, such as #2-3.
-fn asked(order: &[(usize, usize)]) -> usize {
+fn asked(order: &[StepId]) -> usize {
     let hash = location().hash().unwrap_or_default();
     let wanted = hash.trim_start_matches('#');
-    order.iter().position(|s| id(*s) == wanted).unwrap_or(0)
+    order
+        .iter()
+        .position(|s| s.to_string() == wanted)
+        .unwrap_or(0)
 }
 
 #[component]
 pub fn Guide() -> impl IntoView {
-    let order = StoredValue::new(order());
+    let order = StoredValue::new(StepId::all());
     let last = order.with_value(Vec::len) - 1;
     let at = RwSignal::new(order.with_value(|o| asked(o)));
     let step = Memo::new(move |_| order.with_value(|o| o[at.get()]));
     let done = remembered::<BTreeSet<String>>("guide");
-    let nodes = RwSignal::new(Vec::<(String, u32)>::new());
+    let nodes = RwSignal::new(Vec::<Pieces>::new());
     let again = Trigger::new();
     let picked = RwSignal::new(None::<String>);
 
@@ -47,7 +38,7 @@ pub fn Guide() -> impl IntoView {
         at.set(order.with_value(|o| asked(o)));
     });
     let go = move |to: usize| {
-        let hash = order.with_value(|o| id(o[to.min(last)]));
+        let hash = order.with_value(|o| o[to.min(last)].to_string());
         // Only an address with odd signs is refused.
         let _ = location().set_hash(&hash);
     };
@@ -81,15 +72,10 @@ pub fn Guide() -> impl IntoView {
         }
     });
 
-    let staged = move || {
-        let (chapter, step) = step.get();
-        let names: Vec<_> = nodes.with(|n| n.iter().map(|(name, _)| name.clone()).collect());
-        stage(&names, chapter, step)
-    };
+    let staged = move || nodes.with(|n| stage(n, step.get()));
     let shown = Signal::derive(move || {
         again.track();
-        let (chapter, s) = step.get();
-        let now = &CHAPTERS[chapter].steps[s];
+        let now = step.get().step();
         Shown {
             stage: staged(),
             view: now.view,
@@ -98,25 +84,19 @@ pub fn Guide() -> impl IntoView {
     });
     let fresh = move || {
         let coming = staged().coming;
-        nodes.with(|n| {
-            let new = n.iter().filter(|(name, _)| coming.contains_key(name));
-            let list = counted(new.map(|(name, copies)| (name.as_str(), *copies)));
-            list.into_iter()
-                .map(|(name, n)| (name.to_string(), n))
-                .collect::<Vec<_>>()
-        })
+        nodes.with(|n| counted(n.iter().filter(|n| coming.contains_key(&n.name))))
     };
-    let title = move || CHAPTERS[step.get().0].title();
-    let is_done = move || done.with(|d| d.contains(&id(step.get())));
+    let title = move || step.get().chapter().title();
+    let is_done = move || done.with(|d| d.contains(&step.get().to_string()));
 
     let chapter = move |c: usize| {
         let steps = CHAPTERS[c].steps.len();
         let ready = move || {
-            let ready =
-                |d: &BTreeSet<String>| (0..steps).filter(|s| d.contains(&id((c, *s)))).count();
-            format!("{}/{steps}", done.with(ready))
+            let ids = (0..steps).map(|step| StepId { chapter: c, step }.to_string());
+            let ready = done.with(|d| ids.filter(|id| d.contains(id)).count());
+            format!("{ready}/{steps}")
         };
-        let current = move || (step.get().0 == c).then_some("true");
+        let current = move || (step.get().chapter == c).then_some("true");
         view! {
             <li>
                 <a href=format!("#{}-1", c + 1) aria-current=current>
@@ -127,22 +107,22 @@ pub fn Guide() -> impl IntoView {
         }
     };
     let words = move || {
-        let (chapter, s) = step.get();
+        let now = step.get();
         let section = data::GUIDE
             .iter()
-            .find(|x| x.title == CHAPTERS[chapter].section);
+            .find(|x| x.title == now.chapter().section);
         section.map(|section| {
-            let intro = section.intro.iter().filter(|_| s == 0);
+            let intro = section.intro.iter().filter(|_| now.step == 0);
             view! {
                 {intro.map(|l| view! { <p class="intro"><Text line=l.as_str()/></p> }).collect_view()}
-                {section.steps[s].lines().map(|l| view! { <p><Text line=l/></p> }).collect_view()}
+                {section.steps[now.step].lines().map(|l| view! { <p><Text line=l/></p> }).collect_view()}
             }
         })
     };
     let list = move || {
         let fresh = fresh();
         (!fresh.is_empty()).then(|| {
-            let part = |(name, n)| view! { <li><b>{n} "×"</b> " " {name}</li> };
+            let part = |p: Pieces| view! { <li><b>{p.count} "×"</b> " " {p.name}</li> };
             view! {
                 <h2>"In this step"</h2>
                 <ul class="parts">{fresh.into_iter().map(part).collect_view()}</ul>
@@ -156,7 +136,7 @@ pub fn Guide() -> impl IntoView {
         </nav>
         <section class="stage" aria-label="3D view">
             <Scene
-                label=Signal::derive(move || format!("{}, step {}", title(), step.get().1 + 1))
+                label=Signal::derive(move || format!("{}, step {}", title(), step.get().step + 1))
                 shown=shown
                 nodes=nodes
                 on_pick=Callback::new(move |part: Option<String>| {
@@ -175,8 +155,8 @@ pub fn Guide() -> impl IntoView {
         <article class="step">
             <p class="count">
                 {move || {
-                    let (chapter, s) = step.get();
-                    format!("{}, step {} of {}", title(), s + 1, CHAPTERS[chapter].steps.len())
+                    let now = step.get();
+                    format!("{}, step {} of {}", title(), now.step + 1, now.chapter().steps.len())
                 }}
             </p>
             {words}
@@ -186,7 +166,7 @@ pub fn Guide() -> impl IntoView {
                     type="checkbox"
                     prop:checked=is_done
                     on:change=move |e| {
-                        let id = id(step.get_untracked());
+                        let id = step.get_untracked().to_string();
                         done.update(|d| {
                             if event_target_checked(&e) { d.insert(id); } else { d.remove(&id); }
                         });

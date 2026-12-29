@@ -34,10 +34,10 @@ pub fn show(ui: &mut Ui, editor: &mut Editor, cx: &mut Cx<'_>) {
                 .color(Palette::get().ink),
         );
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            if icon_button(ui, Lucide::FolderInput, tr("Import profile"), false).clicked() {
+            if icon_button(ui, Lucide::FolderInput, tr("Import profile")).clicked() {
                 editor.import(cx);
             }
-            if icon_button(ui, Lucide::Plus, tr("New profile"), false)
+            if icon_button(ui, Lucide::Plus, tr("New profile"))
                 .on_hover_text(tr("New profile (Ctrl+N)"))
                 .clicked()
             {

@@ -6,26 +6,26 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-use dragon_bridge::commands::controller::{CurveMode, CurveRequest, set_curve};
+use dragon_bridge::commands::controller::{CurveCommand, CurveRequest, set_curve};
+use dragon_bridge::models::AXIS_CENTER;
 use dragon_bridge::state::Bridge;
 use dragon_bridge_ui as kit;
 use egui::RichText;
 
-use crate::controller::OK;
+use crate::controller::{LeverStatus, version_parts};
+use crate::feels;
 use crate::haptics_controls as controls;
 use crate::i18n::tr;
 use crate::live::View;
 use crate::widgets;
 use dragon_bridge_ui::Palette;
 
-/// Layout::Platform in src-firmware/firmware/config.h.
-const DESK_LAYOUT: u8 = 1;
 /// The first firmware with force curves.
 const CURVES_SINCE: [u32; 3] = [3, 3, 0];
 /// The desk ends a trial after 5 s. Until then, and a bit longer, leaving sends a stop.
 const TRIAL: Duration = Duration::from_secs(7);
 
-pub type Sender = Arc<dyn Fn(&Bridge, CurveRequest) -> Result<(), String> + Send + Sync>;
+pub type Sender = Arc<dyn Fn(&Bridge, &CurveRequest) -> Result<(), String> + Send + Sync>;
 
 /// What the desk and the curve allow now.
 #[derive(Clone, Copy, Debug, Default)]
@@ -40,44 +40,38 @@ pub struct State {
 
 /// `lever` is None for a desk without this lever.
 pub fn state(v: &View, lever: Option<usize>, base: u8, valid: bool) -> State {
-    let mask = |mask: u32| lever.is_some_and(|i| i < 32 && mask >> i & 1 != 0);
-    let live = v.live.as_ref();
-    let active = live.is_some_and(|l| mask(l.custom_mask));
-    let trial = live.is_some_and(|l| mask(l.trial_mask));
+    let on_lever = v.live.as_ref().zip(lever);
+    let active = on_lever.is_some_and(|(live, i)| live.has_custom_curve(i));
+    let trial = on_lever.is_some_and(|(live, i)| live.has_trial(i));
     let mut state = State {
         active,
         trial,
         ..State::default()
     };
-    let (Some(config), Some(live), Some(i)) = (&v.config, live, lever) else {
+    let (Some(config), Some((live, i))) = (&v.config, on_lever) else {
         return state;
     };
-    let version: Vec<u32> = config
-        .version
-        .split('.')
-        .map(|n| n.parse().unwrap_or(0))
-        .collect();
-    state.available = config.layout == DESK_LAYOUT
+    state.available = config.is_desk()
         && config.revision.is_some()
         && live.revision == config.revision
-        && version[..] >= CURVES_SINCE[..];
+        && version_parts(&config.version) >= CURVES_SINCE;
     let (lever, sensor) = (config.levers.get(i), live.levers.get(i));
     let healthy = state.available
         && config.gamepad.unwrap_or(0) == 0
-        && live.playing == Some(false)
-        && live.sweeping != Some(true)
+        && live.is_idle()
         && live.power_board
-        && live.lamp_supply
-        && !live.weak_five
-        && !live.lamp_short
+        && live.is_supplied()
         && sensor.is_some_and(|s| {
-            s.status == OK
-                && s.motor == Some(3)
-                && s.fault == 0
+            s.status == LeverStatus::Ready
+                && s.is_driven()
                 && s.temperature.is_some_and(|t| t < 60.0)
         });
     let at_rest = lever.zip(sensor).is_some_and(|(l, s)| {
-        let rest = if l.brake || base == 4 { 0 } else { 8192 };
+        let rest = if l.brake || base == feels::DRAGON_CRUISE {
+            0
+        } else {
+            AXIS_CENTER
+        };
         s.value == Some(rest)
     });
     let matching = lever.is_some_and(|l| l.feel == Some(base));
@@ -98,18 +92,6 @@ pub fn state(v: &View, lever: Option<usize>, base: u8, valid: bool) -> State {
         });
     }
     state
-}
-
-fn stop_request(lever: u8) -> CurveRequest {
-    CurveRequest {
-        lever,
-        mode: CurveMode::Stop,
-        revision: 0,
-        base: 0,
-        strength: 0,
-        damping: 0,
-        points: Vec::new(),
-    }
 }
 
 /// What the owner asked for.
@@ -269,14 +251,14 @@ impl Device {
     ) -> JoinHandle<()> {
         let (send, busy, failed) = (self.send.clone(), self.busy.clone(), self.failed.clone());
         let bridge = bridge.clone();
-        let writes = !matches!(request.mode, CurveMode::Stop);
+        let writes = request.command != CurveCommand::Stop;
         let (written, count, lever) = (self.written.clone(), self.count, request.lever);
         failed.store(false, Ordering::SeqCst);
         if writes {
             busy.fetch_add(1, Ordering::SeqCst);
         }
         std::thread::spawn(move || {
-            if let Err(e) = send(&bridge, request) {
+            if let Err(e) = send(&bridge, &request) {
                 log::warn!("Force curve: {e}");
                 failed.store(true, Ordering::SeqCst);
             } else if !writes {
@@ -296,7 +278,7 @@ impl Device {
     /// Writes a curve that the owner confirmed.
     pub fn write(&mut self, bridge: &Bridge, request: CurveRequest, ctx: &egui::Context) {
         self.count += 1;
-        let trial = matches!(request.mode, CurveMode::Trial);
+        let trial = matches!(request.command, CurveCommand::Trial(_));
         let sent = Written {
             lever: request.lever,
             number: self.count,
@@ -307,7 +289,7 @@ impl Device {
     }
 
     pub fn stop(&self, bridge: &Bridge, lever: u8, ctx: &egui::Context) {
-        self.post(bridge, stop_request(lever), Some(ctx.clone()));
+        self.post(bridge, CurveRequest::stop(lever), Some(ctx.clone()));
     }
 
     /// Stops a trial that may still run: the window is left alone.
@@ -318,13 +300,13 @@ impl Device {
             trials.map(|w| w.lever).collect()
         };
         for lever in trials {
-            self.post(bridge, stop_request(lever), None);
+            self.post(bridge, CurveRequest::stop(lever), None);
         }
     }
 
     /// The window closes: stops everything it wrote, and waits until the desk heard it.
     pub fn quit(&self, bridge: &Bridge) {
-        let stop = |lever| self.post(bridge, stop_request(lever), None);
+        let stop = |lever| self.post(bridge, CurveRequest::stop(lever), None);
         let stops: Vec<_> = self.levers().into_iter().map(stop).collect();
         for stop in stops {
             stop.join().ok();
@@ -385,7 +367,9 @@ mod tests {
         assert!(!ready(|v| live(v).weak_five = true));
         assert!(!ready(|v| live(v).lamp_short = true));
         assert!(!ready(|v| live(v).trial_mask = 2), "another trial");
-        assert!(!ready(|v| live(v).levers[0].status = 4));
+        assert!(!ready(
+            |v| live(v).levers[0].status = LeverStatus::NotCalibrated
+        ));
         assert!(!ready(|v| live(v).levers[0].motor = Some(2)));
         assert!(!ready(|v| live(v).levers[0].fault = 1));
         assert!(!ready(|v| live(v).levers[0].temperature = Some(60.0)));

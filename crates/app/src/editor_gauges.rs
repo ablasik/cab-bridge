@@ -1,18 +1,17 @@
 //! The gauges of a profile with their zones.
 
-use dragon_bridge::models::{ControllerProfile, DashboardGauge, GaugeZone};
+use dragon_bridge::models::{ControllerProfile, DashboardGauge, GaugeZone, Severity};
 use dragon_bridge_ui as kit;
 use egui::Ui;
-use egui_lucide::Lucide;
 
 use super::fields::*;
 use crate::i18n::{self, tr};
 use crate::widgets::note;
 
-const SEVERITIES: [(&str, &str); 3] = [
-    ("normal", /* tr */ "normal"),
-    ("warning", /* tr */ "warning"),
-    ("critical", /* tr */ "critical"),
+const SEVERITIES: [(Severity, &str); 3] = [
+    (Severity::Normal, /* tr */ "normal"),
+    (Severity::Warning, /* tr */ "warning"),
+    (Severity::Critical, /* tr */ "critical"),
 ];
 
 pub fn show(ui: &mut Ui, d: &mut ControllerProfile, open: &mut Option<usize>) {
@@ -89,7 +88,7 @@ fn fields(ui: &mut Ui, gauge: &mut DashboardGauge) {
     if head(ui, tr("Zones"), tr("Add Zone"), true) {
         gauge.zones.push(GaugeZone {
             hi: gauge.max,
-            severity: "normal".into(),
+            severity: Severity::Normal,
         });
     }
     let mut removed = None;
@@ -108,7 +107,7 @@ fn fields(ui: &mut Ui, gauge: &mut DashboardGauge) {
                     });
                 });
                 let name = i18n::format("Remove {name}", &[("name", &format!("≤ {}", zone.hi))]);
-                if icon_button(ui, Lucide::Trash, &name, true).clicked() {
+                if remove_button(ui, &name).clicked() {
                     removed = Some(at);
                 }
             });

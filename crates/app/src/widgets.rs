@@ -1,5 +1,6 @@
 //! Small pieces that several pages draw, on top of the controls of the UI kit.
 
+use dragon_bridge_scene::Side;
 use dragon_bridge_ui as kit;
 use egui::{
     Align2, Color32, FontId, Pos2, Rect, Response, RichText, Sense, Stroke, Ui, pos2, vec2,
@@ -122,9 +123,24 @@ pub fn bar(ui: &mut Ui, part: f32) -> Rect {
     rect
 }
 
-/// Tabs across the panel. True when another one was chosen.
-pub fn tabs(ui: &mut Ui, chosen: &mut usize, labels: &[&str]) -> bool {
-    kit::segmented(ui, chosen, labels)
+/// What the window calls the levers of the desk.
+pub fn side_name(side: Side) -> &'static str {
+    match side {
+        Side::Drive => tr("Left lever"),
+        Side::Brake => tr("Right lever"),
+    }
+}
+
+/// A page with a panel at its right side.
+pub fn split_panel(whole: Rect) -> (Rect, Rect) {
+    let width = (whole.width() * 0.31).clamp(350.0, 480.0);
+    whole.split_left_right_at_x(whole.right() - width)
+}
+
+/// Whether unsaved changes may get lost. None as long as it is not answered.
+pub fn ask_to_discard(ctx: &egui::Context) -> Option<bool> {
+    let text = tr("You have unsaved changes. Discard them?");
+    ask(ctx, tr("Unsaved changes"), text, tr("Discard"))
 }
 
 /// A question over the window. None as long as it is not answered. Escape is a no.

@@ -4,24 +4,26 @@ use std::fmt::Write as _;
 use std::sync::{Arc, LazyLock};
 
 use dragon_bridge_ui::fonts::{PLEX_MONO, PLEX_SANS};
+use dragon_bridge_ui::rgb;
+use egui::Color32;
 use resvg::{tiny_skia, usvg};
 
-use crate::controller::VehiclePage;
-use crate::i18n::tr;
+use crate::controller::{VehicleMode, VehiclePage, VehicleRow};
+use crate::i18n::{Language, tr};
 use crate::live::View;
 use crate::twin;
 
 pub const SIZE: [usize; 2] = [480, 320];
 const SANS: &str = "IBM Plex Sans";
 const MONO: &str = "IBM Plex Mono";
-const INK: u32 = 0xf1f6fc;
-const DIM: u32 = 0xb1c6d9;
-const CYAN: u32 = 0x5de4e5;
+const INK: Color32 = rgb(0xf1f6fc);
+const DIM: Color32 = rgb(0xb1c6d9);
+const CYAN: Color32 = rgb(0x5de4e5);
 
 /// Everything the picture shows. Equal contents give equal pictures.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Lcd {
-    pub language: &'static str,
+    pub language: Language,
     pub title: String,
     pub face: Face,
 }
@@ -50,7 +52,7 @@ impl Lcd {
 
     fn new(title: &str, face: Face) -> Self {
         Self {
-            language: dragon_bridge_ui::text::language(),
+            language: crate::i18n::language(),
             title: title.into(),
             face,
         }
@@ -58,7 +60,7 @@ impl Lcd {
 
     pub fn paint(&self) -> egui::ColorImage {
         let svg = match &self.face {
-            Face::Driving(d) => driving(&self.title, d, self.language == "pl"),
+            Face::Driving(d) => driving(&self.title, d, self.language),
             Face::Vehicle(page) => vehicle(&self.title, page),
         };
         #[expect(clippy::cast_possible_truncation, reason = "a small constant")]
@@ -105,14 +107,37 @@ static OPTIONS: LazyLock<usvg::Options<'static>> = LazyLock::new(|| {
     }
 });
 
+/// Where a text stands on its point.
+#[derive(Clone, Copy)]
+enum Anchor {
+    Start,
+    Middle,
+    End,
+}
+
+impl Anchor {
+    fn svg(self) -> &'static str {
+        match self {
+            Self::Start => "start",
+            Self::Middle => "middle",
+            Self::End => "end",
+        }
+    }
+}
+
 #[derive(Clone, Copy)]
 struct Font {
     family: &'static str,
     size: f32,
     weight: u16,
-    color: u32,
-    /// "start", "middle" or "end".
-    anchor: &'static str,
+    color: Color32,
+    anchor: Anchor,
+}
+
+/// As SVG writes a colour.
+fn hex(color: Color32) -> String {
+    let [r, g, b, _] = color.to_array();
+    format!("#{r:02x}{g:02x}{b:02x}")
 }
 
 /// The document being written.
@@ -131,10 +156,11 @@ impl Svg {
         self
     }
 
-    fn rect(&mut self, x: f32, y: f32, w: f32, h: f32, radius: f32, color: u32) {
+    fn rect(&mut self, x: f32, y: f32, w: f32, h: f32, radius: f32, color: Color32) {
+        let color = hex(color);
         let _ = write!(
             self.0,
-            r##"<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{radius}" fill="#{color:06x}"/>"##
+            r##"<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{radius}" fill="{color}"/>"##
         );
     }
 
@@ -157,15 +183,16 @@ impl Svg {
             color,
             anchor,
         } = font;
+        let (anchor, color) = (anchor.svg(), hex(color));
         // Plex Mono has one weight: a thin outline thickens it.
         let bold = if family == MONO && weight > 400 {
-            format!(r##" stroke="#{color:06x}" stroke-width="{}""##, size / 28.0)
+            format!(r##" stroke="{color}" stroke-width="{}""##, size / 28.0)
         } else {
             String::new()
         };
         let element = |place: String| {
             format!(
-                r##"<text {place} font-family="{family}" font-size="{size}" font-weight="{weight}" fill="#{color:06x}"{bold}>{text}</text>"##
+                r##"<text {place} font-family="{family}" font-size="{size}" font-weight="{weight}" fill="{color}"{bold}>{text}</text>"##
             )
         };
         let wide = width(&element(String::new()));
@@ -186,7 +213,7 @@ fn width(element: &str) -> f32 {
         .map_or(0.0, |bounds| bounds.width())
 }
 
-fn driving(title: &str, d: &twin::Dashboard, polish: bool) -> Svg {
+fn driving(title: &str, d: &twin::Dashboard, language: Language) -> Svg {
     let mono = |size, weight, color, anchor| Font {
         family: MONO,
         size,
@@ -195,20 +222,31 @@ fn driving(title: &str, d: &twin::Dashboard, polish: bool) -> Svg {
         anchor,
     };
     let mut c = Svg::new();
-    c.rect(0.0, 0.0, 480.0, 320.0, 0.0, 0x030608);
-    c.rect(0.0, 0.0, 480.0, 27.0, 0.0, 0x24446d);
-    c.text(title, 9.0, 20.0, 440.0, mono(19.0, 700, 0xffffff, "start"));
+    c.rect(0.0, 0.0, 480.0, 320.0, 0.0, rgb(0x030608));
+    c.rect(0.0, 0.0, 480.0, 27.0, 0.0, rgb(0x24446d));
+    c.text(
+        title,
+        9.0,
+        20.0,
+        440.0,
+        mono(19.0, 700, Color32::WHITE, Anchor::Start),
+    );
     for (i, g) in d.gauges.iter().enumerate() {
         let y = 68.0 + 50.0 * i as f32;
-        let name = mono(20.0, 400, 0xffffff, "start");
+        let name = mono(20.0, 400, Color32::WHITE, Anchor::Start);
         c.text(&g.name, 10.0, y, 222.0, name);
-        let value = if polish {
-            g.value.replacen('.', ",", 1)
-        } else {
-            g.value.clone()
+        let value = match language {
+            Language::Polish => g.value.replacen('.', ",", 1),
+            Language::English => g.value.clone(),
         };
-        c.text(&value, 470.0, y, 224.0, mono(32.0, 700, 0xffffff, "end"));
-        c.rect(10.0, y + 8.0, 460.0, 5.0, 0.0, 0x242e3a);
+        c.text(
+            &value,
+            470.0,
+            y,
+            224.0,
+            mono(32.0, 700, Color32::WHITE, Anchor::End),
+        );
+        c.rect(10.0, y + 8.0, 460.0, 5.0, 0.0, rgb(0x242e3a));
         c.rect(10.0, y + 8.0, 460.0 * g.part, 5.0, 0.0, g.color);
     }
     for (i, l) in d.lamps.iter().enumerate() {
@@ -231,10 +269,10 @@ fn driving(title: &str, d: &twin::Dashboard, polish: bool) -> Svg {
             235.0,
             height,
             0.0,
-            if l.on { l.color } else { 0x242b38 },
+            if l.on { l.color } else { rgb(0x242b38) },
         );
-        let ink = if l.on { 0x05080b } else { 0x95a2b3 };
-        let font = mono(size, 700, ink, "middle");
+        let ink = if l.on { rgb(0x05080b) } else { rgb(0x95a2b3) };
+        let font = mono(size, 700, ink, Anchor::Middle);
         c.text(&l.name, x + 117.0, y + base, 218.0, font);
     }
     c.end()
@@ -253,61 +291,79 @@ fn vehicle(title: &str, page: &VehiclePage) -> Svg {
         };
         c.text(text, x, y + size * 0.35, max, font);
     };
-    c.rect(0.0, 0.0, 480.0, 320.0, 0.0, 0x0b1421);
-    c.rect(0.0, 0.0, 480.0, 57.0, 0.0, 0x142436);
-    label(&mut c, title, 20.0, 28.0, 315.0, 26.0, INK, "start");
+    c.rect(0.0, 0.0, 480.0, 320.0, 0.0, rgb(0x0b1421));
+    c.rect(0.0, 0.0, 480.0, 57.0, 0.0, rgb(0x142436));
+    label(&mut c, title, 20.0, 28.0, 315.0, 26.0, INK, Anchor::Start);
     for i in 0..5 {
-        let color = if i == 0 { CYAN } else { 0x526578 };
+        let color = if i == 0 { CYAN } else { rgb(0x526578) };
         c.rect(355.0 + i as f32 * 22.0, 26.0, 16.0, 5.0, 2.0, color);
     }
     let selected = usize::try_from(page.selected).ok();
     let current = selected.and_then(|i| page.rows.get(i));
-    if let Some((name, value)) = current.filter(|_| page.mode != 0) {
-        let head = if page.mode == 2 {
+    if let Some(VehicleRow { name, value }) = current.filter(|_| page.mode != VehicleMode::List) {
+        let head = if page.mode == VehicleMode::Confirm {
             tr("Confirm command")
         } else {
             tr("Choose value")
         };
-        label(&mut c, head, 22.0, 91.0, 430.0, 19.0, 0xffc56b, "start");
-        label(&mut c, name, 22.0, 132.0, 425.0, 30.0, INK, "start");
-        if page.mode == 1 {
-            c.rect(18.0, 167.0, 444.0, 92.0, 14.0, 0x12435b);
+        label(
+            &mut c,
+            head,
+            22.0,
+            91.0,
+            430.0,
+            19.0,
+            rgb(0xffc56b),
+            Anchor::Start,
+        );
+        label(&mut c, name, 22.0, 132.0, 425.0, 30.0, INK, Anchor::Start);
+        if page.mode == VehicleMode::Choose {
+            c.rect(18.0, 167.0, 444.0, 92.0, 14.0, rgb(0x12435b));
             let value = if value == "?" { "…" } else { value };
-            label(&mut c, value, 240.0, 213.0, 420.0, 45.0, INK, "middle");
+            label(
+                &mut c,
+                value,
+                240.0,
+                213.0,
+                420.0,
+                45.0,
+                INK,
+                Anchor::Middle,
+            );
         } else {
             let ask = tr("Send command to SimRail?");
-            label(&mut c, ask, 20.0, 198.0, 440.0, 24.0, INK, "start");
+            label(&mut c, ask, 20.0, 198.0, 440.0, 24.0, INK, Anchor::Start);
             let hold = tr("Hold MENU to cancel");
-            label(&mut c, hold, 20.0, 238.0, 440.0, 18.0, DIM, "start");
+            label(&mut c, hold, 20.0, 238.0, 440.0, 18.0, DIM, Anchor::Start);
         }
     } else {
-        for (i, (name, value)) in page.rows.iter().enumerate() {
+        for (i, VehicleRow { name, value }) in page.rows.iter().enumerate() {
             let y = 86.0 + i as f32 * 43.0;
             let chosen = selected == Some(i);
             if chosen {
-                c.rect(9.0, y - 20.0, 456.0, 40.0, 9.0, 0x12435b);
+                c.rect(9.0, y - 20.0, 456.0, 40.0, 9.0, rgb(0x12435b));
                 c.rect(10.0, y - 11.0, 4.0, 22.0, 2.0, CYAN);
             } else if i > 0 && selected != Some(i - 1) {
-                c.rect(60.0, y - 22.0, 400.0, 1.0, 0.0, 0x26394c);
+                c.rect(60.0, y - 22.0, 400.0, 1.0, 0.0, rgb(0x26394c));
             }
             let mark = if chosen { "›" } else { "·" };
-            label(&mut c, mark, 30.0, y - 1.0, 24.0, 28.0, CYAN, "start");
-            label(&mut c, name, 61.0, y, 248.0, 21.0, INK, "start");
+            label(&mut c, mark, 30.0, y - 1.0, 24.0, 28.0, CYAN, Anchor::Start);
+            label(&mut c, name, 61.0, y, 248.0, 21.0, INK, Anchor::Start);
             let (value, color) = match value.as_str() {
                 "?" => ("—", DIM),
                 "" => (tr("Pulse"), CYAN),
                 v => (v, CYAN),
             };
-            label(&mut c, value, 431.0, y, 118.0, 18.0, color, "end");
+            label(&mut c, value, 431.0, y, 118.0, 18.0, color, Anchor::End);
         }
         if page.rows.is_empty() {
             let none = tr("No functions to display");
-            label(&mut c, none, 22.0, 107.0, 425.0, 24.0, DIM, "start");
+            label(&mut c, none, 22.0, 107.0, 425.0, 24.0, DIM, Anchor::Start);
         }
     }
-    c.rect(0.0, 280.0, 480.0, 40.0, 0.0, 0x142436);
+    c.rect(0.0, 280.0, 480.0, 40.0, 0.0, rgb(0x142436));
     let footer = tr("MENU · vehicle controls");
-    label(&mut c, footer, 18.0, 301.0, 446.0, 16.0, DIM, "start");
+    label(&mut c, footer, 18.0, 301.0, 446.0, 16.0, DIM, Anchor::Start);
     c.end()
 }
 
@@ -323,7 +379,10 @@ mod tests {
             mode,
             rows: rows
                 .iter()
-                .map(|(a, b)| (a.to_string(), b.to_string()))
+                .map(|(name, value)| VehicleRow {
+                    name: name.to_string(),
+                    value: value.to_string(),
+                })
                 .collect(),
         };
         let rows = [
@@ -334,10 +393,10 @@ mod tests {
         v.profile = serde_json::from_str(include_str!("../../../profiles/impuls2-desk.json")).ok();
         let faces = [
             ("driving", Lcd::driving(&v)),
-            ("list", Lcd::vehicle(page(0, &rows))),
-            ("choose", Lcd::vehicle(page(1, &rows))),
-            ("confirm", Lcd::vehicle(page(2, &rows))),
-            ("empty", Lcd::vehicle(page(0, &[]))),
+            ("list", Lcd::vehicle(page(VehicleMode::List, &rows))),
+            ("choose", Lcd::vehicle(page(VehicleMode::Choose, &rows))),
+            ("confirm", Lcd::vehicle(page(VehicleMode::Confirm, &rows))),
+            ("empty", Lcd::vehicle(page(VehicleMode::List, &[]))),
         ];
         for (name, lcd) in faces {
             let picture = lcd.paint();
@@ -357,7 +416,7 @@ mod tests {
             size: 20.0,
             weight: 500,
             color: INK,
-            anchor: "start",
+            anchor: Anchor::Start,
         };
         let mut c = Svg::new();
         c.text("WWWWWWWWWWWWWWWWWWWWWWWW", 0.0, 20.0, 100.0, font);

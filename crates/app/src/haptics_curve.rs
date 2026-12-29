@@ -1,14 +1,16 @@
 //! The force curve document and what may be done with it.
 //! Angles are whole 0.01 degrees and forces whole 0.01 N, in the file and on the wire.
 
-use crate::number::whole;
 use std::collections::{BTreeMap, BTreeSet};
 
+use dragon_bridge::commands::controller::CurvePoint;
+use dragon_bridge_scene::Side;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::controller::Lever;
-use crate::feels::{Feel, factory};
+use crate::feels::{self, Feel, factory};
+use crate::number::whole;
 
 /// The end of the travel.
 pub const END: i32 = 4444;
@@ -41,6 +43,26 @@ pub enum Way {
     #[default]
     Away,
     Back,
+}
+
+/// The directions that an edit changes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Ways {
+    One(Way),
+    Both,
+}
+
+impl Ways {
+    fn has(self, way: Way) -> bool {
+        self == Self::Both || self == Self::One(way)
+    }
+}
+
+/// A place on the chart.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Spot {
+    pub x: i32,
+    pub force: i32,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -120,10 +142,10 @@ pub fn from_preset(f: &Feel, name: &str) -> Profile {
         points: f
             .points
             .iter()
-            .map(|&(x, y)| Knot {
-                x,
-                away: y,
-                back: y,
+            .map(|p| Knot {
+                x: p.angle,
+                away: p.force,
+                back: p.force,
             })
             .collect(),
     }
@@ -165,7 +187,7 @@ pub fn protected_range(f: &Feel, lever: Option<&Lever>) -> Guard {
     let own = lever.filter(|l| l.feel == Some(f.id));
     let at = if f.brake {
         END
-    } else if f.id == 4 {
+    } else if f.id == feels::DRAGON_CRUISE {
         -END
     } else if let Some(l) = own.filter(|l| l.points & 7 == 7) {
         let way = if l.high > l.low { 36000 } else { -36000 };
@@ -181,9 +203,13 @@ pub fn protected_range(f: &Feel, lever: Option<&Lever>) -> Guard {
             .unwrap_or(0)
     };
     let i = (1..p.len()).find(|&i| p[i].x >= at);
-    let zone = own
-        .map_or(0, |l| round(l.emergency * 10.0))
-        .max(if matches!(f.id, 1 | 8) { 145 } else { 0 });
+    let zone = own.map_or(0, |l| round(l.emergency * 10.0)).max(
+        if matches!(f.id, feels::IMPULS_DRIVE | feels::ELF_DRIVE) {
+            145
+        } else {
+            0
+        },
+    );
     let last = -END + zone.max(145) * 9 + 200;
     let brake = if zone > 0 || f.brake {
         let end = p.iter().position(|k| k.x >= last).map_or(0, |i| i + 1);
@@ -205,13 +231,15 @@ pub struct Compiled {
 }
 
 impl Compiled {
-    pub fn wire(&self) -> Vec<[i16; 3]> {
+    pub fn wire(&self) -> Vec<CurvePoint> {
         // A force beyond the wire format is refused by `error` long before.
         let n = |v: i32| i16::try_from(v).unwrap_or(if v < 0 { i16::MIN } else { i16::MAX });
-        self.points
-            .iter()
-            .map(|p| [n(p.x), n(p.away), n(p.back)])
-            .collect()
+        let point = |k: &Knot| CurvePoint {
+            x: n(k.x),
+            away: n(k.away),
+            back: n(k.back),
+        };
+        self.points.iter().map(point).collect()
     }
 }
 
@@ -295,19 +323,11 @@ pub fn validate(points: &[Knot], guard: &Guard) -> Option<&'static str> {
     None
 }
 
-/// Moves a point as far towards `x` and `force` as the limits allow. None when nothing may move.
-pub fn move_point(
-    p: &Profile,
-    i: usize,
-    way: Way,
-    both: bool,
-    guard: &Guard,
-    x: i32,
-    force: i32,
-) -> Option<Profile> {
+/// Moves a point as far towards `to` as the limits allow. None when nothing may move.
+pub fn move_point(p: &Profile, i: usize, ways: Ways, guard: &Guard, to: Spot) -> Option<Profile> {
     let points = &p.points;
     let old = *points.get(i)?;
-    if guard.locked(old.x) || guard.locked(x) {
+    if guard.locked(old.x) || guard.locked(to.x) {
         return None;
     }
     let last = points.len() - 1;
@@ -316,59 +336,42 @@ pub fn move_point(
     let next = if i == 0 || i == last {
         old.x
     } else {
-        x.max(min).min(max)
+        to.x.max(min).min(max)
     };
     // Keep the edited force inside both adjacent slope cones and the dissipative
     // directional band. The compiled sum is checked separately.
     let mut floor = if i == 0 { 0 } else { -600 };
     let mut ceiling = if i == last { 0 } else { 600 };
-    let ways: &[Way] = if both {
-        &[Way::Away, Way::Back]
-    } else if way == Way::Away {
-        &[Way::Away]
-    } else {
-        &[Way::Back]
-    };
     let slope = |per: f64, dx: i32| whole((per * f64::from(dx)).floor());
-    for &key in ways {
+    for way in [Way::Away, Way::Back].into_iter().filter(|w| ways.has(*w)) {
         if i > 0 {
             let left = points[i - 1];
-            floor = floor.max(left.force(key) - slope(2.4, next - left.x));
-            ceiling = ceiling.min(left.force(key) + slope(3.8, next - left.x));
+            floor = floor.max(left.force(way) - slope(2.4, next - left.x));
+            ceiling = ceiling.min(left.force(way) + slope(3.8, next - left.x));
         }
         if i < last {
             let right = points[i + 1];
-            floor = floor.max(right.force(key) - slope(3.8, right.x - next));
-            ceiling = ceiling.min(right.force(key) + slope(2.4, right.x - next));
+            floor = floor.max(right.force(way) - slope(3.8, right.x - next));
+            ceiling = ceiling.min(right.force(way) + slope(2.4, right.x - next));
         }
     }
-    if !both {
-        floor = floor.max(match way {
-            Way::Away => old.back - 300,
-            Way::Back => old.away,
-        });
-        ceiling = ceiling.min(match way {
-            Way::Away => old.back,
-            Way::Back => old.away + 300,
-        });
-    }
+    let (least, most) = match ways {
+        Ways::Both => (floor, ceiling),
+        Ways::One(Way::Away) => (old.back - 300, old.back),
+        Ways::One(Way::Back) => (old.away, old.away + 300),
+    };
+    floor = floor.max(least);
+    ceiling = ceiling.min(most);
     if floor > ceiling {
         return None;
     }
-    let value = force.clamp(floor, ceiling);
+    let value = to.force.clamp(floor, ceiling);
+    let force = |way| if ways.has(way) { value } else { old.force(way) };
     let mut moved = p.clone();
     moved.points[i] = Knot {
         x: next,
-        away: if both || way == Way::Away {
-            value
-        } else {
-            old.away
-        },
-        back: if both || way == Way::Back {
-            value
-        } else {
-            old.back
-        },
+        away: force(Way::Away),
+        back: force(Way::Back),
     };
     Some(moved)
 }
@@ -382,15 +385,22 @@ pub fn sample_force(points: &[Knot], x: f64, speed: f64) -> f64 {
     (a + b + (a - b) * (speed / 2.4).clamp(-1.0, 1.0)) / 200.0
 }
 
-/// Free response at the grip. x in degrees, velocity in rad/s. Integrate with small fixed
-/// substeps so contact with a stop cannot depend on the refresh rate.
-pub fn release(
-    points: &[Knot],
-    p: &Profile,
-    mut x: f64,
-    mut velocity: f64,
-    seconds: f64,
-) -> (f64, f64) {
+/// Where a free lever is and how fast it moves.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Motion {
+    /// In degrees.
+    pub x: f64,
+    /// In rad/s.
+    pub velocity: f64,
+}
+
+/// Free response at the grip. Integrate with small fixed substeps so contact with a stop cannot depend on the refresh
+/// rate.
+pub fn release(points: &[Knot], p: &Profile, from: Motion, seconds: f64) -> Motion {
+    let Motion {
+        mut x,
+        mut velocity,
+    } = from;
     let seconds = seconds.min(0.05);
     let n = (seconds * 1000.0).ceil();
     let dt = seconds / n;
@@ -405,7 +415,7 @@ pub fn release(
             velocity = 0.0;
         }
     }
-    (x, velocity)
+    Motion { x, velocity }
 }
 
 /// A newly added stable equilibrium on the traction side should be explicit.
@@ -471,8 +481,8 @@ pub fn remove(saved: &mut Vec<Value>, links: &mut BTreeMap<String, String>, name
 }
 
 /// The key of the curve of one lever of one vehicle.
-pub fn binding(vehicle: &str, side: usize) -> String {
-    serde_json::json!([vehicle, side]).to_string()
+pub fn binding(vehicle: &str, side: Side) -> String {
+    serde_json::json!([vehicle, side.index()]).to_string()
 }
 
 #[cfg(test)]

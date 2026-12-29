@@ -1,14 +1,13 @@
 use egui_kittest::kittest::Queryable as _;
 
 use super::*;
-use crate::testing::{picture, window};
-use crate::twin;
+use crate::testing::{Language, picture, window};
 
 #[test]
 fn it_starts_runs_brakes_and_releases() {
     let original = State::default();
     let mut turned = original.clone();
-    press(&mut turned, Part::Knob(0));
+    press(&mut turned, Part::Knob(Knob::Lights));
     assert_eq!(turned.turns, [1, 0]);
     let mut back = original.clone();
     press(&mut back, Part::Button(0));
@@ -40,7 +39,11 @@ fn the_view_follows_the_clock_and_the_clicks() {
     assert!(v.receiving() && v.game);
     assert_eq!(twin::position(&v, 0), Some(1.0));
     assert_eq!(twin::pose(&v).turns, [2, 5]);
-    assert!(twin::pose(&v).lights.contains(&(37, 0x50ef91)));
+    assert!(
+        twin::pose(&v)
+            .lights
+            .contains(&twin::light(37, rgb(0x50ef91)))
+    );
 
     demo.input(Part::Button(3));
     let v = demo.view(View::default(), 105.1, &mut nav, &mut draft);
@@ -49,7 +52,7 @@ fn the_view_follows_the_clock_and_the_clicks() {
     assert!(!v.controller.is_button_pressed(3));
     assert_eq!(v.profile.unwrap().leds.len(), RINGS.len());
 
-    demo.move_lever(1, 1.0);
+    demo.move_lever(Side::Brake, 1.0);
     let v = demo.view(View::default(), 200.0, &mut nav, &mut draft);
     assert_eq!(v.simulator.gauges["cylinder"], 4.0);
     assert_eq!(v.simulator.gauges["pipe"], 0.0);
@@ -89,7 +92,11 @@ fn it_ends_by_itself_and_never_starts_beside_a_desk_or_a_game() {
 
 #[test]
 fn the_window_shows_the_demo_and_leaves_it() {
-    for (language, dark) in [("pl", false), ("pl", true), ("en", false)] {
+    for (language, dark) in [
+        (Language::Polish, false),
+        (Language::Polish, true),
+        (Language::English, false),
+    ] {
         let mut window = window(language, crate::page::Page::Settings);
         window.state().link.change(|v| {
             (v.port, v.game) = (None, false);
@@ -104,7 +111,7 @@ fn the_window_shows_the_demo_and_leaves_it() {
         assert!(window.state().demo.on);
         assert_eq!(window.state().nav.page, Page::Telemetry);
         let theme = if dark { "dark" } else { "light" };
-        if language == "en" {
+        if language == Language::English {
             window.get_by_label("Pause demo").click();
             window.run_steps(3);
             window.get_by_label("Replay demo");

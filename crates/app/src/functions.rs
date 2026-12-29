@@ -26,7 +26,7 @@ fn from_screen(profile: &ControllerProfile) -> impl Iterator<Item = ButtonFuncti
     let momentary = profile
         .screen_controls
         .iter()
-        .filter(|c| c.control_type == "momentary");
+        .filter(|c| c.control_type == dragon_bridge::models::ControlType::Momentary);
     momentary.filter_map(|c| {
         let [off, on, ..] = &c.options[..] else {
             return None;

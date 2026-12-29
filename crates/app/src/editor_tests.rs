@@ -7,7 +7,7 @@ use egui_kittest::kittest::Queryable as _;
 
 use super::*;
 use crate::page::Page;
-use crate::testing::{Window, picture, window};
+use crate::testing::{Language, Window, picture, window};
 
 /// A window that may write: into a folder of its own, and without a game.
 pub(crate) struct Own {
@@ -22,16 +22,16 @@ impl Drop for Own {
 }
 
 impl Own {
-    pub fn new(language: &str, name: &str) -> Self {
+    pub fn new(language: Language, name: &str) -> Self {
         let window = window(language, Page::Desk);
         let folder =
             std::env::temp_dir().join(format!("dragon-editor-{}-{name}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
         {
-            let mut s = window.state().link.bridge.state().lock().unwrap();
+            let mut s = window.state().link.bridge.lock();
             s.profile_dirs.user = folder.join("profiles");
             s.settings_dir = folder.clone();
-            s.bridge_mode = "Disabled".into();
+            s.bridge_mode = dragon_bridge::settings::BridgeMode::Disabled;
         }
         Self { window, folder }
     }
@@ -92,7 +92,7 @@ impl Own {
 
 #[test]
 fn an_edit_is_saved_beside_the_bundled_profile_and_delete_brings_it_back() {
-    let mut own = Own::new("en", "save");
+    let mut own = Own::new(Language::English, "save");
     own.edit("eu07-desk");
     assert!(!own.editor().dirty);
     own.type_into("Description", "!");
@@ -117,7 +117,7 @@ fn an_edit_is_saved_beside_the_bundled_profile_and_delete_brings_it_back() {
 
 #[test]
 fn a_new_profile_is_refused_until_it_is_complete_and_leaving_it_asks() {
-    let mut own = Own::new("en", "new");
+    let mut own = Own::new(Language::English, "new");
     own.edit("eu07-desk");
     own.ctrl(Key::N);
     assert!(own.editor().selected.is_none() && own.editor().dirty);
@@ -152,7 +152,7 @@ fn a_new_profile_is_refused_until_it_is_complete_and_leaving_it_asks() {
 
 #[test]
 fn copies_and_imports_get_their_own_names_and_revert_reads_the_file_again() {
-    let mut own = Own::new("en", "copy");
+    let mut own = Own::new(Language::English, "copy");
     own.edit("eu07-desk");
     own.type_into("Description", "!");
     own.click("Revert");
@@ -194,7 +194,7 @@ fn copies_and_imports_get_their_own_names_and_revert_reads_the_file_again() {
 
 #[test]
 fn the_active_vehicle_follows_its_saved_profile_and_shared_changes_are_asked_about() {
-    let mut own = Own::new("en", "active");
+    let mut own = Own::new(Language::English, "active");
     own.edit("impuls2-desk");
     let app = own.window.state_mut();
     let v = app.link.view();
@@ -213,8 +213,8 @@ fn the_active_vehicle_follows_its_saved_profile_and_shared_changes_are_asked_abo
 
 #[test]
 fn pictures_of_the_editor() {
-    for language in ["en", "pl"] {
-        let mut own = Own::new(language, language);
+    for language in Language::ALL {
+        let mut own = Own::new(language, language.id());
         own.edit("impuls2-desk");
         for dark in [false, true] {
             let theme = if dark {
@@ -247,7 +247,7 @@ fn pictures_of_the_editor() {
                                 decimals: 0,
                                 zones: vec![dragon_bridge::models::GaugeZone {
                                     hi: 160.0,
-                                    severity: "warning".into(),
+                                    severity: dragon_bridge::models::Severity::Warning,
                                 }],
                             });
                         }

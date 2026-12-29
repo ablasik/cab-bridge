@@ -114,8 +114,7 @@ impl Content for Buttons {
                     let chip = if here { chip } else { chip.fill(p.card) };
                     let chip = chip.atom_ui(ui);
                     if let Some(rect) = chip.rect(dot) {
-                        let [_, r, g, b] = twin::color(&led.color).to_be_bytes();
-                        let fill = egui::Color32::from_rgb(r, g, b);
+                        let fill = twin::color(led.color);
                         let edge = Stroke::new(1.0, p.ink.gamma_multiply(0.3));
                         ui.painter().circle(rect.center(), 5.0, fill, edge);
                     }

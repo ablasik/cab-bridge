@@ -1,5 +1,7 @@
 //! The controls of the haptics editor, made from those of the kit.
 
+use std::ops::RangeInclusive;
+
 use crate::number::whole;
 use dragon_bridge_ui as kit;
 use egui::{Response, Ui};
@@ -41,7 +43,7 @@ pub fn field(
     salt: impl std::hash::Hash + std::fmt::Debug,
     label: &str,
     value: i32,
-    range: (i32, i32),
+    range: RangeInclusive<i32>,
     enabled: bool,
 ) -> Option<i32> {
     let id = ui.make_persistent_id(salt);
@@ -64,8 +66,9 @@ pub fn field(
     parsed(&text, range).filter(|v| *v != value)
 }
 
-fn parsed(text: &str, (min, max): (i32, i32)) -> Option<i32> {
+fn parsed(text: &str, range: RangeInclusive<i32>) -> Option<i32> {
     let number: f64 = text.trim().replace(',', ".").parse().ok()?;
     let hundredths = (number * 100.0).round();
-    (number.is_finite() && min <= max).then(|| whole(hundredths.clamp(min.into(), max.into())))
+    let (min, max) = (f64::from(*range.start()), f64::from(*range.end()));
+    (number.is_finite() && min <= max).then(|| whole(hundredths.clamp(min, max)))
 }

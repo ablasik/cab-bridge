@@ -1,12 +1,12 @@
 //! The chart of the grip force, with points that can be dragged.
 
-use crate::number::{narrow, whole};
 use egui::{
     Align2, Color32, CursorIcon, FontId, Pos2, Rect, Sense, Shape, Stroke, StrokeKind, Ui, vec2,
 };
 
-use crate::haptics_curve::{END, Guard, Knot, Profile, Way, force_at, move_point};
+use crate::haptics_curve::{END, Guard, Knot, Profile, Spot, Way, Ways, force_at, move_point};
 use crate::i18n::tr;
+use crate::number::{narrow, whole};
 use dragon_bridge_ui::Palette;
 
 /// The chart is drawn in a picture of this size and scaled into the window.
@@ -32,11 +32,19 @@ impl Scale {
         self.point(across(x), 154.0 - narrow(force) * 0.22)
     }
 
-    fn values(self, pos: Pos2) -> (i32, i32) {
+    fn spot(self, pos: Pos2) -> Spot {
         let p = (pos - self.at) / self.zoom;
         let x = whole(((p.x - 390.0) / 344.0 * END as f32).into());
-        let force = whole(((154.0 - p.y) / 0.22).into());
-        (x.clamp(-END, END), force)
+        Spot {
+            x: x.clamp(-END, END),
+            force: whole(((154.0 - p.y) / 0.22).into()),
+        }
+    }
+
+    /// A line through points, their force times `gain`.
+    fn line(self, knots: &[Knot], way: Way, gain: f64) -> Vec<Pos2> {
+        let at = |k: &Knot| self.knot(f64::from(k.x), f64::from(k.force(way)) * gain);
+        knots.iter().map(at).collect()
     }
 }
 
@@ -44,13 +52,28 @@ fn across(x: f64) -> f32 {
     390.0 + narrow(x) / END as f32 * 344.0
 }
 
+/// A curve laid beside the edited one.
+pub struct Overlay {
+    pub points: Vec<Knot>,
+    /// Its force scale, 1 for the whole force.
+    pub gain: f64,
+}
+
+/// What the pointer holds since it was pressed.
+#[derive(Clone, Copy)]
+enum Held {
+    Point(usize),
+    Cursor,
+}
+
 pub struct Graph<'a> {
     pub profile: &'a Profile,
     pub points: &'a [Knot],
     pub guard: &'a Guard,
-    pub compare: Option<&'a [(i32, f64, f64)]>,
+    pub compare: Option<Overlay>,
+    /// The direction that is shown, and those that an edit changes.
     pub way: Way,
-    pub both: bool,
+    pub ways: Ways,
     pub selected: usize,
     /// In degrees.
     pub cursor: f64,
@@ -101,7 +124,6 @@ impl Graph<'_> {
         }
 
         let mut touched = Touched::default();
-        // What the pointer holds since it was pressed: a point, or the cursor.
         let id = response.id.with("held");
         let (pressed, down, pos, moved) = ui.input(|i| {
             let p = &i.pointer;
@@ -112,23 +134,23 @@ impl Graph<'_> {
                 p.delta() != egui::Vec2::ZERO,
             )
         });
-        let mut held: Option<Option<usize>> = ui.data(|d| d.get_temp(id));
+        let mut held: Option<Held> = ui.data(|d| d.get_temp(id));
         if let Some(pos) = pos {
             if pressed && response.contains_pointer() {
-                held = Some(near(pos));
-                match near(pos) {
-                    Some(i) => touched.select = Some(i),
-                    None => touched.seek = Some(f64::from(scale.values(pos).0) / 100.0),
+                if let Some(i) = near(pos) {
+                    held = Some(Held::Point(i));
+                    touched.select = Some(i);
+                } else {
+                    held = Some(Held::Cursor);
+                    touched.seek = Some(f64::from(scale.spot(pos).x) / 100.0);
                 }
             } else if let Some(held) = held.filter(|_| moved) {
-                let (x, force) = scale.values(pos);
+                let to = scale.spot(pos);
                 match held {
-                    Some(i) => {
-                        let profile = self.profile;
-                        touched.change =
-                            move_point(profile, i, self.way, self.both, self.guard, x, force);
+                    Held::Point(i) => {
+                        touched.change = move_point(self.profile, i, self.ways, self.guard, to);
                     }
-                    None => touched.seek = Some(f64::from(x) / 100.0),
+                    Held::Cursor => touched.seek = Some(f64::from(to.x) / 100.0),
                 }
             }
         }
@@ -136,7 +158,7 @@ impl Graph<'_> {
             Some(held) => {
                 d.insert_temp(id, held);
             }
-            None => d.remove::<Option<usize>>(id),
+            None => d.remove::<Held>(id),
         });
         touched
     }
@@ -159,21 +181,25 @@ impl Graph<'_> {
 
     fn paint(&self, ui: &Ui, s: Scale) {
         let p = Palette::get();
+        let plot = s.rect(46.0, 22.0, 688.0, 264.0);
+        self.paint_ground(ui, s, plot);
+        paint_grid(ui, s);
+        self.paint_curves(ui, s);
+        self.paint_points(ui, s);
+        let edge = Stroke::new(1.0, p.line);
+        ui.painter()
+            .rect_stroke(plot, 6.0 * s.zoom, edge, StrokeKind::Inside);
+    }
+
+    /// The plot with the bands that no curve may change or leave.
+    fn paint_ground(&self, ui: &Ui, s: Scale, plot: Rect) {
+        let p = Palette::get();
         let painter = ui.painter();
-        let color = |way| match way {
-            Way::Away => p.primary,
-            Way::Back => p.success,
-        };
-        let text = |x, y, align, label: String| {
-            let font = FontId::proportional((14.0 * s.zoom).max(9.0));
-            painter.text(s.point(x, y), align, label, font, p.dim);
-        };
         let fill = |rect: Rect, color: Color32, opacity: f32| {
             painter.rect_filled(rect, 0.0, color.gamma_multiply(opacity));
         };
         fill(s.rect(46.0, 6.0, 688.0, 16.0), p.danger, 0.09);
         fill(s.rect(46.0, 286.0, 688.0, 9.0), p.danger, 0.09);
-        let plot = s.rect(46.0, 22.0, 688.0, 264.0);
         painter.rect_filled(plot, 6.0 * s.zoom, p.hover.gamma_multiply(0.35));
         if let Some(last) = self.guard.brake.last() {
             let width = across(f64::from(last.x)) - 46.0;
@@ -182,42 +208,15 @@ impl Graph<'_> {
         let lo = across(f64::from(self.guard.lo.x));
         let width = across(f64::from(self.guard.hi.x)) - lo;
         fill(s.rect(lo, 22.0, width, 264.0), p.live, 0.23);
-        for n in (-600..=600).step_by(200) {
-            let y = 154.0 - n as f32 * 0.22;
-            let ink = if n == 0 { p.dim } else { p.line };
-            painter.line_segment([s.point(46.0, y), s.point(734.0, y)], Stroke::new(1.0, ink));
-            text(34.0, y, Align2::RIGHT_CENTER, (n / 100).to_string());
-        }
-        for n in (-4000..=4000).step_by(1000) {
-            let x = across(f64::from(n));
-            painter.line_segment(
-                [s.point(x, 22.0), s.point(x, 286.0)],
-                Stroke::new(1.0, p.line),
-            );
-            text(x, 307.0, Align2::CENTER_CENTER, format!("{}°", n / 100));
-        }
-        text(20.0, 10.0, Align2::LEFT_CENTER, "N".into());
-        let limit = format!("{} ±6 N", tr("Editor limit"));
-        text(54.0, 14.0, Align2::LEFT_CENTER, limit);
+    }
 
-        let line = |knots: &[Knot], way: Way, gain: f64| -> Vec<Pos2> {
-            knots
-                .iter()
-                .map(|k| s.knot(f64::from(k.x), f64::from(k.force(way)) * gain))
-                .collect()
-        };
-        if let Some(compare) = self.compare {
-            let points: Vec<Pos2> = compare
-                .iter()
-                .map(|&(x, away, back)| {
-                    let force = if self.way == Way::Away { away } else { back };
-                    s.knot(f64::from(x), force)
-                })
-                .collect();
-            let stroke = Stroke::new(2.0 * s.zoom, p.dim);
+    fn paint_curves(&self, ui: &Ui, s: Scale) {
+        let p = Palette::get();
+        let painter = ui.painter();
+        if let Some(overlay) = &self.compare {
             painter.extend(Shape::dashed_line(
-                &points,
-                stroke,
+                &s.line(&overlay.points, self.way, overlay.gain),
+                Stroke::new(2.0 * s.zoom, p.dim),
                 6.0 * s.zoom,
                 4.0 * s.zoom,
             ));
@@ -229,26 +228,31 @@ impl Graph<'_> {
             } else {
                 (0.55, 1.9)
             };
-            let stroke = Stroke::new(width * s.zoom, color(way).gamma_multiply(opacity));
-            painter.add(Shape::line(line(self.points, way, gain), stroke));
+            let stroke = Stroke::new(width * s.zoom, way_color(way).gamma_multiply(opacity));
+            painter.add(Shape::line(s.line(self.points, way, gain), stroke));
         }
-        let ink = color(self.way);
         painter.extend(Shape::dashed_line(
-            &line(&self.profile.points, self.way, 1.0),
-            Stroke::new(1.0, ink.gamma_multiply(0.55)),
+            &s.line(&self.profile.points, self.way, 1.0),
+            Stroke::new(1.0, way_color(self.way).gamma_multiply(0.55)),
             3.0 * s.zoom,
             4.0 * s.zoom,
         ));
-        let x = across(self.cursor * 100.0);
+        let at = self.cursor * 100.0;
+        let x = across(at);
         painter.line_segment(
             [s.point(x, 18.0), s.point(x, 290.0)],
             Stroke::new(2.5 * s.zoom, p.live),
         );
-        let force = force_at(self.points, self.cursor * 100.0, self.way) * gain;
-        painter.circle_filled(s.knot(self.cursor * 100.0, force), 5.0 * s.zoom, p.live);
+        let force = force_at(self.points, at, self.way) * gain;
+        painter.circle_filled(s.knot(at, force), 5.0 * s.zoom, p.live);
+    }
+
+    fn paint_points(&self, ui: &Ui, s: Scale) {
+        let p = Palette::get();
+        let ink = way_color(self.way);
         for (i, k) in self.profile.points.iter().enumerate() {
             let centre = s.knot(f64::from(k.x), f64::from(k.force(self.way)));
-            let stroke = if self.guard.locked(k.x) {
+            let edge = if self.guard.locked(k.x) {
                 p.warning
             } else {
                 ink
@@ -258,18 +262,41 @@ impl Graph<'_> {
             } else {
                 (4.7, p.card)
             };
-            painter.circle(
-                centre,
-                radius * s.zoom,
-                fill,
-                Stroke::new(2.0 * s.zoom, stroke),
-            );
+            let edge = Stroke::new(2.0 * s.zoom, edge);
+            ui.painter().circle(centre, radius * s.zoom, fill, edge);
         }
-        painter.rect_stroke(
-            plot,
-            6.0 * s.zoom,
-            Stroke::new(1.0, p.line),
-            StrokeKind::Inside,
-        );
     }
+}
+
+fn way_color(way: Way) -> Color32 {
+    let p = Palette::get();
+    match way {
+        Way::Away => p.primary,
+        Way::Back => p.success,
+    }
+}
+
+/// The lines of the force and the angle with their numbers.
+fn paint_grid(ui: &Ui, s: Scale) {
+    let p = Palette::get();
+    let painter = ui.painter();
+    let text = |x, y, align, label: String| {
+        let font = FontId::proportional((14.0 * s.zoom).max(9.0));
+        painter.text(s.point(x, y), align, label, font, p.dim);
+    };
+    for n in (-600..=600).step_by(200) {
+        let y = 154.0 - n as f32 * 0.22;
+        let ink = if n == 0 { p.dim } else { p.line };
+        painter.line_segment([s.point(46.0, y), s.point(734.0, y)], Stroke::new(1.0, ink));
+        text(34.0, y, Align2::RIGHT_CENTER, (n / 100).to_string());
+    }
+    for n in (-4000..=4000).step_by(1000) {
+        let x = across(f64::from(n));
+        let line = [s.point(x, 22.0), s.point(x, 286.0)];
+        painter.line_segment(line, Stroke::new(1.0, p.line));
+        text(x, 307.0, Align2::CENTER_CENTER, format!("{}°", n / 100));
+    }
+    text(20.0, 10.0, Align2::LEFT_CENTER, "N".into());
+    let limit = format!("{} ±6 N", tr("Editor limit"));
+    text(54.0, 14.0, Align2::LEFT_CENTER, limit);
 }

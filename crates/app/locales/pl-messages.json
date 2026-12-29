@@ -7,7 +7,6 @@
     "Close the game first: this changes what the lever does.": "Najpierw zamknij grę: to zmienia działanie dźwigni.",
     "The settings of the desk have just changed. Try again.": "Ustawienia pulpitu właśnie się zmieniły. Spróbuj jeszcze raz.",
     "A bundled profile cannot be deleted": "Nie można usunąć profilu z zestawu",
-    "Unknown calibration point": "Nieznany punkt kalibracji.",
     "Neutral is too close to an end stop.": "Położenie neutralne jest zbyt blisko ogranicznika.",
     "Store both end stops before neutral.": "Zapisz oba skrajne położenia przed ustawieniem zera.",
     "This lever does not use a manual neutral point.": "Ta dźwignia nie wymaga ręcznego ustawiania zera.",
@@ -41,7 +40,6 @@
     "Duplicate axis topic: {topic}": "Powtórzony temat MQTT osi: {topic}",
     "Conflicting LED thresholds for {topic}": "Różne progi lampek dla tematu MQTT {topic}",
     "Duplicate axis index: {n}": "Powtórzony indeks osi: {n}",
-    "Axis '{name}' has invalid manipulatorType '{type}'. Valid: {valid}": "Oś „{name}” ma zły typ dźwigni „{type}”. Dozwolone: {valid}",
     "Stepped axis '{name}' has no stepLabels": "Oś pozycyjna „{name}” nie ma nazw pozycji",
     "Screen control '{name}' is not valid: type '{type}' with {n} options": "Funkcja ekranu „{name}” jest błędna: typ „{type}”, liczba wartości: {n}",
     "'{name}' has no MQTT topic": "„{name}” nie ma tematu MQTT",
@@ -58,7 +56,6 @@
     "LED '{name}' is in a button that does not exist": "Lampka „{name}” jest w przycisku, którego nie ma",
     "Gauge {n} needs a name": "Wskaźnik {n} musi mieć nazwę",
     "Gauge '{name}' can have 4 decimals at most": "Wskaźnik „{name}” może mieć najwyżej 4 miejsca po przecinku",
-    "Gauge '{name}' has an unknown zone '{severity}'": "Wskaźnik „{name}” ma nieznaną strefę „{severity}”",
     "Screen control {n} needs a name": "Funkcja ekranu {n} musi mieć nazwę",
     "The name '{name}' is longer than {max} letters": "Nazwa „{name}” ma więcej niż {max} znaków"
 }

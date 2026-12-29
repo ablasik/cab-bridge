@@ -4,12 +4,18 @@
 use std::collections::HashMap;
 use std::sync::LazyLock;
 
+pub use dragon_bridge::models::Language;
 pub use dragon_bridge_ui::text::{SYSTEM, format, tr};
 
 const POLISH: &str = include_str!("../locales/pl.json");
 
 pub fn install() {
-    dragon_bridge_ui::text::install(&[("pl", POLISH)]);
+    dragon_bridge_ui::text::install(&[(Language::Polish.id(), POLISH)]);
+}
+
+/// The language of this thread.
+pub fn language() -> Language {
+    Language::from_id(dragon_bridge_ui::text::language()).unwrap_or_default()
 }
 
 /// Polish texts of the errors of the bridge, by patterns: "Port {port} not found" fits any port.
@@ -19,7 +25,7 @@ static ERRORS: LazyLock<HashMap<String, String>> = LazyLock::new(|| {
 
 /// An error of the bridge in the language of the window. It joins several faults of a profile with "; ".
 pub fn error(message: &str) -> String {
-    if dragon_bridge_ui::text::language() != "pl" {
+    if language() != Language::Polish {
         return message.to_owned();
     }
     let parts: Vec<_> = message.split("; ").map(translated).collect();

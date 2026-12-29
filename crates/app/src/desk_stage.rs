@@ -1,24 +1,27 @@
 //! What lies over the picture of the desk: the names of its parts and the choice of the camera. And the flat picture
 //! that can take its place.
 
-use dragon_bridge_scene::{Pose, Shot};
-use egui::{Color32, Rect, Sense, Stroke, StrokeKind, Ui, UiBuilder, pos2, vec2};
+use dragon_bridge::models::KNOB_AXIS;
+use dragon_bridge_scene::{Pose, Shot, Side};
+use egui::{Color32, Rect, Sense, Stroke, StrokeKind, Ui, UiBuilder, Vec2, pos2, vec2};
 
-use crate::desk_page::{Entry, go};
+use crate::desk_page::{Entry, go, lever_number};
 use crate::i18n::tr;
 use crate::page::{Cx, Page};
 use crate::twin;
 use crate::widgets::{heading, jump};
-use dragon_bridge_ui::{self as kit, Palette};
+use dragon_bridge_ui::{self as kit, Palette, rgb};
 
 /// Radius of a lever, from its axle to the grip, in millimetres.
 const GRIP: f32 = 114.0;
 
 /// Places on the photo, in percent.
-const DRIVE: (f32, f32) = (20.0, 18.5);
-const BRAKE: (f32, f32) = (68.0, 7.5);
-const SCREEN: (f32, f32) = (42.0, 9.0);
-const BUTTONS: (f32, f32) = (49.5, 57.0);
+const DRIVE: Vec2 = vec2(20.0, 18.5);
+const BRAKE: Vec2 = vec2(68.0, 7.5);
+const SCREEN: Vec2 = vec2(42.0, 9.0);
+const BUTTONS: Vec2 = vec2(49.5, 57.0);
+/// The size of the photo.
+const PHOTO: Vec2 = vec2(1500.0, 1050.0);
 
 /// A name with a border. True when it was clicked.
 fn tag(ui: &Ui, centre: egui::Pos2, name: &str, value: &str) -> bool {
@@ -42,38 +45,73 @@ fn tag(ui: &Ui, centre: egui::Pos2, name: &str, value: &str) -> bool {
     button.clicked()
 }
 
+/// The part of the desk behind a name.
+#[derive(Clone, Copy, PartialEq)]
+enum Target {
+    Lever(Side),
+    Buttons,
+    Screen,
+}
+
+impl Target {
+    const ALL: [Self; 4] = [
+        Self::Lever(Side::Drive),
+        Self::Lever(Side::Brake),
+        Self::Buttons,
+        Self::Screen,
+    ];
+
+    fn name(self) -> &'static str {
+        match self {
+            Self::Lever(Side::Drive) => tr("Drive lever"),
+            Self::Lever(Side::Brake) => tr("Train brake"),
+            Self::Buttons => tr("Buttons"),
+            Self::Screen => tr("Screen"),
+        }
+    }
+
+    /// Where it is in the scene.
+    fn point(self, pose: &Pose) -> [f32; 3] {
+        match self {
+            Self::Lever(side) => {
+                let (sin, cos) = pose.levers[side.index()].to_radians().sin_cos();
+                let x = match side {
+                    Side::Drive => 0.0,
+                    Side::Brake => 251.0,
+                };
+                [x, GRIP * cos, 16.0 + GRIP * sin]
+            }
+            Self::Buttons => [126.0, 35.0, 40.0],
+            Self::Screen => [112.6, 69.1, -83.4],
+        }
+    }
+}
+
 /// The names of the parts on the whole desk, each on a stem that ends at its part.
-pub fn labels(ui: &mut Ui, cx: &mut Cx<'_>, stage: Rect, pose: &Pose, levers: [usize; 2]) {
-    let lever = |side: usize| {
-        let (sin, cos) = pose.levers[side].to_radians().sin_cos();
-        [side as f32 * 251.0, GRIP * cos, 16.0 + GRIP * sin]
-    };
+pub fn labels(ui: &mut Ui, cx: &mut Cx<'_>, stage: Rect, pose: &Pose) {
     let small = stage.height() < 560.0;
     let (up, down) = if small { (24.0, 55.0) } else { (48.0, 90.0) };
-    for (i, (name, point)) in [
-        (tr("Drive lever"), lever(0)),
-        (tr("Train brake"), lever(1)),
-        (tr("Buttons"), [126.0, 35.0, 40.0]),
-        (tr("Screen"), [112.6, 69.1, -83.4]),
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        let Some([x, y]) = cx.desk.project(point) else {
+    for target in Target::ALL {
+        let Some([x, y]) = cx.desk.project(target.point(pose)) else {
             continue;
         };
-        let foot = stage.min + vec2(x * stage.width(), y * stage.height());
-        let end = foot + vec2(0.0, if i == 2 { down } else { -up });
+        // The buttons lie in front: their name hangs below them.
+        let (stem, name) = if target == Target::Buttons {
+            (down, 17.0)
+        } else {
+            (-up, -17.0)
+        };
+        let foot = stage.min + vec2(x, y) * stage.size();
+        let end = foot + vec2(0.0, stem);
         let painter = ui.painter();
         painter.line_segment([foot, end], Stroke::new(1.0, Palette::get().dim));
         let ring = Stroke::new(3.0, Color32::WHITE);
-        painter.circle(foot, 6.5, Color32::from_rgb(0x22, 0x3e, 0x66), ring);
-        let centre = end + vec2(0.0, if i == 2 { 17.0 } else { -17.0 });
-        if tag(ui, centre, name, "") {
-            match i {
-                0 | 1 => cx.nav.open_lever(levers[i], false),
-                2 => cx.nav.go(Page::Buttons),
-                _ => cx.nav.go(Page::Screen),
+        painter.circle(foot, 6.5, rgb(0x223e66), ring);
+        if tag(ui, end + vec2(0.0, name), target.name(), "") {
+            match target {
+                Target::Lever(side) => cx.nav.open_lever(lever_number(cx, side)),
+                Target::Buttons => cx.nav.go(Page::Buttons),
+                Target::Screen => cx.nav.go(Page::Screen),
             }
         }
     }
@@ -108,16 +146,14 @@ pub fn camera(ui: &mut Ui, cx: &mut Cx<'_>, own: Shot) {
 
 /// The photo of the desk with its parts to click.
 pub fn flat(ui: &mut Ui, cx: &mut Cx<'_>) {
-    let p = Palette::get();
     let whole = ui.max_rect();
-    let [_, r, g, b] = p.floor.to_be_bytes();
-    let ground = Color32::from_rgb(r, g, b);
+    let ground = Palette::get().floor;
     ui.painter().rect_filled(whole, 0.0, ground);
     let free = whole
         .with_min_y(whole.top() + 100.0)
         .with_max_y(whole.bottom() - 90.0);
-    let width = free.width().min(free.height() * 1500.0 / 1050.0);
-    let rect = Rect::from_center_size(free.center(), vec2(width, width * 1050.0 / 1500.0));
+    let width = free.width().min(free.height() * PHOTO.x / PHOTO.y);
+    let rect = Rect::from_center_size(free.center(), vec2(width, width * PHOTO.y / PHOTO.x));
     let tint = Color32::from_white_alpha(if cx.v.port.is_some() { 255 } else { 150 });
     let photo = egui::Image::new(egui::include_image!("../assets/hero.webp"));
     photo.tint(tint).paint_at(ui, rect);
@@ -127,10 +163,9 @@ pub fn flat(ui: &mut Ui, cx: &mut Cx<'_>) {
         .draft
         .profile(cx.v)
         .map_or(Vec::new(), |p| p.axes.clone());
-    let place =
-        |x: f32, y: f32| rect.min + vec2(x / 100.0 * rect.width(), y / 100.0 * rect.height());
+    let place = |percent: Vec2| rect.min + percent / 100.0 * rect.size();
     let indices = twin::levers(cx.v);
-    let levers = axes.iter().filter(|a| a.index != 8);
+    let levers = axes.iter().filter(|a| a.index != KNOB_AXIS);
     for (axis, at) in levers.zip([DRIVE, BRAKE]) {
         let index = usize::from(axis.index);
         let known = indices
@@ -139,14 +174,14 @@ pub fn flat(ui: &mut Ui, cx: &mut Cx<'_>) {
         let value = known
             .flatten()
             .map_or(String::new(), |v| format!("{:.0}%", v * 100.0));
-        if tag(ui, place(at.0, at.1), &axis.name, &value) {
-            cx.nav.open_lever(index, false);
+        if tag(ui, place(at), &axis.name, &value) {
+            cx.nav.open_lever(index);
         }
     }
-    if tag(ui, place(SCREEN.0, SCREEN.1), tr("Screen"), "") {
+    if tag(ui, place(SCREEN), tr("Screen"), "") {
         cx.nav.go(Page::Screen);
     }
-    if tag(ui, place(BUTTONS.0, BUTTONS.1), tr("Buttons"), "18") {
+    if tag(ui, place(BUTTONS), tr("Buttons"), "18") {
         cx.nav.go(Page::Buttons);
     }
 }

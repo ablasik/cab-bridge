@@ -2,11 +2,13 @@
 
 use std::sync::Arc;
 
-use dragon_bridge_scene::{Desk, Orbit, Part, Pose, Shot, composer, threers};
+use dragon_bridge_scene::{Backdrop, Desk, Orbit, Part, Pose, Shot, composer, threers};
+use dragon_bridge_ui::Palette;
 use threers::postprocessing::{EffectComposer, Target};
 use threers::renderer::Renderer;
 
 use crate::lcd::Lcd;
+use crate::twin;
 
 /// What egui samples: already encoded for the screen.
 const FORMAT: egui_wgpu::wgpu::TextureFormat = egui_wgpu::wgpu::TextureFormat::Rgba8Unorm;
@@ -21,21 +23,37 @@ struct Picture {
     size: [u32; 2],
 }
 
+/// On the way to another view.
+struct Flight {
+    from: Orbit,
+    /// How much of the way is done, from 0 to 1.
+    done: f32,
+}
+
+/// The colours round the desk in the theme of the window.
+pub fn backdrop() -> Backdrop {
+    let p = Palette::get();
+    Backdrop {
+        background: twin::scene_color(p.stage),
+        floor: twin::scene_color(p.floor),
+    }
+}
+
 pub struct Viewport {
     desk: Desk,
     picture: Option<Picture>,
     shot: Shot,
     /// None until the size of the picture is known.
     orbit: Option<Orbit>,
-    /// Where a flight to the view of `shot` began, and how much of it is done.
-    flight: Option<(Orbit, f32)>,
+    /// To the view of `shot`.
+    flight: Option<Flight>,
     /// The view that the page asked for last.
     asked: Option<Shot>,
     /// The size of the picture in pixels.
     size: [f32; 2],
     /// Turned by hand.
     pub free: bool,
-    backdrop: (u32, u32),
+    backdrop: Backdrop,
     /// What the screen of the desk shows.
     lcd: Option<Lcd>,
 }
@@ -51,7 +69,7 @@ impl Viewport {
             asked: None,
             size: [1.0, 1.0],
             free: false,
-            backdrop: (0, 0),
+            backdrop: Backdrop::default(),
             lcd: None,
         })
     }
@@ -86,7 +104,7 @@ impl Viewport {
     pub fn look(&mut self, shot: Shot) {
         self.shot = shot;
         self.free = false;
-        self.flight = self.orbit.map(|from| (from, 0.0));
+        self.flight = self.orbit.map(|from| Flight { from, done: 0.0 });
     }
 
     /// Draws the desk into the free space. Returns the part that was clicked.
@@ -95,7 +113,7 @@ impl Viewport {
         ui: &mut egui::Ui,
         gpu: &egui_wgpu::RenderState,
         pose: &Pose,
-        backdrop: (u32, u32),
+        backdrop: Backdrop,
         lcd: Lcd,
     ) -> Option<Part> {
         let rect = ui.available_rect_before_wrap();
@@ -118,7 +136,7 @@ impl Viewport {
         let mut changed = self.desk.set_pose(pose) || resized;
         if self.backdrop != backdrop {
             self.backdrop = backdrop;
-            self.desk.set_backdrop(backdrop.0, backdrop.1);
+            self.desk.set_backdrop(backdrop);
             changed = true;
         }
         if self.lcd.as_ref() != Some(&lcd) {
@@ -182,11 +200,11 @@ impl Viewport {
             self.flight = None;
             return orbit;
         }
-        if let Some((from, done)) = &mut self.flight {
-            *done += ui.input(|i| i.stable_dt) / FLIGHT;
-            if *done < 1.0 {
+        if let Some(flight) = &mut self.flight {
+            flight.done += ui.input(|i| i.stable_dt) / FLIGHT;
+            if flight.done < 1.0 {
                 ui.ctx().request_repaint();
-                return from.towards(&end, 1.0 - (1.0 - *done).powi(4));
+                return flight.from.towards(&end, 1.0 - (1.0 - flight.done).powi(4));
             }
             self.flight = None;
             return end;

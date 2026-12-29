@@ -2,6 +2,34 @@
 
 use std::sync::LazyLock;
 
+use dragon_bridge_scene::Side;
+
+/// The number of a lever without force.
+pub const NO_FORCE: u8 = 0;
+/// Numbers of factory feels that need something of their own.
+pub const IMPULS_DRIVE: u8 = 1;
+pub const DRAGON_CRUISE: u8 = 4;
+pub const DRAGON_DRIVE: u8 = 6;
+pub const ELF_DRIVE: u8 = 8;
+pub const IMPULS_BRAKE: u8 = 10;
+
+/// The feel of a lever for which nothing else was chosen.
+pub fn usual(side: Side) -> u8 {
+    match side {
+        Side::Drive => IMPULS_DRIVE,
+        Side::Brake => IMPULS_BRAKE,
+    }
+}
+
+/// The force of a feel at an angle.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Force {
+    /// In 0.01 degrees.
+    pub angle: i32,
+    /// In 0.01 N.
+    pub force: i32,
+}
+
 #[derive(Debug, PartialEq)]
 pub struct Feel {
     /// The number of the feel: 1 is S1.
@@ -10,13 +38,12 @@ pub struct Feel {
     pub en: String,
     /// A lever with two ends and no neutral position.
     pub brake: bool,
-    /// Angle in 0.01 degrees and force in 0.01 N.
-    pub points: Vec<(i32, i32)>,
+    pub points: Vec<Force>,
 }
 
 impl Feel {
     pub fn name(&self) -> &str {
-        if dragon_bridge_ui::text::language() == "pl" {
+        if crate::i18n::language() == crate::i18n::Language::Polish {
             &self.pl
         } else {
             &self.en
@@ -51,8 +78,11 @@ fn feel(header: &str, entry: &str) -> Option<Feel> {
         .0
         .split('{')
         .filter_map(|pair| {
-            let (x, y) = pair.split_once('}')?.0.split_once(',')?;
-            Some((x.trim().parse().ok()?, y.trim().parse().ok()?))
+            let (angle, force) = pair.split_once('}')?.0.split_once(',')?;
+            Some(Force {
+                angle: angle.trim().parse().ok()?,
+                force: force.trim().parse().ok()?,
+            })
         })
         .collect();
     Some(Feel {
@@ -76,11 +106,19 @@ mod tests {
         assert_eq!(brakes, [2, 3, 10]);
         for (i, f) in all.iter().enumerate() {
             assert_eq!(usize::from(f.id), i + 1);
-            assert_eq!(f.points[0].0, -4444);
-            assert_eq!(f.points[f.points.len() - 1].0, 4444);
-            assert!(f.points.windows(2).all(|p| p[0].0 < p[1].0));
+            assert_eq!(f.points[0].angle, -4444);
+            assert_eq!(f.points[f.points.len() - 1].angle, 4444);
+            assert!(f.points.windows(2).all(|p| p[0].angle < p[1].angle));
         }
-        assert_eq!(all[0].points[1].1, -225);
-        assert_eq!(all[0].en, "S1 Impuls, drive");
+        assert_eq!(all[0].points[1].force, -225);
+        for (id, name) in [
+            (IMPULS_DRIVE, "S1 Impuls, drive"),
+            (DRAGON_CRUISE, "S4 Dragon, cruise"),
+            (DRAGON_DRIVE, "S6 Dragon 2, drive"),
+            (ELF_DRIVE, "S8 Elf, drive"),
+            (IMPULS_BRAKE, "S10 Impuls 2, brake"),
+        ] {
+            assert_eq!(all[usize::from(id) - 1].en, name);
+        }
     }
 }

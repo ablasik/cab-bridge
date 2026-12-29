@@ -6,20 +6,26 @@ use egui_lucide::Lucide;
 use crate::controls::icon;
 use crate::theme::Palette;
 
+/// What a message is about.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Mood {
+    Good,
+    Bad,
+}
+
 /// In the lower right corner of `free`. `left` runs from 1 to 0 as a ring around the cross. True when it was closed.
 pub fn notice(
     ctx: &egui::Context,
     free: Rect,
     text: &str,
-    bad: bool,
+    mood: Mood,
     close: &str,
     left: f32,
 ) -> bool {
     let p = Palette::get();
-    let (picture, color) = if bad {
-        (Lucide::CircleAlert, p.danger)
-    } else {
-        (Lucide::CircleCheck, p.success)
+    let (picture, color) = match mood {
+        Mood::Good => (Lucide::CircleCheck, p.success),
+        Mood::Bad => (Lucide::CircleAlert, p.danger),
     };
     let area = Area::new(Id::unique("notice"))
         .order(Order::Foreground)

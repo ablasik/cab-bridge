@@ -1,14 +1,20 @@
 use std::time::{Duration, Instant};
 
+use dragon_bridge_scene::Side;
 use egui::accesskit::Role;
 use egui_kittest::kittest::Queryable as _;
 
 use crate::page::Page;
-use crate::testing::{Window, picture, window};
+use crate::testing::{Language, Window, picture, window};
 
-fn lever(language: &str, lever: usize, calibrating: bool) -> Window {
+fn lever(language: Language, lever: usize, calibrating: bool) -> Window {
     let mut window = window(language, Page::Desk);
-    window.state_mut().nav.open_lever(lever, calibrating);
+    let nav = &mut window.state_mut().nav;
+    if calibrating {
+        nav.calibrate(lever);
+    } else {
+        nav.open_lever(lever);
+    }
     window.run();
     window
 }
@@ -20,7 +26,7 @@ fn click(window: &mut Window, label: &str) {
 
 fn noticed(window: &Window) -> String {
     let notice = window.state().notice.as_ref();
-    notice.map_or(String::new(), |n| n.0.text.clone())
+    notice.map_or(String::new(), |n| n.notice.text.clone())
 }
 
 /// The desk with a working drive lever, heard just now.
@@ -47,7 +53,7 @@ fn wait_for(window: &mut Window, notice: &str) {
 
 #[test]
 fn a_function_swaps_the_levers() {
-    let mut window = lever("en", 0, false);
+    let mut window = lever(Language::English, 0, false);
     picture(&mut window, "levers-light-en");
     window
         .get_by_role_and_label(Role::ComboBox, "Function in the game")
@@ -68,7 +74,7 @@ fn a_function_swaps_the_levers() {
 
 #[test]
 fn the_positions_are_stored_one_by_one() {
-    let mut window = lever("en", 1, false);
+    let mut window = lever(Language::English, 1, false);
     picture(&mut window, "levers-steps");
     click(&mut window, "Store the positions");
     for (n, raw) in [100, 3000, 6000, 5000, 12000, 15000]
@@ -90,7 +96,7 @@ fn the_positions_are_stored_one_by_one() {
 
 #[test]
 fn the_calibration_stores_through_the_desk() {
-    let mut window = lever("en", 0, true);
+    let mut window = lever(Language::English, 0, true);
     window.get_by_label("Neutral zone");
     window.get_by_role_and_label(Role::CheckBox, "Emergency brake at the end");
     answer(&mut window);
@@ -101,7 +107,7 @@ fn the_calibration_stores_through_the_desk() {
 
 #[test]
 fn the_haptics_tab_drafts_a_preset_and_opens_the_curve() {
-    let mut window = lever("en", 0, false);
+    let mut window = lever(Language::English, 0, false);
     click(&mut window, "Haptics");
     answer(&mut window);
     window.get_by_label("In sync with desk");
@@ -122,12 +128,12 @@ fn the_haptics_tab_drafts_a_preset_and_opens_the_curve() {
     click(&mut window, "Edit force curve");
     let app = window.state();
     assert_eq!(app.nav.page, Page::Haptics);
-    assert_eq!((app.nav.curve.side, app.nav.curve.feel), (0, 5));
+    assert_eq!((app.nav.curve.side, app.nav.curve.feel), (Side::Drive, 5));
 }
 
 #[test]
 fn a_foreign_controller_shows_pictures_of_its_levers() {
-    let mut window = lever("pl", 0, false);
+    let mut window = lever(Language::Polish, 0, false);
     window
         .state()
         .link
@@ -141,7 +147,7 @@ fn a_foreign_controller_shows_pictures_of_its_levers() {
 
 #[test]
 fn polish_in_both_themes_and_in_a_small_window() {
-    let mut window = lever("pl", 0, false);
+    let mut window = lever(Language::Polish, 0, false);
     picture(&mut window, "levers-pl-light");
     window.get_by_label("Ciemny").click();
     window.run();

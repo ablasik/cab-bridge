@@ -5,10 +5,8 @@ use serde::{Deserialize, Serialize};
 #[serde(rename_all = "camelCase")]
 pub struct ScreenControl {
     pub label: String,
-    /// "toggle": a press switches between two options. "momentary": a press sends the second
-    /// option and then the first. "choice": pick one of the options with the knob.
     #[serde(rename = "type")]
-    pub control_type: String,
+    pub control_type: ControlType,
     pub mqtt_topic: String,
     pub options: Vec<ScreenOption>,
     /// Ask before sending, for decoupling or switching off a safety system.
@@ -17,6 +15,27 @@ pub struct ScreenControl {
     /// Kept in the profile, but not shown on the screen.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub hidden: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ControlType {
+    /// A press switches between two options.
+    Toggle,
+    /// A press sends the second option and then the first.
+    Momentary,
+    /// The knob picks one of the options.
+    Choice,
+}
+
+impl std::fmt::Display for ControlType {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::Toggle => "toggle",
+            Self::Momentary => "momentary",
+            Self::Choice => "choice",
+        })
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

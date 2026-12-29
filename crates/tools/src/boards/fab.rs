@@ -8,7 +8,7 @@ use std::process::Command;
 
 use serde_json::Value;
 
-use super::kicad::{self, Board, cli};
+use super::kicad::{self, Board, Inner, Name, cli};
 use super::{gerber, jlc, parts};
 use crate::release::copy_folder;
 use crate::{Done, Error, run};
@@ -102,7 +102,7 @@ fn faults(erc: &Value, drc: &Value) -> Vec<String> {
 }
 
 /// ERC, DRC and whether the board and its schematic agree. `save` keeps the zones that were filled for it.
-pub fn check_project(name: &str, directory: &Path, save: bool) -> Done {
+pub fn check_project(name: Name, directory: &Path, save: bool) -> Done {
     let work = tempfile::tempdir()?;
     let file = |kind: &str| directory.join(format!("desk-{name}.kicad_{kind}"));
     let (erc, drc) = (work.path().join("erc.json"), work.path().join("drc.json"));
@@ -139,7 +139,7 @@ pub fn check_project(name: &str, directory: &Path, save: bool) -> Done {
 }
 
 /// The names that JLCPCB wants, by the ending that KiCad gives. They stay the same over versions of KiCad.
-pub fn endings(inner: &[(String, &'static str)]) -> Vec<(String, &'static str)> {
+pub fn endings(inner: &[Inner]) -> Vec<(String, &'static str)> {
     let mut out: Vec<_> = ["GTL", "GBL", "GTS", "GBS", "GTO", "GBO", "GTP", "GBP"]
         .map(|e| (e.to_lowercase(), e))
         .into();
@@ -148,12 +148,12 @@ pub fn endings(inner: &[(String, &'static str)]) -> Vec<(String, &'static str)> 
         inner
             .iter()
             .enumerate()
-            .map(|(i, l)| (format!("g{}", i + 1), l.1)),
+            .map(|(i, l)| (format!("g{}", i + 1), l.ending())),
     );
     out
 }
 
-fn pack(name: &str, inner: &[(String, &'static str)], from: &Path) -> Result<Vec<u8>, Error> {
+fn pack(name: Name, inner: &[Inner], from: &Path) -> Result<Vec<u8>, Error> {
     let stem = format!("desk-{name}");
     let mut files = vec![];
     for (suffix, ending) in endings(inner) {
@@ -193,14 +193,14 @@ fn pack(name: &str, inner: &[(String, &'static str)], from: &Path) -> Result<Vec
 }
 
 /// Checks the files as the maker gets them.
-pub fn check(name: &str) -> Done {
+pub fn check(name: Name) -> Done {
     check_project(name, &kicad::projects(), false)?;
     let archive = std::fs::read(kicad::pcb().join(format!("gerber/desk-{name}.zip")))?;
     println!("{}", gerber::check(&Board::read(name)?, archive)?);
     Ok(())
 }
 
-pub fn save(name: &str) -> Done {
+pub fn save(name: Name) -> Done {
     let lock = kicad::projects().join(format!("~desk-{name}.kicad_pcb.lck"));
     if lock.exists() {
         println!("KiCad has {name} open: only what is saved there counts");
@@ -287,7 +287,7 @@ pub fn save(name: &str) -> Done {
 
     // The same board in 3D. It can fail alone, for example while SolidCraft is closed: the production files are good then.
     let script = crate::root().join("hardware/platform/cad/board_update.sh");
-    if let Err(e) = run(Command::new("bash").arg(script).arg(name)) {
+    if let Err(e) = run(Command::new("bash").arg(script).arg(name.id())) {
         println!("3D model of {name} not updated ({e}): run cad/board_update.sh {name}");
     }
     Ok(())
@@ -363,8 +363,8 @@ mod tests {
         for kind in ["PTH", "NPTH"] {
             std::fs::write(file(&format!("desk-lever-{kind}.drl")), kind).unwrap();
         }
-        let inner = [("In1".into(), "G2L"), ("In2".into(), "G3L")];
-        let archive = pack("lever", &inner, folder.path()).unwrap();
+        let inner = [Inner::First, Inner::Second];
+        let archive = pack(Name::Lever, &inner, folder.path()).unwrap();
         let mut archive = zip::ZipArchive::new(std::io::Cursor::new(archive)).unwrap();
         assert_eq!(archive.len(), 13);
         for (name, content) in [("G2L", "g1"), ("G3L", "g2"), ("GKO", "gm1")] {
@@ -372,6 +372,6 @@ mod tests {
             assert_eq!(std::io::read_to_string(&mut entry).unwrap(), content);
         }
         std::fs::remove_file(file("desk-lever-layer.g1")).unwrap();
-        assert!(pack("lever", &inner, folder.path()).is_err());
+        assert!(pack(Name::Lever, &inner, folder.path()).is_err());
     }
 }

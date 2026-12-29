@@ -1,9 +1,8 @@
 //! The lamps of a profile, one row for each.
 
 use crate::number::{byte, index as index_of};
-use dragon_bridge::models::{ControllerProfile, LedMapping, MAX_BUTTONS};
+use dragon_bridge::models::{ControllerProfile, LampColor, LedMapping, MAX_BUTTONS};
 use egui::{Id, Response, Ui, vec2};
-use egui_lucide::Lucide;
 
 use super::fields::*;
 use crate::i18n::{self, tr};
@@ -11,13 +10,13 @@ use crate::widgets::note;
 
 /// MAX_LEDS in crates/bridge/src/profile/validator.rs.
 const MAX_LEDS: usize = 24;
-const COLORS: [(&str, &str); 6] = [
-    ("red", /* tr */ "red"),
-    ("orange", /* tr */ "orange"),
-    ("yellow", /* tr */ "yellow"),
-    ("green", /* tr */ "green"),
-    ("blue", /* tr */ "blue"),
-    ("white", /* tr */ "white"),
+const COLORS: [(LampColor, &str); 6] = [
+    (LampColor::Red, /* tr */ "red"),
+    (LampColor::Orange, /* tr */ "orange"),
+    (LampColor::Yellow, /* tr */ "yellow"),
+    (LampColor::Green, /* tr */ "green"),
+    (LampColor::Blue, /* tr */ "blue"),
+    (LampColor::White, /* tr */ "white"),
 ];
 const GAP: f32 = 8.0;
 
@@ -63,7 +62,7 @@ pub fn show(ui: &mut Ui, d: &mut ControllerProfile) {
             name: String::new(),
             mqtt_topic: String::new(),
             threshold: 0.01,
-            color: "red".into(),
+            color: LampColor::Red,
             button: None,
         });
     }
@@ -127,7 +126,7 @@ pub fn show(ui: &mut Ui, d: &mut ControllerProfile) {
                     led.button = lit.map(|v| byte(index_of(v).min(MAX_BUTTONS - 1)));
                     cell(ui, trash, |ui| {
                         let name = i18n::format("Remove {name}", &[("name", &led.name)]);
-                        let remove = icon_button(ui, Lucide::Trash, &name, true);
+                        let remove = remove_button(ui, &name);
                         if remove.clicked() {
                             removed = Some(at);
                         }

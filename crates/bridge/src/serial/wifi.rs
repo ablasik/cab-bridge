@@ -13,6 +13,13 @@ const SILENCE: Duration = Duration::from_secs(3);
 pub const NEEDS_CABLE: &str =
     "Connect the desk to this computer with the DATA cable once. After that Wi-Fi works.";
 
+const TOO_OLD: &str = "The desk has an older firmware than this DragonBridge. Connect it with the DATA cable and update it.";
+
+/// Whether the desk refused the connection until something is done with the cable: trying again does not help.
+pub fn needs_cable(error: &str) -> bool {
+    [NEEDS_CABLE, TOO_OLD].contains(&error)
+}
+
 pub struct WifiStream {
     socket: TcpStream,
     last_data: Instant,
@@ -67,7 +74,7 @@ impl WifiStream {
             Some("ok") => Ok(()),
             Some("no") => Err(NEEDS_CABLE.into()),
             Some("busy") => Err("Another computer is connected to the desk.".into()),
-            _ => Err("The desk has an older firmware than this DragonBridge. Connect it with the DATA cable and update it.".into()),
+            _ => Err(TOO_OLD.into()),
         }
     }
 }

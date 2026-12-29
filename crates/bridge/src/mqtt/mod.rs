@@ -4,16 +4,29 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use rumqttc::{Client, Event, MqttOptions, Packet, QoS, SubscribeFilter};
+use zerocopy::little_endian::F32;
+use zerocopy::{FromBytes, Immutable, KnownLayout, Unaligned};
 
 use crate::events::Event as Told;
 use crate::models::{
-    ButtonMapping, ButtonType, ControllerProfile, ControllerState, SimulatorState, now_ms, to_game,
+    AxisMapping, ButtonMapping, ButtonType, ControllerProfile, ControllerState, SimulatorState,
+    now_ms, place_on_axis, to_game,
 };
+use crate::settings::BridgeMode;
 use crate::state::{AppState, Bridge};
 
 // shortcut: the game must run on this PC, add a host setting when someone uses two machines
 const HOST: &str = "127.0.0.1";
 const TYPE_FLOAT: u8 = 0x01;
+
+/// A value from the game. It takes them without the type.
+#[derive(FromBytes, Immutable, KnownLayout, Unaligned)]
+#[repr(C)]
+struct Received {
+    kind: u8,
+    value: F32,
+}
+
 /// The broker exists only during a game session, so keep retrying.
 const RETRY: Duration = Duration::from_secs(2);
 /// Fields that change the cab, on the different vehicles.
@@ -29,8 +42,7 @@ const RESEND: Duration = Duration::from_secs(1);
 /// Stop the running client, then start a new one if the bridge is in MQTT mode.
 /// Call after the bridge mode or the active profile changes, and `link_lost` before it.
 pub fn restart(app: &Bridge) {
-    let state = app.state();
-    let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
+    let mut s = app.lock();
 
     if let Some(cancel) = s.mqtt_cancel.take() {
         cancel.store(true, Ordering::Relaxed);
@@ -49,7 +61,7 @@ pub fn restart(app: &Bridge) {
     emit_state(app, &s.simulator_state);
     let previous = s.mqtt_thread.take();
 
-    if s.bridge_mode != "Mqtt" {
+    if s.bridge_mode != BridgeMode::Mqtt {
         return;
     }
     let mut options = MqttOptions::new("dragon-bridge", HOST, s.mqtt_port);
@@ -82,8 +94,7 @@ fn run(app: Bridge, client: Client, mut connection: rumqttc::Connection, cancel:
             Err(_) => break,
         };
 
-        let state = app.state();
-        let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
+        let mut s = app.lock();
         // Checked under the lock: a newer client may own the state by now.
         if cancel.load(Ordering::Relaxed) {
             drop(s);
@@ -114,19 +125,7 @@ fn run(app: Bridge, client: Client, mut connection: rumqttc::Connection, cancel:
                 let Some(value) = decode(&message.payload) else {
                     continue;
                 };
-                let thresholds: Vec<f64> = s
-                    .active_profile
-                    .iter()
-                    .flat_map(|p| &p.leds)
-                    .filter(|led| led.mqtt_topic == message.topic)
-                    .map(|led| led.threshold)
-                    .collect();
-                for threshold in thresholds {
-                    let lit = value > threshold;
-                    s.simulator_state.lamps.insert(message.topic.clone(), lit);
-                }
-                s.simulator_state.gauges.insert(message.topic, value);
-                s.simulator_state.timestamp = now_ms();
+                reported(&mut s, message.topic, value);
                 emit_state(&app, &s.simulator_state);
             }
             Ok(_) => {}
@@ -145,6 +144,17 @@ fn run(app: Bridge, client: Client, mut connection: rumqttc::Connection, cancel:
             }
         }
     }
+}
+
+/// The game told a value: for a gauge, and for a lamp that is lit above its threshold.
+fn reported(s: &mut AppState, topic: String, value: f64) {
+    let mut leds = s.active_profile.iter().flat_map(|p| &p.leds);
+    if let Some(led) = leds.find(|led| led.mqtt_topic == topic) {
+        let lit = value > led.threshold;
+        s.simulator_state.lamps.insert(topic.clone(), lit);
+    }
+    s.simulator_state.gauges.insert(topic, value);
+    s.simulator_state.timestamp = now_ms();
 }
 
 /// Nobody knows what the game has now. It gets power only after the lever was at zero.
@@ -168,28 +178,26 @@ fn connected(s: &mut AppState) {
 pub fn waits_for_zero(s: &AppState, controls: &ControllerState) -> bool {
     let axes = s.active_profile.iter().flat_map(|p| &p.axes);
     axes.filter(|a| s.drive_held.contains(&a.mqtt_topic))
-        .any(|a| controls.axes.get(a.index as usize).is_some_and(|v| *v >= 0))
+        .any(|a| controls.axis(a.index).is_some())
+}
+
+/// A lever that was held gives power again once it stands at zero.
+fn free_levers_at_zero(s: &mut AppState, controls: &ControllerState) {
+    let Some(profile) = &s.active_profile else {
+        return;
+    };
+    // A button can override the published value, but cannot move the physical lever.
+    s.drive_held.retain(|topic| {
+        let mut axes = profile.axes.iter();
+        let axis = axes.find(|a| a.mqtt_topic == *topic);
+        axis.is_some_and(|a| axis_value(a, controls).is_none_or(|value| a.has_power(value)))
+    });
 }
 
 /// Send the controls that changed since the last frame. After a connect only the
 /// levers are sent: replaying every switch would operate the cab on its own.
 pub fn publish(s: &mut AppState, controls: &ControllerState) {
-    if let Some(profile) = s
-        .active_profile
-        .as_ref()
-        .filter(|_| !s.drive_held.is_empty())
-    {
-        // A button can override the published value, but cannot move the physical lever.
-        s.drive_held.retain(|topic| {
-            profile
-                .axes
-                .iter()
-                .find(|a| a.mqtt_topic == *topic)
-                .is_some_and(|axis| {
-                    axis_value(axis, controls).is_none_or(|value| axis.has_power(value))
-                })
-        });
-    }
+    free_levers_at_zero(s, controls);
     if !s.mqtt_connected {
         return;
     }
@@ -199,12 +207,9 @@ pub fn publish(s: &mut AppState, controls: &ControllerState) {
     // A drive lever that disappeared (its type was changed, or it was reset) gives no power any more. Before the resend, which
     // forgets what the game has.
     for axis in &profile.axes {
-        let there = controls
-            .axes
-            .get(axis.index as usize)
-            .is_some_and(|v| *v >= 0);
+        let gone = controls.axis(axis.index).is_none();
         let sent = s.mqtt_sent.get(&axis.mqtt_topic);
-        if !there && sent.is_some_and(|v| axis.has_power(*v)) {
+        if gone && sent.is_some_and(|v| axis.has_power(*v)) {
             s.drive_held.insert(axis.mqtt_topic.clone());
         }
     }
@@ -458,12 +463,10 @@ struct Output {
     on: Option<f32>,
 }
 
-fn axis_value(axis: &crate::models::AxisMapping, controls: &ControllerState) -> Option<f32> {
-    let raw = *controls
-        .axes
-        .get(axis.index as usize)
-        .filter(|v| **v >= 0)?;
-    Some(to_game(axis.output_value(f64::from(raw) / 16383.0)))
+/// What an axis gives to the game. None for a lever that is not there.
+fn axis_value(axis: &AxisMapping, controls: &ControllerState) -> Option<f32> {
+    let place = place_on_axis(controls.axis(axis.index)?);
+    Some(to_game(axis.output_value(place)))
 }
 
 /// One value per topic. Buttons that share a topic (horn low/high, a 3-position
@@ -535,10 +538,8 @@ fn subscriptions(profile: &ControllerProfile) -> Vec<SubscribeFilter> {
 
 /// Received floats are a type byte followed by a little-endian f32.
 fn decode(payload: &[u8]) -> Option<f64> {
-    match payload {
-        [TYPE_FLOAT, bytes @ ..] => Some(f64::from(f32::from_le_bytes(bytes.try_into().ok()?))),
-        _ => None,
-    }
+    let received = Received::ref_from_bytes(payload).ok()?;
+    (received.kind == TYPE_FLOAT).then(|| received.value.get().into())
 }
 
 fn emit_state(app: &Bridge, state: &SimulatorState) {

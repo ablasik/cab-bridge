@@ -3,8 +3,9 @@
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
+use super::protocol::ScreenEvent;
 use super::telemetry::plain;
-use crate::models::{ControllerProfile, ScreenControl};
+use crate::models::{ControlType, ControllerProfile, ScreenControl};
 use crate::mqtt::unreported;
 
 /// What the firmware keeps (src-firmware/firmware/telemetry.h).
@@ -22,17 +23,33 @@ pub enum ScreenAction {
     Cancel,
 }
 
-/// A topic and the value to send.
-pub type Send = (String, f64);
+/// A value for the game.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Command {
+    pub topic: String,
+    pub value: f64,
+}
+
+/// The option on the screen while a control is being changed.
+#[derive(Clone, Copy)]
+struct Editing {
+    slot: usize,
+    option: usize,
+}
+
+/// Lets go of a momentary function.
+struct Release {
+    at: Instant,
+    command: Command,
+}
 
 #[derive(Default)]
 pub struct ScreenMenu {
     profile: String,
     /// Last option sent per control. None: not used yet, so the game's state is unknown.
     chosen: Vec<Option<usize>>,
-    /// Control being edited and the option on the screen.
-    editing: Option<(usize, usize)>,
-    releases: Vec<(Instant, Send)>,
+    editing: Option<Editing>,
+    releases: Vec<Release>,
 }
 
 impl ScreenMenu {
@@ -58,7 +75,7 @@ impl ScreenMenu {
         self.sync(profile);
         for (control, chosen) in profile.visible_controls().zip(&mut self.chosen) {
             let topic = &control.mqtt_topic;
-            if control.control_type != "momentary"
+            if control.control_type != ControlType::Momentary
                 && unreported(profile).any(|b| b.topics().any(|t| t == topic))
                 && let Some(value) = sent.get(topic)
                 && let Some(option) =
@@ -76,15 +93,19 @@ impl ScreenMenu {
             .enumerate()
             .map(|(i, c)| {
                 let shown = match self.editing {
-                    Some((slot, option)) if slot == i => Some(option),
+                    Some(editing) if editing.slot == i => Some(editing.option),
                     _ => self.chosen[i],
                 };
                 let value = match shown.and_then(|o| c.options.get(o)) {
-                    _ if c.control_type == "momentary" => "",
+                    _ if c.control_type == ControlType::Momentary => "",
                     Some(option) => &option.label,
                     None => "?",
                 };
-                let kind = if c.control_type == "choice" { 'e' } else { 'p' };
+                let kind = if c.control_type == ControlType::Choice {
+                    'e'
+                } else {
+                    'p'
+                };
                 let confirm = u8::from(c.confirm);
                 let label = plain(&c.label);
                 format!("$M,{i},{kind},{confirm},{},{label}", plain(value))
@@ -94,58 +115,79 @@ impl ScreenMenu {
 
     pub fn handle(
         &mut self,
-        slot: usize,
-        action: ScreenAction,
+        event: ScreenEvent,
         profile: &ControllerProfile,
         now: Instant,
-    ) -> Option<Send> {
+    ) -> Option<Command> {
         self.sync(profile);
+        let ScreenEvent { slot, action } = event;
         let control = profile.visible_controls().nth(slot)?;
         let last = control.options.len().checked_sub(1)?;
-        let editing = self.editing.filter(|(s, _)| *s == slot).map(|(_, o)| o);
+        let editing = self.editing.filter(|e| e.slot == slot).map(|e| e.option);
         match action {
-            ScreenAction::Edit => self.editing = Some((slot, self.chosen[slot].unwrap_or(0))),
+            ScreenAction::Edit => {
+                let option = self.chosen[slot].unwrap_or(0);
+                self.editing = Some(Editing { slot, option });
+            }
             ScreenAction::Turn(steps) => {
                 let from = editing? as i64;
                 let to = (from + i64::from(steps)).clamp(0, last as i64);
-                self.editing = Some((slot, usize::try_from(to).unwrap_or(0)));
+                let option = usize::try_from(to).unwrap_or(0);
+                self.editing = Some(Editing { slot, option });
             }
             ScreenAction::Cancel => self.editing = None,
             ScreenAction::Press => {
-                let option = match control.control_type.as_str() {
-                    "choice" => editing?,
+                let option = match control.control_type {
+                    ControlType::Choice => editing?,
                     // From an unknown state the first press switches on.
-                    "toggle" => usize::from(self.chosen[slot] != Some(1)),
-                    _ => 1,
+                    ControlType::Toggle => usize::from(self.chosen[slot] != Some(1)),
+                    ControlType::Momentary => 1,
                 };
                 self.editing = None;
-                if control.control_type == "momentary" {
-                    let released = value(control, 0)?;
-                    self.releases.push((now + PULSE, released));
+                if control.control_type == ControlType::Momentary {
+                    let release = Release {
+                        at: now + PULSE,
+                        command: command(control, 0)?,
+                    };
+                    self.releases.push(release);
                 } else {
                     self.chosen[slot] = Some(option);
                 }
-                return value(control, option);
+                return command(control, option);
             }
         }
         None
     }
 
     /// Momentary functions whose time is up.
-    pub fn take_releases(&mut self, now: Instant) -> Vec<Send> {
-        let due = self.releases.extract_if(.., |(at, _)| now >= *at);
-        due.map(|(_, send)| send).collect()
+    pub fn take_releases(&mut self, now: Instant) -> Vec<Command> {
+        let due = self.releases.extract_if(.., |release| now >= release.at);
+        due.map(|release| release.command).collect()
     }
 }
 
-fn value(control: &ScreenControl, option: usize) -> Option<Send> {
+fn command(control: &ScreenControl, option: usize) -> Option<Command> {
     let option = control.options.get(option)?;
-    Some((control.mqtt_topic.clone(), option.value))
+    Some(Command {
+        topic: control.mqtt_topic.clone(),
+        value: option.value,
+    })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn send(topic: &str, value: f64) -> Command {
+        Command {
+            topic: topic.into(),
+            value,
+        }
+    }
+
+    fn event(slot: usize, action: ScreenAction) -> ScreenEvent {
+        ScreenEvent { slot, action }
+    }
 
     fn profile() -> ControllerProfile {
         let control = |label: &str, kind: &str, options: &[(&str, f64)]| {
@@ -168,7 +210,11 @@ mod tests {
     fn toggle_switches_and_shows_its_state() {
         let (mut m, p, now) = (ScreenMenu::default(), profile(), Instant::now());
         assert_eq!(m.lines(&p)[0], "$M,0,p,0,?,Heating");
-        let mut press = || m.handle(0, ScreenAction::Press, &p, now).unwrap().1;
+        let mut press = || {
+            m.handle(event(0, ScreenAction::Press), &p, now)
+                .unwrap()
+                .value
+        };
         assert_eq!([press(), press(), press()], [1.0, -1.0, 1.0]);
         assert_eq!(m.lines(&p)[0], "$M,0,p,0,On,Heating");
     }
@@ -191,34 +237,34 @@ mod tests {
         let (mut m, mut p, now) = (ScreenMenu::default(), profile(), Instant::now());
         p.screen_controls[0].hidden = true;
         assert_eq!(m.lines(&p), ["$M,0,p,1,,Decouple", "$M,1,e,0,?,Wiper"]);
-        let sent = m.handle(0, ScreenAction::Press, &p, now);
-        assert_eq!(sent, Some(("a/Decouple".into(), 1.0)));
+        let sent = m.handle(event(0, ScreenAction::Press), &p, now);
+        assert_eq!(sent, Some(send("a/Decouple", 1.0)));
     }
 
     #[test]
     fn momentary_is_released_after_the_pulse() {
         let (mut m, p, now) = (ScreenMenu::default(), profile(), Instant::now());
         assert_eq!(m.lines(&p)[1], "$M,1,p,1,,Decouple");
-        let sent = m.handle(1, ScreenAction::Press, &p, now);
-        assert_eq!(sent, Some(("a/Decouple".into(), 1.0)));
+        let sent = m.handle(event(1, ScreenAction::Press), &p, now);
+        assert_eq!(sent, Some(send("a/Decouple", 1.0)));
         assert!(m.take_releases(now).is_empty());
-        assert_eq!(m.take_releases(now + PULSE), [("a/Decouple".into(), 0.0)]);
+        assert_eq!(m.take_releases(now + PULSE), [send("a/Decouple", 0.0)]);
         assert!(m.take_releases(now + PULSE).is_empty());
     }
 
     #[test]
     fn choice_sends_only_what_was_accepted() {
         let (mut m, p, now) = (ScreenMenu::default(), profile(), Instant::now());
-        let mut act = |a| m.handle(2, a, &p, now);
+        let mut act = |a| m.handle(event(2, a), &p, now);
         assert_eq!(act(ScreenAction::Press), None);
         act(ScreenAction::Edit);
         assert_eq!(act(ScreenAction::Turn(9)), None);
         act(ScreenAction::Turn(-1));
-        assert_eq!(act(ScreenAction::Press), Some(("a/Wiper".into(), 2.0)));
+        assert_eq!(act(ScreenAction::Press), Some(send("a/Wiper", 2.0)));
         act(ScreenAction::Edit);
         act(ScreenAction::Turn(1));
         assert_eq!(act(ScreenAction::Cancel), None);
         assert_eq!(m.lines(&p)[2], "$M,2,e,0,Slow,Wiper");
-        assert_eq!(m.handle(7, ScreenAction::Press, &p, now), None);
+        assert_eq!(m.handle(event(7, ScreenAction::Press), &p, now), None);
     }
 }

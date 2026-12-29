@@ -5,11 +5,13 @@ use std::sync::{Arc, Mutex};
 
 use dragon_bridge::commands::{bridge, serial};
 use dragon_bridge::serial::wifi;
+use dragon_bridge::settings::BridgeMode;
 use dragon_bridge_ui as kit;
 use egui::{Align, Color32, Layout, OpenUrl, Rect, RichText, Stroke, Ui, UiBuilder, vec2};
 
 use crate::about::{About, VERSION};
-use crate::i18n::{format, tr};
+use crate::i18n::{Language, format, tr};
+use crate::live::BAUD;
 use crate::page::{Content, Cx, Page};
 use crate::prefs::Theme;
 use crate::widgets::{self, heading, note};
@@ -18,7 +20,6 @@ use dragon_bridge_ui::Palette;
 /// The page reaches to the edges of the window, past the margin the window leaves.
 const INSET: f32 = 28.0;
 const CONTROL: f32 = 176.0;
-const BAUD: u32 = 115_200;
 
 #[derive(Default)]
 struct Ports {
@@ -46,8 +47,7 @@ impl Content for Settings {
     fn show(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {
         let p = Palette::get();
         let whole = ui.max_rect().expand(INSET);
-        let side = (whole.width() * 0.31).clamp(350.0, 480.0);
-        let (list, right) = whole.split_left_right_at_x(whole.right() - side);
+        let (list, right) = widgets::split_panel(whole);
         ui.set_clip_rect(whole);
         // Below the line of the header.
         let fill = list.with_min_y(list.top() + 1.0);
@@ -62,8 +62,7 @@ impl Content for Settings {
         });
 
         if self.leaving {
-            let text = tr("You have unsaved changes. Discard them?");
-            let answer = widgets::ask(ui.ctx(), tr("Unsaved changes"), text, tr("Discard"));
+            let answer = widgets::ask_to_discard(ui.ctx());
             if answer == Some(true) {
                 cx.draft.discard();
                 open_editor(cx);
@@ -112,22 +111,26 @@ impl Settings {
         });
         let hint = tr("Also changes the screen of the desk.");
         row(ui, tr("Language"), Some(hint), |ui| {
-            let ids = ["pl", "en"];
-            let was = usize::from(cx.prefs.language() != "pl");
+            let all = [Language::Polish, Language::English];
+            let was = usize::from(cx.prefs.language() != Language::Polish);
             let mut chosen = was;
             let names = ["Polski", "English"];
             choose(ui, "language", tr("Language"), &mut chosen, &names);
             if chosen != was {
                 // Unsaved changes stay: the app only translates the names in them.
-                cx.prefs.values.language = ids[chosen].into();
+                cx.prefs.values.language = Some(all[chosen]);
             }
         });
         let hint = tr("Needs External input in the control options of the game.");
         row(ui, tr("Send to SimRail"), Some(hint), |ui| {
-            let mut on = bridge::get_bridge_mode(&cx.link.bridge) == "Mqtt";
+            let mut on = bridge::get_bridge_mode(&cx.link.bridge) == BridgeMode::Mqtt;
             if kit::switch(ui, tr("Send to SimRail"), &mut on).changed() {
-                let mode = if on { "Mqtt" } else { "Disabled" };
-                cx.run(move |b| bridge::set_bridge_mode(mode.into(), b));
+                let mode = if on {
+                    BridgeMode::Mqtt
+                } else {
+                    BridgeMode::Disabled
+                };
+                cx.run(move |b| bridge::set_bridge_mode(mode, b));
             }
         });
         let hint = tr("Add vehicles, import and share them, and change every detail.");
@@ -386,11 +389,11 @@ mod tests {
     use egui_kittest::kittest::Queryable as _;
 
     use super::*;
-    use crate::testing::{picture, window};
+    use crate::testing::{Language, picture, window};
 
     #[test]
     fn the_theme_and_the_log_are_chosen_here() {
-        let mut window = window("en", Page::Settings);
+        let mut window = window(Language::English, Page::Settings);
         window
             .get_by_label("Pico 2 W, firmware 3.3.0. Opens the page of the desk in your browser.");
         picture(&mut window, "settings-light");
@@ -414,7 +417,7 @@ mod tests {
 
     #[test]
     fn leaving_with_changes_asks_first() {
-        let mut window = window("pl", Page::Settings);
+        let mut window = window(Language::Polish, Page::Settings);
         let app = window.state_mut();
         let v = app.link.view();
         app.draft.change(&v, |p| p.locomotive = "Other".into());
@@ -430,7 +433,7 @@ mod tests {
 
     #[test]
     fn another_language_keeps_the_changes_without_a_question() {
-        let mut window = window("en", Page::Settings);
+        let mut window = window(Language::English, Page::Settings);
         let app = window.state_mut();
         let v = app.link.view();
         app.draft.change(&v, |p| p.locomotive = "Other".into());
@@ -450,7 +453,7 @@ mod tests {
 
     #[test]
     fn the_demo_needs_a_free_app_and_about_shows_the_licences() {
-        let mut window = window("en", Page::Settings);
+        let mut window = window(Language::English, Page::Settings);
         window.get_by_label("About").click();
         window.run();
         picture(&mut window, "about");

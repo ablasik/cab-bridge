@@ -85,7 +85,8 @@ impl About {
         ui.add_space(12.0);
         let port = v.port.as_deref().unwrap_or("---");
         let mqtt = if v.game { "MQTT" } else { "MQTT: ---" };
-        let sending = dragon_bridge::commands::bridge::get_bridge_mode(&cx.link.bridge) == "Mqtt";
+        let sending = dragon_bridge::commands::bridge::get_bridge_mode(&cx.link.bridge)
+            == dragon_bridge::settings::BridgeMode::Mqtt;
         centred(ui, "badges", |ui| {
             badge(
                 ui,

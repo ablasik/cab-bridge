@@ -1,17 +1,20 @@
 //! The travel of a lever, as src-firmware/firmware/lever.h has it.
 
-use crate::controller::Lever;
+use dragon_bridge::commands::controller::LeverPoint;
 
-pub const LOW: u8 = 1;
-pub const NEUTRAL: u8 = 2;
-pub const HIGH: u8 = 4;
-/// This source is a magnet, whose angle wraps at 4096. The encoder of a lever module does not.
-const ANGLE: u8 = 4;
+use crate::controller::{Lever, Source};
+use crate::feels;
+use crate::number::whole;
+use dragon_bridge::models::{AXIS_CENTER, AXIS_MAX};
 
+/// The whole travel of a lever in degrees.
+pub const TRAVEL: f32 = 88.6;
+
+/// The steps from the low end to a raw value. The angle of a magnet wraps at 4096.
 fn way(lever: &Lever, to: i32) -> i32 {
     let d = to - lever.low;
     match d {
-        _ if lever.source != ANGLE => d,
+        _ if lever.source != Source::Angle => d,
         2049.. => d - 4096,
         ..-2048 => d + 4096,
         _ => d,
@@ -25,12 +28,12 @@ pub fn place(lever: &Lever, raw: i32) -> Option<f32> {
         .then(|| (way(lever, raw) as f32 / span as f32).clamp(0.0, 1.0))
 }
 
-pub fn has_point(lever: &Lever, point: u8) -> bool {
-    lever.points & point != 0
+pub fn has_point(lever: &Lever, point: LeverPoint) -> bool {
+    lever.points & point.bit() != 0
 }
 
 pub fn is_calibrated(lever: &Lever) -> bool {
-    has_point(lever, LOW) && has_point(lever, HIGH)
+    has_point(lever, LeverPoint::Low) && has_point(lever, LeverPoint::High)
 }
 
 /// The positions of a stepped lever have to rise or fall. None when they do not.
@@ -50,30 +53,27 @@ pub fn travel(neutral: Option<f64>, part: f64, from: f64, to: f64) -> f64 {
     }
 }
 
-/// Module indices 0..7 start at Source::Module (6). Keep in sync with LeverConfig::centeredDrive.
-fn module_drive(l: &Lever) -> bool {
-    (6..14).contains(&l.source) && !l.brake
-}
-
+/// The desk finds its neutral in the middle: LeverConfig::centeredDrive in src-firmware/firmware/lever.h.
 pub fn centered_drive(l: &Lever) -> bool {
-    module_drive(l) && matches!(l.feel, Some(1 | 6))
+    l.is_module_drive() && matches!(l.feel, Some(feels::IMPULS_DRIVE | feels::DRAGON_DRIVE))
 }
 
 pub fn manual_drive(l: &Lever) -> bool {
-    module_drive(l) && !centered_drive(l) && !l.cruise_from_stop()
+    l.is_module_drive() && !centered_drive(l) && !l.cruise_from_stop()
 }
 
 pub fn needs_manual_neutral(l: &Lever) -> bool {
-    manual_drive(l) && !has_point(l, NEUTRAL)
+    manual_drive(l) && !has_point(l, LeverPoint::Neutral)
 }
 
-/// S4 reserves 0 for OFF, only 8193..16383 is proportional travel.
+/// S4 reserves the lower half for OFF, only the upper one is proportional travel.
 /// Use encoder travel when possible. This conversion is for the picture only.
 pub fn cruise_travel(raw: i32) -> i32 {
+    const FIRST: i32 = AXIS_CENTER + 1;
     match raw {
         ..0 => -1,
-        0..=8192 => 0,
-        _ => crate::number::whole(f64::from(raw - 8193) * 16383.0 / f64::from(16383 - 8193)),
+        0..FIRST => 0,
+        _ => whole(f64::from(raw - FIRST) * f64::from(AXIS_MAX) / f64::from(AXIS_MAX - FIRST)),
     }
 }
 

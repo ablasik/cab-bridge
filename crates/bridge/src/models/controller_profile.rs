@@ -39,6 +39,11 @@ pub struct ControllerProfile {
 }
 
 impl ControllerProfile {
+    /// What a person calls the vehicle.
+    pub fn title(&self) -> &str {
+        title(&self.locomotive, &self.name)
+    }
+
     /// The functions on the controller's screen, in the order of their slots.
     pub fn visible_controls(&self) -> impl Iterator<Item = &ScreenControl> {
         self.screen_controls.iter().filter(|c| !c.hidden)
@@ -93,6 +98,14 @@ impl ControllerProfile {
     }
 }
 
+fn title<'a>(locomotive: &'a str, name: &'a str) -> &'a str {
+    if locomotive.is_empty() {
+        name
+    } else {
+        locomotive
+    }
+}
+
 fn default_language() -> String {
     "en".to_string()
 }
@@ -111,6 +124,13 @@ pub struct ProfileSummary {
     /// The user's copy of a bundled profile. Updates of the app do not reach it.
     #[serde(default)]
     pub changed: bool,
+}
+
+impl ProfileSummary {
+    /// What a person calls the vehicle.
+    pub fn title(&self) -> &str {
+        title(&self.locomotive, &self.name)
+    }
 }
 
 #[cfg(test)]

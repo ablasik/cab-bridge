@@ -3,6 +3,7 @@
 // threers wants its materials in an Arc, and in the browser its GPU handles stay on one thread.
 #![cfg_attr(target_arch = "wasm32", allow(clippy::arc_with_non_send_sync))]
 
+pub mod glb;
 mod studio;
 mod surfaces;
 
@@ -22,37 +23,121 @@ pub use threers;
 
 const MODEL: &[u8] = include_bytes!("../assets/desk.glb.gz");
 
+/// A colour of the picture, as a screen takes it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Rgb {
+    pub r: u8,
+    pub g: u8,
+    pub b: u8,
+}
+
+impl Rgb {
+    pub const WHITE: Self = Self::hex(0xffffff);
+
+    /// Written as 0xrrggbb.
+    pub const fn hex(hex: u32) -> Self {
+        let [_, r, g, b] = hex.to_be_bytes();
+        Self { r, g, b }
+    }
+}
+
+impl From<Rgb> for Color {
+    fn from(Rgb { r, g, b }: Rgb) -> Self {
+        Self::from_hex(u32::from_be_bytes([0, r, g, b]))
+    }
+}
+
+/// The levers of the desk.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum Side {
+    /// The drive lever on the left.
+    #[default]
+    Drive,
+    /// The train brake on the right.
+    Brake,
+}
+
+impl Side {
+    pub const ALL: [Self; 2] = [Self::Drive, Self::Brake];
+
+    /// Its place in a pair of values, the drive lever first.
+    pub fn index(self) -> usize {
+        self as usize
+    }
+}
+
+/// The knobs of the desk.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Knob {
+    Lights,
+    Menu,
+}
+
+impl Knob {
+    /// Its place in a pair of values, the lights first.
+    pub fn index(self) -> usize {
+        self as usize
+    }
+}
+
+/// A glowing ring round a button.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Light {
+    pub button: u8,
+    pub color: Rgb,
+}
+
 /// Where the movable parts stand.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Pose {
-    /// Drive lever and train brake in degrees, 0 is upright.
+    /// The levers by [`Side`], in degrees. 0 is upright.
     pub levers: [f32; 2],
-    /// Clicks of the knobs, lights and menu.
+    /// Clicks of the knobs, by [`Knob`].
     pub turns: [i32; 2],
     pub knobs_pressed: [bool; 2],
     /// Numbers of the pressed buttons.
     pub pressed: Vec<u8>,
-    /// Glowing rings by button number, as 0xrrggbb.
-    pub lights: Vec<(u8, u32)>,
+    pub lights: Vec<Light>,
 }
 
 /// What the pointer hits.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Part {
-    /// 0 is the drive lever, 1 the train brake.
-    Lever(usize),
-    /// 0 is lights, 1 the menu.
-    Knob(usize),
+    Lever(Side),
+    Knob(Knob),
     Button(u8),
     Screen,
+}
+
+/// Behind and under the desk.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Backdrop {
+    pub background: Rgb,
+    pub floor: Rgb,
+}
+
+/// The part of a button that goes down.
+struct Cap {
+    button: u8,
+    id: ObjectId,
+    /// The way it goes, as a unit vector.
+    axis: Vector3,
+}
+
+/// The part of a button that glows.
+struct Ring {
+    button: u8,
+    id: ObjectId,
+    /// Its material without the light.
+    dark: Arc<Material>,
 }
 
 pub struct Desk {
     pub scene: Scene,
     levers: [ObjectId; 2],
     knobs: [ObjectId; 2],
-    caps: Vec<(u8, ObjectId, Vector3)>,
-    rings: Vec<(u8, ObjectId, Arc<Material>)>,
+    caps: Vec<Cap>,
+    rings: Vec<Ring>,
     parts: HashMap<ObjectId, Part>,
     pose: Pose,
     floor: ObjectId,
@@ -80,7 +165,8 @@ impl Desk {
             .read_to_end(&mut glb)
             .map_err(|e| e.to_string())?;
         let mut model = GltfLoader::parse_glb(&glb).map_err(|e| format!("{e:?}"))?;
-        let extras = extras(&glb)?;
+        // The pivots and the glass of the screen, which the CAD export wrote beside the scene.
+        let extras = &glb::json(&glb)?["scenes"][0]["extras"];
         let pivots = &extras["pivots"];
         surfaces::finish(&mut model.arena);
 
@@ -109,27 +195,37 @@ impl Desk {
             let mut parent = turned;
             match kind {
                 "drive" | "brake" => {
-                    let i = usize::from(kind == "brake");
+                    let side = if kind == "drive" {
+                        Side::Drive
+                    } else {
+                        Side::Brake
+                    };
                     node.position = AXLE * -1.0;
-                    parent = levers[i];
-                    parts.insert(id, Part::Lever(i));
+                    parent = levers[side.index()];
+                    parts.insert(id, Part::Lever(side));
                 }
                 "knob" => {
-                    let i = usize::from(number == "menu");
+                    let knob = if number == "menu" {
+                        Knob::Menu
+                    } else {
+                        Knob::Lights
+                    };
                     let mut seat = Object3D::group();
                     seat.position = pivot(pivots, &name)?;
                     seat.rotate_x(LEAN.to_radians());
                     parent = scene.add_to(turned, seat);
-                    knobs[i] = id;
-                    parts.insert(id, Part::Knob(i));
+                    knobs[knob.index()] = id;
+                    parts.insert(id, Part::Knob(knob));
                 }
                 "cap" | "lamp" => {
-                    let number = number.parse().map_err(|_| format!("odd part {name}"))?;
-                    parts.insert(id, Part::Button(number));
+                    let button = number.parse().map_err(|_| format!("odd part {name}"))?;
+                    parts.insert(id, Part::Button(button));
                     if kind == "cap" {
-                        caps.push((number, id, pivot(pivots, &name)?));
+                        let axis = pivot(pivots, &name)?;
+                        caps.push(Cap { button, id, axis });
                     } else if let ObjectKind::Mesh(mesh) = &node.kind {
-                        rings.push((number, id, mesh.material.clone()));
+                        let dark = mesh.material.clone();
+                        rings.push(Ring { button, id, dark });
                     }
                 }
                 _ => {}
@@ -148,7 +244,7 @@ impl Desk {
         );
         let plane = PlaneGeometry::new(size("width")?, size("height")?);
         let mut glass = Object3D::mesh(Mesh::new(plane, glass_material(&lcd)));
-        glass.position = pivot(&extras, "lcd")?;
+        glass.position = pivot(extras, "lcd")?;
         glass.rotate_x(LEAN.to_radians());
         let glass = scene.add_to(turned, glass);
         parts.insert(glass, Part::Screen);
@@ -184,22 +280,18 @@ impl Desk {
                 knob.position.z = if pose.knobs_pressed[i] { -TRAVEL } else { 0.0 };
             }
         }
-        for (number, id, axis) in &self.caps {
+        for Cap { button, id, axis } in &self.caps {
             if let Some(cap) = self.scene.get_mut(*id) {
-                let down = if pose.pressed.contains(number) {
-                    -TRAVEL
-                } else {
-                    0.0
-                };
-                cap.position = *axis * down;
+                let pressed = pose.pressed.contains(button);
+                cap.position = *axis * if pressed { -TRAVEL } else { 0.0 };
             }
         }
-        for (number, id, dark) in &self.rings {
-            let light = pose.lights.iter().find(|(n, _)| n == number);
+        for Ring { button, id, dark } in &self.rings {
+            let light = pose.lights.iter().find(|l| l.button == *button);
             let material = match (light, dark.as_ref()) {
-                (Some((_, color)), Material::Standard(plain)) => {
+                (Some(light), Material::Standard(plain)) => {
                     let mut lit = plain.clone();
-                    lit.emissive = Color::from_hex(*color);
+                    lit.emissive = light.color.into();
                     lit.emissive_intensity = 2.2;
                     Arc::new(lit.into())
                 }
@@ -224,14 +316,13 @@ impl Desk {
         }
     }
 
-    /// The colours of the background and the floor, as 0xrrggbb.
-    pub fn set_backdrop(&mut self, background: u32, floor: u32) {
-        self.scene.background = Color::from_hex(background);
+    pub fn set_backdrop(&mut self, backdrop: Backdrop) {
+        self.scene.background = backdrop.background.into();
         if let Some(ObjectKind::Mesh(mesh)) = self.scene.get_mut(self.floor).map(|n| &mut n.kind)
             && let Material::Basic(old) = mesh.material.as_ref()
         {
             let mut new = old.clone();
-            new.color = Color::from_hex(floor);
+            new.color = backdrop.floor.into();
             mesh.material = Arc::new(new.into());
         }
     }
@@ -259,19 +350,6 @@ fn glass_material(lcd: &Texture) -> Material {
 
 /// How far a button or knob goes down, in millimetres.
 const TRAVEL: f32 = 0.65;
-
-/// The pivots and the glass of the screen, which the CAD export wrote beside the scene.
-fn extras(glb: &[u8]) -> Result<serde_json::Value, String> {
-    let size = glb
-        .get(12..16)
-        .and_then(|b| b.try_into().ok())
-        .map(u32::from_le_bytes);
-    let json = size
-        .and_then(|n| glb.get(20..20 + n as usize))
-        .ok_or("the model is cut short")?;
-    let doc: serde_json::Value = serde_json::from_slice(json).map_err(|e| e.to_string())?;
-    Ok(doc["scenes"][0]["extras"].clone())
-}
 
 /// A length of the model, which is drawn with 32-bit floats.
 #[expect(clippy::cast_possible_truncation, reason = "as described")]
@@ -465,7 +543,7 @@ mod tests {
             desk.pick(x * 2.0 - 1.0, 1.0 - y * 2.0, &camera)
         };
         assert_eq!(at([112.6, 69.1, -83.4]), Some(Part::Screen));
-        assert_eq!(at([251.0, 114.0, 16.0]), Some(Part::Lever(1)));
+        assert_eq!(at([251.0, 114.0, 16.0]), Some(Part::Lever(Side::Brake)));
     }
 
     #[test]
@@ -488,8 +566,8 @@ mod tests {
         let mut desk = Desk::new().unwrap();
         let camera = Orbit::new(Shot::Perspective, 1600.0, 1000.0).camera(1600.0, 1000.0);
         let mut at = |x: f32, y: f32| desk.pick(x / 800.0 - 1.0, 1.0 - y / 500.0, &camera);
-        assert_eq!(at(1062.0, 420.0), Some(Part::Lever(1)));
-        assert_eq!(at(560.0, 340.0), Some(Part::Lever(0)));
+        assert_eq!(at(1062.0, 420.0), Some(Part::Lever(Side::Brake)));
+        assert_eq!(at(560.0, 340.0), Some(Part::Lever(Side::Drive)));
         assert_eq!(at(790.0, 531.0), Some(Part::Button(10)));
         assert_eq!(at(100.0, 100.0), None);
     }

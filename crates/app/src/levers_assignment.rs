@@ -1,7 +1,7 @@
 //! The function of a lever in the game, and the stored positions of a lever that stops at each.
 
 use dragon_bridge::commands::serial::save_calibration;
-use dragon_bridge::models::AxisMapping;
+use dragon_bridge::models::{AxisCalibration, AxisMapping};
 use dragon_bridge_ui as kit;
 use egui::{Align2, Sense, Ui, vec2};
 
@@ -73,7 +73,10 @@ pub fn steps(
                             if taken.len() >= labels.len() {
                                 match step_hysteresis(taken) {
                                     Some(hysteresis) => {
-                                        save = Some((std::mem::take(taken), hysteresis));
+                                        save = Some(AxisCalibration {
+                                            step_thresholds: std::mem::take(taken),
+                                            hysteresis,
+                                        });
                                     }
                                     None => {
                                         cx.nav.complain(tr(
@@ -99,15 +102,15 @@ pub fn steps(
                             *captured = Some(Vec::new());
                         }
                         if kit::button(ui, tr("Even spacing"), kit::Button::Ghost).clicked() {
-                            save = Some((Vec::new(), 0));
+                            save = Some(AxisCalibration::default());
                         }
                     });
                 }
             }
         },
     );
-    if let Some((thresholds, hysteresis)) = save {
-        match save_calibration(axis.index, thresholds, hysteresis, &cx.link.bridge) {
+    if let Some(stops) = save {
+        match save_calibration(axis.index, stops, &cx.link.bridge) {
             Ok(()) => cx.nav.say(tr("Positions stored")),
             Err(e) => cx.nav.complain(i18n::error(&e)),
         }

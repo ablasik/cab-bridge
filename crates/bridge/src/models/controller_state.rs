@@ -2,8 +2,25 @@ use serde::{Deserialize, Serialize};
 
 /// Eight levers and the headlight knob of the desk.
 pub const MAX_AXES: usize = 9;
+/// The headlight knob comes after the levers.
+pub const KNOB_AXIS: u8 = 8;
+/// The end of an axis in a frame, and its middle. A lever that the desk holds at neutral, because it has no sensor or is
+/// not calibrated, stands in the middle too.
+pub const AXIS_MAX: i32 = 16383;
+pub const AXIS_CENTER: i32 = 8192;
 /// Buttons in a frame.
 pub const MAX_BUTTONS: usize = 64;
+
+/// Where on its travel an axis stands, from 0 to 1.
+pub fn place_on_axis(raw: i32) -> f64 {
+    f64::from(raw) / f64::from(AXIS_MAX)
+}
+
+/// The value of an axis at a place from 0 to 1.
+#[expect(clippy::cast_possible_truncation, reason = "a place from 0 to 1")]
+pub fn axis_at(place: f64) -> i32 {
+    (place * f64::from(AXIS_MAX)).round() as i32
+}
 
 /// Milliseconds since 1970.
 pub fn now_ms() -> i64 {
@@ -21,7 +38,7 @@ pub fn to_game(value: f64) -> f32 {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ControllerState {
-    /// 14-bit analog values (0–16383) per axis index, -1 for a lever that is not there or not calibrated.
+    /// 0 to [`AXIS_MAX`] per axis index, -1 for a lever that is not there or not calibrated.
     pub axes: Vec<i32>,
     /// Button bitmask, bit N = button N pressed. As hexadecimal text in JSON: a number in JavaScript
     /// holds only 53 bits.
@@ -41,6 +58,14 @@ impl Default for ControllerState {
 }
 
 impl ControllerState {
+    /// Where an axis stands. None for a lever that is not there or not calibrated.
+    pub fn axis(&self, index: u8) -> Option<i32> {
+        self.axes
+            .get(usize::from(index))
+            .copied()
+            .filter(|raw| *raw >= 0)
+    }
+
     pub fn is_button_pressed(&self, index: u8) -> bool {
         self.buttons.checked_shr(index.into()).unwrap_or(0) & 1 == 1
     }

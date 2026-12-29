@@ -7,6 +7,7 @@ pub use tests_panel::Panel;
 
 use dragon_bridge::serial::wifi;
 use dragon_bridge::state::Bridge;
+use dragon_bridge_scene::Side;
 use dragon_bridge_ui as kit;
 use egui::{RichText, Sense, Stroke, Ui, UiBuilder, pos2, vec2};
 use egui_lucide::Lucide;
@@ -15,7 +16,7 @@ use crate::i18n::{self, tr};
 use crate::live::{Link, View};
 use crate::page::{Content, Cx, Page};
 use crate::twin;
-use crate::widgets::{self, heading, icon, jump, note};
+use crate::widgets::{self, heading, icon, jump, note, side_name, split_panel};
 use dragon_bridge_ui::Palette;
 
 /// The margin the window leaves round a page.
@@ -57,21 +58,20 @@ impl Service {
         controller_row(ui, v);
         let supply = tr(match twin::live(v) {
             None => "No desk frames",
-            Some(l) if l.weak_five || l.lamp_short => "Fault detected",
+            Some(l) if l.supply_fault() => "Fault detected",
             Some(l) if l.lamp_supply => "Ready",
             Some(_) => "No power",
         });
         if jump(ui, Lucide::Power, tr("Power supply"), Some(supply), None).clicked() {
             cx.nav.go(Page::Settings);
         }
-        for (lever, name) in twin::levers(v)
-            .into_iter()
-            .zip(["Left lever", "Right lever"])
-        {
-            let Some(lever) = lever else { continue };
+        for side in Side::ALL {
+            let Some(lever) = twin::lever(v, side) else {
+                continue;
+            };
             let detail = Some(tr("Calibration"));
-            if jump(ui, Lucide::Joystick, tr(name), detail, None).clicked() {
-                cx.nav.open_lever(lever, true);
+            if jump(ui, Lucide::Joystick, side_name(side), detail, None).clicked() {
+                cx.nav.calibrate(lever);
             }
         }
         if jump(ui, Lucide::Activity, tr("Telemetry"), None, None).clicked() {
@@ -155,9 +155,7 @@ impl Content for Service {
 
     fn show(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {
         let p = Palette::get();
-        let whole = ui.max_rect().expand(MARGIN);
-        let side = (whole.width() * 0.31).clamp(350.0, 480.0);
-        let (left, right) = whole.split_left_right_at_x(whole.right() - side);
+        let (left, right) = split_panel(ui.max_rect().expand(MARGIN));
         ui.painter().rect_filled(left, 0.0, p.page);
         ui.painter()
             .vline(right.left(), right.y_range(), Stroke::new(1.0, p.line));

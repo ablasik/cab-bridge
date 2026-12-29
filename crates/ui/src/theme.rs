@@ -36,12 +36,13 @@ pub struct Palette {
     /// A live value, and the bar behind it.
     pub live: Color32,
     pub track: Color32,
-    /// Behind the desk, as 0xrrggbb: the picture runs into it.
-    pub stage: u32,
-    pub floor: u32,
+    /// Behind the desk: the picture runs into it.
+    pub stage: Color32,
+    pub floor: Color32,
 }
 
-const fn rgb(hex: u32) -> Color32 {
+/// A colour written as 0xrrggbb.
+pub const fn rgb(hex: u32) -> Color32 {
     let [_, r, g, b] = hex.to_be_bytes();
     Color32::from_rgb(r, g, b)
 }
@@ -63,8 +64,8 @@ const LIGHT: Palette = Palette {
     danger: rgb(0xc1272d),
     live: rgb(0xf0b429),
     track: rgb(0xced4dc),
-    stage: 0xcfd2d6,
-    floor: 0xf4f7fc,
+    stage: rgb(0xcfd2d6),
+    floor: rgb(0xf4f7fc),
 };
 
 const DARK_PALETTE: Palette = Palette {
@@ -84,8 +85,8 @@ const DARK_PALETTE: Palette = Palette {
     danger: rgb(0xf5746c),
     live: rgb(0xf0b429),
     track: rgb(0x3f4754),
-    stage: 0x303b4b,
-    floor: 0x394658,
+    stage: rgb(0x303b4b),
+    floor: rgb(0x394658),
 };
 
 impl Palette {

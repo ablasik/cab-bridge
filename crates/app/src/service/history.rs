@@ -18,8 +18,12 @@ pub struct History {
 pub(super) struct Sample {
     volts: Option<f32>,
     temperature: Option<f32>,
-    /// Lever and fault code.
-    faults: Vec<(usize, u32)>,
+    faults: Vec<Fault>,
+}
+
+struct Fault {
+    lever: usize,
+    code: u32,
 }
 
 impl History {
@@ -40,7 +44,11 @@ impl History {
                 .filter_map(|l| l.temperature)
                 .reduce(f32::max),
             faults: (live.levers.iter().enumerate())
-                .filter_map(|(i, l)| (l.fault != 0).then_some((i, l.fault)))
+                .filter(|(_, l)| l.fault != 0)
+                .map(|(lever, l)| Fault {
+                    lever,
+                    code: l.fault,
+                })
                 .collect(),
         });
     }
@@ -65,9 +73,9 @@ impl History {
         let temperatures: Vec<_> = self.samples.iter().map(|s| s.temperature).collect();
         plot(ui, tr("Peak motor temperature"), "°C", &temperatures);
         let mut said = Vec::new();
-        for (lever, fault) in self.samples.iter().flat_map(|s| &s.faults) {
+        for Fault { lever, code } in self.samples.iter().flat_map(|s| &s.faults) {
             let name = i18n::format("Lever {n}", &[("n", &(lever + 1).to_string())]);
-            let warning = format!("{name} · {} {fault}", tr("Drive fault"));
+            let warning = format!("{name} · {} {code}", tr("Drive fault"));
             if !said.contains(&warning) {
                 ui.label(RichText::new(&warning).color(p.danger));
                 said.push(warning);

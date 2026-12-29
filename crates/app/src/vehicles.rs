@@ -1,14 +1,14 @@
 //! The list of the vehicles.
 
 use dragon_bridge::commands::profile;
-use dragon_bridge::models::{ControllerProfile, ProfileSummary};
+use dragon_bridge::models::{ControllerProfile, KNOB_AXIS, ProfileSummary};
 use dragon_bridge_ui as kit;
 use egui::{Align2, FontId, Response, RichText, Sense, Stroke, Ui, UiBuilder, pos2, vec2};
 use egui_lucide::Lucide;
 
 use crate::i18n::{self, tr};
 use crate::page::{Content, Cx, Page};
-use crate::widgets::{self, eyebrow, heading, icon, note};
+use crate::widgets::{self, eyebrow, heading, icon, note, split_panel};
 use dragon_bridge_ui::Palette;
 
 const INSET: f32 = 28.0;
@@ -21,7 +21,8 @@ enum Then {
 
 /// The counts of the chosen vehicle, kept until another one or another language is chosen.
 struct Detail {
-    of: (String, &'static str),
+    name: String,
+    language: &'static str,
     profile: Option<ControllerProfile>,
 }
 
@@ -41,9 +42,7 @@ impl Content for Vehicles {
 
     fn show(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {
         let p = Palette::get();
-        let whole = ui.max_rect().expand(INSET);
-        let side = (whole.width() * 0.31).clamp(350.0, 480.0);
-        let (list, right) = whole.split_left_right_at_x(whole.right() - side);
+        let (list, right) = split_panel(ui.max_rect().expand(INSET));
         ui.painter().rect_filled(list, 0.0, p.page);
         ui.painter()
             .vline(right.left(), right.y_range(), Stroke::new(1.0, p.line));
@@ -142,7 +141,7 @@ impl Vehicles {
     ) {
         let current = active == Some(&chosen.name);
         eyebrow(ui, tr("Vehicle profile"));
-        widgets::title(ui, name_of(chosen));
+        widgets::title(ui, chosen.title());
         ui.add_space(6.0);
         note(ui, &chosen.description);
         ui.add_space(8.0);
@@ -152,7 +151,7 @@ impl Vehicles {
             self.load(cx, &chosen.name)
         };
         if let Some(data) = data {
-            let levers = data.axes.iter().filter(|a| a.index != 8).count();
+            let levers = data.axes.iter().filter(|a| a.index != KNOB_AXIS).count();
             for (label, count) in [
                 (tr("Levers"), levers),
                 (tr("Buttons"), data.buttons.len()),
@@ -168,7 +167,7 @@ impl Vehicles {
         } else {
             tr("Use this profile")
         };
-        if wide(ui, Lucide::Check, label, true).clicked() {
+        if wide(ui, Lucide::Check, label, kit::Button::Primary).clicked() {
             if current {
                 cx.nav.go(Page::Desk);
             } else {
@@ -176,17 +175,29 @@ impl Vehicles {
             }
         }
         ui.add_space(4.0);
-        if wide(ui, Lucide::FilePenLine, tr("Profile editor"), false).clicked() {
+        if wide(
+            ui,
+            Lucide::FilePenLine,
+            tr("Profile editor"),
+            kit::Button::Normal,
+        )
+        .clicked()
+        {
             self.ask(cx, Then::Edit(Some(chosen.name.clone())));
         }
     }
 
     fn load(&mut self, cx: &mut Cx<'_>, name: &str) -> Option<&ControllerProfile> {
-        let of = (name.to_owned(), dragon_bridge_ui::text::language());
-        if self.detail.as_ref().is_none_or(|d| d.of != of) {
+        let language = dragon_bridge_ui::text::language();
+        let known = |d: &Detail| d.name == name && d.language == language;
+        if !self.detail.as_ref().is_some_and(known) {
             let loaded = profile::load_profile(name.to_owned(), &cx.link.bridge);
             let profile = loaded.map_err(|e| cx.nav.complain(i18n::error(&e))).ok();
-            self.detail = Some(Detail { of, profile });
+            self.detail = Some(Detail {
+                name: name.to_owned(),
+                language,
+                profile,
+            });
         }
         self.detail.as_ref()?.profile.as_ref()
     }
@@ -204,8 +215,7 @@ impl Vehicles {
         if self.pending.is_none() {
             return;
         }
-        let text = tr("You have unsaved changes. Discard them?");
-        let Some(yes) = widgets::ask(ui.ctx(), tr("Unsaved changes"), text, tr("Discard")) else {
+        let Some(yes) = widgets::ask_to_discard(ui.ctx()) else {
             return;
         };
         if let Some(then) = self.pending.take().filter(|_| yes) {
@@ -225,17 +235,9 @@ fn go(cx: &mut Cx<'_>, then: Then) {
     }
 }
 
-fn name_of(s: &ProfileSummary) -> &str {
-    if s.locomotive.is_empty() {
-        &s.name
-    } else {
-        &s.locomotive
-    }
-}
-
 fn vehicle_row(ui: &mut Ui, s: &ProfileSummary, selected: bool, active: bool) -> Response {
     let p = Palette::get();
-    let name = name_of(s);
+    let name = s.title();
     let detail = if s.description.is_empty() {
         &s.name
     } else {
@@ -327,12 +329,7 @@ fn count_row(ui: &mut Ui, label: &str, count: usize) {
 }
 
 /// A button across the panel with an icon.
-fn wide(ui: &mut Ui, picture: Lucide, label: &str, primary: bool) -> Response {
-    let kind = if primary {
-        kit::Button::Primary
-    } else {
-        kit::Button::Normal
-    };
+fn wide(ui: &mut Ui, picture: Lucide, label: &str, kind: kit::Button) -> Response {
     kit::wide_button(ui, (kit::icon(picture, 16.0, kind.ink()), label), kind)
 }
 
@@ -342,11 +339,11 @@ mod tests {
 
     use super::*;
     use crate::editor::tests::Own;
-    use crate::testing::picture;
+    use crate::testing::{Language, picture};
 
     const OTHER: &str = "CD 163";
 
-    fn listed(language: &str, name: &str) -> Own {
+    fn listed(language: Language, name: &str) -> Own {
         let mut own = Own::new(language, name);
         own.window.state_mut().nav.go(Page::Vehicles);
         own.until(|w| !w.state().link.view().profiles.is_empty());
@@ -355,7 +352,7 @@ mod tests {
 
     #[test]
     fn a_vehicle_is_found_and_taken_after_its_unsaved_changes_are_given_up() {
-        let mut own = listed("en", "take");
+        let mut own = listed(Language::English, "take");
         own.window.get_by_label("Back to desk");
         picture(&mut own.window, "vehicles-light");
         let app = own.window.state_mut();
@@ -377,7 +374,7 @@ mod tests {
 
     #[test]
     fn the_search_narrows_the_list_and_the_editor_opens_what_is_chosen() {
-        let mut own = listed("en", "find");
+        let mut own = listed(Language::English, "find");
         own.window.get_by_label("Find a vehicle").focus();
         own.window.run_steps(8);
         own.window.get_by_label("Find a vehicle").type_text("zzz");
@@ -396,7 +393,7 @@ mod tests {
 
     #[test]
     fn pictures_of_the_list() {
-        let mut own = listed("pl", "list");
+        let mut own = listed(Language::Polish, "list");
         for (theme, name) in [
             (crate::prefs::Theme::Light, "light"),
             (crate::prefs::Theme::Dark, "dark"),

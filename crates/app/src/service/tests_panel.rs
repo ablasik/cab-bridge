@@ -5,53 +5,71 @@ use std::time::SystemTime;
 
 use dragon_bridge::commands::controller as desk;
 use dragon_bridge::state::Bridge;
+use dragon_bridge_scene::Side;
 use dragon_bridge_ui as kit;
 use egui::{Align2, FontId, RichText, Sense, Stroke, Ui, vec2};
-use serde_json::{Value, json};
+use serde_json::json;
 
-use crate::controller::Live;
+use crate::controller::{LeverStatus, Live, Reading};
 use crate::i18n::tr;
 use crate::live::Link;
 use crate::page::Cx;
 use crate::twin::{self, RINGS};
-use crate::widgets::{heading, note};
+use crate::widgets::{heading, note, side_name};
 use dragon_bridge_ui::Palette;
 
-/// LeverStatus in src-firmware/firmware/inputs.h.
-const STATUS: [&str; 7] = [
-    /* tr */ "Inactive",
-    /* tr */ "Ready",
-    /* tr */ "No sensor",
-    /* tr */ "No magnet",
-    /* tr */ "Calibration needed",
-    /* tr */ "Searching",
-    /* tr */ "No power",
-];
+fn status(of: LeverStatus) -> &'static str {
+    match of {
+        LeverStatus::Off | LeverStatus::Unknown(_) => tr("Inactive"),
+        LeverStatus::Ready => tr("Ready"),
+        LeverStatus::NoSensor => tr("No sensor"),
+        LeverStatus::NoMagnet => tr("No magnet"),
+        LeverStatus::NotCalibrated => tr("Calibration needed"),
+        LeverStatus::Searching => tr("Searching"),
+        LeverStatus::NoPower => tr("No power"),
+    }
+}
+
+/// How far a lever went, from 0 to 1.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) struct Travel {
+    pub(super) low: f32,
+    pub(super) high: f32,
+}
+
+/// A lamp request on its way.
+struct Request {
+    /// Whether it turns the lamps on.
+    on: bool,
+    /// Whether the desk took it.
+    answer: mpsc::Receiver<bool>,
+}
+
+/// The desk that the panel is about.
+#[derive(Clone, Copy, Default, PartialEq)]
+struct Desk {
+    connected: bool,
+    /// Of its settings.
+    revision: Option<u32>,
+}
 
 #[derive(Default)]
 pub struct Panel {
-    /// Whether the desk was there and which settings it had: the panel starts over with them.
-    of: (bool, Option<u32>),
+    /// The panel starts over with another one.
+    of: Desk,
     /// The desk was asked to test its lamps and not yet to stop.
     pub(super) lamps_on: bool,
     recording: bool,
-    /// How far the left and the right lever went, and the buttons pressed meanwhile.
-    pub(super) ranges: [Option<(f32, f32)>; 2],
+    /// What the levers did by [`Side`], and the buttons pressed meanwhile.
+    pub(super) ranges: [Option<Travel>; 2],
     pub(super) buttons: Vec<u8>,
     message: Option<&'static str>,
-    /// A lamp request on its way: on or off, and whether the desk took it.
-    answer: Option<(bool, mpsc::Receiver<bool>)>,
+    request: Option<Request>,
 }
 
 /// The lamp test is for a desk that stands still with a healthy supply, never while the game drives.
 pub(super) fn can_test(live: Option<&Live>) -> bool {
-    live.is_some_and(|l| {
-        l.playing == Some(false)
-            && l.sweeping != Some(true)
-            && l.lamp_supply
-            && !l.weak_five
-            && !l.lamp_short
-    })
+    live.is_some_and(|l| l.is_idle() && l.is_supplied())
 }
 
 impl Panel {
@@ -60,7 +78,7 @@ impl Panel {
         *self = Self {
             of: self.of,
             lamps_on: self.lamps_on,
-            answer: self.answer.take(),
+            request: self.request.take(),
             ..Self::default()
         };
     }
@@ -83,7 +101,10 @@ impl Panel {
 
     pub fn show(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {
         let v = cx.v;
-        let of = (v.port.is_some(), v.config.as_ref().and_then(|c| c.revision));
+        let of = Desk {
+            connected: v.port.is_some(),
+            revision: v.config.as_ref().and_then(|c| c.revision),
+        };
         if self.of != of {
             self.of = of;
             self.reset();
@@ -92,49 +113,21 @@ impl Panel {
         self.lamps_on &= v.port.is_some();
         self.hear();
         let live = twin::live(v);
-        let p = Palette::get();
-        let connected = v.port.is_some() && twin::is_desk(v) && v.receiving();
-        let levers = twin::levers(v);
-        let pressed: Vec<u8> = RINGS
-            .into_iter()
-            .filter(|n| connected && v.controller.is_button_pressed(*n))
-            .collect();
+        let pressed = if twin::connected(v) {
+            twin::pressed(v)
+        } else {
+            Vec::new()
+        };
         if self.recording && live.is_some_and(|l| l.playing == Some(false)) {
-            let positions = levers.map(|i| i.and_then(|i| twin::position(v, i)));
+            let positions = twin::levers(v).map(|i| i.and_then(|i| twin::position(v, i)));
             self.record(positions, &pressed);
         }
 
         supplies(ui, v.config.as_ref().map(|c| c.version.as_str()), live);
-        for (i, name) in ["Left lever", "Right lever"].into_iter().enumerate() {
-            let reading = levers[i].and_then(|id| live?.levers.get(id));
-            ui.add_space(10.0);
-            ui.label(RichText::new(tr(name)).font(heading(14.0)).color(p.ink));
-            let raw = reading.map_or("—".into(), |l| l.raw.to_string());
-            let temperature = reading
-                .and_then(|l| l.temperature)
-                .map_or("—".into(), |t| format!("{t} °C"));
-            ui.label(format!("{} {raw} · {temperature}", tr("Sensor")));
-            let status = reading.map_or("—".into(), |l| {
-                let status = *STATUS.get(usize::from(l.status)).unwrap_or(&STATUS[0]);
-                match l.fault {
-                    0 => tr(status).to_owned(),
-                    fault => format!("{} · {} {fault}", tr(status), tr("Drive fault")),
-                }
-            });
-            ui.label(status);
-            if let Some((low, high)) = self.ranges[i] {
-                let percent = |n: f32| format!("{}%", (n * 100.0).round());
-                ui.label(format!(
-                    "{} · {} – {}",
-                    tr("Travel recorded"),
-                    percent(low),
-                    percent(high)
-                ));
-            }
-            ui.add_space(4.0);
-            ui.separator();
+        for side in Side::ALL {
+            let reading = twin::lever(v, side).and_then(|i| live?.levers.get(i));
+            lever(ui, side, reading, self.ranges[side.index()]);
         }
-
         ui.add_space(8.0);
         self.rings(ui, &pressed);
         ui.add_space(4.0);
@@ -143,81 +136,64 @@ impl Panel {
             tr("Move both levers and press the buttons. Numbers are protocol bits."),
         );
         ui.add_space(8.0);
-
-        let idle = live.is_some_and(|l| l.playing == Some(false));
-        let record = tr(if self.recording {
-            "Stop recording"
-        } else {
-            "Record travel and buttons"
-        });
-        let enabled = live.is_some() && (self.recording || idle);
-        if ui
-            .add_enabled_ui(enabled, |ui| {
-                kit::wide_button(ui, record, kit::Button::Normal)
-            })
-            .inner
-            .clicked()
-        {
-            if !self.recording {
-                (self.ranges, self.buttons) = Default::default();
-            }
-            self.recording = !self.recording;
-        }
-
-        let free = can_test(live);
-        let busy = self.answer.is_some();
+        self.record_button(ui, live);
         ui.add_space(6.0);
-        ui.horizontal(|ui| {
-            let stop = 110.0;
-            let start = ui.available_width() - stop - ui.spacing().item_spacing.x;
-            let height = 40.0;
-            ui.allocate_ui(vec2(start, height), |ui| {
-                if ui
-                    .add_enabled_ui(free && !busy, |ui| {
-                        kit::wide_button(ui, tr("Test lamps"), kit::Button::Normal)
-                    })
-                    .inner
-                    .clicked()
-                {
-                    self.lamps(cx, true);
-                }
-            });
-            ui.allocate_ui(vec2(stop, height), |ui| {
-                let enabled = live.is_some_and(|l| l.playing.is_some()) && !busy;
-                if ui
-                    .add_enabled_ui(enabled, |ui| {
-                        kit::wide_button(ui, tr("Stop test"), kit::Button::Normal)
-                    })
-                    .inner
-                    .clicked()
-                {
-                    self.lamps(cx, false);
-                }
-            });
-        });
+        self.lamp_buttons(ui, cx, live);
         ui.add_space(6.0);
-        let report = tr("Copy service report");
-        if ui
-            .add_enabled_ui(live.is_some(), |ui| {
-                kit::wide_button(ui, report, kit::Button::Normal)
-            })
-            .inner
-            .clicked()
-        {
+        if wide_button(ui, tr("Copy service report"), live.is_some()) {
             let text = self.report(v.config.as_ref(), live, SystemTime::now());
             ui.ctx().copy_text(text);
             self.message = Some(/* tr */ "Report copied");
         }
         ui.add_space(6.0);
-        let message = self.message.or((!free).then_some(
+        let message = self.message.or((!can_test(live)).then_some(
             /* tr */ "Connect the desk and close the game before testing.",
         ));
         if let Some(message) = message {
-            let text = ui.label(RichText::new(tr(message)).size(13.0).color(p.ink));
+            let text = ui.label(
+                RichText::new(tr(message))
+                    .size(13.0)
+                    .color(Palette::get().ink),
+            );
             ui.ctx().accesskit_node_builder(text.id, |node| {
                 node.set_live(egui::accesskit::Live::Polite)
             });
         }
+    }
+
+    fn record_button(&mut self, ui: &mut Ui, live: Option<&Live>) {
+        let label = tr(if self.recording {
+            "Stop recording"
+        } else {
+            "Record travel and buttons"
+        });
+        let quiet = live.is_some_and(|l| l.playing == Some(false));
+        if wide_button(ui, label, live.is_some() && (self.recording || quiet)) {
+            if !self.recording {
+                (self.ranges, self.buttons) = Default::default();
+            }
+            self.recording = !self.recording;
+        }
+    }
+
+    fn lamp_buttons(&mut self, ui: &mut Ui, cx: &Cx<'_>, live: Option<&Live>) {
+        const HEIGHT: f32 = 40.0;
+        const STOP: f32 = 110.0;
+        let busy = self.request.is_some();
+        ui.horizontal(|ui| {
+            let start = ui.available_width() - STOP - ui.spacing().item_spacing.x;
+            ui.allocate_ui(vec2(start, HEIGHT), |ui| {
+                if wide_button(ui, tr("Test lamps"), can_test(live) && !busy) {
+                    self.lamps(cx, true);
+                }
+            });
+            ui.allocate_ui(vec2(STOP, HEIGHT), |ui| {
+                let answers = live.is_some_and(|l| l.playing.is_some());
+                if wide_button(ui, tr("Stop test"), answers && !busy) {
+                    self.lamps(cx, false);
+                }
+            });
+        });
     }
 
     fn lamps(&mut self, cx: &Cx<'_>, on: bool) {
@@ -227,16 +203,16 @@ impl Panel {
             answer.send(desk::test_lamps(on, bridge).is_ok()).ok();
             Ok(())
         });
-        self.answer = Some((on, heard));
+        self.request = Some(Request { on, answer: heard });
         // A refused stop leaves the test to be stopped when the page is left.
         self.lamps_on |= on;
     }
 
     fn hear(&mut self) {
-        let Some((on, heard)) = &self.answer else {
+        let Some(Request { on, answer }) = &self.request else {
             return;
         };
-        let Ok(taken) = heard.try_recv() else { return };
+        let Ok(taken) = answer.try_recv() else { return };
         self.message = Some(match (taken, on) {
             (false, _) =>
             /* tr */
@@ -258,7 +234,7 @@ impl Panel {
         if taken != *on {
             self.lamps_on = false;
         }
-        self.answer = None;
+        self.request = None;
     }
 
     pub(super) fn record(&mut self, positions: [Option<f32>; 2], pressed: &[u8]) {
@@ -269,8 +245,11 @@ impl Panel {
         }
         for (range, position) in self.ranges.iter_mut().zip(positions) {
             if let Some(at) = position {
-                let (low, high) = range.unwrap_or((at, at));
-                *range = Some((low.min(at), high.max(at)));
+                let before = range.unwrap_or(Travel { low: at, high: at });
+                *range = Some(Travel {
+                    low: before.low.min(at),
+                    high: before.high.max(at),
+                });
             }
         }
     }
@@ -319,7 +298,7 @@ impl Panel {
     ) -> String {
         let ranges = self
             .ranges
-            .map(|r| r.map_or(Value::Array(Vec::new()), |(low, high)| json!([low, high])));
+            .map(|r| r.map_or(json!([]), |r| json!([r.low, r.high])));
         let report = json!({
             "date": format!("{:.3}", jiff::Timestamp::try_from(date).unwrap_or_default()),
             "version": config.map(|c| &c.version),
@@ -329,6 +308,36 @@ impl Panel {
         });
         format!("{report:#}")
     }
+}
+
+/// True when it was clicked.
+fn wide_button(ui: &mut Ui, label: &str, enabled: bool) -> bool {
+    let button = |ui: &mut Ui| kit::wide_button(ui, label, kit::Button::Normal);
+    ui.add_enabled_ui(enabled, button).inner.clicked()
+}
+
+/// What the desk says about a lever, and how far it went in a recording.
+fn lever(ui: &mut Ui, side: Side, reading: Option<&Reading>, travel: Option<Travel>) {
+    let none = || "—".to_owned();
+    ui.add_space(10.0);
+    let name = RichText::new(side_name(side)).font(heading(14.0));
+    ui.label(name.color(Palette::get().ink));
+    let raw = reading.map_or_else(none, |l| l.raw.to_string());
+    let temperature = reading
+        .and_then(|l| l.temperature)
+        .map_or_else(none, |t| format!("{t} °C"));
+    ui.label(format!("{} {raw} · {temperature}", tr("Sensor")));
+    ui.label(reading.map_or_else(none, |l| match l.fault {
+        0 => status(l.status).to_owned(),
+        fault => format!("{} · {} {fault}", status(l.status), tr("Drive fault")),
+    }));
+    if let Some(Travel { low, high }) = travel {
+        let percent = |n: f32| format!("{}%", (n * 100.0).round());
+        let recorded = tr("Travel recorded");
+        ui.label(format!("{recorded} · {} – {}", percent(low), percent(high)));
+    }
+    ui.add_space(4.0);
+    ui.separator();
 }
 
 /// Firmware and the three voltages.

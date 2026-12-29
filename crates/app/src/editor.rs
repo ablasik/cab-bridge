@@ -352,19 +352,16 @@ impl Editor {
     fn dialogs(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {
         match self.dialog.take() {
             None => {}
-            Some(Dialog::Discard(then)) => {
-                let text = tr("You have unsaved changes. Discard them?");
-                match widgets::ask(ui.ctx(), tr("Unsaved changes"), text, tr("Discard")) {
-                    None => self.dialog = Some(Dialog::Discard(then)),
-                    Some(false) => {}
-                    Some(true) => {
-                        if self.changes_active(cx, &then) {
-                            cx.draft.discard();
-                        }
-                        self.run(cx, then);
+            Some(Dialog::Discard(then)) => match widgets::ask_to_discard(ui.ctx()) {
+                None => self.dialog = Some(Dialog::Discard(then)),
+                Some(false) => {}
+                Some(true) => {
+                    if self.changes_active(cx, &then) {
+                        cx.draft.discard();
                     }
+                    self.run(cx, then);
                 }
-            }
+            },
             Some(Dialog::Delete) => {
                 let name = self.selected.clone().unwrap_or_default();
                 let title = i18n::format(r#"Delete "{name}"?"#, &[("name", &name)]);

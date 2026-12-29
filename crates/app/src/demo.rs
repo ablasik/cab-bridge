@@ -1,33 +1,33 @@
 //! A desk without a desk: the window shows made-up inputs instead of real ones. Only the view is
 //! replaced, the bridge never hears of it.
 
-use crate::number;
-use dragon_bridge_scene::Part;
-use dragon_bridge_ui as kit;
-use egui::{RichText, Sense, Stroke, Ui, vec2};
+use dragon_bridge::models::{AXIS_CENTER, AXIS_MAX, LampColor, axis_at};
+use dragon_bridge_scene::{Knob, Part, Side};
+use dragon_bridge_ui::{self as kit, Palette, rgb};
+use egui::{Color32, RichText, Sense, Stroke, Ui, vec2};
 use serde_json::json;
 
 use crate::controller::DESK_FIRMWARE;
-use crate::desk_buttons::{DESK_BUTTONS, name_of};
+use crate::desk_buttons::{DESK_BUTTONS, DeskButton, name_of};
 use crate::i18n::tr;
 use crate::live::View;
+use crate::number;
 use crate::page::{Draft, Nav, Page};
-use crate::twin::RINGS;
-use crate::widgets::{self, heading, note};
-use dragon_bridge_ui::Palette;
+use crate::twin::{self, RINGS};
+use crate::widgets::{self, heading, note, side_name};
 
 /// How often the replay moves, and how long a clicked button stays down.
 const STEP: f64 = 0.08;
 const HELD: f64 = 0.32;
-const FULL: f64 = 16383.0;
 
 /// The lamps of the screen, in its order.
 const LAMPS: [u8; 8] = [6, 11, 60, 61, 3, 5, 62, 63];
 
 #[derive(Clone, Debug, PartialEq)]
 struct State {
-    /// Drive lever and train brake from 0 to 1.
+    /// The levers by [`Side`], from 0 to 1.
     axes: [f64; 2],
+    /// Clicks of the knobs, by [`Knob`].
     turns: [i32; 2],
     pressed: Vec<u8>,
     lit: Vec<u8>,
@@ -81,7 +81,10 @@ fn sample(seconds: f64) -> State {
 /// A click: a knob turns by one, a button goes down and toggles its lamp. The direction has one lamp.
 fn press(state: &mut State, part: Part) {
     match part {
-        Part::Knob(i) => state.turns[i] = (state.turns[i] + 1) % 24,
+        Part::Knob(knob) => {
+            let turns = &mut state.turns[knob.index()];
+            *turns = (*turns + 1) % 24;
+        }
         Part::Button(id) if RINGS.contains(&id) => {
             let was = state.lit.contains(&id);
             if id < 3 {
@@ -98,12 +101,21 @@ fn press(state: &mut State, part: Part) {
     }
 }
 
-fn lamp_color(button: u8) -> (&'static str, u32) {
+fn lamp_color(button: u8) -> LampColor {
     match button {
-        0..3 => ("white", 0xffffff),
-        6 | 60 => ("red", 0xff414a),
-        11 | 61 => ("orange", 0xffbc36),
-        _ => ("green", 0x58e690),
+        0..3 => LampColor::White,
+        6 | 60 => LampColor::Red,
+        11 | 61 => LampColor::Orange,
+        _ => LampColor::Green,
+    }
+}
+
+/// A lamp in the list of the buttons.
+fn dot(color: LampColor) -> Color32 {
+    match color {
+        LampColor::Orange => rgb(0xffbc36),
+        LampColor::Green => rgb(0x58e690),
+        other => twin::color(other),
     }
 }
 
@@ -166,7 +178,7 @@ impl Demo {
     fn fake(&self, mut v: View) -> View {
         let state = &self.state;
         let [drive, brake] = state.axes;
-        let raw = state.axes.map(|a| number::whole(a * FULL));
+        let raw = state.axes.map(axis_at);
         v.port = Some("demo".into());
         v.game = true;
         v.hear_a_frame();
@@ -174,7 +186,7 @@ impl Demo {
         v.controller.buttons = state.pressed.iter().fold(0, |mask, n| mask | 1 << n);
 
         let lever = |source, brake: u8, feel| {
-            json!({"source": source, "points": 7, "low": 0, "neutral": 8192, "high": 16383,
+            json!({"source": source, "points": 7, "low": 0, "neutral": AXIS_CENTER, "high": AXIS_MAX,
                 "brake": brake, "feel": feel})
         };
         v.config = serde_json::from_value(json!({"version": DESK_FIRMWARE, "revision": 1,
@@ -182,7 +194,7 @@ impl Demo {
         .ok();
         let lit = state.lit.iter().fold(0u64, |mask, n| mask | 1 << n);
         v.live = serde_json::from_value(json!({"revision": 1, "lampSupply": true,
-            "lightTurn": state.turns[0], "menuTurn": state.turns[1],
+            "lightTurn": state.turns[Knob::Lights.index()], "menuTurn": state.turns[Knob::Menu.index()],
             "lights": format!("{lit:x}"),
             "levers": [{"raw": raw[0], "status": 1}, {"raw": raw[1], "status": 1}]}))
         .ok();
@@ -218,7 +230,7 @@ impl Demo {
                     &name_of(button, true)
                 };
                 json!({"index": i, "name": name, "mqttTopic": format!("demo{button}"),
-                    "color": lamp_color(button).0, "button": button})
+                    "color": lamp_color(button), "button": button})
             })
             .collect();
         v.profile = serde_json::from_value(json!({"name": "36WEd Impuls 2",
@@ -253,9 +265,9 @@ impl Demo {
         self.release = self.now + HELD;
     }
 
-    fn move_lever(&mut self, lever: usize, to: f64) {
+    fn move_lever(&mut self, side: Side, to: f64) {
         self.pause();
-        self.state.axes[lever] = to;
+        self.state.axes[side.index()] = to;
     }
 
     fn toggle_lights(&mut self) {
@@ -283,14 +295,13 @@ impl Demo {
                 ui.set_width(ui.available_width());
                 note(ui, tr("Click a button or turn a knob · Drag to rotate"));
                 ui.columns(2, |columns| {
-                    for (i, ui) in columns.iter_mut().enumerate() {
-                        let name = tr(if i == 0 { "Left lever" } else { "Right lever" });
-                        let mut percent = (self.state.axes[i] * 100.0).round();
-                        let label = ui.label(format!("{name} · {percent:.0}%"));
+                    for (side, ui) in Side::ALL.into_iter().zip(columns) {
+                        let mut percent = (self.state.axes[side.index()] * 100.0).round();
+                        let label = ui.label(format!("{} · {percent:.0}%", side_name(side)));
                         let slider =
                             kit::slider(ui, &mut percent, 0.0..=100.0, 1.0).labelled_by(label.id);
                         if slider.changed() {
-                            self.move_lever(i, percent / 100.0);
+                            self.move_lever(side, percent / 100.0);
                         }
                     }
                 });
@@ -335,24 +346,29 @@ impl Demo {
         widgets::title(ui, format!("{title} · {}", tr("Local demo")));
         ui.add_space(10.0);
         if page == Page::Levers {
-            for (axis, name) in self.state.axes.iter().zip(["Left lever", "Right lever"]) {
-                widgets::subtitle(ui, format!("{} · {:.0}%", tr(name), axis * 100.0));
-                widgets::bar(ui, number::narrow(*axis));
+            for side in Side::ALL {
+                let part = self.state.axes[side.index()];
+                widgets::subtitle(ui, format!("{} · {:.0}%", side_name(side), part * 100.0));
+                widgets::bar(ui, number::narrow(part));
             }
             return true;
         }
-        for (button, name, ..) in DESK_BUTTONS {
+        for DeskButton {
+            index: button,
+            name,
+            ..
+        } in DESK_BUTTONS
+        {
             let lit = self.state.lit.contains(&button);
             ui.horizontal(|ui| {
                 let (ring, _) = ui.allocate_exact_size(vec2(20.0, 20.0), Sense::hover());
                 let color = if lit {
-                    let [_, r, g, b] = lamp_color(button).1.to_be_bytes();
-                    egui::Color32::from_rgb(r, g, b)
+                    dot(lamp_color(button))
                 } else {
                     Palette::get().line
                 };
                 // Dark inside, so a white lamp shows on a light panel too.
-                let dark = egui::Color32::from_rgb(0x1e, 0x29, 0x3b);
+                let dark = rgb(0x1e293b);
                 ui.painter()
                     .circle(ring.center(), 8.0, dark, Stroke::new(3.0, color));
                 let kind = if lit {

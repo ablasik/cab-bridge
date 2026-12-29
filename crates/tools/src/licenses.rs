@@ -4,9 +4,9 @@
 //! Needs the crates (cargo fetch) and the Arduino libraries (cargo tool firmware, once).
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
-use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::{fmt, fs};
 
 use regex_lite::Regex;
 use serde::{Deserialize, Serialize};
@@ -20,19 +20,44 @@ use crate::{Done, Error, command, root};
 /// What the app shows, and the notices of a release are made from: the app and the firmware.
 pub const APP: &str = "crates/app/assets/licenses.json";
 const SITE: &str = "crates/site/assets/licenses.json";
-/// The lists with the crate and the systems each is made for.
-const LISTS: [(&str, &str, &[&str]); 2] = [
-    (
-        APP,
-        "dragon-bridge-app",
-        &[
-            "x86_64-pc-windows-msvc",
-            "aarch64-apple-darwin",
-            "x86_64-unknown-linux-gnu",
-        ],
-    ),
-    (SITE, "dragon-bridge-web", &["wasm32-unknown-unknown"]),
-];
+
+/// A system that something is built for.
+#[derive(Clone, Copy)]
+enum Target {
+    Windows,
+    Mac,
+    Linux,
+    Browser,
+}
+
+impl Target {
+    fn triple(self) -> &'static str {
+        match self {
+            Self::Windows => "x86_64-pc-windows-msvc",
+            Self::Mac => "aarch64-apple-darwin",
+            Self::Linux => "x86_64-unknown-linux-gnu",
+            Self::Browser => "wasm32-unknown-unknown",
+        }
+    }
+}
+
+/// Something that we pass on and that has a list of licences.
+struct Product {
+    list: &'static str,
+    package: &'static str,
+    targets: &'static [Target],
+}
+
+const DESKTOP: Product = Product {
+    list: APP,
+    package: "dragon-bridge-app",
+    targets: &[Target::Windows, Target::Mac, Target::Linux],
+};
+const WEBSITE: Product = Product {
+    list: SITE,
+    package: "dragon-bridge-web",
+    targets: &[Target::Browser],
+};
 const STANDARD: &str = "Rust standard library";
 const NOTICES: &str = "crates/tools/notices";
 pub const SKETCH: &str = "src-firmware/firmware/sketch.yaml";
@@ -57,9 +82,54 @@ pub struct List {
     pub texts: BTreeMap<String, String>,
 }
 
+/// Where a piece of software comes from.
+#[derive(Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Kind {
+    Crate,
+    /// Carried in the repository.
+    File,
+    /// A library of the Arduino package manager.
+    Arduino,
+    Firmware,
+}
+
+impl fmt::Display for Kind {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::Crate => "crate",
+            Self::File => "file",
+            Self::Arduino => "arduino",
+            Self::Firmware => "firmware",
+        })
+    }
+}
+
+/// A published crate.
+#[derive(PartialEq, Eq, PartialOrd, Ord)]
+struct CrateId {
+    name: String,
+    version: String,
+}
+
+impl fmt::Display for CrateId {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}@{}", self.name, self.version)
+    }
+}
+
+/// Software to be listed, with the texts that came along.
+struct Found<'a> {
+    kind: Kind,
+    name: &'a str,
+    version: &'a str,
+    license: &'a str,
+    texts: Vec<String>,
+}
+
 #[derive(Deserialize, Serialize)]
 pub struct Entry {
-    pub kind: String,
+    pub kind: Kind,
     pub name: String,
     pub version: String,
     pub license: String,
@@ -118,7 +188,8 @@ fn decisions() -> Result<HashMap<String, Decision>, Error> {
 pub fn check() -> Done {
     let now = inputs()?;
     let decisions = decisions()?;
-    for (file, of, targets) in LISTS {
+    for product in [DESKTOP, WEBSITE] {
+        let file = product.list;
         let list: List = serde_json::from_str(&read(file)?)?;
         if list.inputs != now {
             return Err(format!(
@@ -126,18 +197,21 @@ pub fn check() -> Done {
             )
             .into());
         }
-        complete(&list, &decisions, &used(of, targets)?)
+        complete(&list, &decisions, &used(&product)?)
             .map_err(|e| format!("{file}: {e}. Run cargo tool licenses."))?;
     }
     Ok(())
 }
 
 /// Nothing is missing in a list: a digest of the inputs does not see that.
-fn complete(list: &List, decisions: &HashMap<String, Decision>, used: &BTreeSet<String>) -> Done {
-    let crates = list.entries.iter().filter(|e| e.kind == "crate");
+fn complete(list: &List, decisions: &HashMap<String, Decision>, used: &BTreeSet<CrateId>) -> Done {
+    let crates = list.entries.iter().filter(|e| e.kind == Kind::Crate);
     let listed: BTreeSet<_> = crates
         .filter(|e| e.name != STANDARD)
-        .map(|e| format!("{}@{}", e.name, e.version))
+        .map(|e| CrateId {
+            name: e.name.clone(),
+            version: e.version.clone(),
+        })
         .collect();
     // Another feature changes the crates without changing the lock file.
     if let Some(other) = listed.symmetric_difference(used).next() {
@@ -195,21 +269,34 @@ fn header_comment(file: &Path) -> Result<String, Error> {
     Ok(lines.collect::<Vec<_>>().join("\n").trim().into())
 }
 
-/// The crates of others in one of ours on the given systems, as name@version.
-fn used(of: &str, targets: &[&str]) -> Result<BTreeSet<String>, Error> {
+/// The crates of others in a product.
+fn used(product: &Product) -> Result<BTreeSet<CrateId>, Error> {
     let mut found = BTreeSet::new();
-    for target in targets {
+    for target in product.targets {
         // The tree knows better than the metadata which features are on without the tests.
         let tree = cargo(&[
-            "tree", "--locked", "-p", of, "--target", target, "-e", "normal", "--prefix", "none",
-            "--format", "{p}",
+            "tree",
+            "--locked",
+            "-p",
+            product.package,
+            "--target",
+            target.triple(),
+            "-e",
+            "normal",
+            "--prefix",
+            "none",
+            "--format",
+            "{p}",
         ])?;
         for line in tree.lines() {
             let mut words = line.split(' ');
             if let (Some(name), Some(version)) = (words.next(), words.next())
                 && !name.starts_with("dragon-bridge")
             {
-                found.insert(format!("{name}@{}", version.trim_start_matches('v')));
+                found.insert(CrateId {
+                    name: name.into(),
+                    version: version.trim_start_matches('v').into(),
+                });
             }
         }
     }
@@ -235,14 +322,14 @@ impl Collector {
         })
     }
 
-    fn add(
-        &mut self,
-        kind: &str,
-        name: &str,
-        version: &str,
-        license: &str,
-        texts: Vec<String>,
-    ) -> Done {
+    fn add(&mut self, found: Found) -> Done {
+        let Found {
+            kind,
+            name,
+            version,
+            license,
+            texts,
+        } = found;
         let id = format!("{kind}:{name}");
         let fetched = self.sources.get(&id);
         let texts = match fetched {
@@ -270,7 +357,7 @@ impl Collector {
         });
         let texts = numbers.collect();
         self.entries.push(Entry {
-            kind: kind.into(),
+            kind,
             name: name.into(),
             version: version.into(),
             license,
@@ -282,14 +369,16 @@ impl Collector {
         Ok(())
     }
 
-    /// Normal dependencies of one of our crates on the given systems.
-    fn crates(&mut self, of: &str, targets: &[&str]) -> Done {
+    /// Normal dependencies of a product.
+    fn crates(&mut self, product: &Product) -> Done {
         let meta = cargo(&["metadata", "--locked", "--format-version", "1"])?;
         let meta: Value = serde_json::from_str(&meta)?;
-        for id in used(of, targets)? {
+        // By their whole text, so that egui-wgpu stands before egui as it always did.
+        let mut all: Vec<_> = used(product)?.into_iter().collect();
+        all.sort_by_cached_key(CrateId::to_string);
+        for id in all {
             let mut packages = meta["packages"].as_array().into_iter().flatten();
-            let (name, version) = id.split_once('@').unwrap_or((&id, ""));
-            let package = packages.find(|p| p["name"] == name && p["version"] == version);
+            let package = packages.find(|p| p["name"] == id.name && p["version"] == id.version);
             let package = package.ok_or_else(|| format!("{id}: not in the metadata"))?;
             let text = |key: &str| package[key].as_str().unwrap_or_default();
             let (name, license) = (text("name"), text("license"));
@@ -315,17 +404,23 @@ impl Collector {
                     "{license}\n\nAuthors: {authors}\nThe published crate has no licence file. Text: {place}"
                 ));
             }
-            self.add("crate", name, text("version"), license, texts)?;
+            self.add(Found {
+                kind: Kind::Crate,
+                name,
+                version: text("version"),
+                license,
+                texts,
+            })?;
         }
         let version = said("rustc", &["--version"])?;
         let version = version.split(' ').nth(1).unwrap_or("?").to_string();
-        self.add(
-            "crate",
-            STANDARD,
-            &version,
-            "MIT OR Apache-2.0",
-            vec![rust_text("MIT.txt")?, rust_text("Apache-2.0.txt")?],
-        )
+        self.add(Found {
+            kind: Kind::Crate,
+            name: STANDARD,
+            version: &version,
+            license: "MIT OR Apache-2.0",
+            texts: vec![rust_text("MIT.txt")?, rust_text("Apache-2.0.txt")?],
+        })
     }
 
     /// Fonts and code that we carry in the repository.
@@ -335,18 +430,30 @@ impl Collector {
             ("IBM Plex Mono", "OFL-Plex-Mono.txt"),
         ] {
             let text = read(Path::new("crates/ui/fonts").join(file))?;
-            self.add("file", name, "", "OFL-1.1", vec![text])?;
+            self.add(Found {
+                kind: Kind::File,
+                name,
+                version: "",
+                license: "OFL-1.1",
+                texts: vec![text],
+            })?;
         }
         let text = read(Path::new(NOTICES).join("solidcraft.txt"))?;
         let name = "SolidCraft (fonts and texts of crates/ui are adapted from it)";
-        self.add("file", name, "", "MIT", vec![text])
+        self.add(Found {
+            kind: Kind::File,
+            name,
+            version: "",
+            license: "MIT",
+            texts: vec![text],
+        })
     }
 
     /// What the .uf2 images contain.
     fn firmware(&mut self) -> Done {
         let data = arduino_data().ok_or("no Arduino data: run cargo tool firmware once")?;
         let sketch = read(SKETCH)?;
-        for (name, version) in libraries(&sketch) {
+        for Library { name, version } in libraries(&sketch) {
             // Read from the files of the library. A new one fails here.
             let license = match name.as_str() {
                 // It has no licence file: its README says "MIT license, all text above must be included".
@@ -360,7 +467,13 @@ impl Collector {
             if name.contains("ST7735") {
                 texts.push(read(folder.join("README.txt"))?);
             }
-            self.add("arduino", &name, &version, license, texts)?;
+            self.add(Found {
+                kind: Kind::Arduino,
+                name: &name,
+                version: &version,
+                license,
+                texts,
+            })?;
         }
 
         // The core and what it links into the image, checked in the linker map of the build.
@@ -392,15 +505,21 @@ impl Collector {
             ),
         ] {
             let text = read(folder.join(file))?;
-            self.add("firmware", name, &core, license, vec![text])?;
+            self.add(Found {
+                kind: Kind::Firmware,
+                name,
+                version: &core,
+                license,
+                texts: vec![text],
+            })?;
         }
-        self.add(
-            "firmware",
-            "CYW43439 Wi-Fi radio firmware (Pico 2 W only)",
-            &core,
-            "LicenseRef-unknown-radio-blob",
-            vec![],
-        )?;
+        self.add(Found {
+            kind: Kind::Firmware,
+            name: "CYW43439 Wi-Fi radio firmware (Pico 2 W only)",
+            version: &core,
+            license: "LicenseRef-unknown-radio-blob",
+            texts: vec![],
+        })?;
         // Other code in the image, seen in the linker maps of both boards.
         for (name, file) in [
             (
@@ -413,35 +532,53 @@ impl Collector {
             ),
         ] {
             let text = header_comment(&folder.join(file))?;
-            self.add("firmware", name, &core, "MIT", vec![text])?;
+            self.add(Found {
+                kind: Kind::Firmware,
+                name,
+                version: &core,
+                license: "MIT",
+                texts: vec![text],
+            })?;
         }
         // The toolchain ships no licence files. The Rust toolchain carries the same GCC exception and GPL texts.
-        self.add(
-            "firmware",
-            "libgcc and libstdc++ (GCC runtime of the toolchain)",
-            "GCC 16.1.0",
-            "GPL-3.0-or-later WITH GCC-exception-3.1",
-            vec![
+        self.add(Found {
+            kind: Kind::Firmware,
+            name: "libgcc and libstdc++ (GCC runtime of the toolchain)",
+            version: "GCC 16.1.0",
+            license: "GPL-3.0-or-later WITH GCC-exception-3.1",
+            texts: vec![
                 rust_text("GCC-exception-3.1.txt")?,
                 rust_text("GPL-3.0-or-later.txt")?,
             ],
-        )?;
-        self.add(
-            "firmware",
-            "newlib (libc, libm, libgloss of the toolchain)",
-            "toolchain 5.0.0",
-            "LicenseRef-newlib",
-            vec![],
-        )?;
+        })?;
+        self.add(Found {
+            kind: Kind::Firmware,
+            name: "newlib (libc, libm, libgloss of the toolchain)",
+            version: "toolchain 5.0.0",
+            license: "LicenseRef-newlib",
+            texts: vec![],
+        })?;
         // Two hinted faces, drawn into ips_assets.h.
         let roboto = read(Path::new(NOTICES).join("roboto.txt"))?;
-        self.add("firmware", "Roboto", "2.001047", "Apache-2.0", vec![roboto])?;
+        self.add(Found {
+            kind: Kind::Firmware,
+            name: "Roboto",
+            version: "2.001047",
+            license: "Apache-2.0",
+            texts: vec![roboto],
+        })?;
         let htmx = read(HTMX)?;
         let version = Regex::new(r"htmx (\d[\w.]*)")?.captures(&htmx);
         let version = version.filter(|_| htmx.contains("Zero-Clause BSD"));
         let version = version.ok_or("htmx.js.h: no version or licence line")?;
         let text = read("crates/tools/htmx-license.txt")?;
-        self.add("firmware", "htmx", &version[1], "0BSD", vec![text])
+        self.add(Found {
+            kind: Kind::Firmware,
+            name: "htmx",
+            version: &version[1],
+            license: "0BSD",
+            texts: vec![text],
+        })
     }
 
     fn write(self, file: &str) -> Done {
@@ -463,12 +600,20 @@ impl Collector {
     }
 }
 
-/// Name and version of each Arduino library of the sketch.
-pub fn libraries(sketch: &str) -> Vec<(String, String)> {
+/// An Arduino library of the sketch.
+pub struct Library {
+    pub name: String,
+    pub version: String,
+}
+
+pub fn libraries(sketch: &str) -> Vec<Library> {
     let line = Regex::new(r"(?m)- ([^\n(]+?) \((\d[^)]*)\)$").expect("a fixed expression");
     line.captures_iter(sketch)
-        .map(|m| (m[1].to_string(), m[2].to_string()))
-        .filter(|(name, _)| !name.starts_with("platform:"))
+        .map(|m| Library {
+            name: m[1].to_string(),
+            version: m[2].to_string(),
+        })
+        .filter(|l| !l.name.starts_with("platform:"))
         .collect()
 }
 
@@ -531,13 +676,12 @@ fn rust_text(file: &str) -> Result<String, Error> {
 pub fn write() -> Done {
     let mut app = Collector::new()?;
     app.own_copies()?;
-    let [(app_file, of, targets), (site_file, web, browser)] = LISTS;
-    app.crates(of, targets)?;
+    app.crates(&DESKTOP)?;
     app.firmware()?;
-    app.write(app_file)?;
+    app.write(DESKTOP.list)?;
     let mut site = Collector::new()?;
-    site.crates(web, browser)?;
-    site.write(site_file)
+    site.crates(&WEBSITE)?;
+    site.write(WEBSITE.list)
 }
 
 #[cfg(test)]
@@ -547,8 +691,7 @@ mod tests {
     #[test]
     fn a_list_without_entries_or_texts_is_refused() {
         let decisions = decisions().unwrap();
-        let (_, of, targets) = LISTS[0];
-        let used = used(of, targets).unwrap();
+        let used = used(&DESKTOP).unwrap();
         let refused = |change: fn(&mut List)| {
             let mut list: List = serde_json::from_str(&read(APP).unwrap()).unwrap();
             change(&mut list);

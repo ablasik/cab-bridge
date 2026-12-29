@@ -285,15 +285,15 @@ pub fn number_field<T: Numeric>(
     .inner
 }
 
-/// Tabs over the whole width. True when another one was chosen.
-pub fn segmented(ui: &mut Ui, chosen: &mut usize, labels: &[&str]) -> bool {
+/// Tabs over the whole width, each value with its label. True when another one was chosen.
+pub fn segmented<T: Copy + PartialEq>(ui: &mut Ui, chosen: &mut T, tabs: &[(T, &str)]) -> bool {
     let p = Palette::get();
     let before = *chosen;
     let (whole, _) =
         ui.allocate_exact_size(vec2(ui.available_width(), HEIGHT + 4.0), Sense::hover());
     ui.painter().rect_filled(whole, RADIUS + 2, p.hover);
-    let width = (whole.width() - 6.0) / labels.len().max(1) as f32;
-    for (i, label) in labels.iter().enumerate() {
+    let width = (whole.width() - 6.0) / tabs.len().max(1) as f32;
+    for (i, (value, label)) in tabs.iter().enumerate() {
         let left = whole.left() + 3.0 + i as f32 * width;
         let at = Rect::from_min_size(
             pos2(left, whole.top() + 3.0),
@@ -301,13 +301,13 @@ pub fn segmented(ui: &mut Ui, chosen: &mut usize, labels: &[&str]) -> bool {
         );
         let tab = ui.interact(
             at,
-            ui.scope_id().with(("segment", i, labels[0])),
+            ui.scope_id().with(("segment", i, tabs[0].1)),
             Sense::click(),
         );
         if tab.clicked() {
-            *chosen = i;
+            *chosen = *value;
         }
-        let on = *chosen == i;
+        let on = *chosen == *value;
         let enabled = ui.is_enabled();
         tab.widget_info(|| WidgetInfo::selected(Role::Button, enabled, on, *label));
         if on {

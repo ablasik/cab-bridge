@@ -8,13 +8,14 @@ use fancy_regex::Regex;
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 
-use super::kicad::{self, Board, CABLES, Pad, Part};
+use super::kicad::{self, Board, CABLES, Name, Pad, Part, Plug};
 use crate::{Done, Error, root};
 
 /// Lever modules of a desk, each with one cable of these kinds.
 const LEVERS: usize = 2;
 const TWICE: [&str; 3] = ["lid", "motor", "encoder"];
 
+/// How the name of a footprint starts, and which way round the part goes.
 const WAY: [(&str, &str); 37] = [
     (
         "XTAL",
@@ -93,10 +94,10 @@ fn table(head: Row, rows: Vec<Row>) -> Value {
     json!({"head": head, "rows": rows})
 }
 
-fn module(board: &str) -> &'static str {
+fn module(board: Name) -> &'static str {
     match board {
-        "lever" | "lid" => "lever",
-        _ => "control",
+        Name::Lever | Name::Lid => "lever",
+        Name::Main | Name::Panel | Name::Knobs => "control",
     }
 }
 
@@ -197,10 +198,12 @@ impl Project {
                 let text = "no housing with that many contacts in parts.json";
                 return Err(format!("cable {}, {count}: {text}", c.name).into());
             }
-            let ends = [(c.from.0, Some(c.from.1)), c.to];
-            for (board, plug) in ends {
-                let Some(plug) = plug else { continue };
-                let has = project.pads(board, plug)?.len();
+            for Plug {
+                board,
+                reference: plug,
+            } in [Some(&c.from), c.to.plug()].into_iter().flatten()
+            {
+                let has = project.pads(*board, plug)?.len();
                 if has != count {
                     let text = format!("cable {}: {board} {plug} has {has} contacts", c.name);
                     project.faults.push(text);
@@ -210,12 +213,12 @@ impl Project {
         Ok(project)
     }
 
-    fn board(&self, name: &str) -> Result<&Board, Error> {
+    fn board(&self, name: Name) -> Result<&Board, Error> {
         let board = self.boards.iter().find(|b| b.name == name);
         board.ok_or_else(|| format!("no board {name}").into())
     }
 
-    fn pads(&self, board: &str, plug: &str) -> Result<Vec<Pad>, Error> {
+    fn pads(&self, board: Name, plug: &str) -> Result<Vec<Pad>, Error> {
         Ok(self.board(board)?.part(plug)?.pads.clone())
     }
 
@@ -226,7 +229,7 @@ impl Project {
 
     fn pins(&self) -> Result<Value, Error> {
         let mut pins: BTreeMap<u32, (String, String)> = BTreeMap::new();
-        for p in self.pads("main", "A1")? {
+        for p in self.pads(Name::Main, "A1")? {
             if let Some(number) = p.name.strip_prefix("GP").and_then(|n| n.parse().ok()) {
                 pins.insert(number, (p.name, p.net.unwrap_or("free".into())));
             }
@@ -242,8 +245,8 @@ impl Project {
     }
 
     fn ribbon(&mut self) -> Result<Value, Error> {
-        let (l, r) = (self.pads("main", "J2")?, self.pads("main", "J7")?);
-        let (a, b) = (self.pads("lever", "J1")?, self.pads("lever", "J2")?);
+        let (l, r) = (self.pads(Name::Main, "J2")?, self.pads(Name::Main, "J7")?);
+        let (a, b) = (self.pads(Name::Lever, "J1")?, self.pads(Name::Lever, "J2")?);
         let mut rows = vec![];
         for (((l, r), a), b) in l.iter().zip(&r).zip(&a).zip(&b) {
             if [r, a, b].iter().any(|p| p.name != l.name) {
@@ -256,7 +259,7 @@ impl Project {
     }
 
     fn wide(&mut self) -> Result<Value, Error> {
-        let (m, k) = (self.pads("main", "J6")?, self.pads("knobs", "J1")?);
+        let (m, k) = (self.pads(Name::Main, "J6")?, self.pads(Name::Knobs, "J1")?);
         for (a, b) in m.iter().zip(&k) {
             if (&a.name, &a.net) != (&b.name, &b.net) {
                 let text = format!("ribbon to the knobs, pin {} differs", a.number);
@@ -275,10 +278,13 @@ impl Project {
     fn cables(&mut self) -> Result<Vec<Value>, Error> {
         let mut out = vec![];
         for c in &CABLES {
-            let (board, plug) = c.from;
-            let near = self.pads(board, plug)?;
-            let far = match c.to.1 {
-                Some(plug) => self.pads(c.to.0, plug)?,
+            let Plug {
+                board,
+                reference: plug,
+            } = &c.from;
+            let near = self.pads(*board, plug)?;
+            let far = match c.to.plug() {
+                Some(far) => self.pads(far.board, far.reference)?,
                 None => vec![],
             };
             for (i, (a, b)) in near.iter().zip(&far).enumerate() {
@@ -293,11 +299,12 @@ impl Project {
                     self.faults.push(text);
                 }
             }
-            let to = c.to.1.unwrap_or("socket");
+            let to = c.to.plug().map_or("socket", |p| p.reference);
             let length = self.length(c.name)?;
             out.push(json!(format!(
                 "**{}**, {board} {plug} → {} {to}, {length} mm along the wires",
-                c.name, c.to.0
+                c.name,
+                c.to.id()
             )));
             let head = ["Pin".into()].into_iter();
             let head = head.chain((1..=near.len()).map(|i| i.to_string()));
@@ -310,14 +317,14 @@ impl Project {
     }
 
     fn lever(&self) -> Result<Value, Error> {
-        let chip = self.pads("lever", "U1")?;
+        let chip = self.pads(Name::Lever, "U1")?;
         let on_chip = |net: &str| {
             let pad = chip.iter().rfind(|p| p.net.as_deref() == Some(net));
             pad.map(|p| p.name.clone())
                 .ok_or_else(|| format!("lever: U1 has no {net}"))
         };
         let mut rows = vec![];
-        for p in self.pads("lever", "J3")?.iter().take(6) {
+        for p in self.pads(Name::Lever, "J3")?.iter().take(6) {
             let (what, letter) = match p.name.starts_with("IN") {
                 true => ("contact", 'N'),
                 false => ("lamp", 'L'),
@@ -343,14 +350,14 @@ impl Project {
 
     fn panel(&mut self) -> Result<Value, Error> {
         let mut contacts: Vec<(String, String)> = vec![];
-        for p in self.pads("panel", "U1")? {
+        for p in self.pads(Name::Panel, "U1")? {
             if let Some(name) = p.net.as_ref().and_then(|n| n.strip_prefix("BTN_")) {
                 contacts.push((name.to_owned(), p.name));
             }
         }
         let mut lamps = BTreeMap::new();
         for chip in ["U2", "U3"] {
-            for p in self.pads("panel", chip)? {
+            for p in self.pads(Name::Panel, chip)? {
                 if let Some(name) = p.net.as_ref().and_then(|n| n.strip_prefix("LED_")) {
                     lamps.insert(name.to_owned(), format!("{chip} {}", p.name));
                 }
@@ -372,7 +379,7 @@ impl Project {
     fn sizes(&self) -> Value {
         let rows = self.boards.iter().map(|b| {
             let name = format!("`{}`", b.name);
-            row![name, size(b), module(&b.name), b.title]
+            row![name, size(b), module(b.name), b.title]
         });
         table(row!["Board", "Size mm", "Module", "Title"], rows.collect())
     }
@@ -427,15 +434,23 @@ impl Project {
             let of = count.entry(number.to_owned()).or_default();
             *of.entry(module.to_owned()).or_default() += n;
         };
-        // How JLCPCB calls the part. None: by hand.
-        let mut fitted: BTreeMap<String, Option<(String, String)>> = BTreeMap::new();
+        /// How JLCPCB calls a part.
+        struct Fitted {
+            code: String,
+            mpn: String,
+        }
+        // None: by hand.
+        let mut fitted: BTreeMap<String, Option<Fitted>> = BTreeMap::new();
         let mut passive = BTreeSet::new();
         for b in &self.boards {
             for p in &b.parts {
                 let number = self.order_number(p);
                 let pieces = if p.fp == "PICO_SOCKET" { 2 } else { 1 };
-                add(&number, module(&b.name), pieces);
-                let name = || (p.field("LCSC").to_owned(), p.field("MPN").to_owned());
+                add(&number, module(b.name), pieces);
+                let name = || Fitted {
+                    code: p.field("LCSC").to_owned(),
+                    mpn: p.field("MPN").to_owned(),
+                };
                 let machine = p.field("Assembly") != "Manual";
                 fitted.insert(number.clone(), machine.then(name));
                 if p.fp.starts_with("R_") || p.fp.starts_with("C_") {
@@ -455,8 +470,8 @@ impl Project {
             Ok(())
         };
         for c in &CABLES {
-            let ends = 1 + usize::from(c.to.1.is_some());
-            let of = module(c.from.0);
+            let ends = 1 + usize::from(c.to.plug().is_some());
+            let of = module(c.from.board);
             crimp(&housings[c.count().to_string()], of, ends)?;
             crimp(&parts["contact"], of, c.count() * ends)?;
         }
@@ -473,14 +488,25 @@ impl Project {
             crimp(socket, "lever", lever)?;
         }
 
-        /// Description, shop, price and life cycle.
-        type Bought = (String, String, Option<f64>, String);
+        #[derive(Clone)]
+        struct Bought {
+            what: String,
+            shop: String,
+            price: Option<f64>,
+            /// Where it stands in its life cycle.
+            life: String,
+        }
         let mut known: BTreeMap<String, Bought> = BTreeMap::new();
         for (number, v) in object(&parts["boards"], "boards")? {
             let word = |i: usize| text(&v[i], number).map(String::from);
             known.insert(
                 number.clone(),
-                (word(0)?, word(1)?, v[2].as_f64(), word(3)?),
+                Bought {
+                    what: word(0)?,
+                    shop: word(1)?,
+                    price: v[2].as_f64(),
+                    life: word(3)?,
+                },
             );
         }
         let plugs = object(housings, "housings")?.values();
@@ -490,12 +516,23 @@ impl Project {
             let shop = v[2].as_str().unwrap_or("TME").to_owned();
             let life = v[3].as_str().unwrap_or_default().to_owned();
             let what = format!("{series} housing for a cable");
-            known.insert(number.to_owned(), (what, shop, price, life));
+            let bought = Bought {
+                what,
+                shop,
+                price,
+                life,
+            };
+            known.insert(number.to_owned(), bought);
         }
         let mut stocked = |v: &Value, what: String| -> Done {
             let (number, price) = priced(v, &what)?;
-            let life = "in the TME catalogue".into();
-            known.insert(number.to_owned(), (what, "TME".into(), price, life));
+            let bought = Bought {
+                what,
+                shop: "TME".into(),
+                price,
+                life: "in the TME catalogue".into(),
+            };
+            known.insert(number.to_owned(), bought);
             Ok(())
         };
         stocked(
@@ -517,21 +554,23 @@ impl Project {
                     "Missing BOM description in parts.json for {number}"
                 ));
             }
-            let other = || {
-                (
-                    "resistor or capacitor".into(),
-                    "TME".into(),
-                    None,
-                    String::new(),
-                )
+            let other = || Bought {
+                what: "resistor or capacitor".into(),
+                shop: "TME".into(),
+                price: None,
+                life: String::new(),
             };
-            let (what, mut shop, price, mut life) =
-                known.get(number).cloned().unwrap_or_else(other);
+            let Bought {
+                what,
+                mut shop,
+                price,
+                mut life,
+            } = known.get(number).cloned().unwrap_or_else(other);
             let of = |module: &str| count[number].get(module).copied().unwrap_or(0);
             let (control, lever) = (of("control"), of("lever"));
             let desk = control + LEVERS * lever;
             let fit = fitted.get(number);
-            let machine = matches!(fit, Some(Some((code, _))) if code.starts_with('C'));
+            let machine = matches!(fit, Some(Some(Fitted { code, .. })) if code.starts_with('C'));
             let mut cost = String::new();
             if machine {
                 // its price is in the offer of JLCPCB
@@ -548,7 +587,7 @@ impl Project {
             let fit = match fit {
                 None => String::new(),
                 Some(None) => "by hand".into(),
-                Some(Some((code, mpn))) => supplier_name(number, code, mpn),
+                Some(Some(Fitted { code, mpn })) => supplier_name(number, code, mpn),
             };
             let (control, lever) = (some(control), some(lever));
             rows.push(row![
@@ -728,9 +767,9 @@ impl Project {
         for c in &CABLES {
             let housing = &self.parts["housings"][c.count().to_string()];
             let housing = priced(housing, "a housing")?.0.trim_start_matches("JST ");
-            let ends = 1 + usize::from(c.to.1.is_some());
-            let from = format!("{} {}", c.from.0, c.from.1);
-            let to = format!("{} {}", c.to.0, c.to.1.unwrap_or_default());
+            let ends = 1 + usize::from(c.to.plug().is_some());
+            let from = format!("{} {}", c.from.board, c.from.reference);
+            let to = format!("{} {}", c.to.id(), c.to.plug().map_or("", |p| p.reference));
             let housing = format!("{housing} × {ends}");
             rows.push((
                 c.name,
@@ -916,11 +955,7 @@ impl Project {
             }
             let sides: Vec<_> = sides.into_iter().collect();
             let layers = 2 + b.inner.len();
-            let need = if module(&b.name) == "lever" {
-                LEVERS
-            } else {
-                1
-            };
+            let need = if module(b.name) == "lever" { LEVERS } else { 1 };
             let name = format!("`{}`", b.name);
             rows.push(row![
                 name,

@@ -4,8 +4,11 @@ use leptos::either::Either;
 use leptos::prelude::*;
 use wasm_bindgen_futures::{JsFuture, spawn_local};
 
-use crate::bom::{Cables, Choices, Group, Options, Row, VAT, cost, csv, pln, printing, rows};
+use crate::bom::{
+    Cables, Choices, Group, Options, Row, VAT, Weight, cost, csv, pln, printing, rows,
+};
 use crate::data::{GITHUB, PARTS, SLICES, TABLES, USD, USD_DATE};
+use crate::names::Pieces;
 use crate::remembered::remembered;
 use crate::saved::Desk;
 use crate::scene::Scene;
@@ -63,15 +66,34 @@ fn desks(v: Option<f64>) -> u32 {
     v.unwrap_or(1.0).round().clamp(1.0, 20.0) as u32
 }
 
-/// One choice out of a few: value, name and a note.
+/// One of the values to choose from.
+struct Item<T> {
+    value: T,
+    name: &'static str,
+    note: String,
+}
+
+fn item<T>(value: T, name: &'static str, note: impl Into<String>) -> Item<T> {
+    Item {
+        value,
+        name,
+        note: note.into(),
+    }
+}
+
+/// One choice out of a few.
 #[component]
 fn Choice<T: Copy + PartialEq + Send + Sync + 'static>(
     title: &'static str,
     #[prop(into)] value: Signal<T>,
-    options: Vec<(T, &'static str, String)>,
+    options: Vec<Item<T>>,
     #[prop(into)] choose: Callback<T>,
 ) -> impl IntoView {
-    let option = move |(v, name, note): (T, &'static str, String)| {
+    let option = move |Item {
+                           value: v,
+                           name,
+                           note,
+                       }: Item<T>| {
         view! {
             <label class="choice">
                 <input
@@ -139,7 +161,7 @@ pub fn Configurator() -> impl IntoView {
     let sum = move || list.with(|l| choices.with(|c| cost(l, c)));
     let table = move || list.with(|l| choices.with(|c| csv(l, c)));
     let copied = RwSignal::new(false);
-    let nodes = RwSignal::new(Vec::<(String, u32)>::new());
+    let nodes = RwSignal::new(Vec::<Pieces>::new());
     let ballast = Memo::new(move |_| options.with(|o| o.ballast));
 
     let shown = Signal::derive(move || {
@@ -150,16 +172,11 @@ pub fn Configurator() -> impl IntoView {
             let plate = rest.split_once(' ')?.0;
             PLATES.iter().map(|p| &p.id[1..]).find(|id| *id == plate)
         };
-        let stands = |(name, _): &&(String, u32)| match spare(name) {
+        let stands = |name: &&String| match spare(name) {
             Some(plate) => plate == &own[1..],
             None => ballast || !name.contains("Ballast"),
         };
-        let standing = nodes.with(|n| {
-            n.iter()
-                .filter(stands)
-                .map(|(name, _)| name.clone())
-                .collect()
-        });
+        let standing = nodes.with(|n| n.iter().map(|n| &n.name).filter(stands).cloned().collect());
         Shown {
             stage: Stage {
                 standing,
@@ -232,8 +249,8 @@ pub fn Configurator() -> impl IntoView {
     };
     let prints = move || {
         let p = options.with(|o| printing(&SLICES, o));
-        let kilos = |(m, g): &(&str, f64)| format!("{:.2} kg of {m}", g / 1000.0);
-        let kilos: Vec<_> = p.grams.iter().map(kilos).collect();
+        let kilos = |w: &Weight| format!("{:.2} kg of {}", w.grams / 1000.0, w.material.name());
+        let kilos: Vec<_> = p.weights.iter().map(kilos).collect();
         let hours = (f64::from(p.minutes) / 60.0).round();
         format!(
             "Printing takes {hours} hours and {}, without supports.",
@@ -279,7 +296,7 @@ pub fn Configurator() -> impl IntoView {
                     title="Drive lever"
                     value=plate
                     options=PLATES.iter().enumerate()
-                        .map(|(i, p)| (i, p.name, format!("Plate {}, feel {}", p.id, p.feel)))
+                        .map(|(i, p)| item(i, p.name, format!("Plate {}, feel {}", p.id, p.feel)))
                         .collect()
                     choose=move |i| saved.update(|s| s.plate = i)
                 />
@@ -287,15 +304,15 @@ pub fn Configurator() -> impl IntoView {
                 <Choice
                     title="Connection to the computer"
                     value=Signal::derive(move || options.with(|o| o.wifi))
-                    options=vec![(true, "USB and Wi-Fi", "Pico 2 W".into()), (false, "USB only", "Pico 2".into())]
+                    options=vec![item(true, "USB and Wi-Fi", "Pico 2 W"), item(false, "USB only", "Pico 2")]
                     choose=move |v| option(|o, v| o.wifi = v, v)
                 />
                 <Choice
                     title="Cables"
                     value=Signal::derive(move || options.with(|o| o.cables))
                     options=vec![
-                        (Cables::Made, "Made to order", "No crimping".into()),
-                        (Cables::Own, "Crimp them yourself", "Needs the tool for JST PH and XH".into()),
+                        item(Cables::Made, "Made to order", "No crimping"),
+                        item(Cables::Own, "Crimp them yourself", "Needs the tool for JST PH and XH"),
                     ]
                     choose=move |v| saved.update(|s| s.options.cables = v)
                 />
@@ -303,8 +320,8 @@ pub fn Configurator() -> impl IntoView {
                     title="Weight inside the control module"
                     value=ballast
                     options=vec![
-                        (false, "None", String::new()),
-                        (true, "Ballast box", "Only if the desk slides on your table".into()),
+                        item(false, "None", ""),
+                        item(true, "Ballast box", "Only if the desk slides on your table"),
                     ]
                     choose=move |v| option(|o, v| o.ballast = v, v)
                 />

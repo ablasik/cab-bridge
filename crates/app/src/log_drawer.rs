@@ -6,6 +6,7 @@ use egui::{Align, Key, Layout, Modifiers, Rect, RichText, Sense, Stroke, Ui, vec
 use egui_lucide::Lucide;
 
 use crate::i18n::tr;
+use crate::live::LogLine;
 use crate::page::Cx;
 use dragon_bridge_ui::Palette;
 
@@ -17,8 +18,7 @@ const STEP: f32 = 16.0;
 #[derive(Default)]
 pub struct LogDrawer {
     height: f32,
-    /// Time and text.
-    lines: VecDeque<(String, String)>,
+    lines: VecDeque<LogLine>,
     paused: bool,
     /// Lines of the view that were taken or thrown away.
     seen: u64,
@@ -38,7 +38,7 @@ impl LogDrawer {
         }
         self.pass = pass;
         if !self.paused {
-            self.take(&cx.v.log, &cx.v.log_times, cx.v.logged);
+            self.take(&cx.v.log, cx.v.logged);
         }
         if ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape)) {
             cx.nav.log_open = false;
@@ -63,12 +63,10 @@ impl LogDrawer {
             });
     }
 
-    fn take(&mut self, lines: &VecDeque<String>, times: &VecDeque<String>, logged: u64) {
+    fn take(&mut self, lines: &VecDeque<LogLine>, logged: u64) {
         let new = usize::try_from(logged - self.seen).unwrap_or(usize::MAX);
         let from = lines.len().saturating_sub(new);
-        let new = times.range(from..).zip(lines.range(from..));
-        self.lines
-            .extend(new.map(|(time, text)| (time.clone(), text.clone())));
+        self.lines.extend(lines.range(from..).cloned());
         let old = self.lines.len().saturating_sub(LINES);
         self.lines.drain(..old);
         self.seen = logged;
@@ -115,7 +113,7 @@ impl LogDrawer {
                 .auto_shrink(false)
                 .show(ui, |ui| {
                     ui.spacing_mut().item_spacing = vec2(12.0, 4.0);
-                    for (time, text) in &self.lines {
+                    for LogLine { time, text } in &self.lines {
                         ui.horizontal_top(|ui| {
                             ui.label(RichText::new(time).monospace().size(12.0).color(p.dim));
                             let text = RichText::new(text).monospace().size(12.0).color(p.ink);
@@ -192,12 +190,14 @@ mod tests {
 
     use super::*;
     use crate::page::Page;
-    use crate::testing::{Window, picture, window};
+    use crate::testing::{Language, Window, picture, window};
 
     fn send(window: &mut Window, line: &str) {
         window.state().link.change(|v| {
-            v.log.push_back(line.into());
-            v.log_times.push_back("12:00:00.000".into());
+            v.log.push_back(LogLine {
+                time: "12:00:00.000".into(),
+                text: line.into(),
+            });
             v.logged += 1;
         });
         window.run();
@@ -205,7 +205,7 @@ mod tests {
 
     #[test]
     fn the_log_follows_the_desk_pauses_clears_and_closes() {
-        let mut window = window("en", Page::Desk);
+        let mut window = window(Language::English, Page::Desk);
         send(&mut window, "before");
         window.get_by_label("Log").click();
         window.run();

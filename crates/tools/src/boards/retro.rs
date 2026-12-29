@@ -11,47 +11,164 @@ use regex_lite::Regex;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
-use super::kicad::{self, Node};
+use super::kicad::{self, Name, Node, PinName, Pins};
 use super::retro_sheets::{self, caption};
 use crate::{Done, Error};
 
 const U: f64 = 2.54; // one step of the grid in mm, all places are in steps
-const PAPER: [(&str, f64, f64); 4] = [
-    ("A4", 297.0, 210.0),
-    ("A3", 420.0, 297.0),
-    ("A2", 594.0, 420.0),
-    ("A1", 841.0, 594.0),
-];
+/// The size of a sheet.
+#[derive(Clone, Copy, Debug)]
+pub enum Paper {
+    A1,
+    A2,
+    A3,
+    A4,
+}
+
+impl Paper {
+    /// Width and height in mm.
+    fn size(self) -> (f64, f64) {
+        match self {
+            Self::A4 => (297.0, 210.0),
+            Self::A3 => (420.0, 297.0),
+            Self::A2 => (594.0, 420.0),
+            Self::A1 => (841.0, 594.0),
+        }
+    }
+}
+
+/// Where a lead or a current goes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Way {
+    Right,
+    Left,
+    Down,
+    Up,
+}
+
+impl Way {
+    fn letter(self) -> char {
+        match self {
+            Self::Right => 'R',
+            Self::Left => 'L',
+            Self::Down => 'D',
+            Self::Up => 'U',
+        }
+    }
+
+    pub fn upright(self) -> bool {
+        matches!(self, Self::Down | Self::Up)
+    }
+
+    /// One step that way.
+    pub fn step(self) -> Cell {
+        match self {
+            Self::Right => (1, 0),
+            Self::Left => (-1, 0),
+            Self::Down => (0, 1),
+            Self::Up => (0, -1),
+        }
+    }
+}
+
+/// Which part of a text stands at its place.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Align {
+    Left,
+    Middle,
+    Right,
+}
+
+impl Align {
+    /// As KiCad writes it. The middle is what it does without a word.
+    fn justify(self) -> &'static str {
+        match self {
+            Self::Left => " (justify left)",
+            Self::Middle => "",
+            Self::Right => " (justify right)",
+        }
+    }
+}
 pub const SMALL: f64 = 1.3; // height of letters in mm
 pub const TEXT: f64 = 1.6;
 const LINE: f64 = 0.95;
 const WIDE: f64 = 0.95; // width of a letter against its height, a little more than KiCad draws
-const WAYS: [char; 4] = ['R', 'L', 'D', 'U'];
+const WAYS: [Way; 4] = [Way::Right, Way::Left, Way::Down, Way::Up];
 
 pub type Cell = (i32, i32);
 type Point = (f64, f64);
-type Nets = Vec<(String, BTreeSet<(String, String)>)>;
-/// Numbers like "1+2", place from the middle of the symbol, direction of the lead.
-pub type Pin = (String, i32, i32, char);
-/// Place of the reference from the middle and its side: left, right, middle or row. The value stands below it.
-pub type Label = (f64, f64, &'static str);
 
-fn step(way: char) -> Cell {
-    match way {
-        'R' => (1, 0),
-        'L' => (-1, 0),
-        'D' => (0, 1),
-        _ => (0, -1),
+/// A pin of a part on a board.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct PinId {
+    reference: String,
+    number: String,
+}
+
+fn pin_id(reference: &str, number: &str) -> PinId {
+    PinId {
+        reference: reference.into(),
+        number: number.into(),
     }
 }
 
-pub fn pin(numbers: &str, x: i32, y: i32, way: char) -> Pin {
-    (numbers.into(), x, y, way)
+#[derive(Debug)]
+struct Net {
+    name: String,
+    pins: BTreeSet<PinId>,
+}
+
+pub struct Pin {
+    /// Like "1+2".
+    pub numbers: String,
+    /// Place from the middle of the symbol.
+    pub x: i32,
+    pub y: i32,
+    /// Direction of the lead.
+    pub way: Way,
+}
+
+/// Where the reference of a part stands, from its middle.
+#[derive(Clone, Copy)]
+pub struct Label {
+    x: f64,
+    y: f64,
+    align: Align,
+    /// The value stands beside it, else below.
+    one_line: bool,
+}
+
+pub fn label(x: f64, y: f64, align: Align) -> Label {
+    Label {
+        x,
+        y,
+        align,
+        one_line: false,
+    }
+}
+
+/// Reference and value in one line.
+pub fn row(x: f64, y: f64) -> Label {
+    Label {
+        x,
+        y,
+        align: Align::Middle,
+        one_line: true,
+    }
+}
+
+pub fn pin(numbers: &str, x: i32, y: i32, way: Way) -> Pin {
+    Pin {
+        numbers: numbers.into(),
+        x,
+        y,
+        way,
+    }
 }
 
 // ---------------------------------------------------------------- KiCad
 
-fn netlist(sheet: &Path) -> Result<Nets, Error> {
+fn netlist(sheet: &Path) -> Result<Vec<Net>, Error> {
     let dir = tempfile::tempdir()?;
     let file = dir.path().join("n");
     kicad::cli(&[&"sch", &"export", &"netlist", &"-o", &file, &sheet])?;
@@ -61,9 +178,12 @@ fn netlist(sheet: &Path) -> Result<Nets, Error> {
         .map(|net| {
             let pins = net
                 .every("node")
-                .map(|p| Ok((p.first("ref")?.at(1).into(), p.first("pin")?.at(1).into())))
+                .map(|p| Ok(pin_id(p.first("ref")?.at(1), p.first("pin")?.at(1))))
                 .collect::<Result<_, Error>>()?;
-            Ok((net.first("name")?.at(1).into(), pins))
+            Ok(Net {
+                name: net.first("name")?.at(1).into(),
+                pins,
+            })
         })
         .collect()
 }
@@ -131,10 +251,30 @@ impl Ids<'_> {
 // ---------------------------------------------------------------- lines
 
 enum Item {
-    Line(Vec<Point>, f64, bool, bool),
-    Ring(Point, f64, f64, bool, bool),
-    Bow([Point; 3], f64),
-    Text(Point, String, f64, &'static str, bool, bool),
+    Line {
+        points: Vec<Point>,
+        width: f64,
+        dash: bool,
+        fill: bool,
+    },
+    Ring {
+        middle: Point,
+        radius: f64,
+        width: f64,
+        fill: bool,
+    },
+    Bow {
+        points: [Point; 3],
+        width: f64,
+    },
+    Text {
+        place: Point,
+        text: String,
+        size: f64,
+        align: Align,
+        up: bool,
+        bold: bool,
+    },
 }
 
 /// Lines of a symbol, or of the sheet. Places from its middle, y down.
@@ -143,7 +283,12 @@ pub struct Pen(Vec<Item>);
 
 impl Pen {
     pub fn styled(&mut self, points: &[Point], width: f64, dash: bool, fill: bool) {
-        self.0.push(Item::Line(points.to_vec(), width, dash, fill));
+        self.0.push(Item::Line {
+            points: points.to_vec(),
+            width,
+            dash,
+            fill,
+        });
     }
 
     pub fn line(&mut self, points: &[Point]) {
@@ -160,30 +305,52 @@ impl Pen {
     }
 
     pub fn ring(&mut self, x: f64, y: f64, r: f64) {
-        self.0.push(Item::Ring((x, y), r, 0.25, false, false));
+        self.circle(x, y, r, 0.25);
     }
 
     pub fn dot(&mut self, x: f64, y: f64, r: f64) {
-        self.0.push(Item::Ring((x, y), r, 0.25, true, false));
+        self.0.push(Item::Ring {
+            middle: (x, y),
+            radius: r,
+            width: 0.25,
+            fill: true,
+        });
     }
 
     pub fn circle(&mut self, x: f64, y: f64, r: f64, width: f64) {
-        self.0.push(Item::Ring((x, y), r, width, false, false));
+        self.0.push(Item::Ring {
+            middle: (x, y),
+            radius: r,
+            width,
+            fill: false,
+        });
     }
 
     pub fn bow(&mut self, points: [Point; 3], width: f64) {
-        self.0.push(Item::Bow(points, width));
+        self.0.push(Item::Bow { points, width });
     }
 
-    /// `to`: left, right or middle. `up` turns the letters.
-    pub fn text(&mut self, x: f64, y: f64, text: &str, size: f64, to: &'static str, up: bool) {
-        self.0
-            .push(Item::Text((x, y), text.into(), size, to, up, false));
+    /// `up` turns the letters.
+    pub fn text(&mut self, x: f64, y: f64, text: &str, size: f64, align: Align, up: bool) {
+        self.0.push(Item::Text {
+            place: (x, y),
+            text: text.into(),
+            size,
+            align,
+            up,
+            bold: false,
+        });
     }
 
-    pub fn bold_text(&mut self, x: f64, y: f64, text: &str, size: f64, to: &'static str) {
-        self.0
-            .push(Item::Text((x, y), text.into(), size, to, false, true));
+    pub fn bold_text(&mut self, x: f64, y: f64, text: &str, size: f64, align: Align) {
+        self.0.push(Item::Text {
+            place: (x, y),
+            text: text.into(),
+            size,
+            align,
+            up: false,
+            bold: true,
+        });
     }
 
     /// Solid tip at x, y.
@@ -224,7 +391,12 @@ impl Pen {
         };
         let filled = |fill: bool| if fill { "outline" } else { "none" };
         let line = |item: &Item| match item {
-            Item::Line(points, w, dash, fill) => {
+            Item::Line {
+                points,
+                width: w,
+                dash,
+                fill,
+            } => {
                 let points: Vec<_> = points.iter().map(|&p| format!("(xy {})", at(p))).collect();
                 format!(
                     "(polyline (pts {}) {} (fill (type {})) {})",
@@ -234,15 +406,23 @@ impl Pen {
                     tail()
                 )
             }
-            Item::Ring(middle, r, w, fill, dash) => format!(
+            Item::Ring {
+                middle,
+                radius: r,
+                width: w,
+                fill,
+            } => format!(
                 "(circle (center {}) (radius {}) {} (fill (type {})) {})",
                 at(*middle),
                 mm(*r),
-                stroke(*w, *dash),
+                stroke(*w, false),
                 filled(*fill),
                 tail()
             ),
-            Item::Bow([a, b, c], w) => format!(
+            Item::Bow {
+                points: [a, b, c],
+                width: w,
+            } => format!(
                 "(arc (start {}) (mid {}) (end {}) {} (fill (type none)) {})",
                 at(*a),
                 at(*b),
@@ -250,16 +430,20 @@ impl Pen {
                 stroke(*w, false),
                 tail()
             ),
-            Item::Text(place, text, size, to, up, bold) => {
+            Item::Text {
+                place,
+                text,
+                size,
+                align,
+                up,
+                bold,
+            } => {
                 let angle = match (up, sheet) {
                     (false, _) => 0,
                     (true, true) => 90,
                     (true, false) => 900,
                 };
-                let just = match *to {
-                    "middle" => String::new(),
-                    to => format!(" (justify {to})"),
-                };
+                let just = align.justify();
                 format!(
                     "(text {} (at {} {angle}) (effects (font (size {size:?} {size:?}) (thickness {:.3}) (italic yes)){just}) {})",
                     q(text),
@@ -284,34 +468,68 @@ struct Unit {
     lines: Vec<String>,
 }
 
-#[derive(Default)]
+/// A part with what is drawn of it.
+struct Drawn {
+    reference: String,
+    units: Vec<Unit>,
+}
+
+/// The end of a lead that a line leads to.
+struct Lead {
+    net: String,
+    cell: Cell,
+}
+
+/// The chassis or a terminal of a supply.
+struct Flag {
+    net: String,
+    cell: Cell,
+    way: Way,
+    pen: Pen,
+}
+
+/// A net in a cell and where it goes on from there, as `bit`.
+struct Crossing {
+    net: String,
+    ways: u8,
+}
+
+/// The cells of a line and where it goes on from each, as `bit`.
+type Wire = Vec<(Cell, u8)>;
+
+/// Letters or a body that nothing else may cover.
+struct Covered {
+    area: [f64; 4],
+    text: String,
+}
+
 pub struct Sheet {
-    name: &'static str,
-    paper: &'static str,
+    name: Name,
+    paper: Paper,
     pub w: i32,
     pub h: i32,
     pub title: String,
-    names: Vec<(String, Vec<(String, String)>)>,
+    names: Vec<Pins>,
     values: HashMap<String, String>,
     types: HashMap<String, HashMap<String, String>>,
-    source: Nets,
-    net: HashMap<(String, String), String>,
-    alone: HashSet<(String, String)>,
+    source: Vec<Net>,
+    net: HashMap<PinId, String>,
+    alone: HashSet<PinId>,
     flags: Vec<&'static str>,
     /// Parts drawn in several pieces, these get a letter.
     many: HashSet<String>,
-    units: Vec<(String, Vec<Unit>)>,
-    pins: Vec<(String, Cell, char)>,
-    wires: Vec<(String, Vec<(Cell, u8)>)>,
+    parts: Vec<Drawn>,
+    leads: Vec<Lead>,
+    wires: Vec<Wire>,
     nc: Vec<Cell>,
-    power: Vec<(String, i32, i32, char, Pen)>,
+    power: Vec<Flag>,
     pub decor: Pen,
     hard: HashMap<Cell, String>,
     own: HashMap<Cell, String>,
     soft: HashMap<Cell, f64>,
-    boxes: Vec<([f64; 4], String)>,
+    boxes: Vec<Covered>,
     /// Cells in the order of their first line, each with its nets and their directions.
-    used: Vec<(Cell, Vec<(String, u8)>)>,
+    used: Vec<(Cell, Vec<Crossing>)>,
     index: HashMap<Cell, usize>,
     log: String,
     /// The first thing that makes the drawing impossible.
@@ -327,14 +545,21 @@ fn bit(d: Cell) -> u8 {
     }
 }
 
-/// Smallest first: (cost and guess, cost, cell, way).
-struct Step(f64, f64, Cell, Option<Cell>);
+/// Smallest first.
+struct Step {
+    /// With the guess for the rest of the way.
+    total: f64,
+    cost: f64,
+    cell: Cell,
+    /// The direction it was reached in.
+    way: Option<Cell>,
+}
 
 impl Ord for Step {
     fn cmp(&self, o: &Self) -> std::cmp::Ordering {
-        (o.0.total_cmp(&self.0))
-            .then_with(|| o.1.total_cmp(&self.1))
-            .then_with(|| (o.2, o.3).cmp(&(self.2, self.3)))
+        (o.total.total_cmp(&self.total))
+            .then_with(|| o.cost.total_cmp(&self.cost))
+            .then_with(|| (o.cell, o.way).cmp(&(self.cell, self.way)))
     }
 }
 impl PartialOrd for Step {
@@ -354,27 +579,55 @@ fn far(a: Cell, b: Cell) -> i32 {
 }
 
 impl Sheet {
+    fn empty(name: Name, paper: Paper) -> Sheet {
+        let (w, h) = paper.size();
+        Sheet {
+            name,
+            paper,
+            w: (w / U) as i32,
+            h: (h / U) as i32,
+            title: String::new(),
+            names: vec![],
+            values: HashMap::new(),
+            types: HashMap::new(),
+            source: vec![],
+            net: HashMap::new(),
+            alone: HashSet::new(),
+            flags: vec![],
+            many: HashSet::new(),
+            parts: vec![],
+            leads: vec![],
+            wires: vec![],
+            nc: vec![],
+            power: vec![],
+            decor: Pen::default(),
+            hard: HashMap::new(),
+            own: HashMap::new(),
+            soft: HashMap::new(),
+            boxes: vec![],
+            used: vec![],
+            index: HashMap::new(),
+            log: String::new(),
+            fault: None,
+        }
+    }
+
     pub fn new(
-        name: &'static str,
-        paper: &'static str,
+        name: Name,
+        paper: Paper,
         flags: &[&'static str],
         many: &HashSet<String>,
     ) -> Result<Sheet, Error> {
         let source = kicad::projects().join(format!("desk-{name}.kicad_sch"));
         let tree = Node::read(&source)?;
-        let size = PAPER.iter().find(|p| p.0 == paper).ok_or("no such paper")?;
         let mut s = Sheet {
-            name,
-            paper,
-            w: (size.1 / U) as i32,
-            h: (size.2 / U) as i32,
             title: tree.first("title_block")?.first("title")?.at(1).into(),
             names: kicad::pin_names(&tree)?,
             flags: [&["GND"], flags].concat(),
             many: many.clone(),
-            ..Sheet::default()
+            ..Sheet::empty(name, paper)
         };
-        s.names.retain(|p| !p.0.starts_with('#'));
+        s.names.retain(|p| !p.reference.starts_with('#'));
         let library = tree.first("lib_symbols")?;
         for symbol in tree.every("symbol") {
             let reference = symbol.field("Reference");
@@ -392,10 +645,10 @@ impl Sheet {
                 .insert(reference.into(), symbol.field("Value").into());
         }
         s.source = netlist(&source)?;
-        for (net, pins) in &s.source {
-            for p in pins {
-                s.net.insert(p.clone(), net.clone());
-                if pins.len() == 1 {
+        for net in &s.source {
+            for p in &net.pins {
+                s.net.insert(p.clone(), net.name.clone());
+                if net.pins.len() == 1 {
                     s.alone.insert(p.clone());
                 }
             }
@@ -403,7 +656,7 @@ impl Sheet {
         Ok(s)
     }
 
-    pub fn name(&self) -> &'static str {
+    pub fn name(&self) -> Name {
         self.name
     }
 
@@ -416,7 +669,7 @@ impl Sheet {
     }
 
     pub fn net_of(&mut self, reference: &str, number: &str) -> String {
-        match self.net.get(&(reference.into(), number.into())) {
+        match self.net.get(&pin_id(reference, number)) {
             Some(net) => net.clone(),
             None => {
                 self.fail(format!("{reference}: pin {number} is in no net"));
@@ -436,9 +689,9 @@ impl Sheet {
         "1"
     }
 
-    fn pin_list(&mut self, reference: &str) -> Vec<(String, String)> {
-        match self.names.iter().find(|p| p.0 == reference) {
-            Some(p) => p.1.clone(),
+    fn pin_list(&mut self, reference: &str) -> Vec<PinName> {
+        match self.names.iter().find(|p| p.reference == reference) {
+            Some(p) => p.pins.clone(),
             None => {
                 self.fail(format!("no part {reference}"));
                 vec![]
@@ -447,8 +700,12 @@ impl Sheet {
     }
 
     pub fn name_of(&mut self, reference: &str, number: &str) -> String {
-        match self.pin_list(reference).into_iter().find(|p| p.0 == number) {
-            Some(p) => p.1,
+        match self
+            .pin_list(reference)
+            .into_iter()
+            .find(|p| p.number == number)
+        {
+            Some(p) => p.name,
             None => {
                 self.fail(format!("{reference}: no pin {number}"));
                 String::new()
@@ -459,8 +716,8 @@ impl Sheet {
     /// The number of the pin with that name.
     pub fn number_of(&mut self, reference: &str, name: &str) -> String {
         let pins = self.pin_list(reference);
-        match pins.into_iter().rev().find(|p| p.1 == name) {
-            Some(p) => p.0,
+        match pins.into_iter().rev().find(|p| p.name == name) {
+            Some(p) => p.number,
             None => {
                 self.fail(format!("{reference}: no pin {name}"));
                 String::new()
@@ -471,8 +728,8 @@ impl Sheet {
     /// The first pin that is not this one.
     pub fn other(&mut self, reference: &str, number: &str) -> String {
         let pins = self.pin_list(reference);
-        match pins.into_iter().find(|p| p.0 != number) {
-            Some(p) => p.0,
+        match pins.into_iter().find(|p| p.number != number) {
+            Some(p) => p.number,
             None => {
                 self.fail(format!("{reference}: no second pin"));
                 String::new()
@@ -508,17 +765,21 @@ impl Sheet {
     }
 
     /// Keeps lines away from the letters.
-    pub fn words(&mut self, x: f64, y: f64, text: &str, size: f64, to: &str) {
+    pub fn words(&mut self, x: f64, y: f64, text: &str, size: f64, align: Align) {
         let n = text.chars().count() as f64 * size * WIDE / U;
         let h = size / U / 2.0;
-        let x0 = match to {
-            "right" => x - n,
-            "middle" => x - n / 2.0,
-            _ => x,
+        let x0 = match align {
+            Align::Right => x - n,
+            Align::Middle => x - n / 2.0,
+            Align::Left => x,
         };
         let area = [x0, y - h, x0 + n, y + h];
         let mut clashes = vec![];
-        for ([a, b, c, d], other) in &self.boxes {
+        for Covered {
+            area: [a, b, c, d],
+            text: other,
+        } in &self.boxes
+        {
             if *a < area[2] - 0.05
                 && area[0] < c - 0.05
                 && *b < area[3] - 0.05
@@ -530,7 +791,10 @@ impl Sheet {
         for clash in clashes {
             self.warn(clash);
         }
-        self.boxes.push((area, text.into()));
+        self.boxes.push(Covered {
+            area,
+            text: text.into(),
+        });
         for cx in (area[0] - 0.1).floor() as i32 + 1..(area[2] + 0.1).ceil() as i32 {
             for cy in (area[1] - 0.2).floor() as i32 + 1..(area[3] + 0.2).ceil() as i32 {
                 self.soft.insert((cx, cy), 14.0);
@@ -551,15 +815,24 @@ impl Sheet {
         label: Option<Label>,
         show: bool,
     ) {
-        let at = match self.units.iter().position(|u| u.0 == reference) {
+        let at = match self.parts.iter().position(|p| p.reference == reference) {
             Some(at) => at,
             None => {
-                self.units.push((reference.into(), vec![]));
-                self.units.len() - 1
+                self.parts.push(Drawn {
+                    reference: reference.into(),
+                    units: vec![],
+                });
+                self.parts.len() - 1
             }
         };
         let mut written = vec![];
-        for (numbers, px, py, way) in pins {
+        for Pin {
+            numbers,
+            x: px,
+            y: py,
+            way,
+        } in pins
+        {
             let numbers: Vec<&str> = numbers.split('+').collect();
             let nets: BTreeSet<String> =
                 numbers.iter().map(|n| self.net_of(reference, n)).collect();
@@ -578,9 +851,12 @@ impl Sheet {
             [fx + body[0], fy + body[1], fx + body[2], fy + body[3]],
             reference,
         );
-        for &(_, px, py, way) in pins {
+        for &Pin {
+            x: px, y: py, way, ..
+        } in pins
+        {
             // no line across the leads either
-            let (dx, dy) = step(way);
+            let (dx, dy) = way.step();
             let (mut cx, mut cy) = (px - dx, py - dy);
             loop {
                 let (u, v) = (f64::from(cx), f64::from(cy));
@@ -599,8 +875,8 @@ impl Sheet {
             }
         }
         let mut lines = vec![];
-        if let Some((lx, ly, mut to)) = label {
-            let first = self.units[at].1.len();
+        if let Some(spot) = label {
+            let first = self.parts[at].units.len();
             let text = if show && first == 0 {
                 value(reference, &self.value_of(reference))
             } else {
@@ -616,20 +892,21 @@ impl Sheet {
                 .find(|&(i, c)| "ΩFH".contains(c) && text[i + c.len_utf8()..].starts_with(' '))
                 .map(|(i, c)| i + c.len_utf8());
             lines = match cut {
-                Some(i) if to != "middle" && to != "row" => {
+                Some(i) if spot.align != Align::Middle => {
                     vec![shown, text[..i].into(), text[i + 1..].into()]
                 }
                 _ => vec![shown, text],
             };
             lines.retain(|s| !s.is_empty());
-            if to == "row" {
-                (lines, to) = (vec![lines.join("  ")], "middle");
+            if spot.one_line {
+                lines = vec![lines.join("  ")];
             }
             for (i, s) in lines.iter().enumerate() {
-                self.words(fx + lx, fy + ly + i as f64 * LINE, s, TEXT, to);
+                let y = fy + spot.y + i as f64 * LINE;
+                self.words(fx + spot.x, y, s, TEXT, spot.align);
             }
         }
-        self.units[at].1.push(Unit {
+        self.parts[at].units.push(Unit {
             x,
             y,
             pen,
@@ -639,7 +916,7 @@ impl Sheet {
         });
     }
 
-    fn pin(&mut self, reference: &str, number: &str, net: String, cell: Cell, way: char) {
+    fn pin(&mut self, reference: &str, number: &str, net: String, cell: Cell, way: Way) {
         let at = format!("({}, {})", cell.0, cell.1);
         if let Some(other) = self.own.get(&cell).filter(|o| **o != net) {
             let what = format!("pin {reference}.{number} touches {other} at {at}");
@@ -650,32 +927,28 @@ impl Sheet {
             self.warn(what);
         }
         self.own.insert(cell, net.clone());
-        if self.alone.contains(&(reference.into(), number.into())) {
+        if self.alone.contains(&pin_id(reference, number)) {
             self.nc.push(cell);
         } else if self.is_flag(&net) {
             self.flag(net, cell, way);
         } else {
-            let (dx, dy) = step(way);
+            let (dx, dy) = way.step();
             self.own
                 .entry((cell.0 + dx, cell.1 + dy))
                 .or_insert_with(|| net.clone());
-            self.pins.push((net, cell, way));
+            self.leads.push(Lead { net, cell });
         }
     }
 
     /// The end of a lead: the chassis, or a terminal with the name of the supply.
-    fn flag(&mut self, net: String, (x, y): Cell, way: char) {
-        if self
-            .power
-            .iter()
-            .any(|p| p.0 == net && (p.1, p.2) == (x, y))
-        {
+    fn flag(&mut self, net: String, (x, y): Cell, way: Way) {
+        if self.power.iter().any(|p| p.net == net && p.cell == (x, y)) {
             return;
         }
-        let (mut pen, (dx, dy)) = (Pen::default(), step(way));
+        let (mut pen, (dx, dy)) = (Pen::default(), way.step());
         let (fx, fy) = (f64::from(dx), f64::from(dy));
         if net == "GND" {
-            if way == 'U' {
+            if way == Way::Up {
                 self.fail(format!("{}: ground points up at {x}, {y}", self.name));
             }
             if dx != 0 {
@@ -688,9 +961,9 @@ impl Sheet {
             pen.line(&[(0.0, 0.0), (fx * 0.7, fy * 0.7)]);
             pen.ring(fx * 0.9, fy * 0.9, 0.2);
             let (u, v, to) = match way {
-                'R' => (fx * 1.35, 0.0, "left"),
-                'L' => (fx * 1.35, 0.0, "right"),
-                _ => (0.0, fy * 1.6, "middle"),
+                Way::Right => (fx * 1.35, 0.0, Align::Left),
+                Way::Left => (fx * 1.35, 0.0, Align::Right),
+                _ => (0.0, fy * 1.6, Align::Middle),
             };
             pen.text(u, v, &net, TEXT, to, false);
             self.words(f64::from(x) + u, f64::from(y) + v, &net, TEXT, to);
@@ -698,22 +971,27 @@ impl Sheet {
         self.hard
             .entry((x + dx, y + dy))
             .or_insert_with(|| net.clone());
-        self.power.push((net, x, y, way, pen));
+        self.power.push(Flag {
+            net,
+            cell: (x, y),
+            way,
+            pen,
+        });
     }
 
-    pub fn note(&mut self, x: f64, y: f64, text: &str, size: f64, to: &'static str) {
-        self.decor.text(x, y, text, size, to, false);
-        self.words(x, y, text, size, to);
+    pub fn note(&mut self, x: f64, y: f64, text: &str, size: f64, align: Align) {
+        self.decor.text(x, y, text, size, align, false);
+        self.words(x, y, text, size, align);
     }
 
     /// A note in the usual size.
     pub fn head(&mut self, x: i32, y: i32, text: &str) {
-        self.note(f64::from(x), f64::from(y), text, 2.0, "left");
+        self.note(f64::from(x), f64::from(y), text, 2.0, Align::Left);
     }
 
     // ------------------------------------------------------------ routing
 
-    fn cell_mut(&mut self, cell: Cell) -> &mut Vec<(String, u8)> {
+    fn cell_mut(&mut self, cell: Cell) -> &mut Vec<Crossing> {
         let used = &mut self.used;
         let i = *self.index.entry(cell).or_insert_with(|| {
             used.push((cell, vec![]));
@@ -722,23 +1000,26 @@ impl Sheet {
         &mut used[i].1
     }
 
-    fn lines_at(&self, cell: Cell) -> &[(String, u8)] {
+    fn lines_at(&self, cell: Cell) -> &[Crossing] {
         self.index.get(&cell).map_or(&[], |&i| &self.used[i].1)
     }
 
     fn join(&mut self, net: &str, cell: Cell, d: Cell) {
         let there = self.cell_mut(cell);
-        match there.iter_mut().find(|n| n.0 == net) {
-            Some(n) => n.1 |= bit(d),
-            None => there.push((net.into(), bit(d))),
+        match there.iter_mut().find(|n| n.net == net) {
+            Some(n) => n.ways |= bit(d),
+            None => there.push(Crossing {
+                net: net.into(),
+                ways: bit(d),
+            }),
         }
     }
 
     pub fn route(&mut self) -> Done {
         let mut nets: Vec<(&str, Vec<Cell>)> = vec![];
         let mut places: HashMap<&str, usize> = HashMap::new();
-        let pins = std::mem::take(&mut self.pins);
-        for (net, cell, _) in &pins {
+        let leads = std::mem::take(&mut self.leads);
+        for Lead { net, cell } in &leads {
             let i = *places.entry(net).or_insert_with(|| {
                 nets.push((net, vec![]));
                 nets.len() - 1
@@ -758,7 +1039,7 @@ impl Sheet {
         for _ in 0..3 {
             for (net, cells) in &nets {
                 for cell in &mut self.used {
-                    cell.1.retain(|n| n.0 != *net);
+                    cell.1.retain(|n| n.net != *net);
                 }
                 let mut tree = HashSet::from([cells[0]]);
                 let mut rest = cells[1..].to_vec();
@@ -784,27 +1065,37 @@ impl Sheet {
         self.wires.clear();
         let mut places: HashMap<&String, usize> = HashMap::new();
         for (cell, there) in &self.used {
-            for (net, ways) in there {
+            for Crossing { net, ways } in there {
                 let i = *places.entry(net).or_insert_with(|| {
-                    self.wires.push((net.clone(), vec![]));
+                    self.wires.push(vec![]);
                     self.wires.len() - 1
                 });
-                self.wires[i].1.push((*cell, *ways));
+                self.wires[i].push((*cell, *ways));
             }
         }
         drop(nets);
-        self.pins = pins;
+        self.leads = leads;
         Ok(())
     }
 
     fn path(&self, net: &str, tree: &HashSet<Cell>, goal: Cell) -> Option<Vec<Cell>> {
         let guess = |c: Cell| f64::from(far(c, goal));
-        let mut heap: BinaryHeap<Step> =
-            tree.iter().map(|&c| Step(guess(c), 0.0, c, None)).collect();
+        let mut heap: BinaryHeap<Step> = tree
+            .iter()
+            .map(|&cell| Step {
+                total: guess(cell),
+                cost: 0.0,
+                cell,
+                way: None,
+            })
+            .collect();
         let mut best: HashMap<(Cell, Option<Cell>), f64> =
             tree.iter().map(|&c| ((c, None), 0.0)).collect();
         let mut back = HashMap::new();
-        while let Some(Step(_, cost, cell, way)) = heap.pop() {
+        while let Some(Step {
+            cost, cell, way, ..
+        }) = heap.pop()
+        {
             if best[&(cell, way)] < cost {
                 continue;
             }
@@ -817,8 +1108,8 @@ impl Sheet {
                 out.reverse();
                 return Some(out);
             }
-            let crossing = way.is_some() && self.lines_at(cell).iter().any(|n| n.0 != net);
-            for d in WAYS.map(step) {
+            let crossing = way.is_some() && self.lines_at(cell).iter().any(|n| n.net != net);
+            for d in WAYS.map(Way::step) {
                 if way.is_some_and(|w| d == (-w.0, -w.1) || crossing && d != w) {
                     continue;
                 }
@@ -836,8 +1127,8 @@ impl Sheet {
                     0.0
                 };
                 let mut price = 1.0 + self.soft.get(&new).unwrap_or(&0.0) + turn;
-                let mut others = self.lines_at(new).iter().filter(|n| n.0 != net);
-                if let Some(&(_, ways)) = others.next() {
+                let mut others = self.lines_at(new).iter().filter(|n| n.net != net);
+                if let Some(&Crossing { ways, .. }) = others.next() {
                     // only straight across another line, never along it or onto its corner
                     let along = bit(d) | bit((-d.0, -d.1));
                     let straight = ways == 3 || ways == 12;
@@ -851,7 +1142,7 @@ impl Sheet {
                     // room between lines that run side by side
                     let beside = (new.0 + side.0 * s, new.1 + side.1 * s);
                     let along = bit(d) | bit((-d.0, -d.1));
-                    if (self.lines_at(beside).iter()).any(|n| n.0 != net && n.1 & along != 0) {
+                    if (self.lines_at(beside).iter()).any(|n| n.net != net && n.ways & along != 0) {
                         price += 0.6;
                     }
                 }
@@ -859,7 +1150,12 @@ impl Sheet {
                 if total < *best.get(&(new, Some(d))).unwrap_or(&1e9) {
                     best.insert((new, Some(d)), total);
                     back.insert((new, Some(d)), (cell, way));
-                    heap.push(Step(total + guess(new), total, new, Some(d)));
+                    heap.push(Step {
+                        total: total + guess(new),
+                        cost: total,
+                        cell: new,
+                        way: Some(d),
+                    });
                 }
             }
         }
@@ -869,12 +1165,12 @@ impl Sheet {
     // ------------------------------------------------------------ writing
 
     fn write(&self, path: &Path) -> Done {
-        let mut ids = Ids(self.name, 0);
+        let mut ids = Ids(self.name.id(), 0);
         let root = ids.id();
         let project = path.file_stem().unwrap_or_default().to_string_lossy();
         let (mut libs, mut out) = (vec![], vec![]);
         let font = "(effects (font (size 1 1))";
-        for (reference, units) in &self.units {
+        for Drawn { reference, units } in &self.parts {
             let mut text = vec![format!(
                 "(symbol \"retro:{reference}\" (pin_numbers (hide yes)) (pin_names (offset 0) (hide yes)) (exclude_from_sim no) (in_bom yes) (on_board yes)\n{}",
                 props(reference, "", (0, 0), None, &[])
@@ -885,17 +1181,23 @@ impl Sheet {
                     i + 1,
                     unit.pen.write(-1.0, None)
                 ));
-                for (n, px, py, way) in &unit.pins {
+                for Pin {
+                    numbers: n,
+                    x: px,
+                    y: py,
+                    way,
+                } in &unit.pins
+                {
                     let angle = match way {
-                        'R' => 180,
-                        'L' => 0,
-                        'U' => 270,
-                        _ => 90,
+                        Way::Right => 180,
+                        Way::Left => 0,
+                        Way::Up => 270,
+                        Way::Down => 90,
                     };
                     let kind = self.types.get(reference).and_then(|t| t.get(n));
-                    let names = self.names.iter().find(|p| p.0 == *reference);
-                    let name = names.and_then(|p| p.1.iter().find(|p| p.0 == *n));
-                    let (Some(kind), Some((_, name))) = (kind, name) else {
+                    let names = self.names.iter().find(|p| p.reference == *reference);
+                    let name = names.and_then(|p| p.pins.iter().find(|p| p.number == *n));
+                    let (Some(kind), Some(PinName { name, .. })) = (kind, name) else {
                         return Err(format!("{reference}: no pin {n}").into());
                     };
                     text.push(format!(
@@ -920,7 +1222,7 @@ impl Sheet {
                     unit.label,
                     &unit.lines,
                 );
-                let pins: Vec<&str> = unit.pins.iter().map(|p| p.0.as_str()).collect();
+                let pins: Vec<&str> = unit.pins.iter().map(|p| p.numbers.as_str()).collect();
                 out.push(instance(
                     &mut ids,
                     (&root, &project),
@@ -934,8 +1236,10 @@ impl Sheet {
             }
         }
         let mut shapes = HashSet::new();
-        for (i, (net, x, y, way, pen)) in self.power.iter().enumerate() {
-            let shape = format!("{net}_{way}").replace('/', "_");
+        for (i, flag) in self.power.iter().enumerate() {
+            let Flag { net, way, pen, .. } = flag;
+            let (x, y) = flag.cell;
+            let shape = format!("{net}_{}", way.letter()).replace('/', "_");
             if shapes.insert((net, way)) {
                 let hidden = format!(
                     "(property \"Reference\" \"#PWR\" (at 0 0 0) {font} (hide yes))) (property \"Value\" {} (at 0 0 0) {font} (hide yes)))",
@@ -950,7 +1254,7 @@ impl Sheet {
                 ));
             }
             let reference = format!("#PWR{:03}", i + 1);
-            let place = format!("{} {}", mm(f64::from(*x)), mm(f64::from(*y)));
+            let place = format!("{} {}", mm(f64::from(x)), mm(f64::from(y)));
             let hidden = format!(
                 "(property \"Reference\" \"{reference}\" (at {place} 0) {font} (hide yes))) (property \"Value\" {} (at {place} 0) {font} (hide yes)))",
                 q(net)
@@ -961,7 +1265,7 @@ impl Sheet {
                 &format!("retro:{shape}"),
                 &reference,
                 1,
-                (*x, *y),
+                flag.cell,
                 &hidden,
                 &["1"],
             ));
@@ -975,10 +1279,10 @@ impl Sheet {
             ));
         }
         let mut ends: HashMap<Cell, u32> = HashMap::new();
-        for (_, cell, _) in &self.pins {
-            *ends.entry(*cell).or_default() += 1;
+        for lead in &self.leads {
+            *ends.entry(lead.cell).or_default() += 1;
         }
-        for (_, cells) in &self.wires {
+        for cells in &self.wires {
             let ways_of: HashMap<Cell, u8> = cells.iter().copied().collect();
             for &(cell, ways) in cells {
                 let lines = ways.count_ones();
@@ -1017,7 +1321,7 @@ impl Sheet {
         }
         out.push(self.decor.write(1.0, Some(&mut ids)));
         let text = format!(
-            "(kicad_sch (version 20231120) (generator \"retro\") (uuid \"{root}\") (paper \"{}\") (title_block (title {}))\n(lib_symbols\n{})\n{}\n(sheet_instances (path \"/\" (page \"1\"))))\n",
+            "(kicad_sch (version 20231120) (generator \"retro\") (uuid \"{root}\") (paper \"{:?}\") (title_block (title {}))\n(lib_symbols\n{})\n{}\n(sheet_instances (path \"/\" (page \"1\"))))\n",
             self.paper,
             q(&self.title),
             libs.join("\n"),
@@ -1036,8 +1340,8 @@ impl Sheet {
 
     /// The same connections as the source, and nothing for ERC.
     fn check(&mut self, path: &Path) -> Result<bool, Error> {
-        let same = |nets: &Nets| -> BTreeSet<BTreeSet<(String, String)>> {
-            nets.iter().map(|n| n.1.clone()).collect()
+        let same = |nets: &[Net]| -> BTreeSet<BTreeSet<PinId>> {
+            nets.iter().map(|n| n.pins.clone()).collect()
         };
         let (ours, theirs) = (same(&netlist(path)?), same(&self.source));
         for (word, a, b) in [
@@ -1045,7 +1349,10 @@ impl Sheet {
             ("only in the drawing", &ours, &theirs),
         ] {
             for pins in a.difference(b) {
-                let pins: Vec<_> = pins.iter().map(|p| format!("{}.{}", p.0, p.1)).collect();
+                let pins: Vec<_> = pins
+                    .iter()
+                    .map(|p| format!("{}.{}", p.reference, p.number))
+                    .collect();
                 let _ = writeln!(self.log, "  {}, {word}: {}", self.name, pins.join(" "));
             }
         }
@@ -1081,11 +1388,14 @@ impl Sheet {
 
     fn missing(&self) -> Vec<String> {
         let mut out = vec![];
-        for (reference, pins) in &self.names {
-            let units = self.units.iter().find(|u| u.0 == *reference);
-            for (n, _) in pins {
-                let drawn =
-                    units.is_some_and(|u| u.1.iter().any(|u| u.pins.iter().any(|p| p.0 == *n)));
+        for Pins { reference, pins } in &self.names {
+            let drawn = self.parts.iter().find(|p| p.reference == *reference);
+            for PinName { number: n, .. } in pins {
+                let drawn = drawn.is_some_and(|d| {
+                    d.units
+                        .iter()
+                        .any(|u| u.pins.iter().any(|p| p.numbers == *n))
+                });
                 if !drawn {
                     out.push(format!("{reference}.{n}"));
                 }
@@ -1104,12 +1414,10 @@ fn props(
 ) -> String {
     let (x, y) = (f64::from(x), f64::from(y));
     let mut spot = [(x, y); 3];
-    let (mut hide, mut just) = (["(hide yes)"; 2], String::new());
-    if let Some((lx, ly, to)) = label.filter(|_| !rows.is_empty()) {
-        if to != "row" && to != "middle" {
-            just = format!(" (justify {to})");
-        }
-        spot = [0.0, 1.0, 2.0].map(|i| (x + lx, y + ly + i * LINE));
+    let (mut hide, mut just) = (["(hide yes)"; 2], "");
+    if let Some(label) = label.filter(|_| !rows.is_empty()) {
+        just = label.align.justify();
+        spot = [0.0, 1.0, 2.0].map(|i| (x + label.x, y + label.y + i * LINE));
         hide = ["", "(hide yes)"];
     }
     let prop = |name: &str, val: &str, at: Point, hidden: &str| {
@@ -1175,7 +1483,7 @@ fn instance(
 // ---------------------------------------------------------------- the command
 
 /// Draws one board and says whether it passed the checks.
-fn draw_one(name: &'static str, out: &Path, theme: &str, log: &mut String) -> Result<bool, Error> {
+fn draw_one(name: Name, out: &Path, theme: &str, log: &mut String) -> Result<bool, Error> {
     let build = |many: &HashSet<String>| -> Result<Sheet, Error> {
         let mut s = retro_sheets::sheet(name, many)?;
         caption(&mut s);
@@ -1186,8 +1494,8 @@ fn draw_one(name: &'static str, out: &Path, theme: &str, log: &mut String) -> Re
     };
     // Two rounds: the first one finds out which parts are drawn in several pieces
     let first = build(&HashSet::new())?;
-    let many = first.units.into_iter().filter(|u| u.1.len() > 1);
-    let mut s = build(&many.map(|u| u.0).collect())?;
+    let many = first.parts.into_iter().filter(|p| p.units.len() > 1);
+    let mut s = build(&many.map(|p| p.reference).collect())?;
     let missing = s.missing();
     if !missing.is_empty() {
         log.push_str(&s.log);
@@ -1249,11 +1557,10 @@ pub fn draw(names: &[String], out: &Path) -> Done {
     std::fs::create_dir_all(out)?;
     let theme = std::fs::read_to_string(kicad::pcb().join("retro/retro.json"))?;
     serde_json::from_str::<Value>(&theme)?;
-    let names: Vec<&'static str> = if names.is_empty() {
+    let names: Vec<Name> = if names.is_empty() {
         retro_sheets::NAMES.to_vec()
     } else {
-        let known = names.iter().map(|n| kicad::known(n));
-        known.collect::<Result<_, _>>()?
+        names.iter().map(|n| n.parse()).collect::<Result<_, _>>()?
     };
     let done: Vec<_> = std::thread::scope(|scope| {
         let theme = &theme;
@@ -1280,7 +1587,14 @@ pub fn draw(names: &[String], out: &Path) -> Done {
     if bad.is_empty() {
         Ok(())
     } else {
-        Err(format!("not good: {}", bad.join(" ")).into())
+        Err(format!(
+            "not good: {}",
+            bad.iter()
+                .map(|n: &Name| n.id())
+                .collect::<Vec<_>>()
+                .join(" ")
+        )
+        .into())
     }
 }
 
@@ -1311,14 +1625,17 @@ mod tests {
         let mut s = Sheet {
             w: 40,
             h: 40,
-            ..Sheet::default()
+            ..Sheet::empty(Name::Lid, Paper::A4)
         };
         for cell in [(5, 10), (25, 10)] {
-            s.pins.push(("N".into(), cell, 'R'));
+            s.leads.push(Lead {
+                net: "N".into(),
+                cell,
+            });
         }
         s.block([12.0, 5.0, 18.0, 15.0], "U1");
         s.route().expect("a way");
-        let cells = &s.wires[0].1;
+        let cells = &s.wires[0];
         assert!(cells.iter().any(|c| c.0 == (25, 10)));
         assert!(cells.iter().all(|c| !s.hard.contains_key(&c.0)));
     }

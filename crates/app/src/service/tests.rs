@@ -2,10 +2,10 @@ use std::time::{Duration, UNIX_EPOCH};
 
 use egui_kittest::kittest::Queryable as _;
 
-use super::tests_panel::can_test;
+use super::tests_panel::{Travel, can_test};
 use super::*;
 use crate::controller::Live;
-use crate::testing::{Window, picture, window};
+use crate::testing::{Language, Window, picture, window};
 
 fn said(live: &str) -> Live {
     serde_json::from_str(live).unwrap()
@@ -34,7 +34,16 @@ fn a_recording_keeps_the_travel_and_the_buttons_and_the_report_says_them() {
     panel.record([Some(0.5), None], &[3]);
     panel.record([Some(0.2), None], &[3, 4]);
     panel.record([Some(0.9), None], &[]);
-    assert_eq!(panel.ranges, [Some((0.2, 0.9)), None]);
+    assert_eq!(
+        panel.ranges,
+        [
+            Some(Travel {
+                low: 0.2,
+                high: 0.9
+            }),
+            None
+        ]
+    );
     assert_eq!(panel.buttons, [3, 4]);
     let live = said(r#"{"lampSupply":true,"portMv":20000,"levers":[]}"#);
     let report = panel.report(None, Some(&live), UNIX_EPOCH + Duration::from_secs(1));
@@ -52,7 +61,7 @@ fn steps(window: &mut Window) {
 
 #[test]
 fn a_recording_and_the_lamp_test_from_the_page() {
-    let mut window = window("en", Page::Service);
+    let mut window = window(Language::English, Page::Service);
     steps(&mut window);
     window.get_by_label("Record travel and buttons").click();
     steps(&mut window);
@@ -86,7 +95,7 @@ fn a_recording_and_the_lamp_test_from_the_page() {
 
 #[test]
 fn leaving_the_page_ends_the_lamp_test() {
-    let mut window = window("en", Page::Service);
+    let mut window = window(Language::English, Page::Service);
     window.state_mut().pages.service.panel.lamps_on = true;
     window.state_mut().nav.go(Page::Desk);
     window.run_steps(2);
@@ -99,12 +108,18 @@ fn leaving_the_page_ends_the_lamp_test() {
             break;
         }
     }
-    assert!(window.state().notice.as_ref().is_some_and(|n| n.0.bad));
+    assert!(
+        window
+            .state()
+            .notice
+            .as_ref()
+            .is_some_and(|n| n.notice.mood == dragon_bridge_ui::Mood::Bad)
+    );
 }
 
 #[test]
 fn the_game_drives_and_the_lamps_stay_alone() {
-    let mut window = window("en", Page::Service);
+    let mut window = window(Language::English, Page::Service);
     window.state().link.change(|v| {
         v.live.as_mut().unwrap().playing = Some(true);
     });
@@ -119,7 +134,7 @@ fn the_game_drives_and_the_lamps_stay_alone() {
 
 #[test]
 fn a_lever_leads_to_its_calibration() {
-    let mut window = window("en", Page::Service);
+    let mut window = window(Language::English, Page::Service);
     steps(&mut window);
     window
         .get_by_role_and_label(egui::Role::Button, "Right lever")
@@ -135,10 +150,10 @@ fn a_lever_leads_to_its_calibration() {
 #[test]
 fn the_page_in_both_themes_and_in_a_small_window() {
     for (language, dark, size) in [
-        ("pl", false, [1600.0, 1000.0]),
-        ("pl", true, [1600.0, 1000.0]),
-        ("en", false, [1600.0, 1000.0]),
-        ("pl", false, [1024.0, 600.0]),
+        (Language::Polish, false, [1600.0, 1000.0]),
+        (Language::Polish, true, [1600.0, 1000.0]),
+        (Language::English, false, [1600.0, 1000.0]),
+        (Language::Polish, false, [1024.0, 600.0]),
     ] {
         let mut window = window(language, Page::Service);
         window.state_mut().prefs.values.theme = if dark {

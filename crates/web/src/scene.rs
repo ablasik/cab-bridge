@@ -1,21 +1,67 @@
 //! The canvas with the 3D model, and the hand on it.
 
 use std::cell::RefCell;
+use std::f32::consts::{PI, TAU};
 use std::rc::Rc;
 
+use dragon_bridge_scene::Orbit;
 use leptos::prelude::*;
 use leptos::{ev, html};
+use threers::math::Vector2;
 use wasm_bindgen::JsCast as _;
 use wasm_bindgen::closure::Closure;
 
+use crate::names::Pieces;
 use crate::view::{Shown, View};
 
 const MODEL: &str = "guide.glb.gz";
+/// A finger that went less than this, in pixels, has clicked and not dragged.
+const CLICK: f32 = 4.0;
+
+/// In the bits of the buttons of a pointer event.
+const RIGHT_BUTTON: u16 = 2;
 
 type Shared = Rc<RefCell<Option<View>>>;
 
 fn now() -> f64 {
     window().performance().map_or(0.0, |p| p.now())
+}
+
+/// A finger or a button that is down.
+struct Hand {
+    pointer: i32,
+    at: Vector2,
+    /// All it went since it came down.
+    way: f32,
+}
+
+fn place(e: &ev::PointerEvent) -> Vector2 {
+    Vector2::new(e.offset_x() as f32, e.offset_y() as f32)
+}
+
+fn apart(a: Vector2, b: Vector2) -> f32 {
+    (a.x - b.x).hypot(a.y - b.y)
+}
+
+/// Turns the desk with one finger, moves and zooms it with two. `height`: of the canvas.
+fn drag(
+    orbit: &mut Orbit,
+    from: Vector2,
+    hand: &Hand,
+    other: Option<&Hand>,
+    pan: bool,
+    height: f32,
+) {
+    let to = hand.at;
+    let (right, down) = ((to.x - from.x) / height, (to.y - from.y) / height);
+    if let Some(other) = other {
+        orbit.zoom(apart(from, other.at).max(1.0) / apart(to, other.at).max(1.0));
+        orbit.pan(right / 2.0, -down / 2.0);
+    } else if pan {
+        orbit.pan(right, -down);
+    } else {
+        orbit.turn_down_to(PI - 0.001, -right * TAU, -down * TAU);
+    }
 }
 
 /// Draws at the next frame, and goes on while something moves.
@@ -38,7 +84,7 @@ fn draw(view: &Shared, asked: &Rc<RefCell<bool>>) {
 pub fn Scene(
     #[prop(into)] label: Signal<String>,
     #[prop(into)] shown: Signal<Shown>,
-    nodes: RwSignal<Vec<(String, u32)>>,
+    nodes: RwSignal<Vec<Pieces>>,
     /// Frame all parts, not only the new ones.
     #[prop(optional)]
     whole: bool,
@@ -100,9 +146,7 @@ pub fn Scene(
         }
     });
 
-    // Fingers and buttons that are down: number, place, way since they came down.
-    let hands = Rc::new(RefCell::new(Vec::<(i32, [f32; 2], f32)>::new()));
-    let place = |e: &ev::PointerEvent| [e.offset_x() as f32, e.offset_y() as f32];
+    let hands = Rc::new(RefCell::new(Vec::<Hand>::new()));
     let height = move || {
         canvas
             .get_untracked()
@@ -115,39 +159,38 @@ pub fn Scene(
                 // Without it a drag only ends at the edge.
                 let _ = canvas.set_pointer_capture(e.pointer_id());
             }
-            hands.borrow_mut().push((e.pointer_id(), place(&e), 0.0));
+            hands.borrow_mut().push(Hand {
+                pointer: e.pointer_id(),
+                at: place(&e),
+                way: 0.0,
+            });
         }
     };
     let turn = {
         let (view, redraw, hands) = (view.clone(), redraw.clone(), hands.clone());
         move |e: ev::PointerEvent| {
             let mut hands = hands.borrow_mut();
-            let Some(i) = hands.iter().position(|h| h.0 == e.pointer_id()) else {
-                return;
-            };
-            let to = place(&e);
-            let from = std::mem::replace(&mut hands[i].1, to);
-            let (dx, dy) = (to[0] - from[0], to[1] - from[1]);
-            hands[i].2 += dx.hypot(dy);
-            if hands[i].2 < 4.0 {
+            let moved = hands.iter_mut().find(|h| h.pointer == e.pointer_id());
+            let Some(hand) = moved else { return };
+            let from = std::mem::replace(&mut hand.at, place(&e));
+            hand.way += apart(from, hand.at);
+            if hand.way < CLICK {
                 return;
             }
             let mut view = view.borrow_mut();
             let Some(v) = view.as_mut() else { return };
             v.take();
-            let tall = height();
-            let other = hands.iter().find(|h| h.0 != e.pointer_id());
-            if let Some((_, o, _)) = other {
-                let apart = |p: [f32; 2]| (p[0] - o[0]).hypot(p[1] - o[1]).max(1.0);
-                v.orbit.zoom(apart(from) / apart(to));
-                v.orbit.pan(dx / tall / 2.0, -dy / tall / 2.0);
-            } else if e.buttons() & 2 != 0 || e.shift_key() {
-                v.orbit.pan(dx / tall, -dy / tall);
-            } else {
-                let full = std::f32::consts::TAU / tall;
-                v.orbit
-                    .turn_down_to(std::f32::consts::PI - 0.001, -dx * full, -dy * full);
-            }
+            let (mine, others): (Vec<&Hand>, Vec<&Hand>) =
+                hands.iter().partition(|h| h.pointer == e.pointer_id());
+            let pan = e.buttons() & RIGHT_BUTTON != 0 || e.shift_key();
+            drag(
+                &mut v.orbit,
+                from,
+                mine[0],
+                others.first().copied(),
+                pan,
+                height(),
+            );
             drop(view);
             redraw();
         }
@@ -156,17 +199,17 @@ pub fn Scene(
         let (view, hands) = (view.clone(), hands.clone());
         move |e: ev::PointerEvent| {
             let mut hands = hands.borrow_mut();
-            let Some(i) = hands.iter().position(|h| h.0 == e.pointer_id()) else {
+            let Some(i) = hands.iter().position(|h| h.pointer == e.pointer_id()) else {
                 return;
             };
-            let (_, [x, y], way) = hands.remove(i);
+            let Hand { at, way, .. } = hands.remove(i);
             let (Some(pick), Some(c)) = (on_pick, canvas.get_untracked()) else {
                 return;
             };
-            if way < 4.0 && e.type_() == "pointerup" {
+            if way < CLICK && e.type_() == "pointerup" {
                 let (w, h) = (c.client_width() as f32, c.client_height() as f32);
                 let mut view = view.borrow_mut();
-                let part = view.as_mut().and_then(|v| v.pick(x / w, y / h));
+                let part = view.as_mut().and_then(|v| v.pick(at.x / w, at.y / h));
                 drop(view);
                 pick.run(part);
             }

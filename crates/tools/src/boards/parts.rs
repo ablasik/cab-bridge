@@ -11,7 +11,7 @@ use regex_lite::Regex;
 use rusqlite::{Connection, OpenFlags, OptionalExtension, Row, params_from_iter};
 
 use super::fab;
-use super::kicad::Board;
+use super::kicad::{Board, Name};
 use crate::{Done, Error, run};
 
 const URL: &str = "https://cdfer.github.io/jlcpcb-parts-database/jlcpcb-components.sqlite3";
@@ -127,13 +127,13 @@ pub fn search(words: &[String]) -> Done {
 }
 
 /// Every part of these parts lists: does it cost the feeder fee, and is there a free one of the same value.
-pub fn fees(lists: &[(&str, Vec<u8>)]) -> Done {
+pub fn fees(lists: &[(Name, Vec<u8>)]) -> Done {
     let db = open()?;
     let mut query = db.prepare("SELECT * FROM jlc_components WHERE lcsc = ?")?;
     let value = Regex::new(r"(?:^|[^\d.])([\d.]+(?:uF|nF|pF|k?Ω|MΩ))")?;
     let (mut lost, mut total) = (vec![], 0.0);
     for (name, list) in lists {
-        let standard = !Board::read(name)?.inner.is_empty();
+        let standard = !Board::read(*name)?.inner.is_empty();
         let mut fee = vec![];
         for line in csv::Reader::from_reader(&list[..]).records() {
             let line = line?;

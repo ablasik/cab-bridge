@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 
 use crate::firmware::arduino_data;
 use crate::licenses::{
-    self, APP, List, SKETCH, built_core, core_version, hash, libraries, library_folder,
+    self, APP, Library, List, SKETCH, built_core, core_version, hash, libraries, library_folder,
 };
 use crate::{Done, Error, command, root, run};
 
@@ -136,7 +136,11 @@ pub fn bundle() -> Done {
         .args(["Cargo.toml", "Cargo.lock", "LICENSE", "README.md"]))?;
 
     let mut kept = Vec::new();
-    for (library, version) in libraries(&sketch) {
+    for Library {
+        name: library,
+        version,
+    } in libraries(&sketch)
+    {
         let folder = library_folder(&data, &library, &version)?;
         copy_folder(&folder, &out.join("libraries").join(name(&folder)))?;
         kept.push(name(&folder));

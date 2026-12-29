@@ -7,7 +7,9 @@ use std::time::{Duration, Instant};
 
 use dragon_bridge::commands::{controller as desk, profile, serial};
 use dragon_bridge::events::Event;
-use dragon_bridge::models::{ControllerProfile, ControllerState, ProfileSummary, SimulatorState};
+use dragon_bridge::models::{
+    ControllerProfile, ControllerState, Language, ProfileSummary, SimulatorState,
+};
 use dragon_bridge::serial::wifi;
 use dragon_bridge::state::Bridge;
 
@@ -23,7 +25,15 @@ const RETRY: Duration = Duration::from_secs(3);
 const MISSES: u32 = 3;
 /// Lines kept for the log.
 const LOG: usize = 500;
-const BAUD: u32 = 115_200;
+pub const BAUD: u32 = 115_200;
+
+/// A line from the desk.
+#[derive(Clone, Debug)]
+pub struct LogLine {
+    /// When it came.
+    pub time: String,
+    pub text: String,
+}
 
 #[derive(Clone, Debug, Default)]
 pub struct View {
@@ -46,9 +56,7 @@ pub struct View {
     pub profile: Option<ControllerProfile>,
     pub profiles: Vec<ProfileSummary>,
     /// The last lines from the desk, the newest at the end.
-    pub log: VecDeque<String>,
-    /// When each line of `log` came.
-    pub log_times: VecDeque<String>,
+    pub log: VecDeque<LogLine>,
     /// All lines so far, also those that left `log`.
     pub logged: u64,
 }
@@ -247,10 +255,10 @@ impl Link {
     }
 
     /// The names in the vehicles and on the screen of the desk follow the language of the window.
-    pub fn set_language(&self, language: &'static str) {
+    pub fn set_language(&self, language: Language) {
         let view = self.view.clone();
         self.run(move |bridge| {
-            profile::set_language(language.into(), bridge)?;
+            profile::set_language(language, bridge)?;
             let (active, profiles) = (
                 profile::get_active_profile(bridge)?,
                 profile::list_profiles(bridge)?,
@@ -279,7 +287,12 @@ impl Link {
     }
 
     pub fn send_to_game(&self) {
-        self.run(|bridge| dragon_bridge::commands::bridge::set_bridge_mode("Mqtt".into(), bridge));
+        self.run(|bridge| {
+            dragon_bridge::commands::bridge::set_bridge_mode(
+                dragon_bridge::settings::BridgeMode::Mqtt,
+                bridge,
+            )
+        });
     }
 }
 
@@ -302,11 +315,12 @@ fn take(view: &Mutex<View>, event: &Event) -> bool {
         Event::Raw(line) => {
             if v.log.len() == LOG {
                 v.log.pop_front();
-                v.log_times.pop_front();
             }
-            v.log.push_back(line.clone());
             let now = jiff::ZonedDateTime::now().strftime("%H:%M:%S%.3f");
-            v.log_times.push_back(now.to_string());
+            v.log.push_back(LogLine {
+                time: now.to_string(),
+                text: line.clone(),
+            });
             v.logged += 1;
         }
         Event::Serial(link) => {
@@ -359,8 +373,7 @@ impl Search {
         }
         let refused = match serial::serial_connect(self.port.clone(), BAUD, bridge) {
             Ok(()) => return Ok(()),
-            // Another password: trying again does not help.
-            Err(e) if e.contains("DATA cable") => e,
+            Err(e) if wifi::needs_cable(&e) => e,
             Err(_) if attempt < 3 || self.port == wifi::HOST => {
                 self.try_later(attempt + 1);
                 return Ok(());

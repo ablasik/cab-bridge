@@ -1,19 +1,18 @@
 //! The steps from a new install to the first drive, on the desk page.
 
 use dragon_bridge::commands::bridge::get_bridge_mode;
+use dragon_bridge::models::KNOB_AXIS;
+use dragon_bridge::settings::BridgeMode;
 use dragon_bridge_ui as kit;
 use egui::{Frame, RichText, Stroke, Ui};
 
+use crate::desk_buttons::EMERGENCY_BUTTON;
 use crate::i18n::{format, tr};
 use crate::live::View;
 use crate::page::{Cx, Page};
 use crate::prefs::FirstRun;
 use crate::widgets::{heading, note};
 use dragon_bridge_ui::Palette;
-
-/// The desk sets this bit by a lever's end zone.
-const EMERGENCY_BUTTON: u8 = 9;
-const KNOB_AXIS: u8 = 8;
 
 /// In the order they are done.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -85,28 +84,34 @@ pub fn track(v: &View, flags: &mut FirstRun) {
     }
 }
 
-fn texts(step: Step) -> (&'static str, &'static str) {
+struct Texts {
+    title: &'static str,
+    hint: &'static str,
+}
+
+fn texts(step: Step) -> Texts {
+    let texts = |title, hint| Texts { title, hint };
     match step {
-        Step::Desk => (
+        Step::Desk => texts(
             /* tr */ "Connect the desk",
             /* tr */
             "Plug the charger into POWER and the computer into DATA. The screen of the desk lights up. After the first time it also works over Wi-Fi: choose it in the settings.",
         ),
-        Step::Game => (
+        Step::Game => texts(
             /* tr */ "Connect SimRail",
             /* tr */
             "Start SimRail and turn on External input in its control options. It connects once you sit in the cab. Turned on during a ride, it works from the next session.",
         ),
-        Step::Vehicle => (
+        Step::Vehicle => texts(
             /* tr */ "Choose the vehicle",
             /* tr */ "Choose the vehicle you will drive in Vehicles.",
         ),
-        Step::Levers => (
+        Step::Levers => texts(
             /* tr */ "Calibrate the levers",
             /* tr */
             "Move each lever through its whole range once, so the desk knows its ends.",
         ),
-        Step::Buttons => (
+        Step::Buttons => texts(
             /* tr */ "Check the buttons",
             /* tr */
             "Press any button of the desk. The buttons page shows what the desk sends.",
@@ -122,7 +127,7 @@ pub fn show(ui: &mut Ui, cx: &mut Cx<'_>) {
         return;
     };
     let p = Palette::get();
-    let sending = || get_bridge_mode(&cx.link.bridge) != "Disabled";
+    let sending = || get_bridge_mode(&cx.link.bridge) != BridgeMode::Disabled;
     let action = match step {
         Step::Vehicle => Some(/* tr */ "Vehicles"),
         Step::Desk => Some(/* tr */ "Open settings"),
@@ -146,7 +151,7 @@ pub fn show(ui: &mut Ui, cx: &mut Cx<'_>) {
                 tr("After the first USB connection, you can also set up Wi-Fi."),
             );
         } else {
-            let (title, hint) = texts(step);
+            let Texts { title, hint } = texts(step);
             let title = RichText::new(tr(title)).font(heading(16.0)).color(p.ink);
             ui.label(title);
             note(ui, tr(hint));
@@ -160,9 +165,7 @@ pub fn show(ui: &mut Ui, cx: &mut Cx<'_>) {
                     Step::Vehicle => cx.nav.go(Page::Vehicles),
                     Step::Desk => cx.nav.go(Page::Settings),
                     Step::Game => cx.link.send_to_game(),
-                    Step::Levers => cx
-                        .nav
-                        .open_lever(input.uncalibrated.unwrap_or(0).into(), true),
+                    Step::Levers => cx.nav.calibrate(input.uncalibrated.unwrap_or(0).into()),
                     Step::Buttons => cx.nav.go(Page::Buttons),
                 }
             }
@@ -178,7 +181,7 @@ mod tests {
     use egui_kittest::kittest::Queryable as _;
 
     use super::*;
-    use crate::testing::{picture, window};
+    use crate::testing::{Language, picture, window};
 
     #[test]
     fn the_guide_shows_the_first_missing_step_and_ends_when_all_is_done() {
@@ -224,7 +227,7 @@ mod tests {
 
     #[test]
     fn the_guide_can_be_hidden_and_a_press_ends_it() {
-        let mut window = window("pl", Page::Desk);
+        let mut window = window(Language::Polish, Page::Desk);
         window.get_by_label("Pierwsza jazda · Krok 5 z 5");
         picture(&mut window, "first-run");
         window.get_by_label("Ukryj").click();

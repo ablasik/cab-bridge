@@ -14,7 +14,7 @@ use gerber_parser::gerber_types::{
     InterpolationMode, MacroContent, MacroDecimal, Operation, Polarity, Unit,
 };
 
-use super::kicad::{Board, Kind};
+use super::kicad::{Board, Hole, Keepout, Kind, Name};
 use crate::Error;
 
 /// Arcs become chords that are this far off at the most, in mm.
@@ -310,10 +310,16 @@ fn gap(a: &Polygon, b: &Polygon, most: f64) -> Option<(f64, Coord)> {
     best
 }
 
+struct Piece {
+    layer: usize,
+    shape: Polygon,
+    /// The box around it.
+    bounds: Rect,
+}
+
 /// Pieces of copper that belong together because of plated holes.
 struct Pieces {
-    /// Layer, shape and the box around it.
-    all: Vec<(usize, Polygon, Rect)>,
+    all: Vec<Piece>,
     parent: Vec<usize>,
 }
 
@@ -329,8 +335,10 @@ impl Pieces {
     fn at(&self, x: f64, y: f64, layer: usize, r: f64) -> Vec<usize> {
         let p = Point::new(x, y);
         let around = Rect::new((x - r, y - r), (x + r, y + r));
-        let hit = |(l, shape, bounds): &(usize, Polygon, Rect)| {
-            *l == layer && bounds.intersects(&around) && Euclidean.distance(&p, shape) <= r
+        let hit = |piece: &Piece| {
+            piece.layer == layer
+                && piece.bounds.intersects(&around)
+                && Euclidean.distance(&p, &piece.shape) <= r
         };
         let all = self.all.iter().enumerate();
         all.filter(|(_, piece)| hit(piece))
@@ -384,9 +392,9 @@ fn outline(board: &Board, text: &[u8]) -> Result<(), Error> {
 }
 
 /// Every hole of KiCad is there once with its diameter, and no other one.
-fn all_holes(name: &str, meant: &[(f64, f64, f64)], drills: &[Drill]) -> Result<(), Error> {
+fn all_holes(name: Name, meant: &[Hole], drills: &[Drill]) -> Result<(), Error> {
     let mut left: Vec<&Drill> = drills.iter().collect();
-    for (x, y, d) in meant {
+    for Hole { x, y, d } in meant {
         let same = |h: &&Drill| {
             let (u, v) = h.middle();
             (x - u).abs() < 0.02 && (y - v).abs() < 0.02 && (d - h.d).abs() < 0.02
@@ -404,7 +412,7 @@ fn all_holes(name: &str, meant: &[(f64, f64, f64)], drills: &[Drill]) -> Result<
 
 /// Reads the archive and says what it measured, or what is wrong.
 pub fn check(board: &Board, archive: Vec<u8>) -> Result<String, Error> {
-    let name = &board.name;
+    let name = board.name;
     let mut archive = zip::ZipArchive::new(Cursor::new(archive))?;
     let mut meant: Vec<String> = super::fab::endings(&board.inner)
         .iter()
@@ -460,8 +468,8 @@ pub fn check(board: &Board, archive: Vec<u8>) -> Result<String, Error> {
     }
 
     let mut endings = vec!["GTL", "GBL"];
-    endings.extend(board.inner.iter().map(|l| l.1));
-    let [x0, _, _, y1] = board.bounds;
+    endings.extend(board.inner.iter().map(|l| l.ending()));
+    let (x0, y1) = (board.bounds.left, board.bounds.upper);
     let (mut said, mut faults) = (vec![], vec![]);
     let mut pieces = Pieces {
         all: vec![],
@@ -493,7 +501,7 @@ pub fn check(board: &Board, archive: Vec<u8>) -> Result<String, Error> {
             faults.push(format!(".{ending} finer than {} mm", board.limit));
         }
         let mut screw = f64::INFINITY;
-        for (x, y, _) in &board.holes {
+        for Hole { x, y, .. } in &board.holes {
             let p = Point::new(x + 100.0 - x0, y - 100.0 - y1);
             for (shape, _) in &shapes {
                 screw = screw.min(Euclidean.distance(&p, shape));
@@ -510,7 +518,11 @@ pub fn check(board: &Board, archive: Vec<u8>) -> Result<String, Error> {
         }
         pieces
             .all
-            .extend(shapes.into_iter().map(|(p, b)| (i, p, b)));
+            .extend(shapes.into_iter().map(|(shape, bounds)| Piece {
+                layer: i,
+                shape,
+                bounds,
+            }));
     }
     if !faults.is_empty() {
         return Err(format!("{}\n{name}: {}", said.join("\n"), faults.join(", ")).into());
@@ -551,7 +563,7 @@ pub fn check(board: &Board, archive: Vec<u8>) -> Result<String, Error> {
     let same = |d: &&Drill| (d.d - largest).abs() < 0.02;
     theirs.extend(plated.iter().filter(same).map(Drill::middle));
     if ours.is_empty() {
-        ours.extend(board.holes.iter().map(|h| (across(h.0), h.1))); // only the screw holes to go by
+        ours.extend(board.holes.iter().map(|h| (across(h.x), h.y))); // only the screw holes to go by
     }
     if theirs.is_empty() {
         theirs.extend(bare.iter().map(Drill::middle));
@@ -563,8 +575,12 @@ pub fn check(board: &Board, archive: Vec<u8>) -> Result<String, Error> {
     let (a, b) = (least(&theirs), least(&ours));
     let (dx, dy) = (a.0 - b.0, a.1 - b.1);
 
-    let here = |x: f64, y: f64, d: f64| (across(x) + dx, y + dy, d);
-    let mut meant: Vec<_> = board.vias.iter().map(|v| here(v.0, v.1, v.2)).collect();
+    let here = |x: f64, y: f64, d: f64| Hole {
+        x: across(x) + dx,
+        y: y + dy,
+        d,
+    };
+    let mut meant: Vec<_> = board.vias.iter().map(|v| here(v.x, v.y, v.d)).collect();
     for (_, p) in &pads {
         meant.extend(match p.kind {
             Kind::Flat(..) => None,
@@ -573,7 +589,7 @@ pub fn check(board: &Board, archive: Vec<u8>) -> Result<String, Error> {
         });
     }
     all_holes(name, &meant, &plated)?;
-    let meant: Vec<_> = board.bare.iter().map(|h| here(h.0, h.1, h.2)).collect();
+    let meant: Vec<_> = board.bare.iter().map(|h| here(h.x, h.y, h.d)).collect();
     all_holes(name, &meant, &bare)?;
 
     let mut nets: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
@@ -617,16 +633,19 @@ pub fn check(board: &Board, archive: Vec<u8>) -> Result<String, Error> {
     // hide a track that cuts across a corner.
     let micro = |v: f64| (v * 1e6).round() / 1e6;
     let mut kept_out = vec![];
-    for (points, side) in &board.keep {
-        let points = points
+    for Keepout { outline, side } in &board.keep {
+        let points = outline
             .iter()
             .map(|(x, y)| (micro(across(*x) + dx), micro(y + dy)));
         let zone = Polygon::new(points.collect(), vec![]).orient(Direction::Default);
         let on = pieces
             .all
             .iter()
-            .filter(|p| p.0 == usize::from(side != "F"));
-        kept_out.push(on.map(|p| p.1.intersection(&zone).unsigned_area()).sum());
+            .filter(|p| p.layer == usize::from(side != "F"));
+        kept_out.push(
+            on.map(|p| p.shape.intersection(&zone).unsigned_area())
+                .sum(),
+        );
     }
     connections(&missing, &open, &shorts, &kept_out)?;
     said.push(format!(
@@ -652,7 +671,7 @@ mod tests {
         assert!(connections(&[], &[], &[], &[0.0, 0.000857864]).is_err());
     }
 
-    fn saved(name: &str) -> (Board, Vec<u8>) {
+    fn saved(name: Name) -> (Board, Vec<u8>) {
         let archive = kicad::pcb().join(format!("gerber/desk-{name}.zip"));
         (Board::read(name).unwrap(), std::fs::read(archive).unwrap())
     }
@@ -680,7 +699,7 @@ mod tests {
 
     #[test]
     fn the_saved_files_pass_and_spoiled_ones_do_not() {
-        let (board, archive) = saved("lid");
+        let (board, archive) = saved(Name::Lid);
         check(&board, archive.clone()).unwrap();
         // A line across the whole board joins nets. The file has 6 decimals, x 100 is its left edge.
         let line =

@@ -2,35 +2,35 @@
 
 use std::collections::HashSet;
 
-use super::retro::{Label, Pen, Pin, SMALL, Sheet, TEXT, pin};
+use super::kicad::Name;
+use super::retro::{Align, Label, Paper, Pen, Pin, SMALL, Sheet, TEXT, Way, label, pin, row};
 use crate::Error;
 
-pub const NAMES: [&str; 5] = ["main", "lever", "panel", "knobs", "lid"];
+pub const NAMES: [Name; 5] = [Name::Main, Name::Lever, Name::Panel, Name::Knobs, Name::Lid];
 
-pub fn sheet(name: &str, many: &HashSet<String>) -> Result<Sheet, Error> {
+pub fn sheet(name: Name, many: &HashSet<String>) -> Result<Sheet, Error> {
     match name {
-        "main" => main(many),
-        "lever" => lever(many),
-        "panel" => panel(many),
-        "knobs" => knobs(many),
-        "lid" => lid(many),
-        _ => Err(format!("Unknown board: {name}").into()),
+        Name::Main => main(many),
+        Name::Lever => lever(many),
+        Name::Panel => panel(many),
+        Name::Knobs => knobs(many),
+        Name::Lid => lid(many),
     }
 }
 
 /// The diagram number under each sheet.
 pub fn caption(s: &mut Sheet) {
     let number = match s.name() {
-        "main" => 1,
-        "lever" => 2,
-        "panel" => 3,
-        "knobs" => 4,
-        _ => 5,
+        Name::Main => 1,
+        Name::Lever => 2,
+        Name::Panel => 3,
+        Name::Knobs => 4,
+        Name::Lid => 5,
     };
     let text = format!("Diagram {number}. DragonBridge. {}", s.title);
     let (x, y) = (f64::from(s.w - 6), f64::from(s.h - 5));
-    s.decor.bold_text(x, y, &text, 3.0, "right");
-    s.words(x, y, &text, 3.0, "right");
+    s.decor.bold_text(x, y, &text, 3.0, Align::Right);
+    s.words(x, y, &text, 3.0, Align::Right);
 }
 
 // ---------------------------------------------------------------- the symbols
@@ -53,6 +53,15 @@ impl Lie {
             V(top) | H(top) => top,
         }
     }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Diode {
+    Plain,
+    Led,
+    /// Made to break down at its voltage.
+    Breakdown,
+    Schottky,
 }
 
 /// The sides of a chip: each a list of "name=1+2", "1" or "" for a gap.
@@ -84,24 +93,31 @@ fn lead(least: i32, numbers: &str) -> i32 {
 }
 
 fn numbers(pen: &mut Pen, pins: &[Pin], lead: f64) {
-    for (n, x, y, way) in pins {
-        let (x, y) = (f64::from(*x), f64::from(*y));
-        let shown = n.replace('+', ",");
+    for p in pins {
+        let (x, y, way) = (f64::from(p.x), f64::from(p.y), p.way);
+        let shown = p.numbers.replace('+', ",");
         match way {
-            'R' | 'L' => {
-                let dx = if *way == 'R' { 1.0 } else { -1.0 };
+            Way::Right | Way::Left => {
+                let dx = if way == Way::Right { 1.0 } else { -1.0 };
                 pen.text(
                     x - dx * lead / 2.0,
                     y - 0.38,
                     &shown,
                     SMALL,
-                    "middle",
+                    Align::Middle,
                     false,
                 );
             }
             _ => {
-                let dy = if *way == 'D' { 1.0 } else { -1.0 };
-                pen.text(x - 0.38, y - dy * lead / 2.0, &shown, SMALL, "middle", true);
+                let dy = if way == Way::Down { 1.0 } else { -1.0 };
+                pen.text(
+                    x - 0.38,
+                    y - dy * lead / 2.0,
+                    &shown,
+                    SMALL,
+                    Align::Middle,
+                    true,
+                );
             }
         }
     }
@@ -131,20 +147,20 @@ impl Sheet {
         (a, b): (&str, &str),
         upright: bool,
         pen: Pen,
-        label: Option<Label>,
+        place: Option<Label>,
         show: bool,
     ) {
         let pins = if upright {
-            [pin(a, 0, -2, 'U'), pin(b, 0, 2, 'D')]
+            [pin(a, 0, -2, Way::Up), pin(b, 0, 2, Way::Down)]
         } else {
-            [pin(a, -2, 0, 'L'), pin(b, 2, 0, 'R')]
+            [pin(a, -2, 0, Way::Left), pin(b, 2, 0, Way::Right)]
         };
         let (side, usual) = if upright {
-            ([-0.5, -1.0, 0.5, 1.0], (1.0, -0.95, "left"))
+            ([-0.5, -1.0, 0.5, 1.0], label(1.0, -0.95, Align::Left))
         } else {
-            ([-1.0, -0.5, 1.0, 0.5], (0.0, -1.2, "row"))
+            ([-1.0, -0.5, 1.0, 0.5], row(0.0, -1.2))
         };
-        self.unit(r, x, y, pen, &pins, side, label.or(Some(usual)), show);
+        self.unit(r, x, y, pen, &pins, side, place.or(Some(usual)), show);
     }
 
     /// Which lead is on top or left: the supply above, ground below.
@@ -220,7 +236,7 @@ impl Sheet {
             p.line(&can.map(|(u, v)| t(u, v)));
             p.wide(&[t(0.3, -0.8), t(0.3, 0.8)], 0.5);
             let (u, v) = t(-0.85, -0.6);
-            p.text(u, v, "+", TEXT, "middle", false);
+            p.text(u, v, "+", TEXT, Align::Middle, false);
         } else {
             p.wide(&[t(-0.25, -0.8), t(-0.25, 0.8)], 0.5);
             p.wide(&[t(0.25, -0.8), t(0.25, 0.8)], 0.5);
@@ -240,26 +256,30 @@ impl Sheet {
         self.two(r, (x, y), ("1", "2"), false, p, None, true);
     }
 
-    /// `way`: where the current flows, D, U, L or R. `kind`: led, z (breaks down), s (Schottky).
-    fn diode(&mut self, r: &str, x: i32, y: i32, way: char, kind: &str, label: Option<Label>) {
+    /// `way`: where the current flows.
+    fn diode(&mut self, r: &str, x: i32, y: i32, way: Way, kind: Diode, place: Option<Label>) {
         let (k, a) = (self.number_of(r, "K"), self.number_of(r, "A"));
-        let s = if "DR".contains(way) { 1.0 } else { -1.0 };
-        let upright = "UD".contains(way);
+        let s = if matches!(way, Way::Down | Way::Right) {
+            1.0
+        } else {
+            -1.0
+        };
+        let upright = way.upright();
         let t = turn(upright);
         let mut p = Pen::default();
         p.line(&[t(-2.0, 0.0), t(2.0, 0.0)]);
         triangle(&mut p, &t, s);
         let mut bar = vec![(0.5, -0.65), (0.5, 0.65)];
-        if kind == "z" {
+        if kind == Diode::Breakdown {
             bar.insert(0, (0.2, -0.65));
         }
-        if kind == "s" {
+        if kind == Diode::Schottky {
             bar.splice(0..0, [(0.2, -0.4), (0.2, -0.65)]);
             bar.extend([(0.8, 0.65), (0.8, 0.4)]);
         }
         let bar: Vec<_> = bar.iter().map(|&(u, v)| t(u * s, v)).collect();
         p.wide(&bar, 0.4);
-        if kind == "led" {
+        if kind == Diode::Led {
             p.ring(0.0, 0.0, 1.15);
             for o in [-0.45, 0.25] {
                 let ((x0, y0), (x1, y1)) = (t(o, -1.0), t(o + 0.7, -1.9));
@@ -269,11 +289,11 @@ impl Sheet {
         }
         let (first, last) = if s > 0.0 { (a, k) } else { (k, a) };
         let far = if upright {
-            (1.5, -0.95, "left")
+            label(1.5, -0.95, Align::Left)
         } else {
-            (0.0, 1.8, "row")
+            row(0.0, 1.8)
         };
-        let label = label.or((kind == "led").then_some(far));
+        let label = place.or((kind == Diode::Led).then_some(far));
         self.two(r, (x, y), (&first, &last), upright, p, label, true);
     }
 
@@ -288,9 +308,22 @@ impl Sheet {
         p.line(&[(-0.75, 0.0), (0.0, 0.0), (0.0, 3.0)]);
         p.line(&[(-0.75, 0.8), (0.0, 0.8)]);
         p.arrow(-0.7, 0.0, -1.0, 0.0, 0.45);
-        let pins = [pin(g, -3, 0, 'L'), pin(d, 0, -3, 'U'), pin(s, 0, 3, 'D')];
+        let pins = [
+            pin(g, -3, 0, Way::Left),
+            pin(d, 0, -3, Way::Up),
+            pin(s, 0, 3, Way::Down),
+        ];
         let body = [-1.8, -1.9, 1.5, 1.9];
-        self.unit(r, x, y, p, &pins, body, Some((1.8, -0.9, "left")), true);
+        self.unit(
+            r,
+            x,
+            y,
+            p,
+            &pins,
+            body,
+            Some(label(1.8, -0.9, Align::Left)),
+            true,
+        );
     }
 
     fn contact(&mut self, r: &str, x: i32, y: i32, a: &str, b: &str, label: Label) {
@@ -315,9 +348,9 @@ impl Sheet {
         triangle(&mut p, turn(false), m);
         p.wide(&[(0.5 * m, -0.65), (0.5 * m, 0.65)], 0.4);
         p.ring(0.0, 0.0, 1.15);
-        self.two(r, (x, y), (a, b), false, p, Some((0.0, -1.8, "row")), false);
+        self.two(r, (x, y), (a, b), false, p, Some(row(0.0, -1.8)), false);
         let text = self.value_of(r);
-        self.note(f64::from(x), f64::from(y) + 1.9, &text, TEXT, "middle");
+        self.note(f64::from(x), f64::from(y) + 1.9, &text, TEXT, Align::Middle);
     }
 
     /// A P transistor lying in a supply line, the supply comes from the left.
@@ -331,25 +364,51 @@ impl Sheet {
         p.line(&[(-0.9, 0.95), (0.9, 0.95)]);
         p.line(&[(0.0, 0.95), (0.0, 4.0)]);
         p.arrow(0.0, 0.05, 0.0, -1.0, 0.45);
-        let pins = [pin(s, -3, 0, 'L'), pin(d, 3, 0, 'R'), pin(g, 0, 4, 'D')];
+        let pins = [
+            pin(s, -3, 0, Way::Left),
+            pin(d, 3, 0, Way::Right),
+            pin(g, 0, 4, Way::Down),
+        ];
         numbers(&mut p, &pins, 1.6);
         let body = [-1.8, -1.0, 1.8, 2.0];
-        self.unit(r, x, y, p, &pins, body, Some((0.0, -3.2, "middle")), true);
+        self.unit(
+            r,
+            x,
+            y,
+            p,
+            &pins,
+            body,
+            Some(label(0.0, -3.2, Align::Middle)),
+            true,
+        );
     }
 
     /// Two lines in, their difference out.
     fn receiver(&mut self, r: &str, x: i32, y: i32, a: &str, b: &str, out: &str) {
         let mut p = Pen::default();
         p.line(&[(-1.5, -2.5), (2.0, 0.0), (-1.5, 2.5), (-1.5, -2.5)]);
-        let pins = [pin(a, -3, -1, 'L'), pin(b, -3, 1, 'L'), pin(out, 4, 0, 'R')];
+        let pins = [
+            pin(a, -3, -1, Way::Left),
+            pin(b, -3, 1, Way::Left),
+            pin(out, 4, 0, Way::Right),
+        ];
         p.line(&[(-3.0, -1.0), (-1.5, -1.0)]);
         p.line(&[(-3.0, 1.0), (-1.5, 1.0)]);
         p.line(&[(2.0, 0.0), (4.0, 0.0)]);
-        p.text(-1.2, -1.0, "+", SMALL, "left", false);
-        p.text(-1.2, 1.0, "-", SMALL, "left", false);
+        p.text(-1.2, -1.0, "+", SMALL, Align::Left, false);
+        p.text(-1.2, 1.0, "-", SMALL, Align::Left, false);
         numbers(&mut p, &pins, 1.5);
         let body = [-1.5, -2.5, 2.0, 2.5];
-        self.unit(r, x, y, p, &pins, body, Some((0.3, -2.4, "left")), false);
+        self.unit(
+            r,
+            x,
+            y,
+            p,
+            &pins,
+            body,
+            Some(label(0.3, -2.4, Align::Left)),
+            false,
+        );
     }
 
     /// The plates left and right, the case to ground.
@@ -362,9 +421,13 @@ impl Sheet {
         p.rect([-0.35, -1.0, 0.35, 1.0], 0.25, false);
         p.rect([-1.6, -1.6, 1.6, 1.6], 0.25, true);
         p.line(&[(0.0, 1.6), (0.0, 3.0)]);
-        let pins = [pin(a, -3, 0, 'L'), pin(b, 3, 0, 'R'), pin(case, 0, 3, 'D')];
+        let pins = [
+            pin(a, -3, 0, Way::Left),
+            pin(b, 3, 0, Way::Right),
+            pin(case, 0, 3, Way::Down),
+        ];
         let body = [-1.6, -1.6, 1.6, 1.6];
-        self.unit(r, x, y, p, &pins, body, Some((0.0, -2.3, "row")), true);
+        self.unit(r, x, y, p, &pins, body, Some(row(0.0, -2.3)), true);
     }
 
     /// A contact that presses on a test point.
@@ -372,8 +435,17 @@ impl Sheet {
         let mut p = Pen::default();
         p.line(&[(-2.0, 0.0), (-0.4, 0.0)]);
         p.dot(0.0, 0.0, 0.4);
-        let pins = [pin("1", -2, 0, 'L')];
-        self.unit(r, x, y, p, &pins, [0.0; 4], Some((1.0, -0.4, "left")), true);
+        let pins = [pin("1", -2, 0, Way::Left)];
+        self.unit(
+            r,
+            x,
+            y,
+            p,
+            &pins,
+            [0.0; 4],
+            Some(label(1.0, -0.4, Align::Left)),
+            true,
+        );
     }
 
     /// A Schmitt trigger.
@@ -385,10 +457,19 @@ impl Sheet {
         let step = [(-1.1, 0.35), (-0.55, 0.35), (-0.55, -0.35), (-0.1, -0.35)];
         p.wide(&step, 0.2);
         p.wide(&[(-0.8, 0.35), (-0.8, -0.35), (-0.55, -0.35)], 0.2);
-        let pins = [pin(a, -3, 0, 'L'), pin(b, 3, 0, 'R')];
+        let pins = [pin(a, -3, 0, Way::Left), pin(b, 3, 0, Way::Right)];
         numbers(&mut p, &pins, 1.5);
         let body = [-1.5, -1.2, 1.5, 1.2];
-        self.unit(r, x, y, p, &pins, body, Some((0.0, -2.2, "middle")), false);
+        self.unit(
+            r,
+            x,
+            y,
+            p,
+            &pins,
+            body,
+            Some(label(0.0, -2.2, Align::Middle)),
+            false,
+        );
     }
 
     /// Upper left corner at x, y.
@@ -399,13 +480,13 @@ impl Sheet {
         };
         let (mut pen, mut pins) = (Pen::default(), vec![]);
         pen.rect([0.0, 0.0, f64::from(w), f64::from(h)], 0.35, false);
-        for (way, side) in [('L', c.l), ('R', c.r), ('U', c.t), ('D', c.b)] {
-            let (dx, dy) = match way {
-                'L' => (-1, 0),
-                'R' => (1, 0),
-                'U' => (0, -1),
-                _ => (0, 1),
-            };
+        for (way, side) in [
+            (Way::Left, c.l),
+            (Way::Right, c.r),
+            (Way::Up, c.t),
+            (Way::Down, c.b),
+        ] {
+            let (dx, dy) = way.step();
             for (i, item) in side.iter().enumerate() {
                 if item.is_empty() {
                     continue;
@@ -447,18 +528,18 @@ impl Sheet {
                 pins.push(pin(numbers_, end.0, end.1, way));
                 numbers(&mut pen, &pins[pins.len() - 1..], f64::from(wide));
                 if dx != 0 {
-                    let to = if dx > 0 { "right" } else { "left" };
+                    let to = if dx > 0 { Align::Right } else { Align::Left };
                     pen.text(fx - f64::from(dx) * 0.4, fy, &name, SMALL, to, false);
                 } else {
-                    let to = if dy > 0 { "left" } else { "right" };
+                    let to = if dy > 0 { Align::Left } else { Align::Right };
                     pen.text(fx, fy - f64::from(dy) * 0.4, &name, SMALL, to, true);
                 }
             }
         }
         let usual = if c.t.is_empty() {
-            (0.0, -2.3, "left")
+            label(0.0, -2.3, Align::Left)
         } else {
-            (f64::from(w) + 0.6, 0.3, "left")
+            label(f64::from(w) + 0.6, 0.3, Align::Left)
         };
         let body = [0.0, 0.0, f64::from(w), f64::from(h)];
         let label = c.label.or(Some(usual));
@@ -466,8 +547,8 @@ impl Sheet {
     }
 
     /// Terminals in a column, x, y: upper corner on the side of the leads.
-    fn plug(&mut self, r: &str, x: i32, y: i32, rows: &[&str], way: char, w: i32) {
-        let m = if way == 'R' { 1 } else { -1 };
+    fn plug(&mut self, r: &str, x: i32, y: i32, rows: &[&str], way: Way, w: i32) {
+        let m = if way == Way::Right { 1 } else { -1 };
         let fm = f64::from(m);
         let (mut pen, mut pins) = (Pen::default(), vec![]);
         for (i, item) in rows.iter().enumerate() {
@@ -485,7 +566,7 @@ impl Sheet {
             let wide = lead(2, numbers_);
             pen.ring(-0.6 * fm, fy, 0.3);
             pen.line(&[(-0.3 * fm, fy), (f64::from(wide * m), fy)]);
-            let to = if m > 0 { "right" } else { "left" };
+            let to = if m > 0 { Align::Right } else { Align::Left };
             pen.text(-1.3 * fm, fy, &name, SMALL, to, false);
             pins.push(pin(numbers_, wide * m, yy, way));
             numbers(&mut pen, &pins[pins.len() - 1..], f64::from(wide));
@@ -497,8 +578,8 @@ impl Sheet {
         } else {
             [0.0, 0.0, w, h]
         };
-        let label = (body[0], -2.3, "left");
-        self.unit(r, x, y, pen, &pins, body, Some(label), true);
+        let place = Some(label(body[0], -2.3, Align::Left));
+        self.unit(r, x, y, pen, &pins, body, place, true);
     }
 
     /// A screening can.
@@ -512,15 +593,15 @@ impl Sheet {
 
 #[rustfmt::skip]
 fn lid(many: &HashSet<String>) -> Result<Sheet, Error> {
-    let mut s = Sheet::new("lid", "A4", &["+12V"], many)?;
+    let mut s = Sheet::new(Name::Lid, Paper::A4, &["+12V"], many)?;
     for (i, r) in (0..).zip(["SW1", "SW2", "SW3"]) {
         let y = 15 + i * 18;
-        s.contact(r, 28, y, "2", "1", (0.0, -1.8, "row"));
+        s.contact(r, 28, y, "2", "1", row(0.0, -1.8));
         s.lamp(r, 28, y + 8, "3", "4");
         s.frame(18, y - 5, 38, y + 11);
     }
     let rows = ["3", "", "", "", "6", "", "", "", "", "2", "", "", "", "5", "", "", "", "", "1", "", "", "", "4", "", "8", "7"];
-    s.plug("J1", 78, 14, &rows, 'L', 8);
+    s.plug("J1", 78, 14, &rows, Way::Left, 8);
     Ok(s)
 }
 
@@ -535,8 +616,8 @@ fn encoder(s: &mut Sheet, r: &str, x: i32, y: i32, [a, b, push]: [&str; 3], comm
         p.line(&[(-0.9, -0.1 + v), (1.0, -0.8 + v)]);
         p.line(&[(1.15, v), (5.0, v)]);
         p.line(&[(-1.15, v), (-3.0, v)]);
-        p.text(0.0, v + 1.1, name, 1.3, "middle", false);
-        pins.push(pin(number, 5, row * 6, 'R'));
+        p.text(0.0, v + 1.1, name, 1.3, Align::Middle, false);
+        pins.push(pin(number, 5, row * 6, Way::Right));
     }
     p.line(&[(-3.0, 0.0), (-3.0, 17.0)]);
     for v in [6.0, 12.0] {
@@ -544,29 +625,29 @@ fn encoder(s: &mut Sheet, r: &str, x: i32, y: i32, [a, b, push]: [&str; 3], comm
     }
     p.rect([-4.0, -2.5, 3.0, 15.0], 0.25, true);
     numbers(&mut p, &pins, 2.0);
-    p.text(-2.6, 16.0, &common.replace('+', ","), 1.3, "left", false);
-    pins.push(pin(common, -3, 17, 'D'));
+    p.text(-2.6, 16.0, &common.replace('+', ","), 1.3, Align::Left, false);
+    pins.push(pin(common, -3, 17, Way::Down));
     let body = [-4.0, -2.0, 3.0, 15.0];
-    s.unit(r, x, y, p, &pins, body, Some((-4.0, -4.8, "left")), true);
+    s.unit(r, x, y, p, &pins, body, Some(label(-4.0, -4.8, Align::Left)), true);
 }
 
 #[rustfmt::skip]
 fn knobs(many: &HashSet<String>) -> Result<Sheet, Error> {
-    let mut s = Sheet::new("knobs", "A3", &["+3V3"], many)?;
+    let mut s = Sheet::new(Name::Knobs, Paper::A3, &["+3V3"], many)?;
     s.head(10, 8, "Display");
     let rows = ["1", "GND=2+4+16", "", "3", "", "", "5", "", "", "6", "7", "8", "9"];
-    s.plug("J1", 22, 14, &rows, 'R', 9);
+    s.plug("J1", 22, 14, &rows, Way::Right, 9);
     s.buffer("U1", 42, 21, "1", "6");
     s.buffer("U1", 42, 27, "3", "4");
     s.r("R1", 54, 21, H("2"));
     s.r("R2", 54, 27, H("2"));
     let rows = ["1", "2", "", "3", "", "", "4", "", "", "5", "6", "7", "8"];
-    s.plug("J2", 74, 14, &rows, 'L', 9);
+    s.plug("J2", 74, 14, &rows, Way::Left, 9);
     s.chip("U1", 100, 20, 5, Chip { t: &["", "5"], b: &["", "2"], h: 5, bare: true, ..d() });
     s.c("C1", 112, 22, V("1"));
     s.c("C2", 120, 22, V("1"));
     s.r("R71", 136, 18, V("1"));
-    s.diode("D11", 136, 25, 'D', "led", None);
+    s.diode("D11", 136, 25, Way::Down, Diode::Led, None);
     s.head(98, 12, "Supply");
     s.head(10, 50, "Knobs");
     for (r, y, n) in [("SW1", 62, 1), ("SW2", 90, 2)] {
@@ -578,7 +659,7 @@ fn knobs(many: &HashSet<String>) -> Result<Sheet, Error> {
             s.c(&format!("C{n}{}", i + 1), 50 + 8 * (2 - i), yy + 2, V("1"));
         }
     }
-    s.plug("J1", 96, 70, &["10", "11", "12", "", "13", "14", "15"], 'L', 12);
+    s.plug("J1", 96, 70, &["10", "11", "12", "", "13", "14", "15"], Way::Left, 12);
     Ok(s)
 }
 
@@ -587,13 +668,13 @@ const PANEL: [u8; 12] = [2, 1, 6, 5, 9, 10, 11, 12, 8, 7, 4, 3];
 
 #[rustfmt::skip]
 fn panel(many: &HashSet<String>) -> Result<Sheet, Error> {
-    let mut s = Sheet::new("panel", "A2", &["+3V3", "+12V"], many)?;
+    let mut s = Sheet::new(Name::Panel, Paper::A2, &["+3V3", "+12V"], many)?;
     s.head(6, 6, "Twelve buttons");
     for (i, n) in (0..).zip(PANEL) {
         let (r, y) = (format!("SW{n}"), 16 + i * 12);
         let gnd = s.end_on(&r, "GND");
         let other = if gnd == "2" { "1" } else { "2" };
-        s.contact(&r, 14, y, gnd, other, (0.0, -1.8, "row"));
+        s.contact(&r, 14, y, gnd, other, row(0.0, -1.8));
         s.r(&format!("R{n}"), 25, y - 2, V("2"));
         s.c(&format!("C{}", n + 10), 32, y + 2, V("1"));
         s.r(&format!("R{}", n + 20), 42, y, H("1"));
@@ -617,9 +698,9 @@ fn panel(many: &HashSet<String>) -> Result<Sheet, Error> {
         s.lamp(&format!("SW{n}"), 208, 16 + i * 11, "4", "3");
     }
     let rows = ["1", "3", "GND=2+4+6+8", "", "7", "5", "9"];
-    s.plug("J1", 88, 122, &rows, 'R', 9);
+    s.plug("J1", 88, 122, &rows, Way::Right, 9);
     s.r("R71", 122, 128, V("1"));
-    s.diode("D11", 122, 136, 'D', "led", None);
+    s.diode("D11", 122, 136, Way::Down, Diode::Led, None);
     Ok(s)
 }
 
@@ -639,7 +720,7 @@ fn bridge(
 ) {
     let f = x + 23 + extra;
     let right = [bs, "", hs, "", "", bm, "", ls, "", csp, "", csn];
-    let label = Some((0.0, -1.4, "left"));
+    let label = Some(label(0.0, -1.4, Align::Left));
     s.chip("U1", x, y, 8, Chip { r: &right, label, bare: true, ..d() });
     let number = bs.split_once('=').map_or(bs, |b| b.1);
     let net = s.net_of("U1", number);
@@ -652,14 +733,14 @@ fn bridge(
 
 #[rustfmt::skip]
 fn lever(many: &HashSet<String>) -> Result<Sheet, Error> {
-    let mut s = Sheet::new("lever", "A1", &["+3V3", "+12V"], many)?;
+    let mut s = Sheet::new(Name::Lever, Paper::A1, &["+3V3", "+12V"], many)?;
     // supply
     s.head(10, 7, "Ribbons");
     let bus = ["1", "3", "9", "10", "5", "7", "GND=2+4+6+8"];
-    s.plug("J1", 20, 14, &bus, 'R', 9);
-    s.plug("J2", 20, 36, &bus, 'R', 9);
+    s.plug("J1", 20, 14, &bus, Way::Right, 9);
+    s.plug("J2", 20, 36, &bus, Way::Right, 9);
     s.r("R71", 42, 17, V("1"));
-    s.diode("D11", 42, 24, 'D', "led", None);
+    s.diode("D11", 42, 24, Way::Down, Diode::Led, None);
     s.head(48, 7, "Fuse of the module, 0,5 A");
     s.c("C24", 53, 17, V("2"));
     s.r("R6", 62, 17, V("2"));
@@ -668,7 +749,7 @@ fn lever(many: &HashSet<String>) -> Result<Sheet, Error> {
     s.r("R8", 101, 25, V("2"));
     s.c("C25", 93, 25, V("1"));
     s.capacitor("C27", 109, 17, V("1"), true);
-    s.diode("D1", 117, 17, 'U', "z", None);
+    s.diode("D1", 117, 17, Way::Up, Diode::Breakdown, None);
     s.c("C15", 125, 17, V("1"));
     s.c("C14", 133, 17, V("1"));
     s.c("C16", 141, 17, V("1"));
@@ -705,10 +786,10 @@ fn lever(many: &HashSet<String>) -> Result<Sheet, Error> {
     s.chip("U5", 266, 14, 10, Chip { l: &["3"], r: &["OUT, TAB=2+4"], b: &["", "", "1"], h: 5, ..d() });
     s.capacitor("C22", 290, 18, V("1"), true);
     s.r("R72", 302, 18, V("1"));
-    s.diode("D12", 302, 25, 'D', "led", None);
+    s.diode("D12", 302, 25, Way::Down, Diode::Led, None);
     // which of the two run lines the module listens to
-    s.contact("SW1", 46, 44, "1", "4", (0.0, -1.8, "row"));
-    s.contact("SW1", 46, 50, "2", "3", (0.0, -1.2, "row"));
+    s.contact("SW1", 46, 44, "1", "4", row(0.0, -1.8));
+    s.contact("SW1", 46, 50, "2", "3", row(0.0, -1.2));
     s.r("R33", 56, 47, H("1"));
     s.c("C28", 64, 49, V("1"));
     // power stage
@@ -723,9 +804,9 @@ fn lever(many: &HashSet<String>) -> Result<Sheet, Error> {
     bridge(&mut s, (90, 66), "Q3", q14, q23, "R3", "C5", pins, 0);
     let pins = ["BS=29", "HS=30", "BM=31", "LS=32", "CSP=33", "CSN=34"];
     bridge(&mut s, (128, 66), "Q4", q23, q14, "R4", "C6", pins, 18);
-    s.diode("D2", 152, 74, 'U', "s", None);
+    s.diode("D2", 152, 74, Way::Up, Diode::Schottky, None);
     s.fet("Q8", 160, 84, ["1", "3", "2"]);
-    s.plug("J4", 196, 74, &["1", "", "2", "", "3", "", "4"], 'L', 8);
+    s.plug("J4", 196, 74, &["1", "", "2", "", "3", "", "4"], Way::Left, 8);
     motor(&mut s, 213, 81);
     // brake
     s.head(228, 58, "Brake resistor");
@@ -748,24 +829,24 @@ fn lever(many: &HashSet<String>) -> Result<Sheet, Error> {
         40,
         104,
         10,
-        Chip { l: &["6", "", "7"], r: &["1", "4", "RE, DE=2+3"], t: &["", "", "8"], b: &["", "", "5"], h: 6, label: Some((6.0, 7.3, "left")), ..d() },
+        Chip { l: &["6", "", "7"], r: &["1", "4", "RE, DE=2+3"], t: &["", "", "8"], b: &["", "", "5"], h: 6, label: Some(label(6.0, 7.3, Align::Left)), ..d() },
     );
     s.c("C26", 24, 108, V("1"));
     s.r("R9", 62, 112, V("2"));
     s.r("R74", 74, 112, V("1"));
-    s.diode("D14", 74, 119, 'D', "led", None);
+    s.diode("D14", 74, 119, Way::Down, Diode::Led, None);
     s.head(10, 122, "Encoder of the motor");
     let rows = ["1", "2", "", "3", "4", "", "", "5", "6", "", "", "7", "8"];
-    s.plug("J5", 20, 128, &rows, 'R', 9);
+    s.plug("J5", 20, 128, &rows, Way::Right, 9);
     s.c("C2", 34, 126, V("1"));
     s.receiver("U3", 58, 136, "10", "9", "11");
     s.receiver("U3", 58, 144, "2", "1", "3");
     s.receiver("U3", 58, 152, "6", "7", "5");
     s.receiver("U3", 98, 134, "14", "15", "13");
-    s.chip("U3", 108, 131, 5, Chip { t: &["", "VCC, G=4+16"], b: &["", "GND, /G=8+12"], h: 7, label: Some((5.6, 3.0, "left")), bare: true, ..d() });
+    s.chip("U3", 108, 131, 5, Chip { t: &["", "VCC, G=4+16"], b: &["", "GND, /G=8+12"], h: 7, label: Some(label(5.6, 3.0, Align::Left)), bare: true, ..d() });
     s.c("C1", 122, 135, V("1"));
     s.head(10, 160, "Motor temperature");
-    s.plug("J6", 20, 164, &["1", "2"], 'R', 9);
+    s.plug("J6", 20, 164, &["1", "2"], Way::Right, 9);
     s.r("R30", 34, 167, H("1"));
     s.r("R31", 42, 169, V("2"));
     s.c("C34", 50, 169, V("2"));
@@ -781,7 +862,7 @@ fn lever(many: &HashSet<String>) -> Result<Sheet, Error> {
     s.r("R27", 118, 186, V("2"));
     s.head(10, 180, "Three buttons");
     let rows = ["1", "", "", "", "", "", "2", "", "", "", "", "", "3", "", "7"];
-    s.plug("J3", 20, 188, &rows, 'R', 9);
+    s.plug("J3", 20, 188, &rows, Way::Right, 9);
     for i in 0..3 {
         let y = 189 + i * 12;
         s.r(&format!("R{}", 20 + i), 34, y - 2, V("2"));
@@ -791,21 +872,21 @@ fn lever(many: &HashSet<String>) -> Result<Sheet, Error> {
     s.head(146, 122, "Motor chip, control");
     let l = ["63", "62", "64", "", "12", "5", "6", "", "22", "", "61", "", "56", "57", "", "3", "4", "", "2", "10", "11"];
     let r = ["13", "", "20", "", "", "58", "", "", "", "", "", "59", "", "", "", "", "", "60", "", "", "1"];
-    let label = Some((0.0, -1.4, "left"));
-    s.chip("U1", 146, 128, 18, Chip { l: &l, r: &r, label, bare: true, ..d() });
+    let above = Some(label(0.0, -1.4, Align::Left));
+    s.chip("U1", 146, 128, 18, Chip { l: &l, r: &r, label: above, bare: true, ..d() });
     s.r("R73", 184, 122, V("1"));
-    s.diode("D13", 184, 128, 'D', "led", None);
+    s.diode("D13", 184, 128, Way::Down, Diode::Led, None);
     s.head(208, 122, "Lamps of the buttons and their glow");
     for (i, y) in (0..).zip([139, 151, 163]) {
         s.r(&format!("R{}", 34 + i), 200, y + 2, V("1"));
         s.fet(&format!("Q{}", 5 + i), 214, y, ["1", "3", "2"]);
         s.r(&format!("R{}", 37 + i), 232, y - 3, H("1"));
-        s.diode(&format!("D{}", 3 + i), 242, y - 3, 'R', "", Some((0.0, -1.5, "row")));
+        s.diode(&format!("D{}", 3 + i), 242, y - 3, Way::Right, Diode::Plain, Some(row(0.0, -1.5)));
     }
     s.r("R40", 236, 181, V("1"));
     s.fet("Q9", 250, 179, ["1", "3", "2"]);
     let rows = ["4", "", "", "", "", "", "5", "", "", "", "", "", "6", "", "8"];
-    s.plug("J3", 280, 130, &rows, 'L', 9);
+    s.plug("J3", 280, 130, &rows, Way::Left, 9);
     Ok(s)
 }
 
@@ -816,21 +897,21 @@ fn motor(s: &mut Sheet, x: i32, y: i32) {
     let p = &mut s.decor;
     p.circle(fx, fy, 5.0, 0.35);
     p.circle(fx, fy, 1.6, 0.35);
-    p.text(fx, fy, "M", 2.4, "middle", false);
+    p.text(fx, fy, "M", 2.4, Align::Middle, false);
     let lead = [(fx - 9.0, fy - 6.0), (fx - 9.0, fy - 6.5), (fx, fy - 6.5), (fx, fy - 4.4)];
     p.wide(&lead, 0.2);
     p.coil(fx - 1.6, fy - 3.0, 4, false);
     p.coil(fx - 3.0, fy - 1.6, 4, true);
-    s.words(fx - 3.0, fy + 6.6, "stepper motor", TEXT, "left");
+    s.words(fx - 3.0, fy + 6.6, "stepper motor", TEXT, Align::Left);
     s.decor
-        .text(fx, fy + 6.6, "stepper motor", 1.6, "middle", false);
+        .text(fx, fy + 6.6, "stepper motor", 1.6, Align::Middle, false);
     s.block([fx - 5.0, fy - 5.0, fx + 5.0, fy + 5.0], "motor");
 }
 
 #[rustfmt::skip]
 fn buzzer(s: &mut Sheet, r: &str, x: i32, y: i32) {
     let mut p = Pen::default();
-    let pins = [pin("1", 0, -3, 'U'), pin("2", 0, 3, 'D'), pin("3", 4, -1, 'R'), pin("4", 4, 1, 'R')];
+    let pins = [pin("1", 0, -3, Way::Up), pin("2", 0, 3, Way::Down), pin("3", 4, -1, Way::Right), pin("4", 4, 1, Way::Right)];
     p.line(&[(0.0, -3.0), (0.0, 3.0)]);
     p.wide(&[(0.0, -1.5), (0.0, 1.5)], 0.5);
     p.bow([(0.0, -1.5), (1.5, 0.0), (0.0, 1.5)], 0.35);
@@ -839,7 +920,7 @@ fn buzzer(s: &mut Sheet, r: &str, x: i32, y: i32) {
     p.rect([-1.0, -2.0, 2.0, 2.0], 0.25, true);
     numbers(&mut p, &pins, 1.5);
     let body = [-1.0, -2.0, 2.0, 2.0];
-    s.unit(r, x, y, p, &pins, body, Some((3.0, 2.6, "left")), true);
+    s.unit(r, x, y, p, &pins, body, Some(label(3.0, 2.6, Align::Left)), true);
 }
 
 /// A side of the lever modules: its driver, fuse and plug.
@@ -857,18 +938,18 @@ struct Side {
 
 #[rustfmt::skip]
 fn main(many: &HashSet<String>) -> Result<Sheet, Error> {
-    let mut s = Sheet::new("main", "A1", &["+3V3", "+12V"], many)?;
+    let mut s = Sheet::new(Name::Main, Paper::A1, &["+3V3", "+12V"], many)?;
     // from the charger to VMAIN
     s.head(10, 7, "Charger, 20 V");
     let rows = ["VBUS=A4+B4", "", "", "", "", "", "", "", "", "", "CC1=A5", "", "CC2=B5", "", "GND=A1+B1+S1+S2+S3+S4", "", "A6", "B6", "A7", "B7", "A8", "B8"];
-    s.plug("J1", 20, 14, &rows, 'R', 9);
-    s.diode("D3", 36, 17, 'U', "z", None);
+    s.plug("J1", 20, 14, &rows, Way::Right, 9);
+    s.diode("D3", 36, 17, Way::Up, Diode::Breakdown, None);
     s.fuse("F1", 46, 15, H("2"));
     s.c("C15", 54, 17, V("1"));
     s.r("R3", 64, 17, V("2"));
     s.r("R4", 64, 24, V("2"));
     s.c("C16", 72, 24, V("1"));
-    s.chip("D4", 34, 46, 6, Chip { t: &["K1=2", "", "K2=1"], b: &["", "3"], h: 4, label: Some((6.6, 2.4, "left")), ..d() });
+    s.chip("D4", 34, 46, 6, Chip { t: &["K1=2", "", "K2=1"], b: &["", "3"], h: 4, label: Some(label(6.6, 2.4, Align::Left)), ..d() });
     s.head(60, 30, "Asks the charger for 20 V");
     s.chip(
         "U1",
@@ -894,7 +975,7 @@ fn main(many: &HashSet<String>) -> Result<Sheet, Error> {
     s.passes("Q2", 128, 15, ["1+2+3", "5+6+7+8", "4"]);
     s.c("C19", 136, 17, V("1"));
     s.r("R71", 144, 17, V("1"));
-    s.diode("D11", 144, 24, 'D', "led", None);
+    s.diode("D11", 144, 24, Way::Down, Diode::Led, None);
     // 12 V
     s.head(152, 7, "12 V for the lamps");
     s.c("C5", 154, 17, V("1"));
@@ -904,7 +985,7 @@ fn main(many: &HashSet<String>) -> Result<Sheet, Error> {
     s.c("C36", 164, 25, V("1"));
     s.chip("U3", 184, 14, 12, Chip { l: &["3", "", "", "2", "", "", "8", "", "RT, GND=10+11"], r: &["4", "", "", "9", "", "5", "6", "7", "", "1"], ..d() });
     s.c("C6", 176, 34, V("1"));
-    s.diode("D6", 190, 9, 'L', "s", Some((0.0, -1.5, "row")));
+    s.diode("D6", 190, 9, Way::Left, Diode::Schottky, Some(row(0.0, -1.5)));
     s.r("R9", 206, 17, V("1"));
     s.r("R10", 206, 25, V("2"));
     s.r("R17", 200, 38, V("1"));
@@ -912,7 +993,7 @@ fn main(many: &HashSet<String>) -> Result<Sheet, Error> {
     s.c("C7", 216, 17, V("1"));
     s.c("C8", 226, 17, V("1"));
     s.r("R72", 236, 17, V("1"));
-    s.diode("D12", 236, 24, 'D', "led", None);
+    s.diode("D12", 236, 24, Way::Down, Diode::Led, None);
     s.head(248, 7, "Switch and fuse of the lamps");
     s.c("C17", 246, 17, V("1"));
     s.r("R15", 254, 31, V("1"));
@@ -932,10 +1013,10 @@ fn main(many: &HashSet<String>) -> Result<Sheet, Error> {
     s.r("R13", 168, 65, V("2"));
     s.c("C10", 176, 57, V("1"));
     s.c("C11", 186, 57, V("1"));
-    s.diode("D5", 196, 57, 'U', "z", None);
+    s.diode("D5", 196, 57, Way::Up, Diode::Breakdown, None);
     s.r("R73", 204, 57, V("1"));
-    s.diode("D13", 204, 64, 'D', "led", None);
-    s.diode("D1", 214, 55, 'R', "s", None);
+    s.diode("D13", 204, 64, Way::Down, Diode::Led, None);
+    s.diode("D1", 214, 55, Way::Right, Diode::Schottky, None);
     s.c("C60", 222, 57, V("1"));
     s.head(236, 48, "Pico, supply");
     s.chip(
@@ -943,15 +1024,15 @@ fn main(many: &HashSet<String>) -> Result<Sheet, Error> {
         238,
         54,
         12,
-        Chip { l: &["39", "", "40", "37", "30"], r: &["3V3=36", "", "35"], b: &["", "", "GND=3+8+13+18+23+28+33+38"], label: Some((8.0, 11.4, "left")), ..d() },
+        Chip { l: &["39", "", "40", "37", "30"], r: &["3V3=36", "", "35"], b: &["", "", "GND=3+8+13+18+23+28+33+38"], label: Some(label(8.0, 11.4, Align::Left)), ..d() },
     );
     s.c("C61", 262, 59, V("1"));
     s.r("R74", 272, 58, V("1"));
-    s.diode("D14", 272, 65, 'D', "led", None);
+    s.diode("D14", 272, 65, Way::Down, Diode::Led, None);
     // control
     s.head(10, 84, "Button panel");
     let rows = ["1", "3", "GND=2+4+6+8", "", "9", "5", "7"];
-    s.plug("J5", 20, 90, &rows, 'R', 9);
+    s.plug("J5", 20, 90, &rows, Way::Right, 9);
     s.r("R21", 40, 92, V("2"));
     s.r("R22", 48, 92, V("2"));
     s.head(60, 104, "Reports of the supply");
@@ -967,8 +1048,8 @@ fn main(many: &HashSet<String>) -> Result<Sheet, Error> {
     s.head(136, 80, "Pico, control");
     let l = ["34", "", "29", "26", "27", "", "10", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "16"];
     let r = ["21", "22", "24", "", "19", "20", "", "6", "7", "5", "", "", "31", "32", "17", "25", "14", "", "12", "11", "9", "", "4", "2", "15", "", "1"];
-    let label = Some((0.0, -2.3, "left"));
-    s.chip("A1", 136, 86, 18, Chip { l: &l, r: &r, label, ..d() });
+    let above = Some(label(0.0, -2.3, Align::Left));
+    s.chip("A1", 136, 86, 18, Chip { l: &l, r: &r, label: above, ..d() });
     for side in [
         Side { title: "Lever modules, left side", y: 84, driver: "U6", cap: "C40", fuse: "F2", run1: "R50", run2: "R60", term: "R40", plug: "J2" },
         Side { title: "Lever modules, right side", y: 116, driver: "U7", cap: "C41", fuse: "F3", run1: "R51", run2: "R61", term: "R41", plug: "J7" },
@@ -980,12 +1061,12 @@ fn main(many: &HashSet<String>) -> Result<Sheet, Error> {
             204,
             y + 4,
             10,
-            Chip { l: &["4", "1", "RE, DE=2+3"], r: &["6", "", "7"], t: &["", "", "8"], b: &["", "", "5"], h: 6, label: Some((6.0, 7.3, "left")), ..d() },
+            Chip { l: &["4", "1", "RE, DE=2+3"], r: &["6", "", "7"], t: &["", "", "8"], b: &["", "", "5"], h: 6, label: Some(label(6.0, 7.3, Align::Left)), ..d() },
         );
         s.c(side.cap, 192, y + 2, V("1"));
         s.r(side.term, 226, y + 7, V("1"));
         let rows = ["1", "3", "9", "", "10", "", "5", "", "7", "GND=2+4+6+8"];
-        s.plug(side.plug, 286, y, &rows, 'L', 9);
+        s.plug(side.plug, 286, y, &rows, Way::Left, 9);
         let end = s.end_on(side.fuse, "VMAIN");
         s.fuse(side.fuse, 270, y + 1, H(end));
         s.r(side.run1, 262, y + 13, H("1"));
@@ -997,7 +1078,7 @@ fn main(many: &HashSet<String>) -> Result<Sheet, Error> {
     s.r("R37", 226, 157, H("1"));
     s.r("R38", 226, 161, H("1"));
     let rows = ["1", "GND=2+4+16", "3", "", "5", "", "6", "7", "9", "", "10", "11", "12", "", "13", "14", "15", "", "8"];
-    s.plug("J6", 286, 152, &rows, 'L', 12);
+    s.plug("J6", 286, 152, &rows, Way::Left, 12);
     s.r("R83", 268, 189, V("2"));
     s.c("C63", 276, 193, V("1"));
     let parts = [("RN2", "8", "1"), ("RN2", "7", "2"), ("R27", "1", "2"), ("RN2", "6", "3"), ("RN2", "5", "4"), ("R30", "1", "2")];
@@ -1009,19 +1090,19 @@ fn main(many: &HashSet<String>) -> Result<Sheet, Error> {
     s.r("R82", 240, 220, V("2"));
     s.fet("Q3", 252, 218, ["1", "3", "2"]);
     buzzer(&mut s, "BZ1", 252, 209);
-    s.diode("D7", 244, 209, 'U', "", Some((-1.0, -0.95, "right")));
+    s.diode("D7", 244, 209, Way::Up, Diode::Plain, Some(label(-1.0, -0.95, Align::Right)));
     s.r("R80", 262, 206, H("2"));
     s.c("C62", 270, 208, V("1"));
     // computer
     s.head(10, 142, "Computer, data only");
     let rows = ["VBUS=A4+B4", "", "", "CC1=A5", "", "CC2=B5", "", "", "", "", "D+=A6+B6", "", "D-=A7+B7", "", "GND=A1+B1+S1+S2+S3+S4", "", "A8", "B8"];
-    s.plug("J4", 20, 148, &rows, 'R', 9);
+    s.plug("J4", 20, 148, &rows, Way::Right, 9);
     s.c("C28", 36, 151, V("1"));
     s.r("R33", 44, 149, H("2"));
     s.r("R34", 52, 151, V("2"));
     s.r("R31", 44, 161, V("2"));
     s.r("R32", 34, 163, V("2"));
-    s.chip("U5", 60, 166, 12, Chip { l: &["", "IO2, IO3=3+4", "IO1, IO4=1+6"], r: &["5", "", "2"], label: Some((0.0, -2.3, "left")), ..d() });
+    s.chip("U5", 60, 166, 12, Chip { l: &["", "IO2, IO3=3+4", "IO1, IO4=1+6"], r: &["5", "", "2"], label: Some(label(0.0, -2.3, Align::Left)), ..d() });
     s.c("C31", 82, 169, V("1"));
     s.spring("X1", 54, 181);
     s.spring("X2", 54, 185);
@@ -1041,6 +1122,6 @@ fn main(many: &HashSet<String>) -> Result<Sheet, Error> {
     let r = ["5", "", "", "2"];
     s.chip("U10", 160, 212, 12, Chip { l: &["6", "3", "4", "1"], r: &r, ..d() });
     let rows = ["4", "2", "5", "3", "7", "8", "1", "GND=6+S1+S2+S3+S4", "9", "10"];
-    s.plug("J8", 180, 192, &rows, 'L', 9);
+    s.plug("J8", 180, 192, &rows, Way::Left, 9);
     Ok(s)
 }

@@ -21,11 +21,20 @@ const BRAKE: &[&[u8]] = frames!("brake0" "brake1" "brake2" "brake3" "brake4" "br
 
 /// Decoded once, when it is first shown.
 #[derive(Default)]
-pub struct Frames(std::collections::HashMap<(bool, usize, bool), TextureHandle>);
+pub struct Frames(std::collections::HashMap<Frame, TextureHandle>);
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct Frame {
+    two_ends: bool,
+    at: usize,
+    /// Without a reading.
+    gray: bool,
+}
 
 impl Frames {
-    fn get(&mut self, ui: &Ui, key @ (two_ends, at, gray): (bool, usize, bool)) -> &TextureHandle {
-        self.0.entry(key).or_insert_with(|| {
+    fn get(&mut self, ui: &Ui, frame: Frame) -> &TextureHandle {
+        self.0.entry(frame).or_insert_with(|| {
+            let Frame { two_ends, at, gray } = frame;
             let bytes = if two_ends { BRAKE } else { DRIVE }[at];
             let mut picture = image::load_from_memory(bytes).expect("a test decodes all");
             if gray {
@@ -44,14 +53,20 @@ impl Frames {
         let space = ui.max_rect();
         // The fade reaches beyond the picture, never beyond the stage.
         let painter = ui.painter().with_clip_rect(space.intersect(ui.clip_rect()));
-        let [_, r, g, b] = Palette::get().stage.to_be_bytes();
-        let stage = Color32::from_rgb(r, g, b);
+        let stage = Palette::get().stage;
         painter.rect_filled(space, 0.0, stage);
         let side = (space.width().min(space.height()) * 0.96).min(640.0);
         let at = Rect::from_center_size(space.center(), vec2(side, side));
         let frames = if two_ends { BRAKE } else { DRIVE }.len();
         let gray = raw < 0;
-        let texture = self.get(ui, (two_ends, frame_at(raw, frames), gray));
+        let texture = self.get(
+            ui,
+            Frame {
+                two_ends,
+                at: frame_at(raw, frames),
+                gray,
+            },
+        );
         let uv = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
         let tint = Color32::WHITE.gamma_multiply(if gray { 0.6 } else { 1.0 });
         painter.image(texture.id(), at, uv, tint);

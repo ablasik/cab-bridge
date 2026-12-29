@@ -6,6 +6,8 @@ use threers::extras::PmremGenerator;
 use threers::prelude::*;
 use threers::textures::CubeTexture;
 
+use crate::Rgb;
+
 /// A soft box of the room. It faces the centre.
 pub struct SoftBox {
     at: Vector3,
@@ -14,8 +16,8 @@ pub struct SoftBox {
 }
 
 impl SoftBox {
-    pub fn new(at: [f32; 3], size: [f32; 2], color: u32, intensity: f32) -> Self {
-        let c = Color::from_hex(color);
+    pub fn new(at: [f32; 3], size: [f32; 2], color: Rgb, intensity: f32) -> Self {
+        let c = Color::from(color);
         Self {
             at: Vector3::new(at[0], at[1], at[2]),
             size,
@@ -27,10 +29,10 @@ impl SoftBox {
 fn soft_boxes() -> [SoftBox; 4] {
     let soft = SoftBox::new;
     [
-        soft([0.0, 5.0, -2.0], [10.0, 4.0], 0xffffff, 1.35),
-        soft([-5.0, 2.0, 1.0], [3.0, 7.0], 0xf9fafb, 3.3),
-        soft([5.0, 3.0, -2.0], [2.0, 6.0], 0xffffff, 3.6),
-        soft([0.0, 1.0, 5.0], [7.0, 1.0], 0xffffff, 1.65),
+        soft([0.0, 5.0, -2.0], [10.0, 4.0], Rgb::WHITE, 1.35),
+        soft([-5.0, 2.0, 1.0], [3.0, 7.0], Rgb::hex(0xf9fafb), 3.3),
+        soft([5.0, 3.0, -2.0], [2.0, 6.0], Rgb::WHITE, 3.6),
+        soft([0.0, 1.0, 5.0], [7.0, 1.0], Rgb::WHITE, 1.65),
     ]
 }
 
@@ -60,12 +62,12 @@ fn radiance(boxes: &[SoftBox], wall: [f32; 3], dir: Vector3) -> [f32; 3] {
 
 /// The room of the desk as image light.
 fn environment() -> Arc<CubeTexture> {
-    room::<256>(&soft_boxes(), 0x393f4e)
+    room::<256>(&soft_boxes(), Rgb::hex(0x393f4e))
 }
 
 /// A room as image light, `N` pixels a side. Cube maps are stored mirrored in x.
-pub fn room<const N: u32>(boxes: &[SoftBox], wall: u32) -> Arc<CubeTexture> {
-    let c = Color::from_hex(wall);
+pub fn room<const N: u32>(boxes: &[SoftBox], wall: Rgb) -> Arc<CubeTexture> {
+    let c = Color::from(wall);
     let wall = [c.r, c.g, c.b];
     let faces = std::array::from_fn(|face| {
         let mut texels = Vec::with_capacity((N * N * 4) as usize);
@@ -93,9 +95,9 @@ pub fn room<const N: u32>(boxes: &[SoftBox], wall: u32) -> Arc<CubeTexture> {
     ))
 }
 
-fn directional(at: [f32; 3], color: u32, intensity: f32) -> DirectionalLight {
+fn directional(at: [f32; 3], color: Rgb, intensity: f32) -> DirectionalLight {
     let at = Vector3::new(at[0], at[1], at[2]);
-    DirectionalLight::new(Color::from_hex(color), intensity).with_direction((at * -1.0).normalize())
+    DirectionalLight::new(Color::from(color), intensity).with_direction((at * -1.0).normalize())
 }
 
 /// Brightness of the floor: a soft sweep with a contact patch under the desk.
@@ -130,8 +132,12 @@ pub fn build(scene: &mut Scene) -> ObjectId {
         Color::from_hex(0xaab3bf),
         0.5,
     ));
-    scene.add_light(directional([400.0, 300.0, -450.0], 0xcee1ff, 0.55));
-    let mut key = directional([-300.0, 680.0, 235.0], 0xfffaf4, 1.05);
+    scene.add_light(directional(
+        [400.0, 300.0, -450.0],
+        Rgb::hex(0xcee1ff),
+        0.55,
+    ));
+    let mut key = directional([-300.0, 680.0, 235.0], Rgb::hex(0xfffaf4), 1.05);
     key.cast_shadow = true;
     key.shadow.map_size = 2048;
     key.shadow.bias = -0.0002;

@@ -1,8 +1,10 @@
 //! The page round the 3D desk: the picture, its parts, and the panel of the chosen part.
 
-use dragon_bridge::commands::controller::{CurveMode, CurveRequest, set_curve};
-use dragon_bridge_scene::{Part, Shot};
-use dragon_bridge_ui as kit;
+use dragon_bridge::commands::bridge::get_bridge_mode;
+use dragon_bridge::commands::controller::{CurveRequest, set_curve};
+use dragon_bridge::settings::BridgeMode;
+use dragon_bridge_scene::{Part, Shot, Side};
+use dragon_bridge_ui::{self as kit, Palette, rgb};
 use egui::{
     Align, Align2, FontId, Layout, Rect, RichText, Sense, Stroke, StrokeKind, UiBuilder, pos2, vec2,
 };
@@ -13,9 +15,8 @@ use crate::i18n::tr;
 use crate::lcd::Lcd;
 use crate::page::{Content, Cx, Page};
 use crate::ready::{Action, next_step};
-use crate::widgets::{eyebrow, heading, icon, jump, note, title};
-use crate::{desk_stage, first_run, screen, signals, twin};
-use dragon_bridge_ui::Palette;
+use crate::widgets::{eyebrow, heading, icon, jump, note, side_name, split_panel, title};
+use crate::{desk_stage, first_run, screen, signals, twin, viewport};
 
 const INSET: f32 = 28.0;
 /// The strip of the scroll bar, beside the content.
@@ -28,9 +29,7 @@ pub fn show(
     demo: &mut Demo,
     mut panel: Option<&mut dyn Content>,
 ) {
-    let whole = ui.max_rect();
-    let side = (whole.width() * 0.31).clamp(350.0, 480.0);
-    let (stage, right) = whole.split_left_right_at_x(whole.right() - side);
+    let (stage, right) = split_panel(ui.max_rect());
     ui.scope_builder(UiBuilder::new().max_rect(stage), |ui| {
         let modular = demo.on || twin::is_desk(cx.v);
         let replaced = !demo.on
@@ -93,16 +92,19 @@ pub fn show(
     );
 }
 
-/// The numbers of the drive lever and the train brake, also before the desk told them.
-fn lever_numbers(cx: &Cx<'_>) -> [usize; 2] {
+/// The number of a lever, also before the desk told it.
+pub fn lever_number(cx: &Cx<'_>, side: Side) -> usize {
     let [drive, brake] = twin::levers(cx.v);
     let drive = drive.unwrap_or(0);
-    [drive, brake.unwrap_or(usize::from(drive == 0))]
+    match side {
+        Side::Drive => drive,
+        Side::Brake => brake.unwrap_or(usize::from(drive == 0)),
+    }
 }
 
 fn shot(cx: &Cx<'_>) -> Shot {
     match cx.nav.page {
-        Page::Levers if cx.nav.lever == lever_numbers(cx)[1] => Shot::TrainBrake,
+        Page::Levers if cx.nav.lever == lever_number(cx, Side::Brake) => Shot::TrainBrake,
         Page::Levers => Shot::DriveLever,
         Page::Buttons => Shot::Buttons,
         Page::Screen => Shot::Screen,
@@ -111,27 +113,26 @@ fn shot(cx: &Cx<'_>) -> Shot {
 }
 
 fn picture(ui: &mut egui::Ui, cx: &mut Cx<'_>, demo: &mut Demo) {
-    let p = Palette::get();
     let Some(gpu) = cx.gpu else { return };
     let shot = shot(cx);
     cx.desk.follow(shot);
     let mut pose = twin::pose(cx.v);
     if let Some(button) = cx.nav.button.filter(|_| cx.nav.page == Page::Buttons) {
-        pose.lights.retain(|(n, _)| *n != button);
-        pose.lights.push((button, 0xffba33));
+        pose.lights.retain(|l| l.button != button);
+        pose.lights.push(twin::light(button, rgb(0xffba33)));
     }
     let lcd = glass(cx);
     let stage = ui.max_rect();
-    let picked = cx.desk.show(ui, gpu, &pose, (p.stage, p.floor), lcd);
+    let picked = cx.desk.show(ui, gpu, &pose, viewport::backdrop(), lcd);
     if !demo.on && cx.nav.page == Page::Desk && cx.desk.rests_at(Shot::Perspective) {
-        desk_stage::labels(ui, cx, stage, &pose, lever_numbers(cx));
+        desk_stage::labels(ui, cx, stage, &pose);
     }
     let Some(part) = picked else { return };
     if demo.on {
         return demo.input(part);
     }
     match part {
-        Part::Lever(i) => cx.nav.open_lever(lever_numbers(cx)[i], false),
+        Part::Lever(side) => cx.nav.open_lever(lever_number(cx, side)),
         Part::Knob(_) | Part::Screen => cx.nav.go(Page::Screen),
         Part::Button(number) => {
             cx.nav.button = Some(number);
@@ -162,29 +163,13 @@ fn custom_haptics(ui: &mut egui::Ui, cx: &mut Cx<'_>) {
         tr("Custom haptics")
     };
     ui.label(RichText::new(title).font(heading(15.0)).color(p.ink));
-    for (slot, lever) in twin::levers(cx.v).into_iter().enumerate() {
-        let Some(lever) = lever.filter(|l| *l < 32 && live.custom_mask >> l & 1 != 0) else {
-            continue;
-        };
-        let side = if slot == 0 {
-            tr("Left lever")
-        } else {
-            tr("Right lever")
-        };
-        let label = format!("{side} · {}", tr("Stop and restore preset"));
+    for side in Side::ALL {
+        let lever = twin::lever(cx.v, side).filter(|l| live.has_custom_curve(*l));
+        let Some(lever) = lever else { continue };
+        let label = format!("{} · {}", side_name(side), tr("Stop and restore preset"));
         if kit::button(ui, label, kit::Button::Normal).clicked() {
-            cx.run(move |bridge| {
-                let stop = CurveRequest {
-                    lever: crate::number::byte(lever),
-                    mode: CurveMode::Stop,
-                    revision: 0,
-                    base: 0,
-                    strength: 0,
-                    damping: 0,
-                    points: Vec::new(),
-                };
-                set_curve(stop, bridge)
-            });
+            let stop = CurveRequest::stop(crate::number::byte(lever));
+            cx.run(move |bridge| set_curve(&stop, bridge));
         }
     }
     ui.add_space(16.0);
@@ -201,20 +186,12 @@ fn head(ui: &mut egui::Ui, stage: Rect, cx: &mut Cx<'_>, demo: bool, solid: Opti
     if cx.nav.page == Page::Screen {
         let mut band = stage;
         band.set_bottom(head.bottom());
-        let [_, r, g, b] = p.stage.to_be_bytes();
-        ui.painter()
-            .rect_filled(band, 0.0, egui::Color32::from_rgb(r, g, b));
+        ui.painter().rect_filled(band, 0.0, p.stage);
     }
     ui.scope_builder(UiBuilder::new().max_rect(head), |ui| {
         eyebrow(ui, tr(if demo { "Local demo" } else { "Active vehicle" }));
-        let name = cx.v.profile.as_ref().map(|c| {
-            if c.locomotive.is_empty() {
-                &c.name
-            } else {
-                &c.locomotive
-            }
-        });
-        let label = name.map_or(tr("Choose a vehicle"), String::as_str);
+        let profile = cx.v.profile.as_ref();
+        let label = profile.map_or(tr("Choose a vehicle"), |p| p.title());
         let title = RichText::new(label).font(heading(30.0)).color(p.ink);
         let vehicle = ui.add_enabled(!demo, egui::Button::new(title).frame(false));
         if vehicle.clicked() {
@@ -273,42 +250,28 @@ fn entries(cx: &Cx<'_>) -> Vec<Entry> {
     };
     let mut all = vec![entry(Lucide::Box, tr("Whole desk"), Page::Desk, None)];
     if twin::is_desk(cx.v) {
-        let [drive, brake] = lever_numbers(cx);
-        all.push(entry(
-            Lucide::Joystick,
-            tr("Drive lever"),
-            Page::Levers,
-            Some(drive),
-        ));
-        all.push(entry(
-            Lucide::SlidersVertical,
-            tr("Train brake"),
-            Page::Levers,
-            Some(brake),
-        ));
+        let lever = |side| Some(lever_number(cx, side));
+        let drive = lever(Side::Drive);
+        let picture = Lucide::Joystick;
+        all.push(entry(picture, tr("Drive lever"), Page::Levers, drive));
+        let brake = lever(Side::Brake);
+        let picture = Lucide::SlidersVertical;
+        all.push(entry(picture, tr("Train brake"), Page::Levers, brake));
     } else if let Some(profile) = cx.draft.profile(cx.v) {
         for axis in &profile.axes {
-            all.push(entry(
-                Lucide::Joystick,
-                &axis.name,
-                Page::Levers,
-                Some(axis.index.into()),
-            ));
+            let lever = Some(axis.index.into());
+            all.push(entry(Lucide::Joystick, &axis.name, Page::Levers, lever));
         }
     }
-    all.push(entry(
-        Lucide::LayoutGrid,
-        tr("Buttons"),
-        Page::Buttons,
-        None,
-    ));
+    let buttons = Lucide::LayoutGrid;
+    all.push(entry(buttons, tr("Buttons"), Page::Buttons, None));
     all.push(entry(Lucide::Monitor, tr("Screen"), Page::Screen, None));
     all
 }
 
 pub fn go(cx: &mut Cx<'_>, entry: &Entry) {
     match entry.lever {
-        Some(lever) => cx.nav.open_lever(lever, false),
+        Some(lever) => cx.nav.open_lever(lever),
         None => cx.nav.go(entry.page),
     }
 }
@@ -359,12 +322,7 @@ fn dock(ui: &mut egui::Ui, stage: Rect, cx: &mut Cx<'_>) {
 
 fn ready(ui: &mut egui::Ui, cx: &mut Cx<'_>) {
     let p = Palette::get();
-    let sending = cx
-        .link
-        .bridge
-        .state()
-        .lock()
-        .is_ok_and(|s| s.bridge_mode == "Mqtt");
+    let sending = get_bridge_mode(&cx.link.bridge) == BridgeMode::Mqtt;
     let step = next_step(cx.v, sending);
     let (picture, color, title) = match (&step, &cx.v.port) {
         (None, _) => (Lucide::CircleCheck, p.success, tr("Ready to drive")),
@@ -392,7 +350,7 @@ fn ready(ui: &mut egui::Ui, cx: &mut Cx<'_>) {
                     }
                 }
                 Action::TurnOn => cx.link.send_to_game(),
-                Action::Calibrate(lever) => cx.nav.open_lever(lever, true),
+                Action::Calibrate(lever) => cx.nav.calibrate(lever),
                 Action::Settings => cx.nav.go(Page::Settings),
                 Action::Vehicles => cx.nav.go(Page::Vehicles),
                 Action::Service => cx.nav.go(Page::Service),

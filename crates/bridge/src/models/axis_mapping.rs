@@ -1,5 +1,7 @@
 use serde::{Deserialize, Serialize};
 
+use super::{AXIS_CENTER, place_on_axis};
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AxisMapping {
@@ -26,20 +28,25 @@ pub struct AxisMapping {
     /// sends `output_min`, above it the value runs from here to `output_max`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub off_below: Option<f64>,
-    /// Physical manipulator type: "universal", "kombihebel", or "stepped".
     /// The editor offers the presets of this type.
-    #[serde(default = "default_manipulator_type")]
-    pub manipulator_type: String,
+    #[serde(default)]
+    pub manipulator_type: ManipulatorType,
 }
 
-fn default_manipulator_type() -> String {
-    "universal".to_string()
+/// What the lever is in the vehicle.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ManipulatorType {
+    #[default]
+    Universal,
+    /// Drives and brakes.
+    Kombihebel,
+    Stepped,
 }
-
-const CENTER: f64 = 8192.0;
 
 impl AxisMapping {
-    fn is_labelled(&self) -> bool {
+    /// It stops at positions with names.
+    pub fn is_labelled(&self) -> bool {
         self.step_labels.len() > 1
     }
 
@@ -104,8 +111,7 @@ impl AxisMapping {
     /// A continuous axis for a 0..1 position: `travel`, or off below the neutral notch.
     fn level(&self, normalized: f64) -> f64 {
         match self.off_below {
-            // The firmware reports 8192 for a lever it holds at neutral (no sensor, not calibrated).
-            Some(_) if normalized <= CENTER / 16383.0 => self.output_min,
+            Some(_) if normalized <= place_on_axis(AXIS_CENTER) => self.output_min,
             Some(zero) => zero + (normalized - 0.5) * 2.0 * (self.output_max - zero),
             None => self.travel(normalized, self.output_min, self.output_max),
         }

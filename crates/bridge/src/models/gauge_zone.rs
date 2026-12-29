@@ -4,11 +4,16 @@ use serde::{Deserialize, Serialize};
 #[serde(rename_all = "camelCase")]
 pub struct GaugeZone {
     pub hi: f64,
-    /// "normal" | "warning" | "critical"
-    #[serde(default = "default_severity")]
-    pub severity: String,
+    #[serde(default)]
+    pub severity: Severity,
 }
 
-fn default_severity() -> String {
-    "normal".to_string()
+/// How serious it is when the needle is in a zone.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Severity {
+    #[default]
+    Normal,
+    Warning,
+    Critical,
 }

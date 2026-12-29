@@ -1,7 +1,7 @@
 use egui_kittest::kittest::Queryable as _;
 
 use crate::page::Page;
-use crate::testing::{Window, picture, window};
+use crate::testing::{Language, Window, picture, window};
 
 fn draft(window: &Window) -> Option<dragon_bridge::models::ControllerProfile> {
     let app = window.state();
@@ -19,7 +19,7 @@ fn function_of(window: &Window, index: u8) -> Option<String> {
 
 #[test]
 fn a_function_and_a_lamp_are_chosen_for_the_button() {
-    let mut window = window("en", Page::Buttons);
+    let mut window = window(Language::English, Page::Buttons);
     assert_eq!(window.state().nav.button, Some(6));
     window.get_by_label("Pressing a button selects it here too.");
     picture(&mut window, "buttons-light");
@@ -43,7 +43,7 @@ fn a_function_and_a_lamp_are_chosen_for_the_button() {
 
 #[test]
 fn the_search_narrows_the_list() {
-    let mut window = window("en", Page::Buttons);
+    let mut window = window(Language::English, Page::Buttons);
     window.get_by_label("Search functions").focus();
     window.run();
     window.get_by_label("Search functions").type_text("horn l");
@@ -58,7 +58,7 @@ fn the_search_narrows_the_list() {
 
 #[test]
 fn a_pressed_button_is_selected() {
-    let mut window = window("pl", Page::Buttons);
+    let mut window = window(Language::Polish, Page::Buttons);
     // Bit 9 is the end of a lever on the desk.
     for buttons in [1u64 << 9, (1 << 9) | (1 << 62)] {
         window
@@ -73,7 +73,7 @@ fn a_pressed_button_is_selected() {
 
 #[test]
 fn a_contact_of_another_module_shows_the_panel_picture() {
-    let mut window = window("pl", Page::Buttons);
+    let mut window = window(Language::Polish, Page::Buttons);
     window
         .state()
         .link
@@ -92,7 +92,7 @@ fn a_contact_of_another_module_shows_the_panel_picture() {
 
 #[test]
 fn another_controller_has_only_the_list_of_its_buttons() {
-    let mut window = window("en", Page::Desk);
+    let mut window = window(Language::English, Page::Desk);
     window.state().link.change(|v| {
         v.controller.axes = vec![0; 3];
         v.controller.buttons = 0;
@@ -106,7 +106,7 @@ fn another_controller_has_only_the_list_of_its_buttons() {
 
 #[test]
 fn pictures_in_both_themes_and_the_smallest_window() {
-    let mut window = window("pl", Page::Buttons);
+    let mut window = window(Language::Polish, Page::Buttons);
     picture(&mut window, "pl-light");
     window.get_by_label("Ciemny").click();
     window.run();

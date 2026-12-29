@@ -1,22 +1,25 @@
 //! The editor of force curves.
 
+use std::ops::RangeInclusive;
+
 use dragon_bridge_ui as kit;
 use egui::{Align, Event, Key, Layout, Modifiers, RichText, Ui, UiBuilder};
 use egui_lucide::Lucide;
 
-use dragon_bridge::commands::controller::{CurveMode, CurveRequest, export_curve};
+use dragon_bridge::commands::controller::{Curve, CurveCommand, CurveRequest, export_curve};
 use dragon_bridge::state::Bridge;
+use dragon_bridge_scene::Side;
 
 use crate::haptics_controls::{self as controls, numeric};
 use crate::haptics_curve::{
-    self as curve, Compiled, Guard, Profile, Way, binding, compile, extra_rest, feel, from_preset,
-    library, protected_range,
+    self as curve, Compiled, Guard, Profile, Way, Ways, binding, compile, extra_rest, feel,
+    from_preset, library, protected_range,
 };
 use crate::haptics_device::{self as device, Action, Device};
 use crate::haptics_simulator::Simulator;
 use crate::i18n::tr;
 use crate::live::{Link, View};
-use crate::page::{Content, CurveStart, Cx, Page};
+use crate::page::{Content, CurveStart, Cx};
 use crate::{feels, twin, widgets};
 use dragon_bridge_ui::Palette;
 
@@ -37,12 +40,20 @@ enum Compare {
     Saved(String),
 }
 
+/// Where a curve was opened from.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Place {
+    Library,
+    /// It has no name in the library yet.
+    File,
+}
+
 /// What is asked before it is done.
 enum Question {
     Replace(Profile),
     Delete(String),
-    /// A curve to open, and whether it is from the library.
-    Open(Profile, bool),
+    Open(Profile, Place),
+    /// A request for the motor, with the text of its question.
     Write(CurveRequest, String),
 }
 
@@ -65,15 +76,9 @@ pub struct Haptics {
 
 impl Default for Haptics {
     fn default() -> Self {
-        let p = from_preset(feel(1), "");
+        let p = from_preset(feel(feels::usual(Side::Drive)), "");
         Self {
-            start: CurveStart {
-                side: 0,
-                feel: 1,
-                strength: 100,
-                damping: 0,
-                origin: Page::Desk,
-            },
+            start: CurveStart::default(),
             saved: p.clone(),
             p,
             selected: 0,
@@ -98,9 +103,8 @@ fn vehicle(v: &View) -> &str {
     v.profile.as_ref().map_or("", |p| p.name.as_str())
 }
 
-fn compiled(p: &Profile, v: &View, side: usize) -> (Guard, Compiled) {
-    let lever = twin::levers(v)[side.min(1)];
-    let lever = lever.and_then(|i| v.config.as_ref()?.levers.get(i));
+fn compiled(p: &Profile, v: &View, side: Side) -> (Guard, Compiled) {
+    let lever = twin::lever(v, side).and_then(|i| v.config.as_ref()?.levers.get(i));
     let guard = protected_range(p.feel(), lever);
     let result = compile(p, &guard);
     (guard, result)
@@ -136,9 +140,9 @@ impl Haptics {
         self.selected = 1;
     }
 
-    fn load(&mut self, next: Profile, local: bool) {
+    fn load(&mut self, next: Profile, from: Place) {
         self.saved = next.clone();
-        if !local {
+        if from == Place::File {
             self.saved.name.clear();
         }
         self.selected = first_selected(&next);
@@ -149,11 +153,11 @@ impl Haptics {
         self.changed_at = f64::NEG_INFINITY;
     }
 
-    fn ask_to_open(&mut self, next: Profile, local: bool) {
+    fn ask_to_open(&mut self, next: Profile, from: Place) {
         if self.dirty_curve() {
-            self.question = Some(Question::Open(next, local));
+            self.question = Some(Question::Open(next, from));
         } else {
-            self.load(next, local);
+            self.load(next, from);
         }
     }
 
@@ -188,6 +192,26 @@ impl Haptics {
         }
     }
 
+    fn import(&mut self, cx: &mut Cx<'_>) {
+        // The dialog holds the window up, so a trial ends first.
+        self.device.stop_trial(&cx.link.bridge);
+        let dialog = rfd::FileDialog::new().add_filter("JSON", &["json"]);
+        if let Some(path) = dialog.pick_file() {
+            self.import_file(&path, cx);
+        }
+    }
+
+    fn export(&self, cx: &mut Cx<'_>) {
+        self.device.stop_trial(&cx.link.bridge);
+        let suggested = format!("{}.json", self.p.name.trim().replace('/', "-"));
+        let dialog = rfd::FileDialog::new()
+            .add_filter("JSON", &["json"])
+            .set_file_name(suggested);
+        if let Some(path) = dialog.save_file() {
+            self.export_to(&path, cx);
+        }
+    }
+
     fn import_file(&mut self, path: &std::path::Path, cx: &mut Cx<'_>) {
         let small = std::fs::metadata(path).is_ok_and(|m| m.len() <= 32768);
         let text = small.then(|| std::fs::read_to_string(path).ok()).flatten();
@@ -197,7 +221,7 @@ impl Haptics {
         };
         match compiled(&doc, cx.v, self.start.side).1.error {
             Some(error) => cx.nav.complain(tr(error)),
-            None => self.ask_to_open(doc, false),
+            None => self.ask_to_open(doc, Place::File),
         }
     }
 
@@ -215,7 +239,7 @@ impl Haptics {
     }
 
     fn lever(&self, v: &View) -> Option<usize> {
-        twin::levers(v)[self.start.side.min(1)]
+        twin::lever(v, self.start.side)
     }
 
     fn device_state(&self, v: &View) -> device::State {
@@ -323,9 +347,9 @@ impl Haptics {
                 tr("Discard"),
             ),
             Question::Write(request, text) => {
-                let yes = match request.mode {
-                    CurveMode::Trial => tr("Test 5 s · 25%"),
-                    _ => tr("Apply for session"),
+                let yes = match request.command {
+                    CurveCommand::Trial(_) => tr("Test 5 s · 25%"),
+                    CurveCommand::Apply(_) | CurveCommand::Stop => tr("Apply for session"),
                 };
                 (tr("Physical lever"), text.clone(), yes)
             }
@@ -343,12 +367,16 @@ impl Haptics {
                 let values = &mut cx.prefs.values;
                 curve::remove(&mut values.curves, &mut values.curve_links, &name);
             }
-            Some(Question::Open(next, local)) => self.load(next, local),
+            Some(Question::Open(next, from)) => self.load(next, from),
             Some(Question::Write(request, _)) => {
                 // The desk, the game or the lever may have changed while the question was open.
                 let state = self.device_state(cx.v);
                 let revision = cx.v.config.as_ref().and_then(|c| c.revision);
-                if state.ready && revision == Some(request.revision) {
+                let made_for = match &request.command {
+                    CurveCommand::Trial(curve) | CurveCommand::Apply(curve) => Some(curve.revision),
+                    CurveCommand::Stop => None,
+                };
+                if state.ready && made_for.is_some() && revision == made_for {
                     self.device.write(&cx.link.bridge, request, ui.ctx());
                 } else {
                     self.device.refuse();
@@ -376,23 +404,11 @@ impl Haptics {
                 }
                 let export = Some(Lucide::Download);
                 if controls::button(ui, export, tr("Export"), normal, valid).clicked() {
-                    // The dialog holds the window up, so a trial ends first.
-                    self.device.stop_trial(&cx.link.bridge);
-                    let suggested = format!("{}.json", self.p.name.trim().replace('/', "-"));
-                    let dialog = rfd::FileDialog::new()
-                        .add_filter("JSON", &["json"])
-                        .set_file_name(suggested);
-                    if let Some(path) = dialog.save_file() {
-                        self.export_to(&path, cx);
-                    }
+                    self.export(cx);
                 }
                 let import = Some(Lucide::Upload);
                 if controls::button(ui, import, tr("Import"), normal, true).clicked() {
-                    self.device.stop_trial(&cx.link.bridge);
-                    let dialog = rfd::FileDialog::new().add_filter("JSON", &["json"]);
-                    if let Some(path) = dialog.pick_file() {
-                        self.import_file(&path, cx);
-                    }
+                    self.import(cx);
                 }
                 let undo = Some(Lucide::Undo2);
                 let any = !self.undo.is_empty();
@@ -402,11 +418,7 @@ impl Haptics {
                 ui.with_layout(Layout::top_down(Align::Min), |ui| {
                     let title = RichText::new(tr("Haptics editor")).font(widgets::heading(20.0));
                     ui.add(egui::Label::new(title.color(p.ink)).truncate());
-                    let side = if self.start.side == 1 {
-                        tr("Right lever")
-                    } else {
-                        tr("Left lever")
-                    };
+                    let side = widgets::side_name(self.start.side);
                     let locomotive = cx.v.profile.as_ref().map_or("", |c| &c.locomotive);
                     let locomotive = if locomotive.is_empty() {
                         tr("No vehicle")
@@ -425,6 +437,34 @@ impl Haptics {
         ui.separator();
     }
 
+    /// The directions that an edit changes.
+    fn ways(&self) -> Ways {
+        if self.both {
+            Ways::Both
+        } else {
+            Ways::One(self.way)
+        }
+    }
+
+    /// Force scale, damping, spring and friction of the whole curve.
+    fn sliders(&mut self, ui: &mut Ui, now: f64) {
+        let percent = |v: i32| format!("{v}%");
+        let mut next = self.p.clone();
+        let mut strength = next.strength.into();
+        slider(ui, tr("Force scale"), &mut strength, 25..=100, percent);
+        next.strength = u8::try_from(strength).unwrap_or(next.strength);
+        let mut damping = next.damping.into();
+        slider(ui, tr("Extra damping"), &mut damping, 0..=100, percent);
+        next.damping = u8::try_from(damping).unwrap_or(next.damping);
+        slider(ui, tr("Return spring"), &mut next.spring, 0..=10, |v| {
+            format!("{} N/°", numeric(v))
+        });
+        slider(ui, tr("Friction"), &mut next.friction, 0..=120, |v| {
+            format!("{} N", numeric(v))
+        });
+        self.change(next, now);
+    }
+
     fn aside(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {
         let now = ui.input(|i| i.time);
         ui.spacing_mut().item_spacing.y = 8.0;
@@ -433,40 +473,7 @@ impl Haptics {
         let side = self.start.side;
         self.simulator
             .show(ui, cx, &self.p, &result.points, side, valid);
-        let p = &self.p;
-        let sliders = [
-            (/* tr */ "Force scale", 25, 100, i32::from(p.strength)),
-            (/* tr */ "Extra damping", 0, 100, i32::from(p.damping)),
-            (/* tr */ "Return spring", 0, 10, p.spring),
-            (/* tr */ "Friction", 0, 120, p.friction),
-        ];
-        for (i, (title, min, max, old)) in sliders.into_iter().enumerate() {
-            let mut value = old;
-            let shown = match i {
-                2 => format!("{} N/°", numeric(value)),
-                3 => format!("{} N", numeric(value)),
-                _ => format!("{value}%"),
-            };
-            ui.horizontal(|ui| {
-                ui.label(RichText::new(tr(title)).size(13.0));
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    ui.label(RichText::new(shown).font(widgets::heading(13.0)));
-                });
-            });
-            let slider = kit::slider(ui, &mut value, min..=max, 1.0);
-            slider.widget_info(|| egui::WidgetInfo::slider(true, value.into(), tr(title)));
-            if value != old {
-                let mut next = self.p.clone();
-                let byte = u8::try_from(value).unwrap_or_default();
-                match i {
-                    0 => next.strength = byte,
-                    1 => next.damping = byte,
-                    2 => next.spring = value,
-                    _ => next.friction = value,
-                }
-                self.change(next, now);
-            }
-        }
+        self.sliders(ui, now);
         let state = self.device_state(cx.v);
         if cx.v.live.is_some() {
             if self.was_active && !state.active {
@@ -486,36 +493,53 @@ impl Haptics {
         let (Some(lever), Some(revision)) = (lever, revision) else {
             return;
         };
-        let trial = action == Action::Trial;
-        let mut text = tr(if trial {
-            /* tr */
-            "Release the lever and clear its travel. Test at 25% for up to five seconds?"
-        } else {
-            /* tr */
-            "Apply this force curve until the desk disconnects or its lever settings change?"
-        })
-        .to_owned();
-        if extra_rest(&result.points, self.p.feel(), guard) {
-            let warning = tr(
-                "New detent in the power range. Check the release simulation before activation.",
-            );
-            text = format!("{warning}\n{text}");
-        }
-        let request = CurveRequest {
-            lever,
-            mode: if trial {
-                CurveMode::Trial
-            } else {
-                CurveMode::Apply
-            },
+        let curve = Curve {
             revision,
             base: self.p.base,
             strength: self.p.strength,
             damping: self.p.damping,
             points: result.wire(),
         };
+        let (command, text) = match action {
+            Action::Trial => (
+                CurveCommand::Trial(curve),
+                tr("Release the lever and clear its travel. Test at 25% for up to five seconds?"),
+            ),
+            Action::Apply => (
+                CurveCommand::Apply(curve),
+                tr(
+                    "Apply this force curve until the desk disconnects or its lever settings change?",
+                ),
+            ),
+        };
+        let mut text = text.to_owned();
+        if extra_rest(&result.points, self.p.feel(), guard) {
+            let warning = tr(
+                "New detent in the power range. Check the release simulation before activation.",
+            );
+            text = format!("{warning}\n{text}");
+        }
+        let request = CurveRequest { lever, command };
         self.question = Some(Question::Write(request, text));
     }
+}
+
+/// A slider under its name and its value.
+fn slider(
+    ui: &mut Ui,
+    title: &str,
+    value: &mut i32,
+    range: RangeInclusive<i32>,
+    shown: impl FnOnce(i32) -> String,
+) {
+    ui.horizontal(|ui| {
+        ui.label(RichText::new(title).size(13.0));
+        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            ui.label(RichText::new(shown(*value)).font(widgets::heading(13.0)));
+        });
+    });
+    let slider = kit::slider(ui, value, range, 1.0);
+    slider.widget_info(|| egui::WidgetInfo::slider(true, (*value).into(), title));
 }
 
 impl Content for Haptics {
@@ -587,7 +611,7 @@ impl Content for Haptics {
         });
         let initial = assigned.unwrap_or_else(|| {
             let known = feels::factory().iter().find(|f| f.id == start.feel);
-            let seed = known.unwrap_or_else(|| feel(if start.side == 1 { 10 } else { 1 }));
+            let seed = known.unwrap_or_else(|| feel(feels::usual(start.side)));
             Profile {
                 strength: start.strength,
                 damping: start.damping,
@@ -600,7 +624,7 @@ impl Content for Haptics {
             device,
             ..Self::default()
         };
-        self.load(initial, true);
+        self.load(initial, Place::Library);
     }
 }
 

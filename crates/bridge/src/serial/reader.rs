@@ -8,13 +8,14 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use crate::events::{ControllerStatePayload, Event, SerialConnectionPayload};
+use crate::models::{AXIS_MAX, ControllerState, Language, axis_at};
 use crate::mqtt;
 use crate::serial::clock;
-use crate::serial::menu::{PULSE, ScreenAction, ScreenMenu};
-use crate::serial::protocol;
+use crate::serial::menu::{Command, PULSE, ScreenMenu};
+use crate::serial::protocol::{self, ScreenEvent};
 use crate::serial::telemetry::{self, TelemetrySender};
 use crate::serial::wifi;
-use crate::state::Bridge;
+use crate::state::{AppState, Bridge};
 
 /// A controller on a serial port or on Wi-Fi.
 pub trait Link: Read + Write + Send {}
@@ -38,30 +39,152 @@ pub fn spawn(port: Box<dyn Link>, app: Bridge) -> Arc<AtomicBool> {
     cancel
 }
 
+/// Whether bytes tell what the driver does now, or waited in a buffer.
+#[derive(Clone, Copy, PartialEq)]
+enum Age {
+    Fresh,
+    Old,
+}
+
+/// Data that comes again after a silence.
+struct Resumed {
+    since: Instant,
+    frames: usize,
+}
+
 struct SerialReader {
     port: Box<dyn Link>,
     app: Bridge,
     /// The connection was closed on purpose.
     cancel: Arc<AtomicBool>,
     line_buf: String,
-    telemetry: TelemetrySender,
-    menu: ScreenMenu,
+    screen: Screen,
     /// When the last frame came, and whether the silence since then was acted on.
     heard: Instant,
     silent: bool,
-    /// Since when data comes again after a silence, and how many frames.
-    resumed: Option<(Instant, usize)>,
+    resumed: Option<Resumed>,
     /// Buttons in the frames that were too old, and until when an emergency brake among them counts as pressed.
     missed: u64,
     missed_until: Option<Instant>,
     /// Counts while the computer sleeps, unlike `Instant`.
     clock: fn() -> Duration,
+}
+
+/// The language and the profile that things are named in.
+#[derive(Default, PartialEq)]
+struct Spoken {
+    language: Language,
+    profile: Option<String>,
+}
+
+/// What the desk shows on its screen.
+#[derive(Default)]
+struct Screen {
+    telemetry: TelemetrySender,
+    menu: ScreenMenu,
     /// The driver was told that the lever has to go to zero first.
     hold_shown: bool,
-    /// Last known switch positions, to announce a change on the screen.
+    /// Last known switch positions, to announce a change.
     positions: Vec<String>,
-    /// Language and profile the positions are named in.
-    spoken: (String, Option<String>),
+    spoken: Spoken,
+}
+
+impl Screen {
+    /// The lines that are due now.
+    fn text(
+        &mut self,
+        s: &AppState,
+        controls: &ControllerState,
+        drive_held: bool,
+        now: Instant,
+    ) -> String {
+        if !self.telemetry.due(now) {
+            return String::new();
+        }
+        let mut lines = vec![format!("$T,{}", s.language)];
+        let profile = s.active_profile.as_ref();
+        lines.extend(profile.and_then(telemetry::knob_positions));
+        let mut positions = Vec::new();
+        if s.mqtt_connected {
+            // While a game runs the desk refuses to change what a lever does.
+            lines.push("$S,1".into());
+            if let Some(profile) = profile {
+                let own = mqtt::own_lamps(s);
+                lines.extend(telemetry::lines(profile, &s.simulator_state, own));
+                self.menu.follow_buttons(profile, &s.mqtt_sent);
+                lines.extend(self.menu.lines(profile));
+                positions = telemetry::positions(profile, controls);
+            }
+        }
+        let mut out = self.telemetry.next(lines, now);
+        for text in self.turned(s, positions) {
+            out += &announcement(&text);
+        }
+        if !drive_held {
+            self.hold_shown = false;
+        } else if !self.hold_shown {
+            self.hold_shown = true;
+            out += &announcement(match s.language {
+                Language::Polish => "Dźwignia na 0, by jechać",
+                Language::English => "Lever to 0 to drive again",
+            });
+        }
+        out
+    }
+
+    /// The switches that stand somewhere else than the last time.
+    fn turned(&mut self, s: &AppState, positions: Vec<String>) -> Vec<String> {
+        let spoken = Spoken {
+            language: s.language,
+            profile: s.active_profile.as_ref().map(|p| p.name.clone()),
+        };
+        // Another language or profile renames everything: that is not a turned switch.
+        let same = spoken == self.spoken && positions.len() == self.positions.len();
+        self.spoken = spoken;
+        let before = std::mem::replace(&mut self.positions, positions);
+        let turned = self.positions.iter();
+        turned
+            .filter(|p| same && !before.contains(p))
+            .cloned()
+            .collect()
+    }
+}
+
+/// A line that the screen shows for a moment.
+fn announcement(text: &str) -> String {
+    protocol::with_checksum(&format!("$N,{text}"))
+}
+
+/// The frame with the stored stops, or the inversion of the profile (physical top → [`AXIS_MAX`]). The controller
+/// calibrates its levers itself: only stops that are not evenly spaced are stored here.
+fn corrected(s: &mut AppState, frame: &ControllerState) -> ControllerState {
+    let mut out = frame.clone();
+    let Some(profile) = &s.active_profile else {
+        return out;
+    };
+    for axis in &profile.axes {
+        let Some(raw) = frame.axis(axis.index) else {
+            continue;
+        };
+        let stops = s
+            .user_settings
+            .calibration_for(&profile.name, axis.index)
+            .filter(|stops| {
+                axis.is_labelled() && stops.step_thresholds.len() == axis.step_labels.len()
+            });
+        out.axes[usize::from(axis.index)] = if let Some(stops) = stops {
+            let last = s.stepped_last_step.get(&axis.index).copied();
+            let step = stops.step_at(raw, last);
+            s.stepped_last_step.insert(axis.index, step);
+            axis_at(axis.place_of(step))
+        } else if axis.inverted {
+            // Stored stops belong to their labels already, whichever way the lever turns.
+            AXIS_MAX - raw
+        } else {
+            raw
+        };
+    }
+    out
 }
 
 impl SerialReader {
@@ -71,17 +194,13 @@ impl SerialReader {
             app,
             cancel,
             line_buf: String::with_capacity(256),
-            telemetry: TelemetrySender::default(),
-            menu: ScreenMenu::default(),
+            screen: Screen::default(),
             heard: Instant::now(),
             silent: false,
             resumed: None,
             missed: 0,
             missed_until: None,
             clock: clock::now,
-            hold_shown: false,
-            positions: Vec::new(),
-            spoken: Default::default(),
         }
     }
 
@@ -128,8 +247,8 @@ impl SerialReader {
             returned = (self.clock)();
             match read {
                 Ok(n) => {
-                    let old = self.is_old(&buf[..n]);
-                    self.process_bytes(&buf[..n], old);
+                    let age = self.age(&buf[..n]);
+                    self.process_bytes(&buf[..n], age);
                 }
                 // The link stands still again: what comes next may have waited too.
                 Err(ref e) if e.kind() == std::io::ErrorKind::TimedOut => self.resumed = None,
@@ -161,25 +280,28 @@ impl SerialReader {
 
     /// After a silence the buffers give what was done during it. It is not done now: a press could be of any age.
     /// The buffers are empty when no more frames come than the controller sends.
-    fn is_old(&mut self, bytes: &[u8]) -> bool {
+    fn age(&mut self, bytes: &[u8]) -> Age {
         const WINDOW: Duration = Duration::from_millis(100);
         /// In that time: 13, and one more for each button that moves.
         const MOST: usize = 20;
         if !self.silent {
-            return false;
+            return Age::Fresh;
         }
         let now = Instant::now();
-        let (since, frames) = self.resumed.get_or_insert((now, 0));
-        *frames += bytes.iter().filter(|b| **b == b'\n').count();
-        if now - *since < WINDOW {
-            return true;
+        let resumed = self.resumed.get_or_insert(Resumed {
+            since: now,
+            frames: 0,
+        });
+        resumed.frames += bytes.iter().filter(|b| **b == b'\n').count();
+        if now - resumed.since < WINDOW {
+            return Age::Old;
         }
-        let old = *frames > MOST;
+        let waited = resumed.frames > MOST;
         self.resumed = None;
-        old
+        if waited { Age::Old } else { Age::Fresh }
     }
 
-    fn process_bytes(&mut self, bytes: &[u8], old: bool) {
+    fn process_bytes(&mut self, bytes: &[u8], age: Age) {
         self.line_buf.push_str(&String::from_utf8_lossy(bytes));
         // Another device: no line of the controller is this long.
         if self.line_buf.len() > 4096 && !self.line_buf.contains('\n') {
@@ -198,34 +320,35 @@ impl SerialReader {
                 self.app.emit(Event::Raw(line.to_string()));
             }
 
-            if let Some(mut state) = protocol::parse(line) {
-                if old {
-                    self.missed |= state.buttons;
+            match (protocol::parse(line), age) {
+                (Some(frame), Age::Old) => {
+                    self.missed |= frame.buttons;
                     self.missed_until = None;
-                } else {
-                    state.buttons |= self.late_emergency();
-                    self.handle_frame(&state);
                 }
-            } else if old {
+                (Some(mut frame), Age::Fresh) => {
+                    frame.buttons |= self.late_emergency();
+                    self.handle_frame(&frame);
+                }
                 // What was done on the screen is too old as well.
-            } else if let Some((slot, action)) = protocol::parse_screen_event(line) {
-                self.handle_screen(slot, action);
+                (None, Age::Old) => {}
+                (None, Age::Fresh) => {
+                    if let Some(event) = protocol::parse_screen_event(line) {
+                        self.handle_screen(event);
+                    }
+                }
             }
         }
     }
 
     /// The desk tells its Wi-Fi password over the cable. What comes over Wi-Fi changes nothing.
     fn learn_key(&self, key: &str) {
-        let app_state = self.app.state();
-        let mut s = app_state.lock().unwrap_or_else(|e| e.into_inner());
+        let mut s = self.app.lock();
         let cable = s.serial_port.as_deref().is_some_and(|p| p != wifi::HOST);
         if !cable || s.user_settings.desk_key.as_deref() == Some(key) {
             return;
         }
         s.user_settings.desk_key = Some(key.to_string());
-        if let Err(e) = s.save_settings() {
-            log::warn!("Failed to save settings: {e}");
-        }
+        s.try_save_settings();
     }
 
     /// An emergency brake pressed in a gap is the one thing that is done late, and long enough for the game to notice.
@@ -239,168 +362,77 @@ impl SerialReader {
             self.missed_until = None;
             return 0;
         }
-        let app_state = self.app.state();
-        let s = app_state.lock().unwrap_or_else(|e| e.into_inner());
+        let s = self.app.lock();
         let profile = s.active_profile.as_ref();
         profile.map_or(0, |p| mqtt::emergency(p, self.missed))
     }
 
     /// The driver used the controller's screen.
-    fn handle_screen(&mut self, slot: usize, action: ScreenAction) {
-        let app_state = self.app.state();
-        let mut s = app_state.lock().unwrap_or_else(|e| e.into_inner());
+    fn handle_screen(&mut self, event: ScreenEvent) {
+        let mut s = self.app.lock();
         if self.cancel.load(Ordering::Relaxed) {
             return;
         }
         if let Some(profile) = s.active_profile.as_ref().filter(|_| s.mqtt_connected)
-            && let Some((topic, value)) = self.menu.handle(slot, action, profile, Instant::now())
+            && let Some(Command { topic, value }) =
+                self.screen.menu.handle(event, profile, Instant::now())
             && mqtt::send(&mut s, &topic, value)
         {
             mqtt::switched_on_screen(&mut s, &topic, value);
         }
     }
 
-    fn handle_frame(&mut self, state: &crate::models::ControllerState) {
+    fn handle_frame(&mut self, frame: &ControllerState) {
         let now = Instant::now();
         self.heard = now;
         if std::mem::take(&mut self.silent) {
-            self.hold_shown = false;
+            self.screen.hold_shown = false;
         }
-        let (corrected, telemetry, drive_held) = {
-            let app_state = self.app.state();
-            let mut s = app_state.lock().unwrap_or_else(|e| e.into_inner());
-            // Under the lock: a disconnect let go of everything, this frame would press it again.
-            if self.cancel.load(Ordering::Relaxed) {
-                return;
+        let mut s = self.app.lock();
+        // Under the lock: a disconnect let go of everything, this frame would press it again.
+        if self.cancel.load(Ordering::Relaxed) {
+            return;
+        }
+        let state = corrected(&mut s, frame);
+        s.controller_state = state.clone();
+        mqtt::publish(&mut s, &state);
+        if s.mqtt_connected {
+            for Command { topic, value } in self.screen.menu.take_releases(now) {
+                mqtt::send(&mut s, &topic, value);
             }
+        } else {
+            self.screen.menu.reset();
+        }
+        let drive_held = mqtt::waits_for_zero(&s, &state);
+        let text = self.screen.text(&s, &state, drive_held, now);
+        drop(s);
 
-            // Apply stored stops or the inversion of the profile (physical top → 16383).
-            let mut corrected = state.clone();
-            if let Some(profile) = &s.active_profile {
-                // Collect axis info + calibration ahead of time to avoid borrow conflicts.
-                let axis_info: Vec<_> = profile
-                    .axes
-                    .iter()
-                    .map(|axis| {
-                        let cal = s.user_settings.calibration_for(&profile.name, axis.index);
-                        (
-                            axis.index,
-                            (axis.step_labels.len() > 1).then(|| axis.clone()),
-                            axis.inverted,
-                            cal,
-                        )
-                    })
-                    .collect();
-
-                for (index, stepped, inverted, cal) in &axis_info {
-                    if let Some(val) = corrected.axes.get_mut(*index as usize)
-                        && *val >= 0
-                    {
-                        // The controller calibrates its levers itself. Only stops that are not
-                        // evenly spaced are stored here.
-                        if let Some(axis) = stepped
-                            && cal.step_thresholds.len() == axis.step_labels.len()
-                        {
-                            let last = s.stepped_last_step.get(index).copied();
-                            let step_idx = cal.step_at(*val, last);
-                            s.stepped_last_step.insert(*index, step_idx);
-                            #[expect(
-                                clippy::cast_possible_truncation,
-                                reason = "a place from 0 to 1"
-                            )]
-                            let raw = (axis.place_of(step_idx) * 16383.0).round() as i32;
-                            *val = raw;
-                        } else if *inverted {
-                            // Stored stops belong to their labels already, whichever way the lever turns.
-                            *val = 16383 - *val;
-                        }
-                    }
-                }
-            }
-
-            s.controller_state = corrected.clone();
-            mqtt::publish(&mut s, &corrected);
-
-            if s.mqtt_connected {
-                for (topic, value) in self.menu.take_releases(now) {
-                    mqtt::send(&mut s, &topic, value);
-                }
-            } else {
-                self.menu.reset();
-            }
-            let drive_held = mqtt::waits_for_zero(&s, &corrected);
-            let telemetry = if self.telemetry.due(now) {
-                let mut lines = vec![format!("$T,{}", s.language)];
-                lines.extend(
-                    s.active_profile
-                        .as_ref()
-                        .and_then(telemetry::knob_positions),
-                );
-                let mut positions = Vec::new();
-                // While a game runs the desk refuses to change what a lever does.
-                if s.mqtt_connected {
-                    lines.push("$S,1".into());
-                }
-                if let Some(profile) = s.active_profile.as_ref().filter(|_| s.mqtt_connected) {
-                    let own = mqtt::own_lamps(&s);
-                    lines.extend(telemetry::lines(profile, &s.simulator_state, own));
-                    self.menu.follow_buttons(profile, &s.mqtt_sent);
-                    lines.extend(self.menu.lines(profile));
-                    positions = telemetry::positions(profile, &corrected.axes);
-                }
-                let mut out = self.telemetry.next(lines, now);
-                // Another language or profile renames everything: that is not a turned switch.
-                let spoken = (
-                    s.language.clone(),
-                    s.active_profile.as_ref().map(|p| p.name.clone()),
-                );
-                if spoken == self.spoken && positions.len() == self.positions.len() {
-                    let changed = positions.iter().filter(|p| !self.positions.contains(p));
-                    out.extend(changed.map(|p| protocol::with_checksum(&format!("$N,{p}"))));
-                }
-                if !drive_held {
-                    self.hold_shown = false;
-                } else if !self.hold_shown {
-                    self.hold_shown = true;
-                    let text = match s.language.as_str() {
-                        "pl" => "Dźwignia na 0, by jechać",
-                        _ => "Lever to 0 to drive again",
-                    };
-                    out.push_str(&protocol::with_checksum(&format!("$N,{text}")));
-                }
-                self.spoken = spoken;
-                self.positions = positions;
-                out
-            } else {
-                String::new()
-            };
-            (corrected, telemetry, drive_held)
-        };
-
-        if !telemetry.is_empty()
-            && let Err(e) = self.port.write_all(telemetry.as_bytes())
+        if !text.is_empty()
+            && let Err(e) = self.port.write_all(text.as_bytes())
         {
             log::warn!("Controller does not take screen data: {e}");
-            self.telemetry.failed(now);
+            self.screen.telemetry.failed(now);
         }
-
         self.app.emit(Event::Controller(ControllerStatePayload {
-            state: corrected,
-            raw_axes: state.axes.clone(),
+            state,
+            raw_axes: frame.axes.clone(),
             drive_held,
         }));
     }
 
     /// Nobody holds the controls any more.
     fn power_off(&mut self, cancel: &AtomicBool) {
-        let app_state = self.app.state();
-        let mut s = app_state.lock().unwrap_or_else(|e| e.into_inner());
+        let mut s = self.app.lock();
         // Closed on purpose: that did this already, and a newer connection may own the state by now.
         if !cancel.load(Ordering::Relaxed) {
             mqtt::link_lost(&mut s);
         }
         // Functions pressed on the screen would stay pressed without the next frame.
-        for (topic, value) in self.menu.take_releases(Instant::now() + Self::SILENCE) {
+        let pressed = self
+            .screen
+            .menu
+            .take_releases(Instant::now() + Self::SILENCE);
+        for Command { topic, value } in pressed {
             mqtt::send(&mut s, &topic, value);
         }
     }
@@ -409,8 +441,7 @@ impl SerialReader {
     fn lost(&mut self, cancel: &AtomicBool) {
         self.power_off(cancel);
         let port = {
-            let app_state = self.app.state();
-            let mut s = app_state.lock().unwrap_or_else(|e| e.into_inner());
+            let mut s = self.app.lock();
             // Closed on purpose: a newer connection may own the state by now.
             if cancel.load(Ordering::Relaxed) {
                 return;
@@ -430,11 +461,10 @@ impl SerialReader {
 mod tests {
     use super::*;
     use crate::models::ControllerProfile;
+    use crate::serial::menu::ScreenAction;
     use rumqttc::{Client, MqttOptions, QoS};
     use std::cell::Cell;
     use std::sync::Mutex;
-
-    use crate::state::AppState;
 
     /// A closed port.
     struct Nothing;
@@ -486,9 +516,8 @@ mod tests {
                 ..Default::default()
             };
             let (mut reader, app) = reader(state);
-            reader.process_bytes(protocol::with_checksum("$W,abc").as_bytes(), false);
-            let state = app.state();
-            assert_eq!(state.lock().unwrap().user_settings.desk_key, learned);
+            reader.process_bytes(protocol::with_checksum("$W,abc").as_bytes(), Age::Fresh);
+            assert_eq!(app.lock().user_settings.desk_key, learned);
         }
         std::fs::remove_dir_all(&root).ok();
     }
@@ -506,7 +535,7 @@ mod tests {
             let mut reader = SerialReader::new(port, app.clone(), Default::default());
             reader.process_bytes(
                 protocol::with_checksum("$A,1,2,3|B,0000000000000000").as_bytes(),
-                false,
+                Age::Fresh,
             );
             let heard = String::from_utf8(wire.0.lock().unwrap().clone()).unwrap();
             assert!(heard.contains("$T,"), "{heard}");
@@ -520,9 +549,8 @@ mod tests {
         let (mut reader, app) = reader(AppState::default());
         let mut horn = |buttons: u64| {
             let frame = format!("$A,1,2,3|B,{buttons:016X}");
-            reader.process_bytes(protocol::with_checksum(&frame).as_bytes(), false);
-            let state = app.state();
-            let buttons = state.lock().unwrap().controller_state.buttons;
+            reader.process_bytes(protocol::with_checksum(&frame).as_bytes(), Age::Fresh);
+            let buttons = app.lock().controller_state.buttons;
             reader.cancel.store(true, Ordering::Relaxed);
             buttons
         };
@@ -554,11 +582,10 @@ mod tests {
             state.user_settings.set_calibration(&profile.name, 0, cal);
             state.active_profile = Some(profile);
             let (mut reader, app) = reader(state);
-            let state = app.state();
             let mut lever = |raw: i32| {
                 let frame = format!("$A,{raw}{}|B,{:016X}", ",-1".repeat(8), 0);
-                reader.process_bytes(protocol::with_checksum(&frame).as_bytes(), false);
-                let s = state.lock().unwrap();
+                reader.process_bytes(protocol::with_checksum(&frame).as_bytes(), Age::Fresh);
+                let s = app.lock();
                 s.mqtt_sent
                     .get(&drive.mqtt_topic)
                     .is_some_and(|v| drive.has_power(*v))
@@ -580,7 +607,7 @@ mod tests {
             for _ in 0..=last {
                 lever(brake);
             }
-            mqtt::link_lost(&mut state.lock().unwrap());
+            mqtt::link_lost(&mut app.lock());
             for _ in 0..=last {
                 assert!(!lever(full), "{}", drive.name);
             }
@@ -615,9 +642,8 @@ mod tests {
                 let mut axes = vec!["0".to_string(); 9];
                 axes[index as usize] = stop(step).to_string();
                 let frame = format!("$A,{}|B,{:016X}", axes.join(","), 0);
-                reader.process_bytes(protocol::with_checksum(&frame).as_bytes(), false);
-                let state = app.state();
-                let raw = state.lock().unwrap().controller_state.axes[index as usize];
+                reader.process_bytes(protocol::with_checksum(&frame).as_bytes(), Age::Fresh);
+                let raw = app.lock().controller_state.axes[index as usize];
                 let label = profile.axes[at].compute_display_output(f64::from(raw) / 16383.0);
                 assert_eq!(
                     label,
@@ -775,7 +801,10 @@ mod tests {
             mqtt_connected: true,
             ..Default::default()
         });
-        reader.handle_screen(slot.unwrap(), ScreenAction::Press);
+        reader.handle_screen(ScreenEvent {
+            slot: slot.unwrap(),
+            action: ScreenAction::Press,
+        });
         reader.cancel.store(true, Ordering::Relaxed);
         reader.run();
         let room = || client.try_publish("t", QoS::AtMostOnce, false, []).is_ok();

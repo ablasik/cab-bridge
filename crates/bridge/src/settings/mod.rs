@@ -17,13 +17,23 @@ pub struct UserSettings {
     #[serde(default)]
     pub auto_connect: bool,
     #[serde(default)]
-    pub bridge_mode: Option<String>,
+    pub bridge_mode: Option<BridgeMode>,
     /// What the desk asks for on Wi-Fi. It tells it over the cable.
     #[serde(default)]
     pub desk_key: Option<String>,
     /// Stored stops of the levers: `{ "eu07-basic": { "0": { stepThresholds, hysteresis } } }`
     #[serde(default)]
     pub calibrations: HashMap<String, HashMap<String, AxisCalibration>>,
+}
+
+/// Whether the controls go to the game.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum BridgeMode {
+    Disabled,
+    /// Also for "KeypressLegacy" of older versions.
+    #[default]
+    #[serde(other)]
+    Mqtt,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -34,16 +44,11 @@ pub struct SerialConfig {
 }
 
 impl UserSettings {
-    /// Get calibration for a specific profile + axis, without stops when there is none.
-    pub fn calibration_for(&self, profile: &str, axis_index: u8) -> AxisCalibration {
-        self.calibrations
-            .get(profile)
-            .and_then(|axes| axes.get(&axis_index.to_string()))
-            .cloned()
-            .unwrap_or_default()
+    /// The stored stops of a lever in a vehicle.
+    pub fn calibration_for(&self, profile: &str, axis_index: u8) -> Option<&AxisCalibration> {
+        self.calibrations.get(profile)?.get(&axis_index.to_string())
     }
 
-    /// Set calibration for a specific profile + axis.
     pub fn set_calibration(&mut self, profile: &str, axis_index: u8, cal: AxisCalibration) {
         self.calibrations
             .entry(profile.to_string())
@@ -93,7 +98,23 @@ mod tests {
         let old = r#"{"calibrations": {"x": {"0": {"top": 16383, "bottom": 0, "center": 8192, "deadzone": 0.0,
             "stepThresholds": [0, 900], "hysteresis": 300}}}}"#;
         let settings: UserSettings = serde_json::from_str(old).unwrap();
-        assert_eq!(settings.calibration_for("x", 0).step_thresholds, [0, 900]);
+        assert_eq!(
+            settings.calibration_for("x", 0).unwrap().step_thresholds,
+            [0, 900]
+        );
+    }
+
+    #[test]
+    fn a_mode_of_an_older_version_sends_to_the_game() {
+        for (saved, mode) in [
+            ("KeypressLegacy", BridgeMode::Mqtt),
+            ("Mqtt", BridgeMode::Mqtt),
+            ("Disabled", BridgeMode::Disabled),
+        ] {
+            let settings = serde_json::json!({ "bridgeMode": saved });
+            let settings: UserSettings = serde_json::from_value(settings).unwrap();
+            assert_eq!(settings.bridge_mode, Some(mode));
+        }
     }
 
     #[test]

@@ -1,6 +1,6 @@
 //! Pieces of the lever panel.
 
-use egui::{Align, Layout, RichText, Stroke, Ui, vec2};
+use egui::{Align, Color32, Layout, RichText, Stroke, Ui, vec2};
 use egui_lucide::Lucide;
 
 use crate::widgets::{heading, icon, note};
@@ -39,13 +39,22 @@ pub fn setting<R>(
     add(ui, id)
 }
 
-/// A framed warning, with an explanation below its title.
-pub fn alert(ui: &mut Ui, bad: bool, title: &str, text: Option<&str>) {
+/// Something is wrong with the lever.
+pub fn fault(ui: &mut Ui, title: &str) {
     let p = Palette::get();
-    let color = if bad { p.danger } else { p.ink };
+    alert(ui, p.danger, p.danger, title, None);
+}
+
+/// Something is missing, with an explanation below its title.
+pub fn warning(ui: &mut Ui, title: &str, text: &str) {
+    let p = Palette::get();
+    alert(ui, p.ink, p.line, title, Some(text));
+}
+
+fn alert(ui: &mut Ui, color: Color32, edge: Color32, title: &str, text: Option<&str>) {
     ui.add_space(10.0);
     egui::Frame::new()
-        .stroke(Stroke::new(1.0, if bad { p.danger } else { p.line }))
+        .stroke(Stroke::new(1.0, edge))
         .corner_radius(8.0)
         .inner_margin(12.0)
         .show(ui, |ui| {

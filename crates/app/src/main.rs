@@ -57,11 +57,11 @@ use egui::{Align2, Color32, FontId, Key, Pos2, Rect, Sense, Stroke, UiBuilder, p
 use egui_lucide::Lucide;
 
 use dragon_bridge_ui::Palette;
-use i18n::tr;
+use i18n::{Language, tr};
 use live::{Link, View};
 use page::{Content, Cx, Draft, Nav, Notice, Page};
 use prefs::{Prefs, Theme};
-use widgets::{heading, icon};
+use widgets::{ask_to_discard, heading, icon};
 
 const HEADER: f32 = 66.0;
 const FOOTER: f32 = 38.0;
@@ -102,6 +102,12 @@ impl Pages {
     }
 }
 
+/// A message with the time it came.
+struct Said {
+    notice: Notice,
+    since: Instant,
+}
+
 struct App {
     desk: viewport::Viewport,
     link: Link,
@@ -112,8 +118,8 @@ struct App {
     demo: demo::Demo,
     log: log_drawer::LogDrawer,
     /// The language the bridge knows.
-    language: &'static str,
-    notice: Option<(Notice, Instant)>,
+    language: Language,
+    notice: Option<Said>,
     /// The window was asked to close while something is not saved.
     closing: bool,
 }
@@ -127,7 +133,7 @@ impl App {
         dragon_bridge_ui::install(&cc.egui_ctx);
         i18n::install();
         let language = prefs.language();
-        dragon_bridge::commands::profile::set_language(language.into(), &bridge)?;
+        dragon_bridge::commands::profile::set_language(language, &bridge)?;
         let ctx = cc.egui_ctx.clone();
         Ok(Self {
             desk: viewport::Viewport::new()?,
@@ -157,7 +163,14 @@ impl App {
             .painter()
             .text(at, Align2::LEFT_CENTER, "DragonBridge", heading(20.0), ink);
 
-        let mut left = name.right() + 40.0;
+        self.page_tabs(ui, rect, name.right() + 40.0);
+        self.header_buttons(ui, rect, v);
+    }
+
+    /// The pages from the left.
+    fn page_tabs(&mut self, ui: &egui::Ui, rect: Rect, mut left: f32) {
+        let p = Palette::get();
+        let y = rect.center().y;
         for (page, picture, label) in [
             (Page::Desk, Lucide::Box, tr("Desk")),
             (Page::Vehicles, Lucide::TrainFront, tr("Vehicles")),
@@ -195,7 +208,12 @@ impl App {
                 self.nav.go(page);
             }
         }
+    }
 
+    /// The state of the desk and the game, the theme and the settings, from the right.
+    fn header_buttons(&mut self, ui: &mut egui::Ui, rect: Rect, v: &View) {
+        let p = Palette::get();
+        let y = rect.center().y;
         let mut right = rect.right() - 24.0;
         let mut item =
             |ui: &mut egui::Ui, picture: Lucide, text: &str, tip: &str, color: Color32| {
@@ -305,12 +323,7 @@ impl App {
             return;
         };
         let p = Palette::get();
-        let name = if profile.locomotive.is_empty() {
-            &profile.name
-        } else {
-            &profile.locomotive
-        };
-        let text = i18n::format("Unsaved changes: {name}", &[("name", name)]);
+        let text = i18n::format("Unsaved changes: {name}", &[("name", profile.title())]);
         ui.painter().rect_filled(rect, 0.0, p.card);
         let top = Rect::from_min_size(rect.min, vec2(rect.width(), 2.0));
         ui.painter().rect_filled(top, 0.0, p.primary);
@@ -318,7 +331,7 @@ impl App {
         let inside = rect.shrink2(vec2(INSET, 0.0));
         ui.scope_builder(UiBuilder::new().max_rect(inside).layout(layout), |ui| {
             if kit::button(ui, tr("Save"), kit::Button::Primary).clicked() {
-                self.save(v);
+                self.save();
             }
             if kit::button(ui, tr("Undo"), kit::Button::Normal).clicked() {
                 self.draft.discard();
@@ -331,7 +344,7 @@ impl App {
         });
     }
 
-    fn save(&mut self, _v: &View) {
+    fn save(&mut self) {
         if !self.draft.dirty() {
             return;
         }
@@ -353,7 +366,7 @@ impl App {
         let page = self.nav.page;
         let current = self.pages.get(page).filter(|p| next != page && p.dirty());
         if let Some(current) = current {
-            match discard_question(ctx) {
+            match ask_to_discard(ctx) {
                 None => return,
                 Some(false) => {
                     self.nav.wanted = None;
@@ -419,7 +432,7 @@ impl App {
                 gpu,
             };
             if !self.pages.get(page).is_some_and(|p| p.save(&mut cx)) {
-                self.save(v);
+                self.save();
             }
         }
     }
@@ -432,7 +445,7 @@ impl App {
         if !self.closing {
             return;
         }
-        match discard_question(ctx) {
+        match ask_to_discard(ctx) {
             None => {}
             Some(false) => self.closing = false,
             Some(true) => {
@@ -453,15 +466,16 @@ impl App {
             self.nav.complain(i18n::error(&problem));
         }
         if let Some(notice) = self.nav.take_notice() {
-            self.notice = Some((notice, Instant::now()));
+            let since = Instant::now();
+            self.notice = Some(Said { notice, since });
         }
-        let Some((notice, since)) = &self.notice else {
+        let Some(Said { notice, since }) = &self.notice else {
             return;
         };
         let left = NOTICE.saturating_sub(since.elapsed());
         let part = left.as_secs_f32() / NOTICE.as_secs_f32();
         let (corner, close) = (free.shrink(16.0), tr("Close"));
-        let closed = kit::notice(ui.ctx(), corner, &notice.text, notice.bad, close, part);
+        let closed = kit::notice(ui.ctx(), corner, &notice.text, notice.mood, close, part);
         ui.ctx().request_repaint_after(Duration::from_millis(100));
         if closed || left.is_zero() {
             self.notice = None;
@@ -477,11 +491,6 @@ fn game_text(v: &View) -> &'static str {
     }
 }
 
-fn discard_question(ctx: &egui::Context) -> Option<bool> {
-    let text = tr("You have unsaved changes. Discard them?");
-    widgets::ask(ctx, tr("Unsaved changes"), text, tr("Discard"))
-}
-
 /// A D from a pillar and an arch of a bridge.
 fn logo(ui: &egui::Ui, centre: Pos2) {
     const SVG: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><rect width="1024" height="1024" rx="225" fill="#34507d"/><path fill="#eab038" d="M232 208H352V816H232Z"/><path fill="#fff" d="M408 208H488A304 304 0 0 1 488 816H408V696H488A184 184 0 0 0 488 328H408Z"/></svg>"##;
@@ -492,7 +501,7 @@ fn logo(ui: &egui::Ui, centre: Pos2) {
 impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
         let language = self.prefs.language();
-        let _language = dragon_bridge_ui::text::scope(language);
+        let _language = dragon_bridge_ui::text::scope(language.id());
         if language != self.language {
             self.language = language;
             self.draft.localize(language);
@@ -631,6 +640,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 /// A window with a made-up desk, for the tests of the pages. It opens no port and connects to no game.
 #[cfg(test)]
 mod testing {
+    pub use crate::i18n::Language;
     use dragon_bridge::profile::ProfileDirs;
     use dragon_bridge::state::{AppState, Bridge};
     use egui_kittest::Harness;
@@ -640,9 +650,9 @@ mod testing {
     pub type Window = Harness<'static, App>;
 
     /// The Impuls at the desk, driving: connected, calibrated and with the game.
-    pub fn window(language: &str, page: Page) -> Window {
+    pub fn window(language: Language, page: Page) -> Window {
         let mut prefs = Prefs::default();
-        prefs.values.language = language.into();
+        prefs.values.language = Some(language);
         let mut window = Harness::builder()
             .with_size([1600.0, 1000.0])
             // Finished work of the other thread wakes the window for some more frames.
@@ -654,7 +664,7 @@ mod testing {
                 // Nothing is saved: the folder of the user does not exist.
                 let user = std::env::temp_dir().join("dragon-bridge-no-profiles");
                 let state = AppState {
-                    bridge_mode: "Mqtt".into(),
+                    bridge_mode: dragon_bridge::settings::BridgeMode::Mqtt,
                     profile_dirs: ProfileDirs { user, bundled },
                     ..Default::default()
                 };
@@ -699,7 +709,7 @@ mod tests {
 
     #[test]
     fn the_window_shows_the_desk_and_turns_to_a_part() {
-        let mut window = window("pl", Page::Desk);
+        let mut window = window(Language::Polish, Page::Desk);
         window.get_by_label("Gotowy do jazdy");
         let blue = picture(&mut window, "desk-light").get_pixel(560, 690).0;
         assert!(blue[2] > blue[0] + 20, "no desk in the picture: {blue:?}");
@@ -714,7 +724,7 @@ mod tests {
 
     #[test]
     fn the_theme_changes_and_a_lost_desk_is_said() {
-        let mut window = window("en", Page::Desk);
+        let mut window = window(Language::English, Page::Desk);
         window.get_by_label("Ready to drive");
         window.get_by_label("Dark theme").click();
         window.run();
@@ -727,7 +737,7 @@ mod tests {
 
     #[test]
     fn the_desk_has_a_flat_picture_and_other_cameras() {
-        let mut window = window("en", Page::Desk);
+        let mut window = window(Language::English, Page::Desk);
         window.get_by_label("2D").click();
         window.run();
         picture(&mut window, "desk-flat");
@@ -746,11 +756,11 @@ mod tests {
 
     #[test]
     fn another_language_keeps_unsaved_changes() {
-        let mut window = window("en", Page::Desk);
+        let mut window = window(Language::English, Page::Desk);
         let app = window.state_mut();
         let v = app.link.view();
         app.draft.change(&v, |p| p.axes[1].name = "Mine".into());
-        app.prefs.values.language = "pl".into();
+        app.prefs.values.language = Some(Language::Polish);
         window.run();
         let app = window.state();
         assert!(app.draft.dirty());
@@ -764,7 +774,7 @@ mod tests {
 
     #[test]
     fn changes_ask_for_a_save_and_can_be_undone() {
-        let mut window = window("en", Page::Desk);
+        let mut window = window(Language::English, Page::Desk);
         let app = window.state_mut();
         let v = app.link.view();
         app.draft.change(&v, |p| p.locomotive = "Other".into());
@@ -778,7 +788,7 @@ mod tests {
 
     #[test]
     fn every_page_opens_in_both_languages() {
-        for language in ["en", "pl"] {
+        for language in Language::ALL {
             let mut window = window(language, Page::Desk);
             for page in Page::SHORTCUTS
                 .into_iter()

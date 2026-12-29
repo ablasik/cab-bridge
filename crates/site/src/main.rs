@@ -16,12 +16,31 @@ type Error = Box<dyn std::error::Error>;
 
 const ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
 
-/// Files of the site that no code writes: name on the site and place in the repository.
-const FILES: [(&str, &str); 4] = [
-    ("favicon.svg", "crates/site/assets/favicon.svg"),
-    ("guide.glb.gz", "crates/site/assets/guide.glb.gz"),
-    ("hero.webp", "crates/app/assets/hero.webp"),
-    ("style.css", "crates/site/assets/style.css"),
+/// A file of the site that no code writes.
+struct Asset {
+    /// Its name on the site.
+    name: &'static str,
+    /// Its folder in the repository.
+    folder: &'static str,
+}
+
+const ASSETS: [Asset; 4] = [
+    Asset {
+        name: "favicon.svg",
+        folder: "crates/site/assets",
+    },
+    Asset {
+        name: "guide.glb.gz",
+        folder: "crates/site/assets",
+    },
+    Asset {
+        name: "hero.webp",
+        folder: "crates/app/assets",
+    },
+    Asset {
+        name: "style.css",
+        folder: "crates/site/assets",
+    },
 ];
 
 /// The names of the files this program wrote into the folder of the site.
@@ -54,8 +73,13 @@ fn web() -> Result<BTreeMap<String, Vec<u8>>, Error> {
         .remove_name_section(true)
         .remove_producers_section(true)
         .generate(&folder)?;
+    read_all(&folder)
+}
+
+/// Every file below a folder, by its address.
+fn read_all(folder: &Path) -> Result<BTreeMap<String, Vec<u8>>, Error> {
     let mut files = BTreeMap::new();
-    let mut folders = vec![folder.clone()];
+    let mut folders = vec![folder.to_path_buf()];
     while let Some(inner) = folders.pop() {
         for entry in fs::read_dir(inner)? {
             let path = entry?.path();
@@ -63,7 +87,7 @@ fn web() -> Result<BTreeMap<String, Vec<u8>>, Error> {
                 folders.push(path);
             } else {
                 // With slashes on every system: these are addresses.
-                let parts = path.strip_prefix(&folder)?.iter();
+                let parts = path.strip_prefix(folder)?.iter();
                 let name: Vec<_> = parts.map(|p| p.to_string_lossy()).collect();
                 files.insert(name.join("/"), fs::read(&path)?);
             }
@@ -131,8 +155,9 @@ fn main() -> Result<(), Error> {
         .nth(1)
         .map_or_else(|| Path::new(ROOT).join("build/site"), PathBuf::from);
     let mut files = web()?;
-    for (name, place) in FILES {
-        files.insert(name.into(), fs::read(Path::new(ROOT).join(place))?);
+    for Asset { name, folder } in ASSETS {
+        let content = fs::read(Path::new(ROOT).join(folder).join(name))?;
+        files.insert(name.into(), content);
     }
     let version = version(files.values());
     for (name, html) in pages::all(&version) {

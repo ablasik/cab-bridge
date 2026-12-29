@@ -1,6 +1,6 @@
 //! Draws the desk into a PNG: `cargo run --release -p dragon-bridge-scene --example picture -- out.png`
 
-use dragon_bridge_scene::{Desk, Orbit, Pose, Shot, composer, threers};
+use dragon_bridge_scene::{Desk, Light, Orbit, Pose, Rgb, Shot, composer, threers};
 use threers::renderer::HeadlessRenderer;
 
 fn main() {
@@ -10,7 +10,9 @@ fn main() {
     let mut desk = Desk::new().unwrap();
     desk.set_pose(&Pose {
         levers: [0.0, -44.3],
-        lights: vec![(63, 0xffffff), (6, 0xffda35)],
+        lights: [(63, Rgb::WHITE), (6, Rgb::hex(0xffda35))]
+            .map(|(button, color)| Light { button, color })
+            .into(),
         ..Default::default()
     });
     eprintln!("model and light {:?}", start.elapsed());

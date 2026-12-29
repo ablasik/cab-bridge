@@ -1,12 +1,10 @@
 //! What a lever says in the game, and which lever does what.
 
+use crate::i18n::Language;
 use crate::number::index;
-use dragon_bridge::models::{AxisMapping, ControllerProfile};
+use dragon_bridge::models::{AXIS_CENTER, AxisMapping, ControllerProfile, place_on_axis};
 
 use crate::lever::travel;
-
-const MAX: f64 = 16383.0;
-const CENTER: i32 = 8192;
 
 #[derive(Debug, Default, PartialEq)]
 pub struct Readout {
@@ -15,12 +13,25 @@ pub struct Readout {
     /// A word of the app, not translated yet. So is `detail`.
     pub word: Option<&'static str>,
     pub detail: Option<&'static str>,
-    /// Number of the position and of all positions, for a lever that stops at each.
-    pub step: Option<(usize, usize)>,
+    /// For a lever that stops at each of its positions.
+    pub step: Option<Step>,
 }
 
-/// `raw` is 0 to 16383, or -1 without a calibrated lever.
-pub fn read_lever(axis: Option<&AxisMapping>, raw: i32, emergency: bool, lang: &str) -> Readout {
+/// One of the positions of a lever.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Step {
+    /// Counted from 0.
+    pub at: usize,
+    pub count: usize,
+}
+
+/// `raw` is 0 to [`dragon_bridge::models::AXIS_MAX`], or -1 without a calibrated lever.
+pub fn read_lever(
+    axis: Option<&AxisMapping>,
+    raw: i32,
+    emergency: bool,
+    lang: Language,
+) -> Readout {
     let only = Readout::default;
     if raw < 0 {
         return Readout {
@@ -35,25 +46,28 @@ pub fn read_lever(axis: Option<&AxisMapping>, raw: i32, emergency: bool, lang: &
             ..only()
         };
     }
-    let part = f64::from(raw) / MAX;
-    if let Some(a) = axis.filter(|a| a.step_labels.len() > 1) {
+    let part = place_on_axis(raw);
+    if let Some(a) = axis.filter(|a| a.is_labelled()) {
         let last = a.step_labels.len() - 1;
         let at = index(round(travel(a.neutral, part, 0.0, last as f64)));
         let at = at.min(last);
         return Readout {
             value: Some(a.step_labels[at].clone()),
-            step: Some((at, last + 1)),
+            step: Some(Step {
+                at,
+                count: last + 1,
+            }),
             ..only()
         };
     }
     // Only a lever that also brakes has a middle.
     let Some(a) = axis.filter(|a| a.output_min >= 0.0 || a.off_below.is_some()) else {
-        let off = (raw - CENTER).abs();
-        let percent = round(f64::from(off) / f64::from(CENTER) * 100.0);
+        let off = (raw - AXIS_CENTER).abs();
+        let percent = round(f64::from(off) / f64::from(AXIS_CENTER) * 100.0);
         let detail = if off <= 1 {
             /* tr */
             "Neutral"
-        } else if raw > CENTER {
+        } else if raw > AXIS_CENTER {
             /* tr */
             "Driving"
         } else {
@@ -68,7 +82,7 @@ pub fn read_lever(axis: Option<&AxisMapping>, raw: i32, emergency: bool, lang: &
     };
     let output = match a.off_below {
         None => travel(a.neutral, part, a.output_min, a.output_max),
-        Some(_) if raw <= CENTER => a.output_min,
+        Some(_) if raw <= AXIS_CENTER => a.output_min,
         Some(zero) => zero + (part - 0.5) * 2.0 * (a.output_max - zero),
     };
     let value = if a.steps > 0 {
@@ -88,8 +102,8 @@ fn round(x: f64) -> f64 {
 }
 
 /// A number in the way of the language.
-pub fn decimal(number: String, lang: &str) -> String {
-    if lang == "pl" {
+pub fn decimal(number: String, lang: Language) -> String {
+    if lang == Language::Polish {
         number.replace('.', ",")
     } else {
         number
@@ -98,8 +112,8 @@ pub fn decimal(number: String, lang: &str) -> String {
 
 /// The picture that fits a position.
 pub fn frame_at(raw: i32, frames: usize) -> usize {
-    let raw = if raw < 0 { CENTER } else { raw };
-    let at = index(round(f64::from(raw) / MAX * (frames - 1) as f64));
+    let raw = if raw < 0 { AXIS_CENTER } else { raw };
+    let at = index(round(place_on_axis(raw) * (frames - 1) as f64));
     at.min(frames - 1)
 }
 
@@ -125,7 +139,7 @@ mod tests {
     #[test]
     fn a_lever_without_a_profile_brakes_and_drives_from_the_middle() {
         let said = |raw| {
-            let r = read_lever(None, raw, false, "en");
+            let r = read_lever(None, raw, false, Language::English);
             (r.value.unwrap_or_default(), r.detail.unwrap_or_default())
         };
         assert_eq!(said(8192), ("0 %".into(), "Neutral"));

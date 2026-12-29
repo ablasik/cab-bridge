@@ -107,9 +107,16 @@ impl Tables {
     }
 }
 
-/// Name, revision and prices in USD of a board.
+/// Five boards of one kind in the offer, prices in USD. An array in parts.json, as [`Priced`], [`Small`] and [`Body`] are:
+/// the fields stand in its order.
 #[derive(Deserialize)]
-pub struct Board(pub String, pub u32, pub f64, pub f64);
+pub struct Board {
+    pub revision: String,
+    /// How many of the five carry parts.
+    pub fitted: u32,
+    pub bare: f64,
+    pub fitting: f64,
+}
 
 #[derive(Deserialize)]
 pub struct Offer {
@@ -121,19 +128,48 @@ pub struct Offer {
 impl Offer {
     /// The boards of two desks from JLCPCB, in USD.
     pub fn boards(&self) -> f64 {
-        self.boards.values().map(|b| b.2 + b.3).sum()
+        self.boards.values().map(|b| b.bare + b.fitting).sum()
     }
+}
+
+/// A mechanical part in a shop.
+#[derive(Deserialize)]
+pub struct Priced {
+    pub order: String,
+    pub shop: String,
+    /// PLN net for one.
+    pub price: Option<f64>,
+    /// Pieces in a pack.
+    pub pack: u32,
+}
+
+/// A cable, a tool or a material.
+#[derive(Deserialize)]
+pub struct Small {
+    pub name: String,
+    /// A number with its unit, such as "2 m".
+    pub amount: String,
+    pub shop: String,
+    /// PLN net for one.
+    pub price: Option<f64>,
+    pub usage: String,
+}
+
+/// A body of the 3D model.
+#[derive(Deserialize)]
+pub struct Body {
+    /// How its name starts.
+    pub start: String,
+    /// The part that is bought for it.
+    pub part: String,
 }
 
 #[derive(Deserialize)]
 pub struct Parts {
     pub seen: String,
-    /// Order number, shop, price, pieces in a pack.
-    pub mech: HashMap<String, (String, String, Option<f64>, u32)>,
-    /// Name, amount, shop, price, use.
-    pub small: Vec<(String, String, String, Option<f64>, String)>,
-    /// How a body of the model starts, and what is bought for it.
-    pub bodies: Vec<(String, String)>,
+    pub mech: HashMap<String, Priced>,
+    pub small: Vec<Small>,
+    pub bodies: Vec<Body>,
     pub offer: Offer,
 }
 
@@ -146,21 +182,54 @@ pub struct Slice {
 
 pub type Slices = serde_json::Map<String, serde_json::Value>;
 
-fn material(part: &str) -> &'static str {
-    let blue = ["Housing", "Side cover", "Control top", "Panel"];
-    if part.starts_with("Frame") {
-        "ASA, black"
-    } else if blue.iter().any(|p| part.starts_with(p)) {
-        "PETG-CF, Dusk Blue"
-    } else {
-        "PETG, black"
+/// What a part is printed of.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Material {
+    BlueCarbon,
+    BlackPetg,
+    BlackAsa,
+}
+
+impl Material {
+    const ALL: [Self; 3] = [Self::BlueCarbon, Self::BlackPetg, Self::BlackAsa];
+
+    fn of(part: &str) -> Self {
+        if part.starts_with("Frame") {
+            Self::BlackAsa
+        } else if starts(part, &["Housing", "Side cover", "Control top", "Panel"]) {
+            Self::BlueCarbon
+        } else {
+            Self::BlackPetg
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::BlueCarbon => "PETG-CF, Dusk Blue",
+            Self::BlackPetg => "PETG, black",
+            Self::BlackAsa => "ASA, black",
+        }
+    }
+
+    /// How its roll is called in the list of small materials.
+    fn roll(self) -> &'static str {
+        match self {
+            Self::BlueCarbon => "PETG-CF",
+            Self::BlackPetg | Self::BlackAsa => self.name(),
+        }
     }
 }
 
-/// Weight by material, in grams, and time of all prints, in minutes.
+#[derive(Debug, PartialEq)]
+pub struct Weight {
+    pub material: Material,
+    pub grams: f64,
+}
+
+/// All prints together.
 #[derive(Debug, Default, PartialEq)]
 pub struct Printing {
-    pub grams: Vec<(&'static str, f64)>,
+    pub weights: Vec<Weight>,
     pub minutes: u32,
 }
 
@@ -176,11 +245,11 @@ pub fn printing(slices: &Slices, o: &Options) -> Printing {
             .and_then(|(_, n)| n.parse().ok())
             .unwrap_or(1);
         let n = pieces * o.desks;
-        let m = material(&slice.part);
+        let material = Material::of(&slice.part);
         let grams = f64::from(n) * slice.g;
-        match out.grams.iter_mut().find(|(name, _)| *name == m) {
-            Some((_, sum)) => *sum += grams,
-            None => out.grams.push((m, grams)),
+        match out.weights.iter_mut().find(|w| w.material == material) {
+            Some(sum) => sum.grams += grams,
+            None => out.weights.push(Weight { material, grams }),
         }
         out.minutes += n * slice.min;
     }
@@ -205,158 +274,184 @@ fn starts(text: &str, with: &[&str]) -> bool {
     with.iter().any(|w| text.starts_with(w))
 }
 
+/// Every row of the parts list, `usd`: what a dollar costs in PLN.
 pub fn rows(tables: &Tables, parts: &Parts, slices: &Slices, usd: f64, o: &Options) -> Vec<Row> {
-    let mut out = Vec::new();
-    let offer = &parts.offer;
+    let weights = printing(slices, o).weights;
+    let electronics = tables.rows("electronics").iter();
+    let model = tables.rows("model").iter();
+    let small = parts.small.iter();
+    board_rows(&parts.offer, usd, o)
+        .into_iter()
+        .chain(electronics.filter_map(|row| electronics_row(row, o)))
+        .chain(model.map(|row| mechanics_row(row, &parts.mech, o)))
+        .chain(small.filter_map(|part| small_row(part, &weights, o)))
+        .collect()
+}
+
+/// The boards and their delivery.
+fn board_rows(offer: &Offer, usd: f64, o: &Options) -> [Row; 2] {
     // Five boards of each kind and parts on two of them: the smallest order is enough for two desks.
     let orders = o.desks.div_ceil(2);
-    out.push(Row {
-        group: Group::Boards,
-        part: "All five boards with their parts, made for two desks".into(),
-        order: format!("gerber/ and assembly/, offer of {}", offer.date),
-        shop: "JLCPCB".into(),
-        need: orders,
-        buy: orders,
-        unit: if orders > 1 { "orders" } else { "order" }.into(),
-        price: Some(offer.boards() * usd),
-    });
-    out.push(Row {
-        group: Group::Boards,
-        part: "Delivery of the boards, DHL Express".into(),
-        order: String::new(),
-        shop: "JLCPCB".into(),
-        need: orders,
-        buy: orders,
+    [
+        Row {
+            group: Group::Boards,
+            part: "All five boards with their parts, made for two desks".into(),
+            order: format!("gerber/ and assembly/, offer of {}", offer.date),
+            shop: "JLCPCB".into(),
+            need: orders,
+            buy: orders,
+            unit: if orders > 1 { "orders" } else { "order" }.into(),
+            price: Some(offer.boards() * usd),
+        },
+        Row {
+            group: Group::Boards,
+            part: "Delivery of the boards, DHL Express".into(),
+            order: String::new(),
+            shop: "JLCPCB".into(),
+            need: orders,
+            buy: orders,
+            unit: String::new(),
+            price: Some(offer.dhl * usd),
+        },
+    ]
+}
+
+/// None: JLCPCB fits the part, or these cables are bought finished.
+fn electronics_row(row: &[String], o: &Options) -> Option<Row> {
+    let [part, order, _, _, desk, _, fitted, shop, listed, ..] = row else {
+        panic!("a short row of electronics")
+    };
+    // The motor chip is not in the offer: JLCPCB had none.
+    let chip = order.starts_with("Analog Devices TMC9660");
+    let number = fitted.strip_prefix('C').unwrap_or_default();
+    if number.starts_with(|c: char| c.is_ascii_digit()) && !chip {
+        return None;
+    }
+    let cable = starts(part, &OWN_CABLES);
+    if cable && o.cables == Cables::Made {
+        return None;
+    }
+    let (order, shop) = if chip {
+        ("TMC9660ATB+ (DigiKey), not in the offer", "DigiKey")
+    } else {
+        (order.as_str(), shop.as_str())
+    };
+    let need = desk.parse::<u32>().expect("a count") * o.desks;
+    Some(Row {
+        group: if cable {
+            Group::Small
+        } else {
+            Group::Electronics
+        },
+        part: part.clone(),
+        order: order.into(),
+        shop: shop.into(),
+        need,
+        buy: need,
         unit: String::new(),
-        price: Some(offer.dhl * usd),
-    });
-    for row in tables.rows("electronics") {
-        let [part, order, _, _, desk, _, fitted, shop, listed, ..] = row.as_slice() else {
-            panic!("a short row of electronics")
-        };
-        // The motor chip is not in the offer: JLCPCB had none.
-        let chip = order.starts_with("Analog Devices TMC9660");
-        let number = fitted.strip_prefix('C').unwrap_or_default();
-        if number.starts_with(|c: char| c.is_ascii_digit()) && !chip {
-            continue;
-        }
-        let cable = starts(part, &OWN_CABLES);
-        if cable && o.cables == Cables::Made {
-            continue;
-        }
-        let need = desk.parse::<u32>().expect("a count") * o.desks;
-        out.push(Row {
-            group: if cable {
-                Group::Small
-            } else {
-                Group::Electronics
-            },
-            part: part.clone(),
-            order: if chip {
-                "TMC9660ATB+ (DigiKey), not in the offer".into()
-            } else {
-                order.clone()
-            },
-            shop: if chip { "DigiKey".into() } else { shop.clone() },
-            need,
-            buy: need,
-            unit: String::new(),
-            price: listed.parse().ok().filter(|p| *p != 0.0),
-        });
+        price: listed.parse().ok().filter(|p| *p != 0.0),
+    })
+}
+
+fn mechanics_row(row: &[String], prices: &HashMap<String, Priced>, o: &Options) -> Row {
+    let [part, desk, _, order, shop, ..] = row else {
+        panic!("a short row of the model")
+    };
+    let priced = prices.get(part);
+    // The ballast box takes eight screws and eight inserts, the table counts them.
+    let boxed = starts(part, &["M3×10 DIN 7991", "Heat-set insert M3"]);
+    let spare = if boxed && !o.ballast { 8 } else { 0 };
+    let need = (desk.parse::<u32>().expect("a count") - spare) * o.desks;
+    Row {
+        group: Group::Mechanics,
+        part: part.clone(),
+        order: order.clone(),
+        shop: shop.clone(),
+        need,
+        buy: need.max(priced.map_or(1, |p| p.pack)),
+        unit: String::new(),
+        price: priced.and_then(|p| p.price),
     }
-    for row in tables.rows("model") {
-        let [part, desk, _, order, shop, ..] = row.as_slice() else {
-            panic!("a short row of the model")
-        };
-        let (price, pack) = parts.mech.get(part).map_or((None, 1), |m| (m.2, m.3));
-        // The ballast box takes eight screws and eight inserts, the table counts them.
-        let boxed = starts(part, &["M3×10 DIN 7991", "Heat-set insert M3"]);
-        let spare = if boxed && !o.ballast { 8 } else { 0 };
-        let need = (desk.parse::<u32>().expect("a count") - spare) * o.desks;
-        out.push(Row {
-            group: Group::Mechanics,
-            part: part.clone(),
-            order: order.clone(),
-            shop: shop.clone(),
-            need,
-            buy: need.max(pack),
-            unit: String::new(),
-            price,
-        });
+}
+
+/// The number and the unit of an amount such as "2 m". Without a number it is one.
+fn amount(text: &str) -> (u32, &str) {
+    let unit = text.trim_start_matches(|c: char| c.is_ascii_digit());
+    match &text[..text.len() - unit.len()] {
+        "" => (1, ""),
+        number => (number.parse().expect("a count"), unit.trim()),
     }
-    let grams = printing(slices, o).grams;
-    for (text, amount, shop, price, usage) in &parts.small {
-        if (text.starts_with("Finished cables") && o.cables == Cables::Own)
-            || (text.starts_with("Wire 26") && o.cables == Cables::Made)
-            || (text.starts_with("Steel balls") && !o.ballast)
-        {
-            continue;
-        }
-        let filament = text.starts_with("Filament ");
-        let roll = ["PETG-CF", "PETG, black", "ASA, black"]
-            .into_iter()
-            .find(|m| filament && text.contains(m));
-        let kilos = roll.and_then(|m| grams.iter().find(|(name, _)| name.starts_with(m)));
-        let digits = amount.len()
-            - amount
-                .trim_start_matches(|c: char| c.is_ascii_digit())
-                .len();
-        let (n, unit) = match amount.split_at(digits) {
-            ("", _) => (1, ""),
-            (n, unit) => (n.parse().expect("a count"), unit.trim()),
-        };
-        // A tenth more for brims, supports and a failed print.
-        #[expect(
-            clippy::cast_possible_truncation,
-            clippy::cast_sign_loss,
-            reason = "a few rolls"
-        )]
-        let need = match kilos {
-            Some((_, g)) => (g * 1.1 / 1000.0).ceil() as u32,
-            None if starts(text, &ONCE) => n,
-            None => n * o.desks,
-        };
-        let pico = text.starts_with("Raspberry Pi Pico");
-        let whole = filament || text.starts_with("Cable ties");
-        let words = plain(text);
-        let (name, rest) = words.split_once(", ").unwrap_or((&words, ""));
-        let at_hand = shop == "at hand";
-        out.push(Row {
-            group: if text.starts_with("Filament") || text.starts_with("Nozzle") {
-                Group::Printing
-            } else {
-                Group::Small
-            },
-            part: if pico {
-                let w = if o.wifi { " W" } else { "" };
-                format!("Raspberry Pi Pico 2{w} with headers")
-            } else if whole {
-                words.replacen(", 1 kg", "", 1)
-            } else {
-                name.into()
-            },
-            order: if pico || whole || rest.is_empty() {
-                usage.clone()
-            } else {
-                rest.into()
-            },
-            shop: if price.is_none() && !at_hand {
-                String::new()
-            } else {
-                shop.clone()
-            },
-            need,
-            buy: need,
-            unit: match unit {
-                _ if kilos.is_some() => "kg",
-                "each" => "",
-                unit => unit,
-            }
-            .into(),
-            price: if at_hand { Some(0.0) } else { *price },
-        });
+}
+
+/// Rolls of a kilogram, with a tenth more for brims, supports and a failed print.
+#[expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "a few rolls"
+)]
+fn rolls(grams: f64) -> u32 {
+    (grams * 1.1 / 1000.0).ceil() as u32
+}
+
+/// None: the chosen desk does not need it.
+fn small_row(small: &Small, weights: &[Weight], o: &Options) -> Option<Row> {
+    let text = small.name.as_str();
+    let left_out = match o.cables {
+        Cables::Own => text.starts_with("Finished cables"),
+        Cables::Made => text.starts_with("Wire 26"),
+    };
+    if left_out || (text.starts_with("Steel balls") && !o.ballast) {
+        return None;
     }
-    out
+    let filament = text.starts_with("Filament ");
+    let material = Material::ALL
+        .into_iter()
+        .find(|m| filament && text.contains(m.roll()));
+    let weight = weights.iter().find(|w| Some(w.material) == material);
+    let (count, unit) = amount(&small.amount);
+    let need = match weight {
+        Some(w) => rolls(w.grams),
+        None if starts(text, &ONCE) => count,
+        None => count * o.desks,
+    };
+    let unit = match unit {
+        _ if weight.is_some() => "kg",
+        "each" => "",
+        unit => unit,
+    };
+
+    let words = plain(text);
+    let (name, rest) = words.split_once(", ").unwrap_or((&words, ""));
+    let (part, order) = if text.starts_with("Raspberry Pi Pico") {
+        let w = if o.wifi { " W" } else { "" };
+        let part = format!("Raspberry Pi Pico 2{w} with headers");
+        (part, small.usage.as_str())
+    } else if filament || text.starts_with("Cable ties") {
+        (words.replacen(", 1 kg", "", 1), small.usage.as_str())
+    } else if rest.is_empty() {
+        (name.into(), small.usage.as_str())
+    } else {
+        (name.into(), rest)
+    };
+    let (shop, price) = match small.price {
+        _ if small.shop == "at hand" => (small.shop.as_str(), Some(0.0)),
+        None => ("", None),
+        price => (small.shop.as_str(), price),
+    };
+    Some(Row {
+        group: if starts(text, &["Filament", "Nozzle"]) {
+            Group::Printing
+        } else {
+            Group::Small
+        },
+        part,
+        order: order.into(),
+        shop: shop.into(),
+        need,
+        buy: need,
+        unit: unit.into(),
+        price,
+    })
 }
 
 /// What the reader set for the parts list.
@@ -566,8 +661,8 @@ mod tests {
     #[test]
     fn print_weight_and_time_are_those_of_docs_py() {
         let n = said(r"Together (\d+) g and (\d+) h (\d+) for the desk");
-        let Printing { grams, minutes } = printing(&SLICES, &Options::default());
-        let total: f64 = grams.iter().map(|(_, g)| g).sum();
+        let Printing { weights, minutes } = printing(&SLICES, &Options::default());
+        let total: f64 = weights.iter().map(|w| w.grams).sum();
         assert!((total - n[0]).abs() < 1.0);
         assert_eq!(f64::from(minutes), n[1] * 60.0 + n[2]);
     }

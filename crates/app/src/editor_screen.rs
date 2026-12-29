@@ -1,6 +1,6 @@
 //! The functions operated from the controller's own screen.
 
-use dragon_bridge::models::{ControllerProfile, ScreenControl, ScreenOption};
+use dragon_bridge::models::{ControlType, ControllerProfile, ScreenControl, ScreenOption};
 use dragon_bridge_ui as kit;
 use egui::{Ui, vec2};
 use egui_lucide::Lucide;
@@ -14,10 +14,10 @@ const MAX_CONTROLS: usize = 32;
 const MAX_LABEL: usize = 16;
 const MAX_VALUE: usize = 8;
 
-const TYPES: [(&str, &str); 3] = [
-    ("toggle", /* tr */ "On/off"),
-    ("momentary", /* tr */ "Push"),
-    ("choice", /* tr */ "Choice"),
+const TYPES: [(ControlType, &str); 3] = [
+    (ControlType::Toggle, /* tr */ "On/off"),
+    (ControlType::Momentary, /* tr */ "Push"),
+    (ControlType::Choice, /* tr */ "Choice"),
 ];
 
 fn new_control() -> ScreenControl {
@@ -27,7 +27,7 @@ fn new_control() -> ScreenControl {
     };
     ScreenControl {
         label: String::new(),
-        control_type: "toggle".into(),
+        control_type: ControlType::Toggle,
         mqtt_topic: String::new(),
         options: vec![option(tr("Off"), 0.0), option(tr("On"), 1.0)],
         confirm: false,
@@ -88,7 +88,7 @@ fn first_line(ui: &mut Ui, control: &mut ScreenControl) -> bool {
         caption(ui, 130.0, tr("Type"), |ui| {
             let response = choose(ui, "type", &mut control.control_type, &TYPES);
             // Only a choice has more than two values.
-            if control.control_type != "choice" {
+            if control.control_type != ControlType::Choice {
                 control.options.truncate(2);
             }
             response
@@ -104,14 +104,14 @@ fn first_line(ui: &mut Ui, control: &mut ScreenControl) -> bool {
             &control.label
         };
         let remove = i18n::format("Remove {name}", &[("name", name)]);
-        icon_button(ui, Lucide::Trash, &remove, true).clicked()
+        remove_button(ui, &remove).clicked()
     })
     .inner
 }
 
 fn options(ui: &mut Ui, control: &mut ScreenControl) {
     ui.horizontal_wrapped(|ui| {
-        let momentary = control.control_type == "momentary";
+        let momentary = control.control_type == ControlType::Momentary;
         let many = control.options.len() > 2;
         let mut removed = None;
         for (at, option) in control.options.iter_mut().enumerate() {
@@ -139,7 +139,7 @@ fn options(ui: &mut Ui, control: &mut ScreenControl) {
             value.widget_info(|| egui::WidgetInfo::labeled(egui::Role::SpinButton, true, &name));
             if many {
                 let name = i18n::format("Remove value {name}", &[("name", &option.label)]);
-                if icon_button(ui, Lucide::X, &name, false).clicked() {
+                if icon_button(ui, Lucide::X, &name).clicked() {
                     removed = Some(at);
                 }
             }
@@ -147,7 +147,7 @@ fn options(ui: &mut Ui, control: &mut ScreenControl) {
         if let Some(at) = removed {
             control.options.remove(at);
         }
-        if control.control_type == "choice"
+        if control.control_type == ControlType::Choice
             && kit::button(ui, tr("Add value"), kit::Button::Normal).clicked()
         {
             control.options.push(ScreenOption {

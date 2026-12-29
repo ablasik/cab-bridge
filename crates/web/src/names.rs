@@ -9,7 +9,7 @@ use crate::data::PARTS;
 static BOUGHT: LazyLock<Vec<(Regex, &str)>> = LazyLock::new(|| {
     let bodies = PARTS.bodies.iter();
     bodies
-        .map(|(key, name)| (re(&format!("^({})", key.trim())), name.as_str()))
+        .map(|body| (re(&format!("^({})", body.start.trim())), body.part.as_str()))
         .collect()
 });
 static OWN: LazyLock<Vec<(Regex, &str)>> = LazyLock::new(|| {
@@ -41,20 +41,25 @@ fn re(source: &str) -> Regex {
     Regex::new(source).expect("an expression of the parts list")
 }
 
-/// The parts of the model, the children of its node "desk", each with how many equal pieces it holds, such as six feet.
-/// Read from the file itself, because threers takes spaces and slashes out of the names.
-pub fn parts_of(glb: &[u8]) -> Option<Vec<(String, u32)>> {
-    let size = u32::from_le_bytes(glb.get(12..16)?.try_into().ok()?) as usize;
-    let tree: serde_json::Value = serde_json::from_slice(glb.get(20..20 + size)?).ok()?;
+/// A part of the model or of the parts list with how many equal pieces of it there are, such as six feet.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Pieces {
+    pub name: String,
+    pub count: u32,
+}
+
+/// The parts of the model, the children of its node "desk".
+/// Read from the JSON of the file, because threers takes spaces and slashes out of the names.
+pub fn parts_of(tree: &serde_json::Value) -> Option<Vec<Pieces>> {
     let nodes = tree["nodes"].as_array()?;
     let desk = nodes.iter().find(|n| n["name"] == "desk")?;
     let part = |child: &serde_json::Value| {
         let node = nodes.get(usize::try_from(child.as_u64()?).ok()?)?;
-        let copies = node["extras"]["n"].as_u64().unwrap_or(1);
-        Some((
-            node["name"].as_str()?.to_string(),
-            u32::try_from(copies).ok()?,
-        ))
+        let count = node["extras"]["n"].as_u64().unwrap_or(1);
+        Some(Pieces {
+            name: node["name"].as_str()?.to_string(),
+            count: u32::try_from(count).ok()?,
+        })
     };
     desk["children"].as_array()?.iter().map(part).collect()
 }
@@ -75,24 +80,27 @@ pub fn name_of(node: &str) -> &str {
     }
 }
 
-/// Parts with their number, in the order they come. `nodes`: each with how many equal pieces it holds, such as six feet.
-pub fn counted<'a>(nodes: impl Iterator<Item = (&'a str, u32)>) -> Vec<(&'a str, u32)> {
-    let mut out: Vec<(&str, u32)> = Vec::new();
-    for (node, copies) in nodes {
-        // Counted by their body, not by ring, glass or pins.
-        let lower = node.to_lowercase();
-        let glass = lower.contains("lcd ") && !lower.contains("lcd 3.5 pcb");
-        if glass
-            || lower.contains("legend")
-            || lower.ends_with("gq16 ring")
-            || lower.ends_with("motor shaft")
-        {
-            continue;
-        }
+/// Whether a node is only the ring, the glass or the pins of a part: that one is counted by its body.
+fn is_detail(node: &str) -> bool {
+    let lower = node.to_lowercase();
+    let glass = lower.contains("lcd ") && !lower.contains("lcd 3.5 pcb");
+    glass
+        || lower.contains("legend")
+        || lower.ends_with("gq16 ring")
+        || lower.ends_with("motor shaft")
+}
+
+/// What these parts of the model are in the parts list, in the order they come.
+pub fn counted<'a>(nodes: impl Iterator<Item = &'a Pieces>) -> Vec<Pieces> {
+    let mut out: Vec<Pieces> = Vec::new();
+    for Pieces { name: node, count } in nodes.filter(|n| !is_detail(&n.name)) {
         let name = name_of(node);
-        match out.iter_mut().find(|(n, _)| *n == name) {
-            Some((_, n)) => *n += copies,
-            None => out.push((name, copies)),
+        match out.iter_mut().find(|p| p.name == name) {
+            Some(known) => known.count += count,
+            None => out.push(Pieces {
+                name: name.into(),
+                count: *count,
+            }),
         }
     }
     out

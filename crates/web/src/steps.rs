@@ -3,10 +3,14 @@
 //! in mm.
 
 use std::collections::{HashMap, HashSet};
+use std::fmt;
 use std::sync::LazyLock;
 
 use regex_lite::Regex;
 
+use crate::names::Pieces;
+
+/// A direction, or a way in mm.
 pub type Way = [f32; 3];
 
 pub struct Move {
@@ -38,6 +42,38 @@ pub struct Chapter {
 impl Chapter {
     pub fn title(&self) -> &'static str {
         self.section.split(" (").next().unwrap_or(self.section)
+    }
+}
+
+/// A step of the guide, both numbers from 0. Written as in the address of the page and in the browser of the visitor: 2-3
+/// is the third step of the second chapter.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct StepId {
+    pub chapter: usize,
+    pub step: usize,
+}
+
+impl StepId {
+    /// Every step of the guide in its order.
+    pub fn all() -> Vec<Self> {
+        let chapters = CHAPTERS.iter().enumerate();
+        chapters
+            .flat_map(|(chapter, c)| (0..c.steps.len()).map(move |step| Self { chapter, step }))
+            .collect()
+    }
+
+    pub fn chapter(self) -> &'static Chapter {
+        &CHAPTERS[self.chapter]
+    }
+
+    pub fn step(self) -> &'static Step {
+        &self.chapter().steps[self.step]
+    }
+}
+
+impl fmt::Display for StepId {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}-{}", self.chapter + 1, self.step + 1)
     }
 }
 
@@ -83,33 +119,41 @@ pub struct Stage {
     pub coming: HashMap<String, Way>,
 }
 
-pub fn stage(nodes: &[String], chapter: usize, step: usize) -> Stage {
+pub fn stage(nodes: &[Pieces], now: StepId) -> Stage {
+    let names = || nodes.iter().map(|n| &n.name);
     let mut standing = HashSet::new();
-    let mut first = chapter;
+    let mut first = now.chapter;
     while CHAPTERS[first].on_desk {
         first -= 1;
     }
     let mut stand = |parts: &Regex| {
-        standing.extend(nodes.iter().filter(|n| parts.is_match(n)).cloned());
+        standing.extend(names().filter(|n| parts.is_match(n)).cloned());
     };
-    for (c, Chapter { base, steps, .. }) in
-        CHAPTERS.iter().enumerate().take(chapter + 1).skip(first)
+    for (c, Chapter { base, steps, .. }) in CHAPTERS
+        .iter()
+        .enumerate()
+        .take(now.chapter + 1)
+        .skip(first)
     {
         base.iter().for_each(&mut stand);
-        let done = if c == chapter { step } else { steps.len() };
+        let done = if c == now.chapter {
+            now.step
+        } else {
+            steps.len()
+        };
         steps[..done]
             .iter()
             .flat_map(|s| &s.add)
             .for_each(|m| stand(&m.parts));
     }
-    let Step { add, bench, .. } = &CHAPTERS[chapter].steps[step];
+    let Step { add, bench, .. } = now.step();
     // What is made on the bench stands alone, unless something is added to the work at the same time.
     if !bench.is_empty() && add.is_empty() {
         standing.clear();
     }
     let mut coming = HashMap::new();
     for m in add.iter().chain(bench) {
-        for n in nodes {
+        for n in names() {
             if m.parts.is_match(n) && !standing.contains(n) {
                 coming.entry(n.clone()).or_insert(m.from);
             }
@@ -561,14 +605,13 @@ mod tests {
     use super::*;
     use crate::data::GUIDE;
 
-    fn nodes() -> Vec<String> {
+    fn nodes() -> Vec<Pieces> {
         let packed = include_bytes!("../../site/assets/guide.glb.gz").as_slice();
         let mut glb = Vec::new();
         flate2::read::GzDecoder::new(packed)
             .read_to_end(&mut glb)
             .unwrap();
-        let parts = crate::names::parts_of(&glb).unwrap();
-        parts.into_iter().map(|(name, _)| name).collect()
+        crate::names::parts_of(&dragon_bridge_scene::glb::json(&glb).unwrap()).unwrap()
     }
 
     #[test]
@@ -580,7 +623,7 @@ mod tests {
             assert_eq!(c.steps.len(), section.steps.len(), "{}", c.section);
             for (i, s) in c.steps.iter().enumerate() {
                 for m in s.add.iter().chain(&s.bench) {
-                    let found = nodes.iter().any(|n| m.parts.is_match(n));
+                    let found = nodes.iter().any(|n| m.parts.is_match(&n.name));
                     assert!(found, "{} {}: nothing is {}", c.section, i + 1, m.parts);
                 }
             }
@@ -588,12 +631,23 @@ mod tests {
     }
 
     #[test]
+    fn a_step_is_written_from_one() {
+        let ids = StepId::all();
+        assert_eq!(ids[0].to_string(), "1-1");
+        assert_eq!(ids[CHAPTERS[0].steps.len()].to_string(), "2-1");
+    }
+
+    #[test]
     fn the_finished_desk_has_every_part() {
         let nodes = nodes();
-        let done = stage(&nodes, CHAPTERS.len() - 1, 0).standing;
+        let last = StepId {
+            chapter: CHAPTERS.len() - 1,
+            step: 0,
+        };
+        let done = stage(&nodes, last).standing;
         let left = nodes
             .iter()
-            .filter(|n| !done.contains(*n) && !n.starts_with("Other levers"));
+            .filter(|n| !done.contains(&n.name) && !n.name.starts_with("Other levers"));
         assert_eq!(left.count(), 0);
     }
 }

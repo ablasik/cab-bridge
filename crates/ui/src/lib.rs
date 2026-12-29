@@ -12,8 +12,8 @@ pub use controls::{
     search_field, section, segmented, slider, switch, text_field, wide_button,
 };
 pub use fonts::heading;
-pub use notice::notice;
-pub use theme::Palette;
+pub use notice::{Mood, notice};
+pub use theme::{Palette, rgb};
 
 /// Once for a window: the faces, and the loader that the icons need.
 pub fn install(ctx: &egui::Context) {
@@ -32,7 +32,7 @@ mod tests {
     struct Form {
         pressed: bool,
         on: bool,
-        tab: usize,
+        tab: u8,
         choice: usize,
         far: i32,
         closed: bool,
@@ -54,13 +54,13 @@ mod tests {
                 ui.set_max_width(400.0);
                 f.pressed |= button(ui, "Save", Button::Primary).clicked();
                 switch(ui, "Send", &mut f.on);
-                segmented(ui, &mut f.tab, &["One", "Two"]);
+                segmented(ui, &mut f.tab, &[(1, "One"), (2, "Two")]);
                 let name = ui.label("Value").id;
                 dropdown(ui, "list", &mut f.choice, &["Red", "Blue"]).labelled_by(name);
                 slider(ui, &mut f.far, 0..=100, 1.0).labelled_by(name);
                 number_field(ui, &mut f.far, 0..=100, 1.0).labelled_by(name);
                 let free = ui.max_rect();
-                f.closed |= notice(ui.ctx(), free, "Saved", false, "Close", 0.5);
+                f.closed |= notice(ui.ctx(), free, "Saved", Mood::Good, "Close", 0.5);
             },
             form,
         );
@@ -75,7 +75,7 @@ mod tests {
         window.run();
         let f = window.state();
         assert!(f.pressed && f.on && f.closed);
-        assert_eq!((f.tab, f.choice), (1, 1));
+        assert_eq!((f.tab, f.choice), (2, 1));
         assert_eq!(f.far, 500, "a value outside of the range stays");
     }
 }

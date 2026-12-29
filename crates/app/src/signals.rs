@@ -76,7 +76,7 @@ mod tests {
 
     use super::*;
     use crate::page::Page;
-    use crate::testing::window;
+    use crate::testing::{Language, window};
 
     #[test]
     fn names_the_lamps_the_game_never_reported() {
@@ -102,7 +102,7 @@ mod tests {
 
     #[test]
     fn the_hint_comes_after_a_minute() {
-        let mut window = window("en", Page::Desk);
+        let mut window = window(Language::English, Page::Desk);
         let hint = "Not reported by the game";
         assert!(window.query_by_label_contains(hint).is_none());
         window.input_mut().time = Some(1000.0);

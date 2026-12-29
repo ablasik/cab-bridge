@@ -1,19 +1,19 @@
 //! The left side of the editor: the document, the chart, the points and the detents.
 
-use crate::number::whole;
 use dragon_bridge_ui as kit;
 use egui::{Align, Layout, RichText, Ui, vec2};
 use egui_lucide::Lucide;
 
-use super::{Compare, Haptics, Question, compiled, vehicle};
+use super::{Compare, Haptics, Place, Question, compiled, vehicle};
 use crate::haptics_controls::{self as controls, field};
 use crate::haptics_curve::{
-    self as curve, Compiled, Detent, END, Guard, Knot, MAX_DETENTS, MAX_POINTS, Profile, Way,
-    binding, extra_rest, feel, force_at, from_preset, library,
+    self as curve, Compiled, Detent, END, Guard, Knot, MAX_DETENTS, MAX_POINTS, Profile, Spot, Way,
+    Ways, binding, extra_rest, feel, force_at, from_preset, library,
 };
-use crate::haptics_graph::Graph;
+use crate::haptics_graph::{Graph, Overlay};
 use crate::i18n::tr;
 use crate::live::View;
+use crate::number::whole;
 use crate::page::Cx;
 use crate::{feels, widgets};
 use dragon_bridge_ui::Palette;
@@ -40,19 +40,19 @@ impl Haptics {
                 ui.weak(tr("My curves"));
                 for a in &curves {
                     if ui.selectable_label(false, &a.name).clicked() {
-                        chosen = Some((a.clone(), true));
+                        chosen = Some(a.clone());
                     }
                 }
                 ui.weak(tr("Factory profiles"));
                 for f in feels::factory() {
                     if ui.selectable_label(false, f.name()).clicked() {
-                        chosen = Some((from_preset(f, f.name()), true));
+                        chosen = Some(from_preset(f, f.name()));
                     }
                 }
             })
             .widget_info(|| egui::WidgetInfo::labeled(egui::Role::ComboBox, true, tr("Library")));
-            if let Some((next, local)) = chosen {
-                self.ask_to_open(next, local);
+            if let Some(next) = chosen {
+                self.ask_to_open(next, Place::Library);
             }
         });
         let link = binding(vehicle(cx.v), self.start.side);
@@ -93,17 +93,18 @@ impl Haptics {
         );
     }
 
-    fn comparison(&self, v: &View, curves: &[Profile]) -> Option<Vec<(i32, f64, f64)>> {
+    fn comparison(&self, v: &View, curves: &[Profile]) -> Option<Overlay> {
         let original = match &self.compare {
             Compare::Nothing => return None,
             Compare::Base => from_preset(self.p.feel(), "Base"),
             Compare::Factory(id) => from_preset(feel(*id), "Base"),
             Compare::Saved(name) => curves.iter().find(|a| a.name == *name)?.clone(),
         };
-        let gain = f64::from(original.strength) / 100.0;
         let (_, result) = compiled(&original, v, self.start.side);
-        let scaled = |k: &Knot| (k.x, f64::from(k.away) * gain, f64::from(k.back) * gain);
-        Some(result.points.iter().map(scaled).collect())
+        Some(Overlay {
+            points: result.points,
+            gain: f64::from(original.strength) / 100.0,
+        })
     }
 
     /// The chart with what belongs to it.
@@ -118,22 +119,21 @@ impl Haptics {
             .show(ui, |ui| {
                 ui.horizontal_wrapped(|ui| {
                     ui.label(RichText::new(tr("Grip force")).font(widgets::heading(16.0)));
-                    let mut chosen = usize::from(self.way == Way::Back);
-                    let labels = [tr("Away from driver"), tr("Towards driver")];
-                    if widgets::tabs(ui, &mut chosen, &labels) {
-                        self.way = [Way::Away, Way::Back][chosen.min(1)];
-                    }
+                    let ways = [
+                        (Way::Away, tr("Away from driver")),
+                        (Way::Back, tr("Towards driver")),
+                    ];
+                    kit::segmented(ui, &mut self.way, &ways);
                 });
-                let overlay = self.comparison(cx.v, &curves);
                 let touched = Graph {
                     profile: &self.p,
                     points: &result.points,
                     guard,
-                    compare: overlay.as_deref(),
+                    compare: self.comparison(cx.v, &curves),
                     way: self.way,
-                    both: self.both,
+                    ways: self.ways(),
                     selected: self.selected,
-                    cursor: self.simulator.x,
+                    cursor: self.simulator.x(),
                 }
                 .show(ui);
                 if let Some(i) = touched.select {
@@ -210,30 +210,41 @@ impl Haptics {
         let mut back = None;
         ui.columns(3, |c| {
             let label = format!("{} (°)", tr("Angle"));
-            let range = (before + 1, after - 1);
+            let range = before + 1..=after - 1;
             let free = !fixed && inner;
             angle = field(&mut c[0], ("angle", i), &label, point.x, range, free);
             let label = format!("{} (N)", tr("Away from driver"));
-            let range = (-600, 600);
+            let force = -600..=600;
+            let range = force.clone();
             away = field(&mut c[1], ("away", i), &label, point.away, range, !fixed);
             let label = format!("{} (N)", tr("Towards driver"));
-            back = field(&mut c[2], ("back", i), &label, point.back, range, !fixed);
+            back = field(&mut c[2], ("back", i), &label, point.back, force, !fixed);
         });
-        // A new angle keeps the force of the chosen direction.
-        let way = self.way;
-        let moved = angle
-            .map(|x| (way, false, x, point.force(way)))
-            .or_else(|| away.map(|f| (Way::Away, self.both, point.x, f)))
-            .or_else(|| back.map(|f| (Way::Back, self.both, point.x, f)));
-        if let Some((way, both, x, force)) = moved
-            && let Some(next) = curve::move_point(&self.p, i, way, both, guard, x, force)
-        {
+        let one_or_both = |way| {
+            if self.both {
+                Ways::Both
+            } else {
+                Ways::One(way)
+            }
+        };
+        let (ways, to) = if let Some(x) = angle {
+            // A new angle keeps the force of the chosen direction.
+            let force = point.force(self.way);
+            (Ways::One(self.way), Spot { x, force })
+        } else if let Some(force) = away {
+            (one_or_both(Way::Away), Spot { x: point.x, force })
+        } else if let Some(force) = back {
+            (one_or_both(Way::Back), Spot { x: point.x, force })
+        } else {
+            return;
+        };
+        if let Some(next) = curve::move_point(&self.p, i, ways, guard, to) {
             self.change(next, now);
         }
     }
 
     fn insert_point(&mut self, cx: &mut Cx<'_>, guard: &Guard, now: f64) {
-        let x = whole(self.simulator.x * 100.0);
+        let x = whole(self.simulator.x() * 100.0);
         if guard.locked(x) || self.p.points.iter().any(|k| k.x == x) {
             cx.nav
                 .complain(tr("Choose a free angle outside the protected segment."));
@@ -263,7 +274,7 @@ impl Haptics {
                 if controls::button(ui, plus, tr("Add detent"), normal, can).clicked() {
                     let mut next = self.p.clone();
                     next.detents.push(Detent {
-                        x: whole(self.simulator.x * 100.0).clamp(-4044, 4044),
+                        x: whole(self.simulator.x() * 100.0).clamp(-4044, 4044),
                         width: 800,
                         force: 100,
                     });
@@ -288,12 +299,17 @@ impl Haptics {
                     .inner
                 };
                 let half = d.width / 2;
-                let range = (-END + half, END - half);
+                let range = -END + half..=END - half;
                 let x = column(ui, "centre", /* tr */ "Centre", "°", d.x, range);
-                let range = (100, 3000);
-                let wide = column(ui, "width", /* tr */ "Width", "°", d.width, range);
-                let range = (1, 400);
-                let force = column(ui, "force", /* tr */ "Resistance", "N", d.force, range);
+                let wide = column(ui, "width", /* tr */ "Width", "°", d.width, 100..=3000);
+                let force = column(
+                    ui,
+                    "force",
+                    /* tr */ "Resistance",
+                    "N",
+                    d.force,
+                    1..=400,
+                );
                 let remove = tr("Remove detent");
                 if controls::icon_button(ui, Lucide::Trash, remove, true).clicked() {
                     let mut p = self.p.clone();

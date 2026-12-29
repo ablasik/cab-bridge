@@ -1,5 +1,7 @@
 //! The pages of the site.
 
+use std::collections::BTreeMap;
+
 use dragon_bridge_web::bom::{Choices, Options, cost, pln, printing, rows};
 use dragon_bridge_web::data::{GITHUB, PARTS, SLICES, TABLES, USD, figure, safety};
 use dragon_bridge_web::steps;
@@ -7,11 +9,29 @@ use maud::{DOCTYPE, Html, html};
 
 use crate::documents::{self, line};
 
-const PAGES: [(&str, &str); 4] = [
-    ("index.html", "The desk"),
-    ("guide.html", "Build guide"),
-    ("configure.html", "Configurator"),
-    ("documents/1-desk.html", "Documentation"),
+/// A link in the head of every page.
+struct Entry {
+    file: &'static str,
+    name: &'static str,
+}
+
+const MENU: [Entry; 4] = [
+    Entry {
+        file: "index.html",
+        name: "The desk",
+    },
+    Entry {
+        file: "guide.html",
+        name: "Build guide",
+    },
+    Entry {
+        file: "configure.html",
+        name: "Configurator",
+    },
+    Entry {
+        file: "documents/1-desk.html",
+        name: "Documentation",
+    },
 ];
 
 const FACTS: [&str; 8] = [
@@ -38,10 +58,12 @@ fn brand() -> Html {
     }
 }
 
-/// `root`: the way from the page to the root of the site.
+/// What stands round the content of a page.
 struct Frame<'a> {
     title: &'a str,
+    /// Its place in the menu.
     page: &'a str,
+    /// The way from the page to the root of the site.
     root: &'a str,
     version: &'a str,
 }
@@ -74,7 +96,7 @@ impl Frame<'_> {
                     header.top {
                         a.brand href={ (root) "index.html" } { (brand()) }
                         nav aria-label="Pages" {
-                            @for (file, name) in PAGES {
+                            @for Entry { file, name } in MENU {
                                 a href={ (root) (file) } aria-current=[(file == *page).then_some("page")] { (name) }
                             }
                             a href=(GITHUB) { "GitHub" }
@@ -189,8 +211,8 @@ fn chapter(now: &documents::Chapter) -> Html {
                         li {
                             @if c.id == now.id {
                                 a href={ "../documents/" (c.id) ".html" } aria-current="page" { (c.name) }
-                                ul { @for (id, words) in &text.headings {
-                                    li { a href={ "#" (id) } { (Html::from_already_escaped(words.clone())) } }
+                                ul { @for h in &text.headings {
+                                    li { a href={ "#" (h.anchor) } { (h.words) } }
                                 } }
                             } @else {
                                 a href={ "../documents/" (c.id) ".html" } { (c.name) small { (c.about) } }
@@ -230,8 +252,8 @@ fn licences() -> Html {
     }
 }
 
-/// Every page as its file and its HTML.
-pub fn all(version: &str) -> Vec<(String, String)> {
+/// The HTML of every page by its file.
+pub fn all(version: &str) -> BTreeMap<String, String> {
     let page = |page: &str, title: &str, content: &Html| {
         let frame = Frame {
             title,
@@ -241,7 +263,7 @@ pub fn all(version: &str) -> Vec<(String, String)> {
         };
         (page.to_string(), frame.around(content))
     };
-    let mut out = vec![
+    let single = [
         page("index.html", "", &home()),
         page("licences.html", "Licences", &licences()),
         page("guide.html", "Build guide", &live("guide", version)),
@@ -251,7 +273,7 @@ pub fn all(version: &str) -> Vec<(String, String)> {
             &live("configurator", version),
         ),
     ];
-    out.extend(documents::CHAPTERS.iter().map(|c| {
+    let chapters = documents::CHAPTERS.iter().map(|c| {
         let frame = Frame {
             title: c.name,
             page: "documents/1-desk.html",
@@ -262,6 +284,6 @@ pub fn all(version: &str) -> Vec<(String, String)> {
             format!("documents/{}.html", c.id),
             frame.around(&chapter(c)),
         )
-    }));
-    out
+    });
+    single.into_iter().chain(chapters).collect()
 }

@@ -7,12 +7,30 @@ const NUM: &str = r"-?\d+(?:\.\d+)?";
 
 /// Values a profile sends that the wiki does not give. Each one needs a try in the game
 /// and is listed in docs/8-simrail.mdx. A new one fails the test.
-const UNDOCUMENTED: [(&str, f64, &str); 3] = [
+const UNDOCUMENTED: [Undocumented; 3] = [
     // The wiki gives only -1 and 1 for sanding and 1, 2, 3 for the horn; a released lever sends 0.
-    ("br285", 0.0, "physics_input_general/sanding_button"),
-    ("br285", 0.0, "physics_input_general/horn_signal"),
-    ("ed250", 0.0, "physics_input_general/horn_signal"),
+    Undocumented {
+        vehicle: "br285",
+        value: 0.0,
+        topic: "physics_input_general/sanding_button",
+    },
+    Undocumented {
+        vehicle: "br285",
+        value: 0.0,
+        topic: "physics_input_general/horn_signal",
+    },
+    Undocumented {
+        vehicle: "ed250",
+        value: 0.0,
+        topic: "physics_input_general/horn_signal",
+    },
 ];
+
+struct Undocumented {
+    vehicle: &'static str,
+    value: f64,
+    topic: &'static str,
+}
 
 /// The captured numbers of every match.
 fn numbers(pattern: &str, text: &str) -> Vec<Vec<f64>> {
@@ -140,7 +158,9 @@ impl<'a> Wiki<'a> {
         };
         for &v in values {
             let r = ok(text, v);
-            if UNDOCUMENTED.contains(&(self.vehicle, v, t)) {
+            let known =
+                |u: &Undocumented| u.vehicle == self.vehicle && u.value == v && u.topic == t;
+            if UNDOCUMENTED.iter().any(known) {
                 assert_ne!(r, Some(true), "{v} for {t} is documented now");
             } else if r.is_none() {
                 self.problems

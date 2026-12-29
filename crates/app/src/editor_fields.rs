@@ -1,14 +1,23 @@
 //! Small controls of the profile editor that several tabs use.
 
 use dragon_bridge_ui as kit;
-use egui::{Align2, FontId, Response, Sense, Stroke, Ui, pos2, vec2};
+use egui::{Align2, Color32, FontId, Response, Sense, Stroke, Ui, pos2, vec2};
 use egui_lucide::Lucide;
 
 use crate::i18n::{self, tr};
 use crate::widgets::{heading, icon, note};
 use dragon_bridge_ui::Palette;
 
-pub fn icon_button(ui: &mut Ui, picture: Lucide, name: &str, danger: bool) -> Response {
+pub fn icon_button(ui: &mut Ui, picture: Lucide, name: &str) -> Response {
+    colored_button(ui, picture, name, Palette::get().ink)
+}
+
+/// The red bin that takes an entry away.
+pub fn remove_button(ui: &mut Ui, name: &str) -> Response {
+    colored_button(ui, Lucide::Trash, name, Palette::get().danger)
+}
+
+fn colored_button(ui: &mut Ui, picture: Lucide, name: &str, color: Color32) -> Response {
     let p = Palette::get();
     let (rect, button) = ui.allocate_exact_size(vec2(28.0, 28.0), Sense::click());
     let enabled = ui.is_enabled();
@@ -16,7 +25,6 @@ pub fn icon_button(ui: &mut Ui, picture: Lucide, name: &str, danger: bool) -> Re
     if button.hovered() || button.has_focus() {
         ui.painter().rect_filled(rect, 6.0, p.hover);
     }
-    let color = if danger { p.danger } else { p.ink };
     icon(ui, picture, rect.center(), 15.0, color);
     button.on_hover_text(name)
 }
@@ -80,21 +88,22 @@ fn parse_optional(text: &str) -> Option<Option<f64>> {
 }
 
 /// A choice among named values. A value that is not among them stays until another one is chosen.
-pub fn choose(ui: &mut Ui, id: &str, value: &mut String, options: &[(&str, &str)]) -> Response {
-    let mut labels: Vec<&str> = options.iter().map(|(_, label)| tr(label)).collect();
-    let found = options.iter().position(|(v, _)| v == value);
-    let mut selected = found.unwrap_or(labels.len());
-    if found.is_none() {
-        labels.push(value);
-    }
+pub fn choose<T: Copy + PartialEq>(
+    ui: &mut Ui,
+    id: &str,
+    value: &mut T,
+    options: &[(T, &str)],
+) -> Response {
+    let labels: Vec<&str> = options.iter().map(|(_, label)| tr(label)).collect();
+    let mut selected = place_of(*value, options);
     let response = kit::dropdown(ui, id, &mut selected, &labels);
-    if let Some((new, _)) = options
-        .get(selected)
-        .filter(|(new, _)| *new != value.as_str())
-    {
-        *value = (*new).to_owned();
-    }
+    *value = options[selected].0;
     response
+}
+
+/// The options name every value.
+pub fn place_of<T: PartialEq>(value: T, options: &[(T, &str)]) -> usize {
+    options.iter().position(|(v, _)| *v == value).unwrap_or(0)
 }
 
 /// A dropdown that does something with the chosen entry instead of showing it.
@@ -178,7 +187,7 @@ pub fn entry(
     let removed = ui
         .scope_builder(egui::UiBuilder::new().max_rect(trash), |ui| {
             let label = i18n::format("Remove {name}", &[("name", name)]);
-            icon_button(ui, Lucide::Trash, &label, true).clicked()
+            remove_button(ui, &label).clicked()
         })
         .inner;
     if row.clicked() && !removed {

@@ -1,3 +1,5 @@
+use std::cmp::Ordering;
+
 use serde::{Deserialize, Serialize};
 
 /// The stored stops of a stepped lever, for one whose stops are not evenly spaced. Everything else about a lever is
@@ -22,67 +24,33 @@ impl AxisCalibration {
     ///   jump 2+ detents in 8ms).
     /// - Supports both ascending and descending ADC-vs-step ordering.
     pub fn step_at(&self, raw: i32, last_step: Option<usize>) -> usize {
-        let n = self.step_thresholds.len();
-        if n < 2 {
+        let stops = &self.step_thresholds;
+        let [first, .., end] = stops[..] else {
             return 0;
-        }
-
-        let ascending = self.step_thresholds[0] <= self.step_thresholds[n - 1];
-
-        // Midpoint boundaries between consecutive thresholds.
-        let boundaries: Vec<i32> = (0..n - 1)
-            .map(|i| (self.step_thresholds[i] + self.step_thresholds[i + 1]) / 2)
+        };
+        // Stops that fall are stops that rise, seen in a mirror.
+        let mirror = if first <= end { 1 } else { -1 };
+        let raw = raw * mirror;
+        let boundaries: Vec<i32> = stops
+            .windows(2)
+            .map(|pair| (pair[0] + pair[1]) / 2 * mirror)
             .collect();
+        let step = boundaries.iter().filter(|b| raw > **b).count();
 
-        // Find step bucket based on pot direction.
-        let mut step = 0usize;
-        for &b in &boundaries {
-            if (ascending && raw > b) || (!ascending && raw < b) {
-                step += 1;
-            }
+        let Some(last) = last_step.filter(|last| *last < stops.len()) else {
+            return step;
+        };
+        let near = self.hysteresis;
+        let stays = near > 0
+            && match step.cmp(&last) {
+                Ordering::Greater => raw <= boundaries[last] + near,
+                Ordering::Less => raw >= boundaries[last - 1] - near,
+                Ordering::Equal => true,
+            };
+        if stays {
+            return last;
         }
-        step = step.min(n - 1);
-
-        // Hysteresis + rate limiting when we have history.
-        if let Some(last) = last_step {
-            if last < n && step != last && self.hysteresis > 0 {
-                if step > last {
-                    // Moving up: need raw past boundary + hysteresis
-                    let bi = last.min(boundaries.len() - 1);
-                    let thresh = if ascending {
-                        boundaries[bi] + self.hysteresis
-                    } else {
-                        boundaries[bi] - self.hysteresis
-                    };
-                    if (ascending && raw <= thresh) || (!ascending && raw >= thresh) {
-                        step = last;
-                    }
-                } else {
-                    // Moving down: need raw past boundary - hysteresis
-                    // Cross one boundary at a time, even when the sample skipped stops.
-                    let bi = last - 1;
-                    let thresh = if ascending {
-                        boundaries[bi] - self.hysteresis
-                    } else {
-                        boundaries[bi] + self.hysteresis
-                    };
-                    if (ascending && raw >= thresh) || (!ascending && raw <= thresh) {
-                        step = last;
-                    }
-                }
-            }
-
-            // Rate limit: max 1 step per frame.
-            if last < n {
-                if step > last + 1 {
-                    step = last + 1;
-                } else if step + 1 < last {
-                    step = last - 1;
-                }
-            }
-        }
-
-        step
+        step.clamp(last.saturating_sub(1), last + 1)
     }
 }
 

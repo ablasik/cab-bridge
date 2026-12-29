@@ -2,10 +2,39 @@
 
 use serde::{Deserialize, Deserializer, Serialize};
 
+use crate::feels;
+
+/// Where a lever gets its position from: Source in src-firmware/firmware/lever.h.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(from = "u8")]
+pub enum Source {
+    #[default]
+    Off,
+    Pot,
+    /// A magnet, whose angle starts again at 0 after a turn.
+    Angle,
+    /// The encoder of a lever module, by the place of the module.
+    Module(u8),
+    /// Of a newer firmware.
+    Unknown,
+}
+
+impl From<u8> for Source {
+    fn from(number: u8) -> Self {
+        match number {
+            0 => Self::Off,
+            1..=3 => Self::Pot,
+            4 => Self::Angle,
+            6..14 => Self::Module(number - 6),
+            _ => Self::Unknown,
+        }
+    }
+}
+
 #[derive(Clone, Debug, Deserialize)]
 pub struct Lever {
-    pub source: u8,
-    /// Bits of the stored positions: 1 low end, 2 neutral, 4 high end.
+    pub source: Source,
+    /// The stored positions, as the bits of `LeverPoint`.
     #[serde(default)]
     pub points: u8,
     #[serde(default)]
@@ -27,9 +56,60 @@ pub struct Lever {
 }
 
 impl Lever {
+    /// A driving lever with a motor.
+    pub fn is_module_drive(&self) -> bool {
+        matches!(self.source, Source::Module(_)) && !self.brake
+    }
+
     /// The Dragon cruise lever has OFF at the low stop, no central detent.
     pub fn cruise_from_stop(&self) -> bool {
-        (6..14).contains(&self.source) && !self.brake && self.feel == Some(4)
+        self.is_module_drive() && self.feel == Some(feels::DRAGON_CRUISE)
+    }
+}
+
+/// LeverStatus in src-firmware/firmware/inputs.h.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(from = "u8", into = "u8")]
+pub enum LeverStatus {
+    Off,
+    Ready,
+    NoSensor,
+    NoMagnet,
+    NotCalibrated,
+    /// A lever with a motor does not know its angle yet.
+    Searching,
+    NoPower,
+    /// Of a newer firmware.
+    Unknown(u8),
+}
+
+impl From<u8> for LeverStatus {
+    fn from(number: u8) -> Self {
+        match number {
+            0 => Self::Off,
+            1 => Self::Ready,
+            2 => Self::NoSensor,
+            3 => Self::NoMagnet,
+            4 => Self::NotCalibrated,
+            5 => Self::Searching,
+            6 => Self::NoPower,
+            _ => Self::Unknown(number),
+        }
+    }
+}
+
+impl From<LeverStatus> for u8 {
+    fn from(status: LeverStatus) -> Self {
+        match status {
+            LeverStatus::Off => 0,
+            LeverStatus::Ready => 1,
+            LeverStatus::NoSensor => 2,
+            LeverStatus::NoMagnet => 3,
+            LeverStatus::NotCalibrated => 4,
+            LeverStatus::Searching => 5,
+            LeverStatus::NoPower => 6,
+            LeverStatus::Unknown(number) => number,
+        }
     }
 }
 
@@ -55,27 +135,89 @@ pub struct Config {
     pub levers: Vec<Lever>,
 }
 
+impl Config {
+    /// The modular desk: Layout::Platform in src-firmware/firmware/config.h.
+    pub fn is_desk(&self) -> bool {
+        self.layout == 1
+    }
+}
+
 #[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Reading {
     pub raw: i32,
-    pub status: u8,
+    pub status: LeverStatus,
     #[serde(default)]
     pub fault: u32,
     #[serde(default)]
     pub value: Option<i32>,
+    /// MotorState in src-firmware/firmware/motor.h.
     #[serde(default)]
     pub motor: Option<u32>,
     #[serde(default)]
     pub temperature: Option<f32>,
 }
 
+impl Reading {
+    /// Its motor gives force and has no fault.
+    pub fn is_driven(&self) -> bool {
+        const RUNNING: u32 = 3;
+        self.motor == Some(RUNNING) && self.fault == 0
+    }
+}
+
+/// What the driver does on the page of vehicle functions.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(from = "u8", into = "u8")]
+pub enum VehicleMode {
+    #[default]
+    List,
+    Choose,
+    Confirm,
+}
+
+impl From<u8> for VehicleMode {
+    fn from(number: u8) -> Self {
+        match number {
+            0 => Self::List,
+            1 => Self::Choose,
+            _ => Self::Confirm,
+        }
+    }
+}
+
+impl From<VehicleMode> for u8 {
+    fn from(mode: VehicleMode) -> Self {
+        mode as Self
+    }
+}
+
+/// A function on the screen of the desk. The desk sends it as a pair.
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
+#[serde(from = "(String, String)", into = "(String, String)")]
+pub struct VehicleRow {
+    pub name: String,
+    pub value: String,
+}
+
+impl From<(String, String)> for VehicleRow {
+    fn from((name, value): (String, String)) -> Self {
+        Self { name, value }
+    }
+}
+
+impl From<VehicleRow> for (String, String) {
+    fn from(row: VehicleRow) -> Self {
+        (row.name, row.value)
+    }
+}
+
 /// The page of vehicle functions on the screen of the desk.
 #[derive(Clone, Debug, Default, PartialEq, Deserialize, Serialize)]
 pub struct VehiclePage {
+    /// The chosen row, -1 for none.
     pub selected: i32,
-    pub mode: u8,
-    /// Names with their values.
-    pub rows: Vec<(String, String)>,
+    pub mode: VehicleMode,
+    pub rows: Vec<VehicleRow>,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -122,17 +264,44 @@ pub struct Live {
     pub power_board: bool,
 }
 
+fn has_bit(mask: u32, lever: usize) -> bool {
+    lever < 32 && mask >> lever & 1 != 0
+}
+
+impl Live {
+    /// A force curve of its own is on this lever.
+    pub fn has_custom_curve(&self, lever: usize) -> bool {
+        has_bit(self.custom_mask, lever)
+    }
+
+    /// A curve is only tried on this lever.
+    pub fn has_trial(&self, lever: usize) -> bool {
+        has_bit(self.trial_mask, lever)
+    }
+
+    /// No game drives the desk and no lever moves by itself.
+    pub fn is_idle(&self) -> bool {
+        self.playing == Some(false) && self.sweeping != Some(true)
+    }
+
+    /// The charger is strong enough for lamps and motors, and nothing pulls a supply down.
+    pub fn is_supplied(&self) -> bool {
+        self.lamp_supply && !self.supply_fault()
+    }
+
+    pub fn supply_fault(&self) -> bool {
+        self.weak_five || self.lamp_short
+    }
+}
+
 /// FIRMWARE_VERSION in src-firmware/firmware/app.h: what this app was made for.
 pub const DESK_FIRMWARE: &str = "3.3.0";
-/// Layout::Platform in src-firmware/firmware/config.h.
-const DESK_LAYOUT: u8 = 1;
 
-/// LeverStatus in src-firmware/firmware/inputs.h.
-pub const OK: u8 = 1;
-const NO_SENSOR: u8 = 2;
-pub const NOT_CALIBRATED: u8 = 4;
-/// A lever with a motor does not know its angle yet.
-const SEARCHING: u8 = 5;
+/// A version as it can be compared.
+pub fn version_parts(version: &str) -> [u32; 3] {
+    let mut numbers = version.split('.').map(|n| n.parse().unwrap_or(0));
+    std::array::from_fn(|_| numbers.next().unwrap_or(0))
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Problem {
@@ -154,7 +323,7 @@ pub fn problem(config: Option<&Config>, live: Option<&Live>, failed: bool) -> Op
         return Some(Problem::Unreachable);
     }
     let config = config?;
-    live.filter(|l| config.layout == DESK_LAYOUT && l.revision == config.revision)
+    live.filter(|l| config.is_desk() && l.revision == config.revision)
         .and_then(fault)
         .or_else(|| version_problem(&config.version))
 }
@@ -163,15 +332,15 @@ fn fault(live: &Live) -> Option<Problem> {
     let find = |status| live.levers.iter().position(|l| l.status == status);
     if !live.power_board {
         Some(Problem::PowerBoard)
-    } else if live.lamp_short || live.weak_five {
+    } else if live.supply_fault() {
         Some(Problem::SupplyFault)
     } else if !live.lamp_supply {
         Some(Problem::WeakCharger)
-    } else if find(SEARCHING).is_some() {
+    } else if find(LeverStatus::Searching).is_some() {
         Some(Problem::Searching)
-    } else if find(NO_SENSOR).is_some() {
+    } else if find(LeverStatus::NoSensor).is_some() {
         Some(Problem::NoSensor)
-    } else if let Some(lever) = find(NOT_CALIBRATED) {
+    } else if let Some(lever) = find(LeverStatus::NotCalibrated) {
         Some(Problem::Calibrate(lever))
     } else {
         live.levers
@@ -182,11 +351,7 @@ fn fault(live: &Live) -> Option<Problem> {
 }
 
 fn version_problem(firmware: &str) -> Option<Problem> {
-    let parts = |v: &str| -> [u32; 3] {
-        let mut numbers = v.split('.').map(|n| n.parse().unwrap_or(0));
-        std::array::from_fn(|_| numbers.next().unwrap_or(0))
-    };
-    match parts(firmware).cmp(&parts(DESK_FIRMWARE)) {
+    match version_parts(firmware).cmp(&version_parts(DESK_FIRMWARE)) {
         std::cmp::Ordering::Less => Some(Problem::OldFirmware),
         std::cmp::Ordering::Equal => None,
         std::cmp::Ordering::Greater => Some(Problem::OldApp),
@@ -209,6 +374,19 @@ mod tests {
         assert_eq!(version_problem(DESK_FIRMWARE), None);
         assert_eq!(version_problem("2.9.9"), Some(Problem::OldFirmware));
         assert_eq!(version_problem("3.10.0"), Some(Problem::OldApp));
+    }
+
+    /// The service report shows what the desk said, also what this app does not know yet.
+    #[test]
+    fn a_reading_is_written_as_the_desk_sent_it() {
+        for status in 0..=9 {
+            assert_eq!(u8::from(LeverStatus::from(status)), status);
+        }
+        let page = r#"{"selected":0,"mode":2,"rows":[["Heating","On"]]}"#;
+        let read: VehiclePage = serde_json::from_str(page).unwrap();
+        assert_eq!(read.mode, VehicleMode::Confirm);
+        assert_eq!(read.rows[0].name, "Heating");
+        assert_eq!(serde_json::to_string(&read).unwrap(), page);
     }
 
     #[test]

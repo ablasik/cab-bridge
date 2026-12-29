@@ -1,5 +1,5 @@
 use super::menu::ScreenAction;
-use crate::models::{ControllerState, MAX_AXES, now_ms};
+use crate::models::{AXIS_MAX, ControllerState, MAX_AXES, now_ms};
 
 /// Values in a frame of the button panel. The desk sends `MAX_AXES`.
 const PANEL_AXES: usize = 3;
@@ -11,7 +11,7 @@ pub fn parse(line: &str) -> Option<ControllerState> {
 
     let mut axes = axes
         .split(',')
-        .map(|v| v.parse().ok().filter(|v| (-1..=16383).contains(v)))
+        .map(|v| v.parse().ok().filter(|v| (-1..=AXIS_MAX).contains(v)))
         .collect::<Option<Vec<i32>>>()?;
     if ![PANEL_AXES, MAX_AXES].contains(&axes.len()) {
         return None;
@@ -31,8 +31,15 @@ pub fn parse(line: &str) -> Option<ControllerState> {
     })
 }
 
+/// What the driver did on the controller's screen, and in which row.
+#[derive(Debug, PartialEq)]
+pub struct ScreenEvent {
+    pub slot: usize,
+    pub action: ScreenAction,
+}
+
 /// Parse what the driver did on the controller's screen: $E,<slot>,<action>[,<steps>]|C,XXXX
-pub fn parse_screen_event(line: &str) -> Option<(usize, ScreenAction)> {
+pub fn parse_screen_event(line: &str) -> Option<ScreenEvent> {
     let mut fields = checked(line)?.strip_prefix("$E,")?.split(',');
     let slot = fields.next()?.parse().ok()?;
     let action = match fields.next()? {
@@ -42,7 +49,7 @@ pub fn parse_screen_event(line: &str) -> Option<(usize, ScreenAction)> {
         "B" => ScreenAction::Cancel,
         _ => return None,
     };
-    Some((slot, action))
+    Some(ScreenEvent { slot, action })
 }
 
 /// The Wi-Fi password of the desk, or its answer to one: $W,<text>|C,XXXX
@@ -154,8 +161,9 @@ mod tests {
     #[test]
     fn screen_events() {
         let parse = |data: &str| parse_screen_event(with_checksum(data).trim());
-        assert_eq!(parse("$E,3,P"), Some((3, ScreenAction::Press)));
-        assert_eq!(parse("$E,12,T,-2"), Some((12, ScreenAction::Turn(-2))));
+        let event = |slot, action| Some(ScreenEvent { slot, action });
+        assert_eq!(parse("$E,3,P"), event(3, ScreenAction::Press));
+        assert_eq!(parse("$E,12,T,-2"), event(12, ScreenAction::Turn(-2)));
         assert_eq!(parse("$E,3,T"), None);
         assert_eq!(parse("$E,x,P"), None);
         assert_eq!(parse("$A,1,2,3"), None);

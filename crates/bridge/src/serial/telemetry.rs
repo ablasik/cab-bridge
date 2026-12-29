@@ -3,13 +3,13 @@
 use std::time::{Duration, Instant};
 
 use super::protocol::with_checksum;
-use crate::models::{ControllerProfile, MAX_AXES, SimulatorState};
+use crate::models::{
+    ControllerProfile, ControllerState, KNOB_AXIS, Severity, SimulatorState, place_on_axis,
+};
 
 /// What fits on the screen (src-firmware/firmware/telemetry.h).
 const MAX_GAUGES: usize = 3;
 const MAX_LAMPS: usize = 8;
-/// The headlight knob comes after the eight levers.
-const KNOB_AXIS: usize = MAX_AXES - 1;
 const PERIOD: Duration = Duration::from_millis(100);
 /// Unchanged items are repeated: the screen drops what it has not heard for three seconds.
 const REFRESH: Duration = Duration::from_secs(1);
@@ -58,9 +58,9 @@ pub fn lines(profile: &ControllerProfile, state: &SimulatorState, own: Option<u6
         let value = *state.gauges.get(&g.mqtt_topic)?;
         let part = ((value - g.min) / (g.max - g.min)).clamp(0.0, 1.0);
         let zone = g.zones.iter().find(|z| value <= z.hi).or(g.zones.last());
-        let severity = match zone.map(|z| z.severity.as_str()) {
-            Some("critical") => 2,
-            Some("warning") => 1,
+        let severity = match zone.map(|z| z.severity) {
+            Some(Severity::Critical) => 2,
+            Some(Severity::Warning) => 1,
             _ => 0,
         };
         let text = format!("{value:.*} {}", usize::from(g.decimals), g.unit);
@@ -82,7 +82,7 @@ pub fn lines(profile: &ControllerProfile, state: &SimulatorState, own: Option<u6
     let lamps = (free..MAX_LAMPS).zip(&profile.leds);
     let lamps = lamps.filter_map(|(i, l)| {
         let on = *state.lamps.get(&l.mqtt_topic)?;
-        let color = l.color.chars().next().unwrap_or('w');
+        let color = l.color.letter();
         Some(format!(
             "$L,{i},{},{color},{}",
             u8::from(on),
@@ -119,22 +119,18 @@ fn lit_buttons(
 
 /// How many settings the headlight knob of the desk has in this vehicle.
 pub fn knob_positions(profile: &ControllerProfile) -> Option<String> {
-    let axis = profile
-        .axes
-        .iter()
-        .find(|a| usize::from(a.index) == KNOB_AXIS)?;
+    let axis = profile.axes.iter().find(|a| a.index == KNOB_AXIS)?;
     (axis.step_labels.len() > 1).then(|| format!("$K,{}", axis.step_labels.len()))
 }
 
 /// The chosen position of every labelled lever or switch, such as the light signal.
-pub fn positions(profile: &ControllerProfile, axes: &[i32]) -> Vec<String> {
+pub fn positions(profile: &ControllerProfile, controls: &ControllerState) -> Vec<String> {
     let labelled = profile.axes.iter().filter(|a| a.step_labels.len() > 1);
     labelled
         .filter_map(|a| {
-            let raw = *axes.get(usize::from(a.index))?;
-            let position = f64::from(raw) / 16383.0;
-            let label = a.compute_display_output(position);
-            (raw >= 0).then(|| format!("{}: {}", plain(&a.name), plain(&label)))
+            let place = place_on_axis(controls.axis(a.index)?);
+            let label = a.compute_display_output(place);
+            Some(format!("{}: {}", plain(&a.name), plain(&label)))
         })
         .collect()
 }

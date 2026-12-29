@@ -10,22 +10,119 @@ use serde_json::{Value, json};
 
 use crate::{Done, Error, root};
 
-/// Where the upper left corner of each board lies in the coordinates of its module, which the housing and the desk model use.
-const CORNER: [(&str, f64, f64); 5] = [
-    ("panel", -65.0, 31.0),
-    ("knobs", 40.2, 28.6),
-    ("lid", -38.5, 8.0),
-    ("main", -45.0, 107.5),
-    ("lever", -40.0, 6.0),
-];
-/// Inner layers: the Gerber endings JLCPCB names for them.
-const INNER: [(&str, &str); 2] = [("In1", "G2L"), ("In2", "G3L")];
+/// The boards of the desk.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Name {
+    Panel,
+    Knobs,
+    Lid,
+    Main,
+    Lever,
+}
+
+impl Name {
+    pub const ALL: [Self; 5] = [Self::Panel, Self::Knobs, Self::Lid, Self::Main, Self::Lever];
+
+    pub fn id(self) -> &'static str {
+        match self {
+            Self::Panel => "panel",
+            Self::Knobs => "knobs",
+            Self::Lid => "lid",
+            Self::Main => "main",
+            Self::Lever => "lever",
+        }
+    }
+
+    /// Where its upper left corner lies in the coordinates of its module, which the housing and the desk model use.
+    fn corner(self) -> (f64, f64) {
+        match self {
+            Self::Panel => (-65.0, 31.0),
+            Self::Knobs => (40.2, 28.6),
+            Self::Lid => (-38.5, 8.0),
+            Self::Main => (-45.0, 107.5),
+            Self::Lever => (-40.0, 6.0),
+        }
+    }
+}
+
+impl std::fmt::Display for Name {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.pad(self.id())
+    }
+}
+
+/// `main`, or `desk-main` as KiCad calls the project.
+impl std::str::FromStr for Name {
+    type Err = Error;
+
+    fn from_str(name: &str) -> Result<Self, Error> {
+        let short = name.strip_prefix("desk-").unwrap_or(name);
+        Self::ALL
+            .into_iter()
+            .find(|n| n.id() == short)
+            .ok_or_else(|| format!("Unknown board: {name}").into())
+    }
+}
+
+/// A copper layer inside a board.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Inner {
+    First,
+    Second,
+}
+
+impl Inner {
+    /// As KiCad calls it.
+    fn id(self) -> &'static str {
+        match self {
+            Self::First => "In1",
+            Self::Second => "In2",
+        }
+    }
+
+    /// The Gerber ending JLCPCB names for it.
+    pub fn ending(self) -> &'static str {
+        match self {
+            Self::First => "G2L",
+            Self::Second => "G3L",
+        }
+    }
+}
+
+/// A plug on a board.
+pub struct Plug {
+    pub board: Name,
+    pub reference: &'static str,
+}
+
+/// What a cable leads to.
+pub enum End {
+    Plug(Plug),
+    /// A bought part.
+    Part(&'static str),
+}
+
+impl End {
+    /// The board or the bought part.
+    pub fn id(&self) -> &'static str {
+        match self {
+            Self::Plug(plug) => plug.board.id(),
+            Self::Part(name) => name,
+        }
+    }
+
+    pub fn plug(&self) -> Option<&Plug> {
+        match self {
+            Self::Plug(plug) => Some(plug),
+            Self::Part(_) => None,
+        }
+    }
+}
 
 pub struct Cable {
     pub name: &'static str,
-    pub from: (&'static str, &'static str),
-    /// The board and its plug. No plug: a bought part.
-    pub to: (&'static str, Option<&'static str>),
+    pub from: Plug,
+    pub to: End,
     /// Colours from pin 1 on.
     pub wires: &'static str,
 }
@@ -39,20 +136,35 @@ impl Cable {
 pub const CABLES: [Cable; 3] = [
     Cable {
         name: "panel",
-        from: ("main", "J5"),
-        to: ("panel", Some("J1")),
+        from: Plug {
+            board: Name::Main,
+            reference: "J5",
+        },
+        to: End::Plug(Plug {
+            board: Name::Panel,
+            reference: "J1",
+        }),
         wires: "red black orange black white black green black yellow",
     },
     Cable {
         name: "display",
-        from: ("knobs", "J2"),
-        to: ("display", None),
+        from: Plug {
+            board: Name::Knobs,
+            reference: "J2",
+        },
+        to: End::Part("display"),
         wires: "red black yellow blue green orange white violet",
     },
     Cable {
         name: "lid",
-        from: ("lever", "J3"),
-        to: ("lid", Some("J1")),
+        from: Plug {
+            board: Name::Lever,
+            reference: "J3",
+        },
+        to: End::Plug(Plug {
+            board: Name::Lid,
+            reference: "J1",
+        }),
         wires: "white yellow green blue orange violet black red",
     },
 ];
@@ -63,18 +175,6 @@ pub fn pcb() -> PathBuf {
 
 pub fn projects() -> PathBuf {
     pcb().join("kicad")
-}
-
-pub fn names() -> impl Iterator<Item = &'static str> {
-    CORNER.iter().map(|c| c.0)
-}
-
-/// `main`, or `desk-main` as KiCad calls the project.
-pub fn known(name: &str) -> Result<&'static str, Error> {
-    let short = name.strip_prefix("desk-").unwrap_or(name);
-    names()
-        .find(|n| *n == short)
-        .ok_or_else(|| format!("Unknown board: {name}").into())
 }
 
 /// Runs the command line of KiCad and gives back what it printed.
@@ -218,30 +318,46 @@ impl Node {
     }
 }
 
-/// The pins of every part of a schematic: reference, then number and name.
-pub type Pins = Vec<(String, Vec<(String, String)>)>;
+#[derive(Debug, Clone)]
+pub struct PinName {
+    pub number: String,
+    pub name: String,
+}
 
-pub fn pin_names(sheet: &Node) -> Result<Pins, Error> {
+/// The pins of a part in a schematic.
+#[derive(Debug, Clone)]
+pub struct Pins {
+    pub reference: String,
+    pub pins: Vec<PinName>,
+}
+
+pub fn pin_names(sheet: &Node) -> Result<Vec<Pins>, Error> {
     let library = sheet.first("lib_symbols")?;
-    let mut parts: Pins = vec![];
+    let mut parts: Vec<Pins> = vec![];
     for symbol in sheet.every("symbol") {
         let id = symbol.first("lib_id")?.at(1);
         let master = library
             .every("symbol")
             .find(|s| s.at(1) == id)
             .ok_or_else(|| format!("no symbol {id}"))?;
-        let mut pins: Vec<(String, String)> = vec![];
+        let mut pins: Vec<PinName> = vec![];
         for pin in master.every("symbol").flat_map(|unit| unit.every("pin")) {
             let (number, name) = (pin.first("number")?.at(1), pin.first("name")?.at(1));
-            match pins.iter_mut().find(|p| p.0 == number) {
-                Some(known) => known.1 = name.to_owned(),
-                None => pins.push((number.to_owned(), name.to_owned())),
+            match pins.iter_mut().find(|p| p.number == number) {
+                Some(known) => known.name = name.to_owned(),
+                None => pins.push(PinName {
+                    number: number.to_owned(),
+                    name: name.to_owned(),
+                }),
             }
         }
         let reference = symbol.field("Reference");
-        match parts.iter_mut().find(|p| p.0 == reference) {
-            Some(known) => known.1 = pins,
-            None => parts.push((reference.to_owned(), pins)),
+        match parts.iter_mut().find(|p| p.reference == reference) {
+            Some(known) => known.pins = pins,
+            None => parts.push(Pins {
+                reference: reference.to_owned(),
+                pins,
+            }),
         }
     }
     Ok(parts)
@@ -331,26 +447,52 @@ impl Part {
     }
 }
 
+#[derive(Debug, Clone, Copy)]
+pub struct Edges {
+    pub left: f64,
+    pub lower: f64,
+    pub right: f64,
+    pub upper: f64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Hole {
+    pub x: f64,
+    pub y: f64,
+    pub d: f64,
+}
+
+impl Hole {
+    fn json(&self) -> Value {
+        json!([self.x, self.y, self.d])
+    }
+}
+
+/// An area without copper.
+#[derive(Debug)]
+pub struct Keepout {
+    pub outline: Vec<(f64, f64)>,
+    /// First letter of the layer: F, B, or * for all.
+    pub side: String,
+}
+
 #[derive(Debug)]
 pub struct Board {
-    pub name: String,
+    pub name: Name,
     pub title: String,
     /// Least clearance of the project.
     pub limit: f64,
     /// No copper closer to the middle of a screw: an M2 washer is 5 mm wide, and a screw wears the solder mask off.
     pub near: f64,
-    /// Inner layers with their Gerber endings.
-    pub inner: Vec<(String, &'static str)>,
-    /// Left, lower, right and upper edge.
-    pub bounds: [f64; 4],
-    /// x, y and drill.
-    pub vias: Vec<(f64, f64, f64)>,
-    pub keep: Vec<(Vec<(f64, f64)>, String)>,
+    pub inner: Vec<Inner>,
+    pub bounds: Edges,
+    pub vias: Vec<Hole>,
+    pub keep: Vec<Keepout>,
     pub parts: Vec<Part>,
-    /// x, y and diameter of the screws only, the pegs of the plugs are smaller.
-    pub holes: Vec<(f64, f64, f64)>,
-    /// The same of every hole without copper.
-    pub bare: Vec<(f64, f64, f64)>,
+    /// Those of the screws only, the pegs of the plugs are smaller.
+    pub holes: Vec<Hole>,
+    /// Every hole without copper.
+    pub bare: Vec<Hole>,
     shift: (f64, f64),
 }
 
@@ -388,16 +530,15 @@ fn pair(numbers: &[f64]) -> Result<(f64, f64), Error> {
 }
 
 impl Board {
-    pub fn read(name: &str) -> Result<Board, Error> {
+    pub fn read(name: Name) -> Result<Board, Error> {
         Board::read_from(name, &projects())
     }
 
     pub fn all() -> Result<Vec<Board>, Error> {
-        names().map(Board::read).collect()
+        Name::ALL.into_iter().map(Board::read).collect()
     }
 
-    pub fn read_from(name: &str, directory: &Path) -> Result<Board, Error> {
-        let name = known(name)?;
+    pub fn read_from(name: Name, directory: &Path) -> Result<Board, Error> {
         let file = |kind: &str| directory.join(format!("desk-{name}.kicad_{kind}"));
         let (pcb, sheet) = (Node::read(&file("pcb"))?, Node::read(&file("sch"))?);
         let project: Value = serde_json::from_str(&std::fs::read_to_string(file("pro"))?)?;
@@ -411,9 +552,11 @@ impl Board {
                 continue;
             };
             if copper.starts_with("In") {
-                let ending = INNER.iter().find(|i| i.0 == copper);
-                let ending = ending.ok_or_else(|| format!("{name}: no ending for {copper}"))?;
-                inner.push((copper.to_owned(), ending.1));
+                let known = [Inner::First, Inner::Second]
+                    .into_iter()
+                    .find(|i| i.id() == copper);
+                let known = known.ok_or_else(|| format!("{name}: no ending for {copper}"))?;
+                inner.push(known);
             }
         }
 
@@ -434,23 +577,20 @@ impl Board {
         if !left.is_finite() {
             return Err(format!("{name}: no outline").into());
         }
-        let &(_, x0, y1) = CORNER
-            .iter()
-            .find(|c| c.0 == name)
-            .ok_or("a board without a corner")?;
+        let (x0, y1) = name.corner();
 
         let mut board = Board {
-            name: name.to_owned(),
+            name,
             title: sheet.first("title_block")?.first("title")?.at(1).to_owned(),
             limit,
             near: 3.0,
             inner,
-            bounds: [
-                x0,
-                round(y1 - bottom + top, 4),
-                round(x0 + right - left, 4),
-                y1,
-            ],
+            bounds: Edges {
+                left: x0,
+                lower: round(y1 - bottom + top, 4),
+                right: round(x0 + right - left, 4),
+                upper: y1,
+            },
             vias: vec![],
             keep: vec![],
             parts: vec![],
@@ -461,7 +601,11 @@ impl Board {
         for via in pcb.every("via") {
             let (x, y) = pair(&via.numbers("at")?)?;
             let (x, y) = board.place(x, y);
-            board.vias.push((x, y, via.numbers("drill")?[0]));
+            board.vias.push(Hole {
+                x,
+                y,
+                d: via.numbers("drill")?[0],
+            });
         }
         for zone in pcb.every("zone") {
             let named = zone.find("name").is_some_and(|n| n.at(1) == "KEEPOUT");
@@ -473,7 +617,10 @@ impl Board {
                 points.push(board.place(p.at(1).parse()?, p.at(2).parse()?));
             }
             let side = zone.first("layer")?.at(1).chars().take(1).collect();
-            board.keep.push((points, side));
+            board.keep.push(Keepout {
+                outline: points,
+                side,
+            });
         }
         let pins = pin_names(&sheet)?;
         for footprint in pcb.every("footprint") {
@@ -493,8 +640,8 @@ impl Board {
     }
 
     pub fn size(&self) -> (f64, f64) {
-        let [x0, y0, x1, y1] = self.bounds;
-        (x1 - x0, y1 - y0)
+        let b = &self.bounds;
+        (b.right - b.left, b.upper - b.lower)
     }
 
     pub fn part(&self, reference: &str) -> Result<&Part, Error> {
@@ -505,7 +652,7 @@ impl Board {
     }
 
     #[expect(clippy::cast_possible_truncation, reason = "an angle in degrees")]
-    fn add(&mut self, f: &Node, names: &Pins) -> Done {
+    fn add(&mut self, f: &Node, names: &[Pins]) -> Done {
         let reference = f.field("Reference");
         let at = f.first("transform")?;
         if at.numbers("scale")? != [1.0, 1.0] {
@@ -523,14 +670,21 @@ impl Board {
             for pad in f.every("pad") {
                 let (u, v) = pair(&pad.numbers("at")?)?;
                 let (x, y) = spot(u, v);
-                bare.push((x, y, pad.numbers("drill")?[0]));
+                bare.push(Hole {
+                    x,
+                    y,
+                    d: pad.numbers("drill")?[0],
+                });
             }
-            self.holes.extend(bare.iter().filter(|h| h.2 > 2.0));
+            self.holes.extend(bare.iter().filter(|h| h.d > 2.0));
             self.bare.extend(bare);
             return Ok(());
         }
 
-        let pins = names.iter().find(|n| n.0 == reference).map(|n| &n.1);
+        let pins = names
+            .iter()
+            .find(|n| n.reference == reference)
+            .map(|n| &n.pins);
         let pins = pins.ok_or("not in the schematic")?;
         let mut pads = vec![];
         for p in f.every("pad") {
@@ -556,12 +710,12 @@ impl Board {
             let net = net.map_or("", Node::word);
             let net = net.strip_prefix('/').unwrap_or(net);
             let open = net.is_empty() || net.starts_with("unconnected-(");
-            let name = pins.iter().find(|n| n.0 == number);
+            let name = pins.iter().find(|n| n.number == number);
             let name = name.ok_or_else(|| format!("pad {number} is not in the symbol"))?;
             let (x, y) = spot(at[0], at[1]);
             pads.push(Pad {
                 number: number.to_owned(),
-                name: name.1.clone(),
+                name: name.name.clone(),
                 net: (!open).then(|| net.to_owned()),
                 x,
                 y,
@@ -618,14 +772,20 @@ impl Board {
                 })
             })
             .collect();
+        let edges = &self.bounds;
+        // The CAD scripts read these by their position.
+        let holes = |all: &[Hole]| all.iter().map(Hole::json).collect::<Vec<_>>();
+        let keep: Vec<_> = (self.keep.iter())
+            .map(|k| json!([k.outline, k.side]))
+            .collect();
         let inner: serde_json::Map<String, Value> = self
             .inner
             .iter()
-            .map(|(k, v)| (k.clone(), json!(v)))
+            .map(|i| (i.id().to_owned(), json!(i.ending())))
             .collect();
         json!({
             "title": self.title, "limit": self.limit, "near": self.near, "inner": inner,
-            "box": self.bounds, "vias": self.vias, "keep": self.keep, "holes": self.holes, "parts": parts,
+            "box": [edges.left, edges.lower, edges.right, edges.upper], "vias": holes(&self.vias), "keep": keep, "holes": holes(&self.holes), "parts": parts,
         })
     }
 }
@@ -682,9 +842,21 @@ pub fn data() -> Done {
         let pad = |p: &Pad| json!([p.name, p.x, p.y, p.number, p.kind.json()]);
         shapes.insert(part.fp.clone(), pads.iter().map(pad).collect());
     }
-    let cable = |c: &Cable| json!([c.name, c.from.0, c.from.1, c.to.0, c.to.1, c.wires]);
-    let named: serde_json::Map<String, Value> =
-        boards.iter().map(|b| (b.name.clone(), b.json())).collect();
+    let cable = |c: &Cable| {
+        let far = c.to.plug().map(|p| p.reference);
+        json!([
+            c.name,
+            c.from.board.id(),
+            c.from.reference,
+            c.to.id(),
+            far,
+            c.wires
+        ])
+    };
+    let named: serde_json::Map<String, Value> = boards
+        .iter()
+        .map(|b| (b.name.to_string(), b.json()))
+        .collect();
     println!(
         "{}",
         json!({"boards": named, "canon": shapes, "cables": CABLES.iter().map(cable).collect::<Vec<_>>()})
@@ -720,7 +892,7 @@ mod tests {
 
     #[test]
     fn the_buzzer_and_the_menu_are_wired_as_meant() {
-        let b = Board::read("main").unwrap();
+        let b = Board::read(Name::Main).unwrap();
         for (part, pin, meant) in [
             ("A1", "1", "BUZZER"),   // GP0 of the Pico
             ("A1", "15", "MENU_SW"), // GP11
@@ -771,10 +943,10 @@ mod tests {
     fn thermal_vias_surround_the_ground_lands() {
         // A layout without any via must not pass only because it has no open holes.
         for (name, part, least) in [
-            ("main", "U1", 2),
-            ("main", "U4", 6),
-            ("lever", "U1", 12),
-            ("lever", "U6", 6),
+            (Name::Main, "U1", 2),
+            (Name::Main, "U4", 6),
+            (Name::Lever, "U1", 12),
+            (Name::Lever, "U6", 6),
         ] {
             let board = Board::read(name).unwrap();
             let pcb = Node::read(&projects().join(format!("desk-{name}.kicad_pcb"))).unwrap();
@@ -826,8 +998,8 @@ mod tests {
             }
             std::fs::write(folder.path().join(file), text).unwrap();
         }
-        let old = Board::read("lid").unwrap();
-        let new = Board::read_from("lid", folder.path()).unwrap();
+        let old = Board::read(Name::Lid).unwrap();
+        let new = Board::read_from(Name::Lid, folder.path()).unwrap();
         let (old, new) = (old.part("J1").unwrap(), new.part("J1").unwrap());
         // A quarter turn to the left, seen from the front.
         for (a, b) in old.pads.iter().zip(&new.pads) {

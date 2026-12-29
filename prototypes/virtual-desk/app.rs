@@ -53,7 +53,7 @@ impl App {
     }
 
     pub fn state(&self) -> MutexGuard<'_, AppState> {
-        self.bridge.state().lock().unwrap()
+        self.bridge.lock()
     }
 
     pub fn choose(&self, vehicle: &str) {
@@ -135,7 +135,7 @@ impl Drop for App {
     fn drop(&mut self) {
         // Ends the threads.
         self.disconnect();
-        bridge::set_bridge_mode("Disabled".into(), &self.bridge).ok();
+        bridge::set_bridge_mode(dragon_bridge::settings::BridgeMode::Disabled, &self.bridge).ok();
         std::fs::remove_dir_all(&self.settings).ok();
     }
 }

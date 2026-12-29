@@ -17,7 +17,7 @@ serde_json = { version = "1", features = ["preserve_order"] }
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 console_error_panic_hook = "0.1"
 dragon-bridge-scene = { path = "../scene" }
-flate2 = "1.1"
+flate2 = "1.2"
 js-sys = "0.3"
 leptos = { version = "0.8", features = ["csr"] }
 threers = { version = "=0.1.8", default-features = false, features = ["webgl"] }
@@ -42,7 +42,8 @@ web-sys = { version = "0.3", features = [
 wgpu = { version = "30", default-features = false }
 
 [dev-dependencies]
-flate2 = "1.1"
+dragon-bridge-scene = { path = "../scene" }
+flate2 = "1.2"
 
 [lints]
 workspace = true

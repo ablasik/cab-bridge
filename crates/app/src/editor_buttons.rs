@@ -22,10 +22,6 @@ const TYPES: [(ButtonType, &str); 6] = [
     (ButtonType::Switch, /* tr */ "On and off in turns"),
 ];
 
-fn type_at(kind: ButtonType) -> usize {
-    TYPES.iter().position(|t| t.0 == kind).unwrap_or(0)
-}
-
 pub fn show(ui: &mut Ui, d: &mut ControllerProfile, open: &mut Option<usize>) {
     let count = i18n::format(
         "{n}/{max} buttons",
@@ -55,7 +51,7 @@ pub fn show(ui: &mut Ui, d: &mut ControllerProfile, open: &mut Option<usize>) {
                 } else {
                     format!("{}/{}", button.value_off, button.value_on)
                 };
-                let kind = tr(TYPES[type_at(button.button_type)].1).to_owned();
+                let kind = tr(TYPES[place_of(button.button_type, &TYPES)].1).to_owned();
                 let index = Some(button.index);
                 if entry(ui, open, at, index, &button.name, &[kind, values]) {
                     removed = Some(at);
@@ -94,7 +90,7 @@ fn fields(ui: &mut Ui, button: &mut ButtonMapping) {
             let ui = &mut c[0];
             kit::row(ui, tr("Type"), |ui| {
                 let labels = TYPES.map(|t| tr(t.1));
-                let mut chosen = type_at(button.button_type);
+                let mut chosen = place_of(button.button_type, &TYPES);
                 kit::dropdown(ui, "type", &mut chosen, &labels);
                 button.button_type = TYPES[chosen].0;
             });

@@ -20,6 +20,7 @@ mod spacing;
 pub mod tables;
 
 use crate::Done;
+use kicad::Name;
 
 const HELP: &str = "\
 cargo tool board <command>, NAME is main, lever, panel, knobs or lid
@@ -46,15 +47,15 @@ pub fn run(args: &[String]) -> Done {
     }
     let names = || {
         rest.iter()
-            .map(|n| kicad::known(n))
+            .map(|n| n.parse::<Name>())
             .collect::<Result<Vec<_>, _>>()
     };
     match (args.first().map_or("", String::as_str), &rest[..]) {
-        ("save", [name]) => fab::save(kicad::known(name)?),
-        ("check", [name]) => fab::check(kicad::known(name)?),
+        ("save", [name]) => fab::save(name.parse()?),
+        ("check", [name]) => fab::check(name.parse()?),
         ("spacing", []) => spacing::run(),
         ("power", []) => power::run(),
-        ("jlc", []) => jlc::run(&kicad::names().collect::<Vec<_>>(), check),
+        ("jlc", []) => jlc::run(&Name::ALL, check),
         ("jlc", _) => jlc::run(&names()?, check),
         ("parts", []) => parts::fees(&jlc::saved()?),
         ("parts", words) => parts::search(words),

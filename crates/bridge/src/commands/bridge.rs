@@ -1,34 +1,22 @@
 use crate::mqtt;
+use crate::settings::BridgeMode;
 use crate::state::Bridge;
 
-pub fn get_bridge_mode(app: &Bridge) -> String {
-    let state = app.state();
-    let s = state.lock().unwrap_or_else(|e| e.into_inner());
-    s.bridge_mode.clone()
+pub fn get_bridge_mode(app: &Bridge) -> BridgeMode {
+    app.lock().bridge_mode
 }
 
-pub fn set_bridge_mode(mode: String, app: &Bridge) -> Result<(), String> {
-    let state = app.state();
-    let valid = ["Mqtt", "Disabled"];
-    if !valid.contains(&mode.as_str()) {
-        return Err(format!("Invalid bridge mode '{mode}'. Valid: {valid:?}"));
-    }
-    let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
+pub fn set_bridge_mode(mode: BridgeMode, app: &Bridge) -> Result<(), String> {
+    let mut s = app.lock();
     mqtt::link_lost(&mut s);
-    s.user_settings.bridge_mode = Some(mode.clone());
+    s.user_settings.bridge_mode = Some(mode);
     s.bridge_mode = mode;
-    if let Err(e) = s.save_settings() {
-        log::warn!("Failed to save settings: {e}");
-    }
+    s.try_save_settings();
     drop(s);
     mqtt::restart(app);
     Ok(())
 }
 
 pub fn mqtt_status(app: &Bridge) -> bool {
-    let state = app.state();
-    state
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .mqtt_connected
+    app.lock().mqtt_connected
 }

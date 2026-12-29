@@ -4,57 +4,74 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 use dragon_bridge::commands::controller as desk;
+use dragon_bridge_scene::Side;
 use dragon_bridge_ui as kit;
 use egui::{Align2, FontId, Sense, Stroke, Ui, pos2, vec2};
 
-use crate::controller::{Config, Live, NOT_CALIBRATED, OK};
-use crate::feels::{Feel, factory};
+use crate::controller::{Config, Lever, LeverStatus, Live};
+use crate::feels::{Feel, NO_FORCE, factory, usual};
 use crate::i18n::tr;
 use crate::lever::{is_calibrated, needs_manual_neutral};
-use crate::page::{CurveStart, Cx};
+use crate::page::{CurveStart, Cx, Page};
 use crate::widgets::note;
 use dragon_bridge_ui::Palette;
 
+/// Values that are not on the desk yet.
 #[derive(Clone, Copy, PartialEq)]
-struct Tune {
-    feel: u8,
-    strength: u8,
-    damping: u8,
+struct Draft {
+    tuning: desk::Tuning,
     /// The settings it was made on.
     revision: Option<u32>,
 }
 
 #[derive(Default)]
 pub struct Tuning {
-    draft: Option<Tune>,
+    draft: Option<Draft>,
     applying: bool,
     pending: Arc<AtomicUsize>,
     failed: Arc<AtomicBool>,
 }
 
+/// The lever to tune.
+pub struct Tuned<'a> {
+    pub side: Side,
+    /// Its number on the controller.
+    pub index: usize,
+    pub live: Option<&'a Live>,
+    /// Where it stands, in degrees.
+    pub angle: f32,
+}
+
 /// The desk takes a preset: it is quiet, has power and the lever works.
 fn ready(config: &Config, live: &Live, index: usize, feel: u8, brake: bool) -> bool {
-    let Some(lever) = config.levers.get(index) else {
+    let (Some(lever), Some(reading)) = (config.levers.get(index), live.levers.get(index)) else {
         return false;
     };
     let works = || {
+        // A preset may be what a lever needs to get its neutral.
         let calibrating = needs_manual_neutral(lever) && is_calibrated(lever);
-        live.levers.get(index).is_some_and(|s| {
-            (s.status == OK || s.status == NOT_CALIBRATED && calibrating)
-                && s.motor == Some(3)
-                && s.fault == 0
-        }) && live.lamp_supply
+        let status = reading.status == LeverStatus::Ready
+            || reading.status == LeverStatus::NotCalibrated && calibrating;
+        status
+            && reading.is_driven()
+            && live.is_supplied()
             && live.power_board
-            && !live.lamp_short
-            && !live.weak_five
             && factory().iter().any(|f| f.id == feel && f.brake == brake)
     };
     config.revision.is_some()
         && config.revision == live.revision
         && lever.strength.is_some()
-        && live.playing == Some(false)
-        && live.sweeping != Some(true)
-        && (feel == 0 || works())
+        && live.is_idle()
+        && (feel == NO_FORCE || works())
+}
+
+/// What the desk has. None when it does not say all of it.
+fn stored(lever: &Lever) -> Option<desk::Tuning> {
+    Some(desk::Tuning {
+        feel: lever.feel?,
+        strength: lever.strength?,
+        damping: lever.damping?,
+    })
 }
 
 impl Tuning {
@@ -63,88 +80,52 @@ impl Tuning {
         self.failed.store(false, Ordering::SeqCst);
     }
 
-    /// `side` is 0 for the drive lever. `angle` is where the lever stands, in degrees. True asks
-    /// for the calibration.
-    pub fn show(
-        &mut self,
-        ui: &mut Ui,
-        cx: &mut Cx<'_>,
-        side: usize,
-        index: usize,
-        live: Option<&Live>,
-        angle: f32,
-    ) -> bool {
-        let p = Palette::get();
+    /// The desk answered: a preset that it took is no draft any more.
+    fn settle(&mut self) {
         if self.applying && self.pending.load(Ordering::SeqCst) == 0 {
             self.applying = false;
             if !self.failed.load(Ordering::SeqCst) {
                 self.draft = None;
             }
         }
+    }
+
+    /// True asks for the calibration.
+    pub fn show(&mut self, ui: &mut Ui, cx: &mut Cx<'_>, of: &Tuned<'_>) -> bool {
+        let p = Palette::get();
+        self.settle();
         let busy = self.applying;
         let config = cx.v.config.as_ref();
-        let lever = config.and_then(|c| c.levers.get(index));
+        let lever = config.and_then(|c| c.levers.get(of.index));
         let revision = config.and_then(|c| c.revision);
-        let stored = Tune {
-            feel: lever.and_then(|l| l.feel).unwrap_or([1, 10][side]),
-            strength: lever.and_then(|l| l.strength).unwrap_or(100),
-            damping: lever.and_then(|l| l.damping).unwrap_or(0),
-            revision,
-        };
-        let mut now = self.draft.unwrap_or(stored);
-        let shown = now;
-        let brake = lever.map_or(side == 1, |l| l.brake);
-        let curve = factory().iter().find(|f| f.id == now.feel);
-        let custom = live.is_some_and(|l| l.custom_mask & (1 << index) != 0);
+        let brake = lever.map_or(of.side == Side::Brake, |l| l.brake);
+        let custom = of.live.is_some_and(|l| l.has_custom_curve(of.index));
         let needs_neutral = lever.is_some_and(needs_manual_neutral);
-        let mut calibrate = false;
+        let shown = self.draft.map_or_else(
+            || desk::Tuning {
+                feel: lever.and_then(|l| l.feel).unwrap_or(usual(of.side)),
+                strength: lever.and_then(|l| l.strength).unwrap_or(100),
+                damping: lever.and_then(|l| l.damping).unwrap_or(0),
+            },
+            |draft| draft.tuning,
+        );
 
         ui.add_space(6.0);
         if kit::button(ui, tr("Edit force curve"), kit::Button::Normal).clicked() {
-            cx.nav.open_curve(CurveStart {
-                side,
-                feel: match now.feel {
-                    0 => [1, 10][usize::from(brake)],
-                    feel => feel,
-                },
-                strength: now.strength,
-                damping: now.damping,
-                origin: cx.nav.page,
-            });
+            cx.nav
+                .open_curve(curve_start(shown, brake, of.side, cx.nav.page));
         }
         if custom {
             let text = tr("Custom curve active. Saving a preset restores factory tuning.");
             ui.colored_label(p.warning, text);
         }
-        ui.add_space(6.0);
-        let label = ui.label(tr("Force profile")).id;
-        let offered: Vec<&Feel> = factory()
-            .iter()
-            .filter(|f| f.brake == brake || f.id == now.feel)
-            .collect();
-        let mut names = vec![tr("No motor force")];
-        names.extend(offered.iter().map(|f| f.name()));
-        let mut chosen = offered
-            .iter()
-            .position(|f| f.id == now.feel)
-            .map_or(0, |i| i + 1);
-        ui.add_enabled_ui(!busy, |ui| {
-            ui.spacing_mut().interact_size.x = ui.available_width();
-            kit::dropdown(ui, "lever-feel", &mut chosen, &names).labelled_by(label);
-        });
-        now.feel = chosen.checked_sub(1).map_or(0, |i| offered[i].id);
-
-        ui.add_space(6.0);
-        preview(ui, curve, now.strength, angle);
-        let movable = now.feel != 0 && !busy;
-        force(ui, tr("Force scale"), &mut now.strength, 25..=100, movable);
-        force(ui, tr("Extra damping"), &mut now.damping, 0..=100, movable);
-        note(
-            ui,
-            tr(
-                "Damping changes resistance during movement. A new force profile sets its emergency zone and may require neutral calibration.",
-            ),
-        );
+        let now = sliders(ui, shown, brake, busy, of.angle);
+        if now != shown {
+            let tuning = now;
+            let revision = self.draft.map_or(revision, |draft| draft.revision);
+            self.draft = Some(Draft { tuning, revision });
+        }
+        let mut calibrate = false;
         if needs_neutral {
             ui.add_space(6.0);
             ui.label(tr(
@@ -152,23 +133,17 @@ impl Tuning {
             ));
             calibrate = kit::button(ui, tr("Calibration"), kit::Button::Normal).clicked();
         }
-        if now != shown {
-            self.draft = Some(now);
-        }
 
-        let differs = self.draft.is_some_and(|d| {
-            let l = |v: Option<u8>| v;
-            Some(d.feel) != l(lever.and_then(|l| l.feel))
-                || Some(d.strength) != l(lever.and_then(|l| l.strength))
-                || Some(d.damping) != l(lever.and_then(|l| l.damping))
-        });
+        let on_desk = lever.and_then(stored);
+        let differs = self.draft.is_some_and(|d| Some(d.tuning) != on_desk);
         let conflict = self.draft.is_some_and(|d| d.revision != revision);
         if conflict && differs {
             ui.add_space(6.0);
             let text = tr("Desk settings changed. Review your draft before applying it.");
             ui.colored_label(p.warning, text);
             if kit::button(ui, tr("Keep my draft"), kit::Button::Normal).clicked() {
-                self.draft = Some(Tune { revision, ..now });
+                let tuning = now;
+                self.draft = Some(Draft { tuning, revision });
             }
         }
         ui.add_space(6.0);
@@ -179,21 +154,17 @@ impl Tuning {
                 self.reset();
             }
         }
-        let ready = match (config, live) {
-            (Some(c), Some(l)) => ready(c, l, index, now.feel, brake),
-            _ => false,
-        };
+        let ready = config
+            .zip(of.live)
+            .is_some_and(|(config, live)| ready(config, live, of.index, now.feel, brake));
         let enabled = ready && !busy && differs && !conflict;
         let apply = ui.add_enabled_ui(enabled, |ui| {
-            ui.vertical_centered_justified(|ui| {
-                kit::button(ui, tr("Apply to desk"), kit::Button::Primary)
-            })
-            .inner
+            kit::wide_button(ui, tr("Apply to desk"), kit::Button::Primary)
         });
         if apply.inner.clicked()
             && let Some(revision) = revision
         {
-            self.apply(cx, crate::number::byte(index), now, revision);
+            self.apply(cx, crate::number::byte(of.index), now, revision);
         }
         if self.failed.load(Ordering::SeqCst) {
             let text = tr("Write rejected. Check drive and connection.");
@@ -211,7 +182,7 @@ impl Tuning {
         calibrate
     }
 
-    fn apply(&mut self, cx: &Cx<'_>, lever: u8, t: Tune, revision: u32) {
+    fn apply(&mut self, cx: &Cx<'_>, lever: u8, tuning: desk::Tuning, revision: u32) {
         self.applying = true;
         self.failed.store(false, Ordering::SeqCst);
         let (pending, failed) = (self.pending.clone(), self.failed.clone());
@@ -219,9 +190,7 @@ impl Tuning {
         // The refusal is said below the button, not by the window.
         cx.link.change_desk(
             move |bridge| {
-                let sent =
-                    desk::set_haptics(lever, t.feel, t.strength, t.damping, revision, bridge);
-                if let Err(e) = sent {
+                if let Err(e) = desk::set_haptics(lever, tuning, revision, bridge) {
                     log::warn!("Force preset: {e}");
                     failed.store(true, Ordering::SeqCst);
                 }
@@ -232,6 +201,56 @@ impl Tuning {
             },
         );
     }
+}
+
+/// The curve editor starts from the preset, or from the usual one of a lever without force.
+fn curve_start(from: desk::Tuning, brake: bool, side: Side, origin: Page) -> CurveStart {
+    let kind = if brake { Side::Brake } else { Side::Drive };
+    CurveStart {
+        side,
+        feel: if from.feel == NO_FORCE {
+            usual(kind)
+        } else {
+            from.feel
+        },
+        strength: from.strength,
+        damping: from.damping,
+        origin,
+    }
+}
+
+/// The preset with its picture, and what can be changed about it.
+fn sliders(ui: &mut Ui, shown: desk::Tuning, brake: bool, busy: bool, angle: f32) -> desk::Tuning {
+    let mut now = shown;
+    ui.add_space(6.0);
+    let label = ui.label(tr("Force profile")).id;
+    let offered: Vec<&Feel> = factory()
+        .iter()
+        .filter(|f| f.brake == brake || f.id == shown.feel)
+        .collect();
+    let mut names = vec![tr("No motor force")];
+    names.extend(offered.iter().map(|f| f.name()));
+    let place = offered.iter().position(|f| f.id == shown.feel);
+    let mut chosen = place.map_or(0, |i| i + 1);
+    ui.add_enabled_ui(!busy, |ui| {
+        ui.spacing_mut().interact_size.x = ui.available_width();
+        kit::dropdown(ui, "lever-feel", &mut chosen, &names).labelled_by(label);
+    });
+    now.feel = chosen.checked_sub(1).map_or(NO_FORCE, |i| offered[i].id);
+
+    ui.add_space(6.0);
+    let curve = factory().iter().find(|f| f.id == shown.feel);
+    preview(ui, curve, now.strength, angle);
+    let movable = now.feel != NO_FORCE && !busy;
+    force(ui, tr("Force scale"), &mut now.strength, 25..=100, movable);
+    force(ui, tr("Extra damping"), &mut now.damping, 0..=100, movable);
+    note(
+        ui,
+        tr(
+            "Damping changes resistance during movement. A new force profile sets its emergency zone and may require neutral calibration.",
+        ),
+    );
+    now
 }
 
 fn force(
@@ -290,9 +309,10 @@ fn preview(ui: &mut Ui, curve: Option<&Feel>, strength: u8, angle: f32) {
                 let points = curve
                     .points
                     .iter()
-                    .map(|&(x, y)| {
-                        let (x, y) = (x as f32 / 100.0, y as f32 / 100.0);
-                        to(150.0 + x * 3.35, 64.0 - y * f32::from(strength) * 0.072)
+                    .map(|p| {
+                        let (degrees, newtons) = (p.angle as f32 / 100.0, p.force as f32 / 100.0);
+                        let y = newtons * f32::from(strength) * 0.072;
+                        to(150.0 + degrees * 3.35, 64.0 - y)
                     })
                     .collect();
                 ui.painter()

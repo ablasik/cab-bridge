@@ -12,15 +12,31 @@ use crate::{sleep, wait};
 /// Long enough for a computer that is busy with something else. What it really takes is in the report.
 const LIMIT_MS: u64 = 3000;
 
-/// Buttons by their bit, with their topic, the pressed value and the other one.
-const BUTTONS: [(u8, &str, f32, f32); 7] = [
-    (0, "direction_rq", 1.0, 0.0),
-    (1, "direction_rq", 2.0, 0.0),
-    (2, "direction_rq", -1.0, 0.0),
-    (6, "security_system_button", 1.0, 0.0),
-    (7, "sanding_rq", 1.0, 0.0),
-    (8, "horn", 1.0, 0.0),
-    (36, "main_switch", 1.0, 0.0),
+/// A button of the desk and what it sends.
+struct Button {
+    bit: u8,
+    field: &'static str,
+    on: f32,
+    off: f32,
+}
+
+const fn button(bit: u8, field: &'static str, on: f32, off: f32) -> Button {
+    Button {
+        bit,
+        field,
+        on,
+        off,
+    }
+}
+
+const BUTTONS: [Button; 7] = [
+    button(0, "direction_rq", 1.0, 0.0),
+    button(1, "direction_rq", 2.0, 0.0),
+    button(2, "direction_rq", -1.0, 0.0),
+    button(6, "security_system_button", 1.0, 0.0),
+    button(7, "sanding_rq", 1.0, 0.0),
+    button(8, "horn", 1.0, 0.0),
+    button(36, "main_switch", 1.0, 0.0),
 ];
 
 fn topic(field: &str) -> String {
@@ -121,7 +137,12 @@ impl Soak {
 
     /// A button for a moment.
     fn press(&mut self) {
-        let (bit, field, on, off) = BUTTONS[self.random.below(BUTTONS.len())];
+        let Button {
+            bit,
+            field,
+            on,
+            off,
+        } = BUTTONS[self.random.below(BUTTONS.len())];
         let start = Instant::now();
         self.w.desk.press(bit, true);
         self.w.game.expect(&topic(field), on, LIMIT_MS);
@@ -133,7 +154,7 @@ impl Soak {
     }
 
     fn all_released(&self) {
-        for (_, field, _, off) in BUTTONS {
+        for Button { field, off, .. } in BUTTONS {
             let last = || self.w.game.last(&topic(field));
             let what = format!("release of {field}");
             wait(&what, Duration::from_millis(LIMIT_MS), || {
@@ -178,11 +199,11 @@ impl Soak {
     /// button pressed.
     fn broken(&mut self) -> String {
         self.power();
-        let held = BUTTONS[self.random.below(BUTTONS.len())];
+        let held = &BUTTONS[self.random.below(BUTTONS.len())];
         let hold = self.chance(50);
         if hold {
-            self.w.desk.press(held.0, true);
-            self.w.game.expect(&topic(held.1), held.2, LIMIT_MS);
+            self.w.desk.press(held.bit, true);
+            self.w.game.expect(&topic(held.field), held.on, LIMIT_MS);
         }
         let ms = self.between(1200, 5000);
         let start = Instant::now();
@@ -208,7 +229,7 @@ impl Soak {
                 }
                 sleep(ms);
                 if hold {
-                    self.w.desk.press(held.0, false);
+                    self.w.desk.press(held.bit, false);
                     lets_go = false;
                 }
                 self.w.app.frozen.store(false, Ordering::Relaxed);
@@ -298,10 +319,10 @@ impl Soak {
         };
         self.reconnect_if_lost();
         if hold && lets_go {
-            self.w.desk.press(held.0, false);
+            self.w.desk.press(held.bit, false);
         }
         self.hold_and_free();
-        let held = if hold { held.1 } else { "nothing" };
+        let held = if hold { held.field } else { "nothing" };
         format!("{name} for {ms} ms, {held} pressed")
     }
 

@@ -1,7 +1,10 @@
 //! What every page of the window gets and gives.
 
 use dragon_bridge::models::ControllerProfile;
+use dragon_bridge_scene::Side;
+use dragon_bridge_ui::Mood;
 
+use crate::feels;
 use crate::live::{Link, View};
 use crate::prefs::Prefs;
 use crate::viewport::Viewport;
@@ -46,8 +49,7 @@ impl Page {
 /// Where a force curve starts from in the haptics editor.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct CurveStart {
-    /// 0 is the drive lever, 1 the train brake.
-    pub side: usize,
+    pub side: Side,
     pub feel: u8,
     pub strength: u8,
     pub damping: u8,
@@ -55,8 +57,20 @@ pub struct CurveStart {
     pub origin: Page,
 }
 
+impl Default for CurveStart {
+    fn default() -> Self {
+        Self {
+            side: Side::Drive,
+            feel: feels::usual(Side::Drive),
+            strength: 100,
+            damping: 0,
+            origin: Page::Desk,
+        }
+    }
+}
+
 /// Where the window is, and what is chosen on a page.
-#[derive(Debug)]
+#[derive(Debug, Default)]
 pub struct Nav {
     pub page: Page,
     /// A page that was asked for. The window goes there after the current page agreed.
@@ -83,33 +97,7 @@ pub struct Nav {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Notice {
     pub text: String,
-    pub bad: bool,
-}
-
-impl Default for Nav {
-    fn default() -> Self {
-        let curve = CurveStart {
-            side: 0,
-            feel: 1,
-            strength: 100,
-            damping: 0,
-            origin: Page::Desk,
-        };
-        Self {
-            page: Page::Desk,
-            wanted: None,
-            lever: 0,
-            calibrating: false,
-            button: None,
-            flat: false,
-            screen_row: 0,
-            curve,
-            edited: None,
-            log_open: false,
-            start_demo: false,
-            notice: None,
-        }
-    }
+    pub mood: Mood,
 }
 
 impl Nav {
@@ -117,10 +105,16 @@ impl Nav {
         self.wanted = Some(page);
     }
 
-    pub fn open_lever(&mut self, lever: usize, calibrating: bool) {
+    pub fn open_lever(&mut self, lever: usize) {
         self.lever = lever;
-        self.calibrating = calibrating;
+        self.calibrating = false;
         self.go(Page::Levers);
+    }
+
+    /// The page of a lever at its calibration.
+    pub fn calibrate(&mut self, lever: usize) {
+        self.open_lever(lever);
+        self.calibrating = true;
     }
 
     pub fn open_editor(&mut self, name: Option<String>) {
@@ -137,7 +131,7 @@ impl Nav {
     pub fn say(&mut self, text: impl Into<String>) {
         self.notice = Some(Notice {
             text: text.into(),
-            bad: false,
+            mood: Mood::Good,
         });
     }
 
@@ -145,7 +139,7 @@ impl Nav {
     pub fn complain(&mut self, text: impl Into<String>) {
         self.notice = Some(Notice {
             text: text.into(),
-            bad: true,
+            mood: Mood::Bad,
         });
     }
 
@@ -176,8 +170,8 @@ impl Draft {
     }
 
     /// The names in it follow the language, the changes stay.
-    pub fn localize(&mut self, language: &str) {
-        self.0 = self.0.take().map(|p| p.localized(language));
+    pub fn localize(&mut self, language: crate::i18n::Language) {
+        self.0 = self.0.take().map(|p| p.localized(language.id()));
     }
 
     pub fn discard(&mut self) {

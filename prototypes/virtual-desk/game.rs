@@ -7,13 +7,20 @@ use std::sync::atomic::{AtomicBool, AtomicU16, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+/// A value the app sent.
+struct Sent {
+    at: Instant,
+    topic: String,
+    value: f32,
+}
+
 #[derive(Default)]
 struct Session {
     client: Option<TcpStream>,
     /// Number of its connection.
     newest: usize,
     /// Everything the app sent in this session.
-    received: Vec<(Instant, String, f32)>,
+    received: Vec<Sent>,
     /// Topic that must not get more than 0 now, and what it got anyway.
     forbidden: Option<String>,
     violations: Vec<f32>,
@@ -99,21 +106,28 @@ impl Game {
 
     pub fn last(&self, topic: &str) -> Option<f32> {
         let s = self.session.lock().unwrap();
-        s.received.iter().rev().find(|r| r.1 == topic).map(|r| r.2)
+        s.received
+            .iter()
+            .rev()
+            .find(|r| r.topic == topic)
+            .map(|r| r.value)
     }
 
     /// Values the game got on this topic since `from`.
     pub fn since(&self, from: Instant, topic: &str) -> Vec<f32> {
         let s = self.session.lock().unwrap();
-        let all = s.received.iter().filter(|r| r.0 >= from && r.1 == topic);
-        all.map(|r| r.2).collect()
+        let all = s
+            .received
+            .iter()
+            .filter(|r| r.at >= from && r.topic == topic);
+        all.map(|r| r.value).collect()
     }
 
     /// Topics the game got anything on since `from`.
     pub fn topics(&self, from: Instant) -> Vec<String> {
         let s = self.session.lock().unwrap();
-        let all = s.received.iter().filter(|r| r.0 >= from);
-        let mut topics: Vec<_> = all.map(|r| r.1.clone()).collect();
+        let all = s.received.iter().filter(|r| r.at >= from);
+        let mut topics: Vec<_> = all.map(|r| r.topic.clone()).collect();
         topics.sort();
         topics.dedup();
         topics
@@ -146,7 +160,7 @@ impl Game {
     pub fn first(&self, from: Instant, topic: &str) -> Option<Instant> {
         let s = self.session.lock().unwrap();
         let mut all = s.received.iter();
-        all.find(|r| r.0 >= from && r.1 == topic).map(|r| r.0)
+        all.find(|r| r.at >= from && r.topic == topic).map(|r| r.at)
     }
 
     /// Forget all but the last value of each topic.
@@ -155,7 +169,7 @@ impl Game {
         let mut seen = std::collections::HashSet::new();
         let mut kept: Vec<_> = std::mem::take(&mut s.received);
         kept.reverse();
-        kept.retain(|r| seen.insert(r.1.clone()));
+        kept.retain(|r| seen.insert(r.topic.clone()));
         kept.reverse();
         s.received = kept;
     }
@@ -241,7 +255,11 @@ fn serve(mut socket: TcpStream, number: usize, session: &Mutex<Session>, hangs: 
                         s.violations.push(value);
                     }
                     crate::trace::add(format!("game: {topic} {value}"));
-                    s.received.push((Instant::now(), topic, value));
+                    s.received.push(Sent {
+                        at: Instant::now(),
+                        topic,
+                        value,
+                    });
                 }
                 8 => {
                     let (mut at, mut topics) = (2, Vec::new());

@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::io::Read as _;
 use std::sync::Arc;
 
-use dragon_bridge_scene::{Orbit, SoftBox, room};
+use dragon_bridge_scene::{Orbit, Rgb, SoftBox, room};
 use regex_lite::Regex;
 use threers::ToneMapping;
 use threers::core::ObjectKind;
@@ -15,12 +15,13 @@ use wasm_bindgen::{JsCast as _, JsValue};
 use wasm_bindgen_futures::JsFuture;
 use web_sys::HtmlCanvasElement;
 
-use crate::names::parts_of;
+use crate::names::{Pieces, parts_of};
 use crate::steps::{Stage, Way};
 
 /// How long the parts need to their place, in milliseconds.
 const DURATION: f64 = 900.0;
-const NEW: u32 = 0xffb52e;
+/// The glow of the parts that come in.
+const NEW: Rgb = Rgb::hex(0xffb52e);
 
 pub struct Shown {
     pub stage: Stage,
@@ -28,17 +29,72 @@ pub struct Shown {
     pub through: Option<Regex>,
 }
 
-/// The least and the greatest corner.
-type Bounds = [Vector3; 2];
+/// The box round a part.
+#[derive(Clone, Copy)]
+struct Bounds {
+    low: Vector3,
+    high: Vector3,
+}
+
+impl Bounds {
+    fn point(at: Vector3) -> Self {
+        Self { low: at, high: at }
+    }
+
+    /// Round both.
+    fn join(self, other: Self) -> Self {
+        let (a, b) = (self, other);
+        Self {
+            low: Vector3::new(
+                a.low.x.min(b.low.x),
+                a.low.y.min(b.low.y),
+                a.low.z.min(b.low.z),
+            ),
+            high: Vector3::new(
+                a.high.x.max(b.high.x),
+                a.high.y.max(b.high.y),
+                a.high.z.max(b.high.z),
+            ),
+        }
+    }
+
+    fn around(all: impl IntoIterator<Item = Self>) -> Option<Self> {
+        all.into_iter().reduce(Self::join)
+    }
+
+    fn middle(self) -> Vector3 {
+        (self.low + self.high) * 0.5
+    }
+
+    /// Of the ball round it.
+    fn radius(self) -> f32 {
+        (self.high - self.low).length() / 2.0
+    }
+}
 
 struct Part {
-    name: String,
-    /// Equal pieces in it.
-    copies: u32,
+    pieces: Pieces,
     id: ObjectId,
     place: Vector3,
     meshes: Vec<(ObjectId, Arc<Material>)>,
     bounds: Bounds,
+}
+
+/// A part on its way.
+struct Mover {
+    id: ObjectId,
+    /// Where it ends.
+    place: Vector3,
+    /// Where it starts, seen from there.
+    away: Vector3,
+}
+
+/// What the reader should see.
+struct Focus {
+    middle: Vector3,
+    radius: f32,
+    /// The direction to look from.
+    from: Way,
 }
 
 /// What moves until its time is over.
@@ -46,7 +102,7 @@ struct Flight {
     begin: f64,
     from: Orbit,
     to: Orbit,
-    parts: Vec<(ObjectId, Vector3, Vector3)>,
+    parts: Vec<Mover>,
 }
 
 pub struct View {
@@ -59,8 +115,7 @@ pub struct View {
     parts: Vec<Part>,
     /// Frame all parts, not only the new ones.
     whole: bool,
-    /// The middle and the radius of what the reader should see, and from where.
-    focus: (Vector3, f32, Way),
+    focus: Focus,
     pub orbit: Orbit,
     /// Turned by hand: a new size of the window keeps the view.
     pub free: bool,
@@ -121,16 +176,36 @@ async fn gpu(
     Ok((surface, adapter))
 }
 
-fn join(a: Option<Bounds>, b: Bounds) -> Bounds {
-    let Some([low, high]) = a else { return b };
-    [
-        Vector3::new(low.x.min(b[0].x), low.y.min(b[0].y), low.z.min(b[0].z)),
-        Vector3::new(high.x.max(b[1].x), high.y.max(b[1].y), high.z.max(b[1].z)),
-    ]
+/// Whether nothing should fly: the reader asked the system for that, or does not look.
+fn still() -> bool {
+    web_sys::window().is_some_and(|w| {
+        let query = w.match_media("(prefers-reduced-motion: reduce)");
+        let calm = query.ok().flatten().is_some_and(|m| m.matches());
+        calm || w.document().is_some_and(|d| d.hidden())
+    })
 }
 
-fn sphere([low, high]: Bounds) -> (Vector3, f32) {
-    ((low + high) * 0.5, (high - low).length() / 2.0)
+fn configuration(
+    surface: &wgpu::Surface<'_>,
+    adapter: &wgpu::Adapter,
+) -> wgpu::SurfaceConfiguration {
+    let caps = surface.get_capabilities(adapter);
+    let srgb = caps.formats.iter().find(|f| f.is_srgb());
+    let clear = caps
+        .alpha_modes
+        .iter()
+        .find(|m| **m == wgpu::CompositeAlphaMode::PreMultiplied);
+    wgpu::SurfaceConfiguration {
+        usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
+        format: *srgb.unwrap_or(&caps.formats[0]),
+        width: 1,
+        height: 1,
+        present_mode: wgpu::PresentMode::Fifo,
+        alpha_mode: *clear.unwrap_or(&caps.alpha_modes[0]),
+        view_formats: vec![],
+        desired_maximum_frame_latency: 2,
+        color_space: wgpu::SurfaceColorSpace::Srgb,
+    }
 }
 
 fn lit_scene() -> Scene {
@@ -138,11 +213,11 @@ fn lit_scene() -> Scene {
     scene.background_alpha = 0.0;
     scene.environment = Some(room::<64>(
         &[
-            SoftBox::new([0.0, 5.0, 2.0], [8.0, 4.0], 0xffffff, 1.6),
-            SoftBox::new([-5.0, 1.0, 1.0], [3.0, 6.0], 0xffffff, 0.9),
-            SoftBox::new([5.0, 1.0, -1.0], [3.0, 6.0], 0xffffff, 0.7),
+            SoftBox::new([0.0, 5.0, 2.0], [8.0, 4.0], Rgb::WHITE, 1.6),
+            SoftBox::new([-5.0, 1.0, 1.0], [3.0, 6.0], Rgb::WHITE, 0.9),
+            SoftBox::new([5.0, 1.0, -1.0], [3.0, 6.0], Rgb::WHITE, 0.7),
         ],
-        0,
+        Rgb::default(),
     ));
     scene.add_light(HemisphereLight::new(
         Color::from_hex(0xeaf2ff),
@@ -161,7 +236,8 @@ impl View {
     pub async fn open(canvas: HtmlCanvasElement, url: &str, whole: bool) -> Result<Self, JsValue> {
         let glb = fetch(url).await?;
         let model = GltfLoader::parse_glb(&glb).map_err(text)?;
-        let names = parts_of(&glb).ok_or("the model has no parts")?;
+        let tree = dragon_bridge_scene::glb::json(&glb)?;
+        let names = parts_of(&tree).ok_or("the model has no parts")?;
         drop(glb);
         let mut scene = lit_scene();
         let added = gltf_add_to_scene(&mut scene, model);
@@ -177,28 +253,7 @@ impl View {
         };
         let (device, queue) = adapter.request_device(&asked).await.map_err(text)?;
         let (device, queue) = (Arc::new(device), Arc::new(queue));
-        let caps = surface.get_capabilities(&adapter);
-        let format = caps
-            .formats
-            .iter()
-            .copied()
-            .find(wgpu::TextureFormat::is_srgb);
-        let config = wgpu::SurfaceConfiguration {
-            usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
-            format: format.unwrap_or(caps.formats[0]),
-            width: 1,
-            height: 1,
-            present_mode: wgpu::PresentMode::Fifo,
-            alpha_mode: caps
-                .alpha_modes
-                .iter()
-                .copied()
-                .find(|m| *m == wgpu::CompositeAlphaMode::PreMultiplied)
-                .unwrap_or(caps.alpha_modes[0]),
-            view_formats: vec![],
-            desired_maximum_frame_latency: 2,
-            color_space: wgpu::SurfaceColorSpace::Srgb,
-        };
+        let config = configuration(&surface, &adapter);
         let mut renderer = Renderer::new_lazy(device.clone(), queue, config.format, 1, 1);
         renderer.set_msaa(4);
         renderer.set_tone_mapping(ToneMapping::AcesFilmic, 1.0);
@@ -211,7 +266,11 @@ impl View {
             scene,
             parts,
             whole,
-            focus: (Vector3::ZERO, 1.0, [0.0; 3]),
+            focus: Focus {
+                middle: Vector3::ZERO,
+                radius: 1.0,
+                from: [0.0; 3],
+            },
             orbit: Orbit {
                 eye: Vector3::new(-600.0, 700.0, 900.0),
                 target: Vector3::ZERO,
@@ -223,12 +282,8 @@ impl View {
         Ok(view)
     }
 
-    /// The parts, each with how many equal pieces it holds.
-    pub fn nodes(&self) -> Vec<(String, u32)> {
-        self.parts
-            .iter()
-            .map(|p| (p.name.clone(), p.copies))
-            .collect()
+    pub fn nodes(&self) -> Vec<Pieces> {
+        self.parts.iter().map(|p| p.pieces.clone()).collect()
     }
 
     fn size(&self) -> (f32, f32) {
@@ -266,22 +321,27 @@ impl View {
 
     /// The whole focus in the picture.
     fn framed(&self) -> Orbit {
-        let (target, radius, way) = self.focus;
+        let Focus {
+            middle,
+            radius,
+            from,
+        } = self.focus;
         let (w, h) = self.size();
-        let away = turned(way).normalize() * Orbit::distance(radius * 1.12, w, h);
+        let away = turned(from).normalize() * Orbit::distance(radius * 1.12, w, h);
         Orbit {
-            eye: target + away,
-            target,
+            eye: middle + away,
+            target: middle,
         }
     }
 
     pub fn show(&mut self, shown: &Shown, now: f64) {
         let mut looks = Looks::default();
-        let (mut all, mut fresh) = (None, None);
+        let (mut all, mut fresh) = (Vec::new(), Vec::new());
         let mut moving = Vec::new();
         for p in &self.parts {
-            let way = shown.stage.coming.get(&p.name).copied();
-            let visible = way.is_some() || shown.stage.standing.contains(&p.name);
+            let name = &p.pieces.name;
+            let way = shown.stage.coming.get(name).copied();
+            let visible = way.is_some() || shown.stage.standing.contains(name);
             if let Some(node) = self.scene.get_mut(p.id) {
                 node.visible = visible;
                 node.position = p.place;
@@ -290,7 +350,7 @@ impl View {
                 continue;
             }
             let through = shown.through.as_ref();
-            let clear = way.is_none() && through.is_some_and(|t| t.is_match(&p.name));
+            let clear = way.is_none() && through.is_some_and(|t| t.is_match(name));
             for (id, plain) in &p.meshes {
                 let Some(node) = self.scene.get_mut(*id) else {
                     continue;
@@ -306,26 +366,29 @@ impl View {
                     };
                 }
             }
-            all = Some(join(all, p.bounds));
+            all.push(p.bounds);
             if let Some([x, y, z]) = way {
-                fresh = Some(join(fresh, p.bounds));
-                moving.push((p.id, p.place, Vector3::new(x, y, z)));
+                fresh.push(p.bounds);
+                moving.push(Mover {
+                    id: p.id,
+                    place: p.place,
+                    away: Vector3::new(x, y, z),
+                });
             }
         }
-        let Some(all) = all else { return };
+        let Some(all) = Bounds::around(all) else {
+            return;
+        };
         // Look at the new parts with some of the work round them.
-        let (centre, radius) = sphere(fresh.filter(|_| !self.whole).unwrap_or(all));
-        let radius = (radius * 1.35).max(62.0).min(sphere(all).1);
-        self.focus = (centre, radius, shown.view.unwrap_or([-0.75, -1.0, 0.8]));
+        let seen = Bounds::around(fresh).filter(|_| !self.whole).unwrap_or(all);
+        self.focus = Focus {
+            middle: seen.middle(),
+            radius: (seen.radius() * 1.35).max(62.0).min(all.radius()),
+            from: shown.view.unwrap_or([-0.75, -1.0, 0.8]),
+        };
         self.free = false;
-        let window = web_sys::window();
-        let still = window.is_some_and(|w| {
-            let query = w.match_media("(prefers-reduced-motion: reduce)");
-            let calm = query.ok().flatten().is_some_and(|m| m.matches());
-            calm || w.document().is_some_and(|d| d.hidden())
-        });
         self.flight = Some(Flight {
-            begin: if still { now - DURATION } else { now },
+            begin: if still() { now - DURATION } else { now },
             from: self.orbit,
             to: self.framed(),
             parts: moving,
@@ -347,9 +410,9 @@ impl View {
             #[expect(clippy::cast_possible_truncation, reason = "from 0 to 1")]
             let t = ((now - flight.begin) / DURATION).clamp(0.0, 1.0) as f32;
             let eased = 1.0 - (1.0 - t).powi(3);
-            for (id, place, way) in &flight.parts {
-                if let Some(node) = self.scene.get_mut(*id) {
-                    node.position = *place + *way * (1.0 - eased);
+            for part in &flight.parts {
+                if let Some(node) = self.scene.get_mut(part.id) {
+                    node.position = part.place + part.away * (1.0 - eased);
                 }
             }
             if !self.free {
@@ -392,25 +455,31 @@ impl View {
             let holds = |p: &&Part| p.meshes.iter().any(|(id, _)| *id == hit.object);
             let part = self.parts.iter().find(holds)?;
             let seen = self.scene.arena.nodes.get(part.id)?.visible;
-            seen.then(|| part.name.clone())
+            seen.then(|| part.pieces.name.clone())
         })
     }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum Look {
+    Fresh,
+    Clear,
 }
 
 /// Changed materials, one for all parts that shared the old one.
 #[derive(Default)]
 struct Looks {
-    made: HashMap<(*const Material, bool), Arc<Material>>,
+    made: HashMap<(*const Material, Look), Arc<Material>>,
 }
 
 impl Looks {
     fn changed(
         &mut self,
         plain: &Arc<Material>,
-        new: bool,
+        look: Look,
         change: impl FnOnce(&mut StandardMaterial),
     ) -> Arc<Material> {
-        let made = self.made.entry((Arc::as_ptr(plain), new));
+        let made = self.made.entry((Arc::as_ptr(plain), look));
         made.or_insert_with(|| match plain.as_ref() {
             Material::Standard(old) => {
                 let mut m = old.clone();
@@ -423,14 +492,14 @@ impl Looks {
     }
 
     fn fresh(&mut self, plain: &Arc<Material>) -> Arc<Material> {
-        self.changed(plain, true, |m| {
-            m.emissive = Color::from_hex(NEW);
+        self.changed(plain, Look::Fresh, |m| {
+            m.emissive = NEW.into();
             m.emissive_intensity = 0.32;
         })
     }
 
     fn clear(&mut self, plain: &Arc<Material>) -> Arc<Material> {
-        self.changed(plain, false, |m| {
+        self.changed(plain, Look::Clear, |m| {
             m.transparent = Some(true);
             m.opacity = 0.16;
         })
@@ -438,11 +507,7 @@ impl Looks {
 }
 
 /// The parts are the children of the node "desk".
-fn parts(
-    scene: &Scene,
-    added: &[ObjectId],
-    names: Vec<(String, u32)>,
-) -> Result<Vec<Part>, JsValue> {
+fn parts(scene: &Scene, added: &[ObjectId], names: Vec<Pieces>) -> Result<Vec<Part>, JsValue> {
     let nodes = &scene.arena.nodes;
     let named = |id: &&ObjectId| nodes.get(**id).is_some_and(|n| n.name == "desk");
     let mut open: Vec<ObjectId> = added.to_vec();
@@ -458,9 +523,9 @@ fn parts(
     if children.len() != names.len() {
         return Err("the model has other parts than its names".into());
     }
-    let part = |(id, (name, copies)): (&ObjectId, (String, u32))| {
+    let part = |(id, pieces): (&ObjectId, Pieces)| {
         let node = nodes.get(*id)?;
-        let (mut meshes, mut bounds, mut below) = (Vec::new(), None, vec![*id]);
+        let (mut meshes, mut corners, mut below) = (Vec::new(), Vec::new(), vec![*id]);
         while let Some(id) = below.pop() {
             let Some(n) = nodes.get(id) else { continue };
             below.extend(&n.children);
@@ -476,17 +541,15 @@ fn parts(
                     side(2, b.min.y, b.max.y),
                     side(4, b.min.z, b.max.z),
                 );
-                let at = corner.apply_matrix4(&n.matrix_world);
-                bounds = Some(join(bounds, [at, at]));
+                corners.push(Bounds::point(corner.apply_matrix4(&n.matrix_world)));
             }
         }
         Some(Part {
-            name,
-            copies,
+            pieces,
             id: *id,
             place: node.position,
             meshes,
-            bounds: bounds?,
+            bounds: Bounds::around(corners)?,
         })
     };
     Ok(children.iter().zip(names).filter_map(part).collect())

@@ -1,111 +1,118 @@
 //! Live values of the levers, lamps and gauges, with the quick haptics and checks of the desk in tabs.
 
 use dragon_bridge::state::Bridge;
+use dragon_bridge_scene::{Light, Rgb, Side};
+use dragon_bridge_ui::{self as kit, Palette};
 use egui::{Color32, Sense, Stroke, Ui, vec2};
 
+use crate::controller::{Lever, Source};
 use crate::i18n::tr;
 use crate::lcd::{Lcd, Monitor};
-use crate::levers_haptics::Tuning;
+use crate::lever::TRAVEL;
+use crate::levers_haptics::{Tuned, Tuning};
 use crate::live::Link;
 use crate::page::{Content, Cx};
 use crate::service::Panel;
 use crate::twin;
-use crate::widgets::{self, heading, note};
-use dragon_bridge_ui::Palette;
+use crate::widgets::{self, heading, note, side_name};
+
+/// What a draft of the haptics belongs to.
+#[derive(Clone, Copy, Default, PartialEq)]
+struct Subject {
+    side: Side,
+    lever: Option<usize>,
+    source: Option<Source>,
+}
 
 /// The force of either lever, as on its own page.
 #[derive(Default)]
 struct Haptics {
-    side: usize,
-    /// The lever that the draft belongs to.
-    of: (usize, Option<usize>, Option<u8>),
+    side: Side,
+    of: Subject,
     tuning: Tuning,
 }
 
 impl Haptics {
     fn show(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {
-        let names = [side_name(0), side_name(1)];
+        let sides = Side::ALL.map(|side| (side, side_name(side)));
         // Its own id, or the segments collide with the tabs above.
-        ui.push_id("side", |ui| widgets::tabs(ui, &mut self.side, &names));
+        ui.push_id("side", |ui| kit::segmented(ui, &mut self.side, &sides));
         let side = self.side;
-        let lever = twin::levers(cx.v)[side];
-        let stored = lever.and_then(|i| cx.v.config.as_ref()?.levers.get(i));
-        let of = (side, lever, stored.map(|l| l.source));
+        let lever = twin::lever(cx.v, side);
+        let source = stored(cx, lever).map(|l| l.source);
+        let of = Subject {
+            side,
+            lever,
+            source,
+        };
         if self.of != of {
             self.of = of;
             self.tuning.reset();
         }
-        let part = positions(cx)[side];
-        let angle = part.map_or(0.0, |part| -angle(cx, side, lever, part));
-        // Without the lever on the desk this is a preview.
-        let live = twin::live(cx.v).filter(|_| lever.is_some());
-        let index = lever.unwrap_or(side);
-        if self.tuning.show(ui, cx, side, index, live, angle) {
-            cx.nav.open_lever(index, true);
+        let index = lever.unwrap_or(side.index());
+        let shown = Tuned {
+            side,
+            index,
+            // Without the lever on the desk this is a preview.
+            live: twin::live(cx.v).filter(|_| lever.is_some()),
+            angle: position(cx, side).map_or(0.0, |part| -angle(cx, side, part)),
+        };
+        if self.tuning.show(ui, cx, &shown) {
+            cx.nav.calibrate(index);
         }
     }
 }
 
+#[derive(Clone, Copy, Default, PartialEq)]
+enum Tab {
+    #[default]
+    Values,
+    Haptics,
+    Service,
+}
+
 #[derive(Default)]
 pub struct Telemetry {
-    tab: usize,
+    tab: Tab,
     monitor: Monitor,
     haptics: Haptics,
     service: Panel,
 }
 
+fn stored<'a>(cx: &Cx<'a>, lever: Option<usize>) -> Option<&'a Lever> {
+    cx.v.config.as_ref()?.levers.get(lever?)
+}
+
 /// The angle of a lever as the list shows it, positive away from the middle towards full.
-pub fn angle(cx: &Cx<'_>, slot: usize, lever: Option<usize>, part: f32) -> f32 {
-    let stored = lever.and_then(|i| cx.v.config.as_ref()?.levers.get(i));
-    let way = if stored.map_or(slot == 1, |l| l.brake) {
-        -1.0
-    } else {
-        1.0
-    };
-    way * (part - 0.5) * 88.6
+fn angle(cx: &Cx<'_>, side: Side, part: f32) -> f32 {
+    let lever = stored(cx, twin::lever(cx.v, side));
+    let brake = lever.map_or(side == Side::Brake, |l| l.brake);
+    let way = if brake { -1.0 } else { 1.0 };
+    way * (part - 0.5) * TRAVEL
 }
 
-/// The place of both levers from 0 to 1, None without a connected desk.
-pub fn positions(cx: &Cx<'_>) -> [Option<f32>; 2] {
-    let connected = twin::connected(cx.v);
-    twin::levers(cx.v).map(|i| twin::position(cx.v, i?).filter(|_| connected))
-}
-
-/// The pressed buttons with a lamp.
-pub fn pressed(cx: &Cx<'_>) -> Vec<u8> {
-    let connected = twin::connected(cx.v);
-    twin::RINGS
-        .into_iter()
-        .filter(|n| connected && cx.v.controller.is_button_pressed(*n))
-        .collect()
-}
-
-pub fn side_name(slot: usize) -> &'static str {
-    if slot == 0 {
-        tr("Left lever")
-    } else {
-        tr("Right lever")
-    }
+/// The place of a lever from 0 to 1, None without a connected desk.
+fn position(cx: &Cx<'_>, side: Side) -> Option<f32> {
+    let lever = twin::lever(cx.v, side).filter(|_| twin::connected(cx.v))?;
+    twin::position(cx.v, lever)
 }
 
 fn levers(ui: &mut Ui, cx: &Cx<'_>) {
     let p = Palette::get();
-    let all = twin::levers(cx.v);
-    let parts = positions(cx);
     ui.columns(2, |columns| {
-        for (slot, ui) in columns.iter_mut().enumerate() {
-            ui.label(egui::RichText::new(side_name(slot)).size(12.0).color(p.dim));
-            let value = parts[slot].map_or("—".to_owned(), |part| {
-                let angle = angle(cx, slot, all[slot], part);
-                format!("{angle:.1}° · {:.0}%", part * 100.0)
+        for (side, ui) in Side::ALL.into_iter().zip(columns) {
+            ui.label(egui::RichText::new(side_name(side)).size(12.0).color(p.dim));
+            let part = position(cx, side);
+            let value = part.map_or("—".to_owned(), |part| {
+                format!("{:.1}° · {:.0}%", angle(cx, side, part), part * 100.0)
             });
             ui.label(egui::RichText::new(value).font(heading(14.0)).color(p.ink));
-            widgets::bar(ui, parts[slot].unwrap_or(0.0));
+            widgets::bar(ui, part.unwrap_or(0.0));
         }
     });
 }
 
-fn lamps(ui: &mut Ui, cx: &Cx<'_>, lights: &[(u8, u32)]) {
+fn lamps(ui: &mut Ui, cx: &Cx<'_>, lights: &[Light]) {
     let p = Palette::get();
     ui.horizontal(|ui| {
         ui.label(
@@ -118,7 +125,12 @@ fn lamps(ui: &mut Ui, cx: &Cx<'_>, lights: &[(u8, u32)]) {
             ui.label(egui::RichText::new(count).color(p.ink));
         });
     });
-    let pressed = pressed(cx);
+    let connected = twin::connected(cx.v);
+    let pressed = if connected {
+        twin::pressed(cx.v)
+    } else {
+        Vec::new()
+    };
     let width = ui.available_width() / 6.0;
     for rings in twin::RINGS.chunks(6) {
         let (row, _) = ui.allocate_exact_size(vec2(width * 6.0, 46.0), Sense::hover());
@@ -129,12 +141,13 @@ fn lamps(ui: &mut Ui, cx: &Cx<'_>, lights: &[(u8, u32)]) {
             } else {
                 p.hover
             };
-            let border = match lights.iter().find(|(l, _)| l == n) {
-                Some((_, color)) => {
-                    let [_, r, g, b] = color.to_be_bytes();
+            let border = match lights.iter().find(|l| l.button == *n) {
+                Some(light) => {
+                    let Rgb { r, g, b } = light.color;
+                    let color = Color32::from_rgb(r, g, b);
                     let glow = Color32::from_rgba_unmultiplied(r, g, b, 70);
                     ui.painter().circle_filled(centre, 16.0, glow);
-                    Color32::from_rgb(r, g, b)
+                    color
                 }
                 None => p.line,
             };
@@ -155,8 +168,12 @@ impl Content for Telemetry {
     fn show(&mut self, ui: &mut egui::Ui, cx: &mut Cx<'_>) {
         levers(ui, cx);
         ui.add_space(10.0);
-        let labels = [tr("Telemetry"), tr("Haptics"), tr("Service")];
-        if widgets::tabs(ui, &mut self.tab, &labels) {
+        let tabs = [
+            (Tab::Values, tr("Telemetry")),
+            (Tab::Haptics, tr("Haptics")),
+            (Tab::Service, tr("Service")),
+        ];
+        if kit::segmented(ui, &mut self.tab, &tabs) {
             // A tab starts afresh, like a new page.
             self.haptics = Haptics::default();
             self.service.leave(cx.link);
@@ -164,7 +181,7 @@ impl Content for Telemetry {
         }
         ui.add_space(14.0);
         match self.tab {
-            0 => {
+            Tab::Values => {
                 let width = ui.available_width();
                 self.monitor.show(ui, Lcd::driving(cx.v), width);
                 ui.add_space(14.0);
@@ -180,8 +197,8 @@ impl Content for Telemetry {
                     }),
                 );
             }
-            1 => self.haptics.show(ui, cx),
-            _ => self.service.show(ui, cx),
+            Tab::Haptics => self.haptics.show(ui, cx),
+            Tab::Service => self.service.show(ui, cx),
         }
     }
 
@@ -204,7 +221,7 @@ mod tests {
 
     use crate::lcd::Face;
     use crate::page::Page;
-    use crate::testing::{Window, picture, window};
+    use crate::testing::{Language, Window, picture, window};
 
     /// Sensors with a lamp command and a custom curve, and a fresh frame from the desk.
     fn feed(window: &mut Window) {
@@ -219,10 +236,10 @@ mod tests {
 
     #[test]
     fn the_tabs_show_the_levers_lamps_and_checks() {
-        for (language, theme) in [("en", "light"), ("pl", "dark")] {
+        for (language, theme) in [(Language::English, "light"), (Language::Polish, "dark")] {
             let mut window = window(language, Page::Telemetry);
             let name = |en: &'static str| {
-                let _language = dragon_bridge_ui::text::scope(language);
+                let _language = dragon_bridge_ui::text::scope(language.id());
                 crate::i18n::tr(en).to_owned()
             };
             if theme == "dark" {
@@ -264,7 +281,7 @@ mod tests {
 
     #[test]
     fn the_force_curve_editor_opens_from_the_haptics() {
-        let mut window = window("en", Page::Telemetry);
+        let mut window = window(Language::English, Page::Telemetry);
         window.get_by_label("Haptics").click();
         window.run();
         feed(&mut window);

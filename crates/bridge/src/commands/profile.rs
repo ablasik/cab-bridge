@@ -1,75 +1,61 @@
-use std::sync::Mutex;
-
-use crate::models::{ControllerProfile, ProfileSummary};
+use crate::models::{ControllerProfile, Language, ProfileSummary};
 use crate::mqtt;
 use crate::profile::{self, ProfileDirs};
-use crate::state::{AppState, Bridge};
+use crate::state::Bridge;
 
-fn dirs_and_language(state: &Mutex<AppState>) -> (ProfileDirs, String) {
-    let s = state.lock().unwrap_or_else(|e| e.into_inner());
-    (s.profile_dirs.clone(), s.language.clone())
+fn dirs_and_language(app: &Bridge) -> (ProfileDirs, Language) {
+    let s = app.lock();
+    (s.profile_dirs.clone(), s.language)
 }
 
 /// Language of the names in the active profile and of the controller's screen.
-pub fn set_language(language: String, app: &Bridge) -> Result<(), String> {
-    let state = app.state();
-    if !["en", "pl"].contains(&language.as_str()) {
-        return Err(format!("Unknown language '{language}'"));
-    }
-    let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
-    s.active_profile = s.active_profile.take().map(|p| p.localized(&language));
+pub fn set_language(language: Language, app: &Bridge) -> Result<(), String> {
+    let mut s = app.lock();
+    s.active_profile = s.active_profile.take().map(|p| p.localized(language.id()));
     s.language = language;
     Ok(())
 }
 
 /// The names of an edited, unsaved profile in the current language.
 pub fn localize_profile(profile_data: ControllerProfile, app: &Bridge) -> ControllerProfile {
-    let state = app.state();
-    profile_data.localized(&dirs_and_language(state).1)
+    profile_data.localized(dirs_and_language(app).1.id())
 }
 
 pub fn list_profiles(app: &Bridge) -> Result<Vec<ProfileSummary>, String> {
-    let state = app.state();
-    let (dirs, language) = dirs_and_language(state);
-    Ok(profile::list_profiles(&dirs, &language))
+    let (dirs, language) = dirs_and_language(app);
+    Ok(profile::list_profiles(&dirs, language.id()))
 }
 
 pub fn load_profile(name: String, app: &Bridge) -> Result<ControllerProfile, String> {
-    let state = app.state();
-    let (dirs, language) = dirs_and_language(state);
-    Ok(profile::load_profile_by_name(&dirs, &name)?.localized(&language))
+    let (dirs, language) = dirs_and_language(app);
+    Ok(profile::load_profile_by_name(&dirs, &name)?.localized(language.id()))
 }
 
 pub fn set_active_profile(name: String, app: &Bridge) -> Result<ControllerProfile, String> {
-    let state = app.state();
-    let (dirs, language) = dirs_and_language(state);
+    let (dirs, language) = dirs_and_language(app);
     let p = profile::load_profile_by_name(&dirs, &name)?;
     // A JSON file may have changed outside the editor. Keep the current vehicle on failure.
     ensure_valid(&p)?;
-    let p = p.localized(&language);
+    let p = p.localized(language.id());
 
-    let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
+    let mut s = app.lock();
     mqtt::link_lost(&mut s);
     s.stepped_last_step.clear();
     s.active_profile = Some(p.clone());
     s.user_settings.last_profile = Some(name);
-    if let Err(e) = s.save_settings() {
-        log::warn!("Failed to save settings: {e}");
-    }
+    s.try_save_settings();
     drop(s);
     mqtt::restart(app);
     Ok(p)
 }
 
 pub fn get_active_profile(app: &Bridge) -> Result<Option<ControllerProfile>, String> {
-    let state = app.state();
-    let s = state.lock().unwrap_or_else(|e| e.into_inner());
+    let s = app.lock();
     Ok(s.active_profile.clone())
 }
 
 pub fn get_last_profile(app: &Bridge) -> Option<String> {
-    let state = app.state();
-    let s = state.lock().unwrap_or_else(|e| e.into_inner());
+    let s = app.lock();
     s.user_settings.last_profile.clone()
 }
 
@@ -88,13 +74,12 @@ pub fn save_profile(
     original_name: Option<String>,
     app: &Bridge,
 ) -> Result<(), String> {
-    let state = app.state();
     ensure_valid(&profile_data)?;
-    let (dirs, _) = dirs_and_language(state);
+    let (dirs, _) = dirs_and_language(app);
     profile::store(&dirs, &profile_data, original_name.as_deref())?;
 
     // The stored stops of the levers are kept by name.
-    let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
+    let mut s = app.lock();
     if let Some(old) = original_name.filter(|n| *n != profile_data.name)
         && let Some(stops) = s.user_settings.calibrations.remove(&old)
     {
@@ -106,19 +91,16 @@ pub fn save_profile(
 }
 
 pub fn delete_profile(name: String, app: &Bridge) -> Result<(), String> {
-    let state = app.state();
-    let (dirs, _) = dirs_and_language(state);
+    let (dirs, _) = dirs_and_language(app);
     profile::delete_profile(&dirs, &name)?;
 
     // If deleted profile was active, clear it
-    let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
+    let mut s = app.lock();
     if s.active_profile.as_ref().is_some_and(|p| p.name == name) {
         mqtt::link_lost(&mut s);
         s.active_profile = None;
         s.user_settings.last_profile = None;
-        if let Err(e) = s.save_settings() {
-            log::warn!("Failed to save settings: {e}");
-        }
+        s.try_save_settings();
         drop(s);
         mqtt::restart(app);
     }
@@ -130,12 +112,11 @@ pub fn duplicate_profile(
     new_name: String,
     app: &Bridge,
 ) -> Result<ControllerProfile, String> {
-    let state = app.state();
-    let (dirs, language) = dirs_and_language(state);
+    let (dirs, language) = dirs_and_language(app);
     let mut p = profile::load_profile_by_name(&dirs, &source_name)?;
     p.name = new_name;
     profile::store(&dirs, &p, None)?;
-    Ok(p.localized(&language))
+    Ok(p.localized(language.id()))
 }
 
 pub fn validate_profile(profile_data: ControllerProfile) -> profile::ValidationResult {
@@ -143,18 +124,16 @@ pub fn validate_profile(profile_data: ControllerProfile) -> profile::ValidationR
 }
 
 pub fn import_profile(path: String, app: &Bridge) -> Result<ControllerProfile, String> {
-    let state = app.state();
     let mut p = profile::load_profile_from_path(std::path::Path::new(&path))?;
     ensure_valid(&p)?;
-    let (dirs, language) = dirs_and_language(state);
+    let (dirs, language) = dirs_and_language(app);
     p.name = profile::free_name(&dirs, &p.name);
     profile::store(&dirs, &p, None)?;
-    Ok(p.localized(&language))
+    Ok(p.localized(language.id()))
 }
 
 pub fn export_profile(name: String, path: String, app: &Bridge) -> Result<(), String> {
-    let state = app.state();
-    let (dirs, _) = dirs_and_language(state);
+    let (dirs, _) = dirs_and_language(app);
     let p = profile::load_profile_by_name(&dirs, &name)?;
     let json = serde_json::to_string_pretty(&p).map_err(|e| e.to_string())?;
     std::fs::write(&path, json).map_err(|e| format!("Failed to export: {e}"))
@@ -163,6 +142,7 @@ pub fn export_profile(name: String, path: String, app: &Bridge) -> Result<(), St
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::state::AppState;
 
     #[test]
     fn refusing_a_manually_edited_profile_preserves_the_active_vehicle() {
@@ -185,7 +165,7 @@ mod tests {
                 bundled: dir.clone(),
             },
             settings_dir: dir.clone(),
-            bridge_mode: "Disabled".into(),
+            bridge_mode: crate::settings::BridgeMode::Disabled,
             ..Default::default()
         };
         let app = Bridge::new(state);

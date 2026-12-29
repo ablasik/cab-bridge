@@ -5,6 +5,8 @@ use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
 
+use crate::i18n::Language;
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Theme {
     #[default]
@@ -25,14 +27,21 @@ pub struct FirstRun {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Values {
-    /// "en", "pl", or `SYSTEM`. Empty is the system too.
-    pub language: String,
+    /// None follows the system.
+    #[serde(deserialize_with = "language")]
+    pub language: Option<Language>,
     pub theme: Theme,
     pub first_run: FirstRun,
     /// The force curves of the haptics editor.
     pub curves: Vec<serde_json::Value>,
     /// The curve of a lever of a vehicle, by the name of the curve.
     pub curve_links: std::collections::BTreeMap<String, String>,
+}
+
+/// Older versions wrote "system" or nothing for the language of the system.
+fn language<'de, D: serde::Deserializer<'de>>(from: D) -> Result<Option<Language>, D::Error> {
+    let id = Option::<String>::deserialize(from)?;
+    Ok(id.and_then(|id| Language::from_id(&id)))
 }
 
 /// Saved by itself after a change. Without a file (in a test) nothing is written.
@@ -95,13 +104,12 @@ impl Prefs {
         }
     }
 
-    /// The id of the language to show.
-    pub fn language(&self) -> &'static str {
-        let chosen = match self.values.language.as_str() {
-            "" => crate::i18n::SYSTEM,
-            chosen => chosen,
-        };
-        dragon_bridge_ui::text::chosen(chosen)
+    /// The language to show.
+    pub fn language(&self) -> Language {
+        self.values.language.unwrap_or_else(|| {
+            Language::from_id(dragon_bridge_ui::text::chosen(crate::i18n::SYSTEM))
+                .unwrap_or_default()
+        })
     }
 
     pub fn dark(&self, ctx: &egui::Context) -> bool {
@@ -116,6 +124,15 @@ impl Prefs {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_language_of_an_older_file_is_read() {
+        let read = |json: &str| serde_json::from_str::<Values>(json).unwrap().language;
+        assert_eq!(read(r#"{"language": "pl"}"#), Some(Language::Polish));
+        for system in [r#"{"language": "system"}"#, r#"{"language": ""}"#, "{}"] {
+            assert_eq!(read(system), None);
+        }
+    }
 
     #[test]
     fn a_change_survives_and_a_broken_file_does_not_stop_the_app() {

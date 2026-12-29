@@ -1,39 +1,51 @@
 //! From the readings of the desk to the pose of its 3D model.
 
-use dragon_bridge::models::{ControllerProfile, DashboardGauge, SimulatorState};
-use dragon_bridge_scene::Pose;
+use dragon_bridge::models::{
+    AXIS_CENTER, AXIS_MAX, ControllerProfile, DashboardGauge, KNOB_AXIS, LampColor, MAX_AXES,
+    Severity, SimulatorState,
+};
+use dragon_bridge_scene::{Light, Pose, Rgb, Side};
+use dragon_bridge_ui::rgb;
+use egui::Color32;
 
-use crate::controller::{Live, OK};
+use crate::controller::{LeverStatus, Live, Source};
+use crate::lever::TRAVEL;
 use crate::live::View;
 
 /// Buttons with a lamp, from the top left.
 pub const RINGS: [u8; 18] = [
     3, 4, 5, 8, 10, 7, 6, 11, 60, 61, 62, 63, 2, 1, 0, 38, 37, 36,
 ];
-const FULL: f32 = 16383.0;
-/// The whole travel of a lever in degrees.
-const TRAVEL: f32 = 88.6;
-/// The desk sends the levers, then the headlight knob.
-const DESK_AXES: usize = 9;
-const WHITE: u32 = 0xffffff;
-const GREY: u32 = 0x677284;
+const GREY: Color32 = rgb(0x677284);
 
-pub fn color(name: &str) -> u32 {
-    match name {
-        "red" => 0xff414a,
-        "orange" => 0xff9822,
-        "yellow" => 0xffda35,
-        "green" => 0x50ef91,
-        "blue" => 0x49b8ff,
-        _ => WHITE,
+pub fn color(of: LampColor) -> Color32 {
+    match of {
+        LampColor::Red => rgb(0xff414a),
+        LampColor::Orange => rgb(0xff9822),
+        LampColor::Yellow => rgb(0xffda35),
+        LampColor::Green => rgb(0x50ef91),
+        LampColor::Blue => rgb(0x49b8ff),
+        LampColor::White => Color32::WHITE,
     }
+}
+
+/// The 3D picture knows nothing of egui and has a colour of its own.
+pub fn scene_color(color: Color32) -> Rgb {
+    let [r, g, b, _] = color.to_array();
+    Rgb { r, g, b }
+}
+
+/// The ring of a button, glowing.
+pub fn light(button: u8, color: Color32) -> Light {
+    let color = scene_color(color);
+    Light { button, color }
 }
 
 /// Whether to draw the modular desk. Any other controller has three levers and its own buttons.
 pub fn is_desk(v: &View) -> bool {
     match &v.profile {
-        _ if v.port.is_some() => v.controller.axes.len() == DESK_AXES,
-        Some(p) => p.axes.iter().any(|a| usize::from(a.index) == DESK_AXES - 1),
+        _ if v.port.is_some() => v.controller.axes.len() == MAX_AXES,
+        Some(p) => p.axes.iter().any(|a| a.index == KNOB_AXIS),
         None => true,
     }
 }
@@ -51,13 +63,18 @@ pub fn live(v: &View) -> Option<&Live> {
         .filter(|l| connected(v) && v.config.is_some() && l.revision == revision)
 }
 
-/// The numbers of the drive lever and the train brake.
+/// The numbers of the levers on the controller, by [`Side`].
 pub fn levers(v: &View) -> [Option<usize>; 2] {
     let Some(config) = &v.config else {
         return [Some(0), Some(1)];
     };
     let find = |source| config.levers.iter().position(|l| l.source == source);
-    [6, 10].map(|first| find(first).or_else(|| find(first + 1)))
+    // Each side has room for two modules.
+    [0, 4].map(|first| find(Source::Module(first)).or_else(|| find(Source::Module(first + 1))))
+}
+
+pub fn lever(v: &View, side: Side) -> Option<usize> {
+    levers(v)[side.index()]
 }
 
 /// Where a lever stands from 0 to 1, or None without a usable reading.
@@ -67,7 +84,7 @@ pub fn position(v: &View, index: usize) -> Option<f32> {
         && live.revision == config.revision
         && let Some(reading) = live.levers.get(index)
     {
-        if reading.status != OK {
+        if reading.status != LeverStatus::Ready {
             return None;
         }
         if lever.high != lever.low {
@@ -77,31 +94,36 @@ pub fn position(v: &View, index: usize) -> Option<f32> {
     }
     let raw = *v.controller.axes.get(index)? as f32;
     let part = if lever.is_some_and(|l| l.cruise_from_stop()) {
-        // 0 to 8192 is OFF, the rest is the travel.
-        (raw - 8193.0).max(0.0) / (FULL - 8193.0)
+        // Up to the middle is OFF, the rest is the travel.
+        let first = (AXIS_CENTER + 1) as f32;
+        (raw - first).max(0.0) / (AXIS_MAX as f32 - first)
     } else {
-        raw / FULL
+        raw / AXIS_MAX as f32
     };
     (raw >= 0.0).then_some(part.clamp(0.0, 1.0))
 }
 
 pub fn pose(v: &View) -> Pose {
-    let angle = |slot: usize, way: f32| {
-        let part = levers(v)[slot].and_then(|i| position(v, i));
+    let angle = |side, way: f32| {
+        let part = lever(v, side).and_then(|i| position(v, i));
         part.map_or(0.0, |p| way * (p - 0.5) * TRAVEL)
     };
     let live = v.live.as_ref();
     let push = live.map_or(0, |l| l.knob_push);
     Pose {
-        levers: [angle(0, -1.0), angle(1, 1.0)],
+        levers: [angle(Side::Drive, -1.0), angle(Side::Brake, 1.0)],
         turns: live.map_or([0; 2], |l| [l.light_turn, l.menu_turn]),
         knobs_pressed: [push & 1 != 0, push & 2 != 0],
-        pressed: RINGS
-            .into_iter()
-            .filter(|b| v.controller.is_button_pressed(*b))
-            .collect(),
+        pressed: pressed(v),
         lights: dashboard_of(v).lights,
     }
+}
+
+/// The pressed buttons with a lamp.
+pub fn pressed(v: &View) -> Vec<u8> {
+    let mut all = RINGS.to_vec();
+    all.retain(|b| v.controller.is_button_pressed(*b));
+    all
 }
 
 /// A gauge as it is drawn: its value as text and how full its bar is.
@@ -110,20 +132,19 @@ pub struct Gauge {
     pub name: String,
     pub value: String,
     pub part: f32,
-    pub color: u32,
+    pub color: Color32,
 }
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Lamp {
     pub name: String,
     pub on: bool,
-    pub color: u32,
+    pub color: Color32,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Dashboard {
-    /// Glowing buttons with their colours.
-    pub lights: Vec<(u8, u32)>,
+    pub lights: Vec<Light>,
     pub lamps: Vec<Lamp>,
     pub gauges: Vec<Gauge>,
 }
@@ -153,12 +174,13 @@ pub fn dashboard(
                 .iter()
                 .rev()
                 .find(|l| l.button == Some(button) && on(&l.mqtt_topic))
-                .map(|l| color(&l.color));
-            match mask {
-                Some(mask) if mask >> button & 1 == 0 => None,
-                Some(_) => Some((button, lit.unwrap_or(WHITE))),
-                None => Some((button, lit?)),
-            }
+                .map(|l| color(l.color));
+            let color = match mask {
+                Some(mask) if mask >> button & 1 == 0 => return None,
+                Some(_) => lit.unwrap_or(Color32::WHITE),
+                None => lit?,
+            };
+            Some(light(button, color))
         })
         .collect();
     // SHP and CA take a row of their own.
@@ -169,7 +191,7 @@ pub fn dashboard(
         .map(|l| Lamp {
             name: l.name.clone(),
             on: on(&l.mqtt_topic),
-            color: color(&l.color),
+            color: color(l.color),
         })
         .collect();
     let gauges = profile
@@ -205,10 +227,10 @@ fn gauge(g: &DashboardGauge, value: Option<f64>) -> Gauge {
         name,
         value: format!("{v:.*} {}", usize::from(g.decimals), g.unit),
         part: crate::number::narrow(part),
-        color: color(match zone.map(|z| z.severity.as_str()) {
-            Some("critical") => "red",
-            Some("warning") => "yellow",
-            _ => "green",
+        color: color(match zone.map(|z| z.severity) {
+            Some(Severity::Critical) => LampColor::Red,
+            Some(Severity::Warning) => LampColor::Yellow,
+            _ => LampColor::Green,
         }),
     }
 }
@@ -238,11 +260,11 @@ mod tests {
         v.simulator.lamps.insert(led.mqtt_topic, true);
         (v.simulator.timestamp, v.game) = (1, true);
         let button = led.button.unwrap();
-        assert_eq!(pose(&v).lights, [(button, color(&led.color))]);
+        assert_eq!(pose(&v).lights, [light(button, color(led.color))]);
         v.live =
             serde_json::from_str(r#"{"levers":[],"lampSupply":true,"lights":"8000000000000000"}"#)
                 .ok();
-        assert_eq!(pose(&v).lights, [(63, WHITE)]);
+        assert_eq!(pose(&v).lights, [light(63, Color32::WHITE)]);
     }
 
     #[test]
@@ -278,15 +300,19 @@ mod tests {
             dashboard(Some(&p), Some(&s), None)
                 .lights
                 .iter()
-                .any(|l| l.0 == 6)
+                .any(|l| l.button == 6)
         );
         let d = dashboard(Some(&p), Some(&s), Some(1 << 63));
-        assert_eq!(d.lights.iter().map(|l| l.0).collect::<Vec<_>>(), [63]);
+        assert_eq!(d.lights.iter().map(|l| l.button).collect::<Vec<_>>(), [63]);
         assert!(d.lamps[0].on);
         let g = &d.gauges[0];
         assert_eq!(
             (g.value.as_str(), g.part, g.color),
-            ("3.8 bar", crate::number::narrow(3.8 / 6.0), color("red"))
+            (
+                "3.8 bar",
+                crate::number::narrow(3.8 / 6.0),
+                color(LampColor::Red)
+            )
         );
         assert!(dashboard(Some(&p), None, None).lights.is_empty());
         assert_eq!(dashboard(Some(&p), None, None).gauges[0].value, "—");

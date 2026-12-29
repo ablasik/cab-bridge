@@ -57,10 +57,14 @@ fn new_detent_restores_to_the_selected_angle_without_shifting_neutral_or_emergen
         let x = f64::from(pt.x);
         assert!(sample_force(&points, x, 2.4) <= sample_force(&points, x, -2.4));
     }
-    let (mut x, mut velocity) = (14.0, 0.0);
+    let mut motion = Motion {
+        x: 14.0,
+        velocity: 0.0,
+    };
     for _ in 0..100 {
-        (x, velocity) = release(&points, &p, x, velocity, 0.016);
+        motion = release(&points, &p, motion, 0.016);
     }
+    let Motion { x, velocity } = motion;
     assert!(x > 15.0 && x < 16.0, "{x}");
     assert!(velocity.abs() < 0.0001);
 }
@@ -168,23 +172,25 @@ fn every_limit_of_the_table_has_its_reason() {
 #[test]
 fn a_point_moves_only_as_far_as_the_limits_let_it() {
     let (p, band) = (base(), band());
+    let moved = |i, ways, x, force| move_point(&p, i, ways, &band, Spot { x, force });
+    let away = Ways::One(Way::Away);
     let locked = p.points.iter().position(|k| band.locked(k.x)).unwrap();
     assert_eq!(
-        move_point(&p, locked, Way::Away, true, &band, 0, 0),
+        moved(locked, Ways::Both, 0, 0),
         None,
         "the emergency segment does not move"
     );
     let at = p.points.iter().position(|k| k.x == 4180).unwrap();
-    assert_eq!(move_point(&p, at, Way::Away, true, &band, 0, 0), None);
-    let moved = move_point(&p, at, Way::Away, true, &band, 9999, 9999).unwrap();
-    assert_eq!(moved.points[at].x, p.points[at + 1].x - 1);
-    assert!(moved.points[at].back <= 600);
-    assert_eq!(validate(&moved.points, &band), None);
+    assert_eq!(moved(at, Ways::Both, 0, 0), None);
+    let far = moved(at, Ways::Both, 9999, 9999).unwrap();
+    assert_eq!(far.points[at].x, p.points[at + 1].x - 1);
+    assert!(far.points[at].back <= 600);
+    assert_eq!(validate(&far.points, &band), None);
     // One direction alone stays at most 3 N from the other one, and never above it.
-    let moved = move_point(&p, at, Way::Away, false, &band, 4180, -600).unwrap();
-    assert!(moved.points[at].back - moved.points[at].away <= 300);
-    let moved = move_point(&p, at, Way::Away, false, &band, 4180, 600).unwrap();
-    assert!(moved.points[at].away <= moved.points[at].back);
+    let low = moved(at, away, 4180, -600).unwrap();
+    assert!(low.points[at].back - low.points[at].away <= 300);
+    let high = moved(at, away, 4180, 600).unwrap();
+    assert!(high.points[at].away <= high.points[at].back);
 }
 
 #[test]
@@ -203,10 +209,15 @@ fn the_neutral_point_of_the_desk_moves_the_protected_segment() {
 #[test]
 fn vehicle_links_are_independent_per_side_and_removed_with_the_document() {
     let (mut saved, mut links) = (vec![json!({ "from": "a later version" })], BTreeMap::new());
-    links.insert(binding("Impuls", 0), "Training".to_owned());
+    assert_eq!(
+        binding("Impuls", Side::Brake),
+        r#"["Impuls",1]"#,
+        "as it is saved"
+    );
+    links.insert(binding("Impuls", Side::Drive), "Training".to_owned());
     assert!(upsert(&mut saved, &base()));
-    assert_eq!(links.get(&binding("Impuls", 1)), None);
-    assert_eq!(links.get(&binding("Traxx", 0)), None);
+    assert_eq!(links.get(&binding("Impuls", Side::Brake)), None);
+    assert_eq!(links.get(&binding("Traxx", Side::Drive)), None);
     assert!(upsert(
         &mut saved,
         &Profile {

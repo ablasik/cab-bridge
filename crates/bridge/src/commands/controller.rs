@@ -1,133 +1,196 @@
-use std::sync::Mutex;
-
 use serde_json::Value;
 
 use crate::serial::settings_page;
-use crate::state::{AppState, Bridge};
+use crate::state::Bridge;
 
-fn ask(state: &Mutex<AppState>, path: &str, form: Option<String>) -> Result<String, String> {
+/// Asks the settings page of the desk. A form changes something there. It may take a moment: not for the thread of the
+/// window.
+fn ask(app: &Bridge, path: &str, form: Option<&str>) -> Result<String, String> {
     let (port, key) = {
-        let s = state.lock().unwrap_or_else(|e| e.into_inner());
+        let s = app.lock();
         (s.serial_port.clone(), s.user_settings.desk_key.clone())
     };
     let port = port.ok_or("Controller not connected")?;
-    settings_page::request(&port, path, form.as_deref(), key.as_deref())
+    settings_page::request(&port, path, form, key.as_deref())
 }
 
-fn ask_json(state: &Mutex<AppState>, path: &str) -> Result<Value, String> {
-    serde_json::from_str(&ask(state, path, None)?).map_err(|e| e.to_string())
+fn read(app: &Bridge, path: &str) -> Result<Value, String> {
+    serde_json::from_str(&ask(app, path, None)?).map_err(|e| e.to_string())
 }
 
-// Async: the controller may take a moment to answer and must not freeze the window.
+fn change(app: &Bridge, path: &str, form: &str) -> Result<(), String> {
+    ask(app, path, Some(form)).map(drop)
+}
+
 pub fn controller_config(app: &Bridge) -> Result<Value, String> {
-    let state = app.state();
-    ask_json(state, "/api/config")
+    read(app, "/api/config")
 }
 
 pub fn controller_state(app: &Bridge) -> Result<Value, String> {
-    let state = app.state();
-    ask_json(state, "/api/state")
+    read(app, "/api/state")
 }
 
-pub fn set_haptics(
-    lever: u8,
-    feel: u8,
-    strength: u8,
-    damping: u8,
-    revision: u32,
-    app: &Bridge,
-) -> Result<(), String> {
-    let state = app.state();
+/// The factory feel of a lever and how strongly it acts.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Tuning {
+    /// The number of the feel, 0 for no force.
+    pub feel: u8,
+    /// In percent, as is the damping.
+    pub strength: u8,
+    pub damping: u8,
+}
+
+/// The desk refuses a lever that was read before its last change, its `revision`.
+pub fn set_haptics(lever: u8, tuning: Tuning, revision: u32, app: &Bridge) -> Result<(), String> {
+    let Tuning {
+        feel,
+        strength,
+        damping,
+    } = tuning;
     let form = format!(
         "lever={lever}&feel={feel}&strength={strength}&damping={damping}&revision={revision}"
     );
-    ask(state, "/api/haptics", Some(form)).map(drop)
+    change(app, "/api/haptics", &form)
 }
 
 pub fn test_lamps(enabled: bool, app: &Bridge) -> Result<(), String> {
-    let state = app.state();
-    ask(
-        state,
-        "/api/test-lamps",
-        Some(format!("enabled={}", u8::from(enabled))),
-    )
-    .map(drop)
+    let form = format!("enabled={}", u8::from(enabled));
+    change(app, "/api/test-lamps", &form)
 }
 
-#[derive(serde::Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum CurveMode {
-    Trial,
-    Apply,
-    Stop,
+/// The force at an angle, on the way from the driver and back. In 0.01 degrees and 0.01 N.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CurvePoint {
+    pub x: i16,
+    pub away: i16,
+    pub back: i16,
 }
 
-#[derive(serde::Deserialize)]
-pub struct CurveRequest {
-    pub lever: u8,
-    pub mode: CurveMode,
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Curve {
+    /// Of the settings it was made on: the desk refuses a curve for older ones.
     pub revision: u32,
+    /// The number of the factory feel it was made from.
     pub base: u8,
     pub strength: u8,
     pub damping: u8,
-    pub points: Vec<[i16; 3]>,
+    pub points: Vec<CurvePoint>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CurveCommand {
+    /// Some seconds with little force.
+    Trial(Curve),
+    /// Until the desk is disconnected or its settings change.
+    Apply(Curve),
+    /// Back to the factory feel.
+    Stop,
+}
+
+/// What one lever should do with a force curve.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CurveRequest {
+    pub lever: u8,
+    pub command: CurveCommand,
 }
 
 impl CurveRequest {
+    pub fn stop(lever: u8) -> Self {
+        let command = CurveCommand::Stop;
+        Self { lever, command }
+    }
+
     fn form(&self) -> Result<String, String> {
-        let mode = match self.mode {
-            CurveMode::Trial => "trial",
-            CurveMode::Apply => "apply",
-            CurveMode::Stop => return Ok(format!("lever={}&mode=stop", self.lever)),
+        let lever = self.lever;
+        let (mode, curve) = match &self.command {
+            CurveCommand::Trial(curve) => ("trial", curve),
+            CurveCommand::Apply(curve) => ("apply", curve),
+            CurveCommand::Stop => return Ok(format!("lever={lever}&mode=stop")),
         };
-        if !(2..=80).contains(&self.points.len()) {
+        if !(2..=80).contains(&curve.points.len()) {
             return Err("Invalid curve".into());
         }
-        let points = self
+        let points: Vec<_> = curve
             .points
             .iter()
-            .map(|[x, a, b]| format!("{x}:{a}:{b}"))
-            .collect::<Vec<_>>()
-            .join(",");
+            .map(|p| format!("{}:{}:{}", p.x, p.away, p.back))
+            .collect();
         Ok(format!(
-            "lever={}&mode={mode}&revision={}&base={}&strength={}&damping={}&points={points}",
-            self.lever, self.revision, self.base, self.strength, self.damping
+            "lever={lever}&mode={mode}&revision={}&base={}&strength={}&damping={}&points={}",
+            curve.revision,
+            curve.base,
+            curve.strength,
+            curve.damping,
+            points.join(",")
         ))
     }
 }
 
-pub fn set_curve(request: CurveRequest, app: &Bridge) -> Result<(), String> {
-    let state = app.state();
-    ask(state, "/api/curve", Some(request.form()?)).map(drop)
+pub fn set_curve(request: &CurveRequest, app: &Bridge) -> Result<(), String> {
+    change(app, "/api/curve", &request.form()?)
 }
 
-/// Zones are percentages of the travel. `brake` is a lever with two ends and no neutral position. The controller refuses
-/// a lever that was read before its last change, its `revision`.
+/// What the desk keeps of a lever beside its range.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct LeverSettings {
+    /// Neutral and emergency zone in percent of the travel.
+    pub zone: f64,
+    pub emergency: f64,
+    /// A lever with two ends and no neutral position.
+    pub brake: bool,
+}
+
+/// The desk refuses a lever that was read before its last change, its `revision`.
 pub fn set_lever(
     lever: u8,
-    zone: f64,
-    emergency: f64,
-    brake: bool,
+    settings: LeverSettings,
     revision: Option<u32>,
     app: &Bridge,
 ) -> Result<(), String> {
-    let state = app.state();
+    let LeverSettings {
+        zone,
+        emergency,
+        brake,
+    } = settings;
     let brake = u8::from(brake);
     let mut form = format!("lever={lever}&zone={zone}&emergency={emergency}&brake={brake}");
     if let Some(revision) = revision {
         form += &format!("&revision={revision}");
     }
-    ask(state, "/api/lever", Some(form)).map(drop)
+    change(app, "/api/lever", &form)
 }
 
-/// Store the current position as "low", "neutral" or "high".
-pub fn calibrate_lever(lever: u8, point: String, app: &Bridge) -> Result<(), String> {
-    let state = app.state();
-    if !["low", "neutral", "high"].contains(&point.as_str()) {
-        return Err(format!("Unknown lever position '{point}'"));
+/// A position of a lever that the desk stores.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LeverPoint {
+    Low,
+    Neutral,
+    High,
+}
+
+impl LeverPoint {
+    /// Its bit in the stored points of a lever (src-firmware/firmware/lever.h).
+    pub fn bit(self) -> u8 {
+        match self {
+            Self::Low => 1,
+            Self::Neutral => 2,
+            Self::High => 4,
+        }
     }
-    let form = format!("lever={lever}&point={point}");
-    ask(state, "/api/calibrate", Some(form)).map(drop)
+}
+
+/// Store the current position.
+pub fn calibrate_lever(lever: u8, point: LeverPoint, app: &Bridge) -> Result<(), String> {
+    let point = match point {
+        LeverPoint::Low => "low",
+        LeverPoint::Neutral => "neutral",
+        LeverPoint::High => "high",
+    };
+    change(
+        app,
+        "/api/calibrate",
+        &format!("lever={lever}&point={point}"),
+    )
 }
 
 /// Writes a force curve where the owner chose to keep it.
@@ -145,26 +208,26 @@ pub fn export_curve(path: &std::path::Path, json: &str) -> Result<(), String> {
 }
 
 #[cfg(test)]
-mod curve_tests {
+mod tests {
     use super::*;
+
     #[test]
-    fn curve_form_has_only_bounded_numeric_fields_and_stop_is_independent() {
-        let mut r = CurveRequest {
-            lever: 1,
-            mode: CurveMode::Trial,
+    fn a_curve_has_a_bounded_number_of_points_and_a_stop_needs_none() {
+        let point = |x, away, back| CurvePoint { x, away, back };
+        let curve = |points| Curve {
+            revision: 13,
             base: 10,
             strength: 60,
             damping: 35,
-            revision: 13,
-            points: vec![[-4444, 10, 20], [4444, -30, -20]],
+            points,
         };
+        let form = |command| CurveRequest { lever: 1, command }.form();
+        let good = curve(vec![point(-4444, 10, 20), point(4444, -30, -20)]);
         assert_eq!(
-            r.form().unwrap(),
+            form(CurveCommand::Trial(good)).unwrap(),
             "lever=1&mode=trial&revision=13&base=10&strength=60&damping=35&points=-4444:10:20,4444:-30:-20"
         );
-        r.points = vec![[0, 0, 0]; 81];
-        assert!(r.form().is_err());
-        r.mode = CurveMode::Stop;
-        assert_eq!(r.form().unwrap(), "lever=1&mode=stop");
+        assert!(form(CurveCommand::Apply(curve(vec![point(0, 0, 0); 81]))).is_err());
+        assert_eq!(form(CurveCommand::Stop).unwrap(), "lever=1&mode=stop");
     }
 }

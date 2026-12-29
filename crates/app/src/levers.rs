@@ -1,30 +1,25 @@
 //! The levers: their function in the game, zones, steps and calibration.
 
-use crate::number;
-use dragon_bridge::models::AxisMapping;
+use dragon_bridge::models::{AXIS_CENTER, AXIS_MAX, AxisMapping, KNOB_AXIS, axis_at};
+use dragon_bridge_scene::Side;
 use dragon_bridge_ui as kit;
 use egui::{RichText, Ui};
 
-use crate::controller::Problem;
+use crate::controller::{LeverStatus, Problem, Source};
+use crate::desk_buttons::EMERGENCY_BUTTON;
 use crate::i18n::{self, tr};
-use crate::lever::{cruise_travel, is_calibrated, needs_manual_neutral};
+use crate::lever::{TRAVEL, cruise_travel, is_calibrated, needs_manual_neutral};
 use crate::levers_assignment::{function, steps};
 use crate::levers_calibration::{Calibration, kind, without_desk};
-use crate::levers_haptics::Tuning;
+use crate::levers_haptics::{Tuned, Tuning};
 use crate::levers_picture::Frames;
-use crate::levers_widgets::alert;
+use crate::levers_widgets::{fault, warning};
+use crate::number;
 use crate::page::{Content, Cx};
 use crate::readout::{Readout, read_lever};
 use crate::twin;
 use crate::widgets::{self, heading, note};
 use dragon_bridge_ui::Palette;
-
-/// Bit the desk sets while a lever is pushed into its emergency zone.
-const EMERGENCY_BUTTON: u8 = 9;
-/// The headlight knob comes after the levers.
-const KNOB_AXIS: u8 = 8;
-/// The whole travel of a lever in degrees.
-const TRAVEL: f32 = 88.6;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 enum Tab {
@@ -44,13 +39,21 @@ impl Tab {
     }
 }
 
+/// What unfinished input belongs to.
+#[derive(Clone, Copy, PartialEq)]
+struct Subject {
+    index: usize,
+    source: Source,
+    tab: Tab,
+}
+
 #[derive(Default)]
 pub struct Levers {
     tab: Tab,
     /// The last pass that drew the panel: a gap means the page was left.
     drawn: u64,
     /// What the unfinished input below belongs to.
-    of: Option<(usize, u8, Tab)>,
+    of: Option<Subject>,
     captured: Option<Vec<i32>>,
     calibration: Calibration,
     tuning: Tuning,
@@ -63,8 +66,8 @@ struct Chosen {
     indexes: Vec<usize>,
     index: usize,
     two_ends: bool,
-    /// 0 is the drive lever, 1 the train brake of the desk.
-    side: Option<usize>,
+    /// None for a lever that the desk does not have.
+    side: Option<Side>,
     /// The reading for the picture and the bar.
     visual: i32,
     /// Where the desk lever stands from 0 to 1.
@@ -94,7 +97,11 @@ impl Chosen {
         axes.retain(|a| a.index != KNOB_AXIS);
         let config = v.config.as_ref();
         let connected = config.into_iter().flat_map(|c| {
-            let used = c.levers.iter().enumerate().filter(|(_, l)| l.source != 0);
+            let used = c
+                .levers
+                .iter()
+                .enumerate()
+                .filter(|(_, l)| l.source != Source::Off);
             used.map(|(i, _)| i)
         });
         let mut indexes: Vec<usize> = axes.iter().map(|a| usize::from(a.index)).collect();
@@ -108,7 +115,7 @@ impl Chosen {
         let axis = axes.iter().find(|a| usize::from(a.index) == index);
         let lever = config.and_then(|c| c.levers.get(index));
         let two_ends = lever.map_or_else(
-            || axis.is_some_and(|a| a.step_labels.len() > 1 && a.neutral.is_none()),
+            || axis.is_some_and(|a| a.is_labelled() && a.neutral.is_none()),
             |l| l.brake,
         );
         let raw = v
@@ -118,21 +125,22 @@ impl Chosen {
             .copied()
             .unwrap_or(-1);
         let desk = twin::is_desk(v);
-        let side = twin::levers(v).iter().position(|l| *l == Some(index));
+        let mut sides = Side::ALL.into_iter();
+        let side = sides.find(|side| twin::lever(v, *side) == Some(index));
         let position = side
             .filter(|_| v.port.is_some() && desk && v.receiving())
             .and_then(|_| twin::position(v, index));
         let cruise = lever.is_some_and(|l| l.cruise_from_stop());
         let visual = match (cruise, position) {
             (false, _) => raw,
-            (true, Some(part)) => number::whole((part * 16383.0).into()),
+            (true, Some(part)) => axis_at(part.into()),
             (true, None) => cruise_travel(raw),
         };
         let emergency =
             desk && !two_ends && !cruise && v.controller.is_button_pressed(EMERGENCY_BUTTON);
-        let language = dragon_bridge_ui::text::language();
+        let language = crate::i18n::language();
         let readout = read_lever(axis, raw, emergency, language);
-        let off = axis.is_some_and(|a| a.off_below.is_some()) && (0..=8192).contains(&raw);
+        let off = axis.is_some_and(|a| a.off_below.is_some()) && (0..=AXIS_CENTER).contains(&raw);
         Some(Self {
             indexes,
             index,
@@ -148,20 +156,22 @@ impl Chosen {
 }
 
 /// What is wrong with a lever, by its status.
-fn problem(status: u8) -> Option<&'static str> {
+fn problem(status: LeverStatus) -> Option<&'static str> {
     Some(match status {
-        2 => tr(
+        LeverStatus::NoSensor => tr(
             "The desk gets no angle from this lever. Its settings page names the reason under Diagnosis.",
         ),
-        3 => tr(
+        LeverStatus::NoMagnet => tr(
             "The sensor does not see the magnet of this lever. Check that the cap with the magnet sits on the axle up to its stop.",
         ),
-        4 => tr("Store both ends of the travel to use this lever."),
-        5 => tr(
+        LeverStatus::NotCalibrated => tr("Store both ends of the travel to use this lever."),
+        LeverStatus::Searching => tr(
             "This lever looks for its zero and moves by itself. Keep your hands off it for some seconds.",
         ),
-        6 => tr("This lever needs a USB-C charger with 20 V and 1.5 A (30 W or more)."),
-        _ => return None,
+        LeverStatus::NoPower => {
+            tr("This lever needs a USB-C charger with 20 V and 1.5 A (30 W or more).")
+        }
+        LeverStatus::Off | LeverStatus::Ready | LeverStatus::Unknown(_) => return None,
     })
 }
 
@@ -183,11 +193,11 @@ impl Levers {
                 ui.label(RichText::new(value).font(heading(14.0)).color(p.warning));
             });
         });
-        widgets::bar(ui, chosen.visual.max(0) as f32 / 16383.0);
+        widgets::bar(ui, chosen.visual.max(0) as f32 / AXIS_MAX as f32);
         let detail = if chosen.visual < 0 {
             tr("No desk frames").to_owned()
-        } else if let Some((at, of)) = r.step {
-            let (n, total) = ((at + 1).to_string(), of.to_string());
+        } else if let Some(step) = r.step {
+            let (n, total) = ((step.at + 1).to_string(), step.count.to_string());
             i18n::format("Position {n} of {total}", &[("n", &n), ("total", &total)])
         } else {
             r.detail.map_or(String::new(), |d| tr(d).to_owned())
@@ -208,16 +218,15 @@ impl Levers {
             without_desk(ui);
         }
         if calibration && cx.v.problem() == Some(Problem::Unreachable) {
-            alert(
+            warning(
                 ui,
-                false,
                 tr("The settings of the desk are not reachable"),
-                Some(tr(
+                tr(
                     "The levers still work. Windows 10 has no driver for the USB network of the desk: connect over Wi-Fi there.",
-                )),
+                ),
             );
         }
-        let neutral_missing = status == Some(4)
+        let neutral_missing = status == Some(LeverStatus::NotCalibrated)
             && lever
                 .as_ref()
                 .is_some_and(|l| is_calibrated(l) && needs_manual_neutral(l));
@@ -229,17 +238,17 @@ impl Levers {
             status.and_then(problem)
         };
         if let Some(wrong) = wrong {
-            alert(ui, true, wrong, None);
+            fault(ui, wrong);
         }
         let mut first = true;
-        if calibration && let Some(lever) = lever.as_ref().filter(|l| l.source != 0) {
+        if calibration && let Some(lever) = lever.as_ref().filter(|l| l.source != Source::Off) {
             self.calibration.show(ui, cx, index, lever, raw);
             kind(ui, cx, &self.calibration, index, chosen.two_ends, false);
         }
         if !calibration {
             let axis = chosen.axis();
-            if let Some(axis) = axis.filter(|a| a.step_labels.len() > 1) {
-                let step = chosen.readout.step.map(|s| s.0);
+            if let Some(axis) = axis.filter(|a| a.is_labelled()) {
+                let step = chosen.readout.step.map(|s| s.at);
                 steps(ui, cx, axis, step, &mut self.captured, first);
                 first = false;
             }
@@ -283,28 +292,29 @@ impl Content for Levers {
                         egui::WidgetInfo::selected(egui::Role::Button, true, on, chosen.name(i))
                     });
                     if button.clicked() {
-                        cx.nav.open_lever(i, cx.nav.calibrating);
+                        let calibrating = cx.nav.calibrating;
+                        cx.nav.open_lever(i);
+                        cx.nav.calibrating = calibrating;
                     }
                 }
             });
         }
         let tunable = chosen.side.filter(|_| twin::is_desk(cx.v));
-        let tabs: Vec<Tab> = [Tab::Assignment, Tab::Haptics, Tab::Calibration]
-            .into_iter()
-            .filter(|t| *t != Tab::Haptics || tunable.is_some())
-            .collect();
+        let mut tabs = vec![Tab::Assignment, Tab::Haptics, Tab::Calibration];
+        tabs.retain(|t| *t != Tab::Haptics || tunable.is_some());
         if !tabs.contains(&self.tab) {
             self.tab = Tab::Assignment;
         }
-        let labels: Vec<&str> = tabs.iter().map(|t| t.label()).collect();
-        let mut at = tabs.iter().position(|t| *t == self.tab).unwrap_or(0);
+        let tabs: Vec<_> = tabs.into_iter().map(|t| (t, t.label())).collect();
         ui.add_space(10.0);
-        if widgets::tabs(ui, &mut at, &labels) {
-            self.tab = tabs[at];
-        }
+        kit::segmented(ui, &mut self.tab, &tabs);
         let config = cx.v.config.as_ref();
-        let source = config.and_then(|c| c.levers.get(chosen.index));
-        let of = (chosen.index, source.map_or(0, |l| l.source), self.tab);
+        let lever = config.and_then(|c| c.levers.get(chosen.index));
+        let of = Subject {
+            index: chosen.index,
+            source: lever.map(|l| l.source).unwrap_or_default(),
+            tab: self.tab,
+        };
         if self.of.replace(of) != Some(of) {
             self.captured = None;
             self.calibration.reset();
@@ -313,7 +323,7 @@ impl Content for Levers {
         Self::position(ui, &chosen);
         match tunable {
             Some(side) if self.tab == Tab::Haptics => {
-                let brake = source.map_or(side == 1, |l| l.brake);
+                let brake = lever.map_or(side == Side::Brake, |l| l.brake);
                 let way = if brake { 1.0 } else { -1.0 };
                 let angle = chosen.position.map_or(0.0, |p| way * (p - 0.5) * TRAVEL);
                 // What the desk said before a change of the settings says nothing.
@@ -322,8 +332,13 @@ impl Content for Levers {
                         && cx.v.receiving()
                         && config.is_some_and(|c| c.revision == l.revision)
                 });
-                let index = chosen.index;
-                if self.tuning.show(ui, cx, side, index, live, angle) {
+                let shown = Tuned {
+                    side,
+                    index: chosen.index,
+                    live,
+                    angle,
+                };
+                if self.tuning.show(ui, cx, &shown) {
                     self.tab = Tab::Calibration;
                 }
             }

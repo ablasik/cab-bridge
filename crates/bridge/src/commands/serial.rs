@@ -7,7 +7,7 @@ use crate::models::AxisCalibration;
 use crate::mqtt;
 use crate::serial::{reader, wifi};
 use crate::settings;
-use crate::state::{AppState, Bridge};
+use crate::state::Bridge;
 
 pub fn list_serial_ports() -> Result<Vec<String>, String> {
     let ports = serialport::available_ports().map_err(|e| e.to_string())?;
@@ -29,18 +29,14 @@ pub fn find_controller() -> Option<String> {
 /// One connect or disconnect at a time: a second reader could not be stopped any more.
 static CHANGING: Mutex<()> = Mutex::new(());
 
-// Async: looking up a controller on Wi-Fi can take seconds and must not freeze the window.
+/// Looking up a controller on Wi-Fi can take seconds: not for the thread of the window.
 pub fn serial_connect(port: String, baud: u32, app: &Bridge) -> Result<(), String> {
-    let state = app.state();
     let _one = CHANGING.lock().unwrap_or_else(|e| e.into_inner());
     // Disconnect existing connection first
-    stop_reader(state);
+    stop_reader(app);
 
     let source: Box<dyn reader::Link> = if port == wifi::HOST {
-        let key = {
-            let s = state.lock().unwrap_or_else(|e| e.into_inner());
-            s.user_settings.desk_key.clone()
-        };
+        let key = app.lock().user_settings.desk_key.clone();
         Box::new(wifi::connect(key.as_deref())?)
     } else {
         Box::new(open_serial(&port, baud)?)
@@ -52,9 +48,8 @@ pub fn serial_connect(port: String, baud: u32, app: &Bridge) -> Result<(), Strin
 
 /// Read the controller on an open link from now on.
 pub fn attach(source: Box<dyn reader::Link>, port: String, baud: u32, app: &Bridge) {
-    let state = app.state();
     // Update state and persist for auto-reconnect. Locked first: a reader that fails at once has to find itself here.
-    let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
+    let mut s = app.lock();
     let cancel = reader::spawn(source, app.clone());
     s.serial_connected = true;
     s.serial_port = Some(port.clone());
@@ -64,9 +59,7 @@ pub fn attach(source: Box<dyn reader::Link>, port: String, baud: u32, app: &Brid
         baud,
     });
     s.user_settings.auto_connect = true;
-    if let Err(e) = s.save_settings() {
-        log::warn!("Failed to save settings: {e}");
-    }
+    s.try_save_settings();
     drop(s);
 
     app.emit(Event::Serial(SerialConnectionPayload {
@@ -106,17 +99,14 @@ fn open_serial(port: &str, baud: u32) -> Result<Box<dyn serialport::SerialPort>,
 }
 
 pub fn serial_disconnect(app: &Bridge) -> Result<(), String> {
-    let state = app.state();
     let _one = CHANGING.lock().unwrap_or_else(|e| e.into_inner());
-    stop_reader(state);
+    stop_reader(app);
 
     // Persist intent: user explicitly disconnected → don't auto-connect on next launch
     {
-        let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
+        let mut s = app.lock();
         s.user_settings.auto_connect = false;
-        if let Err(e) = s.save_settings() {
-            log::warn!("Failed to save settings: {e}");
-        }
+        s.try_save_settings();
     }
 
     app.emit(Event::Serial(SerialConnectionPayload {
@@ -135,8 +125,7 @@ pub struct SerialStatus {
 }
 
 pub fn serial_status(app: &Bridge) -> SerialStatus {
-    let state = app.state();
-    let s = state.lock().unwrap_or_else(|e| e.into_inner());
+    let s = app.lock();
     SerialStatus {
         connected: s.serial_connected,
         port: s.serial_port.clone(),
@@ -144,8 +133,8 @@ pub fn serial_status(app: &Bridge) -> SerialStatus {
 }
 
 /// Signal the reader thread to stop and clear the serial state.
-fn stop_reader(state: &Mutex<AppState>) {
-    let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
+fn stop_reader(app: &Bridge) {
+    let mut s = app.lock();
     if let Some(cancel) = s.serial_cancel.take() {
         cancel.store(true, Ordering::Relaxed);
         mqtt::link_lost(&mut s);
@@ -163,8 +152,7 @@ pub struct LastSerialConfig {
 }
 
 pub fn get_last_serial(app: &Bridge) -> Option<LastSerialConfig> {
-    let state = app.state();
-    let s = state.lock().unwrap_or_else(|e| e.into_inner());
+    let s = app.lock();
     s.user_settings
         .last_serial
         .as_ref()
@@ -178,25 +166,19 @@ pub fn get_last_serial(app: &Bridge) -> Option<LastSerialConfig> {
 /// Store the stops of a stepped lever, or none for even spacing.
 pub fn save_calibration(
     axis_index: u8,
-    step_thresholds: Vec<i32>,
-    hysteresis: i32,
+    stops: AxisCalibration,
     app: &Bridge,
 ) -> Result<(), String> {
-    let state = app.state();
-    let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
+    let mut s = app.lock();
     let profile_name = s
         .active_profile
         .as_ref()
         .map(|p| p.name.clone())
         .ok_or_else(|| "No active profile".to_string())?;
 
-    let cal = AxisCalibration {
-        step_thresholds,
-        hysteresis,
-    };
     // Reset stepped state for this axis when calibration changes.
     s.stepped_last_step.remove(&axis_index);
     s.user_settings
-        .set_calibration(&profile_name, axis_index, cal);
+        .set_calibration(&profile_name, axis_index, stops);
     s.save_settings()
 }

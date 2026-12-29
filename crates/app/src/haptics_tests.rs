@@ -3,14 +3,15 @@
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use dragon_bridge::commands::controller::CurveMode;
+use dragon_bridge::commands::controller::{CurveCommand, CurveRequest};
+use dragon_bridge_scene::Side;
 use egui::{Event, Key, Modifiers, vec2};
 use egui_kittest::kittest::Queryable as _;
 
 use crate::haptics_curve::library;
 use crate::page::Page;
 use crate::prefs::Theme;
-use crate::testing::{Window, picture, window};
+use crate::testing::{Language, Window, picture, window};
 
 const TEST: &str = "Test 5 s · 25%";
 const APPLY: &str = "Apply for session";
@@ -19,22 +20,23 @@ const LIVE: &str = r#"{"revision":7,"lampSupply":true,"powerBoard":true,"playing
     {"raw":8192,"value":8192,"status":1,"temperature":35,"motor":3},
     {"raw":0,"value":0,"status":1,"temperature":35,"motor":3}]}"#;
 
-/// Mode, lever, revision and number of points of every request.
-type Sent = Arc<Mutex<Vec<(&'static str, u8, u32, usize)>>>;
+/// Every request the page sent.
+type Sent = Arc<Mutex<Vec<CurveRequest>>>;
 
-fn desk(language: &str) -> (Window, Sent) {
+fn mode(request: &CurveRequest) -> &'static str {
+    match request.command {
+        CurveCommand::Trial(_) => "trial",
+        CurveCommand::Apply(_) => "apply",
+        CurveCommand::Stop => "stop",
+    }
+}
+
+fn desk(language: Language) -> (Window, Sent) {
     let mut window = window(language, Page::Haptics);
     let sent = Sent::default();
     let log = sent.clone();
     window.state_mut().pages.haptics.device.send = Arc::new(move |_, r| {
-        let mode = match r.mode {
-            CurveMode::Trial => "trial",
-            CurveMode::Apply => "apply",
-            CurveMode::Stop => "stop",
-        };
-        log.lock()
-            .unwrap()
-            .push((mode, r.lever, r.revision, r.points.len()));
+        log.lock().unwrap().push(r.clone());
         Ok(())
     });
     // Without a port the app does not ask the desk, so the made-up answers stay.
@@ -50,7 +52,7 @@ fn desk(language: &str) -> (Window, Sent) {
 }
 
 /// The requests once `n` of them arrived.
-fn sent(sent: &Sent, n: usize) -> Vec<(&'static str, u8, u32, usize)> {
+fn sent(sent: &Sent, n: usize) -> Vec<CurveRequest> {
     let since = Instant::now();
     while sent.lock().unwrap().len() < n && since.elapsed() < Duration::from_secs(5) {
         std::thread::sleep(Duration::from_millis(5));
@@ -60,7 +62,7 @@ fn sent(sent: &Sent, n: usize) -> Vec<(&'static str, u8, u32, usize)> {
 }
 
 fn modes(log: &Sent, n: usize) -> Vec<&'static str> {
-    sent(log, n).iter().map(|r| r.0).collect()
+    sent(log, n).iter().map(mode).collect()
 }
 
 fn click(window: &mut Window, label: &str) {
@@ -93,7 +95,7 @@ fn haptics(window: &Window) -> &super::Haptics {
 
 #[test]
 fn a_trial_is_sent_only_after_the_question_with_the_revision_of_the_click() {
-    let (mut window, log) = desk("en");
+    let (mut window, log) = desk(Language::English);
     click(&mut window, TEST);
     window.get_by_label(
         "Release the lever and clear its travel. Test at 25% for up to five seconds?",
@@ -104,16 +106,16 @@ fn a_trial_is_sent_only_after_the_question_with_the_revision_of_the_click() {
     assert!(sent(&log, 0).is_empty());
     confirm(&mut window, TEST);
     let requests = sent(&log, 1);
-    assert_eq!(
-        (requests[0].0, requests[0].1, requests[0].2),
-        ("trial", 0, 7)
-    );
-    assert!(requests[0].3 >= 2 && requests[0].3 <= 80);
+    let CurveCommand::Trial(curve) = &requests[0].command else {
+        panic!("{:?} is no trial", requests[0]);
+    };
+    assert_eq!((requests[0].lever, curve.revision), (0, 7));
+    assert!((2..=80).contains(&curve.points.len()));
 }
 
 #[test]
 fn a_desk_that_changed_or_a_game_that_started_refuses_the_confirmed_curve() {
-    let (mut window, log) = desk("en");
+    let (mut window, log) = desk(Language::English);
     click(&mut window, APPLY);
     window.state().link.change(|v| {
         v.config.as_mut().unwrap().revision = Some(8);
@@ -140,7 +142,7 @@ fn a_desk_that_changed_or_a_game_that_started_refuses_the_confirmed_curve() {
 
 #[test]
 fn escape_and_space_stop_a_curve_on_the_desk_and_nothing_else_takes_them() {
-    let (mut window, log) = desk("en");
+    let (mut window, log) = desk(Language::English);
     press(&mut window, Key::Escape);
     press(&mut window, Key::Space);
     assert!(sent(&log, 0).is_empty());
@@ -169,7 +171,7 @@ fn stops_unseen(change: fn(&mut crate::live::View)) {
         click,
     ];
     for way in ways {
-        let (mut window, log) = desk("en");
+        let (mut window, log) = desk(Language::English);
         confirm(&mut window, APPLY);
         assert_eq!(modes(&log, 1), ["apply"]);
         window.state().link.change(change);
@@ -194,25 +196,26 @@ fn an_applied_curve_stops_when_the_state_of_the_desk_is_missing() {
 
 #[test]
 fn an_applied_curve_stops_from_the_page_of_the_other_lever() {
-    let (mut window, log) = desk("en");
+    let (mut window, log) = desk(Language::English);
     confirm(&mut window, APPLY);
-    window.state_mut().pages.haptics.start.side = 1;
+    window.state_mut().pages.haptics.start.side = Side::Brake;
     window.run();
     press(&mut window, Key::Escape);
     let requests = sent(&log, 2);
-    assert_eq!((requests[1].0, requests[1].1), ("stop", 0));
+    assert_eq!(requests[1], CurveRequest::stop(0));
 }
 
 #[test]
 fn a_stop_that_failed_can_be_sent_again_and_is_when_the_app_closes() {
-    let (mut window, _) = desk("en");
+    let (mut window, _) = desk(Language::English);
     let log = Sent::default();
     let calls = log.clone();
     window.state_mut().pages.haptics.device.send = Arc::new(move |_, r| {
-        let stop = matches!(r.mode, CurveMode::Stop);
-        let mode = if stop { "stop" } else { "apply" };
-        calls.lock().unwrap().push((mode, r.lever, 0, 0));
-        if stop { Err("timeout".into()) } else { Ok(()) }
+        calls.lock().unwrap().push(r.clone());
+        match r.command {
+            CurveCommand::Stop => Err("timeout".into()),
+            CurveCommand::Trial(_) | CurveCommand::Apply(_) => Ok(()),
+        }
     });
     confirm(&mut window, APPLY);
     assert_eq!(modes(&log, 1), ["apply"]);
@@ -228,7 +231,7 @@ fn a_stop_that_failed_can_be_sent_again_and_is_when_the_app_closes() {
 #[test]
 fn a_lost_desk_has_no_curve_to_stop() {
     use dragon_bridge::events::Event::Serial;
-    let (mut window, log) = desk("en");
+    let (mut window, log) = desk(Language::English);
     confirm(&mut window, APPLY);
     assert_eq!(modes(&log, 1), ["apply"]);
     let gone = dragon_bridge::events::SerialConnectionPayload {
@@ -249,7 +252,7 @@ fn a_lost_desk_has_no_curve_to_stop() {
 
 #[test]
 fn a_question_about_the_motor_goes_away_with_the_desk() {
-    let (mut window, _) = desk("en");
+    let (mut window, _) = desk(Language::English);
     click(&mut window, APPLY);
     assert!(haptics(&window).question.is_some());
     let gone = dragon_bridge::events::SerialConnectionPayload {
@@ -264,7 +267,7 @@ fn a_question_about_the_motor_goes_away_with_the_desk() {
 
 #[test]
 fn leaving_the_page_and_the_window_end_a_trial_and_an_applied_curve_stays() {
-    let (mut window, log) = desk("en");
+    let (mut window, log) = desk(Language::English);
     confirm(&mut window, TEST);
     assert_eq!(modes(&log, 1), ["trial"]);
     window.event(Event::WindowFocused(false));
@@ -295,7 +298,7 @@ fn leaving_the_page_and_the_window_end_a_trial_and_an_applied_curve_stays() {
 
 #[test]
 fn a_question_about_the_motor_goes_away_with_the_focus() {
-    let (mut window, log) = desk("en");
+    let (mut window, log) = desk(Language::English);
     click(&mut window, TEST);
     window.event(Event::WindowFocused(false));
     window.run();
@@ -305,7 +308,7 @@ fn a_question_about_the_motor_goes_away_with_the_focus() {
 
 #[test]
 fn points_detents_undo_and_the_library() {
-    let (mut window, _) = desk("en");
+    let (mut window, _) = desk(Language::English);
     let start = haptics(&window).p.clone();
     assert_eq!(start.name, "S1 Impuls, drive");
     click(&mut window, "Insert point");
@@ -350,7 +353,7 @@ fn points_detents_undo_and_the_library() {
 
 #[test]
 fn a_point_is_dragged_and_leaving_with_changes_asks() {
-    let (mut window, _) = desk("en");
+    let (mut window, _) = desk(Language::English);
     let before = haptics(&window).p.clone();
     let at = before.points.iter().position(|k| k.x == 605).unwrap();
     let next = &before.points[at + 2];
@@ -377,7 +380,7 @@ fn a_point_is_dragged_and_leaving_with_changes_asks() {
 
 #[test]
 fn a_typed_value_is_taken_when_the_field_is_left() {
-    let (mut window, _) = desk("en");
+    let (mut window, _) = desk(Language::English);
     let at = haptics(&window).selected;
     let label = "Away from driver (N)";
     window.get_all_by_label(label).last().unwrap().focus();
@@ -396,7 +399,7 @@ fn a_typed_value_is_taken_when_the_field_is_left() {
 
 #[test]
 fn a_released_lever_swings_back_and_a_file_goes_out_and_comes_in() {
-    let (mut window, _) = desk("en");
+    let (mut window, _) = desk(Language::English);
     // On the flank of the neutral detent: it swings back towards the middle.
     window.state_mut().pages.haptics.simulator.seek(3.0);
     window.run();
@@ -404,7 +407,7 @@ fn a_released_lever_swings_back_and_a_file_goes_out_and_comes_in() {
     for _ in 0..3 {
         window.step();
     }
-    assert!(haptics(&window).simulator.x < 2.0);
+    assert!(haptics(&window).simulator.x() < 2.0);
     window.get_by_label("Pause").click();
     window.run();
 
@@ -440,7 +443,7 @@ fn a_released_lever_swings_back_and_a_file_goes_out_and_comes_in() {
 
 #[test]
 fn it_is_drawn_in_both_themes_and_in_the_smallest_window() {
-    let (mut window, _) = desk("pl");
+    let (mut window, _) = desk(Language::Polish);
     window.get_by_label("Edytor haptyki");
     window.set_size(vec2(1600.0, 1000.0));
     window.run();

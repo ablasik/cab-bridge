@@ -1,22 +1,22 @@
 //! The levers of a profile, with the starting values by their type.
 
 use crate::number::byte;
-use dragon_bridge::models::{AxisMapping, ControllerProfile, MAX_AXES};
+use dragon_bridge::models::{AxisMapping, ControllerProfile, MAX_AXES, ManipulatorType};
 use dragon_bridge_ui as kit;
 use egui::Ui;
 
 use super::fields::*;
 use crate::i18n::{self, tr};
 
-const TYPES: [(&str, &str); 3] = [
-    ("universal", /* tr */ "Universal"),
-    ("kombihebel", /* tr */ "Kombihebel"),
-    ("stepped", /* tr */ "Stepped"),
+const TYPES: [(ManipulatorType, &str); 3] = [
+    (ManipulatorType::Universal, /* tr */ "Universal"),
+    (ManipulatorType::Kombihebel, /* tr */ "Kombihebel"),
+    (ManipulatorType::Stepped, /* tr */ "Stepped"),
 ];
 
 /// Starting values for a lever, by its type.
 struct Preset {
-    kind: &'static str,
+    kind: ManipulatorType,
     label: &'static str,
     name: &'static str,
     min: f64,
@@ -27,7 +27,7 @@ struct Preset {
 
 const PRESETS: [Preset; 6] = [
     Preset {
-        kind: "universal",
+        kind: ManipulatorType::Universal,
         label: /* tr */ "Throttle EU07 (0–43)",
         name: /* tr */ "Throttle",
         min: 0.0,
@@ -36,7 +36,7 @@ const PRESETS: [Preset; 6] = [
         step_labels: &[],
     },
     Preset {
-        kind: "universal",
+        kind: ManipulatorType::Universal,
         label: /* tr */ "Shunt Regulator (0–6)",
         name: /* tr */ "Shunt Regulator",
         min: 0.0,
@@ -45,7 +45,7 @@ const PRESETS: [Preset; 6] = [
         step_labels: &[],
     },
     Preset {
-        kind: "universal",
+        kind: ManipulatorType::Universal,
         label: /* tr */ "AFB (0.0–1.0)",
         name: /* tr */ "AFB",
         min: 0.0,
@@ -54,7 +54,7 @@ const PRESETS: [Preset; 6] = [
         step_labels: &[],
     },
     Preset {
-        kind: "kombihebel",
+        kind: ManipulatorType::Kombihebel,
         label: /* tr */ "Drive/Brake (−1 to 1)",
         name: /* tr */ "Drive/Brake",
         min: -1.0,
@@ -63,7 +63,7 @@ const PRESETS: [Preset; 6] = [
         step_labels: &[],
     },
     Preset {
-        kind: "stepped",
+        kind: ManipulatorType::Stepped,
         label: /* tr */ "Train Brake EU07 (9 pos)",
         name: /* tr */ "Train Brake",
         min: 0.0,
@@ -82,7 +82,7 @@ const PRESETS: [Preset; 6] = [
         ],
     },
     Preset {
-        kind: "stepped",
+        kind: ManipulatorType::Stepped,
         label: /* tr */ "Brake Valve generic (12 pos)",
         name: /* tr */ "Brake Valve",
         min: 0.0,
@@ -107,7 +107,7 @@ const PRESETS: [Preset; 6] = [
 
 fn apply(axis: &mut AxisMapping, preset: &Preset) {
     axis.name = tr(preset.name).into();
-    axis.manipulator_type = preset.kind.into();
+    axis.manipulator_type = preset.kind;
     (axis.output_min, axis.output_max, axis.steps) = (preset.min, preset.max, preset.steps);
     axis.step_labels = preset.step_labels.iter().map(|l| tr(l).into()).collect();
     // They belong to the old range.
@@ -128,7 +128,7 @@ fn new_axis(index: u8) -> AxisMapping {
         step_values: Vec::new(),
         neutral: None,
         off_below: None,
-        manipulator_type: "universal".into(),
+        manipulator_type: ManipulatorType::Universal,
     }
 }
 
@@ -148,7 +148,7 @@ pub fn show(ui: &mut Ui, d: &mut ControllerProfile, open: &mut Option<usize>) {
     for (at, axis) in d.axes.iter_mut().enumerate() {
         ui.push_id(at, |ui| {
             card(ui, |ui| {
-                let kind = TYPES.iter().find(|t| t.0 == axis.manipulator_type);
+                let kind = TYPES[place_of(axis.manipulator_type, &TYPES)].1;
                 let range = i18n::format(
                     "{min} to {max}",
                     &[
@@ -156,7 +156,7 @@ pub fn show(ui: &mut Ui, d: &mut ControllerProfile, open: &mut Option<usize>) {
                         ("max", &axis.output_max.to_string()),
                     ],
                 );
-                let details = [tr(kind.unwrap_or(&TYPES[0]).1).to_owned(), range];
+                let details = [tr(kind).to_owned(), range];
                 if entry(ui, open, at, Some(axis.index), &axis.name, &details) {
                     removed = Some(at);
                 }

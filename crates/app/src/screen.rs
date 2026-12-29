@@ -1,11 +1,11 @@
 //! The functions on the screen of the desk: their order and which of them are shown.
 
-use dragon_bridge::models::ScreenControl;
+use dragon_bridge::models::{ControlType, ScreenControl};
 use dragon_bridge_ui as kit;
 use egui::{Rect, Sense, Stroke, Ui, UiBuilder, pos2, vec2};
 use egui_lucide::Lucide;
 
-use crate::controller::VehiclePage;
+use crate::controller::{VehicleMode, VehiclePage, VehicleRow};
 use crate::i18n::tr;
 use crate::lcd::{Lcd, Monitor};
 use crate::page::{Content, Cx};
@@ -56,28 +56,31 @@ pub fn preview(cx: &Cx<'_>) -> VehiclePage {
         .map_or(&[][..], |p| &p.screen_controls);
     let (items, selected) = screen_window(controls, cx.nav.screen_row);
     let rows = items.into_iter().map(|c| {
-        let value = match c.control_type.as_str() {
-            "momentary" => "",
-            "choice" => tr("Set value"),
-            _ => tr("Toggle action"),
+        let value = match c.control_type {
+            ControlType::Momentary => "",
+            ControlType::Choice => tr("Set value"),
+            ControlType::Toggle => tr("Toggle action"),
         };
-        (c.label.clone(), value.to_owned())
+        VehicleRow {
+            name: c.label.clone(),
+            value: value.to_owned(),
+        }
     });
     VehiclePage {
         selected: selected.and_then(|s| s.try_into().ok()).unwrap_or(-1),
-        mode: 0,
+        mode: VehicleMode::List,
         rows: rows.collect(),
     }
 }
 
 fn describe(c: &ScreenControl) -> String {
-    let how = match c.control_type.as_str() {
-        "choice" => {
+    let how = match c.control_type {
+        ControlType::Choice => {
             let labels: Vec<_> = c.options.iter().map(|o| o.label.as_str()).collect();
             labels.join(", ")
         }
-        "toggle" => tr("On and off").into(),
-        _ => tr("One press").into(),
+        ControlType::Toggle => tr("On and off").into(),
+        ControlType::Momentary => tr("One press").into(),
     };
     if c.confirm {
         format!("{how}. {}", tr("Asks first."))
@@ -104,23 +107,28 @@ fn arrow(ui: &mut Ui, rect: Rect, picture: Lucide, name: String, enabled: bool) 
     button.clicked()
 }
 
-struct Changes {
-    select: Option<usize>,
-    show: Option<(usize, bool)>,
-    carry: Option<(usize, usize)>,
+/// What the driver did with a row.
+enum Change {
+    Select(usize),
+    Show { at: usize, on: bool },
+    Carry { from: usize, to: usize },
 }
 
-fn row(ui: &mut Ui, at: usize, count: usize, c: &ScreenControl, chosen: bool, out: &mut Changes) {
+fn row(ui: &mut Ui, at: usize, count: usize, c: &ScreenControl, chosen: bool) -> Option<Change> {
+    let mut change = None;
     let p = Palette::get();
     let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), ROW), Sense::hover());
     let area = ui.interact(rect, ui.scope_id().with("row"), Sense::click_and_drag());
     area.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, chosen, &c.label));
     if area.clicked() {
-        out.select = Some(at);
+        change = Some(Change::Select(at));
     }
     area.dnd_set_drag_payload(at);
     if let Some(from) = area.dnd_release_payload::<usize>() {
-        out.carry = Some((*from, at));
+        change = Some(Change::Carry {
+            from: *from,
+            to: at,
+        });
     }
     if chosen {
         ui.painter().rect_filled(rect, 0.0, p.hover);
@@ -161,7 +169,10 @@ fn row(ui: &mut Ui, at: usize, count: usize, c: &ScreenControl, chosen: bool, ou
     });
     let named = |key: &str| format!("{key} {}", c.label);
     if arrow(ui, up, Lucide::ArrowUp, named(tr("Move up")), at > 0) {
-        out.carry = Some((at, at - 1));
+        change = Some(Change::Carry {
+            from: at,
+            to: at - 1,
+        });
     }
     if arrow(
         ui,
@@ -170,15 +181,18 @@ fn row(ui: &mut Ui, at: usize, count: usize, c: &ScreenControl, chosen: bool, ou
         named(tr("Move down")),
         at + 1 < count,
     ) {
-        out.carry = Some((at, at + 1));
+        change = Some(Change::Carry {
+            from: at,
+            to: at + 1,
+        });
     }
     let mut on = !c.hidden;
     let place = UiBuilder::new().max_rect(switch);
     let shown = ui.scope_builder(place, |ui| kit::switch(ui, &c.label, &mut on));
     if shown.inner.changed() {
-        out.select = Some(at);
-        out.show = Some((at, on));
+        change = Some(Change::Show { at, on });
     }
+    change
 }
 
 impl Content for Screen {
@@ -198,30 +212,29 @@ impl Content for Screen {
         );
         ui.add_space(12.0);
         ui.spacing_mut().item_spacing.y = 0.0;
-        let mut out = Changes {
-            select: None,
-            show: None,
-            carry: None,
-        };
+        let mut change = None;
         for (i, c) in controls.iter().enumerate() {
             let chosen = cx.nav.screen_row == i;
-            ui.push_id(i, |ui| row(ui, i, controls.len(), c, chosen, &mut out));
+            let row = ui.push_id(i, |ui| row(ui, i, controls.len(), c, chosen));
+            change = row.inner.or(change);
         }
-        if let Some(at) = out.select {
-            cx.nav.screen_row = at;
-        }
-        if let Some((at, on)) = out.show {
-            cx.draft.change(cx.v, |p| {
-                if let Some(c) = p.screen_controls.get_mut(at) {
-                    c.hidden = !on;
+        match change {
+            None => {}
+            Some(Change::Select(at)) => cx.nav.screen_row = at,
+            Some(Change::Show { at, on }) => {
+                cx.nav.screen_row = at;
+                cx.draft.change(cx.v, |p| {
+                    if let Some(c) = p.screen_controls.get_mut(at) {
+                        c.hidden = !on;
+                    }
+                });
+            }
+            Some(Change::Carry { from, to }) => {
+                if let Some(next) = move_item(&controls, from, to) {
+                    cx.nav.screen_row = to;
+                    cx.draft.change(cx.v, |p| p.screen_controls = next);
                 }
-            });
-        }
-        if let Some((from, to)) = out.carry
-            && let Some(next) = move_item(&controls, from, to)
-        {
-            cx.nav.screen_row = to;
-            cx.draft.change(cx.v, |p| p.screen_controls = next);
+            }
         }
     }
 
@@ -234,8 +247,7 @@ impl Content for Screen {
             .min((stage.height() - 180.0) * 1.23)
             .min(608.0);
         let case = Rect::from_center_size(stage.center(), vec2(width, (width - 32.0) / 1.5 + 32.0));
-        ui.painter()
-            .rect_filled(case, 16.0, egui::Color32::from_rgb(0x1e, 0x29, 0x3b));
+        ui.painter().rect_filled(case, 16.0, kit::rgb(0x1e293b));
         let lcd = Lcd::vehicle(preview(cx));
         ui.scope_builder(UiBuilder::new().max_rect(case.shrink(16.0)), |ui| {
             self.flat.show(ui, lcd, width - 32.0);
@@ -250,12 +262,12 @@ mod tests {
 
     use super::*;
     use crate::page::Page;
-    use crate::testing::{picture, window};
+    use crate::testing::{Language, picture, window};
 
     fn control(label: &str, hidden: bool) -> ScreenControl {
         ScreenControl {
             label: label.into(),
-            control_type: "momentary".into(),
+            control_type: ControlType::Momentary,
             mqtt_topic: String::new(),
             options: Vec::new(),
             confirm: false,
@@ -299,7 +311,7 @@ mod tests {
 
     #[test]
     fn a_function_moves_and_hides_in_the_draft() {
-        let mut window = window("en", Page::Screen);
+        let mut window = window(Language::English, Page::Screen);
         let before = shown(&window);
         picture(&mut window, "screen-light");
         let first = before[0].0.clone();
@@ -317,7 +329,7 @@ mod tests {
 
     #[test]
     fn the_screen_page_reads_well_in_polish_and_dark() {
-        let mut window = window("pl", Page::Screen);
+        let mut window = window(Language::Polish, Page::Screen);
         window.get_by_label("Ciemny").click();
         window.run();
         picture(&mut window, "screen-dark-pl");

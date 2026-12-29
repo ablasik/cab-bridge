@@ -1,12 +1,12 @@
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
-use std::sync::{Arc, Mutex, RwLock};
+use std::sync::{Arc, Mutex, MutexGuard, RwLock};
 
 use crate::events::Event;
-use crate::models::{ControllerProfile, ControllerState, SimulatorState};
+use crate::models::{ControllerProfile, ControllerState, Language, SimulatorState};
 use crate::profile::ProfileDirs;
-use crate::settings::{self, UserSettings};
+use crate::settings::{self, BridgeMode, UserSettings};
 
 type Listener = Box<dyn Fn(&Event) + Send + Sync>;
 
@@ -27,8 +27,9 @@ impl Bridge {
         }))
     }
 
-    pub fn state(&self) -> &Mutex<AppState> {
-        &self.0.state
+    /// The state for as long as the guard lives. A thread that panicked with it does not take it along.
+    pub fn lock(&self) -> MutexGuard<'_, AppState> {
+        self.0.state.lock().unwrap_or_else(|e| e.into_inner())
     }
 
     /// Called on the thread the event comes from, some with the state locked: a listener only passes it on.
@@ -71,9 +72,9 @@ pub struct AppState {
     pub drive_held: HashSet<String>,
     /// When to send every lever again, because another cab is active.
     pub resend_levers: Option<std::time::Instant>,
-    pub bridge_mode: String,
-    /// Language of the app and of the controller's screen: "en" or "pl".
-    pub language: String,
+    pub bridge_mode: BridgeMode,
+    /// Language of the app and of the controller's screen.
+    pub language: Language,
     /// Last stepped-normalization output per axis index (runtime only, not persisted).
     pub stepped_last_step: HashMap<u8, usize>,
 }
@@ -82,6 +83,13 @@ impl AppState {
     /// Persist current user settings to disk.
     pub fn save_settings(&self) -> Result<(), String> {
         settings::save(&self.settings_dir, &self.user_settings)
+    }
+
+    /// The same where a failure is no reason to stop: it only goes to the log.
+    pub fn try_save_settings(&self) {
+        if let Err(e) = self.save_settings() {
+            log::warn!("Failed to save settings: {e}");
+        }
     }
 }
 
@@ -107,8 +115,8 @@ impl Default for AppState {
             switched_on: HashSet::new(),
             drive_held: HashSet::new(),
             resend_levers: None,
-            bridge_mode: "Mqtt".to_string(),
-            language: "en".to_string(),
+            bridge_mode: BridgeMode::default(),
+            language: Language::default(),
             stepped_last_step: HashMap::new(),
         }
     }

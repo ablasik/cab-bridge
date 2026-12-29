@@ -70,10 +70,15 @@ pub const CHAPTERS: [Chapter; 8] = [
 /// The way from a chapter to the root of the site.
 const ROOT: &str = "../";
 
+pub struct Heading {
+    pub anchor: String,
+    pub words: Html,
+}
+
 pub struct Text {
     pub html: Html,
-    /// Anchor and words of the headings of the second level.
-    pub headings: Vec<(String, String)>,
+    /// Those of the second level.
+    pub headings: Vec<Heading>,
 }
 
 /// A line with its bold words, code and links. `root`: see [`address`].
@@ -160,7 +165,10 @@ impl Chapter {
         let titles = Regex::new(r#"<h2 id="([^"]*)">(.*?)</h2>"#).expect("fixed");
         let headings = titles
             .captures_iter(&html)
-            .map(|m| (m[1].to_string(), TAG.replace_all(&m[2], "").into_owned()))
+            .map(|m| Heading {
+                anchor: m[1].to_string(),
+                words: Html::from_already_escaped(TAG.replace_all(&m[2], "").into_owned()),
+            })
             .collect();
         Text {
             html: Html::from_already_escaped(html),
@@ -171,7 +179,7 @@ impl Chapter {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::{BTreeSet, HashMap};
+    use std::collections::BTreeSet;
     use std::path::Path;
     use std::process::Command;
 
@@ -180,7 +188,7 @@ mod tests {
 
     #[test]
     fn every_link_of_the_site_leads_somewhere() {
-        let pages: HashMap<_, _> = crate::pages::all("1").into_iter().collect();
+        let pages = crate::pages::all("1");
         let link = Regex::new(r#"(?:href|src)="([^"]*)""#).unwrap();
         let mut wrong = Vec::new();
         for (page, html) in &pages {
@@ -205,8 +213,7 @@ mod tests {
                         None if path.is_empty() => page,
                         None => path,
                     };
-                    let files = crate::FILES.map(|(name, _)| name);
-                    files.contains(&target)
+                    crate::ASSETS.iter().any(|a| a.name == target)
                         || target == "web.js"
                         || pages.get(target).is_some_and(|to| {
                             place.is_empty()
