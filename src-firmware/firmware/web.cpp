@@ -487,6 +487,13 @@ void Web::begin() {
   on("/draft", HTTP_POST, [] {
     if (fromConfigurator()) sendPage(fromForm(), true);
   });
+  on("/changed", HTTP_POST, [] {
+    if (!fromConfigurator()) return;
+    const Config c = inUse();
+    const InputState s = Inputs::snapshot();
+    const PageInfo info = pageInfo(false);
+    sendHtml(Page(c, c, s, info).changed([](const char* name) { return std::string(server.arg(name).c_str()); }));
+  });
   on("/save", HTTP_POST, save);
   on("/point", HTTP_POST, storePoint);
   on("/wifi", HTTP_GET, [] {
@@ -494,6 +501,7 @@ void Web::begin() {
     if (choose && Net::wifi(true).found.empty()) Net::scanWifi();
     sendWifi(choose);
   });
+  on("/wifi/password", HTTP_GET, [] { sendHtml(Page::passwordField(server.arg("needed") == "1", server.arg("show") == "1")); });
   on("/wifi/scan", HTTP_POST, [] {
     if (!fromConfigurator()) return;
     Net::scanWifi();

@@ -6,6 +6,7 @@
 #include <fstream>
 #include <initializer_list>
 #include <iterator>
+#include <map>
 #include <regex>
 #include <string>
 #include <vector>
@@ -354,6 +355,20 @@ static void checkPage() {
 
   const std::string live = Page(saved, saved, s, info).live();
   assert(has(live, "id=\"value0\" hx-swap-oob") && !has(live, "value1") && has(live, "<span class=\"on\">63"));
+
+  // A change in the form shows the save bar and the numbers of the sliders that were sent, as numbers whatever was sent.
+  const std::map<std::string, std::string> form = {{"zone0", "1.5"}, {"emergency0", "2"}, {"volume", "30"}, {"brightness", "<b>"}};
+  const std::string answer = Page(saved, saved, s, info).changed([&](const char* name) { return form.count(name) ? form.at(name) : std::string(); });
+  assert(has(answer, "id=\"dirty\" hx-swap-oob=\"outerMorph\" class=\"dirty\"") && has(answer, "id=\"out-zone0\"") && has(answer, ">1.5</output>") && has(answer, ">2.0</output>") && has(answer, ">30</output>"));
+  assert(!has(answer, "out-zone1") && !has(answer, "<b>") && has(page, "id=\"out-zone0\"") && has(page, "id=\"out-volume\""));
+  assert(has(Page::passwordField(true, true), "type=\"text\"") && has(Page::passwordField(true, true), "required") && has(Page::passwordField(false), "type=\"password\""));
+  // The page works through htmx alone, without scripts of its own.
+  const std::regex script("<script(?! src=)|[^a-z-]on[a-z]+=|hx-on|js:|javascript:");
+  for (const char* file : {"page.h", "web.cpp", "head.html.h"}) {
+    std::ifstream in(std::string("src-firmware/firmware/") + file);
+    const std::string source((std::istreambuf_iterator<char>(in)), {});
+    assert(!source.empty() && !std::regex_search(source, script));
+  }
 
   // Every sentence the page can show has a translation.
   const std::regex text("\"([A-Z][a-zA-Z0-9]+[^\"<>=\\\\]*)\"");

@@ -63,6 +63,10 @@ fn serve(binary: &Path) -> Done {
                 lamp = value(sent, "only").unwrap_or_else(|| "-1".into());
                 Vec::new()
             }
+            "/changed" | "/wifi/password" => {
+                let part = path.rsplit('/').next().unwrap_or_default();
+                page(binary, &[&scene, part, "0", "0", "-1", sent])?
+            }
             _ if *request.method() == Method::Post => Vec::new(),
             _ => {
                 if path == "/" {

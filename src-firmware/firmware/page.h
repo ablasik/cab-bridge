@@ -47,7 +47,7 @@ public:
       views += "<input type=\"radio\" name=\"view\" id=\"view" + n + "\" value=\"" + n + "\"" + (i == view ? " checked" : "") + " class=\"off\" aria-label=\"" + t("Lever") + " " + std::to_string(i + 1) + "\">";
     }
     // Outside the form: another lever on the page is no change.
-    h += nav() + "<main>" + views + "<form id=\"form\" hx-post=\"/save\" hx-swap=\"none\" hx-on:input=\"this.classList.add('dirty')\"" + std::string(draft ? " class=\"dirty\"" : "") + ">";
+    h += nav() + "<main>" + views + "<form id=\"form\" hx-post=\"/save\" hx-swap=\"none\">";
     h += revision(false) + hidden("was", (int)c.layout) + hidden("spoken", (int)c.language);
 
     h += "<div class=\"pane pane0\">";
@@ -78,11 +78,30 @@ public:
     h += "<details class=\"adjust\"><summary>" + t("Firmware update") + "</summary><div>" + hint("The Pico restarts as a USB drive. Copy the new file onto it: dragonbridge-pico2w.uf2 for a Pico 2 W, dragonbridge-pico2.uf2 for a Pico 2. This needs a USB cable to a computer. To cancel, unplug the desk. If the desk stays dead because copying broke off: unplug the charger, leave the cable to the computer in DATA, open the desk, hold BOOTSEL on the Pico while you plug the charger into POWER, and copy the file again.") + "</div>";
     h += "<button type=\"button\" hx-post=\"/boot\" hx-swap=\"none\" hx-confirm=\"" + t("Restart as a USB drive? The controls stop until the new firmware is copied.") + "\">" + t("Restart") + "</button></details></div>";
 
-    h += "<div class=\"savebar\"><span role=\"status\">" + t("Unsaved changes") + "</span><button type=\"button\" hx-get=\"/page\" hx-target=\"#page\" hx-swap=\"outerHTML\">" + t("Undo") + "</button><button class=\"main\">" + t("Save and restart") + "</button></div></form>";
+    h += dirty(draft) + "<div class=\"savebar\" hx-post=\"/changed\" hx-trigger=\"input from:#form throttle:100ms\" hx-swap=\"none\" hx-sync=\"this:queue last\"><span role=\"status\">" + t("Unsaved changes") + "</span><button type=\"button\" hx-get=\"/page\" hx-target=\"#page\" hx-swap=\"outerHTML\">" + t("Undo") + "</button><button class=\"main\">" + t("Save and restart") + "</button></div></form>";
     if (info.wifi.possible) h += "<div class=\"pane pane2 list\">" + wifi(false, keepWifi) + "</div>";
     // Asks for its content only while it is open: that is as much work as the rest of the page.
     h += "<div class=\"pane pane4 list\" hx-get=\"/diagnosis\" hx-trigger=\"every 1s [document.getElementById('tab4').checked]\" hx-swap=\"innerMorph\"><h2>" + t("Diagnosis") + "</h2><p class=\"row\"><i class=\"spin\"></i>" + t("Looking for the boards.") + "</p></div>";
     return h + "</main><p id=\"message\" role=\"status\"></p></div>";
+  }
+
+  /// The answer to a change in the form: the save bar, and the numbers next to the sliders. `arg` reads the form.
+  template <class Arg>
+  std::string changed(Arg arg) const {
+    std::string h = dirty(true, true);
+    const auto number = [&](const std::string& name, bool whole) {
+      const std::string value = arg(name.c_str());
+      if (!value.empty()) h += output(name, whole ? std::to_string(atoi(value.c_str())) : tenths(lround(atof(value.c_str()) * 10)), true);
+    };
+    number("brightness", true);
+    number("volume", true);
+    for (int i = 0; i < LEVERS; i++) number("zone" + std::to_string(i), false), number("emergency" + std::to_string(i), false);
+    return h;
+  }
+
+  /// The field for a Wi-Fi password. What is typed stays in the browser: only the type of the field is swapped.
+  static std::string passwordField(bool needed, bool shown = false) {
+    return "<input name=\"pass\" type=\"" + std::string(shown ? "text" : "password") + "\" minlength=\"8\" maxlength=\"63\" autocomplete=\"off\"" + (needed ? " required" : "") + ">";
   }
 
   /// The parts that move, several times a second.
@@ -92,7 +111,7 @@ public:
     h += link(true) + buttons(true) + modules(true);
     if (info.wifi.possible) h += wifiState(true);
     for (int i = 0; i < LEVERS; i++) {
-      if (saved.levers[i].source != Source::Off) h += picture(i, true) + value(i, true) + track(i, true) + motor(i, true);
+      if (saved.levers[i].source != Source::Off) h += picture(i, true) + value(i, true) + track(i, true) + motor(i, true) + stale(i, true);
     }
     return h;
   }
@@ -266,8 +285,8 @@ private:
 
   std::string password(bool open, bool needed = true) const {
     if (open) return "<div class=\"row\"><button class=\"main\">" + t("Connect") + "</button><span class=\"hint\">" + t("This network has no password.") + "</span></div>";
-    return "<label>" + t("Password") + "<input name=\"pass\" type=\"password\" minlength=\"8\" maxlength=\"63\" autocomplete=\"off\"" + (needed ? " required" : "") + "></label><div class=\"row\"><button class=\"main\">" + t("Connect") +
-           "</button><label class=\"check\"><input type=\"checkbox\" onclick=\"this.form.pass.type = this.checked ? 'text' : 'password'\"> " + t("Show the password") + "</label></div>";
+    return "<label>" + t("Password") + passwordField(needed) + "</label><div class=\"row\"><button class=\"main\">" + t("Connect") +
+           "</button><label class=\"check\"><input type=\"checkbox\" name=\"show\" value=\"1\" hx-get=\"/wifi/password?needed=" + (needed ? "1" : "0") + "\" hx-target=\"previous [name=pass]\" hx-swap=\"outerMorph\"> " + t("Show the password") + "</label></div>";
   }
 
   /// One line of the list. It opens to ask for the password.
@@ -336,15 +355,23 @@ private:
   }
 
   std::string level(const char* title, const char* name, int value, int low, int step, const char* help = nullptr) const {
-    return item(title, help) + "<span class=\"level\">" + slider(name, value, low, 100, step) + "<output class=\"num\">" + std::to_string(value) + "</output> %</span></label>";
+    return item(title, help) + "<span class=\"level\">" + slider(name, value, low, 100, step) + output(name, std::to_string(value)) + " %</span></label>";
   }
 
   /// Start of a setting with its control on the right.
   std::string item(const char* title, const char* text = nullptr) const { return "<label class=\"item\"><span><h3>" + t(title) + "</h3>" + (text ? hint(text) : "") + "</span>"; }
 
   std::string link(bool swap = false) const {
-    return "<span" + id("link", swap) + (info.app ? " class=\"ok\"" : "") + " data-lost=\"" + t("Controller does not answer") + "\">" + t(info.app ? "App connected" : "App disconnected") + "</span>";
+    return "<span" + fresh("link", swap) + "><span" + (info.app ? " class=\"ok\"" : "") + ">" + t(info.app ? "App connected" : "App disconnected") + "</span><span class=\"bad lost\">" + t("Controller does not answer") + "</span></span>";
   }
+  /// Dims the lever when no answer comes any more.
+  static std::string stale(int i, bool swap = false) { return "<i" + fresh("stale" + std::to_string(i), swap) + " class=\"stale lost\"></i>"; }
+  /// A new element with every answer, so that its animation `lost` starts again and only ends without one.
+  static std::string fresh(const std::string& name, bool swap) { return " id=\"" + name + "\"" + (swap ? " hx-swap-oob=\"true\"" : ""); }
+
+  /// The save bar shows after it while something is not saved.
+  static std::string dirty(bool yes, bool swap = false) { return "<i" + id("dirty", swap) + (yes ? " class=\"dirty\"" : "") + "></i>"; }
+  static std::string output(const std::string& name, const std::string& value, bool swap = false) { return "<output" + id(("out-" + name).c_str(), swap) + " class=\"num\">" + value + "</output>"; }
 
   /// What the lever does now, and its settings next to it.
   std::string lever(int i, const int* all, int count) const {
@@ -358,7 +385,7 @@ private:
       h += "<div class=\"range\">" + track(i) + "<div class=\"ends\"><span>" + t(l.cruiseFromStop() ? "OFF" : l.brake ? "Brake released" : "Braking") +
            "</span><span>" + t(l.cruiseFromStop() ? "Maximum" : l.brake ? "Emergency brake" : "Driving") + "</span></div></div>";
     }
-    h += "</section><aside>";
+    h += stale(i) + "</section><aside>";
 
     if (used) {
       h += "<section class=\"calibration\"><h2><svg aria-hidden=\"true\" viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"8\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M12 1v4m0 14v4M1 12h4m14 0h4\"/></svg>" + t("Calibration") + "</h2>" +
@@ -373,8 +400,8 @@ private:
     h += "<details class=\"adjust\"" + std::string(used ? "" : " open") + "><summary><svg aria-hidden=\"true\" viewBox=\"0 0 24 24\"><path d=\"M3 7h3m5 0h10M3 17h10m5 0h3\"/><circle cx=\"8.5\" cy=\"7\" r=\"2.5\"/><circle cx=\"15.5\" cy=\"17\" r=\"2.5\"/></svg>" + t("Module, type and response") + "</summary>";
     // Only a stored neutral position has a zone around it. The other values stay in the form, or saving would lose them.
     const char* zones = "setting neutral-only";
-    h += setting("Neutral zone", "As wide as the notch, so that power starts at its edge.", l.zone, zones) + slider("zone" + n, l.zone, 0, MAX_ZONE) + "</label>";
-    h += setting("Travel past full braking", "The emergency brake acts in the last 60 % of it. 0 is without an emergency brake.", l.emergency, desk ? zones : "setting panel-hidden") + slider("emergency" + n, l.emergency, 0, MAX_EMERGENCY) + "</label>";
+    h += setting("Neutral zone", "As wide as the notch, so that power starts at its edge.", "zone" + n, l.zone, zones) + slider("zone" + n, l.zone, 0, MAX_ZONE) + "</label>";
+    h += setting("Travel past full braking", "The emergency brake acts in the last 60 % of it. 0 is without an emergency brake.", "emergency" + n, l.emergency, desk ? zones : "setting panel-hidden") + slider("emergency" + n, l.emergency, 0, MAX_EMERGENCY) + "</label>";
     h += "<label class=\"setting\"" + std::string(l.source == Source::Off ? " hidden" : "") + "><h3>" + t("Type") + "</h3>" + hint("Changing it clears the stored range. A lever with neutral gives no power when its sensor fails, any other stays where it was.");
     h += select("brake" + n) + option(0, l.brake, t(l.cruiseFromStop() ? "Cruise control" : "Driving, with a neutral position")) + option(1, l.brake, t("Train brake or other, two ends")) + "</select></label>";
     if (isModule(l.source)) {
@@ -399,14 +426,13 @@ private:
   }
 
   /// Start of a setting with a slider below, in tenths of a percent.
-  std::string setting(const char* title, const char* text, int value, const char* classes) const {
-    return "<label class=\"" + std::string(classes) + "\"" + "><span class=\"head\"><h3>" + t(title) + "</h3><b><output class=\"num\">" + tenths(value) + "</output> %</b></span>" + hint(text);
+  std::string setting(const char* title, const char* text, const std::string& name, int value, const char* classes) const {
+    return "<label class=\"" + std::string(classes) + "\"" + "><span class=\"head\"><h3>" + t(title) + "</h3><b>" + output(name, tenths(value)) + " %</b></span>" + hint(text);
   }
   /// `value`, `min` and `max` are tenths when there is no step.
   static std::string slider(const std::string& name, int value, int min, int max, int step = 0) {
     const auto number = [&](int v) { return step ? std::to_string(v) : tenths(v); };
-    return "<input type=\"range\" name=\"" + name + "\" min=\"" + number(min) + "\" max=\"" + number(max) + "\" step=\"" + (step ? std::to_string(step) : "0.1") + "\" value=\"" + number(value) + "\" style=\"--at:" +
-           std::to_string((value - min) * 100 / (max - min)) + "%\" oninput=\"slide(this)\">";
+    return "<input type=\"range\" name=\"" + name + "\" min=\"" + number(min) + "\" max=\"" + number(max) + "\" step=\"" + (step ? std::to_string(step) : "0.1") + "\" value=\"" + number(value) + "\">";
   }
 
   /// Place of a raw value between the stored ends in tenths of a percent, -1 without them.

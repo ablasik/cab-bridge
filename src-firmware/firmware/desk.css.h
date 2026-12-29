@@ -33,10 +33,15 @@ header {
   background:linear-gradient(90deg,#0b1726 14%,#0b1726e8 35%,transparent 59%),var(--night) right center/clamp(455px,130vw,760px) auto no-repeat,#0b1726;
   padding:13px 18px; min-height:74px; border-bottom:1px solid var(--line);
 }
-#link { display:inline-flex; align-items:center; gap:7px; margin-top:4px; font-size:13px; }
-#link::before { content:""; width:7px; height:7px; border-radius:50%; background:currentColor; flex:none; }
-#link.bad { background:var(--paper); }
-#page:has(#link.bad) .stage { opacity:.5; }
+#link { display:inline-grid; justify-items:start; margin-top:4px; font-size:13px; }
+#link > span { grid-area:1/1; display:inline-flex; align-items:center; gap:7px; }
+#link > span::before { content:""; width:7px; height:7px; border-radius:50%; background:currentColor; flex:none; }
+#link .bad { background:var(--paper); }
+/* Every answer of the desk brings these elements anew. After 3 s without one the page says so. */
+#link > :first-child { animation:gone 0s 3s forwards; }
+.lost { visibility:hidden; animation:lost 0s 3s forwards; }
+@keyframes lost { to { visibility:visible; } }
+.stale { position:absolute; z-index:3; inset:0; background:var(--paper); opacity:.5; pointer-events:none; }
 .tabs {
   position:fixed; z-index:4; inset:auto 0 0; display:flex; align-items:stretch;
   height:var(--bar); padding:0 max(4px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(4px, env(safe-area-inset-left));
@@ -65,8 +70,12 @@ button:active,.view:active,summary:active { background:var(--focus); color:var(-
 button:disabled { opacity:.55; cursor:default; }
 select,input[type=text],input[type=password] { width:100%; font-size:16px; }
 select { padding-right:6px; text-overflow:ellipsis; }
-input[type=range] { appearance:none; width:100%; min-height:44px; margin:0; background:linear-gradient(to right,var(--cyan) 0 var(--at,50%),#395168 var(--at,50%)) center/100% 6px no-repeat; }
-input[type=range]::-webkit-slider-thumb { appearance:none; width:24px; height:24px; border-radius:50%; border:3px solid var(--paper); background:var(--cyan); }
+input[type=range] { appearance:none; width:100%; min-height:44px; margin:0; background:none; overflow:hidden; }
+/* The image of the border is the line: cyan before the thumb, grey after it, as far as the slider goes. */
+input[type=range]::-webkit-slider-thumb { appearance:none; width:24px; height:24px; border-radius:50%; background:radial-gradient(var(--cyan) 8.5px,var(--paper) 9.5px);
+  border-image:linear-gradient(90deg,var(--cyan) 50%,#395168 0) 0 1/9px 100vw/0 100vw; }
+input[type=range]::-moz-range-track { height:6px; background:#395168; }
+input[type=range]::-moz-range-progress { height:6px; background:var(--cyan); }
 input[type=range]::-moz-range-thumb { width:20px; height:20px; border-radius:50%; border:3px solid var(--paper); background:var(--cyan); }
 .level { display:flex; align-items:center; gap:4px; width:100%; color:var(--cyan); }
 .level output { min-width:3ch; text-align:right; }
@@ -85,7 +94,7 @@ input.switch:checked::before { transform:translateX(20px); background:var(--pape
 .view { padding:11px 8px; flex:1 0 auto; min-height:44px; text-align:center; font-size:15px; cursor:pointer; color:var(--muted); border-radius:9px; background:var(--surface); }
 #page:has(#view0:checked) [for=view0],#page:has(#view1:checked) [for=view1],#page:has(#view2:checked) [for=view2],#page:has(#view3:checked) [for=view3],
 #page:has(#view4:checked) [for=view4],#page:has(#view5:checked) [for=view5],#page:has(#view6:checked) [for=view6],#page:has(#view7:checked) [for=view7] { background:var(--focus); color:var(--cyan); box-shadow:inset 0 0 0 1px var(--cyan); }
-.stage { display:grid; grid-template-columns:45% minmax(0,1fr); gap:10px 16px; align-items:center; }
+.stage { position:relative; display:grid; grid-template-columns:45% minmax(0,1fr); gap:10px 16px; align-items:center; }
 .angle { position:relative; width:100%; max-width:240px; justify-self:center; aspect-ratio:160/152; background:var(--scale) center/contain no-repeat; }
 .angle::before,.angle::after { content:""; position:absolute; inset:0; background:var(--handle) center/contain no-repeat; transform-origin:50% 71.05%; transform:rotate(var(--angle,0deg)); transition:transform .19s linear; }
 .angle::after { background-image:var(--base); transform:none; }
@@ -183,7 +192,7 @@ details input { margin-top:6px; }
 /* A save is a restart. Keep the decision visible on every page. */
 .savebar { position:fixed; z-index:3; inset:auto 0 var(--bar); padding:10px 14px; align-items:center; gap:6px 10px;
   background:var(--field); border-top:1px solid #416079; box-shadow:0 -10px 22px #0004; }
-.dirty .savebar { display:grid !important; grid-template-columns:auto 1fr; }
+.dirty + .savebar { display:grid !important; grid-template-columns:auto 1fr; }
 .savebar span { grid-column:1/-1; color:var(--amber); font-size:14px; }
 .savebar button { padding-inline:8px; }
 #message { position:fixed; z-index:5; top:calc(10px + env(safe-area-inset-top)); left:50%; transform:translateX(-50%);
@@ -207,7 +216,7 @@ details input { margin-top:6px; }
   .stage { grid-template-columns:48% 1fr; }
   .item { display:flex; align-items:center; gap:20px; justify-content:space-between; }
   .item > select,.item .level { flex:0 0 46%; min-width:0; margin-top:0; }
-  .dirty .savebar { grid-template-columns:1fr auto auto; }
+  .dirty + .savebar { grid-template-columns:1fr auto auto; }
   .savebar span { grid-column:auto; }
 }
 @media (min-width:800px) {

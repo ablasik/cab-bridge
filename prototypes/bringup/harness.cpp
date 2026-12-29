@@ -88,6 +88,20 @@ int main(int argc, char** argv) {
   }
   const PageInfo info = {"Pico 2 W", "3.3.0", true, wifi, 1, atoi(argv[4]), 0};
   const Page page(d.config, d.config, d.state, info);
+  if (part == "changed" && argc == 7) {
+    const std::string form = std::string("&") + argv[6];
+    const auto arg = [&](const char* name) {
+      const std::string start = std::string("&") + name + "=";
+      const size_t at = form.find(start);
+      return at == std::string::npos ? "" : form.substr(at + start.size(), form.find('&', at + 1) - at - start.size());
+    };
+    fputs(page.changed(arg).c_str(), stdout);
+    return 0;
+  }
+  if (part == "password" && argc == 7) {
+    fputs(Page::passwordField(strstr(argv[6], "needed=1"), strstr(argv[6], "show=1")).c_str(), stdout);
+    return 0;
+  }
   const auto make = [&] { return part == "diagnosis" ? page.diagnosis(d.health, d.system) : part == "live" ? page.live() : page.all(false); };
   if (argc == 7) {
     inUse = peak = calls = 0;
