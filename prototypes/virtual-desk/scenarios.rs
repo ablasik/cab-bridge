@@ -43,6 +43,9 @@ pub const ALL: &[(&str, Scenario)] = &[
     ("module-failure", module_failure),
     ("brake-without-lever", brake_without_lever),
     ("motor-fault", motor_fault),
+    ("motor-hot", motor_hot),
+    ("supply-lost", supply_lost),
+    ("desk-answers", desk_answers),
     ("restart-in-power", restart_in_power),
     ("press-in-a-gap", press_in_a_gap),
     ("knob-order", knob_order),
@@ -1171,6 +1174,7 @@ fn motor_fault() -> String {
     w.full_power();
     w.desk.tell("motor 0 0");
     shows(&mut w.desk, "Lever 1: motor is shorted");
+    assert_eq!(w.desk.force()[0], None);
     w.game.stays(HANDLE, 1.0, 1500);
     w.desk.drive(-1.0);
     w.game.expect(HANDLE, -1.0, 1000);
@@ -1184,6 +1188,86 @@ fn motor_fault() -> String {
     w.game.stays(BRAKE, 3.0, 1000);
     let state = w.desk.ask("/api/state", "");
     assert!(state.contains("\"motor\":3,\"fault\":0"), "{state}");
+    w.done(String::new())
+}
+
+/// A motor that gets too hot loses its force and gets it back, and the lever works all the time.
+fn motor_hot() -> String {
+    let mut w = world();
+    // Beside a detent the motor pushes.
+    w.desk.drive(0.5);
+    wait("force", Duration::from_secs(2), || {
+        w.desk.force()[0].is_some_and(|f| f > 50)
+    });
+    w.desk.tell("heat 0 1");
+    wait("no force", Duration::from_secs(2), || {
+        w.desk.force()[0].is_none_or(|f| f == 0)
+    });
+    w.full_power();
+    let state = w.desk.ask("/api/state", "");
+    assert!(
+        !state.contains("\"motor\":3,\"fault\":0,\"temperature\":7"),
+        "{state}"
+    );
+    w.desk.tell("heat 0 0");
+    w.desk.drive(0.5);
+    wait("force again", Duration::from_secs(3), || {
+        w.desk.force()[0].is_some_and(|f| f > 50)
+    });
+    w.done(String::new())
+}
+
+/// The charger falls to 5 V in power: no motor may push, the game gets no power, and the brake stays.
+fn supply_lost() -> String {
+    let mut w = world();
+    w.full_power();
+    w.desk.brake(0.6);
+    w.game.expect(BRAKE, 3.0, 1000);
+    w.desk.tell("vbus 5000");
+    let off = Instant::now();
+    wait("motors off", Duration::from_secs(1), || {
+        w.desk.force() == [None, None]
+    });
+    let off = off.elapsed();
+    w.game.expect(HANDLE, 0.0, 2500);
+    w.game.stays(BRAKE, 3.0, 1000);
+    w.desk.tell("vbus 20000");
+    w.needs_neutral();
+    w.done(format!("motors off after {off:.0?}"))
+}
+
+/// The app takes what it does not find for the answer of an older desk. This firmware must say everything the app asks for.
+fn desk_answers() -> String {
+    use crate::controller::{Config, DESK_FIRMWARE, Live};
+    let mut w = world();
+    let config: Config = serde_json::from_value(config(&mut w.desk)).unwrap();
+    assert!(config.is_desk() && config.version == DESK_FIRMWARE);
+    assert!(config.revision.is_some() && config.gamepad.is_some() && !config.board.is_empty());
+    let [drive, brake] = &config.levers[..2] else {
+        panic!("two levers");
+    };
+    assert!(drive.is_module_drive() && brake.brake && !brake.is_module_drive());
+    for lever in [drive, brake] {
+        assert!(lever.points != 0 && lever.zone > 0.0 && lever.low != lever.high);
+        assert!(lever.feel.is_some() && lever.strength.is_some() && lever.damping.is_some());
+    }
+
+    let said = json(&mut w.desk, "/api/state");
+    let live: Live = serde_json::from_value(said.clone()).unwrap();
+    assert!(live.revision == config.revision && live.is_supplied() && live.power_board);
+    assert!(
+        live.levers[..2]
+            .iter()
+            .all(crate::controller::Reading::is_driven)
+    );
+    // The names that the app knows are those that the desk sends.
+    let known = serde_json::to_value(&live).unwrap();
+    let missing = |known: &serde_json::Value, said: &serde_json::Value| -> Vec<String> {
+        let names = known.as_object().unwrap().keys();
+        names.filter(|n| said.get(n).is_none()).cloned().collect()
+    };
+    assert_eq!(missing(&known, &said), [""; 0]);
+    assert_eq!(missing(&known["levers"][0], &said["levers"][0]), [""; 0]);
     w.done(String::new())
 }
 

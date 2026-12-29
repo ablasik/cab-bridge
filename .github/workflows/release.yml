@@ -27,6 +27,8 @@ jobs:
             - run: arduino-cli core update-index --additional-urls https://github.com/earlephilhower/arduino-pico/releases/download/global/package_rp2040_index.json
             # The sources and notices that the LGPL parts of the firmware need beside every download.
             - run: cargo tool bundle
+            # What the LGPL asks for: from these files alone the same firmware can be built.
+            - run: cargo tool verify build/release/*-notices
             - run: zip -qr ../dragonbridge-notices.zip .
               working-directory: build/release
             - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -578,8 +578,9 @@ void Inputs::begin(const Config& cfg) {
     for (uint8_t pin : PanelPins::BUTTONS) pinMode(pin, INPUT_PULLUP);
     pinMode(PanelPins::CALIBRATE, INPUT_PULLUP);
   } else {
-    // P0 selects the microSD card and rests high. Never another bit: the other pins hang on ground or are driven from outside.
-    writeReg(SUPPLY_PINS, 0x01, 0xFF) && writeReg(SUPPLY_PINS, 0x03, 0xFE);
+    // All inputs. P0 selects the microSD card, and RN1 holds it high from the supply of the card: driven from here it would feed a
+    // card that has no supply, while only the USB cable of the Pico is plugged in. The others are driven from outside.
+    writeReg(SUPPLY_PINS, 0x03, 0xFF);
     deskPins();
     setUpPort();
   }

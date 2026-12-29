@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use super::{AXIS_CENTER, place_on_axis};
+use super::{AXIS_CENTER, AXIS_MAX, place_on_axis};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -104,6 +104,8 @@ impl AxisMapping {
         match self.neutral {
             Some(notch) if normalized < 0.5 => from + normalized * 2.0 * (notch - from),
             Some(notch) => notch + (normalized - 0.5) * 2.0 * (to - notch),
+            // The neutral of the firmware lies half a step beside the middle: there a wide axis would never give zero.
+            None if (normalized - 0.5).abs() < 0.6 / f64::from(AXIS_MAX) => f64::midpoint(from, to),
             None => from + normalized * (to - from),
         }
     }
@@ -195,6 +197,20 @@ mod tests {
             let values = [0.0, 0.25, 0.5, 0.75, 1.0].map(|n| profile.axes[axis].output_value(n));
             assert_eq!(values, expected, "{name}");
         }
+    }
+
+    /// Both ways round, and only there.
+    #[test]
+    fn neutral_of_a_wide_axis_is_exactly_zero() {
+        let mut profile: ControllerProfile = serde_json::from_str(BUNDLED[0]).unwrap();
+        let a = &mut profile.axes[0];
+        (a.output_min, a.output_max, a.steps) = (-100.0, 100.0, 0);
+        (a.neutral, a.off_below) = (None, None);
+        a.step_labels.clear();
+        a.step_values.clear();
+        let at = |raw: i32| a.output_value(f64::from(raw) / 16383.0);
+        assert_eq!([8191, 8192].map(at), [0.0, 0.0]);
+        assert!(at(8190) < 0.0 && at(8193) > 0.0);
     }
 
     #[test]

@@ -807,8 +807,19 @@ mod tests {
         vec![(8, frame(0)); frames]
     }
 
+    /// The buttons of a frame the app acted on, and when.
+    #[derive(Clone, Copy, Debug)]
+    struct Acted {
+        at: Instant,
+        buttons: u64,
+    }
+
     /// The buttons of every frame the app acted on.
     fn acted_on(steps: Vec<(u64, String)>) -> Vec<u64> {
+        acted(steps).iter().map(|a| a.buttons).collect()
+    }
+
+    fn acted(steps: Vec<(u64, String)>) -> Vec<Acted> {
         let json = include_str!("../../../../profiles/impuls2-desk.json");
         let (mut reader, app) = reader(AppState {
             active_profile: serde_json::from_str(json).unwrap(),
@@ -818,7 +829,8 @@ mod tests {
         let seen_too = Arc::clone(&seen);
         app.listen(move |event| {
             if let Event::Controller(all) = event {
-                seen_too.lock().unwrap().push(all.state.buttons);
+                let (at, buttons) = (Instant::now(), all.state.buttons);
+                seen_too.lock().unwrap().push(Acted { at, buttons });
             }
         });
         SLEPT.set(Duration::ZERO);
@@ -900,12 +912,16 @@ mod tests {
         steps.push((1200, frame(HORN)));
         steps.extend([(0, frame(HORN | STOP)), (0, frame(0))]);
         steps.extend(quiet(100));
-        let seen = acted_on(steps);
-        let pressed = seen.iter().filter(|b| **b == STOP).count();
-        // Half a second of frames, then the release.
-        assert!((30..70).contains(&pressed), "{seen:?}");
-        assert_eq!(seen.last(), Some(&0));
-        assert!(seen.iter().all(|b| b & HORN == 0), "{seen:?}");
+        let seen = acted(steps);
+        let pressed = seen.iter().position(|a| a.buttons == STOP).unwrap();
+        let after = seen.iter().skip(pressed);
+        let released = after.clone().find(|a| a.buttons == 0).unwrap();
+        // By the clock: a busy computer reads fewer frames in that time.
+        let long = released.at - seen[pressed].at;
+        assert!(long > PULSE.mul_f32(0.9), "{long:?} {seen:?}");
+        assert!(long < 4 * PULSE, "{long:?} {seen:?}");
+        assert_eq!(seen.last().unwrap().buttons, 0);
+        assert!(seen.iter().all(|a| a.buttons & HORN == 0), "{seen:?}");
     }
 
     /// The port is closed while a function chosen on the screen is still pressed.

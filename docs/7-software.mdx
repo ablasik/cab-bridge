@@ -416,7 +416,7 @@ The protocol exists only in the firmware and in the app. The firmware is built w
 behaviour sanitizers, so a bad memory access ends the run. A watchdog reset and a
 write that would block count as failures too.
 
-The hand on a lever is stiff, so the scenarios say where it is and feel no force; the forces are tested in `cargo tool test-firmware`. It lets go
+The hand on a lever is stiff, so the scenarios say where it is and feel no force. They see the current that each motor is asked for; the forces are tested in `cargo tool test-firmware`. It lets go
 while the lever looks for its zero. The motor chip aligns its motor in 0.05 s and not in a second, to keep the scenarios short.
 
 ### Scenarios
@@ -435,6 +435,8 @@ while the lever looks for its zero. The motor chip aligns its motor in 0.05 s an
 | `emergency-brake`                           | end of the travel, with a lost link and a dead lever module on top                                      |
 | `sensor-failure`, `module-failure`          | a cut ribbon, no module, a hanging I2C bus, and a lever that looks for its zero meanwhile               |
 | `motor-fault`                               | a shorted motor: no force, but the lever goes on. Settings are saved while the other motor works        |
+| `motor-hot`, `supply-lost`                  | a hot motor or a weak charger takes the force away: no motor is asked for a current any more            |
+| `desk-answers`                              | the app reads the settings and the state of the real firmware and misses nothing in them                |
 | `stuck-button`                              | a button that stays pressed, over a gap and a new game, and one that bounces                            |
 | `pulse-and-disconnect`                      | the desk is disconnected while a function of the screen is pressed                                      |
 | `restart-in-power`                          | the Pico restarts after new settings                                                                    |

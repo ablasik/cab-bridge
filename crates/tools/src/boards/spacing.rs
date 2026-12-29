@@ -139,6 +139,9 @@ impl std::fmt::Debug for Close {
     }
 }
 
+/// How many pairs of joints are listed, the closest first.
+const MOST: usize = 12;
+
 fn joints(b: &Board) -> Vec<Close> {
     let pads = b
         .parts
@@ -162,7 +165,14 @@ fn joints(b: &Board) -> Vec<Close> {
         }
     }
     out.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
-    out.truncate(12);
+    let more = out.len().saturating_sub(MOST);
+    if more > 0 {
+        println!(
+            "{} has {more} more joints close together than the {MOST} in the list",
+            b.name
+        );
+    }
+    out.truncate(MOST);
     out
 }
 

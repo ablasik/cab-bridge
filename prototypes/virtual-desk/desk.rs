@@ -192,6 +192,13 @@ impl Desk {
         self.answer("lamps", "lamps ")
     }
 
+    /// What the motor of each lever is asked for in mA. None: it is switched off.
+    pub fn force(&mut self) -> [Option<u32>; 2] {
+        let answer = self.answer("force", "force ");
+        let all: Vec<i32> = answer.split(' ').map(|n| n.parse().unwrap()).collect();
+        [0, 1].map(|i| u32::try_from(all[i]).ok())
+    }
+
     /// Pitch of the buzzer in Hz, 0 when it is silent, and the thousandths of the time its pin is high.
     pub fn buzzer(&mut self) -> (u32, u32) {
         let answer = self.answer("buzzer", "buzzer ");

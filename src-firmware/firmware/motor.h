@@ -240,6 +240,8 @@ public:
   bool inHurry() const { return stage == Stage::Write || stage == Stage::SearchWrite; }
 
   void forget(MotorFault why = MotorFault::None) {
+    // Perhaps only its answers are lost. The manual does not say whether talk with its neighbour counts for its heartbeat.
+    farewell = stage >= Stage::Set ? 3 : 0;
     stage = Stage::Gone;
     limp = forced = false;
     view.state = MotorState::Absent, view.fault = why, view.temperature = 0;
@@ -250,9 +252,12 @@ public:
   void join(bool probe, uint32_t us) {
     const MotorFault why = view.fault;
     forget(why);
+    farewell = 0;
     enter(probe ? Stage::Probe : Stage::Name, us);
   }
   void go(uint32_t us) { enter(Stage::Go, us); }
+  /// Its reset line is down: there is nobody to talk to.
+  void drop() { forget(view.fault), farewell = 0; }
 
   /// The question that keeps the chip awake for the time core 1 has to stand still, without a force once it had one.
   bool standStill(uint8_t* out) const {
@@ -271,6 +276,12 @@ public:
 
   /// The next question, false while there is none.
   bool next(uint32_t us, Talk& t) {
+    if (stage == Stage::Gone && farewell) {
+      farewell--;
+      t = {};
+      ask(t, Tmc::SAP, Tmc::COMMUTATION_MODE, Tmc::MODE_OFF);
+      return true;
+    }
     if (stage == Stage::Gone || stage == Stage::Ready || !quiet.over(us)) return false;
     t = {};
     if (aside || stage == Stage::Rest) {
@@ -448,6 +459,8 @@ private:
   bool aside = false, forced = false;
   bool limp = false;     // the angle is good, the motor stays off
   bool latched = false;  // no more tries
+  bool pinRefused = false;
+  uint8_t farewell = 0;  // how often a module that is given up is still told to switch its motor off
   int lastMiddle = 0;
   uint32_t last = 0, heardUs = 0;
   Pause quiet, rest;  // until the next question, until the next try
@@ -673,7 +686,8 @@ private:
   }
 
   void askAside(Talk& t) {
-    for (settingOutput = 3; settingOutput >= 0; settingOutput--) {
+    // After a refused lamp another question first: the temperature must not wait for it.
+    for (settingOutput = pinRefused ? -1 : 3; settingOutput >= 0; settingOutput--) {
       const uint8_t bit = 1 << settingOutput;
       if (!((outputs ^ orders.outputs) & bit)) continue;
       settingTo = orders.outputs & bit ? 1 : 0;
@@ -686,6 +700,7 @@ private:
   void heardAside(uint8_t status, int32_t value) {
     aside = false;
     if (stage == Stage::Rest) quiet.start(heardUs, 2000);
+    pinRefused = settingOutput >= 0 && status != Tmc::REPLY_OK;
     if (settingOutput >= 0) {
       if (status == Tmc::REPLY_OK) outputs = (outputs & ~(1 << settingOutput)) | settingTo << settingOutput;
       return;
@@ -789,7 +804,7 @@ private:
   void down() {
     wires.run(0, false), wires.run(1, false);
     for (auto& side : at) {
-      for (LeverModule& m : side) m.forget(m.view.fault);
+      for (LeverModule& m : side) m.drop();
     }
     for (Line& l : lines) l.asked = nullptr;
   }

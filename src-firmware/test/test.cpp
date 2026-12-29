@@ -678,6 +678,12 @@ static void checkDoor() {
   assert(!refused("POST /save HTTP/1.1\r\nContent-Type: application/x-www-form-urlencoded\r\n\r\na=1&b=2&c=multi"));
   assert(!refused(std::string(200, '&')) && refused(std::string(201, '&')));
 
+  uint8_t packet[60] = {};
+  packet[12] = 8, memcpy(packet + 30, &usb, 4);
+  assert(isFor(usb, packet, sizeof(packet)) && !isFor(home, packet, sizeof(packet)) && !isFor(usb, packet, 33));
+  packet[13] = 6;  // ARP
+  assert(!isFor(usb, packet, sizeof(packet)));
+
   using Is = StreamDoor::Is;
   const auto say = [](const char* line, const char* key) {
     StreamDoor door;

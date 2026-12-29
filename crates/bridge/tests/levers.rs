@@ -116,6 +116,9 @@ fn close(title: &str, got: &[f64], meant: &[f64]) {
     assert!(near, "{title}: the game gets {got:?}, wanted {meant:?}");
 }
 
+/// The hard stops of the lever in degrees, where the range is stored.
+const STOP: f64 = 44.3;
+
 #[test]
 fn every_notch_gives_the_game_its_value() {
     let firmware = firmware();
@@ -128,10 +131,7 @@ fn every_notch_gives_the_game_its_value() {
     let up_to = |n: u8| (0..=n).map(f64::from).collect::<Vec<_>>();
     let five = [-40.0, -20.0, 0.0, 20.0, 40.0];
 
-    // The first idea for EN57: the last notch is short of the stop, so the values do not fit.
-    let en57 = lever(axis("en57-desk", 0), 40.0, -40.0, Some(30.0));
-    let got = en57.values(&firmware, &notches(30.0, 10.0, 7));
-    close("EN57 drive", &got, &[0.0, 1.0, 2.0, 3.0, 3.0, 4.0, 5.0]);
+    let en57 = lever(axis("en57-desk", 0), STOP, -STOP, Some(30.0));
 
     // The real profile has six steps, for the lever S10 of the Impuls 2.
     let train_brake = with(
@@ -156,34 +156,34 @@ fn every_notch_gives_the_game_its_value() {
         (
             "S13 EN57 drive, last notch at the stop",
             en57,
-            notches(30.0, 70.0 / 6.0, 7),
+            notches(30.0, (30.0 + STOP) / 6.0, 7),
             up_to(6),
             1.0,
         ),
         (
             "S12 EN57 brake",
-            lever(axis("en57-desk", 1), -40.0, 40.0, None),
+            lever(axis("en57-desk", 1), -STOP, STOP, None),
             notches(-40.0, -80.0 / 7.0, 8),
             vec![0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 5.6, 6.0],
             1.0,
         ),
         (
             "S11 Dragon train brake, proposed axis",
-            lever(train_brake, -40.0, 40.0, None),
+            lever(train_brake, -STOP, STOP, None),
             five.to_vec(),
             up_to(4),
             1.0,
         ),
         (
             "S3 EU07 brake valve",
-            lever(axis("eu07-desk", 1), 40.0, -40.0, None),
+            lever(axis("eu07-desk", 1), STOP, -STOP, None),
             notches(40.0, 10.0, 9),
             up_to(8),
             1.0,
         ),
         (
             "S2 Dragon and Traxx local brake, proposed axis",
-            lever(local_brake, -40.0, 40.0, None),
+            lever(local_brake, -STOP, STOP, None),
             five.to_vec(),
             up_to(4),
             1.0,
@@ -191,8 +191,8 @@ fn every_notch_gives_the_game_its_value() {
         (
             // The place of 0 km/h is the neutral notch: OFF there and below.
             "S4 Dragon cruise control",
-            lever(axis("dragon2-desk", 2), 40.0, -40.0, Some(30.0)),
-            vec![40.0, 30.0, -40.0],
+            lever(axis("dragon2-desk", 2), STOP, -STOP, Some(30.0)),
+            vec![STOP, 30.0, -STOP],
             vec![-1.0, -1.0, 120.0],
             0.3,
         ),

@@ -327,6 +327,33 @@ void checkLosses() {
     assert(back.left.view.state == MotorState::Running && back.motors.found == 0x11);
   }
 
+  // Only the answers of one module are lost. It is told to let go, or its neighbour's talk could keep it at an old place.
+  {
+    Rig half(1);
+    SimChip &lost = half.chips[0][0], &beside = half.chips[0][1];
+    beside.there = true, order(half.motors.at[0][1], 10);
+    lost.nosy = true;
+    half.start(9);
+    lost.lever.hand = 2;
+    half.go(0.5);
+    assert(fabs(lost.asked) > 0.1);
+    lost.mute = true;
+    half.go(0.1);
+    assert(!half.left.present() && !lost.set[Tmc::COMMUTATION_MODE] && lost.asked == 0);
+    assert(half.motors.at[0][1].view.state == MotorState::Running);
+  }
+
+  // A lamp that the chip refuses does not hide a hot motor.
+  {
+    Rig dark(1);
+    dark.chips[0][0].pinless = true, dark.left.orders.outputs = 1;
+    dark.start();
+    assert(dark.left.view.state == MotorState::Running);
+    dark.chips[0][0].temperature = Heat::STOP + 50;
+    dark.go(0.5);
+    assert(dark.left.view.fault == MotorFault::MotorHot);
+  }
+
   // Core 1 stands still and nobody keeps the chip awake: it lets go by itself.
   d.chips[0][0].lever.hand = 2;
   d.go(0.5);

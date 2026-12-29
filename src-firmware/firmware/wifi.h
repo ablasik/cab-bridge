@@ -51,6 +51,11 @@ inline bool ownNetwork(uint32_t own, uint32_t local, uint32_t remote, uint32_t h
   return local == own && (remote & NET) == (own & NET) && (home & NET) != (own & NET);
 }
 
+/// Whether an Ethernet packet is sent to this IPv4 address, as lwIP keeps it.
+inline bool isFor(uint32_t address, const uint8_t* packet, size_t length) {
+  return length >= 34 && packet[12] == 0x08 && packet[13] == 0x00 && !memcmp(packet + 30, &address, 4);
+}
+
 /// What the web server must not read on. It takes a request apart before anybody is asked for the password: a form in parts that ends
 /// early keeps it in a loop for ever, and every "&" costs memory.
 class RequestGuard {

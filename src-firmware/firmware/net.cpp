@@ -67,6 +67,28 @@ void usbWork(async_context_t* context, async_when_pending_worker_t* worker) {
 #ifdef PICO_CYW43_SUPPORTED
 // ---- The home network
 
+// The stack takes a packet for the address of the cable from the air as well, and whoever comes over the cable needs no password.
+netif_input_fn homeInput;
+
+err_t fromTheAir(pbuf* p, netif* n) {
+  const uint32_t cable = IPAddress(192, 168, 7, 1);
+  if (isFor(cable, (const uint8_t*)p->payload, p->len) && ip4_addr_get_u32(netif_ip4_addr(n)) != cable) {
+    pbuf_free(p);
+    return ERR_OK;
+  }
+  return homeInput(p, n);
+}
+
+/// Every start of the Wi-Fi makes its interface anew.
+void guardAir() {
+  LWIPMutex lock;
+  for (netif* n = netif_list; n; n = n->next) {
+    if (n == usb.getNetIf() || n->input == fromTheAir) continue;
+    homeInput = n->input;
+    n->input = fromTheAir;
+  }
+}
+
 struct {
   char ssid[sizeof(Config::ssid)] = "", pass[sizeof(Config::pass)] = "";  // the Wi-Fi library keeps the pointers
   uint32_t startedMs = 0;
@@ -130,6 +152,7 @@ void wifiLoop() {
   static uint32_t triedMs = 0;
   static bool mdnsStarted = false;
   if (!App::config.key[0]) Net::newKey();
+  guardAir();
   if (attempt.active) {
     joinLoop();
     triedMs = millis();

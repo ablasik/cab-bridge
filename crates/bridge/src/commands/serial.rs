@@ -2,6 +2,8 @@ use std::sync::Mutex;
 use std::sync::atomic::Ordering;
 use std::time::Duration;
 
+use serialport::SerialPort as _;
+
 use crate::error::{BridgeError, Result};
 use crate::events::{Event, SerialConnectionPayload};
 use crate::models::AxisCalibration;
@@ -108,7 +110,30 @@ pub fn attach(source: Box<dyn reader::Link>, port: String, baud: u32, app: &Brid
     Ok(())
 }
 
-fn open_serial(port: &str, baud: u32) -> Result<Box<dyn serialport::SerialPort>> {
+/// The port as this system has it: `SerialPort` does not give the file that [`never_block`] needs.
+#[cfg(unix)]
+type Port = serialport::TTYPort;
+#[cfg(windows)]
+type Port = serialport::COMPort;
+
+/// A controller that does not read must not stop the reader, or the game would keep the last lever: serialport waits only until
+/// there is some room, and then writes everything, however long that takes. Reading waits by itself before. Windows has a timeout.
+#[cfg(unix)]
+fn never_block(port: &Port) {
+    use std::os::fd::AsRawFd as _;
+    let file = port.as_raw_fd();
+    // SAFETY: the port is open for as long as it is borrowed, and both commands only read or set its flags.
+    let done = unsafe {
+        let flags = libc::fcntl(file, libc::F_GETFL);
+        flags != -1 && libc::fcntl(file, libc::F_SETFL, flags | libc::O_NONBLOCK) != -1
+    };
+    if !done {
+        let e = std::io::Error::last_os_error();
+        tracing::warn!(cause = %e, "Writing to the controller may block");
+    }
+}
+
+fn open_serial(port: &str, baud: u32) -> Result<Port> {
     // Validate port exists
     let ports = serialport::available_ports().map_err(BridgeError::Ports)?;
     if !ports.iter().any(|p| p.port_name == port) {
@@ -117,11 +142,14 @@ fn open_serial(port: &str, baud: u32) -> Result<Box<dyn serialport::SerialPort>>
 
     let mut serial_port = serialport::new(port, baud)
         .timeout(Duration::from_millis(100))
-        .open()
+        .open_native()
         .map_err(|source| BridgeError::Open {
             port: port.into(),
             source,
         })?;
+
+    #[cfg(unix)]
+    never_block(&serial_port);
 
     // Toggle DTR to reset Pico's CDC state (handles stale sessions / crash recovery).
     if let Err(e) = serial_port.write_data_terminal_ready(false) {

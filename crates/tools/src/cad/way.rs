@@ -133,6 +133,11 @@ impl Corner {
             share: 1.0 / half.tan(),
         }
     }
+
+    /// The arc gets smaller when it takes more than there is.
+    fn fit(&mut self, room: f64) {
+        self.radius = self.radius.min(room / self.share);
+    }
 }
 
 impl Way {
@@ -145,6 +150,13 @@ impl Way {
         let mut corners: Vec<Corner> = corners
             .map(|(at, radius)| Corner::new(at, *radius))
             .collect();
+        // An arc must not begin before the first point or end behind the last one.
+        if let (Some(corner), [from, to, ..]) = (corners.first_mut(), points) {
+            corner.fit(long(minus(*to, *from)));
+        }
+        if let (Some(corner), [.., from, to]) = (corners.last_mut(), points) {
+            corner.fit(long(minus(*to, *from)));
+        }
         for (i, [here, next]) in points.array_windows().enumerate().skip(1) {
             let Some([one, two]) = corners.get_mut(i - 1..=i) else {
                 continue;
@@ -287,6 +299,9 @@ mod tests {
             near(way.directions().start, [1.0, 0.0, 0.0])
                 && near(way.directions().end, [0.0, 1.0, 0.0])
         );
+        // A radius that does not fit beside the ends gets smaller, and the way never goes back.
+        let tight = Way::new(&[[0.0; 3], [2.0, 0.0, 0.0], [2.0, 10.0, 0.0]], &[4.0]);
+        assert!((tight.length() - (8.0 + std::f64::consts::PI)).abs() < 1e-9);
         // The cuts lie in the arc and in the last piece.
         let short = way.trimmed(6.0 + quarter / 2.0, 1.0);
         assert!((short.length() - (5.0 + quarter / 2.0)).abs() < 1e-9);

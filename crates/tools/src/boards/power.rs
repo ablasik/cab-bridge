@@ -1,9 +1,10 @@
 //! The supplies of the main board: 12 V for the lamps, 5 V for the Pico, which feeds the display from its 3.3 V, 20 V
-//! for the motors. Limits at the corners, from the data sheets (TPSM33615 SNVSCB1, TPS1H200A, TCA9534A). Run it after a
-//! change of any value: it stops at the first limit that does not hold.
+//! for the motors. Limits at the corners, from the data sheets (TPSM33615 SNVSCB1, TPS1H200A, TCA9534A). The
+//! resistors come from the boards. Run it after a change of any value: it stops at the first limit that does not hold.
 
 use std::ops::RangeInclusive;
 
+use super::kicad::{Board, Name};
 use crate::{Done, Error};
 
 const REFERENCE: Range = 0.99..=1.01;
@@ -34,6 +35,28 @@ fn ok(what: &str, measured: Range, allowed: Range, unit: &str) -> Done {
     Err(format!("{what} is out of its limits").into())
 }
 
+/// The value of a resistor on a board in ohms: "130k 1%", "9k1 1%", "33 2W".
+fn ohms(board: &Board, reference: &str) -> Result<f64, Error> {
+    let value = &board.part(reference)?.value;
+    parsed(value)
+        .ok_or_else(|| format!("{} {reference}: no resistance in {value:?}", board.name).into())
+}
+
+fn parsed(value: &str) -> Option<f64> {
+    let number = value.split(' ').next()?;
+    let Some(at) = number.find(['k', 'M', 'R']) else {
+        return number.parse().ok();
+    };
+    let unit = match number.get(at..=at)? {
+        "k" => 1e3,
+        "M" => 1e6,
+        _ => 1.0,
+    };
+    // The letter stands where the point would.
+    let number = format!("{}.{}", number.get(..at)?, number.get(at + 1..)?);
+    Some(number.trim_end_matches('.').parse::<f64>().ok()? * unit)
+}
+
 /// The product of the least and of the most.
 fn times(a: &Range, b: &Range) -> Range {
     a.start() * b.start()..=a.end() * b.end()
@@ -56,8 +79,9 @@ fn watts(volt: f64, amps: f64, levers: f64) -> f64 {
 struct Converter {
     name: &'static str,
     out: f64,
-    top: f64,
-    bottom: f64,
+    /// The divider at its feedback pin.
+    top: &'static str,
+    bottom: &'static str,
     hertz: f64,
     amps: f64,
     allowed: Range,
@@ -74,8 +98,8 @@ const CONVERTERS: [Converter; 2] = [
     Converter {
         name: "12 V",
         out: 12.0,
-        top: 100e3,
-        bottom: 9.1e3,
+        top: "R9",
+        bottom: "R10",
         hertz: 2.2e6,
         amps: 0.75,
         allowed: 11.4..=12.6,
@@ -86,8 +110,8 @@ const CONVERTERS: [Converter; 2] = [
     Converter {
         name: "5 V",
         out: 5.0,
-        top: 30e3,
-        bottom: 7.5e3,
+        top: "R12",
+        bottom: "R13",
         hertz: 1e6,
         amps: 0.8,
         allowed: 4.75..=5.25,
@@ -97,13 +121,14 @@ const CONVERTERS: [Converter; 2] = [
     },
 ];
 
-fn converters() -> Done {
+fn converters(main: &Board) -> Done {
     for c in &CONVERTERS {
+        let (top, bottom) = (ohms(main, c.top)?, ohms(main, c.bottom)?);
         let ok = |what: &str, v, allowed, unit| ok(&format!("{} {what}", c.name), v, allowed, unit);
-        let ratio = corners(c.top, c.bottom, |t, b| 1.0 + t / b);
+        let ratio = corners(top, bottom, |t, b| 1.0 + t / b);
         let rail = times(&ratio, &REFERENCE);
         ok("rail", rail, c.allowed.clone(), "V")?;
-        let both = c.top * c.bottom / (c.top + c.bottom) / 1e3;
+        let both = top * bottom / (top + bottom) / 1e3;
         ok("divider in parallel", both..=both, 5.0..=10.0, "kOhm")?;
         // The shortest pulse it can make is 75 ns, the shortest pause 85 ns.
         let pulse = |volt: f64| c.out / volt / c.hertz * 1e9;
@@ -126,9 +151,10 @@ fn converters() -> Done {
 }
 
 /// The voltages that the chips read, and the gate of Q2.
-fn signals() -> Done {
+fn signals(main: &Board) -> Done {
+    let r = |reference| ohms(main, reference);
     // 1.16 to 1.3 V at EN rising, 0.275 to 0.404 V less falling.
-    let on = corners(130e3, 10e3, |t, b| 1.0 + t / b);
+    let on = corners(r("R7")?, r("R8")?, |t, b| 1.0 + t / b);
     // Above a 15 V contract + 5 %, below 20 V - 5 % - the loss of a cable with 1.5 A.
     ok("12 V starts", times(&on, &(1.16..=1.3)), 15.8..=18.6, "V")?;
     let stop = times(&on, &(1.16 - 0.404..=1.3 - 0.275));
@@ -140,23 +166,24 @@ fn signals() -> Done {
     let logic = 0.7 * 3.3;
     ok(
         "V20_OK, from VCC of U3 through R17 and R35",
-        divided(3.1..=3.5, 10e3, 100e3),
+        divided(3.1..=3.5, r("R17")?, r("R35")?),
         logic..=5.5,
         "V",
     )?;
     ok(
         "VBUS_SENSE at 19 to 21 V",
-        divided(19.0..=21.0, 68e3, 10e3),
+        divided(19.0..=21.0, r("R3")?, r("R4")?),
         0.0..=3.3,
         "V",
     )?;
     ok(
         "USB_OK with 4.4 to 5.5 V from a computer",
-        divided(4.4..=5.5, 10e3, 22e3),
+        divided(4.4..=5.5, r("R33")?, r("R34")?),
         logic..=5.5,
         "V",
     )?;
-    let gate = 21.5 * 105.0 / (105.0 + 20.9);
+    let (above, below) = (r("R5")? * 1.05, r("R6")? * 0.95);
+    let gate = 21.5 * above / (above + below);
     ok(
         "gate of Q2 at 21.5 V, R5 and R6 with 5 %",
         0.0..=gate,
@@ -210,10 +237,14 @@ fn desk() -> Done {
     Ok(())
 }
 
-fn brake() -> Done {
-    // The brake resistors of a lever board, 3 x 33 Ohm 1 % in series, should their transistor stay on: 21 V is the most
+fn brake(lever: &Board) -> Done {
+    let all = ["R42", "R43", "R45"].map(|r| ohms(lever, r));
+    let [a, b, c] = all;
+    let all = [a?, b?, c?];
+    let (sum, most) = (all.iter().sum::<f64>(), all.into_iter().fold(0.0, f64::max));
+    // The brake resistors of a lever board, three of 1 % in series, should their transistor stay on: 21 V is the most
     // a charger gives, at 22.5 V, 21.8 to 23.2 with the error of the chip, the chopper starts.
-    let resistor = |volt: f64| 0.0..=(volt / (3.0 * 33.0 * 0.99)).powi(2) * 33.0;
+    let resistor = |volt: f64| 0.0..=(volt / (sum * 0.99)).powi(2) * most;
     ok(
         "one brake resistor with its transistor stuck on, 21 V",
         resistor(21.0),
@@ -229,10 +260,11 @@ fn brake() -> Done {
 }
 
 pub fn run() -> Result<(), Error> {
-    converters()?;
-    signals()?;
+    let main = Board::read(Name::Main)?;
+    converters(&main)?;
+    signals(&main)?;
     desk()?;
-    brake()
+    brake(&Board::read(Name::Lever)?)
 }
 
 #[cfg(test)]
@@ -240,5 +272,12 @@ mod tests {
     #[test]
     fn the_supplies_keep_their_limits() {
         super::run().unwrap();
+    }
+
+    #[test]
+    fn a_value_is_read_as_it_stands_on_the_board() {
+        let read = ["130k 1%", "9k1 1%", "33 2W", "4R7", "330", "0"].map(super::parsed);
+        assert_eq!(read, [130e3, 9.1e3, 33.0, 4.7, 330.0, 0.0].map(Some));
+        assert_eq!(super::parsed("4x 10k"), None);
     }
 }

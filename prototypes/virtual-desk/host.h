@@ -170,13 +170,22 @@ struct {
 
 using err_t = int;
 constexpr err_t ERR_IF = -12;
-struct pbuf {};
+constexpr err_t ERR_OK = 0;
+struct pbuf {
+  void* payload;
+  uint16_t len;
+};
 struct netif;
 using netif_linkoutput_fn = err_t (*)(netif*, pbuf*);
 struct netif {
   netif_linkoutput_fn linkoutput;
   err_t (*input)(pbuf*, netif*);
+  netif* next;
 };
+using netif_input_fn = err_t (*)(pbuf*, netif*);
+inline netif* netif_list = nullptr;
+inline uint32_t netif_ip4_addr(netif*) { return 0; }
+inline uint32_t ip4_addr_get_u32(uint32_t address) { return address; }
 struct async_context_t {};
 struct async_when_pending_worker_t {
   void (*do_work)(async_context_t*, async_when_pending_worker_t*);

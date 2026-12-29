@@ -311,6 +311,7 @@ void command(const std::string& line) {
   else if (what == "ribbon" && in >> a >> b) levers.cut[a] = !b, levers.lineUp();
   else if (what == "buttons" && in >> a) panel.there = a;
   else if (what == "motor" && in >> a >> b) chipOf(a)->dead = !b;
+  else if (what == "heat" && in >> a >> b) chipOf(a)->temperature = b ? Heat::STOP + 50 : 13216;
   else if (what == "contact" && in >> a >> b >> c) hands[a].contacts = (hands[a].contacts & ~(1 << b)) | c << b;
   else if (what == "panel" && in >> a >> b) panel.pressed[a / 8] = (panel.pressed[a / 8] & ~(1 << a % 8)) | b << a % 8, pins[22] = isDesk ? 0 : pins[22];
   else if (what == "gpio" && in >> a >> b) pins[a] = b;
@@ -336,6 +337,17 @@ void command(const std::string& line) {
     for (int m = 0; m < 8; m++) snprintf(part, sizeof(part), " %x", chipOf(m) ? chipOf(m)->lamps : 0), rest += part;
     // The game can light a lamp at any time, so 2 is dim and not dark.
     say("lamps %d %04x%s\n", !lampLevel ? 0 : lampLevel < 10000 ? 2 : 1, lampDrivers[0].lit() | lampDrivers[1].lit() << 8, rest.c_str());
+  } else if (what == "force") {
+    // Of the four places for a module with a motor: whether it drives, and the current it asks for in mA.
+    std::string all;
+    for (int m : {0, 4}) {
+      SimChip& c = *chipOf(m);
+      const bool on = c.state == SimChip::Running && c.set[Tmc::COMMUTATION_MODE];
+      char part[24];
+      snprintf(part, sizeof(part), " %d", on ? (int)(fabs(c.asked) * 1000) : -1);
+      all += part;
+    }
+    say("force%s\n", all.c_str());
   } else if (what == "buzzer") {
     say("buzzer %u %u\n", buzzerLevel ? (unsigned)(F_CPU / 8 / buzzerPeriod) : 0u, (unsigned)(buzzerLevel * 1000 / buzzerPeriod));  // pitch, thousandths of the time it is on
   } else if (what == "screen") {

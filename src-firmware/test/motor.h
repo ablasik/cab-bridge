@@ -62,6 +62,10 @@ struct SimChip {
   bool done = false;       // what it says about its alignment: for a millisecond still the old answer
   bool unplugged = false;  // the encoder: the count stands still and the mark is there all the time
   double counted = 0;      // degrees the encoder has seen
+  bool mute = false;       // it hears and obeys, but its answers get lost
+  bool nosy = false;       // its heartbeat also counts what is meant for its neighbour: the manual does not say
+  bool pinless = false;    // it refuses to switch a lamp
+  double asked = 0;        // A, what it wants from its motor
   uint32_t errors = 0, driver = 0;
   uint8_t contacts = 0;  // closed
   uint8_t lamps = 0;     // GPIO2 to 4 and 9 as bits 0 to 3
@@ -77,7 +81,7 @@ struct SimChip {
     if (on == (state != Reset)) return;
     *this = [&] {
       SimChip fresh;
-      fresh.there = there, fresh.bootOnly = bootOnly, fresh.line = line, fresh.lever = lever, fresh.contacts = contacts, fresh.temperature = temperature, fresh.noise = noise, fresh.alignTime = alignTime, fresh.dead = dead, fresh.stuckIndex = stuckIndex, fresh.unplugged = unplugged, fresh.counted = counted, fresh.sense = sense;
+      fresh.there = there, fresh.bootOnly = bootOnly, fresh.line = line, fresh.lever = lever, fresh.contacts = contacts, fresh.temperature = temperature, fresh.noise = noise, fresh.alignTime = alignTime, fresh.dead = dead, fresh.stuckIndex = stuckIndex, fresh.unplugged = unplugged, fresh.counted = counted, fresh.sense = sense, fresh.mute = mute, fresh.nosy = nosy, fresh.pinless = pinless;
       return fresh;
     }();
     state = on ? Bootloader : Reset;
@@ -102,6 +106,7 @@ struct SimChip {
         amps = sense * std::max(-most, std::min(most, amps));
       }
     }
+    asked = amps;
     const bool passed = lever.step(amps);
     if (!unplugged) counted = lever.degrees;
     if ((passed || lever.onMark() || unplugged) && set[Tmc::ABN_1_CLEAR_ON_NEXT_NULL] && !stuckIndex) offset -= position(), set[Tmc::ABN_1_CLEAR_ON_NEXT_NULL] = 0;
@@ -161,7 +166,7 @@ struct SimChip {
       }
       default: assert(false);
     }
-    out = {255, address, 100, in[1], 0, 0, 0, 0, 0};
+    out = {255, address, (uint8_t)(in[1] == Tmc::SIO && pinless ? 3 : 100), in[1], 0, 0, 0, 0, 0};
     Tmc::putBig(&out[4], value);
     out[8] = Tmc::sum(out.data());
     return out;
@@ -191,7 +196,9 @@ struct SimDesk : MotorWires {
     const double bit = fast ? 1 : 8.68, start = us + (2 * n * 10 + 8) * bit * slow;
     std::vector<uint8_t> sum;
     for (SimChip& c : chips[side]) {
-      const std::vector<uint8_t> out = c.hear(data, n, fast, us);
+      std::vector<uint8_t> out = c.hear(data, n, fast, us);
+      if (c.nosy && c.state == SimChip::Running) c.heardUs = us;
+      if (c.mute) out.clear();
       // Two at once: the bus shows the AND of both.
       if (sum.empty()) sum = out;
       else for (size_t i = 0; i < out.size(); i++) sum[i] &= out[i];
