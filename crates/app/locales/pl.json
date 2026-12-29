@@ -604,8 +604,8 @@
     "Tests": "Testy",
     "Diagnostics": "Diagnostyka",
     "All events": "Wszystkie",
-    "Problems": "Ostrzeżenia i błędy",
-    "Only errors": "Tylko błędy",
+    "Problems": "Problemy",
+    "Only errors": "Błędy",
     "Save report": "Zapisz raport",
     "Report saved": "Zapisano raport",
     "The report stays on this computer. It has the log, the settings and the state of the desk, without the Wi-Fi password of the desk.": "Raport zostaje na tym komputerze. Zawiera dziennik, ustawienia i stan pulpitu, bez hasła Wi-Fi pulpitu.",
@@ -638,5 +638,6 @@
     "The force curve was refused": "Pulpit nie przyjął charakterystyki siły",
     "The feel of the lever was refused": "Pulpit nie przyjął ustawień dźwigni",
     "The lamp test was not stopped": "Nie udało się zatrzymać testu lampek",
-    "The settings of the desk were not read": "Nie udało się odczytać ustawień pulpitu"
+    "The settings of the desk were not read": "Nie udało się odczytać ustawień pulpitu",
+    "Tests and diagnostics": "Testy i diagnostyka"
 }

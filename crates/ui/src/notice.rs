@@ -50,6 +50,8 @@ pub fn notice(ctx: &egui::Context, free: Rect, message: &Message<'_>) -> Option<
         let card = Frame::popup(ui.style()).inner_margin(12.0);
         card.show(ui, |ui| {
             ui.horizontal(|ui| {
+                // As high as the button, so that all stands in one line.
+                ui.set_min_height(28.0);
                 ui.add(icon(picture, 18.0, color));
                 ui.scope(|ui| {
                     ui.set_max_width((free.width() - 100.0).clamp(80.0, 340.0));

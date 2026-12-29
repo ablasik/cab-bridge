@@ -157,6 +157,10 @@ impl Svg {
     }
 
     fn rect(&mut self, x: f32, y: f32, w: f32, h: f32, radius: f32, color: Color32) {
+        // An empty bar: usvg warns about it with every picture.
+        if w <= 0.0 || h <= 0.0 {
+            return;
+        }
         let color = hex(color);
         let _ = write!(
             self.0,

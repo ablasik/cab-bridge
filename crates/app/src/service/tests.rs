@@ -189,6 +189,7 @@ fn with_events(window: &mut Window) {
     );
     let denied = std::io::Error::from(std::io::ErrorKind::PermissionDenied);
     let app = window.state_mut();
+    let _language = dragon_bridge_ui::text::scope(app.prefs.language().id());
     app.nav.fail(&dragon_bridge::error::Error::Export(denied));
     window.run_steps(3);
 }

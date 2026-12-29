@@ -59,11 +59,15 @@ mod tests {
         let event = event.unwrap();
         let mut found = 0;
         let crates = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
-        let mut paths = ["app", "bridge", "diagnostics", "ui"].map(|c| crates.join(c).join("src"));
-        let mut paths: Vec<_> = paths.iter_mut().map(std::mem::take).collect();
+        let mut paths = ["app", "bridge", "diagnostics", "ui"]
+            .map(|c| crates.join(c).join("src"))
+            .to_vec();
         while let Some(path) = paths.pop() {
             if path.is_dir() {
                 paths.extend(std::fs::read_dir(path).unwrap().map(|f| f.unwrap().path()));
+                continue;
+            }
+            if path.ends_with("tests.rs") {
                 continue;
             }
             let text = std::fs::read_to_string(&path).unwrap();
