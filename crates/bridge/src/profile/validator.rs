@@ -101,6 +101,13 @@ impl ValidationResult {
             if !axis.step_values.is_empty() && axis.step_values.len() != axis.step_labels.len() {
                 self.error(Fault::StepValues(name.clone()));
             }
+            // Without values of its own a position counts up from the minimum.
+            if axis.is_labelled()
+                && axis.step_values.is_empty()
+                && axis.output_min > axis.output_max
+            {
+                self.error(Fault::NoSpan(name.clone()));
+            }
             if axis.manipulator_type == ManipulatorType::Stepped && axis.step_labels.is_empty() {
                 self.warning(Doubt::NoStepLabels(name.clone()));
             }
@@ -172,6 +179,9 @@ impl ValidationResult {
                     item: Item::Gauge,
                     number: i + 1,
                 });
+            }
+            if same_value(gauge.min, gauge.max) {
+                self.error(Fault::NoSpan(name.clone()));
             }
             if gauge.decimals > 4 {
                 self.error(Fault::Decimals(name.clone()));
@@ -245,6 +255,9 @@ impl ValidationResult {
         let controls = profile.screen_controls.iter();
         topics.extend(controls.map(|c| used_by(&c.label, &c.mqtt_topic)));
         for Used { control, topic } in topics {
+            if topic.contains(['+', '#']) {
+                self.error(Fault::Wildcard(topic.into()));
+            }
             if topic.is_empty() {
                 self.warning(Doubt::NoTopic(control.into()));
             } else if !topic.contains('/') {
@@ -291,7 +304,7 @@ mod tests {
     #[test]
     fn each_fault_is_found() {
         type Break = fn(&mut ControllerProfile);
-        let faults: [(&str, Break); 15] = [
+        let faults: [(&str, Break); 17] = [
             ("Locomotive required", |p| p.locomotive.clear()),
             ("Profile must have", |p| {
                 p.axes.clear();
@@ -317,6 +330,8 @@ mod tests {
             ("needs an index below 24", |p| p.leds[0].index = 24),
             ("threshold", |p| p.leds[0].threshold = 1.5),
             ("does not exist", |p| p.leds[0].button = Some(64)),
+            ("minimum below", |p| p.gauges[0].min = p.gauges[0].max),
+            ("+ or #", |p| p.leds[0].mqtt_topic = "physics/#".into()),
             ("4 decimals", |p| p.gauges[0].decimals = 5),
             ("longer than 16", |p| {
                 p.screen_controls[0].label = "x".repeat(17);

@@ -349,7 +349,9 @@ fn try_send(client: &Client, topic: &str, value: f32) -> bool {
 /// Send one value from the controller's screen. False when it did not go out. The buttons keep their own memory of sent values:
 /// touching it would make a switch on the same topic send its position again.
 pub fn send(s: &mut AppState, topic: &str, value: f64) -> bool {
-    let client = s.mqtt_client.as_ref().filter(|_| s.mqtt_connected);
+    // MQTT forbids an empty topic: the broker would close the connection. It is a control without MQTT.
+    let connected = s.mqtt_connected && !topic.is_empty();
+    let client = s.mqtt_client.as_ref().filter(|_| connected);
     let sent = client.is_some_and(|c| try_send(c, topic, to_game(value)));
     if sent && is_cab(topic) {
         cab_changed(s);

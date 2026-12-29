@@ -180,7 +180,7 @@ pub(super) fn sections(
     link: &Link,
     gpu: Option<&egui_wgpu::RenderState>,
     tests: &Panel,
-) -> [Section; 3] {
+) -> [Section; 5] {
     let gpu = gpu.map(|g| g.adapter.get_info());
     let app = format!(
         "version: {}\ntime: {}\nsystem: {} {}\ngraphics: {}\nlanguage: {}\ngame connected: {}\nvehicle: {}",
@@ -211,6 +211,19 @@ pub(super) fn sections(
         v.config,
         tests.report(v.config.as_ref(), v.live.as_ref(), SystemTime::now()),
     );
-    [("App", app), ("Settings", settings), ("Desk", desk)]
-        .map(|(title, text)| Section { title, text })
+    let vehicle = v.profile.as_ref();
+    let vehicle = vehicle.map_or_else(String::new, |p| {
+        serde_json::to_string_pretty(p).unwrap_or_else(|e| e.to_string())
+    });
+    // The bridge keeps the line with the password out of these.
+    let lines = v.log.iter().rev().take(100).rev();
+    let lines: Vec<_> = lines.map(|l| format!("{} {}", l.time, l.text)).collect();
+    [
+        ("App", app),
+        ("Settings", settings),
+        ("Desk", desk),
+        ("Vehicle", vehicle),
+        ("Last lines of the desk", lines.join("\n")),
+    ]
+    .map(|(title, text)| Section { title, text })
 }

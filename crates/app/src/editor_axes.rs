@@ -8,8 +8,8 @@ use dragon_bridge_ui::Choice;
 use egui::Ui;
 
 use super::fields::{
-    Entry, any_number, card, choose, empty, entry, example, free_index, head, label_of, number,
-    optional, pick, text_row,
+    Entry, after_removal, any_number, card, choose, empty, entry, example, free_index, head,
+    label_of, number, optional, pick, text_row,
 };
 use crate::i18n::{self, tr};
 
@@ -182,9 +182,7 @@ pub fn show(ui: &mut Ui, d: &mut ControllerProfile, open: &mut Option<usize>) {
     }
     if let Some(at) = removed {
         d.axes.remove(at);
-        if *open == Some(at) {
-            *open = None;
-        }
+        *open = after_removal(*open, at);
     }
     if d.axes.is_empty() {
         empty(ui, tr("No axes configured"));

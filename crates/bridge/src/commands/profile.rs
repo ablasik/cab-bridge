@@ -56,6 +56,8 @@ pub fn set_active_profile(name: &str, app: &Bridge) -> Result<ControllerProfile>
 
     let mut s = app.lock();
     mqtt::link_lost(&mut s);
+    // Until the restart below: a frame in between would send the lever to the new vehicle without its pass through zero.
+    s.mqtt_connected = false;
     s.stepped_last_step.clear();
     s.active_profile = Some(p.clone());
     s.user_settings.last_profile = Some(name.to_owned());
@@ -101,8 +103,12 @@ pub fn save_profile(
     // The stored stops of the levers are kept by name.
     let mut s = app.lock();
     if let Some(old) = original_name.filter(|n| *n != profile_data.name)
-        && let Some(stops) = s.user_settings.calibrations.remove(&old)
+        && let Some(stops) = s.user_settings.calibrations.get(&old).cloned()
     {
+        // A bundled profile stays under its old name, and so do its stops.
+        if profile::load_profile_by_name(&dirs, &old).is_err() {
+            s.user_settings.calibrations.remove(&old);
+        }
         let name = profile_data.name;
         s.user_settings.calibrations.insert(name, stops);
         s.save_settings()?;
@@ -117,10 +123,16 @@ pub fn delete_profile(name: &str, app: &Bridge) -> Result {
     let dirs = library(app).dirs;
     profile::delete_profile(&dirs, name)?;
 
+    let active = get_active_profile(app).is_some_and(|p| p.name == name);
+    // Only the changed copy is gone: the bundled one takes its place.
+    if active && profile::load_profile_by_name(&dirs, name).is_ok() {
+        return set_active_profile(name, app).map(drop);
+    }
     // If deleted profile was active, clear it
     let mut s = app.lock();
     if s.active_profile.as_ref().is_some_and(|p| p.name == name) {
         mqtt::link_lost(&mut s);
+        s.mqtt_connected = false;
         s.active_profile = None;
         s.user_settings.last_profile = None;
         s.try_save_settings();
@@ -176,6 +188,47 @@ mod tests {
     use super::*;
     use crate::error::Fault;
     use crate::state::AppState;
+
+    /// An own copy of a bundled vehicle comes and goes: the bundled one keeps its stops and takes over again.
+    #[test]
+    fn a_bundled_vehicle_outlives_its_changed_copy() {
+        let dir = std::env::temp_dir().join(format!("dragon-bundled-{}", std::process::id()));
+        let dirs = ProfileDirs {
+            user: dir.join("user"),
+            bundled: dir.join("bundled"),
+        };
+        std::fs::create_dir_all(&dirs.bundled).unwrap();
+        std::fs::create_dir_all(&dirs.user).unwrap();
+        let json = include_str!("../../../../profiles/impuls2-desk.json");
+        std::fs::write(dirs.bundled.join("impuls2-desk.json"), json).unwrap();
+        let bundled: ControllerProfile = serde_json::from_str(json).unwrap();
+        let name = bundled.name.clone();
+        let mut state = AppState {
+            profile_dirs: dirs,
+            settings_dir: dir.clone(),
+            bridge_mode: crate::settings::BridgeMode::Disabled,
+            ..Default::default()
+        };
+        let stops = crate::models::AxisCalibration::default();
+        state.user_settings.set_calibration(&name, 0, stops);
+        let app = Bridge::new(state);
+
+        let mut own = bundled.clone();
+        own.name = "Mine".into();
+        save_profile(own, Some(name.clone()), &app).unwrap();
+        let both =
+            [&name, "Mine"].map(|n| app.lock().user_settings.calibration_for(n, 0).is_some());
+
+        let mut changed = bundled.clone();
+        changed.locomotive = "Changed".into();
+        save_profile(changed, Some(name.clone()), &app).unwrap();
+        set_active_profile(&name, &app).unwrap();
+        delete_profile(&name, &app).unwrap();
+        let active = get_active_profile(&app).unwrap();
+        std::fs::remove_dir_all(dir).unwrap();
+        assert_eq!(both, [true, true]);
+        assert_eq!(active.locomotive, bundled.locomotive);
+    }
 
     #[test]
     fn refusing_a_manually_edited_profile_preserves_the_active_vehicle() {

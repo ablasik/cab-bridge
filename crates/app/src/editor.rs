@@ -234,9 +234,11 @@ impl Editor {
                 }
             }
             Then::Activate => {
-                let Some(draft) = &self.draft else { return };
-                cx.link.choose_vehicle(draft.name.clone());
-                say(cx, r#"Activated "{name}""#, &draft.name);
+                let Some(name) = self.selected.clone() else {
+                    return;
+                };
+                cx.link.choose_vehicle(name.clone());
+                say(cx, r#"Activated "{name}""#, &name);
             }
             Then::Save => self.store(cx, None),
             Then::Delete => {

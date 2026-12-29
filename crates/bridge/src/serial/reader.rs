@@ -57,6 +57,34 @@ struct Resumed {
     frames: usize,
 }
 
+impl Resumed {
+    /// Counts one read. True when no more has come in the window than the controller sends in it.
+    fn count(
+        slot: &mut Option<Self>,
+        now: Instant,
+        frames: usize,
+        gap: Duration,
+        (window, most): (Duration, usize),
+    ) -> bool {
+        slot.take_if(|r| now - r.last > gap);
+        let seen = slot.get_or_insert(Self {
+            since: now,
+            last: now,
+            frames: 0,
+        });
+        seen.last = now;
+        seen.frames += frames;
+        if now - seen.since < window {
+            return false;
+        }
+        let waited = seen.frames > most;
+        if waited {
+            *slot = None;
+        }
+        !waited
+    }
+}
+
 struct SerialReader {
     port: Box<dyn Link>,
     app: Bridge,
@@ -68,6 +96,8 @@ struct SerialReader {
     heard: Instant,
     silent: bool,
     resumed: Option<Resumed>,
+    /// The same over a longer time, for a link that delivers in bursts.
+    steady: Option<Resumed>,
     /// Buttons in the frames that were too old, and until when an emergency brake among them counts as pressed.
     missed: u64,
     missed_until: Option<Instant>,
@@ -169,6 +199,8 @@ fn corrected(s: &mut AppState, frame: &ControllerState) -> ControllerState {
     };
     for axis in &profile.axes {
         let Some(raw) = frame.axis(axis.index) else {
+            // It comes back where it is, not step by step from here: on that way it would seem to pass zero.
+            s.stepped_last_step.remove(&axis.index);
             continue;
         };
         let stops = s
@@ -207,6 +239,7 @@ impl SerialReader {
             heard: Instant::now(),
             silent: false,
             resumed: None,
+            steady: None,
             missed: 0,
             missed_until: None,
             clock: clock::now,
@@ -272,7 +305,7 @@ impl SerialReader {
             // A computer that hangs or sleeps is a silence too: what comes now waited in the buffers.
             if (self.clock)().saturating_sub(returned) > Self::SILENCE {
                 self.silence(cancel);
-                self.resumed = None;
+                (self.resumed, self.steady) = (None, None);
             }
             returned = (self.clock)();
             if self.take_in(read, buf, cancel).is_break() {
@@ -316,7 +349,7 @@ impl SerialReader {
         if !self.silent {
             tracing::warn!("Controller is silent, power off");
             self.silent = true;
-            self.resumed = None;
+            (self.resumed, self.steady) = (None, None);
             self.power_off(cancel);
         }
     }
@@ -329,24 +362,24 @@ impl SerialReader {
         const MOST: usize = 20;
         /// Longer between two reads and the app was kept from reading: the count says nothing about what still waits.
         const GAP: Duration = Duration::from_millis(50);
+        /// Wi-Fi may never go without such a gap. Then a whole second counts, with 125 frames and some for the buttons.
+        const LONG: Duration = Duration::from_secs(1);
+        const MOST_LONG: usize = 140;
+        /// After a longer one what comes now may have waited.
+        const LONG_GAP: Duration = Duration::from_millis(250);
         if !self.silent {
             return Age::Fresh;
         }
         let now = Instant::now();
-        self.resumed.take_if(|r| now - r.last > GAP);
-        let resumed = self.resumed.get_or_insert(Resumed {
-            since: now,
-            last: now,
-            frames: 0,
-        });
-        resumed.last = now;
-        resumed.frames += bytes.split(|b| *b == b'\n').count() - 1;
-        if now - resumed.since < WINDOW {
-            return Age::Old;
+        let frames = bytes.split(|b| *b == b'\n').count() - 1;
+        // `handle_frame` ends this: a read that decides but holds no whole frame must not start it over.
+        let quick = Resumed::count(&mut self.resumed, now, frames, GAP, (WINDOW, MOST));
+        let steady = Resumed::count(&mut self.steady, now, frames, LONG_GAP, (LONG, MOST_LONG));
+        if quick || steady {
+            Age::Fresh
+        } else {
+            Age::Old
         }
-        let waited = resumed.frames > MOST;
-        self.resumed = None;
-        if waited { Age::Old } else { Age::Fresh }
     }
 
     fn process_bytes(&mut self, bytes: &[u8], age: Age) {
@@ -436,6 +469,7 @@ impl SerialReader {
         let now = Instant::now();
         self.heard = now;
         if std::mem::take(&mut self.silent) {
+            (self.resumed, self.steady) = (None, None);
             self.screen.hold_shown = false;
         }
         let mut s = self.app.lock();
@@ -490,7 +524,7 @@ impl SerialReader {
     /// Tell the UI which port went away, so it can reconnect.
     fn lost(&mut self, cancel: &AtomicBool) {
         self.power_off(cancel);
-        let port = {
+        {
             let mut s = self.app.lock();
             // Closed on purpose: a newer connection may own the state by now.
             if cancel.load(Ordering::Relaxed) {
@@ -498,12 +532,13 @@ impl SerialReader {
             }
             s.serial_connected = false;
             s.serial_cancel = None;
-            s.serial_port.take()
-        };
-        self.app.emit(&Event::Serial(SerialConnectionPayload {
-            connected: false,
-            port,
-        }));
+            let port = s.serial_port.take();
+            // Under the lock, or the news of a newer connection could come first.
+            self.app.emit(&Event::Serial(SerialConnectionPayload {
+                connected: false,
+                port,
+            }));
+        }
     }
 }
 
@@ -835,6 +870,17 @@ mod tests {
         steps.extend(quiet(60));
         let seen = acted_on(steps);
         assert!(seen.len() > 5 && seen.iter().all(|b| *b == 0), "{seen:?}");
+    }
+
+    /// Wi-Fi with a long way there and back: some frames at once, then a pause.
+    #[test]
+    fn a_link_that_delivers_in_bursts_comes_back_after_a_silence() {
+        let mut steps = quiet(3);
+        steps.push((1200, frame(0)));
+        steps.extend(vec![(70, frame(0).repeat(8)); 20]);
+        steps.extend([(70, frame(HORN)), (70, frame(0))]);
+        let seen = acted_on(steps);
+        assert!(seen.contains(&HORN), "{seen:?}");
     }
 
     /// The emergency brake is the one thing that is done late, for as long as the game needs to notice it.

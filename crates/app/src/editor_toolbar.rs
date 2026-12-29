@@ -40,8 +40,14 @@ pub fn show(ui: &mut Ui, editor: &mut Editor, cx: &mut Cx<'_>) {
             );
         }
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            // From the right: Activate, Revert, Export, Save As, Save.
-            if button(ui, Lucide::Play, tr("Activate"), kit::Button::Normal, saved) {
+            // From the right: Activate, Revert, Export, Save As, Save. The first and the third take the saved file.
+            if button(
+                ui,
+                Lucide::Play,
+                tr("Activate"),
+                kit::Button::Normal,
+                saved && !dirty,
+            ) {
                 editor.request(cx, Then::Activate);
             }
             if button(
@@ -58,7 +64,7 @@ pub fn show(ui: &mut Ui, editor: &mut Editor, cx: &mut Cx<'_>) {
                 Lucide::Download,
                 tr("Export"),
                 kit::Button::Normal,
-                saved,
+                saved && !dirty,
             ) {
                 editor.export(cx);
             }

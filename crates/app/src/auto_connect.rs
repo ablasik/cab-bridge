@@ -31,7 +31,6 @@ pub fn run(mut desk: impl Desk, port: &str, baud: u32) -> Result {
     if desk.taken_over() || desk.receiving(Duration::from_secs(2)) || desk.taken_over() {
         return Ok(());
     }
-    // A successful disconnect disables auto-connect until the port is reopened.
     let closed = desk.disconnect();
     if closed.is_ok() {
         desk.wait(Duration::from_millis(500));
@@ -60,7 +59,7 @@ impl Desk for Real {
     }
 
     fn disconnect(&mut self) -> Result {
-        serial::serial_disconnect(&self.bridge);
+        serial::serial_close(&self.bridge);
         Ok(())
     }
 

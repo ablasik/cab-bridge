@@ -145,7 +145,6 @@ impl Haptics {
         self.p = previous;
         self.simulator.pause();
         self.changed_at = f64::NEG_INFINITY;
-        self.selected = 1;
     }
 
     fn load(&mut self, next: Profile, from: Place) {

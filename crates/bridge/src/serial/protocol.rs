@@ -9,15 +9,14 @@ const PANEL_AXES: usize = 3;
 pub fn parse(line: &str) -> Option<ControllerState> {
     let (axes, buttons) = checked(line)?.strip_prefix("$A,")?.split_once("|B,")?;
 
-    let mut axes = axes
+    // The panel has fewer: the length tells the two apart.
+    let axes = axes
         .split(',')
         .map(|v| v.parse().ok().filter(|v| (-1..=AXIS_MAX).contains(v)))
         .collect::<Option<Vec<i32>>>()?;
     if ![PANEL_AXES, MAX_AXES].contains(&axes.len()) {
         return None;
     }
-    // What the controller does not have is missing, not zero.
-    axes.resize(MAX_AXES, -1);
 
     if buttons.len() != 16 {
         return None;
@@ -104,8 +103,8 @@ mod tests {
     #[test]
     fn parse_desk_frame() {
         let state = parse("$A,8192,4096,-1|B,08000000FFFF0000|C,7F72").unwrap();
-        assert_eq!(state.axes[..4], [8192, 4096, -1, -1]);
-        assert_eq!(state.axes.len(), MAX_AXES);
+        assert_eq!(state.axes, [8192, 4096, -1]);
+        assert_eq!(state.axis(3), None);
         assert!(state.is_button_pressed(59) && state.is_button_pressed(16));
         assert!(!state.is_button_pressed(58) && !state.is_button_pressed(200));
         let json = serde_json::to_value(&state).unwrap();

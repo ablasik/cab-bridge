@@ -203,7 +203,9 @@ impl Panel {
         cx.run(move |bridge| {
             // The answer goes below the buttons, not into a message of the window.
             // The page that asked may be gone.
-            let taken = desk::test_lamps(on, bridge).is_ok();
+            let taken = desk::test_lamps(on, bridge)
+                .inspect_err(|e| tracing::warn!(cause = %e.full(), "The lamp test was refused"))
+                .is_ok();
             if answer.send(taken).is_err() {
                 // Nobody waits for the answer any more.
             }

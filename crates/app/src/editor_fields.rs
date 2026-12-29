@@ -253,6 +253,12 @@ pub fn example(topic: &str) -> String {
 }
 
 /// The first index that nothing uses.
+/// The open entry of a list once the one at `gone` is taken out.
+pub fn after_removal(open: Option<usize>, gone: usize) -> Option<usize> {
+    open.filter(|at| *at != gone)
+        .map(|at| at - usize::from(at > gone))
+}
+
 pub fn free_index(used: impl Iterator<Item = u8>) -> u8 {
     let used: Vec<u8> = used.collect();
     (0..u8::MAX).find(|i| !used.contains(i)).unwrap_or(u8::MAX)
@@ -268,5 +274,9 @@ mod tests {
         assert_eq!(parse_optional("2,5"), Number::Given(2.5));
         assert_eq!(parse_optional("-"), Number::Unfinished);
         assert_eq!(free_index([0, 2].into_iter()), 1);
+        assert_eq!(
+            [0, 1, 2].map(|gone| after_removal(Some(1), gone)),
+            [Some(0), None, Some(1)]
+        );
     }
 }

@@ -182,6 +182,19 @@ fn escape_and_space_stop_a_curve_on_the_desk_and_nothing_else_takes_them() {
     assert_eq!(modes(&log, 3).len(), 3);
 }
 
+/// The question about unsaved changes lies over the button that stops, and Escape is its "no" as well.
+#[test]
+fn escape_stops_a_curve_under_the_question_about_unsaved_changes() {
+    let (mut window, log) = desk(Language::English);
+    active(&mut window, 1, 0);
+    click(&mut window, "Insert point");
+    window.state_mut().nav.go(crate::page::Page::Levers);
+    window.run();
+    window.get_by_label("You have unsaved changes. Discard them?");
+    press(&mut window, Key::Escape);
+    assert_eq!(modes(&log, 1), ["stop"]);
+}
+
 /// One way to press the button that stops.
 type Way = fn(&mut Window, &str);
 

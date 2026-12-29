@@ -103,6 +103,14 @@ pub fn fault(fault: &Fault) -> String {
             "Axis '{name}' needs one stepValue for each label",
             &[Value::new("name", name)],
         ),
+        Fault::NoSpan(name) => format(
+            "'{name}' needs a minimum below its maximum",
+            &[Value::new("name", name)],
+        ),
+        Fault::Wildcard(topic) => format(
+            "A topic must not contain + or #: {topic}",
+            &[Value::new("topic", topic)],
+        ),
         Fault::Thresholds(topic) => format(
             "Conflicting LED thresholds for {topic}",
             &[Value::new("topic", topic)],

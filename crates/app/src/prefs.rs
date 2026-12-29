@@ -59,10 +59,18 @@ const AGAIN: Duration = Duration::from_secs(10);
 
 impl Prefs {
     pub fn load(file: PathBuf) -> Self {
-        let values: Values = std::fs::read(&file)
-            .ok()
-            .and_then(|bytes| serde_json::from_slice(&bytes).ok())
-            .unwrap_or_default();
+        let read = match std::fs::read(&file) {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Values::default()),
+            read => read.and_then(|bytes| Ok(serde_json::from_slice(&bytes)?)),
+        };
+        let values = read.unwrap_or_else(|e| {
+            tracing::error!(cause = %e, "The settings of the window are not readable and start over");
+            // The next change would write over it, with all the curves in it.
+            if let Err(e) = std::fs::rename(&file, file.with_extension("json.bak")) {
+                tracing::warn!(cause = %e, "The unreadable settings were not kept");
+            }
+            Values::default()
+        });
         Self {
             saved: values.clone(),
             values,
@@ -144,6 +152,9 @@ mod tests {
         assert_ne!(lost.values, lost.saved);
         std::fs::write(&file, "{").unwrap();
         assert_eq!(Prefs::load(file.clone()).values, Values::default());
-        std::fs::remove_file(file).unwrap();
+        // It may still hold the curves, so it is kept beside the new one.
+        let kept = file.with_extension("json.bak");
+        assert_eq!(std::fs::read_to_string(&kept).unwrap(), "{");
+        std::fs::remove_file(kept).unwrap();
     }
 }

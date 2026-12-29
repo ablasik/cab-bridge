@@ -143,6 +143,7 @@ impl Link {
             Arc::downgrade(&jobs),
         );
         bridge.listen(move |event| {
+            let shows = changes(&seen, event);
             if take(&seen, event)
                 && let Event::Serial(gone) = event
                 && let Some(port) = gone.port.clone()
@@ -156,7 +157,9 @@ impl Link {
                 };
                 search.try_later(1);
             }
-            wake();
+            if shows {
+                wake();
+            }
         });
 
         let (worker, wake) = (bridge.clone(), Arc::clone(&repaint));
@@ -200,10 +203,12 @@ impl Link {
                 _ => None,
             });
             lock(&view).profiles = profiles;
-            if let Some(name) = name {
+            // A vehicle with a fault is no reason to leave the desk alone.
+            let vehicle = name.map_or(Ok(()), |name| {
                 let active = profile::set_active_profile(&name, bridge)?;
                 lock(&view).profile = Some(active);
-            }
+                Ok(())
+            });
             if let Some(last) = serial::get_last_serial(bridge).filter(|l| l.auto_connect) {
                 let desk = auto_connect::Real {
                     bridge: bridge.clone(),
@@ -218,7 +223,7 @@ impl Link {
                     }
                 });
             }
-            Ok(())
+            vehicle
         });
     }
 
@@ -334,6 +339,21 @@ pub fn there(port: &str) -> bool {
     port == wifi::HOST || serial::list_serial_ports().is_ok_and(|all| all.iter().any(|p| p == port))
 }
 
+/// Whether the window looks different after it. The desk sends 125 frames a second, most of them like the one before, and the poll
+/// repaints often enough for the log and for a desk that went quiet.
+fn changes(view: &Mutex<View>, event: &Event) -> bool {
+    let v = lock(view);
+    match event {
+        Event::Raw(_) => false,
+        Event::Controller(new) => {
+            let now = (&new.state.axes, new.state.buttons, &new.raw_axes);
+            let before = (&v.controller.axes, v.controller.buttons, &v.raw_axes);
+            !v.receiving() || now != before || new.drive_held != v.drive_held
+        }
+        Event::Simulator(_) | Event::Mqtt(_) | Event::Serial(_) => true,
+    }
+}
+
 /// Puts an event into the view. True when a port went away by itself.
 fn take(view: &Mutex<View>, event: &Event) -> bool {
     let mut v = lock(view);
@@ -391,7 +411,17 @@ impl Search {
             std::thread::sleep(AGAIN);
             let jobs = self.jobs.clone();
             // The window may have closed while this waited.
-            drop(jobs.send(Box::new(move |bridge| self.try_now(bridge, attempt))));
+            drop(jobs.send(Box::new(move |bridge| {
+                // Opening a Wi-Fi desk that is off takes seconds, so not here either.
+                let bridge = bridge.clone();
+                std::thread::spawn(move || {
+                    let jobs = self.jobs.clone();
+                    if let Err(e) = self.try_now(&bridge, attempt) {
+                        drop(jobs.send(Box::new(|_| Err(e))));
+                    }
+                });
+                Ok(())
+            })));
         });
     }
 
@@ -405,15 +435,16 @@ impl Search {
         if self.over() {
             return Ok(());
         }
-        let refused = match serial::serial_connect(self.port.clone(), BAUD, bridge) {
-            Ok(()) => return Ok(()),
-            Err(e) if e.needs_cable() => e,
-            Err(_) if attempt < 3 || self.port == wifi::HOST => {
-                self.try_later(attempt + 1);
-                return Ok(());
-            }
-            Err(e) => BridgeError::NotReconnected(Box::new(e)),
-        };
+        let refused =
+            match serial::serial_reconnect(self.port.clone(), BAUD, bridge, || !self.over()) {
+                Ok(()) => return Ok(()),
+                Err(e) if e.needs_cable() => e,
+                Err(_) if attempt < 3 || self.port == wifi::HOST => {
+                    self.try_later(attempt + 1);
+                    return Ok(());
+                }
+                Err(e) => BridgeError::NotReconnected(Box::new(e)),
+            };
         if !self.over() {
             lock(&self.view).reconnecting = false;
         }

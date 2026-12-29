@@ -8,7 +8,7 @@ use crate::models::AxisCalibration;
 use crate::mqtt;
 use crate::serial::{reader, wifi};
 use crate::settings;
-use crate::state::Bridge;
+use crate::state::{AppState, Bridge};
 
 /// # Errors
 ///
@@ -45,14 +45,40 @@ pub fn serial_connect(port: String, baud: u32, app: &Bridge) -> Result {
     // Disconnect existing connection first
     stop_reader(app);
 
-    let source: Box<dyn reader::Link> = if port == wifi::HOST {
-        let key = app.lock().user_settings.desk_key.clone();
-        Box::new(wifi::connect(key.as_deref())?)
-    } else {
-        Box::new(open_serial(&port, baud)?)
-    };
-
+    let key = app.lock().user_settings.desk_key.clone();
+    let source = open(&port, baud, key.as_deref())?;
     attach(source, port, baud, app)
+}
+
+/// Looks for a lost controller without holding up what the driver does meanwhile. `wanted` is asked again once the port is open.
+///
+/// # Errors
+///
+/// Like [`serial_connect`].
+pub fn serial_reconnect(
+    port: String,
+    baud: u32,
+    app: &Bridge,
+    wanted: impl FnOnce() -> bool,
+) -> Result {
+    let key = app.lock().user_settings.desk_key.clone();
+    let source = open(&port, baud, key.as_deref())?;
+    let _one = CHANGING
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if !wanted() {
+        return Ok(());
+    }
+    stop_reader(app);
+    attach(source, port, baud, app)
+}
+
+fn open(port: &str, baud: u32, key: Option<&str>) -> Result<Box<dyn reader::Link>> {
+    Ok(if port == wifi::HOST {
+        Box::new(wifi::connect(key)?)
+    } else {
+        Box::new(open_serial(port, baud)?)
+    })
 }
 
 /// Read the controller on an open link from now on.
@@ -73,12 +99,12 @@ pub fn attach(source: Box<dyn reader::Link>, port: String, baud: u32, app: &Brid
     });
     s.user_settings.auto_connect = true;
     s.try_save_settings();
-    drop(s);
-
+    // Under the lock, or the news of a reader that fails at once could come first.
     app.emit(&Event::Serial(SerialConnectionPayload {
         connected: true,
         port: Some(port),
     }));
+    drop(s);
     Ok(())
 }
 
@@ -119,18 +145,24 @@ fn open_serial(port: &str, baud: u32) -> Result<Box<dyn serialport::SerialPort>>
 }
 
 pub fn serial_disconnect(app: &Bridge) {
+    // Persist intent: user explicitly disconnected → don't auto-connect on next launch
+    close(app, |s| {
+        s.user_settings.auto_connect = false;
+        s.try_save_settings();
+    });
+}
+
+/// Closes the port to open it again: the next launch still connects by itself.
+pub fn serial_close(app: &Bridge) {
+    close(app, |_| {});
+}
+
+fn close(app: &Bridge, also: impl FnOnce(&mut AppState)) {
     let _one = CHANGING
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
     stop_reader(app);
-
-    // Persist intent: user explicitly disconnected → don't auto-connect on next launch
-    {
-        let mut s = app.lock();
-        s.user_settings.auto_connect = false;
-        s.try_save_settings();
-    }
-
+    also(&mut app.lock());
     app.emit(&Event::Serial(SerialConnectionPayload {
         connected: false,
         port: None,

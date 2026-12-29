@@ -64,12 +64,22 @@ pub fn load(dir: &Path) -> UserSettings {
     match std::fs::read(&path) {
         Ok(content) => serde_json::from_slice(&content).unwrap_or_else(|e| {
             tracing::error!(cause = %e, "The settings are not readable and start over");
-            if let Err(e) = std::fs::rename(&path, dir.join("settings.json.bak")) {
-                tracing::warn!(cause = %e, "The unreadable settings were not kept");
-            }
+            keep(&path, dir);
             UserSettings::default()
         }),
-        Err(_) => UserSettings::default(),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => UserSettings::default(),
+        Err(e) => {
+            tracing::error!(cause = %e, "The settings are not readable and start over");
+            keep(&path, dir);
+            UserSettings::default()
+        }
+    }
+}
+
+/// The next save would write over it.
+fn keep(path: &Path, dir: &Path) {
+    if let Err(e) = std::fs::rename(path, dir.join("settings.json.bak")) {
+        tracing::warn!(cause = %e, "The unreadable settings were not kept");
     }
 }
 

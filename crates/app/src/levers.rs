@@ -43,8 +43,9 @@ impl Tab {
 }
 
 /// What unfinished input belongs to.
-#[derive(Clone, Copy, PartialEq)]
+#[derive(PartialEq)]
 struct Subject {
+    vehicle: Option<String>,
     index: usize,
     source: Source,
     tab: Tab,
@@ -331,12 +332,14 @@ impl Content for Levers {
         kit::segmented(ui, &mut self.tab, &tabs);
         let config = cx.v.config.as_ref();
         let lever = config.and_then(|c| c.levers.get(chosen.index));
-        let of = Subject {
+        let of = Some(Subject {
+            vehicle: cx.v.profile.as_ref().map(|p| p.name.clone()),
             index: chosen.index,
             source: lever.map_or_default(|l| l.source),
             tab: self.tab,
-        };
-        if self.of.replace(of) != Some(of) {
+        });
+        if self.of != of {
+            self.of = of;
             self.captured = None;
             self.calibration.reset();
             self.tuning.reset();

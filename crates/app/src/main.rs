@@ -396,6 +396,17 @@ impl App {
                 Some(true) => current.discard(),
             }
         }
+        // The editor reads the saved vehicle: changes of the desk pages would be lost under it.
+        if next == Page::Editor && self.draft.dirty() {
+            match ask_to_discard(ctx) {
+                None => return,
+                Some(false) => {
+                    self.nav.wanted = None;
+                    return;
+                }
+                Some(true) => self.draft.discard(),
+            }
+        }
         self.nav.wanted = None;
         if next != page
             && let Some(left) = self.pages.get(page)
@@ -435,7 +446,8 @@ impl App {
         }
         let pressed = |key| ui.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, key));
         for (key, page) in NUMBERS.into_iter().zip(Page::SHORTCUTS) {
-            if pressed(key) {
+            // Opening the page again would throw away what runs on it.
+            if pressed(key) && page != self.nav.page {
                 self.nav.go(page);
             }
         }
@@ -484,7 +496,8 @@ impl App {
     }
 
     fn notices(&mut self, ui: &egui::Ui, free: Rect) {
-        if let Some(problem) = self.link.problems().last() {
+        // The last one stays on the screen, the log has them all.
+        for problem in self.link.problems() {
             self.nav.fail(&problem);
         }
         if let Some(notice) = self.nav.take_notice() {
@@ -553,12 +566,17 @@ impl eframe::App for App {
             first_run::track(&v, &mut self.prefs.values.first_run);
         }
         self.pages.haptics.follow(&real);
-        self.shortcuts(ui, &v, gpu);
-        self.close_guard(ui.ctx());
-        self.travel(ui.ctx(), &v, gpu);
+        // First of all: a question over the window would take the Escape that stops the lever.
         if self.nav.page == Page::Haptics {
             self.pages.haptics.before(ui.ctx(), &v, &self.link);
         }
+        #[cfg(target_os = "macos")]
+        if ui.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, Key::Q)) {
+            ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
+        }
+        self.shortcuts(ui, &v, gpu);
+        self.close_guard(ui.ctx());
+        self.travel(ui.ctx(), &v, gpu);
 
         let whole = ui.max_rect();
         let (top, rest) = whole.split_top_bottom_at_y(whole.top() + HEADER);
@@ -627,9 +645,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Two running apps would take the connection to the game from each other. The system frees the file with the process.
     let running = std::fs::File::create(data.join("running.lock"))?;
     if let Err(std::fs::TryLockError::WouldBlock) = running.try_lock() {
+        i18n::install();
+        let system = dragon_bridge_ui::text::chosen(i18n::SYSTEM);
+        let _language = dragon_bridge_ui::text::scope(system);
         rfd::MessageDialog::new()
             .set_title("DragonBridge")
-            .set_description("DragonBridge is already running.")
+            .set_description(tr("DragonBridge is already running."))
             .show();
         return Ok(());
     }
@@ -644,6 +665,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             ))?)
             .with_inner_size([1280.0, 720.0])
             .with_min_inner_size([1024.0, 600.0]),
+        // The menu of winit quits at once, without the question about unsaved changes.
+        #[cfg(target_os = "macos")]
+        event_loop_builder: Some(Box::new(|builder| {
+            use winit::platform::macos::EventLoopBuilderExtMacOS as _;
+            builder.with_default_menu(false);
+        })),
         ..Default::default()
     };
     let create = move |cc: &eframe::CreationContext<'_>| -> Result<Box<dyn eframe::App>, _> {

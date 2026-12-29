@@ -227,6 +227,10 @@ pub enum Fault {
     NeutralOutside(String),
     #[error("Axis '{0}' needs one stepValue for each label")]
     StepValues(String),
+    #[error("'{0}' needs a minimum below its maximum")]
+    NoSpan(String),
+    #[error("A topic must not contain + or #: {0}")]
+    Wildcard(String),
     #[error("Conflicting LED thresholds for {0}")]
     Thresholds(String),
     #[error("LED '{0}' needs a threshold from 0 to 1")]

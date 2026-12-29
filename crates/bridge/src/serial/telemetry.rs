@@ -4,7 +4,8 @@ use std::time::{Duration, Instant};
 
 use super::protocol::with_checksum;
 use crate::models::{
-    ControllerProfile, ControllerState, KNOB_AXIS, Severity, SimulatorState, place_on_axis,
+    ControllerProfile, ControllerState, KNOB_AXIS, LedMapping, Severity, SimulatorState,
+    place_on_axis,
 };
 
 /// What fits on the screen (src-firmware/firmware/telemetry.h).
@@ -77,13 +78,16 @@ pub fn lines(profile: &ControllerProfile, state: &SimulatorState, own: Option<u6
     });
     // The screen warns about the first two lamps on every page. They belong to SHP and CA, so they
     // stay free on a vehicle that does not report them.
-    let first = profile.leds.first();
-    let free = if first.is_some_and(|l| l.mqtt_topic.contains("shp")) {
-        0
-    } else {
-        2
-    };
-    let lamps = (free..MAX_LAMPS).zip(&profile.leds);
+    let warnings = [LedMapping::is_shp, LedMapping::is_alerter].map(|is| {
+        let mut all = profile.leds.iter().enumerate();
+        all.find(|(_, l)| is(l)).map(|(at, _)| at)
+    });
+    let others = profile.leds.iter().enumerate();
+    let others = others.filter(|(at, _)| !warnings.contains(&Some(*at)));
+    let lamps = (2..MAX_LAMPS).zip(others.map(|(_, l)| l));
+    let first = warnings.iter().enumerate();
+    let first = first.filter_map(|(i, at)| Some((i, profile.leds.get((*at)?)?)));
+    let lamps = first.chain(lamps);
     let lamps = lamps.filter_map(|(i, l)| {
         let on = *state.lamps.get(&l.mqtt_topic)?;
         let color = l.color.letter();
@@ -175,6 +179,24 @@ mod tests {
         let mut s = SimulatorState::default();
         s.lamps.insert(profile.leds[0].mqtt_topic.clone(), true);
         assert!(lines(&profile, &s, None)[0].starts_with("$L,2,1,"));
+
+        // Only one of the two is there, or they stand in another order: the buzzer knows them by their number.
+        for (order, numbers) in [
+            (vec![0, 2], "02"),
+            (vec![1, 2], "12"),
+            (vec![2, 1, 0], "012"),
+        ] {
+            let mut own = impuls();
+            own.leds = order.iter().map(|i| impuls().leds[*i].clone()).collect();
+            let lamps = own.leds.iter().map(|l| (l.mqtt_topic.clone(), true));
+            let s = SimulatorState {
+                lamps: lamps.collect(),
+                ..Default::default()
+            };
+            let sent = lines(&own, &s, None);
+            let sent: String = sent.iter().filter_map(|l| l.chars().nth(3)).collect();
+            assert_eq!(sent, numbers);
+        }
     }
 
     #[test]

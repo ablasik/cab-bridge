@@ -6,7 +6,9 @@ use dragon_bridge::models::{ControllerProfile, LampColor, LedMapping, MAX_BUTTON
 use dragon_bridge_ui::Choice;
 use egui::{Id, Response, Ui, vec2};
 
-use super::fields::{card, choose, empty, example, head, number, optional, remove_button, text};
+use super::fields::{
+    card, choose, empty, example, free_index, head, number, optional, remove_button, text,
+};
 use crate::i18n::{self, tr};
 use crate::widgets::note;
 
@@ -58,9 +60,9 @@ pub fn show(ui: &mut Ui, d: &mut ControllerProfile) {
         ],
     );
     if head(ui, &count, tr("Add LED"), d.leds.len() < MAX_LEDS) {
-        let next = d.leds.iter().map(|l| l.index.saturating_add(1)).max();
+        let index = free_index(d.leds.iter().map(|l| l.index));
         d.leds.push(LedMapping {
-            index: next.unwrap_or(0),
+            index,
             name: String::new(),
             mqtt_topic: String::new(),
             threshold: 0.01,

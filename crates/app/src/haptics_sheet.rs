@@ -60,7 +60,8 @@ impl Haptics {
         let assigned = cx.prefs.values.curve_links.get(&link).cloned();
         let linked = assigned.as_ref() == Some(&self.p.name);
         let stored = curves.contains(&self.p);
-        let known = curves.iter().any(|a| a.name == self.saved.name);
+        // A factory curve can have the name of an own one: that is not the one on the page.
+        let known = curves.contains(&self.saved);
         let clean = !self.dirty_curve();
         ui.horizontal(|ui| {
             ui.label(RichText::new(self.p.feel().name()).size(14.0));

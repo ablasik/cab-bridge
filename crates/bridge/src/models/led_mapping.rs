@@ -15,6 +15,23 @@ pub struct LedMapping {
     pub button: Option<u8>,
 }
 
+impl LedMapping {
+    /// The two warnings that the buzzer of the desk sounds for. Every vehicle has its own names for the second.
+    pub fn is_shp(&self) -> bool {
+        self.field().contains("shp")
+    }
+
+    pub fn is_alerter(&self) -> bool {
+        ["alerter", "ca_lamp", "sifa"]
+            .iter()
+            .any(|name| self.field().contains(name))
+    }
+
+    fn field(&self) -> &str {
+        self.mqtt_topic.rsplit('/').next().unwrap_or_default()
+    }
+}
+
 fn default_threshold() -> f64 {
     0.5
 }
