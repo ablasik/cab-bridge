@@ -13,7 +13,7 @@ permissions:
 jobs:
     firmware:
         runs-on: ubuntu-latest
-        timeout-minutes: 45
+        timeout-minutes: 75
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
             - uses: arduino/setup-arduino-cli@b3cda96fddef6af6c56b4c5efb5c47e2357935db # v2.1.0
@@ -45,7 +45,8 @@ jobs:
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
             - run: rustup update stable
-            - run: cargo test --locked -p dragon-bridge -p dragon-bridge-scene -p dragon-bridge-ui
+            # Without the examples: the virtual desk needs the terminals of Unix.
+            - run: cargo test --locked --tests -p dragon-bridge -p dragon-bridge-scene -p dragon-bridge-ui
             - run: cargo tool package
             - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
               with:
