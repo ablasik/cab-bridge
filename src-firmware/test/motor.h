@@ -24,7 +24,8 @@ struct SimLever {
   bool step(double wanted) {
     const double before = degrees;
     if (exact && !std::isnan(hand)) {
-      const double most = 60 / Drive::RAD * STEP;
+      // Quicker, and the lever jumps when a busy computer holds up core 1: the firmware takes that for a chip that has restarted.
+      const double most = 20 / Drive::RAD * STEP;
       degrees += std::max(-most, std::min(most, hand - degrees));
       speed = 0, current = 0;
       return passed(before);
