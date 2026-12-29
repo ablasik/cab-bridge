@@ -169,7 +169,6 @@ impl AxisMapping {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use crate::models::controller_profile::{ControllerProfile, tests::BUNDLED};
 
     /// One lever of each kind, at the ends, the quarters and the middle of its travel.
@@ -210,25 +209,5 @@ mod tests {
         // Like the drive lever: nothing is sent before the lever was at OFF once, and a lost link sends OFF.
         assert_eq!(a.power_off(), Some(-1.0));
         assert!(!a.has_power(-1.0) && a.has_power(0.0) && a.has_power(120.0));
-    }
-
-    /// Used by `prototypes/missing-levers/chain.py`: runs the real `output_value` for an axis and the
-    /// 14-bit positions of a file, `CHAIN_IN` = `{"axis": {...}, "positions": [...]}`, answer in `CHAIN_OUT`.
-    #[test]
-    #[ignore = "driven by chain.py"]
-    fn values_for_chain_py() {
-        let (Ok(from), Ok(to)) = (std::env::var("CHAIN_IN"), std::env::var("CHAIN_OUT")) else {
-            return;
-        };
-        let input: serde_json::Value =
-            serde_json::from_str(&std::fs::read_to_string(from).unwrap()).unwrap();
-        let axis: AxisMapping = serde_json::from_value(input["axis"].clone()).unwrap();
-        let values: Vec<f64> = input["positions"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|p| axis.output_value(p.as_f64().unwrap() / 16383.0))
-            .collect();
-        std::fs::write(to, serde_json::to_string(&values).unwrap()).unwrap();
     }
 }

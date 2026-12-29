@@ -1,0 +1,658 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "cables",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "description": "Where this schema lies, for the editor.",
+      "type": "string",
+      "default": ""
+    },
+    "wire": {
+      "description": "Diameter of a single wire.",
+      "type": "number",
+      "format": "double"
+    },
+    "colors": {
+      "title": "rrggbb by their names. Every ribbon has the wires red and grey and sockets of the colour \"socket\".",
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "ribbon": {
+      "$ref": "#/$defs/Section"
+    },
+    "socket": {
+      "$ref": "#/$defs/SocketShape"
+    },
+    "cables": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Entry"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "wire",
+    "colors",
+    "ribbon",
+    "socket",
+    "cables"
+  ],
+  "$defs": {
+    "Section": {
+      "description": "The cross section of a ribbon: round wires joined by thin webs. All in mm.",
+      "type": "object",
+      "properties": {
+        "pitch": {
+          "description": "From wire to wire.",
+          "type": "number",
+          "format": "double"
+        },
+        "wire": {
+          "description": "Diameter of a wire with its insulation.",
+          "type": "number",
+          "format": "double"
+        },
+        "web": {
+          "description": "Thickness of the webs, and of the bend where the ribbon is folded.",
+          "type": "number",
+          "format": "double"
+        },
+        "bend": {
+          "type": "number",
+          "format": "double"
+        },
+        "layers": {
+          "description": "Between the middles of two layers at the fold.",
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "pitch",
+        "wire",
+        "web",
+        "bend",
+        "layers"
+      ]
+    },
+    "SocketShape": {
+      "description": "A ribbon socket on its header: heights from the board, lower and upper end.",
+      "type": "object",
+      "properties": {
+        "pitch": {
+          "description": "From contact to contact, two rows.",
+          "type": "number",
+          "format": "double"
+        },
+        "longer": {
+          "description": "Both ends together are so much longer than the contacts.",
+          "type": "number",
+          "format": "double"
+        },
+        "width": {
+          "type": "number",
+          "format": "double"
+        },
+        "body": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "cover": {
+          "description": "Holds the ribbon.",
+          "type": "array",
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "posts": {
+          "description": "Thickness of the two posts at the ends. They reach from the body to the top.",
+          "type": "number",
+          "format": "double"
+        },
+        "relief": {
+          "description": "The strain relief over the folded ribbon.",
+          "type": "array",
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "pitch",
+        "longer",
+        "width",
+        "body",
+        "cover",
+        "posts",
+        "relief"
+      ]
+    },
+    "Entry": {
+      "oneOf": [
+        {
+          "description": "Single wires in a sleeve.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "wires"
+            },
+            "name": {
+              "type": "string"
+            },
+            "colors": {
+              "description": "From contact 1 on.",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "sleeve": {
+              "type": "number",
+              "format": "double"
+            },
+            "open": {
+              "description": "Length of the open wires at both ends.",
+              "type": "array",
+              "items": {
+                "type": "number",
+                "format": "double"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "from": {
+              "$ref": "#/$defs/Tip"
+            },
+            "to": {
+              "$ref": "#/$defs/Tip"
+            },
+            "way": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Point"
+              }
+            },
+            "radii": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "format": "double"
+              }
+            },
+            "solids": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Solid"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "name",
+            "colors",
+            "sleeve",
+            "open",
+            "from",
+            "to",
+            "way",
+            "radii"
+          ]
+        },
+        {
+          "description": "A ribbon with one fold.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "ribbon"
+            },
+            "name": {
+              "type": "string"
+            },
+            "wires": {
+              "type": "integer",
+              "format": "uint",
+              "minimum": 0
+            },
+            "from": {
+              "$ref": "#/$defs/Seat"
+            },
+            "to": {
+              "$ref": "#/$defs/Seat"
+            },
+            "first": {
+              "description": "To the fold, and from there.",
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Point"
+              }
+            },
+            "first_radii": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "format": "double"
+              }
+            },
+            "fold": {
+              "$ref": "#/$defs/Point"
+            },
+            "second": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Point"
+              }
+            },
+            "second_radii": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "format": "double"
+              }
+            },
+            "wide": {
+              "description": "From wire 1 to the last one at the start.",
+              "type": "array",
+              "items": {
+                "type": "number",
+                "format": "double"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "side": {
+              "description": "Where the second layer lies.",
+              "type": "array",
+              "items": {
+                "type": "number",
+                "format": "double"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "name",
+            "wires",
+            "from",
+            "to",
+            "first",
+            "first_radii",
+            "fold",
+            "second",
+            "second_radii",
+            "wide",
+            "side"
+          ]
+        },
+        {
+          "description": "The same cable seen in a mirror.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "mirror"
+            },
+            "name": {
+              "type": "string"
+            },
+            "of": {
+              "type": "string"
+            },
+            "x": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "name",
+            "of",
+            "x"
+          ]
+        }
+      ]
+    },
+    "Tip": {
+      "description": "The contacts at one end: those of a plug on a board, or a row of its own.",
+      "type": "object",
+      "properties": {
+        "plug": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OnBoard"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "row": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Row"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "out": {
+          "description": "Out of the plug.",
+          "type": "array",
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "out"
+      ]
+    },
+    "OnBoard": {
+      "type": "object",
+      "properties": {
+        "board": {
+          "type": "string"
+        },
+        "reference": {
+          "type": "string"
+        },
+        "height": {
+          "description": "Of the contacts above the front of the board.",
+          "type": "number",
+          "format": "double"
+        },
+        "fixed": {
+          "description": "Coordinates that do not come from the board.",
+          "type": "array",
+          "items": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "minItems": 3,
+          "maxItems": 3,
+          "default": [
+            null,
+            null,
+            null
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "board",
+        "reference",
+        "height"
+      ]
+    },
+    "Row": {
+      "type": "object",
+      "properties": {
+        "part": {
+          "description": "What the wires lead to.",
+          "type": "string"
+        },
+        "middle": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "step": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "places": {
+          "description": "In steps from the middle. Without them the contacts stand evenly about it.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "lean": {
+          "type": "number",
+          "format": "double",
+          "default": 0.0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "part",
+        "middle",
+        "step"
+      ]
+    },
+    "Point": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Side"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Coordinate"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        {
+          "$ref": "#/$defs/Moved"
+        }
+      ]
+    },
+    "Side": {
+      "type": "string",
+      "enum": [
+        "start",
+        "end"
+      ]
+    },
+    "Coordinate": {
+      "description": "A number, or the end whose coordinate is taken.",
+      "anyOf": [
+        {
+          "type": "number",
+          "format": "double"
+        },
+        {
+          "$ref": "#/$defs/Side"
+        }
+      ]
+    },
+    "Moved": {
+      "description": "So far from an end, in the directions there: x, up and out of its board, or along, across and up at a socket.",
+      "type": "object",
+      "properties": {
+        "at": {
+          "$ref": "#/$defs/Side"
+        },
+        "move": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "x": {
+          "description": "Takes this one from elsewhere.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Coordinate"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "at",
+        "move"
+      ]
+    },
+    "Solid": {
+      "description": "Something at the end of a cable: blocks joined into one body, with a hole.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "color": {
+          "type": "string"
+        },
+        "boxes": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "format": "double"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "hole": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Hole"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "color",
+        "boxes"
+      ]
+    },
+    "Hole": {
+      "type": "object",
+      "properties": {
+        "base": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "axis": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "radius": {
+          "type": "number",
+          "format": "double"
+        },
+        "height": {
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "base",
+        "axis",
+        "radius",
+        "height"
+      ]
+    },
+    "Seat": {
+      "description": "A socket on its header.",
+      "type": "object",
+      "properties": {
+        "board": {
+          "type": "string"
+        },
+        "reference": {
+          "type": "string"
+        },
+        "back": {
+          "type": "boolean",
+          "default": false
+        },
+        "along": {
+          "description": "Along the ribbon as it leaves.",
+          "type": "array",
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "relief": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "board",
+        "reference",
+        "along",
+        "relief"
+      ]
+    }
+  }
+}

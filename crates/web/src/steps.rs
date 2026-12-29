@@ -1,5 +1,5 @@
 //! Which parts of the 3D model belong to which step of docs/2-build.mdx. The text itself is read from that file.
-//! A part is picked by the path of its node, see hardware/platform/cad/guide.py. Directions: x right, y to the rear, z up,
+//! A part is picked by the path of its node, see crates/tools/src/cad/guide.rs. Directions: x right, y to the rear, z up,
 //! in mm.
 
 use std::collections::{HashMap, HashSet};

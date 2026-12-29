@@ -1,0 +1,8 @@
+{
+    "$schema": "schema/guide.json",
+    "whole": "^.*(Main board|Pico 2 W|Panel board|Knob board|Lever board|Direction board|/Cable [^/]+|Ribbon [^/]+|Motor 17HS[^/]+)",
+    "coarse": ["Main board", "Pico 2 W", "Panel board", "Knob board", "Lever board"],
+    "also": "^Panel N[2-5] ",
+    "chord": 0.12,
+    "coarse_chord": 0.4
+}

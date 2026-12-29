@@ -1,0 +1,14 @@
+{
+    "$schema": "schema/publish.json",
+    "replace": {
+        "bodies": ["Encoder lights", "Encoder menu"],
+        "axis_of": "nut",
+        "lean": 57,
+        "material": "Moulded plastic black",
+        "box": { "size": [12.2, 13.2, 6.6], "at": -8.7 },
+        "rounds": [{"radius": 3.5, "from": -5.5, "height": 7.1}, {"radius": 3, "from": -5.5, "height": 20.1}]
+    },
+    "break_links": "/build/",
+    "private": "(?i)pico-w|lcd-2inch|pec11r-4x25f|/Users/|\\.\\./[\\w./-]+\\.sc|[\\w.]{3,}@[\\w-]{3,}\\.[a-z]{2,}",
+    "allowed": "@icloud.com"
+}

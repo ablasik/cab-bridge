@@ -1,0 +1,218 @@
+{
+    "$schema": "schema/cables.json",
+    "wire": 1.25,
+    "colors": {
+        "red": "#c0262b",
+        "black": "#202124",
+        "white": "#e8e8e4",
+        "yellow": "#e0b400",
+        "green": "#2f9e44",
+        "blue": "#2b6cb0",
+        "orange": "#dd6b20",
+        "violet": "#805ad5",
+        "grey": "#8a8f98",
+        "brown": "#7b4a2b",
+        "socket": "#26282c",
+        "sleeve": "#26282c"
+    },
+    "ribbon": { "pitch": 1.27, "wire": 0.9, "web": 0.35, "bend": 0.6, "layers": 1.25 },
+    "socket": {
+        "pitch": 2.54,
+        "longer": 4.6,
+        "width": 6,
+        "body": [2, 9],
+        "cover": [10, 12.6],
+        "posts": 1.2,
+        "relief": [13.8, 15.55]
+    },
+    "cables": [
+        {
+            "kind": "wires",
+            "name": "panel",
+            "colors": ["red", "black", "orange", "black", "white", "black", "green", "black", "yellow"],
+            "sleeve": 4.8,
+            "open": [9, 9],
+            "from": { "plug": {"board": "main", "reference": "J5", "height": 8}, "out": [0, 0, 1] },
+            "to": { "plug": {"board": "panel", "reference": "J1", "height": -9.6}, "out": [0, 0, -1] },
+            "way": ["start", ["start", "start", -24], [108, 66, -20], [121, 66, -8], ["end", "end", -12], "end"],
+            "radii": [8, 7, 7, 7]
+        },
+        {
+            "kind": "wires",
+            "name": "display",
+            "colors": ["red", "black", "yellow", "blue", "green", "orange", "white", "violet"],
+            "sleeve": 4,
+            "open": [6, 7],
+            "from": {
+                "plug": { "board": "knobs", "reference": "J2", "height": -5.6, "fixed": [165.95, null, null] },
+                "out": [-1, 0, 0]
+            },
+            "to": {
+                "row": {
+                    "part": "display",
+                    "middle": [150.5, 92.62, 63.21],
+                    "step": [0, 0.816959, 1.258006],
+                    "places": [-7, -5, -2, -3, 1, 0, 2, 3],
+                    "lean": 57
+                },
+                "out": [0, 0.838670568, -0.544639035]
+            },
+            "way": [
+                "start",
+                { "at": "start", "move": [-8, 0, 0] },
+                { "at": "start", "move": [-8, -12, 0] },
+                { "at": "end", "move": [0, -12, -6] },
+                { "at": "end", "move": [0, 0, -6] },
+                "end"
+            ],
+            "radii": [3.6, 3.6, 3.6, 3.6]
+        },
+        {
+            "kind": "ribbon",
+            "name": "knobs",
+            "wires": 16,
+            "from": { "board": "main", "reference": "J6", "along": [0, -1, 0], "relief": true },
+            "to": { "board": "knobs", "reference": "J1", "back": true, "along": [-1, 0, 0], "relief": false },
+            "first": [
+                { "at": "start", "move": [2.5, 0, 9.5] },
+                { "at": "start", "move": [-5.2, 0, 9.5] },
+                { "at": "start", "move": [-5.2, 0, 13.2] },
+                ["start", 19.5, -37.7],
+                ["start", 19.5, -14],
+                ["start", 84, -14],
+                ["start", 84, 34.807811]
+            ],
+            "first_radii": [1.8, 1.8, 5, 8, 8, 4],
+            "fold": { "at": "end", "move": [0, 0, 8.25], "x": "start" },
+            "second": [{"at": "end", "move": [-2.5, 0, 8.25]}],
+            "second_radii": [],
+            "wide": [1, 0, 0],
+            "side": [0, 0.838670568, -0.544639035]
+        },
+        {
+            "kind": "wires",
+            "name": "lid",
+            "colors": ["white", "yellow", "green", "blue", "orange", "violet", "black", "red"],
+            "sleeve": 4.4,
+            "open": [8, 8],
+            "from": { "plug": {"board": "lever", "reference": "J3", "height": 8}, "out": [0, -1, 0] },
+            "to": {
+                "plug": { "board": "lid", "reference": "J1", "height": 0, "fixed": [null, 91.8, 28.1] },
+                "out": [0, -0.753, -0.658]
+            },
+            "way": [
+                "start",
+                ["start", 81, "start"],
+                [38.5, 79, -27],
+                [38.5, 45, -27],
+                [38.5, 45, 8],
+                [16, 78, 10],
+                [0, 84.623, 21.778],
+                "end"
+            ],
+            "radii": [5.5, 8, 8, 8, 8, 5]
+        },
+        {
+            "kind": "wires",
+            "name": "motor",
+            "colors": ["red", "black", "yellow", "blue"],
+            "sleeve": 4.6,
+            "open": [7, 9],
+            "from": { "row": {"part": "motor", "middle": [-32.7, 61.5, -14], "step": [1.3, 0, 0]}, "out": [0, 0, 1] },
+            "to": { "plug": {"board": "lever", "reference": "J4", "height": 9.8}, "out": [0, -1, 0] },
+            "way": [
+                "start",
+                [-32.7, 61.5, 1],
+                [-33, 46, 2],
+                [4, 46, 3],
+                [4, 71, 4],
+                [-33, 71, 5],
+                [-33, 46, 7],
+                ["end", 46, 8],
+                ["end", 80, 3.8],
+                "end"
+            ],
+            "radii": [7, 9, 12, 12, 12, 12, 9, 8]
+        },
+        {
+            "kind": "wires",
+            "name": "encoder",
+            "colors": ["red", "black", "brown", "orange", "blue", "green", "yellow", "white"],
+            "sleeve": 4.6,
+            "open": [7, 9],
+            "from": { "row": {"part": "encoder", "middle": [-41, 61.5, -15.3], "step": [0, 1.3, 0]}, "out": [0, 0, 1] },
+            "to": { "plug": {"board": "lever", "reference": "J5", "height": 9.8}, "out": [0, -1, 0] },
+            "way": [
+                "start",
+                [-41, 61.5, 14],
+                [-36, 46, 15],
+                [4, 46, 16],
+                [4, 71, 17],
+                [-36, 71, 18],
+                [-36, 46, 20],
+                ["end", 46, 21],
+                ["end", 81, 21],
+                ["end", 81, "end"],
+                "end"
+            ],
+            "radii": [7, 6, 12, 12, 12, 12, 9, 7, 6]
+        },
+        {
+            "kind": "wires",
+            "name": "sensor",
+            "colors": ["white", "white"],
+            "sleeve": 2.6,
+            "open": [7, 7],
+            "from": { "row": {"part": "temperature sensor", "middle": [-22, 61.5, -11], "step": [1.4, 0, 0]}, "out": [0, 0, 1] },
+            "to": { "plug": {"board": "lever", "reference": "J6", "height": 8}, "out": [0, -1, 0] },
+            "way": [
+                "start",
+                [-22, 61.5, 24],
+                [-33, 46, 25],
+                [8, 46, 26],
+                [8, 71, 27],
+                ["end", 71, 28],
+                ["end", 83, 28],
+                ["end", 83, "end"],
+                "end"
+            ],
+            "radii": [7, 9, 12, 12, 9, 5, 5],
+            "solids": [
+                {
+                    "name": "lug yellow",
+                    "color": "yellow",
+                    "boxes": [
+                        [[-25.6, 47.15, -13.84], [-18.4, 62.85, -12.84]],
+                        [[-24.8, 57.75, -13.6], [-19.2, 62.25, -11.2]]
+                    ],
+                    "hole": { "base": [-22, 50.7, -14.34], "axis": [0, 0, 1], "radius": 1.85, "height": 2 }
+                }
+            ]
+        },
+        {
+            "kind": "ribbon",
+            "name": "ribbon",
+            "wires": 10,
+            "from": { "board": "lever", "reference": "J2", "along": [1, 0, 0], "relief": true },
+            "to": { "board": "main", "reference": "J2", "along": [-1, 0, 0], "relief": true },
+            "first": [
+                { "at": "start", "move": [2.5, 0, 9.5] },
+                { "at": "start", "move": [-5.2, 0, 9.5] },
+                { "at": "start", "move": [-5.2, 0, 13.2] },
+                [60.2, 88.3, "start"]
+            ],
+            "first_radii": [1.8, 1.8, 5.5],
+            "fold": [60.2, "end", "start"],
+            "second": [
+                [61.45, "end", -37.7],
+                { "at": "end", "move": [-5.2, 0, 13.2] },
+                { "at": "end", "move": [-5.2, 0, 9.5] },
+                { "at": "end", "move": [2.5, 0, 9.5] }
+            ],
+            "second_radii": [3.9, 1.8, 1.8],
+            "wide": [0, 0, 1],
+            "side": [1, 0, 0]
+        },
+        { "kind": "mirror", "name": "ribbon-right", "of": "ribbon", "x": 125.6 }
+    ]
+}

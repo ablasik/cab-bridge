@@ -1,0 +1,25 @@
+{
+    "$schema": "schema/stability.json",
+    "grip_height": 175,
+    "friction": [0.5, 0.27],
+    "feet": "^Rubber foot",
+    "ballast": { "grams": 1300, "y": -53 },
+    "left_out": "allast",
+    "sliced_as": {
+        "Housing": "housing-x2",
+        "Control housing": "control-housing",
+        "Side cover": "side-cover-x2",
+        "Control side cover": "control-side-cover",
+        "End cheek L": "end-cheek-l",
+        "End cheek R": "end-cheek-r"
+    },
+    "density": [
+        { "body": "[|].*(Rubber|Foot)", "g_cm3": 1.2 },
+        { "body": "[|]W ", "g_cm3": 3 },
+        { "body": "[|].*PCB", "g_cm3": 1.9 },
+        { "body": "Motor 17HS15", "g_cm3": 4.24, "why": "330 g in the data sheet" },
+        { "body": "Screw|Washer|[Nn]ut |Insert|608|623|Bolt|spring|Magnet 6|DIN", "g_cm3": 7.8 },
+        { "body": "LCD|Encoder|Pico|CON|Main|Node|Power|Button", "g_cm3": 1.6 },
+        { "body": "", "g_cm3": 1.2, "why": "everything else" }
+    ]
+}

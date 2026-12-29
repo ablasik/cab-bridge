@@ -1,11 +1,16 @@
 //! Everything that is run by hand or by CI: `cargo tool`, see docs/7-software.mdx.
 
+mod art;
 mod boards;
 mod bringup;
+mod cad;
 mod firmware;
 mod licenses;
 mod policy;
 mod release;
+mod schema;
+mod site;
+mod types;
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
@@ -20,10 +25,15 @@ cargo tool <command>
   package             installer of the app for this system, into build/package
   firmware            firmware for the Pico 2 and the Pico 2 W, into build/firmware
   test-firmware       logic of the firmware, on this computer
+  art <folder>        the artwork of the firmware again, with the Roboto fonts of that folder
   virtual-desk [name] firmware, app logic and a fake game together
   settings-page       the page of the desk with made-up readings, --cost for its size
   board <command>     the circuit boards: checks and production files, without a command: help
+  cad <command>       the 3D model of the desk: its files, checks and pictures, without a command: help
   tables [--check]    writes docs/tables.json from the boards, the model and the firmware, or only compares it
+  types               looks for tuples as types, which Clippy has no lint for; part of check
+  schema [--check]    the JSON Schemas of the input files, from the code that reads them
+  site                shows the finished website on this computer
   licenses [--check]  makes the lists of licences again, or only looks whether they are up to date
   bundle              what goes with every download, into build/release
   verify <folder>     builds the firmware again from that folder and compares it";
@@ -38,7 +48,11 @@ pub fn root() -> PathBuf {
     root.canonicalize().unwrap_or(root)
 }
 
-/// Runs a program in the root of the repository. Any other end than success is an error.
+/// Runs a program in the root of the repository.
+///
+/// # Errors
+///
+/// The program is not there, or it ends without success.
 pub fn run(command: &mut Command) -> Done {
     let name = command.get_program().to_string_lossy().into_owned();
     let status = command.status().map_err(|e| format!("{name}: {e}"))?;
@@ -60,6 +74,7 @@ fn check() -> Done {
     let web = "--target wasm32-unknown-unknown";
     cargo("fmt --all -- --check")?;
     licenses::check()?;
+    types::check()?;
     // Known faults and abandoned crates, and only crates.io: see deny.toml.
     cargo("deny --locked --workspace check advisories bans sources")?;
     cargo("clippy --locked --workspace --all-targets -- -D warnings")?;
@@ -76,6 +91,8 @@ fn main() -> ExitCode {
     let has = |flag: &str| rest.iter().any(|a| a == flag);
     let done = match args.first().map_or("", String::as_str) {
         "check" => check(),
+        "types" => types::check(),
+        "art" => art::run(rest),
         "package" => release::package(),
         "firmware" => firmware::build(),
         "test-firmware" => firmware::test(),
@@ -84,7 +101,14 @@ fn main() -> ExitCode {
         "licenses" if has("--check") => licenses::check(),
         "licenses" => licenses::write(),
         "board" => boards::run(rest),
+        "cad" => cad::run(rest),
         "tables" => boards::tables::run(has("--check")),
+        "schema" => match rest {
+            [] => schema::write(false),
+            [flag] if flag == "--check" => schema::write(true),
+            _ => Err("cargo tool schema [--check]".into()),
+        },
+        "site" => site::serve(),
         "bundle" => release::bundle(),
         "verify" => match rest {
             [folder] => release::verify(Path::new(folder)),

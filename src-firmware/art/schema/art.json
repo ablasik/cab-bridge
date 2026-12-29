@@ -1,0 +1,164 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "art",
+  "description": "src-firmware/art/art.json",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "description": "Where this schema lies, for the editor.",
+      "type": "string",
+      "default": ""
+    },
+    "fonts": {
+      "description": "The hinted Roboto 2 sources, see docs/7-software.mdx: weight and SHA-256.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "sizes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Letters"
+      }
+    },
+    "letters": {
+      "description": "Behind ASCII, in the order of polish.h.",
+      "type": "string"
+    },
+    "pictures": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Picture"
+      }
+    },
+    "page": {
+      "$ref": "#/$defs/Page"
+    },
+    "icons": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Icon"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "fonts",
+    "sizes",
+    "letters",
+    "pictures",
+    "page",
+    "icons"
+  ],
+  "$defs": {
+    "Letters": {
+      "type": "object",
+      "properties": {
+        "pixels": {
+          "type": "integer",
+          "format": "uint16",
+          "minimum": 0,
+          "maximum": 65535
+        },
+        "font": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "pixels",
+        "font"
+      ]
+    },
+    "Picture": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "file": {
+          "type": "string"
+        },
+        "angle": {
+          "description": "Stands for ANGLE in the drawing.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "int32"
+        },
+        "size": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "format": "uint32",
+            "minimum": 0
+          },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "file",
+        "size"
+      ]
+    },
+    "Page": {
+      "description": "Of the settings page.",
+      "type": "object",
+      "properties": {
+        "weights": {
+          "description": "Weight in CSS and the font.",
+          "type": "object",
+          "additionalProperties": false,
+          "patternProperties": {
+            "^\\d+$": {
+              "type": "string"
+            }
+          }
+        },
+        "night": {
+          "type": "string"
+        },
+        "lever": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "weights",
+        "night",
+        "lever"
+      ]
+    },
+    "Icon": {
+      "description": "A path on a grid of 24 units, in all its sizes.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "pixels": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "format": "uint32",
+            "minimum": 0
+          }
+        },
+        "path": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "pixels",
+        "path"
+      ]
+    }
+  }
+}

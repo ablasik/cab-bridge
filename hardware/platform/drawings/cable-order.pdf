@@ -1,207 +1,951 @@
 %PDF-1.4
-%“Œ‹ž ReportLab Generated PDF document (opensource)
 1 0 obj
-<<
-/F1 2 0 R /F2 3 0 R
->>
+<</Type/Catalog/Pages 2 0 R>>
 endobj
 2 0 obj
-<<
-/BaseFont /Helvetica /Encoding /WinAnsiEncoding /Name /F1 /Subtype /Type1 /Type /Font
->>
+<</Type/Pages/Count 8/Kids[6 0 R 8 0 R 10 0 R 12 0 R 14 0 R 16 0 R 18 0 R 20 0 R]>>
 endobj
 3 0 obj
-<<
-/BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding /Name /F2 /Subtype /Type1 /Type /Font
->>
+<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>
 endobj
 4 0 obj
-<<
-/Contents 15 0 R /MediaBox [ 0 0 841.8898 595.2756 ] /Parent 14 0 R /Resources <<
-/Font 1 0 R /ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
->> /Rotate 0 /Trans <<
-
->> 
-  /Type /Page
->>
+<</Type/Font/Subtype/Type1/BaseFont/Helvetica-Bold/Encoding/WinAnsiEncoding>>
 endobj
 5 0 obj
-<<
-/Contents 16 0 R /MediaBox [ 0 0 841.8898 595.2756 ] /Parent 14 0 R /Resources <<
-/Font 1 0 R /ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
->> /Rotate 0 /Trans <<
-
->> 
-  /Type /Page
->>
+<</Title<FEFF0044007200610067006F006E0042007200690064006700650020006400650073006B002C0020006300610062006C0065007300200074006F0020006F0072006400650072>/Author<FEFF0041006E00640072007A0065006A002000420142006100730069006B>>>
 endobj
 6 0 obj
-<<
-/Contents 17 0 R /MediaBox [ 0 0 841.8898 595.2756 ] /Parent 14 0 R /Resources <<
-/Font 1 0 R /ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
->> /Rotate 0 /Trans <<
-
->> 
-  /Type /Page
->>
+<</Type/Page/Parent 2 0 R/MediaBox[0 0 841.890 595.276]/Resources<</Font<</A 3 0 R/B 4 0 R>>>>/Contents 7 0 R>>
 endobj
 7 0 obj
-<<
-/Contents 18 0 R /MediaBox [ 0 0 841.8898 595.2756 ] /Parent 14 0 R /Resources <<
-/Font 1 0 R /ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
->> /Rotate 0 /Trans <<
-
->> 
-  /Type /Page
->>
+<</Length 4619>>
+stream
+2.834646 0 0 2.834646 0 0 cm
+BT /B 5.6444 Tf 15.0000 195.0000 Td (1. Cable "panel") Tj ET
+BT /B 4.9389 Tf 256.2059 195.0000 Td (Quantity: 1) Tj ET
+BT /B 3.5278 Tf 15.0000 185.0000 Td (End A) Tj ET
+BT /A 3.5278 Tf 35.0000 185.0000 Td (JST PHR-9 \(PH series, 2.0 mm\), contacts JST SPH-002T-P0.5S) Tj ET
+BT /B 3.5278 Tf 15.0000 179.0000 Td (End B) Tj ET
+BT /A 3.5278 Tf 35.0000 179.0000 Td (JST PHR-9 \(PH series, 2.0 mm\), contacts JST SPH-002T-P0.5S) Tj ET
+BT /B 3.5278 Tf 15.0000 173.0000 Td (Wire) Tj ET
+BT /A 3.5278 Tf 35.0000 173.0000 Td (UL1007, 26 AWG, one colour per wire as drawn) Tj ET
+BT /B 3.5278 Tf 15.0000 167.0000 Td (Length) Tj ET
+BT /A 3.5278 Tf 35.0000 167.0000 Td (150 mm from plug to plug, tolerance +10 / -0 mm) Tj ET
+BT /B 3.8806 Tf 54.3952 156.0000 Td (End A) Tj ET
+BT /B 3.8806 Tf 214.3952 156.0000 Td (End B) Tj ET
+BT /A 2.8222 Tf 15.0000 10.0000 Td (DragonBridge desk, cable order. Every cable is tested for continuity and shorts, all contacts, before shipping.) Tj ET
+0.0000 0.0000 0.0000 RG
+0.3500 w 51.0000 87.0000 18.0000 66.0000 re S
+0.0000 0.0000 0.0000 RG
+0.3500 w 211.0000 87.0000 18.0000 66.0000 re S
+q 1.00000 0 0 1.00000 0.0000 147.0000 cm
+BT /A 3.1750 Tf 42.3507 -1.0000 Td (12V) Tj ET
+BT /B 3.8806 Tf 58.9209 -1.3000 Td (1) Tj ET
+BT /B 3.8806 Tf 218.9209 -1.3000 Td (1) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+0.7529 0.1490 0.1686 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 137.9605 1.2000 Td (red) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 140.0000 cm
+BT /A 3.1750 Tf 40.9446 -1.0000 Td (GND) Tj ET
+BT /B 3.8806 Tf 58.9209 -1.3000 Td (2) Tj ET
+BT /B 3.8806 Tf 218.9209 -1.3000 Td (2) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+0.1255 0.1294 0.1412 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 136.7058 1.2000 Td (black) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 133.0000 cm
+BT /A 3.1750 Tf 42.3507 -1.0000 Td (3V3) Tj ET
+BT /B 3.8806 Tf 58.9209 -1.3000 Td (3) Tj ET
+BT /B 3.8806 Tf 218.9209 -1.3000 Td (3) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+0.8667 0.4196 0.1255 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 135.6061 1.2000 Td (orange) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 126.0000 cm
+BT /A 3.1750 Tf 40.9446 -1.0000 Td (GND) Tj ET
+BT /B 3.8806 Tf 58.9209 -1.3000 Td (4) Tj ET
+BT /B 3.8806 Tf 218.9209 -1.3000 Td (4) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+0.1255 0.1294 0.1412 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 136.7058 1.2000 Td (black) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 119.0000 cm
+BT /A 3.1750 Tf 41.4717 -1.0000 Td (SDA) Tj ET
+BT /B 3.8806 Tf 58.9209 -1.3000 Td (5) Tj ET
+BT /B 3.8806 Tf 218.9209 -1.3000 Td (5) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+1.0000 1.0000 1.0000 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 136.7058 1.2000 Td (white) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 112.0000 cm
+BT /A 3.1750 Tf 40.9446 -1.0000 Td (GND) Tj ET
+BT /B 3.8806 Tf 58.9209 -1.3000 Td (6) Tj ET
+BT /B 3.8806 Tf 218.9209 -1.3000 Td (6) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+0.1255 0.1294 0.1412 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 136.7058 1.2000 Td (black) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 105.0000 cm
+BT /A 3.1750 Tf 41.8236 -1.0000 Td (SCL) Tj ET
+BT /B 3.8806 Tf 58.9209 -1.3000 Td (7) Tj ET
+BT /B 3.8806 Tf 218.9209 -1.3000 Td (7) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+0.1843 0.6196 0.2667 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 136.3909 1.2000 Td (green) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 98.0000 cm
+BT /A 3.1750 Tf 40.9446 -1.0000 Td (GND) Tj ET
+BT /B 3.8806 Tf 58.9209 -1.3000 Td (8) Tj ET
+BT /B 3.8806 Tf 218.9209 -1.3000 Td (8) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+0.1255 0.1294 0.1412 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 136.7058 1.2000 Td (black) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 91.0000 cm
+BT /A 3.1750 Tf 42.8856 -1.0000 Td (INT) Tj ET
+BT /B 3.8806 Tf 58.9209 -1.3000 Td (9) Tj ET
+BT /B 3.8806 Tf 218.9209 -1.3000 Td (9) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+0.8784 0.7059 0.0000 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 136.0788 1.2000 Td (yellow) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 48.0000 cm
+BT /A 3.5278 Tf 15.0000 0.0000 Td (- Pin 1 to pin 1, straight through. Contact 1 is marked on the housing.) Tj ET
+Q
+endstream
 endobj
 8 0 obj
-<<
-/Contents 19 0 R /MediaBox [ 0 0 841.8898 595.2756 ] /Parent 14 0 R /Resources <<
-/Font 1 0 R /ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
->> /Rotate 0 /Trans <<
-
->> 
-  /Type /Page
->>
+<</Type/Page/Parent 2 0 R/MediaBox[0 0 841.890 595.276]/Resources<</Font<</A 3 0 R/B 4 0 R>>>>/Contents 9 0 R>>
 endobj
 9 0 obj
-<<
-/Contents 20 0 R /MediaBox [ 0 0 841.8898 595.2756 ] /Parent 14 0 R /Resources <<
-/Font 1 0 R /ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
->> /Rotate 0 /Trans <<
-
->> 
-  /Type /Page
->>
+<</Length 4251>>
+stream
+2.834646 0 0 2.834646 0 0 cm
+BT /B 5.6444 Tf 15.0000 195.0000 Td (2. Cable "lid") Tj ET
+BT /B 4.9389 Tf 256.2059 195.0000 Td (Quantity: 2) Tj ET
+BT /B 3.5278 Tf 15.0000 185.0000 Td (End A) Tj ET
+BT /A 3.5278 Tf 35.0000 185.0000 Td (JST PHR-8 \(PH series, 2.0 mm\), contacts JST SPH-002T-P0.5S) Tj ET
+BT /B 3.5278 Tf 15.0000 179.0000 Td (End B) Tj ET
+BT /A 3.5278 Tf 35.0000 179.0000 Td (JST PHR-8 \(PH series, 2.0 mm\), contacts JST SPH-002T-P0.5S) Tj ET
+BT /B 3.5278 Tf 15.0000 173.0000 Td (Wire) Tj ET
+BT /A 3.5278 Tf 35.0000 173.0000 Td (UL1007, 26 AWG, one colour per wire as drawn) Tj ET
+BT /B 3.5278 Tf 15.0000 167.0000 Td (Length) Tj ET
+BT /A 3.5278 Tf 35.0000 167.0000 Td (200 mm from plug to plug, tolerance +10 / -0 mm) Tj ET
+BT /B 3.8806 Tf 54.3952 156.0000 Td (End A) Tj ET
+BT /B 3.8806 Tf 214.3952 156.0000 Td (End B) Tj ET
+BT /A 2.8222 Tf 15.0000 10.0000 Td (DragonBridge desk, cable order. Every cable is tested for continuity and shorts, all contacts, before shipping.) Tj ET
+0.0000 0.0000 0.0000 RG
+0.3500 w 51.0000 94.0000 18.0000 59.0000 re S
+0.0000 0.0000 0.0000 RG
+0.3500 w 211.0000 94.0000 18.0000 59.0000 re S
+q 1.00000 0 0 1.00000 0.0000 147.0000 cm
+BT /A 3.1750 Tf 43.0592 -1.0000 Td (IN1) Tj ET
+BT /B 3.8806 Tf 58.9209 -1.3000 Td (1) Tj ET
+BT /B 3.8806 Tf 218.9209 -1.3000 Td (1) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+1.0000 1.0000 1.0000 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 136.7058 1.2000 Td (white) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 140.0000 cm
+BT /A 3.1750 Tf 43.0592 -1.0000 Td (IN2) Tj ET
+BT /B 3.8806 Tf 58.9209 -1.3000 Td (2) Tj ET
+BT /B 3.8806 Tf 218.9209 -1.3000 Td (2) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+0.8784 0.7059 0.0000 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 136.0788 1.2000 Td (yellow) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 133.0000 cm
+BT /A 3.1750 Tf 43.0592 -1.0000 Td (IN3) Tj ET
+BT /B 3.8806 Tf 58.9209 -1.3000 Td (3) Tj ET
+BT /B 3.8806 Tf 218.9209 -1.3000 Td (3) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+0.1843 0.6196 0.2667 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 136.3909 1.2000 Td (green) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 126.0000 cm
+BT /A 3.1750 Tf 40.0578 -1.0000 Td (LED1) Tj ET
+BT /B 3.8806 Tf 58.9209 -1.3000 Td (4) Tj ET
+BT /B 3.8806 Tf 218.9209 -1.3000 Td (4) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+0.1686 0.4235 0.6902 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 137.3321 1.2000 Td (blue) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 119.0000 cm
+BT /A 3.1750 Tf 40.0578 -1.0000 Td (LED2) Tj ET
+BT /B 3.8806 Tf 58.9209 -1.3000 Td (5) Tj ET
+BT /B 3.8806 Tf 218.9209 -1.3000 Td (5) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+0.8667 0.4196 0.1255 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 135.6061 1.2000 Td (orange) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 112.0000 cm
+BT /A 3.1750 Tf 40.0578 -1.0000 Td (LED3) Tj ET
+BT /B 3.8806 Tf 58.9209 -1.3000 Td (6) Tj ET
+BT /B 3.8806 Tf 218.9209 -1.3000 Td (6) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+0.5020 0.3529 0.8353 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 136.7058 1.2000 Td (violet) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 105.0000 cm
+BT /A 3.1750 Tf 40.9446 -1.0000 Td (GND) Tj ET
+BT /B 3.8806 Tf 58.9209 -1.3000 Td (7) Tj ET
+BT /B 3.8806 Tf 218.9209 -1.3000 Td (7) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+0.1255 0.1294 0.1412 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 136.7058 1.2000 Td (black) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 98.0000 cm
+BT /A 3.1750 Tf 42.3507 -1.0000 Td (12V) Tj ET
+BT /B 3.8806 Tf 58.9209 -1.3000 Td (8) Tj ET
+BT /B 3.8806 Tf 218.9209 -1.3000 Td (8) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+0.7529 0.1490 0.1686 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 137.9605 1.2000 Td (red) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 48.0000 cm
+BT /A 3.5278 Tf 15.0000 0.0000 Td (- Pin 1 to pin 1, straight through. Contact 1 is marked on the housing.) Tj ET
+Q
+endstream
 endobj
 10 0 obj
-<<
-/Contents 21 0 R /MediaBox [ 0 0 841.8898 595.2756 ] /Parent 14 0 R /Resources <<
-/Font 1 0 R /ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
->> /Rotate 0 /Trans <<
-
->> 
-  /Type /Page
->>
+<</Type/Page/Parent 2 0 R/MediaBox[0 0 841.890 595.276]/Resources<</Font<</A 3 0 R/B 4 0 R>>>>/Contents 11 0 R>>
 endobj
 11 0 obj
-<<
-/Contents 22 0 R /MediaBox [ 0 0 841.8898 595.2756 ] /Parent 14 0 R /Resources <<
-/Font 1 0 R /ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
->> /Rotate 0 /Trans <<
-
->> 
-  /Type /Page
->>
+<</Length 4272>>
+stream
+2.834646 0 0 2.834646 0 0 cm
+BT /B 5.6444 Tf 15.0000 195.0000 Td (3. Cable "display") Tj ET
+BT /B 4.9389 Tf 256.2059 195.0000 Td (Quantity: 1) Tj ET
+BT /B 3.5278 Tf 15.0000 185.0000 Td (End A) Tj ET
+BT /A 3.5278 Tf 35.0000 185.0000 Td (JST PHR-8 \(PH series, 2.0 mm\), contacts JST SPH-002T-P0.5S) Tj ET
+BT /B 3.5278 Tf 15.0000 179.0000 Td (End B) Tj ET
+BT /A 3.5278 Tf 35.0000 179.0000 Td (no plug: wires stripped 3 mm and tinned) Tj ET
+BT /B 3.5278 Tf 15.0000 173.0000 Td (Wire) Tj ET
+BT /A 3.5278 Tf 35.0000 173.0000 Td (UL1007, 28 AWG, one colour per wire as drawn) Tj ET
+BT /B 3.5278 Tf 15.0000 167.0000 Td (Length) Tj ET
+BT /A 3.5278 Tf 35.0000 167.0000 Td (70 mm from the plug to the tinned end, tolerance +10 / -0 mm) Tj ET
+BT /B 3.8806 Tf 54.3952 156.0000 Td (End A) Tj ET
+BT /B 3.8806 Tf 214.3952 156.0000 Td (End B) Tj ET
+BT /A 2.8222 Tf 15.0000 10.0000 Td (DragonBridge desk, cable order. Every cable is tested for continuity and shorts, all contacts, before shipping.) Tj ET
+0.0000 0.0000 0.0000 RG
+0.3500 w 51.0000 94.0000 18.0000 59.0000 re S
+0.0000 0.0000 0.0000 RG
+0.3500 w 211.0000 94.0000 18.0000 59.0000 re S
+q 1.00000 0 0 1.00000 0.0000 147.0000 cm
+BT /A 3.1750 Tf 41.2965 -1.0000 Td (VCC) Tj ET
+BT /B 3.8806 Tf 58.9209 -1.3000 Td (1) Tj ET
+BT /B 3.8806 Tf 214.1801 -1.3000 Td (tinned) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+0.7529 0.1490 0.1686 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 137.9605 1.2000 Td (red) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 140.0000 cm
+BT /A 3.1750 Tf 40.9446 -1.0000 Td (GND) Tj ET
+BT /B 3.8806 Tf 58.9209 -1.3000 Td (2) Tj ET
+BT /B 3.8806 Tf 214.1801 -1.3000 Td (tinned) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+0.1255 0.1294 0.1412 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 136.7058 1.2000 Td (black) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 133.0000 cm
+BT /A 3.1750 Tf 41.8236 -1.0000 Td (CLK) Tj ET
+BT /B 3.8806 Tf 58.9209 -1.3000 Td (3) Tj ET
+BT /B 3.8806 Tf 214.1801 -1.3000 Td (tinned) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+0.8784 0.7059 0.0000 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 136.0788 1.2000 Td (yellow) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 126.0000 cm
+BT /A 3.1750 Tf 42.5321 -1.0000 Td (DIN) Tj ET
+BT /B 3.8806 Tf 58.9209 -1.3000 Td (4) Tj ET
+BT /B 3.8806 Tf 214.1801 -1.3000 Td (tinned) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+0.1686 0.4235 0.6902 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 137.3321 1.2000 Td (blue) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 119.0000 cm
+BT /A 3.1750 Tf 43.4142 -1.0000 Td (DC) Tj ET
+BT /B 3.8806 Tf 58.9209 -1.3000 Td (5) Tj ET
+BT /B 3.8806 Tf 214.1801 -1.3000 Td (tinned) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+0.1843 0.6196 0.2667 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 136.3909 1.2000 Td (green) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 112.0000 cm
+BT /A 3.1750 Tf 43.5894 -1.0000 Td (CS) Tj ET
+BT /B 3.8806 Tf 58.9209 -1.3000 Td (6) Tj ET
+BT /B 3.8806 Tf 214.1801 -1.3000 Td (tinned) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+0.8667 0.4196 0.1255 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 135.6061 1.2000 Td (orange) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 105.0000 cm
+BT /A 3.1750 Tf 41.6500 -1.0000 Td (RST) Tj ET
+BT /B 3.8806 Tf 58.9209 -1.3000 Td (7) Tj ET
+BT /B 3.8806 Tf 214.1801 -1.3000 Td (tinned) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+1.0000 1.0000 1.0000 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 136.7058 1.2000 Td (white) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 98.0000 cm
+BT /A 3.1750 Tf 44.1165 -1.0000 Td (BL) Tj ET
+BT /B 3.8806 Tf 58.9209 -1.3000 Td (8) Tj ET
+BT /B 3.8806 Tf 214.1801 -1.3000 Td (tinned) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+0.5020 0.3529 0.8353 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 136.7058 1.2000 Td (violet) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 48.0000 cm
+BT /A 3.5278 Tf 15.0000 0.0000 Td (- End B is soldered to the cable of a display by the customer.) Tj ET
+Q
+endstream
 endobj
 12 0 obj
-<<
-/PageMode /UseNone /Pages 14 0 R /Type /Catalog
->>
+<</Type/Page/Parent 2 0 R/MediaBox[0 0 841.890 595.276]/Resources<</Font<</A 3 0 R/B 4 0 R>>>>/Contents 13 0 R>>
 endobj
 13 0 obj
-<<
-/Author (Andrzej Blasik) /CreationDate (D:20000101000000+00'00') /Creator (anonymous) /Keywords () /ModDate (D:20000101000000+00'00') /Producer (ReportLab PDF Library - \(opensource\)) 
-  /Subject (unspecified) /Title (DragonBridge desk, cables to order) /Trapped /False
->>
+<</Length 2768>>
+stream
+2.834646 0 0 2.834646 0 0 cm
+BT /B 5.6444 Tf 15.0000 195.0000 Td (4. Cable "motor") Tj ET
+BT /B 4.9389 Tf 256.2059 195.0000 Td (Quantity: 2) Tj ET
+BT /B 3.5278 Tf 15.0000 185.0000 Td (End A) Tj ET
+BT /A 3.5278 Tf 35.0000 185.0000 Td (JST XHP-4 \(XH series, 2.5 mm\), contacts JST SXH-001T-P0.6) Tj ET
+BT /B 3.5278 Tf 15.0000 179.0000 Td (End B) Tj ET
+BT /A 3.5278 Tf 35.0000 179.0000 Td (no plug: wires stripped 3 mm and tinned) Tj ET
+BT /B 3.5278 Tf 15.0000 173.0000 Td (Wire) Tj ET
+BT /A 3.5278 Tf 35.0000 173.0000 Td (UL1007, 24 AWG, one colour per wire as drawn) Tj ET
+BT /B 3.5278 Tf 15.0000 167.0000 Td (Length) Tj ET
+BT /A 3.5278 Tf 35.0000 167.0000 Td (100 mm from the plug to the tinned end, tolerance +10 / -0 mm) Tj ET
+BT /B 3.8806 Tf 54.3952 156.0000 Td (End A) Tj ET
+BT /B 3.8806 Tf 214.3952 156.0000 Td (End B) Tj ET
+BT /A 2.8222 Tf 15.0000 10.0000 Td (DragonBridge desk, cable order. Every cable is tested for continuity and shorts, all contacts, before shipping.) Tj ET
+0.0000 0.0000 0.0000 RG
+0.3500 w 51.0000 122.0000 18.0000 31.0000 re S
+0.0000 0.0000 0.0000 RG
+0.3500 w 211.0000 122.0000 18.0000 31.0000 re S
+q 1.00000 0 0 1.00000 0.0000 147.0000 cm
+BT /A 3.1750 Tf 44.0281 -1.0000 Td (A+) Tj ET
+BT /B 3.8806 Tf 58.9209 -1.3000 Td (1) Tj ET
+BT /B 3.8806 Tf 214.1801 -1.3000 Td (tinned) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+0.7529 0.1490 0.1686 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 137.9605 1.2000 Td (red) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 140.0000 cm
+BT /A 3.1750 Tf 44.8250 -1.0000 Td (A-) Tj ET
+BT /B 3.8806 Tf 58.9209 -1.3000 Td (2) Tj ET
+BT /B 3.8806 Tf 214.1801 -1.3000 Td (tinned) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+0.1255 0.1294 0.1412 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 136.7058 1.2000 Td (black) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 133.0000 cm
+BT /A 3.1750 Tf 44.0281 -1.0000 Td (B+) Tj ET
+BT /B 3.8806 Tf 58.9209 -1.3000 Td (3) Tj ET
+BT /B 3.8806 Tf 214.1801 -1.3000 Td (tinned) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+0.8784 0.7059 0.0000 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 136.0788 1.2000 Td (yellow) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 126.0000 cm
+BT /A 3.1750 Tf 44.8250 -1.0000 Td (B-) Tj ET
+BT /B 3.8806 Tf 58.9209 -1.3000 Td (4) Tj ET
+BT /B 3.8806 Tf 214.1801 -1.3000 Td (tinned) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+0.1686 0.4235 0.6902 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 137.3321 1.2000 Td (blue) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 48.0000 cm
+BT /A 3.5278 Tf 15.0000 0.0000 Td (- End B is soldered to the leads of a motor by the customer.) Tj ET
+Q
+endstream
 endobj
 14 0 obj
-<<
-/Count 8 /Kids [ 4 0 R 5 0 R 6 0 R 7 0 R 8 0 R 9 0 R 10 0 R 11 0 R ] /Type /Pages
->>
+<</Type/Page/Parent 2 0 R/MediaBox[0 0 841.890 595.276]/Resources<</Font<</A 3 0 R/B 4 0 R>>>>/Contents 15 0 R>>
 endobj
 15 0 obj
-<<
-/Filter [ /ASCII85Decode /FlateDecode ] /Length 1467
->>
+<</Length 4269>>
 stream
-Gau`TgMYb8&:O:S%.]Xinn.?W^;ZF"/W@K)e`8#0['Z-$;ku]W2>m1hmRf5TS$XU_-j3)XE-XE!B@"e@),U78n3'tV*)5DPmgL%gkqt.d,YZPCFF$3iMK3\J(3!YB/9$8\(8.48YTtTR3UK'\:5i'\VCQo;#TP3nR>6!q8a`p/+(4pU9Rh='>R#.Alr.l@2;uuha5DHLPIsZVqqlqsiR382lS?MJWKRAU1nV[`:-@*[k:eWLlc3so?;BJ=o@H>75MfapL<>j^Y9q$kL"5J/LC)1^]M<']"jP35MpI0Co',*:-0fM]<7IQ[%;20/NlFN<LAV"FP)^16KF)OD:J3o%W(1NNT/0(K7\SeipTk/?\]6\8@U6jQ0B!B_#"]!i1:bRu#%7WH<nZupF.Y,Njg["uGYBt?^i`e]i&4dmTJ"+M"TN#H9_+U,?P2lS*&\1/%q]diH2-!tK,bUTM:1T?Q^VS73@I?F(E-ejL/=p.?qN&DAq1&?`H-0R.7onL*$f-K;e^PG(VESi'#l>L;_KtFAg=g3l:%=9>QCSG<@Gj9TaIR3k91E]1;U`um?>78BoJ!L'C]s>DQ;rmBH!F?>'>Ni]^%<F:(cS9mOTp1g2R@u#9n?"%'qSU7P)[:8HsjASiH^_X19+*oQ.HX'9FI8Bfs8k%PSS!C9m9'$3?E@^*e-g"k<rg-)"#O]l<],A1Vq,=>1I>p&R@?]2#SJmY&JiW\@/LN:1REmMK$R+_M7:%<msiUPC$&i!qWFYd/eTP]0Sq'@0[Eb\kE,:Dg/`.-Z70^5:7u2'nOZ=Anl^gQC(kejH#`;60)KDf%T,YkVpLJ4OK,eA?saJOi/LPLqK>#%Zu9Lf7\W=nMCGf4Y]LJe7SA[&4%hQGts:a3rQCejH&b;6K;^Df*D!pCbmqg(Tppc9>9V$it>d(BPsjCSUYW:V+U0f<Qb,dDA;bW3P]3Jb?5p9[mi>k?H],4k=j?oYu=#P*?e9UXnk!Bg#L3pkG^.)n%c>DOcULcst2_!p_!;2doNq46Ki&0WDa=Zk%L#R'l8iUh3J=(=7P_m]\+Ij7BPBEL\PLg9`1_P.aVpDYCRr;4XhZmq`O$=c(lKE;koHNlSjm&8DK!31+`HoMHSc`MV$79(0CLr*C[5NaiENT\i@h%:0=I_6[Y9lN6CG%gRraf65HK[R&o"&SVdGEQ^mti>t-mZBuc2cnQKYpW&WbB_HE1iS)4Jm)H?_"kLR4c4N@Gm@8*3%n!4.e-Eogeb&XQ+@Cr`pf`^L-.e+68/U*s^!F"DDQa/*h2)LQNW(-Y+^Ci,IlJ6Yr_/ubb9U@ECT*S2Z!Jsf*67Y$>a8?o9$/);LEae)*gXdV9(N5NEMtt9SO;0F+gm8_i1s$^7=J45o7_t1YAP[@$cf,53VOhNdsldk^G2EH[BF?;kIN(Z3EqrUe+t,KHk+]4.-kUL8XAb(i$NF)EN.!:l0[k6T#8Bofseg.~>endstream
+2.834646 0 0 2.834646 0 0 cm
+BT /B 5.6444 Tf 15.0000 195.0000 Td (5. Cable "encoder") Tj ET
+BT /B 4.9389 Tf 256.2059 195.0000 Td (Quantity: 2) Tj ET
+BT /B 3.5278 Tf 15.0000 185.0000 Td (End A) Tj ET
+BT /A 3.5278 Tf 35.0000 185.0000 Td (JST XHP-8 \(XH series, 2.5 mm\), contacts JST SXH-001T-P0.6) Tj ET
+BT /B 3.5278 Tf 15.0000 179.0000 Td (End B) Tj ET
+BT /A 3.5278 Tf 35.0000 179.0000 Td (no plug: wires stripped 3 mm and tinned) Tj ET
+BT /B 3.5278 Tf 15.0000 173.0000 Td (Wire) Tj ET
+BT /A 3.5278 Tf 35.0000 173.0000 Td (UL1007, 28 AWG, one colour per wire as drawn) Tj ET
+BT /B 3.5278 Tf 15.0000 167.0000 Td (Length) Tj ET
+BT /A 3.5278 Tf 35.0000 167.0000 Td (100 mm from the plug to the tinned end, tolerance +10 / -0 mm) Tj ET
+BT /B 3.8806 Tf 54.3952 156.0000 Td (End A) Tj ET
+BT /B 3.8806 Tf 214.3952 156.0000 Td (End B) Tj ET
+BT /A 2.8222 Tf 15.0000 10.0000 Td (DragonBridge desk, cable order. Every cable is tested for continuity and shorts, all contacts, before shipping.) Tj ET
+0.0000 0.0000 0.0000 RG
+0.3500 w 51.0000 94.0000 18.0000 59.0000 re S
+0.0000 0.0000 0.0000 RG
+0.3500 w 211.0000 94.0000 18.0000 59.0000 re S
+q 1.00000 0 0 1.00000 0.0000 147.0000 cm
+BT /A 3.1750 Tf 43.2344 -1.0000 Td (5 V) Tj ET
+BT /B 3.8806 Tf 58.9209 -1.3000 Td (1) Tj ET
+BT /B 3.8806 Tf 214.1801 -1.3000 Td (tinned) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+0.7529 0.1490 0.1686 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 137.9605 1.2000 Td (red) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 140.0000 cm
+BT /A 3.1750 Tf 40.9446 -1.0000 Td (GND) Tj ET
+BT /B 3.8806 Tf 58.9209 -1.3000 Td (2) Tj ET
+BT /B 3.8806 Tf 214.1801 -1.3000 Td (tinned) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+0.1255 0.1294 0.1412 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 136.7058 1.2000 Td (black) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 133.0000 cm
+BT /A 3.1750 Tf 44.0281 -1.0000 Td (A+) Tj ET
+BT /B 3.8806 Tf 58.9209 -1.3000 Td (3) Tj ET
+BT /B 3.8806 Tf 214.1801 -1.3000 Td (tinned) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+0.4824 0.2902 0.1686 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 136.1567 1.2000 Td (brown) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 126.0000 cm
+BT /A 3.1750 Tf 44.8250 -1.0000 Td (A-) Tj ET
+BT /B 3.8806 Tf 58.9209 -1.3000 Td (4) Tj ET
+BT /B 3.8806 Tf 214.1801 -1.3000 Td (tinned) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+0.8667 0.4196 0.1255 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 135.6061 1.2000 Td (orange) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 119.0000 cm
+BT /A 3.1750 Tf 44.0281 -1.0000 Td (B+) Tj ET
+BT /B 3.8806 Tf 58.9209 -1.3000 Td (5) Tj ET
+BT /B 3.8806 Tf 214.1801 -1.3000 Td (tinned) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+0.1686 0.4235 0.6902 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 137.3321 1.2000 Td (blue) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 112.0000 cm
+BT /A 3.1750 Tf 44.8250 -1.0000 Td (B-) Tj ET
+BT /B 3.8806 Tf 58.9209 -1.3000 Td (6) Tj ET
+BT /B 3.8806 Tf 214.1801 -1.3000 Td (tinned) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+0.1843 0.6196 0.2667 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 136.3909 1.2000 Td (green) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 105.0000 cm
+BT /A 3.1750 Tf 44.2064 -1.0000 Td (Z+) Tj ET
+BT /B 3.8806 Tf 58.9209 -1.3000 Td (7) Tj ET
+BT /B 3.8806 Tf 214.1801 -1.3000 Td (tinned) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+0.8784 0.7059 0.0000 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 136.0788 1.2000 Td (yellow) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 98.0000 cm
+BT /A 3.1750 Tf 45.0033 -1.0000 Td (Z-) Tj ET
+BT /B 3.8806 Tf 58.9209 -1.3000 Td (8) Tj ET
+BT /B 3.8806 Tf 214.1801 -1.3000 Td (tinned) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+1.0000 1.0000 1.0000 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 136.7058 1.2000 Td (white) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 48.0000 cm
+BT /A 3.5278 Tf 15.0000 0.0000 Td (- End B is soldered to the leads of an encoder by the customer.) Tj ET
+Q
+endstream
 endobj
 16 0 obj
-<<
-/Filter [ /ASCII85Decode /FlateDecode ] /Length 1466
->>
-stream
-Gau`TgMYb8&:O:S%.]Xinn.?W^;[?m[kIk@<g/l_d*c*,9p#WO7I]2Y\>1PK67*BS'F$*t\NHCMZfg[+),U6@iW"97E&N@C^GB7;Ap;$9OYFD%MqJCG1\0X!R)":;0Yn@X9YbZ!?qF*-F4u1CS/A(Bbgu9L'DNF#-6D"hn`%eTR/I,n?XAGP!Ep06'&%;!\?tTOoO"(9/`ZEl2rK+o1uS'3bV<VmA3dh!(\"+3O7hEk/.:M7.GUOS1RMKs5.0nImIU_mT?"[5!%/K3lYl5=0[J0&R[41W1N0-lVj-c*l')g'1GUIq0T:mo-EFIm=WPBXIp#?5M/^=b0YYQ;+-k=h[(id^V$=9QnDW]p"L?Ne*_Ef^iPF]]`Krki^`niJl,Y-/+MoTI?@2(gA[r_G`ZZD$'a\iGB5;`_2G5I)n2nIE`90uYp[B\B^5(0Pik^NjCn$c@^-"taOch,PiGu&W<8)k3KQ<b:+##*6aT+tSo<JEK">!l#$)StVeo?dR%8Nba&RC2Z3D13ar'-0-j'jouX-Z]UM8TQ_qO0c+Nb]_b8`KW/#SHS*pr*$[8RI`:1Wl['Gdo/;_`JW.F4?bHh-^kfH:kkL6og,T$Op6#mU3^UU)cn2l2i&<<Q%6HHsU&^`UAV3)8<<ZFX&VibQE8nL%r-X\Ejn/:QQlm,a9b,OO^t$r!Z`l,_Tl3)um0V40go`]#bQpG>CZh@EmQ3*Eg<!.g6#aW3V^"#8oju6Bt\!N`*_/&#h\f,g!J>M)/fhW8E=h0q,Vp5<5qGo2rAc\1Y!,if'jjH!'[o=A'X7G`tBLmNL']5ss.8LBF6)d"cZ'*&FmBhp<oqn%6'DIep9f$<OUM4[99VlgFW/I'cNR-&Aq8G$R+o^Fl`3rfjCiH<BgqfUb<E2)dcG(CEkJXcO`j6_T8(L[BX[eI#%:NP*Et2VB'cRlgHLp:$<02"Ze%9d,<.VH/Wo94&K;%t2=EMES':DJ\d2[G6RSjN"cnDCEpEp/!"Ebu7/*%(8/>Ta^h-j]MNOJ>]5YjYu$[n\0"C<fA*C?PcfTJ'?E"4fnKtXQ<5XC;YJ'&g-h+`.j2D:e.lE!].0KeaiSY@hW/i9;!V2/&8@q`kql9jeq^Tr,HO1S8*3u1QoLJY\sHM1UUa(MVaB\m5*r8IulgR^QL>Cgc^.CF:<R3cPrV3rGIg4IXc2*K&%q85oc@1FHH>Ac1mXQlrD;,Q"Ykaa0O;#f#&PP(I>9\2;aD$m$U=c%$00YHhC])&8;,k%S8IdpMnAI3-/.-jaM4!3P.Ga1JoU*p81cU`Ya(_?<7pV.*=Z0Q`CbA<M"&n.fpgYcQG1t/mo^]pO3-GMYB98Z:tq/9@=JMGC"*kg_(d<X;B?2*\F_j/<:T?%gub":LG6X]k.#Vk6*EOqu!]:_K\[[PSh_PQA<dDEOq"M7u6XG>cb6D/1(oS8c'fH!k05KHFt+[4?SNA:AtEPWb*"~>endstream
+<</Type/Page/Parent 2 0 R/MediaBox[0 0 841.890 595.276]/Resources<</Font<</A 3 0 R/B 4 0 R>>>>/Contents 17 0 R>>
 endobj
 17 0 obj
-<<
-/Filter [ /ASCII85Decode /FlateDecode ] /Length 1515
->>
+<</Length 2042>>
 stream
-Gatn'95iQS&BF8='SDp=<o33?O^%a^e'nY.>AZ"'d*c*06]hFA`R)*_E0l`efVV<H0H^`Ro$<a"m6$[C./pL@3ElQT9]>qg$lFca*AC&19J>@PH:5Xcjl.[n^k(`hJKqh@!7tAS,rniHBa77M@[(me?,Bf3i&&!h4M7)[eLF3MDr/>&+.3&uXLnu4Rb4P/L24Z&Ac)%JY*6LnlcfZBIC_9!p);3'C[,G,4jW<\nO5UlUZX<fN9bo&cSne4qK..%iS3+f:JgjBp!j1)Ts.dNHT-LYOk7^VY+W>rk3CDMV0mT:7>\SnknQ'h7RO<Nl=?Dd?+IUu<OQ4]J;:N('i]=DY#]u]!hFoGT2he7mcWUMOH't4KF(HPM@UV:s.7qOQ]+gp(bC(4H80sppBVrneg7DF)8(QsJpEbHj<L3LJdADnGjM9Q(\R_d2nF=4fgKd\(/(UpI6[jV&\^a8i:HaIQSMnpq96a[pji*Xgt^JcK#'fian<VMNgV;PdV(_oRRj7a-q5U$\u>]7'2^O#ptRt@#7K+@k:-U5Otc2]8.5s*de"ehYX1?C(o."Y[6in#2M/!-<qI\n$\J#]b/BYj<(i>J4JX0QhVY6/I@I)e9'@/Se-%qiTs;u;QFBr.AXr4I4ipBS\*ij3MC:u7Y@0<>N]U?,db([5(j^`l@Qii`=V-<*`po\0R[^!C5DS#P?9+aP3[Gb`"%+g(S._p/.X4te'Ur/(C':J3<YEPSg^k9/cGfq(;M1Z>YmKo^!;FD9!#,ptWPVb[_S07/!G#G,LYs)0%7#c>=q=UO!72XcN=l7i9"<lsWS8tlI6Wsh,mk$S0N_a;\V&c'jWC6(2O0U"=D>`VJmGW)"HA8;gPu)RD+Dqk.g;fCTupP&>\"+&Ka#sur'DK\S;kk#io*.MR)Z-t5\puud$T>r^OI,\:C/3sN>5TV`RbhDJkqf%\D>5Ef,bSZQ:rL5^fh(I'e.E<6`#N&`*pMkiX/CiViN::m[LG,&Rp7+"t]rf^<Hij#Y4VS+U$30`10\7$$O:B&/6H<DE$q:[7>gCr^eAjgo(C.1Q0gK2o/RlL(M;[aZ0uuPSfpEJm4/]qj5@R<tQo%Xj@HMA_RDbHVYda#pK:cS;MTea!0l-%7,e+>"ILfgp_'[2)HL%Z:,VBi]s=`"L6amVN>9cZ^/QM/9"9i*1DT6#H8JhD4I7^/-oS>9ZJpL3.*^9[OsA!iL\[%L>82a^7E@6f!YuiA+n7g%iAOS`=Z(V^$joDXUhS(MGT!bioG]\/fq,j/k6"Z#,0&_7a@"teeK,*%-NP1XPLC)f60``RRW'bMeLEJ2LHAlFT=aG)%#Kt`iU=3*g#]?Nodlo4qftf?__fRiC!ud"]^]04W[A,a7<AX+'./_!pr'(\D>)1el?!,I7\bOGhK?m*S_8N[>]IsX@sBuIT!'7Knm4B^/)0AP\:e_o,k^%ZqG(KmAh."]dq7p<[uAGBtXhVF/o,3XK)XQ=giZc21\tmQ[8Qa?*2P&dBssSrWPS.G]j~>endstream
+2.834646 0 0 2.834646 0 0 cm
+BT /B 5.6444 Tf 15.0000 195.0000 Td (6. Cable "sensor") Tj ET
+BT /B 4.9389 Tf 256.2059 195.0000 Td (Quantity: 2) Tj ET
+BT /B 3.5278 Tf 15.0000 185.0000 Td (End A) Tj ET
+BT /A 3.5278 Tf 35.0000 185.0000 Td (JST PHR-2 \(PH series, 2.0 mm\), contacts JST SPH-002T-P0.5S) Tj ET
+BT /B 3.5278 Tf 15.0000 179.0000 Td (End B) Tj ET
+BT /A 3.5278 Tf 35.0000 179.0000 Td (no plug: wires stripped 3 mm and tinned) Tj ET
+BT /B 3.5278 Tf 15.0000 173.0000 Td (Wire) Tj ET
+BT /A 3.5278 Tf 35.0000 173.0000 Td (UL1007, 26 AWG, both wires white) Tj ET
+BT /B 3.5278 Tf 15.0000 167.0000 Td (Length) Tj ET
+BT /A 3.5278 Tf 35.0000 167.0000 Td (200 mm from the plug to the tinned end, tolerance +10 / -0 mm) Tj ET
+BT /B 3.8806 Tf 54.3952 156.0000 Td (End A) Tj ET
+BT /B 3.8806 Tf 214.3952 156.0000 Td (End B) Tj ET
+BT /A 2.8222 Tf 15.0000 10.0000 Td (DragonBridge desk, cable order. Every cable is tested for continuity and shorts, all contacts, before shipping.) Tj ET
+0.0000 0.0000 0.0000 RG
+0.3500 w 51.0000 136.0000 18.0000 17.0000 re S
+0.0000 0.0000 0.0000 RG
+0.3500 w 211.0000 136.0000 18.0000 17.0000 re S
+q 1.00000 0 0 1.00000 0.0000 147.0000 cm
+BT /A 3.1750 Tf 40.5865 -1.0000 Td (3.3 V) Tj ET
+BT /B 3.8806 Tf 58.9209 -1.3000 Td (1) Tj ET
+BT /B 3.8806 Tf 214.1801 -1.3000 Td (tinned) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+1.0000 1.0000 1.0000 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 136.7058 1.2000 Td (white) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 140.0000 cm
+BT /A 3.1750 Tf 41.4748 -1.0000 Td (NTC) Tj ET
+BT /B 3.8806 Tf 58.9209 -1.3000 Td (2) Tj ET
+BT /B 3.8806 Tf 214.1801 -1.3000 Td (tinned) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+1.0000 1.0000 1.0000 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 136.7058 1.2000 Td (white) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 48.0000 cm
+BT /A 3.5278 Tf 15.0000 0.0000 Td (- End B is soldered to the leads of a sensor by the customer. The two wires are equal.) Tj ET
+Q
+endstream
 endobj
 18 0 obj
-<<
-/Filter [ /ASCII85Decode /FlateDecode ] /Length 1140
->>
-stream
-Gatm;9lJKG&A@g>N&^?i/GoC^XarfmH2q\J%p[n7Ri39Y>!#^^pPd^<lB#I/7[;D8Z@4kkDr9;(",_RZIP04PMZdA#A\^8N=26)DOIX-YE^\rFYW@XL3%u?h35W-40[@+/OqYg)G+]Ns7O\Sa)P0P&YLC\3_io5n<8kqT8A7C\r)%DN_)8KQi.c$aV.KP^+#doejNZL2i'Y"2iXVj0Z"E936p2tT3;tKN)o-OI(rl54h#$[G/l"XT-%(,eE=0)a\Z]Xr>Jkdcp"9b><S=1kVM99Uq8MTg;O5Nk:nf<Q71EkV;RS/l0s.B<>Znm;Z!"blgH>6Ll6bRN2a.=p2*m+H20i@$Cg$kf;'MMaEQ9`BdA6^7cp"'V8e&'KiV:U.)-!G&*f=\Gi5UOS'r3]t+h]HT(1@=X<nY"MR4hXdos?LNGZ[Agn>fBfTt0lZ'54E@]jh%iRE[EbplLe7%khmWQS<>"l_VGUG+6XPG=Nr/;%f][Gp*p->[($`:bFR0CPXj2EkhmM+81?+oYk>>^m$+g3XudL_l5Hp@Z+A;B*i(Xec3i[j!cm<X2?KCeDVSoIE\)rC>Dbo')+as7)V090m%)`R\UCY854cT'AE7%qa\$%=N:/#fRYe(5.XP);a`X'B+<*f476MT5fPEW@-7\WLj%"5A3^t]N8m->2)f$-IdOX^X)^TM(*srl!n2=_;h??s@T?jPD#V3lG$GE.Q%UpCSVQ8$<;t6YYS4%K!X<S@^Yj#@C]o7)iFT$n<P>R(@QXQ+=4/71/W231Oti`P,)tLk`N.?o5Z14aij#H*,$fYi-9u"d?VoGgD_YCFU@h[74.d6d$1*;(+jcTO\G`kna*%ShA#2Ek)QKn#j$C\(VpIRY2VZZ8$0TSM7<L[hIX!p[5s+loVTVaA+t`3;=AEG2%lT/*ANJN<)h/rVOC.1;6umiJ$>>81#D]Q\@lVCu_R5!C[(GE]!H.mR]\3fU9^'Q.M`-?8UI(!9@9$hZh>)LN.=@T7:gH?onVmN$mp^[TWLIYi!u]2>pI4JTi0FYJAN-I"$0eH>(Eq+**\q)Pa'h'DN)Th!,&m+jLV%C/;f-p<@%p_i<'-<,jTaToi\XkH=/!I(4Y;QI\3>O<O%VY8LpM#+Y54R(d8/rurH8~>endstream
+<</Type/Page/Parent 2 0 R/MediaBox[0 0 841.890 595.276]/Resources<</Font<</A 3 0 R/B 4 0 R>>>>/Contents 19 0 R>>
 endobj
 19 0 obj
-<<
-/Filter [ /ASCII85Decode /FlateDecode ] /Length 1500
->>
+<</Length 5471>>
 stream
-Gatm<gMYb8&:O:S%.]W>dUqs7]\/9[UG.S4<Z<:)$SAJl2A@U%<"8eSLV&dEeM^opPl]!/0$hhefeYFr$n2+[n3(+ZSB^!00+8\Qfc;b<,g<FLI!.ioN,j1V-?*?R9Q5Zo'6'JL=HX?:S9CP>-UoNiZPC,Q"Fa*`1CnDO4td\cI.Ih[J&CWNBAmEPf>Kk,2d@"K/N\XcI?W`7>&QV,n&(t&\(>;R?;i3Rl?U*odhhOV&"^\c0WkrFI_D>hc/n,fKl:mJ/tqiIlDk6Ld]co'HT-M$Ok7^fY+V2.I<.EFPg-(t.FBB2U'@`588FbW)s:0:/h^V'D3c:&+YA*G<F)Kf[9nGLT-1tXl86ic@[mPK;'MMa@Dsn0cm\c%d/L[ePT")K_WdDF#o'p?*jT6R_V1?m.nD-lPfZ9VdKq.SYf_]3YC+'cn&Mud`Bu#AJDZX2$L2s[3.\XHs$m:/kDKWVA\Lk/\VKph_?ZGdYBA&snBdWpa2LW18sD_X1nJJWUs]G],ErSlj8ag!PRK62f2(GCK)+E:%)J/RbW64HA&G9&4^ne"-t`irPlIpfB\^QrE:q_<5'=@88>"(!N$HeDK#I>D((p-Zr7/8lqP&Y7;,0j$_^uc?*BOn9nJ2Qr"FD=eM6@ukmhAWZib$)EX;uMhH=UMMQ=8t\^52TP461uIPShF_D)F7>Oo?;?gN_h9Id3/:\.&kcOE4#JbGsK#fop:L#t-;B<X:2^AL_SRMr-^X,nP,,L-ij'cs*,K6/Vdr!!7klEiLfoSZqS'p&m.RUdO,[)B/`(@n$tt)F0rQQlICb81EMT#H)IGAH)O0#te[S$=PX+TXY*\l2/j22OTm&QtaNA!kVi-#W*kX[i>%sfUb?B\PN>5G8,t\$PN@\e.;g!EQVb3/Ucu-DTecP>5j%=ZpP34=<rQm;1tjrd1e']Z(Wm$bHVb)_1kdb9[mr=m^o_eKi[6S!0Kep[ErZ/+OUf*1!m(3:t&P4)m9Tb&sdr_en\55Ykb[bWpji;$ABU+Qm`q3QGP9,&.4,JlKne)2tiV.U[!Y'0k+/#g(r0t&8DK+Y#.<9>Z,%8+)2JRk%Fs'&`O[)bI/%TN>Ea%2blftoU]c'_dF9s#_U>hnTMga)gc,B8ou,BCIQ=>-jN'J@1YLCcB1D/AZTH?L!.pAU[tE.!\MGbNa`\Ri-cUt6B:Gg;f21_,:P_T)aGQj-Ao8Gp\i`S*]4C^5R^Xe&fM06X9]`lUelpXWG%4Jen8.UE4c1?Et65["ufpPC4@6U^]lDNg;)CHlug.!Y_Sc=&8jGr]<NB'X>,(cMaoUqgbKL;kD^,cpM#'2e\_<Ic\)drZ[nT43))_C5uhG'NsCm)OZ`6WU4VA7OrW0`0t?%o8+TGT(FrjU*^a7WCi9Tg6qAoicM:Edb9B/$e&BbQ_H5VB0FtX47>WN.3<.$cgNEk)XaO3EX`m2OY,'KnPLeK-R8_oXAR/"Qag1k^eHBbQ:A+B9?*D_)fsMeprWPZ#G+/~>endstream
+2.834646 0 0 2.834646 0 0 cm
+BT /B 5.6444 Tf 15.0000 195.0000 Td (7. Cable "ribbon") Tj ET
+BT /B 4.9389 Tf 256.2059 195.0000 Td (Quantity: 2) Tj ET
+BT /B 3.5278 Tf 15.0000 185.0000 Td (End A) Tj ET
+BT /A 3.5278 Tf 35.0000 185.0000 Td (Amphenol T812110A101CEU \(2 x 5, 2.54 mm, with strain relief\)) Tj ET
+BT /B 3.5278 Tf 15.0000 179.0000 Td (End B) Tj ET
+BT /A 3.5278 Tf 35.0000 179.0000 Td (Amphenol T812110A101CEU \(2 x 5, 2.54 mm, with strain relief\)) Tj ET
+BT /B 3.5278 Tf 15.0000 173.0000 Td (Wire) Tj ET
+BT /A 3.5278 Tf 35.0000 173.0000 Td (grey flat ribbon cable, 28 AWG, pitch 1.27 mm, wire 1 red, 10 wires) Tj ET
+BT /B 3.5278 Tf 15.0000 167.0000 Td (Length) Tj ET
+BT /A 3.5278 Tf 35.0000 167.0000 Td (110 mm from plug to plug, tolerance +10 / -0 mm) Tj ET
+BT /B 3.8806 Tf 54.3952 156.0000 Td (End A) Tj ET
+BT /B 3.8806 Tf 214.3952 156.0000 Td (End B) Tj ET
+BT /A 2.8222 Tf 15.0000 10.0000 Td (DragonBridge desk, cable order. Every cable is tested for continuity and shorts, all contacts, before shipping.) Tj ET
+0.0000 0.0000 0.0000 RG
+0.3500 w 51.0000 80.0000 18.0000 73.0000 re S
+0.0000 0.0000 0.0000 RG
+0.3500 w 211.0000 80.0000 18.0000 73.0000 re S
+q 1.00000 0 0 1.00000 0.0000 147.0000 cm
+BT /A 3.1750 Tf 48.0000 -1.0000 Td () Tj ET
+BT /B 3.8806 Tf 58.9209 -1.3000 Td (1) Tj ET
+BT /B 3.8806 Tf 218.9209 -1.3000 Td (1) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+0.7529 0.1490 0.1686 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 137.9605 1.2000 Td (red) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 140.0000 cm
+BT /A 3.1750 Tf 48.0000 -1.0000 Td () Tj ET
+BT /B 3.8806 Tf 58.9209 -1.3000 Td (2) Tj ET
+BT /B 3.8806 Tf 218.9209 -1.3000 Td (2) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+0.5412 0.5608 0.5961 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 137.2549 1.2000 Td (grey) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 133.0000 cm
+BT /A 3.1750 Tf 48.0000 -1.0000 Td () Tj ET
+BT /B 3.8806 Tf 58.9209 -1.3000 Td (3) Tj ET
+BT /B 3.8806 Tf 218.9209 -1.3000 Td (3) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+0.5412 0.5608 0.5961 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 137.2549 1.2000 Td (grey) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 126.0000 cm
+BT /A 3.1750 Tf 48.0000 -1.0000 Td () Tj ET
+BT /B 3.8806 Tf 58.9209 -1.3000 Td (4) Tj ET
+BT /B 3.8806 Tf 218.9209 -1.3000 Td (4) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+0.5412 0.5608 0.5961 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 137.2549 1.2000 Td (grey) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 119.0000 cm
+BT /A 3.1750 Tf 48.0000 -1.0000 Td () Tj ET
+BT /B 3.8806 Tf 58.9209 -1.3000 Td (5) Tj ET
+BT /B 3.8806 Tf 218.9209 -1.3000 Td (5) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+0.5412 0.5608 0.5961 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 137.2549 1.2000 Td (grey) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 112.0000 cm
+BT /A 3.1750 Tf 48.0000 -1.0000 Td () Tj ET
+BT /B 3.8806 Tf 58.9209 -1.3000 Td (6) Tj ET
+BT /B 3.8806 Tf 218.9209 -1.3000 Td (6) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+0.5412 0.5608 0.5961 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 137.2549 1.2000 Td (grey) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 105.0000 cm
+BT /A 3.1750 Tf 48.0000 -1.0000 Td () Tj ET
+BT /B 3.8806 Tf 58.9209 -1.3000 Td (7) Tj ET
+BT /B 3.8806 Tf 218.9209 -1.3000 Td (7) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+0.5412 0.5608 0.5961 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 137.2549 1.2000 Td (grey) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 98.0000 cm
+BT /A 3.1750 Tf 48.0000 -1.0000 Td () Tj ET
+BT /B 3.8806 Tf 58.9209 -1.3000 Td (8) Tj ET
+BT /B 3.8806 Tf 218.9209 -1.3000 Td (8) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+0.5412 0.5608 0.5961 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 137.2549 1.2000 Td (grey) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 91.0000 cm
+BT /A 3.1750 Tf 48.0000 -1.0000 Td () Tj ET
+BT /B 3.8806 Tf 58.9209 -1.3000 Td (9) Tj ET
+BT /B 3.8806 Tf 218.9209 -1.3000 Td (9) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+0.5412 0.5608 0.5961 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 137.2549 1.2000 Td (grey) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 84.0000 cm
+BT /A 3.1750 Tf 48.0000 -1.0000 Td () Tj ET
+BT /B 3.8806 Tf 57.8418 -1.3000 Td (10) Tj ET
+BT /B 3.8806 Tf 217.8418 -1.3000 Td (10) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+0.5412 0.5608 0.5961 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 137.2549 1.2000 Td (grey) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 48.0000 cm
+BT /A 3.5278 Tf 15.0000 0.0000 Td (- Contact 1 \(triangle\) at the red wire at BOTH ends.) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 42.0000 cm
+BT /A 3.5278 Tf 15.0000 0.0000 Td (- Seen with the ribbon folded back over the strain relief, the sockets sit on the SAME face of the ribbon: both open downwards when the ribbon lies flat.) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 36.0000 cm
+BT /A 3.5278 Tf 15.0000 0.0000 Td (- Ribbon folded back over both sockets, strain relief fitted.) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 30.0000 cm
+BT /A 3.5278 Tf 15.0000 0.0000 Td (- Do not fold the long part of the ribbon.) Tj ET
+Q
+endstream
 endobj
 20 0 obj
-<<
-/Filter [ /ASCII85Decode /FlateDecode ] /Length 945
->>
-stream
-Gatm:9iKe#&A@ZcG'\`u&c/rT%4Hqp0V+H<jhf!T9&eF,WN7qo^[G@rUe(Y8OA9CC)+AlKhEL>0(f:.7n3*3@S0`.PM#lXuN.FPE+h<>cjFDt*DK6:HE*t_C0SHnSE1OC=OqYfn2P:a3O\uCH)'!AmkNRD'iE^<D\oR8"+Sc&[q^9d&5h@:<7ZY&+>fLRnrTcQtII81QJ9Tu#JD826UM+CQ5eSR%3.2R'Fl4.]%-)XImdi,`_:;8P_qj;0$>SmI>PEX]$FAFA;%H,rl-kcuU"MFG>kKQ-8Uj!^)XaS^7S':/X]9MPT;m%DZ@[j@4un0_mVE??GPT./bs7pM826FVbL1#"$'9lS@71eRhI<.kphugR]4R9sBS2&ggWLYn=+8k<=\No:I&,SS7tQP!`?Ea=/LQ"Y+8'b=:7I^T@oppj:MoS%Hkh)`ZOXFfHFQpVQ^/j(+#(PdoUB?+1`.cI.Q<\!-'k/K8gATiKJHX<M@n!bjre0Nin23-/.B#Z_#f&T<**I"i_b=>QlAe3e59Y*KeaL';>sp*BY:m<i+e`M=%/JV8=sWeN%%))$khTo/L',H7I\"VhK7jN8#VS?!>.!IZG3Y'U,@67kF5j`"Y'!*jpa#3E^TB.@2%4H)jpTsA$o?Fnc^(F%IMagr&;Z9,Jk#*X[0l;qCa-1'd_L*<=mP`RkK#@J3!mC,b[m`n%b:NHsapuV%BNSZIsHITcG--!.0E0_Vj'G<3@Tt[FXHlM[//!(o;m9^6;te1fG_XTmBjOI0`g\3KBW0aK39kf=&E1VHFAY(fFJM2;nHgr%XYl^7&1p+DEmtU2'RQMLEGBR\p>Ri:jn>'gE`Q+gkS#`K)XB<99OkZ\aC[ej"/gLBgZ;ZA-68DsJJ!,o#<Tm8:_;ff%0,]U\#'-Hse^=uhZ4KX<..0*E7n(:RKF';o\R:=biN_&lN66JM~>endstream
+<</Type/Page/Parent 2 0 R/MediaBox[0 0 841.890 595.276]/Resources<</Font<</A 3 0 R/B 4 0 R>>>>/Contents 21 0 R>>
 endobj
 21 0 obj
-<<
-/Filter [ /ASCII85Decode /FlateDecode ] /Length 1556
->>
+<</Length 8062>>
 stream
-Gaua?9lo;`&;KZQ'jZ0l'0JA6++(?-cK;@1<7[l=ien3I-l*FAj>d/5BoN6G@S7PmWg'Om1rDE2rClsEL&o7X(B.*q!7t`Up^72D@6=W=M1kD#\/h3h0VY)0K`N0\%Kd^0m/XN"<_IJ-R*uP0il!8,@(_/66f9;:a?4hudt`]&s)8#!^L6ugS*Dc-CLUYO)m0L6QL1^PnW`*7>.o:b5,:i(m\%lGK;MBJe_>HY=1ror5gNkN(tZB?=3K.2k=#Sbb;a#(MG\P<q^:0kF8-!i#g`kabN0#$dqSpLW_Ch\8tVr/G(1)A(H(DINNJ3+3\IS<h#A7YFHd%Y9Q9'>>5G2%G1>ZNIt:ag<7%^KR+1F<UTne2rQ>IIBf0#n,M]Z2Pocbo59891eK<D*Yo,i\<Ao*ne`ZO=&Jn_S%lp?<0Ir&-XKn`a<(2$PiLA&X8Nu\61QM8:QhA/>`!i6lahN6abHY.q;&\9P=II/_",[]5L$$1M-B>]!.<,#B""ZD_hWc7X8]%Rh+>Fh*8i';)_$f?U_3"F`^!O:3NSs*0(IQa5JfoKBGql!!eH.#ALEK!ef=*quZD.lK7SV7'e20=M%B[(4-oj_HZ<p;bYBH$i7?jRWU9I.'bUkAq!8-!\bdP;/@[H4P1*@"KMrT`()JeJ#V>k/\ec@e*?cOB2OuF'W_SEDMWXo`mAK3Mb,b[o"=D$2m0EnK0&dEQ\G;/=tlXqOam]-]De&h75[Ul<]@n$Pq6B.9*lKU<`8f[oV\eZ3\KIae(^lctPp(8k7BP;PSjLf2t+r4@SfDma<RbI+?H=K#Jg-2J\TF"8@*-4k?%D0@d1qqJ(+O\]bB$Y$>[6ChrC<AB`fhM.ZFs+2@;TDV_[+Vuc6quTBf@p"''7sn+Rds:[eG@)fW!Uq;B/e?[gO[lJ8KC/m;I[-u=fpX]SsCbVf'n%H<)Xi!Q<Kp5!&\AWo'E6"@loe+5,i%j@:[rp;q2d-W!I^e@]=?05<.2274+1$Y?4"HmS$QNSQ'NELJceVFUU-b7nI^+I?!9$"C9X,eETt,*FJ3"NMY2R2F%_4$_]\pWSZ8;Upa(a#\r-M&g!]A6qo-&bJr-PSnbbnbsS:bV:I"P5Rib^TffrdhUi=6[SQ0*C75_spk_pH'8gb(Nit>,AbBO_Y>7$F#80Le`J3-&WY=!b2S`%o)=Ahu@loe,5,i&%8OaEFa*Y>0j3h_\Y?&8gRj,&!8VI97c`8fqnp0Bd0-I6e>57rsXgrVmce#pmIg)H?f-GBcL2eZ]=pOK.c^S^n0O]#73%M9`:Ap8J*hiA`Qf5QICX#^d.OL4j>/ND'!.S%=m]M#NKip2$:s:t`TAZEY3JnQs2D(NlkG4WNiHaDRm_#L2%QBQU0iCcF1q\h<>>J57V)F(UDL=-2X3+3_rNN<Y?/+\r9DDaW?<"b%&9V%7F''`"[@=4j8c.-*G#E47OBOPDf:U5s?KB^L3h:VbqXrmI\`JO>SGJDa/`u#g25P)er#2>"%ni;Jb"VE)[!I9KT>GnOP]`:T/.5hDU;]n=*f&`9=JVutRa8U;_qDd;m?rJ~>endstream
-endobj
-22 0 obj
-<<
-/Filter [ /ASCII85Decode /FlateDecode ] /Length 2040
->>
-stream
-Gatn)gN)%,&;KZF'K`it=p;b<O?5ODd`uCg1f5VZ^7cfC@P*c^P-4,[n+*91Yt:46`\WpfU42J.*rpkB(f:-?ec4_O^uZQmIUp5Rbh'WUOYHeD=7[68\g#nAW%R#DFEN-Z]X\%&XO33$.-@l=V)U2%3LJ^?.nefK[+KYKH(1Ufr8h^]rseR,Se[TW\0gpK\D`lqBj"O8chf+>io9JKYT[:UkmjT7Z"E93V0\E.i1a;6%Hof/L2l%7]=?U6I?O#+DAd(\?SKXZ?i:-eY;lFfFp==eKY+i64N,2Snfj"O">[`MrVGZ!?sV8i+sjXoY04&\Nock3MtYbfhA>?,9fbn"';iq6H^so)auX:,bWisj(DW%NMaa)MZL#D0OG/V]T4Y<gMrb]kiMJ%Wo-fn"eZ9`5ji]cj2C"$^b#[2Cp;s2aL/iH!a!J^3@@a6=Yi"8TTLc-()*ZaL/4u3LIRVMjn><kfW*ol@:#fSF]h!+T8tn/>b7&1_#:#H@c%0Y*UpV1:JT"=)?rb)'\QOS78XOW?,eCgk1]p+Nb!J*](o.#1=_R0c7WA#WMkL14.REpdr5F=9<""f?*eFs"?=3^LE^q(MNLEIp;H$ADK9P1hQ(0$`fe4]B;dJHZ&`kG7.%I0BistL+!'%o?kdJ8;i^D%^A3^tA09-RsC)f#SQ%!o0Q3B:CT@P5,OuF'__SU9g<E2=E0#O%_B8ElLQs$E+KW&bMJ]rGZ#+/7='?=.okr*]mVBfY@"#`K*Q2'Rc-Y&uB5dRVE7PT$\eR8dpUh4nC="#qadg?jnV'SI-oni??'35_nA]O('C`KjH;A5u8CPe/LCt(;Eo?+U*PaYW;^@>_^[6ChrC:`u6CNUR88aVbl'P[ie)%DqqU8Do&Uj4pWl#6gEC84cW[6ChrC.aS&!Hr:%)]MB9PggC^8u&mZ)`8f)j\[E`+c$o22Hkl6lOt51-4CJ+([&h>\$;(F:.\0R-7Qd)FuF*Z'$XrH224b//S_%T.()7D!G\,:M;>@FFW28km?H*7C3U,)'g3Knb))6n=H--HXDJ^a2O%C;fDmdd:Q4XDh8Vo^4!cb<)R[L$I4f9iC1=S_U!u[Tb#Ed*klRjWMY0p.k`;FEA+_!'NnR(($.QK&mmVQ2eHe*u36.pq'?$11WML)gX>ZNpWRu0)<2FTJC'37M+I;>rfkkON[o61'\/BpCD"VD[3OgMlH.d.S$6@ZoEI.3<8B\,:D1J*2`2W/[iXd'Nm?H*7DOM02jOq$L7rWkic:uq5Ha%>W#"d"?=)EJWjQM[_*OFMQ88b?$VJq_+([Ud1gpeKDcu<m8g:(siT"IM?EpH^Ei)ZEZQ+OEDB",%-geLF8iPtEddd],5.o0SY^oF3l7Q&T!=\,d=Rj9Sp?F9fO=Jue<CN^X9amG>B'Q.$X&c>nhQt%CPPGH%7*8XJ[Fs/ScQ__IKYL\bo3D$$p*Np!YES+#Y9u)LIa5N!=*8$2ojXj%P2M3rQG]-J!4aENm`R_(JJB_2j/FRo@`^XE!,rGjqAVXc];qV)i)/>)5<-n`9e"hec"^Z0>WlX0Jg$JX]CPW<G[_=l8X\Ws,p#YlE2t4p=-\:Y@X@k"n,k0(UUd!_?)Q_8MfBI1,9eW7&/YrFAXEq'k8j9:Cl13CA3TP/\pp'-<?`q0B5/2\l[.HASlQaYuAaXL<l/!dJh!Z>ZCmE>Hi$GJQLSP9m_\U]]aopJAX!@)[W[TQ?Uu>%ueVP_kUE'9Crjf6ocgnb+nU\qg7He0bpBEgWOJG<VDcPjN9fB5:ZD-Yb@&)FbUJ*O^IZ>I2B[P!@j<aKaUchm(i3qjHg[4pMQp'\ajm.sD?brp(rZ*Q<ni%^$s.Z=?F96h2B2&n%&+_2UeVs]4FZ;OfbIT+;8'<fE:7(Lu5M1.Aeig%uVt%or(<;g.52AY1SB'jkXa_<_WdenG,fQfO-<X,g+0oRD-C7ko#/SIF\$Po9)N\P]T+STMOn@:Z@SG#/"kpR`1K`Wf&1@3lnH]_YaL>kai8BE7]BUu<+Rmpuj/#l$2W!mWqr>oZ`IGU!+Wg~>endstream
+2.834646 0 0 2.834646 0 0 cm
+BT /B 5.6444 Tf 15.0000 195.0000 Td (8. Cable "knobs") Tj ET
+BT /B 4.9389 Tf 256.2059 195.0000 Td (Quantity: 1) Tj ET
+BT /B 3.5278 Tf 15.0000 185.0000 Td (End A) Tj ET
+BT /A 3.5278 Tf 35.0000 185.0000 Td (Amphenol T812116A101CEU \(2 x 8, 2.54 mm, with strain relief\)) Tj ET
+BT /B 3.5278 Tf 15.0000 179.0000 Td (End B) Tj ET
+BT /A 3.5278 Tf 35.0000 179.0000 Td (Amphenol T812116A100CEU \(2 x 8, 2.54 mm, without strain relief\)) Tj ET
+BT /B 3.5278 Tf 15.0000 173.0000 Td (Wire) Tj ET
+BT /A 3.5278 Tf 35.0000 173.0000 Td (grey flat ribbon cable, 28 AWG, pitch 1.27 mm, wire 1 red, 16 wires) Tj ET
+BT /B 3.5278 Tf 15.0000 167.0000 Td (Length) Tj ET
+BT /A 3.5278 Tf 35.0000 167.0000 Td (240 mm from plug to plug, tolerance +10 / -0 mm) Tj ET
+BT /B 3.8806 Tf 54.3952 156.0000 Td (End A) Tj ET
+BT /B 3.8806 Tf 214.3952 156.0000 Td (End B) Tj ET
+BT /A 2.8222 Tf 15.0000 10.0000 Td (DragonBridge desk, cable order. Every cable is tested for continuity and shorts, all contacts, before shipping.) Tj ET
+0.0000 0.0000 0.0000 RG
+0.3500 w 51.0000 60.4000 18.0000 92.6000 re S
+0.0000 0.0000 0.0000 RG
+0.3500 w 211.0000 60.4000 18.0000 92.6000 re S
+q 1.00000 0 0 1.00000 0.0000 147.0000 cm
+BT /A 3.1750 Tf 48.0000 -1.0000 Td () Tj ET
+BT /B 3.8806 Tf 58.9209 -1.3000 Td (1) Tj ET
+BT /B 3.8806 Tf 218.9209 -1.3000 Td (1) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+0.7529 0.1490 0.1686 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 137.9605 1.2000 Td (red) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 141.4000 cm
+BT /A 3.1750 Tf 48.0000 -1.0000 Td () Tj ET
+BT /B 3.8806 Tf 58.9209 -1.3000 Td (2) Tj ET
+BT /B 3.8806 Tf 218.9209 -1.3000 Td (2) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+0.5412 0.5608 0.5961 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 137.2549 1.2000 Td (grey) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 135.8000 cm
+BT /A 3.1750 Tf 48.0000 -1.0000 Td () Tj ET
+BT /B 3.8806 Tf 58.9209 -1.3000 Td (3) Tj ET
+BT /B 3.8806 Tf 218.9209 -1.3000 Td (3) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+0.5412 0.5608 0.5961 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 137.2549 1.2000 Td (grey) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 130.2000 cm
+BT /A 3.1750 Tf 48.0000 -1.0000 Td () Tj ET
+BT /B 3.8806 Tf 58.9209 -1.3000 Td (4) Tj ET
+BT /B 3.8806 Tf 218.9209 -1.3000 Td (4) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+0.5412 0.5608 0.5961 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 137.2549 1.2000 Td (grey) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 124.6000 cm
+BT /A 3.1750 Tf 48.0000 -1.0000 Td () Tj ET
+BT /B 3.8806 Tf 58.9209 -1.3000 Td (5) Tj ET
+BT /B 3.8806 Tf 218.9209 -1.3000 Td (5) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+0.5412 0.5608 0.5961 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 137.2549 1.2000 Td (grey) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 119.0000 cm
+BT /A 3.1750 Tf 48.0000 -1.0000 Td () Tj ET
+BT /B 3.8806 Tf 58.9209 -1.3000 Td (6) Tj ET
+BT /B 3.8806 Tf 218.9209 -1.3000 Td (6) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+0.5412 0.5608 0.5961 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 137.2549 1.2000 Td (grey) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 113.4000 cm
+BT /A 3.1750 Tf 48.0000 -1.0000 Td () Tj ET
+BT /B 3.8806 Tf 58.9209 -1.3000 Td (7) Tj ET
+BT /B 3.8806 Tf 218.9209 -1.3000 Td (7) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+0.5412 0.5608 0.5961 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 137.2549 1.2000 Td (grey) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 107.8000 cm
+BT /A 3.1750 Tf 48.0000 -1.0000 Td () Tj ET
+BT /B 3.8806 Tf 58.9209 -1.3000 Td (8) Tj ET
+BT /B 3.8806 Tf 218.9209 -1.3000 Td (8) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+0.5412 0.5608 0.5961 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 137.2549 1.2000 Td (grey) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 102.2000 cm
+BT /A 3.1750 Tf 48.0000 -1.0000 Td () Tj ET
+BT /B 3.8806 Tf 58.9209 -1.3000 Td (9) Tj ET
+BT /B 3.8806 Tf 218.9209 -1.3000 Td (9) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+0.5412 0.5608 0.5961 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 137.2549 1.2000 Td (grey) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 96.6000 cm
+BT /A 3.1750 Tf 48.0000 -1.0000 Td () Tj ET
+BT /B 3.8806 Tf 57.8418 -1.3000 Td (10) Tj ET
+BT /B 3.8806 Tf 217.8418 -1.3000 Td (10) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+0.5412 0.5608 0.5961 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 137.2549 1.2000 Td (grey) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 91.0000 cm
+BT /A 3.1750 Tf 48.0000 -1.0000 Td () Tj ET
+BT /B 3.8806 Tf 57.8418 -1.3000 Td (11) Tj ET
+BT /B 3.8806 Tf 217.8418 -1.3000 Td (11) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+0.5412 0.5608 0.5961 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 137.2549 1.2000 Td (grey) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 85.4000 cm
+BT /A 3.1750 Tf 48.0000 -1.0000 Td () Tj ET
+BT /B 3.8806 Tf 57.8418 -1.3000 Td (12) Tj ET
+BT /B 3.8806 Tf 217.8418 -1.3000 Td (12) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+0.5412 0.5608 0.5961 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 137.2549 1.2000 Td (grey) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 79.8000 cm
+BT /A 3.1750 Tf 48.0000 -1.0000 Td () Tj ET
+BT /B 3.8806 Tf 57.8418 -1.3000 Td (13) Tj ET
+BT /B 3.8806 Tf 217.8418 -1.3000 Td (13) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+0.5412 0.5608 0.5961 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 137.2549 1.2000 Td (grey) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 74.2000 cm
+BT /A 3.1750 Tf 48.0000 -1.0000 Td () Tj ET
+BT /B 3.8806 Tf 57.8418 -1.3000 Td (14) Tj ET
+BT /B 3.8806 Tf 217.8418 -1.3000 Td (14) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+0.5412 0.5608 0.5961 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 137.2549 1.2000 Td (grey) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 68.6000 cm
+BT /A 3.1750 Tf 48.0000 -1.0000 Td () Tj ET
+BT /B 3.8806 Tf 57.8418 -1.3000 Td (15) Tj ET
+BT /B 3.8806 Tf 217.8418 -1.3000 Td (15) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+0.5412 0.5608 0.5961 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 137.2549 1.2000 Td (grey) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 63.0000 cm
+BT /A 3.1750 Tf 48.0000 -1.0000 Td () Tj ET
+BT /B 3.8806 Tf 57.8418 -1.3000 Td (16) Tj ET
+BT /B 3.8806 Tf 217.8418 -1.3000 Td (16) Tj ET
+0.0000 0.0000 0.0000 RG
+1.4800 w 69.0000 0.0000 m 211.0000 0.0000 l S
+0.5412 0.5608 0.5961 RG
+1.0600 w 69.0000 0.0000 m 211.0000 0.0000 l S
+BT /A 2.8222 Tf 137.2549 1.2000 Td (grey) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 48.0000 cm
+BT /A 3.5278 Tf 15.0000 0.0000 Td (- Contact 1 \(triangle\) at the red wire at BOTH ends.) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 42.0000 cm
+BT /A 3.5278 Tf 15.0000 0.0000 Td (- Seen with the ribbon folded back over the strain relief, the sockets sit on OPPOSITE faces of the ribbon: end A opens upwards, end B downwards when the ribbon lies flat.) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 36.0000 cm
+BT /A 3.5278 Tf 15.0000 0.0000 Td (- End B has NO strain relief, end A has one.) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 30.0000 cm
+BT /A 3.5278 Tf 15.0000 0.0000 Td (- Do not fold the long part of the ribbon.) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 24.0000 cm
+BT /A 3.5278 Tf 15.0000 0.0000 Td (- Lay the ribbon flat, seen from above, end A at the left, the red wire at the FAR edge: both sockets then sit on their faces as said above.) Tj ET
+Q
+q 1.00000 0 0 1.00000 0.0000 18.0000 cm
+BT /A 3.5278 Tf 15.0000 0.0000 Td (- At each socket the ribbon leaves towards the side of its polarising key.) Tj ET
+Q
+endstream
 endobj
 xref
-0 23
+0 22
 0000000000 65535 f 
-0000000061 00000 n 
-0000000102 00000 n 
-0000000209 00000 n 
-0000000321 00000 n 
-0000000526 00000 n 
-0000000731 00000 n 
-0000000936 00000 n 
-0000001141 00000 n 
-0000001346 00000 n 
-0000001551 00000 n 
-0000001757 00000 n 
-0000001963 00000 n 
-0000002033 00000 n 
-0000002326 00000 n 
-0000002430 00000 n 
-0000003989 00000 n 
-0000005547 00000 n 
-0000007154 00000 n 
-0000008386 00000 n 
-0000009978 00000 n 
-0000011014 00000 n 
-0000012662 00000 n 
+0000000009 00000 n 
+0000000054 00000 n 
+0000000153 00000 n 
+0000000241 00000 n 
+0000000334 00000 n 
+0000000571 00000 n 
+0000000698 00000 n 
+0000005366 00000 n 
+0000005493 00000 n 
+0000009793 00000 n 
+0000009922 00000 n 
+0000014244 00000 n 
+0000014373 00000 n 
+0000017191 00000 n 
+0000017320 00000 n 
+0000021639 00000 n 
+0000021768 00000 n 
+0000023860 00000 n 
+0000023989 00000 n 
+0000029510 00000 n 
+0000029639 00000 n 
 trailer
-<<
-/ID 
-[<08c7b5a683c985595d092c1283597d20><08c7b5a683c985595d092c1283597d20>]
-% ReportLab generated PDF document -- digest (opensource)
-
-/Info 13 0 R
-/Root 12 0 R
-/Size 23
->>
+<</Size 22/Root 1 0 R/Info 5 0 R>>
 startxref
-14794
+37751
 %%EOF

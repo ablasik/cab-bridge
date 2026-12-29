@@ -4,6 +4,7 @@
 //! Needs the crates (cargo fetch) and the Arduino libraries (cargo tool firmware, once).
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::{fmt, fs};
@@ -77,9 +78,9 @@ const INPUTS: [&str; 7] = [
 #[derive(Deserialize, Serialize)]
 pub struct List {
     inputs: String,
-    pub entries: Vec<Entry>,
+    pub(crate) entries: Vec<Entry>,
     /// Every text once, by its number.
-    pub texts: BTreeMap<String, String>,
+    pub(crate) texts: BTreeMap<String, String>,
 }
 
 /// Where a piece of software comes from.
@@ -129,17 +130,17 @@ struct Found<'a> {
 
 #[derive(Deserialize, Serialize)]
 pub struct Entry {
-    pub kind: Kind,
-    pub name: String,
-    pub version: String,
-    pub license: String,
-    pub texts: Vec<String>,
+    pub(crate) kind: Kind,
+    pub(crate) name: String,
+    pub(crate) version: String,
+    pub(crate) license: String,
+    pub(crate) texts: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     decision: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub sources: Vec<String>,
+    pub(crate) sources: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub note: Option<String>,
+    pub(crate) note: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -160,7 +161,8 @@ struct Fetched {
 
 pub fn hash(bytes: &[u8]) -> String {
     let digest = Sha256::digest(bytes);
-    digest.iter().map(|b| format!("{b:02x}")).collect()
+    let pairs = digest.iter().map(|b| format!("{b:02x}"));
+    pairs.collect::<Vec<_>>().concat()
 }
 
 fn read(path: impl AsRef<Path>) -> Result<String, Error> {
@@ -173,7 +175,7 @@ fn read(path: impl AsRef<Path>) -> Result<String, Error> {
 fn inputs() -> Result<String, Error> {
     let mut all = String::new();
     for file in INPUTS {
-        all += &format!("{file}\0{}\0", read(file)?);
+        write!(all, "{file}\0{}\0", read(file)?)?;
     }
     Ok(hash(all.as_bytes()))
 }
@@ -234,7 +236,7 @@ fn complete(list: &List, decisions: &HashMap<String, Decision>, used: &BTreeSet<
 
 /// The number of a text in a list.
 fn number_of(text: &str) -> String {
-    hash(text.as_bytes())[..10].into()
+    hash(text.as_bytes()).chars().take(10).collect()
 }
 
 /// Licence files at the top of a package folder.
@@ -262,7 +264,7 @@ fn header_comment(file: &Path) -> Result<String, Error> {
     let lines = comment.lines().map(|l| {
         let l = l.trim_start();
         l.strip_prefix("* ")
-            .or(l.strip_prefix('*'))
+            .or_else(|| l.strip_prefix('*'))
             .unwrap_or(l)
             .trim_end()
     });
@@ -377,7 +379,11 @@ impl Collector {
         let mut all: Vec<_> = used(product)?.into_iter().collect();
         all.sort_by_cached_key(CrateId::to_string);
         for id in all {
-            let mut packages = meta["packages"].as_array().into_iter().flatten();
+            let mut packages = meta
+                .get("packages")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten();
             let package = packages.find(|p| p["name"] == id.name && p["version"] == id.version);
             let package = package.ok_or_else(|| format!("{id}: not in the metadata"))?;
             let text = |key: &str| package[key].as_str().unwrap_or_default();
@@ -413,7 +419,7 @@ impl Collector {
             })?;
         }
         let version = said("rustc", &["--version"])?;
-        let version = version.split(' ').nth(1).unwrap_or("?").to_string();
+        let version = version.split(' ').nth(1).unwrap_or("?").to_owned();
         self.add(Found {
             kind: Kind::Crate,
             name: STANDARD,
@@ -453,16 +459,25 @@ impl Collector {
     fn firmware(&mut self) -> Done {
         let data = arduino_data().ok_or("no Arduino data: run cargo tool firmware once")?;
         let sketch = read(SKETCH)?;
-        for Library { name, version } in libraries(&sketch)? {
+        self.arduino(&data, &sketch)?;
+        let core = core_version(&sketch)?;
+        let folder = core_folder(&data, &core)?;
+        self.core(&folder, &core)?;
+        self.linked(&folder, &core)?;
+        self.toolchain()?;
+        self.carried()
+    }
+
+    fn arduino(&mut self, data: &Path, sketch: &str) -> Done {
+        for Library { name, version } in libraries(sketch)? {
             // Read from the files of the library. A new one fails here.
             let license = match name.as_str() {
-                // It has no licence file: its README says "MIT license, all text above must be included".
-                "Adafruit ST7735 and ST7789 Library" => "MIT",
+                // The first has no licence file: its README says "MIT license, all text above must be included".
+                "Adafruit ST7735 and ST7789 Library" | "Adafruit BusIO" => "MIT",
                 "Adafruit GFX Library" => "BSD-2-Clause",
-                "Adafruit BusIO" => "MIT",
                 _ => return Err(format!("{name}: its licence is not in licenses.rs").into()),
             };
-            let folder = library_folder(&data, &name, &version)?.join(&name);
+            let folder = library_folder(data, &name, &version)?.join(&name);
             let mut texts = texts_in(&folder)?;
             if name.contains("ST7735") {
                 texts.push(read(folder.join("README.txt"))?);
@@ -475,10 +490,11 @@ impl Collector {
                 texts,
             })?;
         }
+        Ok(())
+    }
 
-        // The core and what it links into the image, checked in the linker map of the build.
-        let core = core_version(&sketch)?;
-        let folder = core_folder(&data, &core)?;
+    /// The core and what it links into the image, checked in the linker map of the build.
+    fn core(&mut self, folder: &Path, core: &str) -> Done {
         for (name, license, file) in [
             (
                 "arduino-pico core and its libraries",
@@ -508,7 +524,7 @@ impl Collector {
             self.add(Found {
                 kind: Kind::Firmware,
                 name,
-                version: &core,
+                version: core,
                 license,
                 texts: vec![text],
             })?;
@@ -516,11 +532,14 @@ impl Collector {
         self.add(Found {
             kind: Kind::Firmware,
             name: "CYW43439 Wi-Fi radio firmware (Pico 2 W only)",
-            version: &core,
+            version: core,
             license: "LicenseRef-unknown-radio-blob",
             texts: vec![],
-        })?;
-        // Other code in the image, seen in the linker maps of both boards.
+        })
+    }
+
+    /// Other code in the image, seen in the linker maps of both boards.
+    fn linked(&mut self, folder: &Path, core: &str) -> Done {
         for (name, file) in [
             (
                 "TinyUSB dhserver.c (Sergey Fetisov, via dhcp.c)",
@@ -535,12 +554,16 @@ impl Collector {
             self.add(Found {
                 kind: Kind::Firmware,
                 name,
-                version: &core,
+                version: core,
                 license: "MIT",
                 texts: vec![text],
             })?;
         }
-        // The toolchain ships no licence files. The Rust toolchain carries the same GCC exception and GPL texts.
+        Ok(())
+    }
+
+    /// The toolchain ships no licence files. The Rust toolchain carries the same GCC exception and GPL texts.
+    fn toolchain(&mut self) -> Done {
         self.add(Found {
             kind: Kind::Firmware,
             name: "libgcc and libstdc++ (GCC runtime of the toolchain)",
@@ -557,7 +580,11 @@ impl Collector {
             version: "toolchain 5.0.0",
             license: "LicenseRef-newlib",
             texts: vec![],
-        })?;
+        })
+    }
+
+    /// What our own sources hold.
+    fn carried(&mut self) -> Done {
         // Two hinted faces, drawn into ips_assets.h.
         let roboto = read(Path::new(NOTICES).join("roboto.txt"))?;
         self.add(Found {

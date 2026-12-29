@@ -34,11 +34,11 @@ Read this before you change something.
 - The upper part of the control housing with the display is a part of its own: in one piece it would not fit on the bed, and another display needs only a new upper part and plate.
 - The display and both knobs share one plate. The knobs stand on the right, away from the T grip.
 - Six rubber feet per module, in two rows.
-- **The rating label sits under the control module** (`drawings/label.pdf`, written by `cad/label.py`): name, input, serial number, name and address of the maker, crossed-out bin. The CE mark may only be added after the desk was assessed and its declaration of conformity is signed, never before.
+- **The rating label sits under the control module** (`drawings/label.pdf`, written by `cargo tool cad label`): name, input, serial number, name and address of the maker, crossed-out bin. The CE mark may only be added after the desk was assessed and its declaration of conformity is signed, never before.
 
 ## Stability
 
-Calculated from the sliced weights by `cad/stability.py`, with motors and cables, push at the middle of the grip, about 175 mm above the table:
+Calculated from the sliced weights by `cargo tool cad stability`, with motors and cables, push at the middle of the grip, about 175 mm above the table:
 
 | Desk                                           | Weight | Tips at | Slides at, friction 0.5 | Slides at, friction 0.27 |
 | ---------------------------------------------- | ------ | ------- | ----------------------- | ------------------------ |
@@ -169,7 +169,7 @@ still a guess. "Away" is away from the driver.
 | Impuls, drive and brake              | V, 0, BR, EB (red)                                                                                                                                   | stepless wedges V to 0 and 0 to BR                                                                                                         | photo of a real desk, [POLREGIO](https://cs.polregio.pl/symulator-impuls/)                                                                                                                                                | S1, plate N1                                                                         |
 | Impuls 2, train brake                | FS, RP, REL, 0, BR, EB; ball grip                                                                                                                    | RP, 0 and EB hold, REL and BR spring back to 0                                                                                             | game cab, [SimRail wiki FR](https://simrail-wiki.fr/fr/Trains/Impuls-2); springs from [SimRail fields](8-simrail.mdx)                                                                                                     | S10, plate N7, grip G2                                                               |
 | Dragon 2, drive and electric brake   | 100 % (T), 0 %, OFF, 0 %, 100 % (B)                                                                                                                  | stepless wedges                                                                                                                            | game cab in SimRail                                                                                                                                                                                                       | S6, plate N2                                                                         |
-| Dragon 2, cruise control             | Vmax, Vmin, OFF (as seen in the game cab, away to the driver; 120 to 0 km/h between is a guess, the wiki says 0 to 120 is 0 to 100 % of given force) | stepless wedge (inferred from `speed_ctrl` 0 to 120), OFF holds; the axis option `offBelow` is in the app, profile `dragon2-desk` axis 2   | game cab, [SimRail wiki FR](https://simrail-wiki.fr/fr/Trains/ET25); values from [SimRail wiki](https://wiki.simrail.eu/en/MQTT/Trains/Dragon2); [prototypes/missing-levers](#levers-that-are-not-drawn-yet)              | S4, plate N9 missing, grip G2 ball                                                   |
+| Dragon 2, cruise control             | Vmax, Vmin, OFF (as seen in the game cab, away to the driver; 120 to 0 km/h between is a guess, the wiki says 0 to 120 is 0 to 100 % of given force) | stepless wedge (inferred from `speed_ctrl` 0 to 120), OFF holds; the axis option `offBelow` is in the app, profile `dragon2-desk` axis 2   | game cab, [SimRail wiki FR](https://simrail-wiki.fr/fr/Trains/ET25); values from [SimRail wiki](https://wiki.simrail.eu/en/MQTT/Trains/Dragon2); [levers that are not drawn yet](#levers-that-are-not-drawn-yet)              | S4, plate N9 missing, grip G2 ball                                                   |
 | Dragon 2, train brake                | fill, decrease, maintain, increase, emergency (red)                                                                                                  | maintain and emergency hold; fill, decrease, increase spring back (copied from the Traxx, the Dragon itself is not described)              | values from [SimRail wiki](https://wiki.simrail.eu/en/MQTT/Trains/Dragon2); spring-back from the Traxx [handle picture](https://wiki.simrail.cz/subdom/wiki/images/8/88/Descriptions_of_Handles_for_TRAXX.png)            | S11 (new), plate N10 missing, grip G2                                                |
 | Dragon 2, local brake                | release, decrease, maintain, increase, full brake                                                                                                    | release, maintain and full brake hold, decrease and increase spring back (copied from the Traxx)                                           | values from [SimRail wiki](https://wiki.simrail.eu/en/MQTT/Trains/Dragon2); the Traxx [handle picture](https://wiki.simrail.cz/subdom/wiki/images/8/88/Descriptions_of_Handles_for_TRAXX.png)                             | S2, plate N11 missing, grip G2                                                       |
 | Pendolino ED250, drive               | 100 %, M, 0                                                                                                                                          | stepless M to 100 %; 0 to M is about a fifth of the travel                                                                                 | photo of a real desk, [transportszynowy.pl](https://transportszynowy.pl/kolej/galeriaezted250)                                                                                                                            | S7, plate N3                                                                         |
@@ -223,7 +223,7 @@ What is known about the levers whose feel is not written yet (S11 to S13 in `src
 
 These levers need no parts of their own: the motor makes the feel, so a new lever is a line in `feels.h`, a grip and a plate.
 
-`python3 -B chain.py` sends the positions below through the real `lever.h` and `AxisMapping::output_value` (with `cargo test`) and checks the value the game gets.
+`cargo test -p dragon-bridge --test levers` sends the positions below through the real `lever.h` and `AxisMapping::output_value` and checks the value the game gets.
 
 | Lever                  | Positions (away to the driver)                                         | Hold / spring back                                                                              | Grip    | New plate                                    |
 | ---------------------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ------- | -------------------------------------------- |
@@ -268,7 +268,7 @@ These levers need no parts of their own: the motor makes the feel, so a new leve
 - **Real positions:** the lever controller has 0, "przetok" (P), series, parallel and three shunt positions: [transportszynowy.pl, 14WE](https://www.transportszynowy.pl/Kolej/14webudowa) (the page is about the modernised 14WE). The Steam guide ([guide 3157249257](https://steamcommunity.com/sharedfiles/filedetails/?id=3157249257), a comment in it) names all seven: 0 off, P start-up (shunt) position, S series, R parallel, Bi, Bii, Biii shunt 1 to 3 (weak field), and the game controller notches up by itself and goes down only by returning to a lower position.
 - **Direction controller:** a separate switch, "w tył", off, 0, forward 1, forward 2 (14WE page above). It is on the desk already as TYŁ / 0 / PRZÓD.
 - **Hold:** every position holds (**GUESS**: no source says a position springs back; the guide says the lever goes back only if you move it).
-- **Angles:** the calibration goes to the hard stops at ±40°, and the game gets the notch from where the lever stands between them. Notches +30° to −30° every 10° gave the game 0, 1, 2, 3, 3, 4, 5 (`chain.py`, real `lever.h` and the real `en57-desk` profile: the last notch is short of the stop). So the last notch is at the stop: 0 at +30°, then every 70/6 = 11.67° to −40° (**GUESS**, angles).
+- **Angles:** the calibration goes to the hard stops at ±40°, and the game gets the notch from where the lever stands between them. Notches +30° to −30° every 10° gave the game 0, 1, 2, 3, 3, 4, 5 (`crates/bridge/tests/levers.rs`, real `lever.h` and the real `en57-desk` profile: the last notch is short of the stop). So the last notch is at the stop: 0 at +30°, then every 70/6 = 11.67° to −40° (**GUESS**, angles).
 - **Grip:** G3 T, the drive grip of the desk. The real handle is a lever ("dźwigienkowy"); size not found.
 - **Plate N12:** 0, P, S, R, Bi, Bii, Biii (Steam guide).
 
@@ -298,53 +298,61 @@ These levers need no parts of their own: the motor makes the feel, so a new leve
 | `pcb/`                             | [KiCad 11 projects](5-electronics.mdx#change-a-board), schematics as PDF (`schematics/`), Gerber files, files for JLCPCB (`assembly/`)                 |
 | `datasheets/`                      | which data sheets the desk is built from and where they come from                                                                                        |
 | `parts/`                           | STEP models of bought parts and where they come from                                                                                                     |
-| `parts.json`                       | how each part is printed; order number, shop and price of the bought parts                                                                               |
+| `parts.json`                       | what is bought, with order number, shop and price, and the rules for counting it; fields in `schema/parts.json`|
 | `cad/`                             | scripts that check the model and write the print files, drawings and pictures: [Change the model](#change-the-model)                                     |
 
 ### Step by step
 
 1. **A part:** change it in its own file in `part-files/` (housings: `module-housing.sc`), then "Update links" in the desk.
 2. **A board:** change its project in [KiCad](5-electronics.mdx#change-a-board), then `cargo tool board save` writes its production files, see [Change a board](5-electronics.mdx#change-a-board).
-3. Run the checks and write the files again: [CAD scripts](#cad-scripts).
+3. Run the checks and write the files again: [CAD commands](#cad-commands).
 4. `cargo tool tables` writes `docs/tables.json`, from which all tables of these chapters come. `cargo tool tables --check` fails when it no longer matches the project.
 
-Open the models in [SolidCraft](https://solidcraft.io) and the [board projects](5-electronics.mdx#change-a-board) in [KiCad 11](https://www.kicad.org). The mechanical design scripts use SolidCraft and Bambu Studio on macOS. The PCB scripts use KiCad CLI.
+Open the models in [SolidCraft](https://solidcraft.io) and the [board projects](5-electronics.mdx#change-a-board) in [KiCad 11](https://www.kicad.org). The commands for the mechanical design use SolidCraft and Bambu Studio on macOS. Those for the boards use KiCad CLI.
 
-The scripts work on `dragonbridge-desk.sc`. It is not in git, because it holds models of the makers without a licence to pass them on: copy `dragonbridge-desk-public.sc` to that name.
+The commands work on `dragonbridge-desk.sc`. It is not in git, because it holds models of the makers without a licence to pass them on: copy `dragonbridge-desk-public.sc` to that name.
 
-### CAD scripts
+### CAD commands
 
-They make the parts of the model that are easier to calculate than to draw, and check it. Run them in this folder with `uv run --no-project --python 3.12 --with build123d python NAME.py`. Results go
-to `build/`, which is not in git. The parameter `lever_angle` of the model turns both levers; set it back to 0 before saving.
+They make the parts of the model that are easier to calculate than to draw, and check it. `cargo tool cad` lists them all. SolidCraft does the geometry through its own command line, without a window, and has to be installed; the test slicing also needs Bambu Studio. Working files go to `hardware/platform/cad/build/`, which is not in git.
 
-| Script           | Does                                                                                                                                                                                                |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `solidcraft.py`  | talks to SolidCraft; writes `bodies.json`, the list of all bodies the documents are made from (plain `python3`)                                                                                     |
-| `board_files.py` | the boards as files of their own in `../part-files/`, which the desk links: the board from its Gerber files, the print of `board_print.py`, the parts of `board_parts.py`. Works without the window |
-| `slice.py`       | functions for `print_step.py check`: slices a mesh with Bambu Studio                                                                                                                                |
-| `drawings.py`    | saved sections, saved views, exploded views and the drawing in the model, `../drawings/dragonbridge-desk.pdf`; run it after every change of the model (plain `python3`)                             |
-| `publish.py`     | `../dragonbridge-desk-public.sc`: the model that may be passed on, with own simple shapes instead of the maker's encoders (plain `python3`)                                                         |
-| `guide.py`       | the 3D model of the [website](7-software.mdx#website), one node for each part, from the public model (`uv run --no-project --python 3.12 --with numpy python guide.py`)                             |
-| `shots.py`       | pictures for `../review/` (plain `python3`)                                                                                                                                                         |
-| `models.py`      | one 3D model for every footprint, from the data sheets. KiCad and the desk show the same shapes                                                                                                     |
-| `boards.py`      | the boards for these scripts, read by `cargo tool board data` from the KiCad projects                                                                                                              |
-| `board_parts.py` | the parts of all boards in their place in the desk, from `boards.py` and `models.py`                                                                                                               |
-| `board_print.py` | what is printed on the boards: black mask, copper, pads and text as pictures from the Gerber files                                                                                                  |
-| `jst.py`         | JST PH headers and plugs from the maker's drawing                                                                                                                                                   |
-| `pico.py`        | the Pico 2 W with headers from its data sheet, with the print of both sides, for `../part-files/pico-2-w.sc` (add `--with pillow`)                                                                  |
-| `pico_file.py`   | its part file (plain `python3`)                                                                                                                                                                     |
-| `cables.py NAME` | one cable as wires and sleeve or as a flat ribbon with its sockets: panel, display, knobs, lid, motor, encoder, sensor, ribbon, ribbon-right; writes `lengths.json`                                 |
-| `cable_order.py` | the drawing of all cables for a maker of cables, `../drawings/cable-order.pdf`; run it after `cargo tool tables` (`uv run --no-project --with reportlab python cable_order.py`)                            |
-| `print_step.py`  | the print files `../print/*.step`, their test slicing and `slice.json`: `raw`, `export`, `check` (first `verify`: no file older than its part), `table`                                             |
-| `label.py`       | the rating label `../drawings/label.pdf` (`uv run --no-project --with reportlab python label.py`); `--ce` adds the CE mark, only after the signed declaration of conformity                         |
-| `service.py`     | can every module come out without pulling at a cable: free length against needed length                                                                                                             |
-| `stability.py`   | weight of the desk and the push that tips or slides it, on the meshes of `overlaps.py`                                                                                                              |
-| `overlaps.py`    | every body against every other one, and both levers over their whole travel: `overlaps.py all` (plain `python3`, about 80 s)                                                                        |
-| `collisions.py`  | the overlaps that are meant, used by `overlaps.py`                                                                                                                                                  |
-| `fit.py`         | exact STEP checks of button plates, display holders, encoder tabs, knob travel and component internals on the private desk (build123d)                                                              |
+The code in `crates/tools/src/cad/` only knows how something is made or measured. What it works on stands in one JSON file for each command, `hardware/platform/cad/input/COMMAND.json`: the ways of the cables, the places of the boards, the printed parts with their settings, the overlaps that are meant, the sheets of the drawing and so on. `desk.json` is for all of them: the files of the model, the author, the levers. `--input FILE` takes another file in place of that of the command.
 
-After a change of the model, in this order: `solidcraft.py`, `overlaps.py all`, `fit.py`, `stability.py`, `service.py`, `print_step.py` (see [Print files](#print-files)), `shots.py`, `drawings.py`, `publish.py`, `guide.py`, then `cargo tool tables`.
-After a change of a board nothing by hand: `cargo tool board save NAME` ends with `board_update.sh NAME`, which makes the part file again (`board_print.py`, `board_parts.py`, `board_files.py`) and updates and saves the desk open in SolidCraft (`board_links.py`). Before it `models.py` for a new footprint, after it `cables.py` for a changed cable.
+```sh
+cargo tool cad service --input my-service.json
+```
+
+Every file names its JSON Schema in `$schema`, so an editor offers the fields with their meaning and marks what is wrong. The schemas in `input/schema/` are written by `cargo tool schema` from the types that read the files, never by hand; a test fails when they are old. A command refuses a field it does not know and names the file and the line.
+
+`label.json` and `cable-order.json` describe their pages too: texts, lines, boxes and circles with their places in mm. `{cable}`, `{author}` and the like stand for values that the command knows.
+
+With the desk open in SolidCraft, `links` and `drawings` work in that window and save there. A desk that was just opened builds its model first, they wait for it. `overlaps` reads the file and stops when the open desk has unsaved changes.
+
+In `cables.json` a point of a way is `[x, y, z]`. A coordinate can be `"start"` or `"end"`, then it is that of the plug there, and `{ "at": "start", "move": [x, y, z] }` counts in the directions of its board. Such a way follows a plug that is moved in KiCad.
+
+| `cargo tool cad …`     | Does                                                                                                                                                                                       |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `bodies`               | writes `cad/bodies.json`, the list of all bodies the documents are made from                                                                                                               |
+| `overlaps`             | every body against every other one, and both levers over their whole travel, on the exact shapes; about 3 minutes                                                                          |
+| `fit`                  | small contacts on the private desk: button plates, display holders, clips of the encoders, travel of the knobs, port of the buzzer and the solids of the packages                          |
+| `stability`            | weight of the desk and the push that tips or slides it                                                                                                                                     |
+| `service`              | can every module come out without pulling at a cable: free length against needed length                                                                                                    |
+| `print STEP [NAME...]` | the print files `print/*.step`, their test slicing and `cad/slice.json`: `raw`, `export`, `check` (first `verify`: no file older than its part), `table`                                    |
+| `pictures`             | pictures for `review/`                                                                                                                                                                     |
+| `drawings`             | saved sections, saved views, exploded views and the drawing in the model, `drawings/dragonbridge-desk.pdf`; run it after every change of the model. Works in the window when the desk is open there |
+| `publish`              | `dragonbridge-desk-public.sc`: the model that may be passed on, with own simple shapes instead of the maker's encoders                                                                     |
+| `guide`                | the 3D model of the [website](7-software.mdx#website), one node for each part, from the public model                                                                                       |
+| `twin`                 | the 3D model of the [app](7-software.mdx#digital-twin), from the public model                                                                                                              |
+| `boards [NAME...]`     | the boards as files of their own in `part-files/`, which the desk links: the laminate and its print from the Gerber files, the parts from the models that KiCad shows                      |
+| `links PART...`        | takes changed part files into the desk and saves it: in the window when it is open there, else in its file                                                                                                              |
+| `cables [NAME...]`     | the cables as wires and sleeve or as a flat ribbon with its sockets: panel, display, knobs, lid, motor, encoder, sensor, ribbon, ribbon-right; writes `cad/lengths.json`                    |
+| `cable-order`          | the drawing of all cables for a maker of cables, `drawings/cable-order.pdf`; run it after `cargo tool tables`                                                                              |
+| `label`                | the rating label `drawings/label.pdf`; `--ce` adds the CE mark, only after the signed declaration of conformity, `--three` the current of three motor levers                               |
+
+After a change of the model, in this order: `bodies`, `overlaps`, `fit`, `stability`, `service`, `print` (see [Print files](#print-files)), `pictures`, `drawings`, `publish`, `guide`, `twin`, then `cargo tool tables`.
+After a change of a board nothing by hand: `cargo tool board save NAME` ends with `boards` and `links` for it. After it `cables` for a changed cable.
+
+Every footprint has its 3D model in `hardware/platform/pcb/kicad/3dmodels/FOOTPRINT.step`: KiCad and the desk show the same shapes. A new one is drawn in SolidCraft from the data sheet and exported as STEP: the board lies on z 0, the middle and the direction are those of the pads, the body is named like the footprint and every other solid `FOOTPRINT lead`, `FOOTPRINT end` and so on. The colours are those of the models that are there: they decide the material in the desk. The Pico 2 W is a part file of its own, `part-files/pico-2-w.sc`.
 
 SolidCraft may write here when its MCP server runs with `--allow-path <this repository>/hardware`. Open the model from the repository, not from a copy.
 
@@ -352,19 +360,17 @@ SolidCraft may write here when its MCP server runs with `--allow-path <this repo
 
 [Bourns PEC11R, rev. 04/26](https://www.bourns.com/docs/product-datasheets/pec11r.pdf), pages 2 and 3, gives 14 mm across the free tabs and 13.2 mm across the **outside edges** of the recommended rectangular openings. With a width of 1.8 mm the centres are 11.4 mm apart. The PCB uses 1.8 × 3.6 mm routed slots at that pitch. Their rounded ends differ from the 1.8 × 2.6 mm nominal rectangles. Check the first board with the actual parts.
 
-The private desk retains the free tabs of the supplier model so that `fit.py` can detect contact outside those two bends. The KiCad STEP uses straight tabs for the mounted part. Both use a cylindrical envelope for the 6 mm, 18-tooth shaft. The [Cliff KM15B drawing](https://www.cliffuk.co.uk/products/knobs/KM15B.pdf) gives a height of 15 mm and a rear recess of 2.4 mm. The check moves the knob through the 0.5 mm switch travel. It does not predict insertion force, tooth engagement or the effect of manufacturing tolerances.
+The private desk retains the free tabs of the supplier model so that `cargo tool cad fit` can detect contact outside those two bends. The KiCad STEP uses straight tabs for the mounted part. Both use a cylindrical envelope for the 6 mm, 18-tooth shaft. The [Cliff KM15B drawing](https://www.cliffuk.co.uk/products/knobs/KM15B.pdf) gives a height of 15 mm and a rear recess of 2.4 mm. The check moves the knob through the 0.5 mm switch travel. It does not predict insertion force, tooth engagement or the effect of manufacturing tolerances.
 
 ### Print files
 
-In `hardware/platform/cad/`:
-
 ```sh
-python3 print_step.py raw
-python3 print_step.py export
-uv run --no-project --with trimesh --with numpy --with scipy --with networkx python print_step.py check
-python3 print_step.py table
+cargo tool cad print raw
+cargo tool cad print export
+cargo tool cad print check
+cargo tool cad print table
 ```
 
-`raw` takes every part as its file is now, also when the saved desk still holds an older copy. `check` first compares all print files with their parts, volume and size, and stops when one is older. `python3 print_step.py verify` does only that.
+`raw` takes every part as its file is now, also when the saved desk still holds an older copy. `check` first compares all print files with their parts, volume and size, and stops when one is older. `cargo tool cad print verify` does only that. `export`, `verify` and `check` also take the names of single print files.
 
 The slicing is only a test: the command line of Bambu Studio cannot read STEP, so it slices a fine mesh of the same part and reports weight, time and warnings.

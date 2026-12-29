@@ -1,0 +1,66 @@
+{
+    "$schema": "schema/overlaps.json",
+    "least": 0.8,
+    "meant": [
+        { "one": "Insert ", "other": ".*", "why": "pressed in hot" },
+        { "one": "Print strip", "other": ".*", "why": "cut off before use" },
+        { "one": "W ", "other": ".*plug|HP2_0", "why": "wires inside their sleeve and plug" },
+        {
+            "one": ".*(pins?|pin \\d+)( \\(2\\))?$",
+            "other": ".*(header|plug|socket|[JP][HJ]?\\d?|PH)( \\(2\\))?$",
+            "why": "pins in their plastic"
+        },
+        { "one": "(Main|Node) J\\d header", "other": "(Main|Node) J\\d socket", "why": "a socket on its header" },
+        {
+            "one": "Foot ",
+            "other": "Housing|Side cover|Control|Bar",
+            "why": "rubber feet carry the frame with 0.3 mm of preload"
+        },
+        {
+            "one": "Rubber foot",
+            "other": "Housing|Side cover|Control housing|Control side cover",
+            "why": "rubber feet in their seats"
+        },
+        { "one": "Belt 252", "other": "Rotor|Pulley", "why": "teeth in their grooves" },
+        { "one": "Set screw M3x4|Motor shaft", "other": "Pulley", "why": "shaft and screw in the pulley" },
+        { "one": "Spring plunger M5", "other": "Frame", "why": "thread in the frame" },
+        { "one": "Screw M3x12 DIN912 motor", "other": "Motor ", "why": "threads in the end bell" },
+        { "one": "Screw M3x12 DIN912 lug", "other": "Insert", "why": "thread in an insert" },
+        { "one": "Set screw M3x10", "other": "Rotor", "why": "cuts its thread into the plastic" },
+        { "one": "Screw M5x25", "other": "Motor ", "why": "its head rests on the motor" },
+        {
+            "one": "(Screw|Set screw) M2",
+            "other": "Housing|Control housing|Control top|Display plate|Direction plate|Start plate|Panel",
+            "why": "cuts its thread into the plastic"
+        },
+        {
+            "one": "Lock nut|Nut |Shoulder|608",
+            "other": "Lock nut|Nut |Shoulder|Screw|Set screw|608",
+            "why": "threads and seats of metal parts"
+        },
+        {
+            "one": "CON IDC .*socket",
+            "other": "(Main|Lever board|Knobs) J\\d( pin)?( \\(.*)?$|W (ribbon|knobs) ",
+            "why": "ribbon sockets on their headers, wires pressed into them"
+        },
+        {
+            "one": "W ",
+            "other": "W |(Main|Lever board|Knobs|Panel|Direction) J\\d",
+            "why": "wires of one cable, wires in their plugs"
+        },
+        { "one": "W (motor|encoder) a", "other": "Motor ", "why": "leads that come out of the motor" },
+        { "one": "CON ", "other": "CON ", "why": "pins in their plastic, sockets on their pins" },
+        { "one": "Pico 2 W", "other": "Pico 2 W", "why": "legs soldered into their holes" }
+    ],
+    "held": [{"part": "Insert", "share": 0.5}, {"part": "Screw", "share": 0.34}, {"part": "Set screw", "share": 0.34}],
+    "seats": ["Lock nut", "Nut", "Washer"],
+    "travel": { "from": -44, "to": 44, "step": 8 },
+    "pads": { "pad": "^Friction pad", "count": 2, "behind": "^Rotor", "covered": 0.98 },
+    "around": {
+        "of": "^Grip",
+        "what": "^(Control top|Display plate|Direction plate|Start plate|Knob|Button (reverse|neutral|forward|cab|panto|main)|Panel|Housing)",
+        "not": "nut|ring",
+        "within": 45,
+        "show": 4
+    }
+}

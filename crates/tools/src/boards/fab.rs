@@ -4,14 +4,13 @@
 use std::collections::BTreeMap;
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 use serde_json::Value;
 
 use super::kicad::{self, Board, Inner, Name, cli};
 use super::{gerber, jlc, parts};
 use crate::release::copy_folder;
-use crate::{Done, Error, run};
+use crate::{Done, Error};
 
 /// Pictures, stock reports and the parts catalogue: not in git.
 pub fn work() -> PathBuf {
@@ -34,22 +33,37 @@ pub fn parallel<N: Sync, T: Send>(
     })
 }
 
+/// A file as it is to be written.
+pub struct NewFile {
+    pub path: PathBuf,
+    pub content: Vec<u8>,
+}
+
+/// What stood at a path before it was replaced.
+struct Replaced {
+    path: PathBuf,
+    old: Option<Vec<u8>>,
+}
+
 /// Puts all files into their places, or none: when one cannot be replaced, the others get their old content back.
-pub fn replace(files: &[(PathBuf, Vec<u8>)]) -> Done {
+pub fn replace(files: &[NewFile]) -> Done {
     let new = |path: &Path| path.with_added_extension("new");
-    let put = |done: &mut Vec<(PathBuf, Option<Vec<u8>>)>| -> Done {
-        for (i, (path, content)) in files.iter().enumerate() {
-            if path.is_dir() || files[..i].iter().any(|f| f.0 == *path) {
+    let put = |done: &mut Vec<Replaced>| -> Done {
+        for (i, NewFile { path, content }) in files.iter().enumerate() {
+            if path.is_dir() || files.iter().take(i).any(|f| f.path == *path) {
                 return Err(format!("{} is a folder or named twice", path.display()).into());
             }
             std::fs::create_dir_all(path.parent().ok_or("no folder")?)?;
             std::fs::write(new(path), content)?;
         }
-        for (path, _) in files {
+        for NewFile { path, .. } in files {
             let old = path.exists().then(|| std::fs::read(path)).transpose();
             let old = old.map_err(|e| format!("{}: {e}", path.display()))?;
             std::fs::rename(new(path), path)?;
-            done.push((path.clone(), old));
+            done.push(Replaced {
+                path: path.clone(),
+                old,
+            });
         }
         Ok(())
     };
@@ -57,23 +71,24 @@ pub fn replace(files: &[(PathBuf, Vec<u8>)]) -> Done {
     let Err(fault) = put(&mut done) else {
         return Ok(());
     };
-    let mut text = format!("nothing replaced: {fault}");
-    for (path, old) in done {
+    let mut text = vec![format!("nothing replaced: {fault}")];
+    for Replaced { path, old } in done {
         let back = match old {
             Some(old) => std::fs::write(&path, old),
             None => std::fs::remove_file(&path),
         };
         if let Err(e) = back {
-            text += &format!(
-                "\nexcept {}, which could not be restored: {e}",
+            text.push(format!(
+                "except {}, which could not be restored: {e}",
                 path.display()
-            );
+            ));
         }
     }
-    for (path, _) in files {
-        let _ = std::fs::remove_file(new(path)); // most are gone already
+    for NewFile { path, .. } in files {
+        // Most are gone already, and the fault that is reported is the first one.
+        drop(std::fs::remove_file(new(path)));
     }
-    Err(text.into())
+    Err(text.join("\n").into())
 }
 
 /// A missing report, a disconnected item or a warning is a fault as well.
@@ -138,17 +153,24 @@ pub fn check_project(name: Name, directory: &Path, save: bool) -> Done {
     Err(format!("{name}:\n{}", faults.join("\n")).into())
 }
 
+/// The ending of a Gerber file, as KiCad writes it and as the maker wants it.
+pub struct Ending {
+    pub kicad: String,
+    pub jlc: &'static str,
+}
+
 /// The names that JLCPCB wants, by the ending that KiCad gives. They stay the same over versions of KiCad.
-pub fn endings(inner: &[Inner]) -> Vec<(String, &'static str)> {
+pub fn endings(inner: &[Inner]) -> Vec<Ending> {
+    let ending = |kicad: String, jlc| Ending { kicad, jlc };
     let mut out: Vec<_> = ["GTL", "GBL", "GTS", "GBS", "GTO", "GBO", "GTP", "GBP"]
-        .map(|e| (e.to_lowercase(), e))
+        .map(|e| ending(e.to_lowercase(), e))
         .into();
-    out.push(("gm1".into(), "GKO"));
+    out.push(ending("gm1".into(), "GKO"));
     out.extend(
         inner
             .iter()
             .enumerate()
-            .map(|(i, l)| (format!("g{}", i + 1), l.ending())),
+            .map(|(i, l)| ending(format!("g{}", i + 1), l.ending())),
     );
     out
 }
@@ -156,7 +178,11 @@ pub fn endings(inner: &[Inner]) -> Vec<(String, &'static str)> {
 fn pack(name: Name, inner: &[Inner], from: &Path) -> Result<Vec<u8>, Error> {
     let stem = format!("desk-{name}");
     let mut files = vec![];
-    for (suffix, ending) in endings(inner) {
+    for Ending {
+        kicad: suffix,
+        jlc: ending,
+    } in endings(inner)
+    {
         let mut found = vec![];
         for entry in std::fs::read_dir(from)? {
             let path = entry?.path();
@@ -192,6 +218,54 @@ fn pack(name: Name, inner: &[Inner], from: &Path) -> Result<Vec<u8>, Error> {
     Ok(out.finish()?.into_inner())
 }
 
+/// A board and the archive of its Gerber and drill files.
+struct Fabricated {
+    board: Board,
+    archive: Vec<u8>,
+}
+
+/// The Gerber and drill files of a project, packed for the maker.
+fn fabricate(name: Name, project: &Path, plots: &Path) -> Result<Fabricated, Error> {
+    let pcb = project.join(format!("desk-{name}.kicad_pcb"));
+    // A folder for KiCad ends with a slash.
+    let folder = plots.join("");
+    cli(&[&"pcb", &"export", &"gerbers", &"-o", &folder, &pcb])?;
+    cli(&[
+        &"pcb",
+        &"export",
+        &"drill",
+        &"--excellon-separate-th",
+        &"--excellon-oval-format",
+        &"alternate",
+        &"-o",
+        &folder,
+        &pcb,
+    ])?;
+    let board = Board::read_from(name, project)?;
+    let archive = pack(name, &board.inner, plots)?;
+    Ok(Fabricated { board, archive })
+}
+
+/// A picture of one side of the board.
+fn render(pcb: &Path, side: &str, stage: &Path) -> Result<Vec<u8>, Error> {
+    let out = stage.join(format!("{side}.png"));
+    cli(&[
+        &"pcb",
+        &"render",
+        &"--side",
+        &side,
+        &"--width",
+        &"1400",
+        &"--height",
+        &"1100",
+        &"--use-board-stackup-colors",
+        &"-o",
+        &out,
+        &pcb,
+    ])?;
+    Ok(std::fs::read(out)?)
+}
+
 /// Checks the files as the maker gets them.
 pub fn check(name: Name) -> Done {
     check_project(name, &kicad::projects(), false)?;
@@ -216,41 +290,9 @@ pub fn save(name: Name) -> Done {
 
     let sheet = project.join(format!("desk-{name}.kicad_sch"));
     let pcb = project.join(format!("desk-{name}.kicad_pcb"));
-    // A folder for KiCad ends with a slash.
-    let folder = plots.join("");
-    cli(&[&"pcb", &"export", &"gerbers", &"-o", &folder, &pcb])?;
-    cli(&[
-        &"pcb",
-        &"export",
-        &"drill",
-        &"--excellon-separate-th",
-        &"--excellon-oval-format",
-        &"alternate",
-        &"-o",
-        &folder,
-        &pcb,
-    ])?;
-    let board = Board::read_from(name, &project)?;
-    let archive = pack(name, &board.inner, &plots)?;
+    let Fabricated { board, archive } = fabricate(name, &project, &plots)?;
 
-    let picture = |side: &str| -> Result<Vec<u8>, Error> {
-        let out = stage.path().join(format!("{side}.png"));
-        cli(&[
-            &"pcb",
-            &"render",
-            &"--side",
-            &side,
-            &"--width",
-            &"1400",
-            &"--height",
-            &"1100",
-            &"--use-board-stackup-colors",
-            &"-o",
-            &out,
-            &pcb,
-        ])?;
-        Ok(std::fs::read(out)?)
-    };
+    let picture = |side: &str| render(&pcb, side, stage.path());
     let drawing = || -> Result<Vec<u8>, Error> {
         let out = stage.path().join("sheet.pdf");
         cli(&[&"sch", &"export", &"pdf", &"-o", &out, &sheet])?;
@@ -266,29 +308,40 @@ pub fn save(name: Name) -> Done {
     for (job, result) in jobs.iter().zip(results) {
         made.insert(*job, result?);
     }
-    println!("{}", String::from_utf8_lossy(&made["gerber"]));
-    let (orders, said) = jlc::files(name, &project)?;
+    let said = made
+        .remove("gerber")
+        .ok_or("no report on the Gerber files")?;
+    println!("{}", String::from_utf8_lossy(&said));
+    let jlc::Made {
+        files: orders,
+        said,
+    } = jlc::files(name, &project)?;
     println!("{}", said.join("\n"));
-    parts::fees(&[(name, orders[0].1.clone())])?;
+    parts::fees(&[jlc::PartsList {
+        name,
+        csv: orders.first().ok_or("no parts list")?.content.clone(),
+    }])?;
 
     // Every check has passed.
     let to = |folder: &str, file: String| kicad::pcb().join(folder).join(file);
-    let mut files = vec![(to("gerber", format!("desk-{name}.zip")), archive)];
+    let new = |path, content| NewFile { path, content };
+    let mut files = vec![new(to("gerber", format!("desk-{name}.zip")), archive)];
     for (job, path) in [
         ("sheet", to("schematics", format!("desk-{name}.pdf"))),
         ("top", work().join(format!("{name}-top.png"))),
         ("bottom", work().join(format!("{name}-bottom.png"))),
     ] {
-        files.push((path, made.remove(job).ok_or("a file is missing")?));
+        files.push(new(path, made.remove(job).ok_or("a file is missing")?));
     }
     files.extend(orders);
     replace(&files)?;
     println!("saved {name}");
 
     // The same board in 3D. It can fail alone, for example while SolidCraft is closed: the production files are good then.
-    let script = crate::root().join("hardware/platform/cad/board_update.sh");
-    if let Err(e) = run(Command::new("bash").arg(script).arg(name.id())) {
-        println!("3D model of {name} not updated ({e}): run cad/board_update.sh {name}");
+    if let Err(e) = crate::cad::update_board(name) {
+        println!(
+            "3D model of {name} not updated: {e}\nLater: cargo tool cad boards {name}, then cargo tool cad links"
+        );
     }
     Ok(())
 }
@@ -302,7 +355,7 @@ mod tests {
     fn both_rule_checks_must_finish() {
         let erc = json!({"sheets": [{"violations": []}]});
         let drc = json!({"violations": [], "unconnected_items": [], "schematic_parity": []});
-        assert!(faults(&erc, &drc).is_empty());
+        assert_eq!(faults(&erc, &drc), [] as [std::string::String; 0]);
         for bad in [
             json!({}),
             json!({"sheets": []}),
@@ -326,7 +379,13 @@ mod tests {
         let path = |name: &str| folder.path().join(name);
         let read = |name: &str| std::fs::read_to_string(path(name)).ok();
         let all = |names: &[&str]| -> Vec<_> {
-            names.iter().map(|n| (path(n), b"new".to_vec())).collect()
+            names
+                .iter()
+                .map(|n| NewFile {
+                    path: path(n),
+                    content: b"new".to_vec(),
+                })
+                .collect()
         };
         std::fs::write(path("a"), "old").unwrap();
         std::fs::create_dir(path("folder")).unwrap();

@@ -11,11 +11,12 @@ use regex_lite::Regex;
 use rusqlite::{Connection, OpenFlags, OptionalExtension, Row, params_from_iter};
 
 use super::fab;
-use super::kicad::{Board, Name};
+use super::jlc::PartsList;
+use super::kicad::Board;
 use crate::{Done, Error, run};
 
 const URL: &str = "https://cdfer.github.io/jlcpcb-parts-database/jlcpcb-components.sqlite3";
-const WEEK: Duration = Duration::from_secs(7 * 86400);
+const WEEK: Duration = Duration::from_hours(168);
 /// USD for a kind that needs a feeder of its own.
 const FEE: f64 = 3.09;
 /// Standard PCBA, the boards with inner layers: for every kind the machine places, from the free list too. Both prices
@@ -41,13 +42,14 @@ struct Found {
 }
 
 impl Found {
-    fn read(r: &Row) -> rusqlite::Result<Found> {
+    fn read(r: &Row) -> rusqlite::Result<Self> {
         let price: String = r.get("price")?;
         // "1-9:0.0123,10-99:0.0100"
         let price = price.split_once(':').map_or("", |p| p.1);
-        let end = price.find(|c: char| !c.is_ascii_digit() && c != '.');
+        let number = price.split(|c: char| !c.is_ascii_digit() && c != '.');
+        let number = number.into_iter().next().unwrap_or_default();
         let kind: Option<String> = r.get("library_type")?;
-        Ok(Found {
+        Ok(Self {
             code: r.get("lcsc")?,
             mpn: r.get("mfr")?,
             maker: r.get("manufacturer")?,
@@ -55,7 +57,7 @@ impl Found {
             free: kind.as_deref() == Some("base")
                 || r.get::<_, Option<bool>>("preferred")? == Some(true),
             stock: r.get("stock")?,
-            price: price[..end.unwrap_or(price.len())].parse().unwrap_or(0.0),
+            price: number.parse().unwrap_or(0.0),
             description: r.get("description")?,
             process: r
                 .get::<_, Option<String>>("assembly_process")?
@@ -64,10 +66,8 @@ impl Found {
     }
 
     fn line(&self) -> String {
-        let (maker, text): (String, String) = (
-            self.maker.chars().take(22).collect(),
-            self.description.chars().take(90).collect(),
-        );
+        let maker: String = self.maker.chars().take(22).collect();
+        let text: String = self.description.chars().take(90).collect();
         let fee = if self.free { "free" } else { "fee" };
         format!(
             "C{:<10} {:<22} {maker:<22} {:<14} {fee:<5} {:>8} pcs {:8.4} USD  {text}",
@@ -126,21 +126,28 @@ pub fn search(words: &[String]) -> Done {
     Ok(())
 }
 
+/// The order number without its C, as the catalogue has it.
+pub fn number(code: &str) -> Result<i64, Error> {
+    let digits = code.get(1..).ok_or("an empty order number")?;
+    Ok(digits.parse()?)
+}
+
 /// Every part of these parts lists: does it cost the feeder fee, and is there a free one of the same value.
-pub fn fees(lists: &[(Name, Vec<u8>)]) -> Done {
+pub fn fees(lists: &[PartsList]) -> Done {
     let db = open()?;
     let mut query = db.prepare("SELECT * FROM jlc_components WHERE lcsc = ?")?;
     let value = Regex::new(r"(?:^|[^\d.])([\d.]+(?:uF|nF|pF|k?Ω|MΩ))")?;
     let (mut lost, mut total) = (vec![], 0.0);
-    for (name, list) in lists {
+    for PartsList { name, csv: list } in lists {
         let standard = !Board::read(*name)?.inner.is_empty();
         let mut fee = vec![];
         for line in csv::Reader::from_reader(&list[..]).records() {
             let line = line?;
-            let (mpn, code) = (line[0].to_owned(), &line[3]);
-            let found = query
-                .query_row([code[1..].parse::<i64>()?], Found::read)
-                .optional()?;
+            let (Some(mpn), Some(code)) = (line.get(0), line.get(3)) else {
+                return Err(format!("{name}: a row of the parts list has four cells").into());
+            };
+            let mpn = mpn.to_owned();
+            let found = query.query_row([number(code)?], Found::read).optional()?;
             let Some(part) = found else {
                 lost.push(format!(
                     "{name} {mpn} https://jlcpcb.com/parts/componentSearch?searchTxt={code}"
@@ -173,9 +180,10 @@ pub fn fees(lists: &[(Name, Vec<u8>)]) -> Done {
         }
         let cost = fee.len() as f64 * if standard { LOAD } else { FEE };
         total += cost;
-        let what = match standard {
-            true => "every kind placed by machine".into(),
-            false => fee.join(", "),
+        let what = if standard {
+            "every kind placed by machine".into()
+        } else {
+            fee.join(", ")
         };
         println!(
             "{name:<7} {:>2} kinds with fee, {cost:6.2} USD: {what}",

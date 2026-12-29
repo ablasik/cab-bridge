@@ -97,7 +97,7 @@ const CONVERTERS: [Converter; 2] = [
     },
 ];
 
-pub fn run() -> Result<(), Error> {
+fn converters() -> Done {
     for c in &CONVERTERS {
         let ok = |what: &str, v, allowed, unit| ok(&format!("{} {what}", c.name), v, allowed, unit);
         let ratio = corners(c.top, c.bottom, |t, b| 1.0 + t / b);
@@ -122,6 +122,11 @@ pub fn run() -> Result<(), Error> {
         ok("chip in air of 50 degrees", 50.0..=warm, 0.0..=125.0, "C")?;
     }
 
+    Ok(())
+}
+
+/// The voltages that the chips read, and the gate of Q2.
+fn signals() -> Done {
     // 1.16 to 1.3 V at EN rising, 0.275 to 0.404 V less falling.
     let on = corners(130e3, 10e3, |t, b| 1.0 + t / b);
     // Above a 15 V contract + 5 %, below 20 V - 5 % - the loss of a cable with 1.5 A.
@@ -159,6 +164,11 @@ pub fn run() -> Result<(), Error> {
         "V",
     )?;
 
+    Ok(())
+}
+
+/// The whole desk on one charger, from the track of the board to the fuses of the modules.
+fn desk() -> Done {
     // 1 oz copper: a track of 0.5 mm, 35 µm thick, warms by 10 degrees at this current (IPC-2221, outer layer).
     let track = 0.048 * 10f64.powf(0.44) * (0.5 / 0.0254 * 35.0 / 25.4f64).powf(0.725);
     let track = (track * 100.0).round() / 100.0;
@@ -197,6 +207,10 @@ pub fn run() -> Result<(), Error> {
         println!("  a motor gets {a:.1} W at 17 V, {b:.1} W at 19 V, {c:.1} W at 20 V");
     }
 
+    Ok(())
+}
+
+fn brake() -> Done {
     // The brake resistors of a lever board, 3 x 33 Ohm 1 % in series, should their transistor stay on: 21 V is the most
     // a charger gives, at 22.5 V, 21.8 to 23.2 with the error of the chip, the chopper starts.
     let resistor = |volt: f64| 0.0..=(volt / (3.0 * 33.0 * 0.99)).powi(2) * 33.0;
@@ -212,6 +226,13 @@ pub fn run() -> Result<(), Error> {
         0.0..=2.0,
         "W",
     )
+}
+
+pub fn run() -> Result<(), Error> {
+    converters()?;
+    signals()?;
+    desk()?;
+    brake()
 }
 
 #[cfg(test)]

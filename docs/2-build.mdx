@@ -88,7 +88,7 @@ It slides below 1.2 kg on the scale: print the ballast box as well.
 - Push the support out of the socket of the grip through its hole and scrape the socket clean.
 - Clean plate, dry filament, and let the large parts cool with the door closed.
 
-`optional-ballast-box` and `optional-ballast-lid` are only for a desk that slides on its table. The table comes from the test slicing of `cad/print_step.py`, which warns of parts that would print in mid-air.
+`optional-ballast-box` and `optional-ballast-lid` are only for a desk that slides on its table. The table comes from the test slicing of `cargo tool cad print check`, which warns of parts that would print in mid-air.
 
 <Table name="printed" />
 
@@ -143,7 +143,7 @@ What stays to do: solder the tinned ends of the display cable, of the two short 
 <Table name="cuts" />
 
 The lengths already hold the spare length. With it the button panel opens by 70°, and the display unit, the button plates and the levers lift out until you can reach their plugs, without pulling at a cable.
-`cad/service.py` checks this with 20 mm to spare. **Do not make a cable shorter than the table.** The length of motor and encoder counts from the motor.
+`cargo tool cad service` checks this with 20 mm to spare. **Do not make a cable shorter than the table.** The length of motor and encoder counts from the motor.
 
 Tie the cables to the small bridges in the side walls:
 

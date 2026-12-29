@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "pictures",
+  "description": "pictures.json, in this order.",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "description": "Where this schema lies, for the editor.",
+      "type": "string",
+      "default": ""
+    },
+    "size": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "format": "uint32",
+        "minimum": 0
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "pictures": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Picture"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "size",
+    "pictures"
+  ],
+  "$defs": {
+    "Picture": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "camera": {
+          "$ref": "#/$defs/Camera"
+        },
+        "without": {
+          "description": "Bodies that are hidden: a regular expression.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "camera"
+      ]
+    },
+    "Camera": {
+      "description": "Angles in radians.",
+      "type": "object",
+      "properties": {
+        "target": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "yaw": {
+          "type": "number",
+          "format": "double"
+        },
+        "pitch": {
+          "type": "number",
+          "format": "double"
+        },
+        "distance": {
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "target",
+        "yaw",
+        "pitch",
+        "distance"
+      ]
+    }
+  }
+}

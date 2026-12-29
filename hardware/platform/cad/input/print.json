@@ -1,0 +1,135 @@
+{
+    "$schema": "schema/print.json",
+    "slicer": {
+        "app": "/Applications/BambuStudio.app",
+        "version": "02.09.02.65",
+        "process": "0.20mm Strength @BBL X1C",
+        "filament": "Bambu PETG HF @BBL P1S 0.4 nozzle",
+        "printer": "Bambu Lab P1S 0.4 nozzle",
+        "bed": "Textured PEI Plate",
+        "middle": [128, 128]
+    },
+    "settings": {
+        "brim_type": "no_brim",
+        "brim_width": "0",
+        "enable_support": "0",
+        "wall_generator": "classic",
+        "counterbore_hole_bridging": "none"
+    },
+    "support": {
+        "enable_support": "1",
+        "support_type": "normal(auto)",
+        "support_on_build_plate_only": "0",
+        "support_threshold_angle": "20"
+    },
+    "parts": [
+        {
+            "name": "housing-x2",
+            "design": { "file": "module-housing.sc", "variant": "Lever module", "body": "Housing", "side": "-x" },
+            "turn": 36,
+            "brim": 4
+        },
+        {
+            "name": "side-cover-x2",
+            "design": { "file": "module-housing.sc", "variant": "Lever module", "body": "Side cover", "side": "x" },
+            "turn": 54,
+            "brim": 4
+        },
+        {
+            "name": "control-housing",
+            "design": { "file": "module-housing.sc", "variant": "Control module", "body": "Housing", "side": "-x" },
+            "turn": 37,
+            "brim": 4
+        },
+        {
+            "name": "control-side-cover",
+            "design": { "file": "module-housing.sc", "variant": "Control module", "body": "Side cover", "side": "x" },
+            "turn": 0,
+            "brim": 4
+        },
+        {
+            "name": "control-top",
+            "design": { "file": "module-housing.sc", "variant": "Control module", "body": "Control top", "side": "-x" },
+            "turn": 0,
+            "brim": 4,
+            "support": true
+        },
+        {
+            "name": "end-cheek-r",
+            "design": { "file": "module-housing.sc", "variant": "End cheek", "body": "End cheek", "side": "-x" },
+            "turn": 36,
+            "brim": 4
+        },
+        {
+            "name": "end-cheek-l",
+            "design": { "file": "module-housing.sc", "variant": "End cheek", "body": "End cheek", "side": "-x", "mirrored": true },
+            "turn": 54,
+            "brim": 4
+        },
+        {
+            "name": "test-t1-bearing-seats",
+            "design": { "file": "print/test-coupons.sc", "body": "T1 bearing seats", "side": "-z" }
+        },
+        {
+            "name": "test-t2-stem-sockets",
+            "design": { "file": "print/test-coupons.sc", "body": "T2 stem sockets", "side": "-z" }
+        },
+        {
+            "name": "test-t3-nuts-and-inserts",
+            "design": { "file": "print/test-coupons.sc", "body": "T3 nuts and inserts", "side": "-z" }
+        },
+        {
+            "name": "frame-x2",
+            "desk": { "bodies": ["Frame"], "down": [0, 0, -1] },
+            "brim": 5,
+            "support": true,
+            "infill": 50
+        },
+        { "name": "rotor-x2", "desk": {"bodies": ["Rotor"], "down": [-1, 0, 0]}, "infill": 100 },
+        { "name": "guide-x2", "desk": {"bodies": ["Guide"], "down": [0, 0, -1]} },
+        { "name": "friction-pad-x2", "desk": {"bodies": ["Friction pad"], "down": [1, 0, 0]} },
+        { "name": "spacer-x6", "desk": {"bodies": ["Spacer left"], "down": [1, 0, 0]} },
+        { "name": "stem-h60-x2", "desk": {"bodies": ["Stem H60"], "down": [0, 0, -1]}, "brim": 5 },
+        { "name": "grip-g3-t", "desk": {"bodies": ["Grip G3 T"], "down": [0, 0, -1]}, "brim": 4, "support": true },
+        { "name": "grip-g3-cap", "desk": {"bodies": ["Grip G3 cap"], "down": [0, 0, -1]} },
+        { "name": "grip-g2-ball", "desk": {"bodies": ["Grip G2 ball"], "down": [0, 0, -1]}, "brim": 4 },
+        { "name": "grip-g2-cap", "desk": {"bodies": ["Grip G2 cap"], "down": [0, 0, -1]} },
+        {
+            "name": "panel-n1-impuls-drive",
+            "desk": { "bodies": ["Panel N1 Impuls drive", "Panel N1 legend white", "Panel N1 legend red"], "down": [0, 0, 1] },
+            "settings": { "wall_generator": "arachne" }
+        },
+        {
+            "name": "panel-n7-train-brake",
+            "desk": { "bodies": ["Panel N7 train brake", "Panel N7 legend white", "Panel N7 legend red"], "down": [0, 0, 1] },
+            "settings": { "wall_generator": "arachne" }
+        },
+        {
+            "name": "panel-n8-control",
+            "desk": { "bodies": ["Panel N8 control", "Panel N8 legend white"], "down": [0, 0, 1] },
+            "settings": { "wall_generator": "arachne" }
+        },
+        {
+            "name": "direction-plate",
+            "desk": { "bodies": ["Direction plate", "Direction legend"], "down": [0, -0.658504608, 0.752576695] },
+            "settings": { "wall_generator": "arachne" }
+        },
+        {
+            "name": "start-plate",
+            "desk": { "bodies": ["Start plate", "Start legend"], "down": [0, -0.658504608, 0.752576695] },
+            "settings": { "wall_generator": "arachne" }
+        },
+        { "name": "optional-ballast-box", "desk": {"bodies": ["Ballast box"], "down": [0, 0, -1]} },
+        { "name": "optional-ballast-lid", "desk": {"bodies": ["Ballast lid"], "down": [0, 0, -1]} },
+        { "name": "alerter-ring", "desk": {"bodies": ["Alerter ring"], "down": [0, 0, -1]} },
+        {
+            "name": "display-plate",
+            "desk": { "bodies": ["Display plate", "Display legend"], "down": [0, -0.838670568, 0.544639035] },
+            "settings": { "wall_generator": "arachne" }
+        },
+        {
+            "name": "display-holder-x4",
+            "desk": { "bodies": ["Display holder left low"], "down": [0, 0.838670568, -0.544639035] }
+        }
+    ]
+}

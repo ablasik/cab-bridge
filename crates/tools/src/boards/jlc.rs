@@ -3,10 +3,12 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
+use geo::Coord;
 use rusqlite::{Connection, OpenFlags, OptionalExtension};
 
-use super::fab;
-use super::kicad::{self, Board, Hole, Kind, Name, Node, Pad, Part, cli};
+use super::fab::{self, NewFile};
+use super::kicad::{self, Board, Hole, Kind, Name, Node, Pad, Part, Size, cli};
+use super::parts;
 use crate::{Done, Error};
 
 /// A pin of a footprint as a direction from its middle, y up, seen from the side of the part.
@@ -45,23 +47,24 @@ fn zero(code: &str) -> Option<Vec<Pin>> {
     Some(match code {
         "C47023" => so("1", "14", "15"),
         "C165895" => so("1", "9", "10"),
-        "C79815" => so("1", "4", "5"),
+        "C79815" | "C29718" | "C10491" | "C2653785" | "C57928" | "C79988" | "C477943" => {
+            so("1", "4", "5")
+        }
         "C2678061" => vec![
             pin("1", -1.25, -2.0),
             pin("7", 2.0, -1.25),
             pin("13", 1.25, 2.0),
         ],
-        "C551603" => sot(),
-        "C20917" => sot(),
+        "C551603" | "C20917" | "C8545" | "C95343" | "C67274" | "C74127" => sot(),
         // Its sound opening looks up.
-        "C94599" => so("1", "2", "3"),
-        "C7420366" => diode(),
+        "C94599" | "C13738" => so("1", "2", "3"),
+        "C7420366" | "C151257" | "C19077558" | "C8598" | "C2297" | "C2296" | "C84256"
+        | "C81598" => diode(),
         "C158038" => row("10", 1.0),
-        "C157974" => row("8", 1.0),
+        "C157974" | "C157915" | "C157972" => row("8", 1.0),
         "C157981" => row("7", 1.0),
-        "C131334" => row("4", 1.0),
-        "C157915" => row("8", 1.0),
-        "C157912" => row("9", -1.0),
+        "C131334" | "C144395" => row("4", 1.0),
+        "C157912" | "C157968" => row("9", -1.0),
         "C157917" => row("7", -1.0),
         "C157926" => row("4", -1.0),
         "C7509519" => row("20", -1.0),
@@ -78,40 +81,15 @@ fn zero(code: &str) -> Option<Vec<Pin>> {
             pin("5", 1.2, -1.0),
         ],
         "C114218" => vec![pin("1", 2.8, 7.7), pin("8", -4.9, 7.7), pin("9", -5.9, 7.7)],
-        "C29718" => so("1", "4", "5"),
-        "C10491" => so("1", "4", "5"),
-        "C2653785" => so("1", "4", "5"),
-        "C206010" => so("1", "8", "9"),
+        "C206010" | "C404024" => so("1", "8", "9"),
         // A quarter turn from the other SOT23-6.
-        "C85364" => vec![pin("1", 1.0, -1.0), pin("3", 1.0, 1.0), pin("4", -1.0, 1.0)],
-        "C55266" => vec![pin("1", 1.0, -1.0), pin("3", 1.0, 1.0), pin("4", -1.0, 1.0)],
-        "C8545" => sot(),
-        "C95343" => sot(),
-        "C151257" => diode(),
-        "C19077558" => diode(),
-        "C8598" => diode(),
-        "C2297" => diode(),
-        "C2296" => diode(),
-        "C84256" => diode(),
-        "C81598" => diode(),
+        "C85364" | "C55266" => vec![pin("1", 1.0, -1.0), pin("3", 1.0, 1.0), pin("4", -1.0, 1.0)],
         // Pad 1 is the plus; the viewer does not name it: look at the preview.
-        "C2836437" => row("2", -1.0),
-        "C2044311" => row("2", -1.0),
         // Pad 1 is the plus.
-        "C11366" => row("2", -1.0),
-        "C157968" => row("9", -1.0),
-        "C157972" => row("8", 1.0),
-        "C144395" => row("4", 1.0),
+        "C2836437" | "C2044311" | "C11366" => row("2", -1.0),
         "C131337" => row("2", 1.0),
         "C2678527" => so("1", "10", "11"),
-        "C404024" => so("1", "8", "9"),
-        "C57928" => so("1", "4", "5"),
-        "C79988" => so("1", "4", "5"),
-        "C477943" => so("1", "4", "5"),
         "C10429" => so("1", "3", "4"),
-        "C13738" => so("1", "2", "3"),
-        "C67274" => sot(),
-        "C74127" => sot(),
         "C6186" => vec![pin("1", 3.0, -2.3), pin("3", 3.0, 2.3), pin("4", -3.0, 0.0)],
         "C2862873" => vec![
             pin("1", -1.5, 1.0),
@@ -160,12 +138,15 @@ const SHARED: [&str; 7] = [
 const BOM: [&str; 4] = ["Comment", "Designator", "Footprint", "JLCPCB Part #"];
 const CPL: [&str; 5] = ["Designator", "Mid X", "Mid Y", "Layer", "Rotation"];
 
-/// Files by path with their content.
-type Files = Vec<(PathBuf, Vec<u8>)>;
 /// Lines of a CSV file by column name.
 type Line = BTreeMap<String, String>;
-/// Lines by the reference of the part, in the order of the file.
-type Lines = Vec<(String, Line)>;
+/// The line of one part.
+struct Entry {
+    reference: String,
+    line: Line,
+}
+/// In the order of the file.
+type Lines = Vec<Entry>;
 type Rows = Vec<Vec<String>>;
 
 /// What JLCPCB gets for a board, with the names of the columns in the first row.
@@ -177,32 +158,41 @@ struct Orders {
     cpl: Rows,
 }
 
-fn middle(pads: &[&Pad]) -> (f64, f64) {
+fn middle(pads: &[&Pad]) -> Coord {
     let half = |f: fn(&Pad) -> f64| {
         let all = pads.iter().map(|p| f(p));
         let least = all.clone().fold(f64::INFINITY, f64::min);
-        (least + all.fold(f64::NEG_INFINITY, f64::max)) / 2.0
+        f64::midpoint(least, all.fold(f64::NEG_INFINITY, f64::max))
     };
-    (half(|p| p.x), half(|p| p.y))
+    Coord {
+        x: half(|p| p.x),
+        y: half(|p| p.y),
+    }
 }
 
 /// Degrees counter-clockwise from the footprint of JLCPCB to ours, seen from the side of the part.
 fn turn(part: &Part, pads: &[&Pad], code: &str) -> Result<i32, Error> {
     let name = &part.reference;
     let m = if part.front { 1.0 } else { -1.0 };
-    let (x, y) = middle(pads);
-    let mut pins: BTreeMap<String, (f64, f64)> = BTreeMap::new();
+    let Coord { x, y } = middle(pads);
+    let mut pins: BTreeMap<String, Coord> = BTreeMap::new();
     for (i, p) in pads.iter().enumerate() {
         // Each socket of the Pico counts its own 20 pins.
         let number = match part.fp.as_str() {
             "PICO_SOCKET" => (i + 1).to_string(),
             _ => p.number.clone(),
         };
-        pins.insert(number, (m * (p.x - x), p.y - y));
+        let from_middle = Coord {
+            x: m * (p.x - x),
+            y: p.y - y,
+        };
+        pins.insert(number, from_middle);
     }
     if pads.len() == 2 {
         for p in pads.iter().filter(|p| p.name == "K" || p.name == "A") {
-            pins.insert(p.name.clone(), pins[&p.number]);
+            let at = pins.get(&p.number).copied();
+            let at = at.ok_or_else(|| format!("{name}: no pin {}", p.number))?;
+            pins.insert(p.name.clone(), at);
         }
     }
     let known = zero(code);
@@ -221,8 +211,8 @@ fn turn(part: &Part, pads: &[&Pad], code: &str) -> Result<i32, Error> {
     } in known.unwrap_or_else(|| row("2", -1.0))
     {
         let at = pins.get(pin);
-        let (x, y) = at.ok_or_else(|| format!("{name}: {code} has no pin {pin}"))?;
-        angles.push((y.atan2(*x) - v.atan2(u)).to_degrees());
+        let Coord { x, y } = *at.ok_or_else(|| format!("{name}: {code} has no pin {pin}"))?;
+        angles.push((y.atan2(x) - v.atan2(u)).to_degrees());
     }
     let near = |a: i32| {
         let off = |r: &f64| ((r - f64::from(a) + 180.0).rem_euclid(360.0) - 180.0).abs();
@@ -253,14 +243,14 @@ fn check_paste(name: Name, parts: &[Part], vias: &[Hole], fitted: &[&Part]) -> D
     let mut holes: Vec<_> = vias.iter().map(|v| slot(v.x, v.y, v.d, v.d)).collect();
     for p in parts.iter().flat_map(|p| &p.pads) {
         match p.kind {
-            Kind::Flat(..) => {}
-            Kind::Round(d, _) => holes.push(slot(p.x, p.y, d, d)),
-            Kind::Slot([w, h, ..]) => holes.push(slot(p.x, p.y, w, h)),
+            Kind::Flat(_) => {}
+            Kind::Round { drill: d, .. } => holes.push(slot(p.x, p.y, d, d)),
+            Kind::Slot { drill, .. } => holes.push(slot(p.x, p.y, drill.width, drill.height)),
         }
     }
     for part in fitted {
         for pad in &part.pads {
-            let Kind::Flat(width, height) = pad.kind else {
+            let Kind::Flat(Size { width, height }) = pad.kind else {
                 continue;
             };
             for &Slot { x, y, w, h } in &holes {
@@ -278,11 +268,20 @@ fn check_paste(name: Name, parts: &[Part], vias: &[Hole], fitted: &[&Part]) -> D
     Ok(())
 }
 
+/// One thing that the machine puts down.
+struct Placement<'a> {
+    label: String,
+    pads: Vec<&'a Pad>,
+}
+
 /// What the machine places for a part: the Pico carrier stands for two 20-pin sockets.
-fn placements(part: &Part) -> Result<Vec<(String, Vec<&Pad>)>, Error> {
+fn placements(part: &Part) -> Result<Vec<Placement<'_>>, Error> {
     let mut pads: Vec<&Pad> = part.pads.iter().collect();
     if part.fp != "PICO_SOCKET" {
-        return Ok(vec![(part.reference.clone(), pads)]);
+        return Ok(vec![Placement {
+            label: part.reference.clone(),
+            pads,
+        }]);
     }
     // KiCad may order the pads anew when it saves.
     pads.sort_by_key(|p| p.number.parse().unwrap_or(0));
@@ -296,8 +295,14 @@ fn placements(part: &Part) -> Result<Vec<(String, Vec<&Pad>)>, Error> {
     let right = pads.split_off(20);
     let name = &part.reference;
     Ok(vec![
-        (format!("{name}A"), pads),
-        (format!("{name}B"), right),
+        Placement {
+            label: format!("{name}A"),
+            pads,
+        },
+        Placement {
+            label: format!("{name}B"),
+            pads: right,
+        },
     ])
 }
 
@@ -329,7 +334,79 @@ fn coordinate(v: f64) -> String {
 }
 
 fn strings(row: &[&str]) -> Vec<String> {
-    row.iter().map(|s| s.to_string()).collect()
+    row.iter().map(std::string::ToString::to_string).collect()
+}
+
+/// What one row of the BOM orders.
+#[derive(PartialEq, Eq)]
+struct OrderedPart {
+    mpn: String,
+    package: String,
+    code: String,
+}
+
+/// The labels on the board that take the same part.
+struct Group {
+    part: OrderedPart,
+    labels: Vec<String>,
+}
+
+/// The value of a column, empty when there is none.
+fn value_of(line: &Line, key: &str) -> String {
+    line.get(key).cloned().unwrap_or_default()
+}
+
+/// What KiCad exported for a part is what its board says.
+fn verify(part: &Part, item: &Line, position: &Line) -> Result<(), String> {
+    let item = |key: &str| value_of(item, key);
+    let position = |key: &str| value_of(position, key);
+    let fault = |text: &str| Err(text.to_owned());
+
+    let value = item("Value");
+    if part.footprint != item("Footprint") || part.value != value || position("Val") != value {
+        return fault("value or footprint mismatch");
+    }
+    let rotation: f64 = position("Rot")
+        .parse()
+        .map_err(|e: std::num::ParseFloatError| e.to_string())?;
+    let off = (rotation - part.rotation).rem_euclid(360.0);
+    if off > 1e-5 {
+        return fault("rotation mismatch");
+    }
+    let side = if part.front { "top" } else { "bottom" };
+    if position("Side") != side {
+        return fault("side mismatch");
+    }
+    match SHARED.iter().find(|k| item(k) != part.field(k)) {
+        Some(key) => fault(&format!("schematic and PCB disagree on {key}")),
+        None => Ok(()),
+    }
+}
+
+/// What to order for a part that JLCPCB fits.
+fn assembly_data(
+    part: &Part,
+    item: &Line,
+    library: &BTreeMap<String, Line>,
+) -> Result<OrderedPart, String> {
+    let item = |key: &str| value_of(item, key);
+    let (code, mpn, package) = (item("LCSC"), item("MPN"), item("Package"));
+    let filled = !mpn.trim().is_empty()
+        && !item("Manufacturer").trim().is_empty()
+        && item("Datasheet").starts_with("https://");
+    if item("Assembly") != "JLCPCB" || !is_code(&code) || !filled || package != part.fp {
+        return Err(format!("missing or invalid assembly data for {code}"));
+    }
+    let ours = |l: &Line| l.iter().all(|(k, v)| item(k) == *v);
+    if !library.get(&code).is_some_and(ours) {
+        return Err(format!("{code} does not match the project JLCPCB library"));
+    }
+    let cathode = item("Cathode");
+    let marked = |p: &Pad| p.number == cathode && p.name == "K";
+    if !cathode.is_empty() && !part.pads.iter().any(marked) {
+        return Err("cathode pin mismatch".to_owned());
+    }
+    Ok(OrderedPart { mpn, package, code })
 }
 
 /// The two order files of a board. Everything that KiCad exported is compared with the board first.
@@ -340,72 +417,54 @@ fn assemble(
     library: &BTreeMap<String, Line>,
 ) -> Result<Orders, Error> {
     let name = board.name;
-    let keys = |lines: &Lines| lines.iter().map(|l| l.0.clone()).collect::<BTreeSet<_>>();
+    let keys = |lines: &Lines| {
+        let keys = lines.iter().map(|l| l.reference.clone());
+        keys.collect::<BTreeSet<_>>()
+    };
     let (a, b) = (keys(symbols), keys(positions));
     if a != b {
         let only: Vec<_> = a.symmetric_difference(&b).collect();
         return Err(format!("{name}: BOM/CPL mismatch {only:?}").into());
     }
-    let positions: BTreeMap<_, _> = positions.iter().map(|l| (&l.0, &l.1)).collect();
-    let mut groups: Vec<([String; 3], Vec<String>)> = vec![];
+    let positions: BTreeMap<_, _> = positions.iter().map(|l| (&l.reference, &l.line)).collect();
+    let mut groups: Vec<Group> = vec![];
     let (mut cpl, mut fitted, mut seen) = (vec![strings(&CPL)], vec![], BTreeSet::new());
-    for (reference, item) in symbols {
+    for Entry {
+        reference,
+        line: item,
+    } in symbols
+    {
         let part = board.part(reference)?;
-        let position = positions[reference];
-        let fault = |text: &str| Err(format!("{name} {reference}: {text}").into());
-        let of = |line: &Line, key: &str| line.get(key).cloned().unwrap_or_default();
-        let item = |key: &str| of(item, key);
-        let position = |key: &str| of(position, key);
-        let number = |key: &str| position(key).parse::<f64>();
-
-        let value = item("Value");
-        if part.footprint != item("Footprint") || part.value != value || position("Val") != value {
-            return fault("value or footprint mismatch");
-        }
-        let off = (number("Rot")? - part.rotation).rem_euclid(360.0);
-        if off > 1e-5 {
-            return fault("rotation mismatch");
-        }
-        let side = if part.front { "top" } else { "bottom" };
-        if position("Side") != side {
-            return fault("side mismatch");
-        }
-        if let Some(key) = SHARED.iter().find(|k| item(k) != part.field(k)) {
-            return fault(&format!("schematic and PCB disagree on {key}"));
-        }
-        let assembly = item("Assembly");
-        if assembly == "Manual" {
+        let position = positions.get(reference).copied();
+        let position = position.ok_or_else(|| format!("{name} {reference}: no position"))?;
+        let fault = |text: String| format!("{name} {reference}: {text}");
+        verify(part, item, position).map_err(fault)?;
+        if value_of(item, "Assembly") == "Manual" {
             continue;
         }
-        let (code, mpn, package) = (item("LCSC"), item("MPN"), item("Package"));
-        let filled = !mpn.trim().is_empty()
-            && !item("Manufacturer").trim().is_empty()
-            && item("Datasheet").starts_with("https://");
-        if assembly != "JLCPCB" || !is_code(&code) || !filled || package != part.fp {
-            return fault(&format!("missing or invalid assembly data for {code}"));
-        }
-        let ours = |l: &Line| l.iter().all(|(k, v)| item(k) == *v);
-        if !library.get(&code).is_some_and(ours) {
-            return fault(&format!("{code} does not match the project JLCPCB library"));
-        }
+        let OrderedPart { mpn, package, code } =
+            assembly_data(part, item, library).map_err(fault)?;
+        let number = |key: &str| value_of(position, key).parse::<f64>();
         fitted.push(part);
-        let cathode = item("Cathode");
-        let marked = |p: &Pad| p.number == cathode && p.name == "K";
-        if !cathode.is_empty() && !part.pads.iter().any(marked) {
-            return fault("cathode pin mismatch");
-        }
-        for (label, pads) in placements(part)? {
+        for Placement { label, pads } in placements(part)? {
             if !seen.insert(label.to_uppercase()) {
                 return Err(format!("{name}: duplicate placement {label}").into());
             }
-            let key = [mpn.clone(), package.clone(), code.clone()];
-            match groups.iter_mut().find(|g| g.0 == key) {
-                Some(group) => group.1.push(label.clone()),
-                None => groups.push((key, vec![label.clone()])),
+            let key = OrderedPart {
+                mpn: mpn.clone(),
+                package: package.clone(),
+                code: code.clone(),
+            };
+            match groups.iter_mut().find(|g| g.part == key) {
+                Some(group) => group.labels.push(label.clone()),
+                None => groups.push(Group {
+                    part: key,
+                    labels: vec![label.clone()],
+                }),
             }
             // The absolute origin of KiCad, the same as in the Gerber files. JLCPCB uses the centre of the pads, which
             // need not be the anchor of the footprint.
-            let (x, y) = middle(&pads);
+            let Coord { x, y } = middle(&pads);
             let x = coordinate(number("PosX")? + (x - part.x));
             let y = coordinate(number("PosY")? + (y - part.y));
             let layer = if part.front { "Top" } else { "Bottom" };
@@ -418,7 +477,8 @@ fn assemble(
         return Err(format!("{name}: no JLCPCB parts found").into());
     }
     let mut bom = vec![strings(&BOM)];
-    for ([mpn, package, code], labels) in groups {
+    for Group { part, labels } in groups {
+        let OrderedPart { mpn, package, code } = part;
         bom.push(vec![mpn, labels.join(","), package, code]);
     }
     Ok(Orders { bom, cpl })
@@ -427,15 +487,20 @@ fn assemble(
 /// The same 64-pin TMC9660, packed differently. A private inventory has no public number for the reel.
 fn tray(bom: &Rows) -> Result<Rows, Error> {
     let reel = ["TMC9660ATB+T", "U1", "QFN64_9x9", "C46628628"];
-    let mut chips = bom[1..]
-        .iter()
-        .filter(|r| r[1].split(',').any(|l| l == "U1"));
+    let has_chip = |r: &&Vec<String>| {
+        let labels = r.get(1).map_or("", String::as_str);
+        labels.split(',').any(|l| l == "U1")
+    };
+    let mut chips = bom.iter().skip(1).filter(has_chip);
     if chips.next().is_none_or(|r| *r != reel) || chips.next().is_some() {
         return Err("Check the lever U1 package before generating the tray BOM".into());
     }
-    let swap = |r: &Vec<String>| match *r == reel {
-        true => strings(&["TMC9660ATB+", "U1", "QFN64_9x9", ""]),
-        false => r.clone(),
+    let swap = |r: &Vec<String>| {
+        if *r == reel {
+            strings(&["TMC9660ATB+", "U1", "QFN64_9x9", ""])
+        } else {
+            r.clone()
+        }
     };
     Ok(bom.iter().map(swap).collect())
 }
@@ -445,11 +510,11 @@ fn keyed(path: &Path, key: &str) -> Result<Lines, Error> {
     for line in csv::Reader::from_path(path)?.deserialize() {
         let line: Line = line?;
         let reference = line.get(key).cloned().unwrap_or_default();
-        if reference.is_empty() || out.iter().any(|l| l.0 == reference) {
+        if reference.is_empty() || out.iter().any(|l| l.reference == reference) {
             let text = "duplicate or empty reference";
             return Err(format!("{}: {text} {reference}", path.display()).into());
         }
-        out.push((reference, line));
+        out.push(Entry { reference, line });
     }
     if out.is_empty() {
         return Err(format!("{}: empty KiCad export", path.display()).into());
@@ -493,6 +558,34 @@ fn export(name: Name, directory: &Path) -> Result<Orders, Error> {
     assemble(&board, &symbols, &positions, &library(directory)?)
 }
 
+/// What the copy of the catalogue knows about a part.
+struct Cached {
+    mpn: String,
+    stock: i64,
+    present: bool,
+    /// The day of the copy.
+    fetched: String,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Status {
+    Unknown,
+    NotListed,
+    Shortage,
+    InSnapshot,
+}
+
+impl Status {
+    fn text(self) -> &'static str {
+        match self {
+            Self::Unknown => "Unknown",
+            Self::NotListed => "Not listed",
+            Self::Shortage => "Shortage",
+            Self::InSnapshot => "In snapshot",
+        }
+    }
+}
+
 /// Compares the parts with the copy of the catalogue on this computer, apart from the two files for JLCPCB.
 fn stock(name: Name, bom: &Rows, database: &Path, folder: &Path) -> Result<Vec<String>, Error> {
     if !database.is_file() {
@@ -514,42 +607,45 @@ fn stock(name: Name, bom: &Rows, database: &Path, folder: &Path) -> Result<Vec<S
     ];
     let (mut rows, mut said) = (vec![strings(&head)], vec![]);
     let mut dates = vec![];
-    for row in &bom[1..] {
+    for row in bom.iter().skip(1) {
         let [mpn, labels, _, code] = &row[..] else {
             return Err(format!("{name}: a row of the BOM has four cells").into());
         };
         let found = find
-            .query_row([code[1..].parse::<i64>()?], |r| {
-                let stock: i64 = r.get(1)?;
-                Ok((
-                    r.get::<_, String>(0)?,
-                    stock,
-                    r.get::<_, bool>(2)?,
-                    r.get::<_, String>(3)?,
-                ))
+            .query_row([parts::number(code)?], |r| {
+                Ok(Cached {
+                    mpn: r.get(0)?,
+                    stock: r.get(1)?,
+                    present: r.get(2)?,
+                    fetched: r.get(3)?,
+                })
             })
             .optional()?;
         let count = labels.split(',').count();
         let (left, date, status) = match found {
-            None => (String::new(), String::new(), "Unknown"),
-            Some((actual, ..)) if actual.trim() != mpn => {
+            None => (String::new(), String::new(), Status::Unknown),
+            Some(cached) if cached.mpn.trim() != mpn => {
+                let actual = cached.mpn;
                 let text = format!("{code} catalogue MPN {actual:?} differs from {mpn:?}");
                 return Err(format!("{name}: {text}").into());
             }
-            Some((_, left, present, date)) => {
-                let status = match present {
-                    false => "Not listed",
-                    true if left < count as i64 => "Shortage",
-                    true => "In snapshot",
+            Some(cached) => {
+                let status = if !cached.present {
+                    Status::NotListed
+                } else if cached.stock < i64::try_from(count)? {
+                    Status::Shortage
+                } else {
+                    Status::InSnapshot
                 };
-                dates.push(date.clone());
-                (left.to_string(), date, status)
+                dates.push(cached.fetched.clone());
+                (cached.stock.to_string(), cached.fetched, status)
             }
         };
-        if status != "In snapshot" {
-            said.push(format!("{name}: {code} {mpn}: {status}"));
+        if status != Status::InSnapshot {
+            said.push(format!("{name}: {code} {mpn}: {}", status.text()));
         }
         let count = count.to_string();
+        let status = status.text();
         rows.push(strings(&[code, mpn, labels, &count, &left, &date, status]));
     }
     std::fs::create_dir_all(folder)?;
@@ -570,8 +666,14 @@ fn lines(rows: &Rows) -> Result<Vec<u8>, Error> {
     Ok(out.into_inner().map_err(|e| e.to_string())?)
 }
 
-/// The order files of one board as path and content, with what there is to say about them. The project is not checked here.
-pub fn files(name: Name, directory: &Path) -> Result<(Files, Vec<String>), Error> {
+/// The order files of one board, with what there is to say about them.
+pub struct Made {
+    pub files: Vec<NewFile>,
+    pub said: Vec<String>,
+}
+
+/// The project is not checked here.
+pub fn files(name: Name, directory: &Path) -> Result<Made, Error> {
     let Orders { bom, cpl } = export(name, directory)?;
     let mut said = stock(name, &bom, &super::parts::database(), &fab::work())?;
     said.push(format!(
@@ -579,30 +681,36 @@ pub fn files(name: Name, directory: &Path) -> Result<(Files, Vec<String>), Error
         cpl.len() - 1,
         bom.len() - 1
     ));
-    let file = |kind: &str| folder().join(format!("desk-{name}-{kind}.csv"));
-    let mut out = vec![
-        (file("parts"), lines(&bom)?),
-        (file("placement"), lines(&cpl)?),
-    ];
+    let file = |kind: &str, rows: &Rows| -> Result<NewFile, Error> {
+        Ok(NewFile {
+            path: folder().join(format!("desk-{name}-{kind}.csv")),
+            content: lines(rows)?,
+        })
+    };
+    let mut out = vec![file("parts", &bom)?, file("placement", &cpl)?];
     if name == Name::Lever {
-        out.push((file("tray-bom"), lines(&tray(&bom)?)?));
+        out.push(file("tray-bom", &tray(&bom)?)?);
     }
-    Ok((out, said))
+    Ok(Made { files: out, said })
 }
 
 pub fn folder() -> PathBuf {
     kicad::pcb().join("assembly")
 }
 
+/// The parts list of a board, as CSV.
+pub struct PartsList {
+    pub name: Name,
+    pub csv: Vec<u8>,
+}
+
 /// The parts lists as they are saved, by board.
-pub fn saved() -> Result<Vec<(Name, Vec<u8>)>, Error> {
+pub fn saved() -> Result<Vec<PartsList>, Error> {
     let mut names = Name::ALL;
     names.sort_by_key(|n| n.id());
-    let read = |n: Name| {
-        Ok((
-            n,
-            std::fs::read(folder().join(format!("desk-{n}-parts.csv")))?,
-        ))
+    let read = |name: Name| {
+        let csv = std::fs::read(folder().join(format!("desk-{name}-parts.csv")))?;
+        Ok(PartsList { name, csv })
     };
     names.into_iter().map(read).collect()
 }
@@ -616,15 +724,15 @@ pub fn run(names: &[Name], check: bool) -> Done {
     };
     let mut all = vec![];
     for made in fab::parallel(names, one) {
-        let (files, said) = made?;
+        let Made { files, said } = made?;
         println!("{}", said.join("\n"));
         all.extend(files);
     }
     if !check {
         return fab::replace(&all);
     }
-    let old = |f: &&(PathBuf, Vec<u8>)| std::fs::read(&f.0).ok().as_ref() != Some(&f.1);
-    let stale: Vec<_> = all.iter().filter(old).map(|f| &f.0).collect();
+    let old = |f: &&NewFile| std::fs::read(&f.path).ok().as_ref() != Some(&f.content);
+    let stale: Vec<_> = all.iter().filter(old).map(|f| &f.path).collect();
     if stale.is_empty() {
         println!("the order files are up to date");
         return Ok(());
@@ -645,18 +753,22 @@ mod tests {
     }
 
     impl Inputs {
-        fn new(name: Name) -> Inputs {
+        fn new(name: Name) -> Self {
             let folder = kicad::projects();
             let board = Board::read(name).unwrap();
             let sheet = Node::read(&folder.join(format!("desk-{name}.kicad_sch"))).unwrap();
             let mut symbols: Lines = vec![];
             for s in sheet.every("symbol") {
                 let reference = s.field("Reference").to_owned();
-                if !reference.starts_with('#') && !symbols.iter().any(|l| l.0 == reference) {
+                if !reference.starts_with('#') && !symbols.iter().any(|l| l.reference == reference)
+                {
                     let line = FIELDS
                         .split(',')
                         .map(|k| (k.to_owned(), s.field(k).to_owned()));
-                    symbols.push((reference, line.collect()));
+                    symbols.push(Entry {
+                        reference,
+                        line: line.collect(),
+                    });
                 }
             }
             let (x0, y1) = (board.bounds.left, board.bounds.upper);
@@ -670,11 +782,14 @@ mod tests {
                     ("Rot", p.rotation.to_string()),
                 ];
                 let line = line.map(|(k, v)| (k.to_owned(), v));
-                (p.reference.clone(), line.into())
+                Entry {
+                    reference: p.reference.clone(),
+                    line: line.into(),
+                }
             };
             let positions = board.parts.iter().map(position).collect();
             let library = library(&folder).unwrap();
-            Inputs {
+            Self {
                 board,
                 symbols,
                 positions,
@@ -707,7 +822,7 @@ mod tests {
             let inputs = Inputs::new(name);
             let file = kicad::projects().join(format!("dragon-{name}.kicad_sym"));
             let own = Node::read(&file).unwrap();
-            for (reference, line) in &inputs.symbols {
+            for Entry { reference, line } in &inputs.symbols {
                 let master = own.every("symbol").find(|s| s.at(1) == reference).unwrap();
                 for key in SHARED {
                     assert_eq!(line[key], master.field(key), "{name} {reference} {key}");
@@ -741,7 +856,7 @@ mod tests {
             let board = Board::read(name).unwrap();
             let part = board.part(reference).unwrap();
             let pad = part.pads.iter().find(|p| p.name == "EP").unwrap();
-            for off in [0.0, pad.kind.size().0 / 2.0 + 0.34] {
+            for off in [0.0, pad.kind.size().width / 2.0 + 0.34] {
                 let vias = [Hole {
                     x: pad.x + off,
                     y: pad.y,
@@ -782,10 +897,10 @@ mod tests {
         let sockets = placements(&pico).unwrap();
         let angles: Vec<_> = sockets
             .iter()
-            .map(|(_, p)| turn(&pico, p, "C7509519").unwrap())
+            .map(|s| turn(&pico, &s.pads, "C7509519").unwrap())
             .collect();
         assert_eq!(
-            (sockets[0].0.as_str(), sockets[1].0.as_str()),
+            (sockets[0].label.as_str(), sockets[1].label.as_str()),
             ("A1A", "A1B")
         );
         assert_eq!(angles, [180, 0]);
@@ -813,8 +928,8 @@ mod tests {
         let library = std::mem::take(&mut inputs.library);
         assert!(inputs.fault().contains("library"));
         inputs.library = library;
-        let j1 = inputs.symbols.iter_mut().find(|l| l.0 == "J1").unwrap();
-        j1.1.insert("LCSC".into(), "C123".into());
+        let j1 = inputs.symbols.iter_mut().find(|l| l.reference == "J1");
+        j1.unwrap().line.insert("LCSC".into(), "C123".into());
         assert!(inputs.fault().contains("disagree"));
         inputs.positions.clear();
         assert!(inputs.fault().contains("BOM/CPL"));
@@ -823,8 +938,8 @@ mod tests {
     #[test]
     fn a_part_that_is_not_fitted_is_in_neither_file() {
         let mut inputs = Inputs::new(Name::Main);
-        inputs.symbols.retain(|l| l.0 != "C1");
-        inputs.positions.retain(|l| l.0 != "C1");
+        inputs.symbols.retain(|l| l.reference != "C1");
+        inputs.positions.retain(|l| l.reference != "C1");
         let Orders { bom, cpl } = inputs.assemble().unwrap();
         assert!(!labels(&bom).contains("C1"));
         assert!(!cpl.iter().any(|r| r[0] == "C1"));

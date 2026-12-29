@@ -1,0 +1,503 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "parts",
+  "description": "Bought parts with their prices in PLN net, and the rules for counting them. A part without a price is open.",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "description": "Where this schema lies, for the editor.",
+      "type": "string",
+      "default": ""
+    },
+    "seen": {
+      "description": "The day on which the prices were seen.",
+      "type": "string"
+    },
+    "desk": {
+      "$ref": "#/$defs/Desk"
+    },
+    "boards": {
+      "description": "Parts of the boards by their order number.",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/Bought"
+      }
+    },
+    "same": {
+      "description": "Values in KiCad that stand for an order number.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "button_colours": {
+      "description": "Letter for the colour in the order number of a button, by its value in KiCad. The others are white.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "mounting": {
+      "description": "Which way round a part goes. The first that fits.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Mounting"
+      }
+    },
+    "plugs": {
+      "$ref": "#/$defs/Plugs"
+    },
+    "bodies": {
+      "description": "Bodies of the model that are bought. The first that fits.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Body"
+      }
+    },
+    "helpers": {
+      "description": "Bodies that are only a part of another one: a regular expression from the start of the name.",
+      "type": "string"
+    },
+    "elsewhere": {
+      "description": "Bodies that are counted elsewhere: a regular expression from the start of the name.",
+      "type": "string"
+    },
+    "printed": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Printed"
+      }
+    },
+    "mech": {
+      "description": "Mechanical parts, by `part` of `bodies`.",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/Priced"
+      }
+    },
+    "small": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Small"
+      }
+    },
+    "cables": {
+      "description": "Cables that do not run from one board to another.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Cable"
+      }
+    },
+    "spare": {
+      "$ref": "#/$defs/Spare"
+    },
+    "offer": {
+      "$ref": "#/$defs/Offer"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "seen",
+    "desk",
+    "boards",
+    "same",
+    "button_colours",
+    "mounting",
+    "plugs",
+    "bodies",
+    "helpers",
+    "elsewhere",
+    "printed",
+    "mech",
+    "small",
+    "cables",
+    "spare",
+    "offer"
+  ],
+  "$defs": {
+    "Desk": {
+      "description": "The desk that is counted.",
+      "type": "object",
+      "properties": {
+        "levers": {
+          "description": "Lever modules.",
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "one_for_each_lever": {
+          "description": "Cables between boards that each lever module has.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "levers",
+        "one_for_each_lever"
+      ]
+    },
+    "Bought": {
+      "description": "A part that is ordered.",
+      "type": "object",
+      "properties": {
+        "what": {
+          "type": "string"
+        },
+        "shop": {
+          "type": "string"
+        },
+        "price": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "life": {
+          "description": "Where it stands in its life cycle.",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "what",
+        "shop",
+        "life"
+      ]
+    },
+    "Mounting": {
+      "type": "object",
+      "properties": {
+        "footprint": {
+          "description": "How the name of the footprint starts.",
+          "type": "string"
+        },
+        "how": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "footprint",
+        "how"
+      ]
+    },
+    "Plugs": {
+      "description": "Parts of cables that are made at home.",
+      "type": "object",
+      "properties": {
+        "ph": {
+          "$ref": "#/$defs/Series"
+        },
+        "xh": {
+          "$ref": "#/$defs/Series"
+        },
+        "ribbon": {
+          "description": "Ribbon sockets by their number of pins.",
+          "type": "object",
+          "additionalProperties": false,
+          "patternProperties": {
+            "^\\d+$": {
+              "$ref": "#/$defs/Stocked"
+            }
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "ph",
+        "xh",
+        "ribbon"
+      ]
+    },
+    "Series": {
+      "description": "Housings by their number of contacts, and the contact.",
+      "type": "object",
+      "properties": {
+        "housings": {
+          "type": "object",
+          "additionalProperties": false,
+          "patternProperties": {
+            "^\\d+$": {
+              "$ref": "#/$defs/Stocked"
+            }
+          }
+        },
+        "contact": {
+          "$ref": "#/$defs/Stocked"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "housings",
+        "contact"
+      ]
+    },
+    "Stocked": {
+      "description": "From TME, unless it says something else.",
+      "type": "object",
+      "properties": {
+        "order": {
+          "description": "Order number.",
+          "type": "string"
+        },
+        "price": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "shop": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "life": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "order"
+      ]
+    },
+    "Body": {
+      "type": "object",
+      "properties": {
+        "start": {
+          "description": "A regular expression from the start of its name.",
+          "type": "string"
+        },
+        "part": {
+          "description": "The part that is bought for it.",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "start",
+        "part"
+      ]
+    },
+    "Printed": {
+      "description": "Bodies that are printed. How each lies on the bed stands in cad/input/print.json.",
+      "type": "object",
+      "properties": {
+        "body": {
+          "description": "A regular expression for the whole name.",
+          "type": "string"
+        },
+        "how": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "body",
+        "how"
+      ]
+    },
+    "Priced": {
+      "type": "object",
+      "properties": {
+        "order": {
+          "description": "Order number.",
+          "type": "string"
+        },
+        "shop": {
+          "type": "string"
+        },
+        "price": {
+          "description": "For one.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "pack": {
+          "description": "Pieces in a pack.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "order",
+        "shop",
+        "pack"
+      ]
+    },
+    "Small": {
+      "description": "A cable, a tool or a material.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "amount": {
+          "description": "A number with its unit, such as \"2 m\".",
+          "type": "string"
+        },
+        "shop": {
+          "type": "string"
+        },
+        "price": {
+          "description": "For one.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "usage": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "amount",
+        "shop",
+        "usage"
+      ]
+    },
+    "Cable": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "As in cad/input/cables.json.",
+          "type": "string"
+        },
+        "from": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        },
+        "wires": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "housings": {
+          "type": "string"
+        },
+        "count": {
+          "description": "For one desk.",
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "from",
+        "to",
+        "wires",
+        "housings",
+        "count"
+      ]
+    },
+    "Spare": {
+      "description": "Length beyond the way in the model, mm: a panel or a mechanism comes out with its plugs in.",
+      "type": "object",
+      "properties": {
+        "usual": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "cables": {
+          "description": "Cables that need another one.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "default": {}
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "usual"
+      ]
+    },
+    "Offer": {
+      "description": "The quote for the boards, in USD.",
+      "type": "object",
+      "properties": {
+        "shop": {
+          "type": "string"
+        },
+        "date": {
+          "type": "string"
+        },
+        "desks": {
+          "description": "For how many desks.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "dhl": {
+          "description": "Shipping of all boards.",
+          "type": "number",
+          "format": "double"
+        },
+        "boards": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Five"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "shop",
+        "date",
+        "desks",
+        "dhl",
+        "boards"
+      ]
+    },
+    "Five": {
+      "description": "Five boards of one kind.",
+      "type": "object",
+      "properties": {
+        "revision": {
+          "type": "string"
+        },
+        "fitted": {
+          "description": "How many of the five carry parts.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "bare": {
+          "type": "number",
+          "format": "double"
+        },
+        "fitting": {
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "revision",
+        "fitted",
+        "bare",
+        "fitting"
+      ]
+    }
+  }
+}

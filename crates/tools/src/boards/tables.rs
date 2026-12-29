@@ -3,85 +3,15 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
+use std::rc::Rc;
 
 use fancy_regex::Regex;
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 
-use super::kicad::{self, Board, CABLES, Name, Pad, Part, Plug};
+use super::kicad::{self, Board, Cable, Name, Pad, Part, Plug};
+use super::list::{Bought, List, Stocked};
 use crate::{Done, Error, root};
-
-/// Lever modules of a desk, each with one cable of these kinds.
-const LEVERS: usize = 2;
-const TWICE: [&str; 3] = ["lid", "motor", "encoder"];
-
-/// How the name of a footprint starts, and which way round the part goes.
-const WAY: [(&str, &str); 37] = [
-    (
-        "XTAL",
-        "long side as printed, turned by 180° it is the same",
-    ),
-    ("SOD123", "bar at the printed bar"),
-    ("QFN", "pin 1 mark of the chip at the printed dot"),
-    ("VSON", "pin 1 mark of the chip at the printed dot"),
-    ("TSSOP", "pin 1 mark of the chip at the printed dot"),
-    ("SOT223", "fits one way only"),
-    ("SRN", "either way"),
-    ("POGO", "either way, the spring side up"),
-    ("LED", "bar of the diode at the printed bar"),
-    (
-        "CP_",
-        "black half of the can on the side away from the printed +",
-    ),
-    ("TANT", "bar of the part at the printed +"),
-    ("HTSSOP", "pin 1 mark of the chip at the printed dot"),
-    ("HVSSOP", "pin 1 mark of the chip at the printed dot"),
-    ("SRP", "either way"),
-    ("SMC", "bar of the diode at the printed bar"),
-    ("C_1210", "either way"),
-    ("R_", "either way"),
-    ("C_", "either way"),
-    ("PTC", "either way"),
-    (
-        "SOIC",
-        "pin 1 mark of the chip (dot or notch) at the printed dot",
-    ),
-    ("SOT23-6", "pin 1 mark of the chip at the printed dot"),
-    ("SOT23", "fits one way only"),
-    ("TSOP5", "fits one way only"),
-    ("SMB", "bar of the diode at the printed bar"),
-    (
-        "JST_B",
-        "pin 1 at the printed dot, the deeper side of the plug at the double line",
-    ),
-    (
-        "JST_S",
-        "pin 1 at the printed dot, the opening at the double line",
-    ),
-    ("IDC", "slot of the box at the gap in the printed outline"),
-    ("ONPOW", "lamp pin + of the button at the printed +"),
-    ("BOURNS", "fits one way only"),
-    ("GCT", "fits one way only"),
-    ("TPSM33615", "pin 1 mark of the module at the printed dot"),
-    (
-        "MLT_8530",
-        "the leg + at the printed dot, the opening for the sound on the side away from it",
-    ),
-    (
-        "MICROSD",
-        "the opening for the card at the edge of the board",
-    ),
-    ("SMA", "bar of the diode at the printed bar"),
-    ("XP_", "fits one way only, pin 1 at the printed dot"),
-    (
-        "OMRON",
-        "the word ON on the switch on the side away from the dot",
-    ),
-    (
-        "PICO",
-        "two strips of 20; the USB socket of the Pico at the printed USB",
-    ),
-];
 
 /// The words of a row.
 macro_rules! row {
@@ -91,19 +21,38 @@ macro_rules! row {
 type Row = Vec<String>;
 
 fn table(head: Row, rows: Vec<Row>) -> Value {
-    json!({"head": head, "rows": rows})
+    let head = ("head".to_owned(), Value::from(head));
+    Value::Object(Map::from_iter([head, ("rows".to_owned(), rows.into())]))
 }
 
-fn module(board: Name) -> &'static str {
-    match board {
-        Name::Lever | Name::Lid => "lever",
-        Name::Main | Name::Panel | Name::Knobs => "control",
+/// The two kinds of modules of a desk.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Module {
+    Control,
+    Lever,
+}
+
+impl Module {
+    fn of(board: Name) -> Self {
+        match board {
+            Name::Lever | Name::Lid => Self::Lever,
+            Name::Main | Name::Panel | Name::Knobs => Self::Control,
+        }
+    }
+}
+
+impl std::fmt::Display for Module {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.pad(match self {
+            Self::Control => "control",
+            Self::Lever => "lever",
+        })
     }
 }
 
 /// `5.2`, or `open` when the price is not known yet.
 fn money(price: Option<f64>) -> String {
-    price.map_or("open".into(), |p| format!("{p:.2}"))
+    price.map_or_else(|| "open".into(), |p| format!("{p:.2}"))
 }
 
 /// Nothing instead of 0.
@@ -145,20 +94,9 @@ fn text<'a>(v: &'a Value, what: &str) -> Result<&'a str, Error> {
         .ok_or_else(|| format!("{what}: a text expected, not {v}").into())
 }
 
-fn list<'a>(v: &'a Value, what: &str) -> Result<&'a [Value], Error> {
-    v.as_array()
-        .map(Vec::as_slice)
-        .ok_or_else(|| format!("{what}: a list expected, not {v}").into())
-}
-
 fn object<'a>(v: &'a Value, what: &str) -> Result<&'a Map<String, Value>, Error> {
     v.as_object()
         .ok_or_else(|| format!("{what}: an object expected, not {v}").into())
-}
-
-/// Order number and price of a contact, a housing or a socket.
-fn priced<'a>(v: &'a Value, what: &str) -> Result<(&'a str, Option<f64>), Error> {
-    Ok((text(&v[0], what)?, v[1].as_f64()))
 }
 
 fn load(file: &str) -> Result<Value, Error> {
@@ -172,29 +110,103 @@ fn from_start(pattern: &str) -> Result<Regex, Error> {
     Ok(Regex::new(&format!("^(?:{pattern})"))?)
 }
 
+/// A pin of the Pico and the net on it.
+#[derive(Default)]
+struct Gpio {
+    pin: String,
+    net: String,
+}
+
+/// A button of the panel and the pin of the chip that reads it.
+struct Contact {
+    button: String,
+    pin: String,
+}
+
+/// Parts that are mounted the same way: they share a row.
+struct Alike<'a> {
+    cells: [String; 4],
+    references: Vec<&'a str>,
+}
+
+/// How JLCPCB calls a part.
+struct Fitted {
+    code: String,
+    mpn: String,
+}
+
+/// How many of each order number each module takes.
+#[derive(Default)]
+struct Tally(BTreeMap<String, BTreeMap<Module, usize>>);
+
+impl Tally {
+    fn add(&mut self, number: &str, module: Module, n: usize) {
+        let of = self.0.entry(number.to_owned()).or_default();
+        *of.entry(module).or_default() += n;
+    }
+
+    fn of(&self, number: &str, module: Module) -> usize {
+        let of = self.0.get(number).and_then(|of| of.get(&module));
+        of.copied().unwrap_or(0)
+    }
+}
+
+/// What stands on the boards, by order number.
+#[derive(Default)]
+struct Mounted {
+    count: Tally,
+    /// None: by hand.
+    fitted: BTreeMap<String, Option<Fitted>>,
+    /// Resistors and capacitors.
+    passive: BTreeSet<String>,
+}
+
+/// A bought part and the names of its bodies in the model.
+struct Known<'a> {
+    body: Regex,
+    part: &'a str,
+}
+
+/// What the bodies of the model are.
+struct Census<'a> {
+    bought: Vec<Known<'a>>,
+    count: BTreeMap<&'a str, Count>,
+    /// Neither bought, printed nor part of a board.
+    left: Vec<String>,
+}
+
+/// A cable that is cut to length.
+struct Cut {
+    cable: String,
+    row: Row,
+}
+
 struct Project {
     boards: Vec<Board>,
-    parts: Value,
+    parts: List,
     bodies: Map<String, Value>,
     lengths: Value,
+    cables: Rc<[Cable]>,
     faults: Vec<String>,
 }
 
-/// Of each part of the boards how often each module has it.
+/// How often each part of the model stands in each group.
 type Count = BTreeMap<String, usize>;
 
 impl Project {
-    fn read() -> Result<Project, Error> {
-        let mut project = Project {
+    fn read() -> Result<Self, Error> {
+        let mut project = Self {
             boards: Board::all()?,
-            parts: load("parts.json")?,
+            parts: List::read()?,
             bodies: object(&load("cad/bodies.json")?, "bodies.json")?.clone(),
             lengths: load("cad/lengths.json")?,
+            cables: crate::cad::wiring()?.into(),
             faults: vec![],
         };
-        for c in &CABLES {
+        let cables = Rc::clone(&project.cables);
+        for c in cables.iter() {
             let count = c.count();
-            if project.parts["housings"][count.to_string()].is_null() {
+            if !project.parts.plugs.ph.housings.contains_key(&count) {
                 let text = "no housing with that many contacts in parts.json";
                 return Err(format!("cable {}, {count}: {text}", c.name).into());
             }
@@ -222,24 +234,32 @@ impl Project {
         Ok(self.board(board)?.part(plug)?.pads.clone())
     }
 
+    /// How many of a cable between boards the desk has.
+    fn times(&self, cable: &str) -> usize {
+        let desk = &self.parts.desk;
+        let each = desk.one_for_each_lever.iter().any(|c| c == cable);
+        if each { desk.levers } else { 1 }
+    }
+
     fn length(&self, cable: &str) -> Result<i64, Error> {
-        let length = self.lengths[cable].as_i64();
+        let length = self.lengths.get(cable).and_then(Value::as_i64);
         length.ok_or_else(|| format!("lengths.json: no whole length of {cable}").into())
     }
 
     fn pins(&self) -> Result<Value, Error> {
-        let mut pins: BTreeMap<u32, (String, String)> = BTreeMap::new();
+        let mut pins: BTreeMap<u32, Gpio> = BTreeMap::new();
         for p in self.pads(Name::Main, "A1")? {
             if let Some(number) = p.name.strip_prefix("GP").and_then(|n| n.parse().ok()) {
-                pins.insert(number, (p.name, p.net.unwrap_or("free".into())));
+                let net = p.net.unwrap_or_else(|| "free".into());
+                pins.insert(number, Gpio { pin: p.name, net });
             }
         }
         let pins: Vec<_> = pins.into_values().collect();
         let (left, right) = pins.split_at(pins.len().div_ceil(2));
-        let none = (String::new(), String::new());
+        let none = Gpio::default();
         let rows = left.iter().enumerate().map(|(i, a)| {
             let b = right.get(i).unwrap_or(&none);
-            row![a.0, a.1, b.0, b.1]
+            row![a.pin, a.net, b.pin, b.net]
         });
         Ok(table(row!["Pin", "Net", "Pin", "Net"], rows.collect()))
     }
@@ -266,7 +286,7 @@ impl Project {
                 self.faults.push(text);
             }
         }
-        let signal = |p: &Pad| p.net.clone().unwrap_or("None".into());
+        let signal = |p: &Pad| p.net.clone().unwrap_or_else(|| "None".into());
         let rows = m.iter().zip(m.iter().skip(8));
         let rows = rows.map(|(a, b)| row![a.number, signal(a), b.number, signal(b)]);
         Ok(table(
@@ -277,14 +297,14 @@ impl Project {
 
     fn cables(&mut self) -> Result<Vec<Value>, Error> {
         let mut out = vec![];
-        for c in &CABLES {
+        for c in Rc::clone(&self.cables).iter() {
             let Plug {
                 board,
                 reference: plug,
             } = &c.from;
             let near = self.pads(*board, plug)?;
             let far = match c.to.plug() {
-                Some(far) => self.pads(far.board, far.reference)?,
+                Some(far) => self.pads(far.board, &far.reference)?,
                 None => vec![],
             };
             for (i, (a, b)) in near.iter().zip(&far).enumerate() {
@@ -299,8 +319,8 @@ impl Project {
                     self.faults.push(text);
                 }
             }
-            let to = c.to.plug().map_or("socket", |p| p.reference);
-            let length = self.length(c.name)?;
+            let to = c.to.plug().map_or("socket", |p| &p.reference);
+            let length = self.length(&c.name)?;
             out.push(json!(format!(
                 "**{}**, {board} {plug} → {} {to}, {length} mm along the wires",
                 c.name,
@@ -308,7 +328,9 @@ impl Project {
             )));
             let head = ["Pin".into()].into_iter();
             let head = head.chain((1..=near.len()).map(|i| i.to_string()));
-            let wires = ["Wire"].into_iter().chain(c.wires.split(' '));
+            let wires = ["Wire"]
+                .into_iter()
+                .chain(c.wires.iter().map(String::as_str));
             let signals = ["Signal".into()].into_iter().chain(near.iter().map(net));
             let rows = vec![wires.map(String::from).collect(), signals.collect()];
             out.push(table(head.collect(), rows));
@@ -325,9 +347,10 @@ impl Project {
         };
         let mut rows = vec![];
         for p in self.pads(Name::Lever, "J3")?.iter().take(6) {
-            let (what, letter) = match p.name.starts_with("IN") {
-                true => ("contact", 'N'),
-                false => ("lamp", 'L'),
+            let (what, letter) = if p.name.starts_with("IN") {
+                ("contact", 'N')
+            } else {
+                ("lamp", 'L')
             };
             let digit = p.net.as_ref().and_then(|n| n.chars().last());
             let digit = digit.ok_or("lever: J3 has an open pin")?;
@@ -349,10 +372,13 @@ impl Project {
     }
 
     fn panel(&mut self) -> Result<Value, Error> {
-        let mut contacts: Vec<(String, String)> = vec![];
+        let mut contacts: Vec<Contact> = vec![];
         for p in self.pads(Name::Panel, "U1")? {
             if let Some(name) = p.net.as_ref().and_then(|n| n.strip_prefix("BTN_")) {
-                contacts.push((name.to_owned(), p.name));
+                contacts.push(Contact {
+                    button: name.to_owned(),
+                    pin: p.name,
+                });
             }
         }
         let mut lamps = BTreeMap::new();
@@ -363,7 +389,7 @@ impl Project {
                 }
             }
         }
-        let named: BTreeSet<_> = contacts.iter().map(|c| c.0.clone()).collect();
+        let named: BTreeSet<_> = contacts.iter().map(|c| c.button.clone()).collect();
         let lit: BTreeSet<_> = lamps.keys().cloned().collect();
         if named != lit {
             let only: Vec<_> = named.symmetric_difference(&lit).collect();
@@ -371,7 +397,9 @@ impl Project {
                 .push(format!("panel: contacts and lamps differ: {only:?}"));
         }
         let lamp = |name: &str| lamps.get(name).map_or("None", String::as_str);
-        let rows = contacts.iter().map(|(n, c)| row![n, c, lamp(n)]);
+        let rows = contacts
+            .iter()
+            .map(|c| row![c.button, c.pin, lamp(&c.button)]);
         let head = row!["Button", "Contact, MCP23017", "Lamp, TLC59108F"];
         Ok(table(head, rows.collect()))
     }
@@ -379,7 +407,7 @@ impl Project {
     fn sizes(&self) -> Value {
         let rows = self.boards.iter().map(|b| {
             let name = format!("`{}`", b.name);
-            row![name, size(b), module(b.name), b.title]
+            row![name, size(b), Module::of(b.name), b.title]
         });
         table(row!["Board", "Size mm", "Module", "Title"], rows.collect())
     }
@@ -390,19 +418,20 @@ impl Project {
             return p.field("MPN").to_owned();
         }
         let first = p.mpn.split(", ").next().unwrap_or_default();
-        let number = self.parts["values"][first].as_str().unwrap_or(first);
-        let colour = self.parts["button colours"][&p.value].as_str();
-        number.replace("/x/", &format!("/{}/", colour.unwrap_or("W")))
+        let number = self.parts.same.get(first).map_or(first, String::as_str);
+        let colour = self.parts.button_colours.get(&p.value);
+        number.replace("/x/", &format!("/{}/", colour.map_or("W", String::as_str)))
     }
 
     fn placement(&mut self) -> Vec<Value> {
         let mut out = vec![];
         let mut faults = vec![];
         for b in &self.boards {
-            let mut rows: Vec<([String; 4], Vec<&str>)> = vec![];
+            let mut rows: Vec<Alike> = vec![];
             for p in &b.parts {
-                let way = WAY.iter().find(|w| p.fp.starts_with(w.0));
-                let way = way.map_or("", |w| w.1);
+                let way = self.parts.mounting.iter();
+                let way = way.clone().find(|w| p.fp.starts_with(&w.footprint));
+                let way = way.map_or("", |w| w.how.as_str());
                 if way.is_empty() {
                     let part = format!("{} {}: footprint {}", b.name, p.reference, p.fp);
                     faults.push(format!("{part} has no mounting direction"));
@@ -410,15 +439,18 @@ impl Project {
                 let value = p.value.split(" / ").next().unwrap_or_default();
                 let side = if p.front { "front" } else { "back" };
                 let key = [value, &self.order_number(p), side, way].map(String::from);
-                match rows.iter_mut().find(|r| r.0 == key) {
-                    Some(row) => row.1.push(&p.reference),
-                    None => rows.push((key, vec![&p.reference])),
+                match rows.iter_mut().find(|r| r.cells == key) {
+                    Some(row) => row.references.push(&p.reference),
+                    None => rows.push(Alike {
+                        cells: key,
+                        references: vec![&p.reference],
+                    }),
                 }
             }
             out.push(json!(format!("**{}**", b.name)));
-            let rows = rows.into_iter().map(|(key, references)| {
+            let rows = rows.into_iter().map(|Alike { cells, references }| {
                 let mut row = vec![references.join(", ")];
-                row.extend(key);
+                row.extend(cells);
                 row
             });
             let head = row!["Ref", "Value", "Order number", "Side", "Which way round"];
@@ -428,123 +460,97 @@ impl Project {
         out
     }
 
-    fn electronics(&mut self) -> Result<Vec<Value>, Error> {
-        let mut count: BTreeMap<String, Count> = BTreeMap::new();
-        let mut add = |number: &str, module: &str, n: usize| {
-            let of = count.entry(number.to_owned()).or_default();
-            *of.entry(module.to_owned()).or_default() += n;
-        };
-        /// How JLCPCB calls a part.
-        struct Fitted {
-            code: String,
-            mpn: String,
-        }
-        // None: by hand.
-        let mut fitted: BTreeMap<String, Option<Fitted>> = BTreeMap::new();
-        let mut passive = BTreeSet::new();
+    /// How often each module has each part of its boards, and how JLCPCB fits them.
+    fn on_boards(&self) -> Mounted {
+        let mut out = Mounted::default();
         for b in &self.boards {
             for p in &b.parts {
                 let number = self.order_number(p);
                 let pieces = if p.fp == "PICO_SOCKET" { 2 } else { 1 };
-                add(&number, module(b.name), pieces);
+                out.count.add(&number, Module::of(b.name), pieces);
                 let name = || Fitted {
                     code: p.field("LCSC").to_owned(),
                     mpn: p.field("MPN").to_owned(),
                 };
                 let machine = p.field("Assembly") != "Manual";
-                fitted.insert(number.clone(), machine.then(name));
+                out.fitted.insert(number.clone(), machine.then(name));
                 if p.fp.starts_with("R_") || p.fp.starts_with("C_") {
-                    passive.insert(number);
+                    out.passive.insert(number);
                 }
             }
         }
+        out
+    }
 
-        let parts = &self.parts;
-        let (housings, xh) = (&parts["housings"], &parts["xh"]);
-        let sockets = object(&parts["ribbon sockets"], "ribbon sockets")?;
+    /// Adds what the cables and the motor take, and gives back their order numbers.
+    fn on_cables(&self, count: &mut Tally) -> Result<BTreeSet<String>, Error> {
+        let plugs = &self.parts.plugs;
+        let housing = |n: usize| plugs.ph.housings.get(&n).ok_or("no such housing");
         let mut crimped = BTreeSet::new(); // only for cables made at home
-        let mut crimp = |part: &Value, module: &str, n: usize| -> Done {
-            let number = priced(part, "a part of a cable")?.0;
-            crimped.insert(number.to_owned());
-            add(number, module, n);
-            Ok(())
+        let mut crimp = |part: &Stocked, module: Module, n: usize| {
+            crimped.insert(part.order.clone());
+            count.add(&part.order, module, n);
         };
-        for c in &CABLES {
+        for c in self.cables.iter() {
             let ends = 1 + usize::from(c.to.plug().is_some());
-            let of = module(c.from.board);
-            crimp(&housings[c.count().to_string()], of, ends)?;
-            crimp(&parts["contact"], of, c.count() * ends)?;
+            let of = Module::of(c.from.board);
+            crimp(housing(c.count())?, of, ends);
+            crimp(&plugs.ph.contact, of, c.count() * ends);
         }
-        for (contacts, key) in [(4, "4"), (8, "8")] {
-            // motor and encoder
-            crimp(&xh[key], "lever", 1)?;
-            crimp(&xh["contact"], "lever", contacts)?;
+        // Motor and encoder.
+        for (contacts, housing) in &plugs.xh.housings {
+            crimp(housing, Module::Lever, 1);
+            crimp(&plugs.xh.contact, Module::Lever, *contacts);
         }
-        crimp(&housings["2"], "lever", 1)?; // temperature sensor
-        crimp(&parts["contact"], "lever", 2)?;
-        for (pins, control, lever) in [("10", 2, 1), ("16", 2, 0)] {
-            let socket = sockets.get(pins).ok_or("no such ribbon socket")?;
-            crimp(socket, "control", control)?;
-            crimp(socket, "lever", lever)?;
+        // Temperature sensor.
+        crimp(housing(2)?, Module::Lever, 1);
+        crimp(&plugs.ph.contact, Module::Lever, 2);
+        for (pins, control, lever) in [(10, 2, 1), (16, 2, 0)] {
+            let socket = plugs.ribbon.get(&pins).ok_or("no such ribbon socket")?;
+            crimp(socket, Module::Control, control);
+            crimp(socket, Module::Lever, lever);
         }
+        Ok(crimped)
+    }
 
-        #[derive(Clone)]
-        struct Bought {
-            what: String,
-            shop: String,
-            price: Option<f64>,
-            /// Where it stands in its life cycle.
-            life: String,
-        }
-        let mut known: BTreeMap<String, Bought> = BTreeMap::new();
-        for (number, v) in object(&parts["boards"], "boards")? {
-            let word = |i: usize| text(&v[i], number).map(String::from);
-            known.insert(
-                number.clone(),
-                Bought {
-                    what: word(0)?,
-                    shop: word(1)?,
-                    price: v[2].as_f64(),
-                    life: word(3)?,
-                },
-            );
-        }
-        let plugs = object(housings, "housings")?.values();
-        for v in plugs.chain([&xh["4"], &xh["8"]]) {
-            let (number, price) = priced(v, "a housing")?;
-            let series = if number.contains("XHP") { "XH" } else { "PH" };
-            let shop = v[2].as_str().unwrap_or("TME").to_owned();
-            let life = v[3].as_str().unwrap_or_default().to_owned();
-            let what = format!("{series} housing for a cable");
+    /// What parts.json says about each order number.
+    fn known(&self) -> BTreeMap<String, Bought> {
+        let plugs = &self.parts.plugs;
+        let mut known = self.parts.boards.clone();
+        let mut stocked = |v: &Stocked, what: String, usual: &str| {
+            let life = v.life.clone().unwrap_or_else(|| usual.to_owned());
             let bought = Bought {
                 what,
-                shop,
-                price,
+                shop: v.shop.clone().unwrap_or_else(|| "TME".into()),
+                price: v.price,
                 life,
             };
-            known.insert(number.to_owned(), bought);
-        }
-        let mut stocked = |v: &Value, what: String| -> Done {
-            let (number, price) = priced(v, &what)?;
-            let bought = Bought {
-                what,
-                shop: "TME".into(),
-                price,
-                life: "in the TME catalogue".into(),
-            };
-            known.insert(number.to_owned(), bought);
-            Ok(())
+            known.insert(v.order.clone(), bought);
         };
-        stocked(
-            &parts["contact"],
-            "Crimp contact for the PH housings".into(),
-        )?;
-        stocked(&xh["contact"], "Crimp contact for the XH housings".into())?;
-        for (pins, v) in sockets {
-            stocked(v, format!("Ribbon socket, {pins} pins"))?;
+        let catalogue = "in the TME catalogue";
+        for (name, series) in [("PH", &plugs.ph), ("XH", &plugs.xh)] {
+            for v in series.housings.values() {
+                stocked(v, format!("{name} housing for a cable"), "");
+            }
+            let what = format!("Crimp contact for the {name} housings");
+            stocked(&series.contact, what, catalogue);
         }
+        for (pins, v) in &plugs.ribbon {
+            stocked(v, format!("Ribbon socket, {pins} pins"), catalogue);
+        }
+        known
+    }
 
-        let mut numbers: Vec<&String> = count.keys().collect();
+    fn electronics(&mut self) -> Result<Vec<Value>, Error> {
+        let Mounted {
+            mut count,
+            fitted,
+            passive,
+        } = self.on_boards();
+        let crimped = self.on_cables(&mut count)?;
+        let known = self.known();
+
+        let mut numbers: Vec<&String> = count.0.keys().collect();
         numbers.sort_by_key(|n| !known.contains_key(*n));
         let (mut solder, mut cable) = (0.0, 0.0);
         let (mut rows, mut faults) = (vec![], vec![]);
@@ -566,9 +572,11 @@ impl Project {
                 price,
                 mut life,
             } = known.get(number).cloned().unwrap_or_else(other);
-            let of = |module: &str| count[number].get(module).copied().unwrap_or(0);
-            let (control, lever) = (of("control"), of("lever"));
-            let desk = control + LEVERS * lever;
+            let (control, lever) = (
+                count.of(number, Module::Control),
+                count.of(number, Module::Lever),
+            );
+            let desk = control + self.parts.desk.levers * lever;
             let fit = fitted.get(number);
             let machine = matches!(fit, Some(Some(Fitted { code, .. })) if code.starts_with('C'));
             let mut cost = String::new();
@@ -604,39 +612,25 @@ impl Project {
             ]);
         }
         self.faults.extend(faults);
-        let head = row![
-            "Part",
-            "Order number",
-            "Control module",
-            "Lever module, each",
-            "Desk",
-            "Two desks",
-            "Fitted by JLCPCB as",
-            "Shop",
-            "PLN net",
-            "Life cycle"
-        ];
-        let sums = format!(
-            "Together {solder:.2} PLN net for the parts of one desk that you buy and solder or plug in yourself, {:.2} PLN for two. What JLCPCB fits is in its own offer. Making the cables yourself needs the housings, contacts and ribbon sockets as well, {cable:.2} PLN net. Rows marked open are not in the sums.",
-            2.0 * solder
-        );
-        Ok(vec![table(head, rows), json!(sums)])
+        Ok(bom_table(rows, solder, cable))
     }
 
-    fn model(&mut self) -> Result<Vec<Value>, Error> {
+    /// The bought parts of the model with their places, and the bodies that no list knows.
+    fn bodies_by_part(&self) -> Result<Census<'_>, Error> {
         let parts = &self.parts;
-        let helpers = from_start(text(&parts["helpers"], "helpers")?)?;
-        let elsewhere = from_start(text(&parts["elsewhere"], "elsewhere")?)?;
-        let print: Vec<Regex> = object(&parts["print"], "print")?
-            .keys()
-            .map(|k| Regex::new(&format!("^(?:{k})$")))
+        let helpers = from_start(&parts.helpers)?;
+        let elsewhere = from_start(&parts.elsewhere)?;
+        let print: Vec<Regex> = parts
+            .printed
+            .iter()
+            .map(|p| Regex::new(&format!("^(?:{})$", p.body)))
             .collect::<Result<_, _>>()?;
         let mut bought = vec![];
-        for pair in list(&parts["bodies"], "bodies")? {
-            bought.push((
-                from_start(text(&pair[0], "bodies")?)?,
-                text(&pair[1], "bodies")?,
-            ));
+        for body in &parts.bodies {
+            bought.push(Known {
+                body: from_start(&body.start)?,
+                part: &body.part,
+            });
         }
         let kit = Regex::new("^(Brake|Drive) kit")?;
 
@@ -648,7 +642,7 @@ impl Project {
                 continue;
             }
             let hit = |p: &Regex, name: &str| p.is_match(name).unwrap_or(false);
-            if let Some((_, part)) = bought.iter().find(|b| hit(&b.0, body)) {
+            if let Some(Known { part, .. }) = bought.iter().find(|b| hit(&b.body, body)) {
                 let within = kit.replace(within, "Lever module");
                 let group = within.split([':', '/']).next().unwrap_or_default();
                 // Screws that lie in the desk itself carry their own name.
@@ -666,30 +660,45 @@ impl Project {
                 left.push(body.clone()); // neither bought, printed nor part of a board
             }
         }
+        Ok(Census {
+            bought,
+            count,
+            left,
+        })
+    }
+
+    fn model(&mut self) -> Result<Vec<Value>, Error> {
+        let Census {
+            bought,
+            count,
+            mut left,
+        } = self.bodies_by_part()?;
+        let parts = &self.parts;
+        let mut faults = vec![];
         if !left.is_empty() {
             left.truncate(8);
             let text = format!("bodies that no list in parts.json knows: {left:?}");
-            self.faults.push(text);
+            faults.push(text);
         }
 
         let mut cost = [0.0, 0.0]; // one desk, two desks
         let mut rows = vec![];
-        for (i, (_, part)) in bought.iter().enumerate() {
+        for (i, Known { part, .. }) in bought.iter().enumerate() {
             let Some(of) = count.get(part) else { continue };
-            if bought[..i].iter().any(|b| b.1 == *part) {
+            if bought.iter().take(i).any(|b| b.part == *part) {
                 continue;
             }
             let pieces: usize = of.values().sum();
-            let v = &self.parts["mech"][part];
+            let v = parts.mech.get(*part);
             let owned = if part.contains("owned") {
                 "at hand"
             } else {
                 "open"
             };
-            let number = v[0].as_str().unwrap_or_default();
-            let shop = v[1].as_str().unwrap_or(owned);
-            let price = v[2].as_f64();
-            let pack = usize::try_from(v[3].as_u64().unwrap_or(1))?;
+            let number = v.map_or("", |v| v.order.as_str());
+            let shop = v.map_or(owned, |v| v.shop.as_str());
+            let price = v.and_then(|v| v.price);
+            let pack = usize::try_from(v.map_or(1, |v| v.pack))?;
             for (desks, sum) in cost.iter_mut().enumerate() {
                 *sum += ((desks + 1) * pieces).max(pack) as f64 * price.unwrap_or(0.0);
             }
@@ -714,100 +723,72 @@ impl Project {
                 places.join(", ")
             ]);
         }
-        let head = row![
-            "Part",
-            "Desk of three modules",
-            "Two desks",
-            "Order number",
-            "Shop",
-            "PLN net each",
-            "Sold from",
-            "Where"
-        ];
-        let sums = format!(
-            "Together {:.2} PLN net for one desk and {:.2} PLN for two, with whole packs, without shipping. Rows marked open are not in the sum.",
-            cost[0], cost[1]
-        );
-        Ok(vec![table(head, rows), json!(sums)])
+        self.faults.extend(faults);
+        Ok(model_table(rows, cost))
     }
 
-    fn small(&self) -> Result<Vec<Value>, Error> {
-        let wires: usize = CABLES.iter().map(|c| c.count() * times(c.name)).sum();
+    fn small(&self) -> Vec<Value> {
         let (mut rows, mut cost) = (vec![], 0.0);
-        for v in list(&self.parts["small"], "small")? {
-            let amount = match &v[1] {
-                Value::String(s) if s == "wires" => wires.to_string(),
-                Value::String(s) => s.clone(),
-                other => other.to_string(),
-            };
-            let end = amount.find(|c: char| !c.is_ascii_digit());
-            let pieces: f64 = amount[..end.unwrap_or(amount.len())].parse().unwrap_or(1.0);
-            let price = v[3].as_f64();
+        for v in &self.parts.small {
+            let amount = &v.amount;
+            let digits = amount.split(|c: char| !c.is_ascii_digit()).next();
+            let pieces: f64 = digits.unwrap_or_default().parse().unwrap_or(1.0);
+            let price = v.price;
             cost += pieces * price.unwrap_or(0.0);
-            let shop = text(&v[2], "small")?;
-            let price = match shop {
+            let price = match v.shop.as_str() {
                 "at hand" => String::new(),
                 _ => money(price),
             };
-            rows.push(row![
-                text(&v[0], "small")?,
-                amount,
-                shop,
-                price,
-                text(&v[4], "small")?
-            ]);
+            rows.push(row![v.name, amount, v.shop, price, v.usage]);
         }
         let sums = format!("Together {cost:.2} PLN net. Rows marked open are not in the sum.");
         let head = row!["Part", "Desk", "Shop", "PLN net", "For"];
-        Ok(vec![table(head, rows), json!(sums)])
+        vec![table(head, rows), json!(sums)]
     }
 
     fn cuts(&mut self) -> Result<Value, Error> {
         let mut rows = vec![];
-        for c in &CABLES {
-            let housing = &self.parts["housings"][c.count().to_string()];
-            let housing = priced(housing, "a housing")?.0.trim_start_matches("JST ");
+        for c in Rc::clone(&self.cables).iter() {
+            let housing = self.parts.plugs.ph.housings.get(&c.count());
+            let housing = housing
+                .ok_or("no such housing")?
+                .order
+                .trim_start_matches("JST ");
             let ends = 1 + usize::from(c.to.plug().is_some());
             let from = format!("{} {}", c.from.board, c.from.reference);
-            let to = format!("{} {}", c.to.id(), c.to.plug().map_or("", |p| p.reference));
+            let to = format!("{} {}", c.to.id(), c.to.plug().map_or("", |p| &p.reference));
             let housing = format!("{housing} × {ends}");
-            rows.push((
-                c.name,
-                row![
+            rows.push(Cut {
+                cable: c.name.clone(),
+                row: row![
                     c.name,
                     from,
                     to.trim_end(),
                     c.count(),
                     housing,
-                    times(c.name)
+                    self.times(&c.name)
                 ],
-            ));
+            });
         }
         if self.length("ribbon")? != self.length("ribbon-right")? {
             self.faults
                 .push("the two ribbons to the levers differ".into());
         }
-        for (name, from, to, wires, housing, cables) in [
-            (
-                "ribbon",
-                "main J2 or J7",
-                "lever J2 or J1",
-                10,
-                "T812110A101CEU × 2",
-                2,
-            ),
-            ("knobs", "main J6", "knobs J1", 16, "T812116A101CEU × 2", 1),
-            ("motor", "motor", "lever J4", 4, "XHP-4 × 1", 2),
-            ("encoder", "motor", "lever J5", 8, "XHP-8 × 1", 2),
-            ("sensor", "motor", "lever J6", 2, "PHR-2 × 1", 2),
-        ] {
-            rows.push((name, row![name, from, to, wires, housing, cables]));
+        for c in &self.parts.cables {
+            rows.push(Cut {
+                cable: c.name.clone(),
+                row: row![c.name, c.from, c.to, c.wires, c.housings, c.count],
+            });
         }
         let mut done = vec![];
-        for (name, mut row) in rows {
-            let route = self.length(name)?;
-            // The loop lets a panel or a mechanism come out with its plugs in.
-            let spare = self.parts["loop"][name].as_i64().unwrap_or(15);
+        for Cut {
+            cable: name,
+            mut row,
+        } in rows
+        {
+            let route = self.length(&name)?;
+            let spare = &self.parts.spare;
+            let spare = spare.cables.get(&name).unwrap_or(&spare.usual);
             row.push(route.to_string());
             row.push(((route + spare + 9).div_euclid(10) * 10).to_string());
             done.push(row);
@@ -825,13 +806,13 @@ impl Project {
         Ok(table(head, done))
     }
 
-    /// One row per print file, from the test slicing of cad/print_step.py.
+    /// One row per print file, from the test slicing, `cargo tool cad print check`.
     fn printed(&mut self) -> Result<Vec<Value>, Error> {
         let slices = load("cad/slice.json")?;
         let (mut rows, mut optional, mut grams, mut minutes) = (vec![], vec![], 0.0, 0);
         for (name, v) in object(&slices, "slice.json")? {
             let test = name.starts_with("test-"); // a test piece may show a warning, it stands in the table
-            let warning = v["warn"][0].as_str();
+            let warning = v.pointer("/warn/0").and_then(Value::as_str);
             let (g, solid) = (v["g"].as_f64(), v["solid"].as_bool() == Some(true));
             let g = match g {
                 Some(g) if solid && (warning.is_none() || test) => g,
@@ -846,23 +827,6 @@ impl Project {
             let time = v["min"]
                 .as_u64()
                 .ok_or("slice.json: whole minutes expected")?;
-            let mut settings = vec![];
-            if v["brim"].as_f64().unwrap_or(0.0) != 0.0 {
-                settings.push(format!("brim {} mm", v["brim"]));
-            }
-            if v["support"].as_bool() == Some(true) {
-                settings.push("supports everywhere, 20°".into());
-            }
-            if !v["infill"].is_null() {
-                settings.push(format!("infill {} %", v["infill"]));
-            }
-            if let Some(w) = warning {
-                let first = w.split('.').next().unwrap_or_default();
-                settings.push(format!("slicer warns: {first}"));
-            }
-            if settings.is_empty() {
-                settings.push("-".into());
-            }
             let weight = if g >= 1.0 {
                 format!("{g:.0}")
             } else {
@@ -873,7 +837,7 @@ impl Project {
                 pieces,
                 weight,
                 hours(time),
-                settings.join(", ")
+                settings(v, warning)
             ];
             if test || name.starts_with("optional-") {
                 optional.push(row);
@@ -955,7 +919,10 @@ impl Project {
             }
             let sides: Vec<_> = sides.into_iter().collect();
             let layers = 2 + b.inner.len();
-            let need = if module(b.name) == "lever" { LEVERS } else { 1 };
+            let need = match Module::of(b.name) {
+                Module::Lever => self.parts.desk.levers,
+                Module::Control => 1,
+            };
             let name = format!("`{}`", b.name);
             rows.push(row![
                 name,
@@ -977,17 +944,16 @@ impl Project {
         Ok(table(head, rows))
     }
 
-    fn offer(&self) -> Result<Vec<Value>, Error> {
-        let offer = &self.parts["offer"];
+    fn offer(&self) -> Vec<Value> {
+        let offer = &self.parts.offer;
         let usd = |x: f64| format!("{x:.2} USD");
-        let price = |v: &Value| v.as_f64().ok_or("offer: a price expected");
         let (mut rows, mut all) = (vec![], [0.0, 0.0]);
-        for (name, v) in object(&offer["boards"], "offer")? {
-            let (bare, fitting) = (price(&v[2])?, price(&v[3])?);
-            let board = format!("`{name}` {}", text(&v[0], "offer")?);
+        for (name, v) in &offer.boards {
+            let (bare, fitting) = (v.bare, v.fitting);
+            let board = format!("`{name}` {}", v.revision);
             rows.push(row![
                 board,
-                v[1],
+                v.fitted,
                 usd(bare),
                 usd(fitting),
                 usd(bare + fitting)
@@ -1008,20 +974,17 @@ impl Project {
             "Fitting and parts",
             "Together"
         ];
-        let (shop, date) = (
-            text(&offer["shop"], "offer")?,
-            text(&offer["date"], "offer")?,
-        );
-        Ok(vec![
+        let (shop, date) = (&offer.shop, &offer.date);
+        vec![
             json!(format!(
                 "{shop}, {date}, boards for two desks, five bare boards of each. Without the motor chips, customs and VAT."
             )),
             table(head, rows),
             json!(format!(
                 "DHL Express for all of them is {} more.",
-                usd(price(&offer["dhl"])?)
+                usd(offer.dhl)
             )),
-        ])
+        ]
     }
 
     fn tables(&mut self) -> Result<Map<String, Value>, Error> {
@@ -1037,23 +1000,81 @@ impl Project {
         add("placement", self.placement());
         add("electronics", self.electronics()?);
         add("model", self.model()?);
-        add("small", self.small()?);
+        add("small", self.small());
         add("cuts", vec![self.cuts()?]);
         add("cables", self.cables()?);
         add("faults", vec![self.messages()?]);
         add("order", vec![self.order()?]);
-        add("offer", self.offer()?);
+        add("offer", self.offer());
         Ok(out)
     }
 }
 
-fn times(cable: &str) -> usize {
-    if TWICE.contains(&cable) { LEVERS } else { 1 }
+/// The bought electronics with what you pay for them yourself.
+fn bom_table(rows: Vec<Row>, solder: f64, cable: f64) -> Vec<Value> {
+    let head = row![
+        "Part",
+        "Order number",
+        "Control module",
+        "Lever module, each",
+        "Desk",
+        "Two desks",
+        "Fitted by JLCPCB as",
+        "Shop",
+        "PLN net",
+        "Life cycle"
+    ];
+    let sums = format!(
+        "Together {solder:.2} PLN net for the parts of one desk that you buy and solder or plug in yourself, {:.2} PLN for two. What JLCPCB fits is in its own offer. Making the cables yourself needs the housings, contacts and ribbon sockets as well, {cable:.2} PLN net. Rows marked open are not in the sums.",
+        2.0 * solder
+    );
+    vec![table(head, rows), json!(sums)]
+}
+
+/// The bought parts of the model. `cost`: of one desk and of two.
+fn model_table(rows: Vec<Row>, cost: [f64; 2]) -> Vec<Value> {
+    let head = row![
+        "Part",
+        "Desk of three modules",
+        "Two desks",
+        "Order number",
+        "Shop",
+        "PLN net each",
+        "Sold from",
+        "Where"
+    ];
+    let sums = format!(
+        "Together {:.2} PLN net for one desk and {:.2} PLN for two, with whole packs, without shipping. Rows marked open are not in the sum.",
+        cost[0], cost[1]
+    );
+    vec![table(head, rows), json!(sums)]
+}
+
+/// What differs from the usual settings of the slicer for one print file.
+fn settings(v: &Value, warning: Option<&str>) -> String {
+    let mut settings = vec![];
+    if v["brim"].as_f64().unwrap_or(0.0) != 0.0 {
+        settings.push(format!("brim {} mm", v["brim"]));
+    }
+    if v["support"].as_bool() == Some(true) {
+        settings.push("supports everywhere, 20°".into());
+    }
+    if !v["infill"].is_null() {
+        settings.push(format!("infill {} %", v["infill"]));
+    }
+    if let Some(w) = warning {
+        let first = w.split('.').next().unwrap_or_default();
+        settings.push(format!("slicer warns: {first}"));
+    }
+    if settings.is_empty() {
+        settings.push("-".into());
+    }
+    settings.join(", ")
 }
 
 fn size(b: &Board) -> String {
-    let (w, h) = b.size();
-    format!("{w:.1} × {h:.1}")
+    let size = b.size();
+    format!("{:.1} × {:.1}", size.width, size.height)
 }
 
 /// The number of JLCPCB, with the name of the part there when it is not the one we order.

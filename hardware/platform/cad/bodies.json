@@ -1806,7 +1806,7 @@
 "mm3": 25.1
 },
 "CON IDC knobs a socket": {
-"in": "Control module/Ribbon display and knobs/CON IDC knobs a socket",
+"in": "Control module/Ribbon display and knobs",
 "size": [
 24.9,
 6.0,
@@ -1820,7 +1820,7 @@
 "mm3": 1728.7
 },
 "CON IDC knobs b socket": {
-"in": "Control module/Ribbon display and knobs/CON IDC knobs b socket",
+"in": "Control module/Ribbon display and knobs",
 "size": [
 6.0,
 22.5,
@@ -1834,7 +1834,7 @@
 "mm3": 1449.8
 },
 "CON IDC ribbon a socket": {
-"in": "Ribbon left/CON IDC ribbon a socket",
+"in": "Ribbon left",
 "size": [
 6.0,
 13.5,
@@ -1848,7 +1848,7 @@
 "mm3": 1209.8
 },
 "CON IDC ribbon b socket": {
-"in": "Ribbon left/CON IDC ribbon b socket",
+"in": "Ribbon left",
 "size": [
 6.0,
 17.3,
@@ -1862,7 +1862,7 @@
 "mm3": 1209.8
 },
 "CON IDC ribbon right a socket": {
-"in": "Ribbon right/CON IDC ribbon right a socket",
+"in": "Ribbon right",
 "size": [
 6.0,
 13.5,
@@ -1876,7 +1876,7 @@
 "mm3": 1209.8
 },
 "CON IDC ribbon right b socket": {
-"in": "Ribbon right/CON IDC ribbon right b socket",
+"in": "Ribbon right",
 "size": [
 6.0,
 17.3,
@@ -40530,7 +40530,7 @@
 "mm3": 13442.8
 },
 "W display a1 red": {
-"in": "Control module/Cable display/W display a1 red",
+"in": "Control module/Cable display",
 "size": [
 8.2,
 4.1,
@@ -40544,7 +40544,7 @@
 "mm3": 12.7
 },
 "W display a2 black": {
-"in": "Control module/Cable display/W display a2 black",
+"in": "Control module/Cable display",
 "size": [
 8.4,
 3.8,
@@ -40558,7 +40558,7 @@
 "mm3": 11.5
 },
 "W display a3 yellow": {
-"in": "Control module/Cable display/W display a3 yellow",
+"in": "Control module/Cable display",
 "size": [
 8.5,
 1.5,
@@ -40572,7 +40572,7 @@
 "mm3": 10.7
 },
 "W display a4 blue": {
-"in": "Control module/Cable display/W display a4 blue",
+"in": "Control module/Cable display",
 "size": [
 8.7,
 2.2,
@@ -40586,7 +40586,7 @@
 "mm3": 10.6
 },
 "W display a5 green": {
-"in": "Control module/Cable display/W display a5 green",
+"in": "Control module/Cable display",
 "size": [
 8.8,
 3.2,
@@ -40600,7 +40600,7 @@
 "mm3": 11.0
 },
 "W display a6 orange": {
-"in": "Control module/Cable display/W display a6 orange",
+"in": "Control module/Cable display",
 "size": [
 9.0,
 2.3,
@@ -40614,7 +40614,7 @@
 "mm3": 12.0
 },
 "W display a7 white": {
-"in": "Control module/Cable display/W display a7 white",
+"in": "Control module/Cable display",
 "size": [
 9.1,
 4.8,
@@ -40628,7 +40628,7 @@
 "mm3": 13.4
 },
 "W display a8 violet": {
-"in": "Control module/Cable display/W display a8 violet",
+"in": "Control module/Cable display",
 "size": [
 9.3,
 5.0,
@@ -40642,35 +40642,35 @@
 "mm3": 15.0
 },
 "W display b1 red": {
-"in": "Control module/Cable display/W display b1 red",
+"in": "Control module/Cable display",
 "size": [
-1.3,
-9.7,
-4.9
+1.2,
+9.3,
+4.4
 ],
 "at": [
 150.5,
-90.4,
-55.5
+90.2,
+55.1
 ],
-"mm3": 13.2
+"mm3": 12.3
 },
 "W display b2 black": {
-"in": "Control module/Cable display/W display b2 black",
+"in": "Control module/Cable display",
 "size": [
 2.0,
-8.4,
-2.6
+7.8,
+2.8
 ],
 "at": [
 150.9,
-91.4,
-56.8
+91.1,
+56.7
 ],
-"mm3": 10.5
+"mm3": 9.7
 },
 "W display b3 yellow": {
-"in": "Control module/Cable display/W display b3 yellow",
+"in": "Control module/Cable display",
 "size": [
 2.3,
 6.3,
@@ -40684,7 +40684,7 @@
 "mm3": 9.3
 },
 "W display b4 blue": {
-"in": "Control module/Cable display/W display b4 blue",
+"in": "Control module/Cable display",
 "size": [
 2.4,
 7.4,
@@ -40698,7 +40698,7 @@
 "mm3": 9.7
 },
 "W display b5 green": {
-"in": "Control module/Cable display/W display b5 green",
+"in": "Control module/Cable display",
 "size": [
 2.4,
 4.8,
@@ -40712,7 +40712,7 @@
 "mm3": 12.9
 },
 "W display b6 orange": {
-"in": "Control module/Cable display/W display b6 orange",
+"in": "Control module/Cable display",
 "size": [
 2.3,
 5.7,
@@ -40726,7 +40726,7 @@
 "mm3": 11.8
 },
 "W display b7 white": {
-"in": "Control module/Cable display/W display b7 white",
+"in": "Control module/Cable display",
 "size": [
 2.0,
 4.8,
@@ -40740,7 +40740,7 @@
 "mm3": 14.6
 },
 "W display b8 violet": {
-"in": "Control module/Cable display/W display b8 violet",
+"in": "Control module/Cable display",
 "size": [
 1.3,
 4.7,
@@ -40754,7 +40754,7 @@
 "mm3": 16.2
 },
 "W display sleeve": {
-"in": "Control module/Cable display/W display sleeve",
+"in": "Control module/Cable display",
 "size": [
 12.4,
 10.0,
@@ -40768,7 +40768,7 @@
 "mm3": 333.5
 },
 "W encoder a1 red": {
-"in": "Lever module/Lever mechanism/Cable encoder/W encoder a1 red",
+"in": "Lever module/Lever mechanism/Cable encoder",
 "size": [
 1.3,
 4.3,
@@ -40781,10 +40781,10 @@
 ],
 "mm3": 12.8
 },
-"W encoder a1 red (Lever module:2/Lever mechanism:1/Cable encoder:1/W encoder a1 red)": {
-"in": "Lever module:2/Lever mechanism/Cable encoder/W encoder a1 red",
+"W encoder a1 red (Lever module:2/Lever mechanism:1/Cable encoder:1)": {
+"in": "Lever module:2/Lever mechanism/Cable encoder",
 "size": [
-1.3,
+1.2,
 4.3,
 9.7
 ],
@@ -40796,7 +40796,7 @@
 "mm3": 12.8
 },
 "W encoder a2 black": {
-"in": "Lever module/Lever mechanism/Cable encoder/W encoder a2 black",
+"in": "Lever module/Lever mechanism/Cable encoder",
 "size": [
 2.2,
 3.5,
@@ -40809,8 +40809,8 @@
 ],
 "mm3": 12.4
 },
-"W encoder a2 black (Lever module:2/Lever mechanism:1/Cable encoder:1/W encoder a2 black)": {
-"in": "Lever module:2/Lever mechanism/Cable encoder/W encoder a2 black",
+"W encoder a2 black (Lever module:2/Lever mechanism:1/Cable encoder:1)": {
+"in": "Lever module:2/Lever mechanism/Cable encoder",
 "size": [
 2.2,
 3.5,
@@ -40824,7 +40824,7 @@
 "mm3": 12.4
 },
 "W encoder a3 brown": {
-"in": "Lever module/Lever mechanism/Cable encoder/W encoder a3 brown",
+"in": "Lever module/Lever mechanism/Cable encoder",
 "size": [
 2.5,
 2.6,
@@ -40837,8 +40837,8 @@
 ],
 "mm3": 12.2
 },
-"W encoder a3 brown (Lever module:2/Lever mechanism:1/Cable encoder:1/W encoder a3 brown)": {
-"in": "Lever module:2/Lever mechanism/Cable encoder/W encoder a3 brown",
+"W encoder a3 brown (Lever module:2/Lever mechanism:1/Cable encoder:1)": {
+"in": "Lever module:2/Lever mechanism/Cable encoder",
 "size": [
 2.5,
 2.6,
@@ -40852,7 +40852,7 @@
 "mm3": 12.2
 },
 "W encoder a4 orange": {
-"in": "Lever module/Lever mechanism/Cable encoder/W encoder a4 orange",
+"in": "Lever module/Lever mechanism/Cable encoder",
 "size": [
 2.6,
 1.7,
@@ -40865,8 +40865,8 @@
 ],
 "mm3": 12.1
 },
-"W encoder a4 orange (Lever module:2/Lever mechanism:1/Cable encoder:1/W encoder a4 orange)": {
-"in": "Lever module:2/Lever mechanism/Cable encoder/W encoder a4 orange",
+"W encoder a4 orange (Lever module:2/Lever mechanism:1/Cable encoder:1)": {
+"in": "Lever module:2/Lever mechanism/Cable encoder",
 "size": [
 2.6,
 1.7,
@@ -40880,7 +40880,7 @@
 "mm3": 12.1
 },
 "W encoder a5 blue": {
-"in": "Lever module/Lever mechanism/Cable encoder/W encoder a5 blue",
+"in": "Lever module/Lever mechanism/Cable encoder",
 "size": [
 2.6,
 1.7,
@@ -40893,8 +40893,8 @@
 ],
 "mm3": 12.1
 },
-"W encoder a5 blue (Lever module:2/Lever mechanism:1/Cable encoder:1/W encoder a5 blue)": {
-"in": "Lever module:2/Lever mechanism/Cable encoder/W encoder a5 blue",
+"W encoder a5 blue (Lever module:2/Lever mechanism:1/Cable encoder:1)": {
+"in": "Lever module:2/Lever mechanism/Cable encoder",
 "size": [
 2.6,
 1.7,
@@ -40908,7 +40908,7 @@
 "mm3": 12.1
 },
 "W encoder a6 green": {
-"in": "Lever module/Lever mechanism/Cable encoder/W encoder a6 green",
+"in": "Lever module/Lever mechanism/Cable encoder",
 "size": [
 2.5,
 2.6,
@@ -40921,8 +40921,8 @@
 ],
 "mm3": 12.2
 },
-"W encoder a6 green (Lever module:2/Lever mechanism:1/Cable encoder:1/W encoder a6 green)": {
-"in": "Lever module:2/Lever mechanism/Cable encoder/W encoder a6 green",
+"W encoder a6 green (Lever module:2/Lever mechanism:1/Cable encoder:1)": {
+"in": "Lever module:2/Lever mechanism/Cable encoder",
 "size": [
 2.5,
 2.6,
@@ -40936,7 +40936,7 @@
 "mm3": 12.2
 },
 "W encoder a7 yellow": {
-"in": "Lever module/Lever mechanism/Cable encoder/W encoder a7 yellow",
+"in": "Lever module/Lever mechanism/Cable encoder",
 "size": [
 2.2,
 3.5,
@@ -40949,8 +40949,8 @@
 ],
 "mm3": 12.4
 },
-"W encoder a7 yellow (Lever module:2/Lever mechanism:1/Cable encoder:1/W encoder a7 yellow)": {
-"in": "Lever module:2/Lever mechanism/Cable encoder/W encoder a7 yellow",
+"W encoder a7 yellow (Lever module:2/Lever mechanism:1/Cable encoder:1)": {
+"in": "Lever module:2/Lever mechanism/Cable encoder",
 "size": [
 2.2,
 3.5,
@@ -40964,9 +40964,9 @@
 "mm3": 12.4
 },
 "W encoder a8 white": {
-"in": "Lever module/Lever mechanism/Cable encoder/W encoder a8 white",
+"in": "Lever module/Lever mechanism/Cable encoder",
 "size": [
-1.2,
+1.3,
 4.3,
 9.7
 ],
@@ -40977,8 +40977,8 @@
 ],
 "mm3": 12.8
 },
-"W encoder a8 white (Lever module:2/Lever mechanism:1/Cable encoder:1/W encoder a8 white)": {
-"in": "Lever module:2/Lever mechanism/Cable encoder/W encoder a8 white",
+"W encoder a8 white (Lever module:2/Lever mechanism:1/Cable encoder:1)": {
+"in": "Lever module:2/Lever mechanism/Cable encoder",
 "size": [
 1.2,
 4.3,
@@ -40992,7 +40992,7 @@
 "mm3": 12.8
 },
 "W encoder b1 red": {
-"in": "Lever module/Lever mechanism/Cable encoder/W encoder b1 red",
+"in": "Lever module/Lever mechanism/Cable encoder",
 "size": [
 8.5,
 11.4,
@@ -41005,8 +41005,8 @@
 ],
 "mm3": 17.8
 },
-"W encoder b1 red (Lever module:2/Lever mechanism:1/Cable encoder:1/W encoder b1 red)": {
-"in": "Lever module:2/Lever mechanism/Cable encoder/W encoder b1 red",
+"W encoder b1 red (Lever module:2/Lever mechanism:1/Cable encoder:1)": {
+"in": "Lever module:2/Lever mechanism/Cable encoder",
 "size": [
 8.5,
 11.4,
@@ -41020,7 +41020,7 @@
 "mm3": 17.8
 },
 "W encoder b2 black": {
-"in": "Lever module/Lever mechanism/Cable encoder/W encoder b2 black",
+"in": "Lever module/Lever mechanism/Cable encoder",
 "size": [
 6.5,
 10.8,
@@ -41033,8 +41033,8 @@
 ],
 "mm3": 15.7
 },
-"W encoder b2 black (Lever module:2/Lever mechanism:1/Cable encoder:1/W encoder b2 black)": {
-"in": "Lever module:2/Lever mechanism/Cable encoder/W encoder b2 black",
+"W encoder b2 black (Lever module:2/Lever mechanism:1/Cable encoder:1)": {
+"in": "Lever module:2/Lever mechanism/Cable encoder",
 "size": [
 6.5,
 10.8,
@@ -41048,7 +41048,7 @@
 "mm3": 15.7
 },
 "W encoder b3 brown": {
-"in": "Lever module/Lever mechanism/Cable encoder/W encoder b3 brown",
+"in": "Lever module/Lever mechanism/Cable encoder",
 "size": [
 4.4,
 12.2,
@@ -41061,8 +41061,8 @@
 ],
 "mm3": 15.6
 },
-"W encoder b3 brown (Lever module:2/Lever mechanism:1/Cable encoder:1/W encoder b3 brown)": {
-"in": "Lever module:2/Lever mechanism/Cable encoder/W encoder b3 brown",
+"W encoder b3 brown (Lever module:2/Lever mechanism:1/Cable encoder:1)": {
+"in": "Lever module:2/Lever mechanism/Cable encoder",
 "size": [
 4.4,
 12.2,
@@ -41076,7 +41076,7 @@
 "mm3": 15.6
 },
 "W encoder b4 orange": {
-"in": "Lever module/Lever mechanism/Cable encoder/W encoder b4 orange",
+"in": "Lever module/Lever mechanism/Cable encoder",
 "size": [
 2.3,
 10.5,
@@ -41089,8 +41089,8 @@
 ],
 "mm3": 13.6
 },
-"W encoder b4 orange (Lever module:2/Lever mechanism:1/Cable encoder:1/W encoder b4 orange)": {
-"in": "Lever module:2/Lever mechanism/Cable encoder/W encoder b4 orange",
+"W encoder b4 orange (Lever module:2/Lever mechanism:1/Cable encoder:1)": {
+"in": "Lever module:2/Lever mechanism/Cable encoder",
 "size": [
 2.3,
 10.5,
@@ -41104,7 +41104,7 @@
 "mm3": 13.6
 },
 "W encoder b5 blue": {
-"in": "Lever module/Lever mechanism/Cable encoder/W encoder b5 blue",
+"in": "Lever module/Lever mechanism/Cable encoder",
 "size": [
 2.3,
 12.3,
@@ -41117,8 +41117,8 @@
 ],
 "mm3": 15.1
 },
-"W encoder b5 blue (Lever module:2/Lever mechanism:1/Cable encoder:1/W encoder b5 blue)": {
-"in": "Lever module:2/Lever mechanism/Cable encoder/W encoder b5 blue",
+"W encoder b5 blue (Lever module:2/Lever mechanism:1/Cable encoder:1)": {
+"in": "Lever module:2/Lever mechanism/Cable encoder",
 "size": [
 2.3,
 12.3,
@@ -41132,7 +41132,7 @@
 "mm3": 15.1
 },
 "W encoder b6 green": {
-"in": "Lever module/Lever mechanism/Cable encoder/W encoder b6 green",
+"in": "Lever module/Lever mechanism/Cable encoder",
 "size": [
 4.4,
 10.6,
@@ -41145,8 +41145,8 @@
 ],
 "mm3": 14.3
 },
-"W encoder b6 green (Lever module:2/Lever mechanism:1/Cable encoder:1/W encoder b6 green)": {
-"in": "Lever module:2/Lever mechanism/Cable encoder/W encoder b6 green",
+"W encoder b6 green (Lever module:2/Lever mechanism:1/Cable encoder:1)": {
+"in": "Lever module:2/Lever mechanism/Cable encoder",
 "size": [
 4.4,
 10.6,
@@ -41160,7 +41160,7 @@
 "mm3": 14.3
 },
 "W encoder b7 yellow": {
-"in": "Lever module/Lever mechanism/Cable encoder/W encoder b7 yellow",
+"in": "Lever module/Lever mechanism/Cable encoder",
 "size": [
 6.5,
 12.0,
@@ -41173,8 +41173,8 @@
 ],
 "mm3": 16.6
 },
-"W encoder b7 yellow (Lever module:2/Lever mechanism:1/Cable encoder:1/W encoder b7 yellow)": {
-"in": "Lever module:2/Lever mechanism/Cable encoder/W encoder b7 yellow",
+"W encoder b7 yellow (Lever module:2/Lever mechanism:1/Cable encoder:1)": {
+"in": "Lever module:2/Lever mechanism/Cable encoder",
 "size": [
 6.5,
 12.0,
@@ -41188,7 +41188,7 @@
 "mm3": 16.6
 },
 "W encoder b8 white": {
-"in": "Lever module/Lever mechanism/Cable encoder/W encoder b8 white",
+"in": "Lever module/Lever mechanism/Cable encoder",
 "size": [
 8.5,
 11.4,
@@ -41201,8 +41201,8 @@
 ],
 "mm3": 17.8
 },
-"W encoder b8 white (Lever module:2/Lever mechanism:1/Cable encoder:1/W encoder b8 white)": {
-"in": "Lever module:2/Lever mechanism/Cable encoder/W encoder b8 white",
+"W encoder b8 white (Lever module:2/Lever mechanism:1/Cable encoder:1)": {
+"in": "Lever module:2/Lever mechanism/Cable encoder",
 "size": [
 8.5,
 11.4,
@@ -41216,7 +41216,7 @@
 "mm3": 17.8
 },
 "W encoder sleeve": {
-"in": "Lever module/Lever mechanism/Cable encoder/W encoder sleeve",
+"in": "Lever module/Lever mechanism/Cable encoder",
 "size": [
 49.6,
 40.9,
@@ -41227,10 +41227,10 @@
 64.1,
 7.5
 ],
-"mm3": 3530.4
+"mm3": 3533.5
 },
-"W encoder sleeve (Lever module:2/Lever mechanism:1/Cable encoder:1/W encoder sleeve)": {
-"in": "Lever module:2/Lever mechanism/Cable encoder/W encoder sleeve",
+"W encoder sleeve (Lever module:2/Lever mechanism:1/Cable encoder:1)": {
+"in": "Lever module:2/Lever mechanism/Cable encoder",
 "size": [
 49.6,
 40.9,
@@ -41241,10 +41241,10 @@
 64.1,
 7.5
 ],
-"mm3": 3530.4
+"mm3": 3533.5
 },
 "W knobs grey": {
-"in": "Control module/Ribbon display and knobs/W knobs grey",
+"in": "Control module/Ribbon display and knobs",
 "size": [
 61.3,
 81.0,
@@ -41258,7 +41258,7 @@
 "mm3": 2605.6
 },
 "W knobs red": {
-"in": "Control module/Ribbon display and knobs/W knobs red",
+"in": "Control module/Ribbon display and knobs",
 "size": [
 62.2,
 70.6,
@@ -41272,7 +41272,7 @@
 "mm3": 142.7
 },
 "W lid a1 white": {
-"in": "Lever module/Cable buttons/W lid a1 white",
+"in": "Lever module/Cable buttons",
 "size": [
 7.0,
 10.8,
@@ -41285,8 +41285,8 @@
 ],
 "mm3": 15.7
 },
-"W lid a1 white (Lever module:2/Cable buttons:1/W lid a1 white)": {
-"in": "Lever module:2/Cable buttons/W lid a1 white",
+"W lid a1 white (Lever module:2/Cable buttons:1)": {
+"in": "Lever module:2/Cable buttons",
 "size": [
 7.0,
 10.8,
@@ -41300,7 +41300,7 @@
 "mm3": 15.7
 },
 "W lid a2 yellow": {
-"in": "Lever module/Cable buttons/W lid a2 yellow",
+"in": "Lever module/Cable buttons",
 "size": [
 5.4,
 10.9,
@@ -41313,8 +41313,8 @@
 ],
 "mm3": 14.7
 },
-"W lid a2 yellow (Lever module:2/Cable buttons:1/W lid a2 yellow)": {
-"in": "Lever module:2/Cable buttons/W lid a2 yellow",
+"W lid a2 yellow (Lever module:2/Cable buttons:1)": {
+"in": "Lever module:2/Cable buttons",
 "size": [
 5.4,
 10.9,
@@ -41328,7 +41328,7 @@
 "mm3": 14.7
 },
 "W lid a3 green": {
-"in": "Lever module/Cable buttons/W lid a3 green",
+"in": "Lever module/Cable buttons",
 "size": [
 3.8,
 10.7,
@@ -41341,8 +41341,8 @@
 ],
 "mm3": 13.7
 },
-"W lid a3 green (Lever module:2/Cable buttons:1/W lid a3 green)": {
-"in": "Lever module:2/Cable buttons/W lid a3 green",
+"W lid a3 green (Lever module:2/Cable buttons:1)": {
+"in": "Lever module:2/Cable buttons",
 "size": [
 3.8,
 10.7,
@@ -41356,7 +41356,7 @@
 "mm3": 13.7
 },
 "W lid a4 blue": {
-"in": "Lever module/Cable buttons/W lid a4 blue",
+"in": "Lever module/Cable buttons",
 "size": [
 2.2,
 10.9,
@@ -41369,8 +41369,8 @@
 ],
 "mm3": 13.5
 },
-"W lid a4 blue (Lever module:2/Cable buttons:1/W lid a4 blue)": {
-"in": "Lever module:2/Cable buttons/W lid a4 blue",
+"W lid a4 blue (Lever module:2/Cable buttons:1)": {
+"in": "Lever module:2/Cable buttons",
 "size": [
 2.2,
 10.9,
@@ -41384,7 +41384,7 @@
 "mm3": 13.5
 },
 "W lid a5 orange": {
-"in": "Lever module/Cable buttons/W lid a5 orange",
+"in": "Lever module/Cable buttons",
 "size": [
 2.0,
 10.6,
@@ -41397,8 +41397,8 @@
 ],
 "mm3": 13.2
 },
-"W lid a5 orange (Lever module:2/Cable buttons:1/W lid a5 orange)": {
-"in": "Lever module:2/Cable buttons/W lid a5 orange",
+"W lid a5 orange (Lever module:2/Cable buttons:1)": {
+"in": "Lever module:2/Cable buttons",
 "size": [
 2.0,
 10.6,
@@ -41412,7 +41412,7 @@
 "mm3": 13.2
 },
 "W lid a6 violet": {
-"in": "Lever module/Cable buttons/W lid a6 violet",
+"in": "Lever module/Cable buttons",
 "size": [
 3.6,
 10.9,
@@ -41425,8 +41425,8 @@
 ],
 "mm3": 13.8
 },
-"W lid a6 violet (Lever module:2/Cable buttons:1/W lid a6 violet)": {
-"in": "Lever module:2/Cable buttons/W lid a6 violet",
+"W lid a6 violet (Lever module:2/Cable buttons:1)": {
+"in": "Lever module:2/Cable buttons",
 "size": [
 3.6,
 10.9,
@@ -41440,7 +41440,7 @@
 "mm3": 13.8
 },
 "W lid a7 black": {
-"in": "Lever module/Cable buttons/W lid a7 black",
+"in": "Lever module/Cable buttons",
 "size": [
 5.2,
 10.6,
@@ -41453,8 +41453,8 @@
 ],
 "mm3": 14.3
 },
-"W lid a7 black (Lever module:2/Cable buttons:1/W lid a7 black)": {
-"in": "Lever module:2/Cable buttons/W lid a7 black",
+"W lid a7 black (Lever module:2/Cable buttons:1)": {
+"in": "Lever module:2/Cable buttons",
 "size": [
 5.2,
 10.6,
@@ -41468,7 +41468,7 @@
 "mm3": 14.3
 },
 "W lid a8 red": {
-"in": "Lever module/Cable buttons/W lid a8 red",
+"in": "Lever module/Cable buttons",
 "size": [
 6.8,
 10.7,
@@ -41481,8 +41481,8 @@
 ],
 "mm3": 15.4
 },
-"W lid a8 red (Lever module:2/Cable buttons:1/W lid a8 red)": {
-"in": "Lever module:2/Cable buttons/W lid a8 red",
+"W lid a8 red (Lever module:2/Cable buttons:1)": {
+"in": "Lever module:2/Cable buttons",
 "size": [
 6.8,
 10.7,
@@ -41496,7 +41496,7 @@
 "mm3": 15.4
 },
 "W lid b1 white": {
-"in": "Lever module/Cable buttons/W lid b1 white",
+"in": "Lever module/Cable buttons",
 "size": [
 6.6,
 8.6,
@@ -41509,8 +41509,8 @@
 ],
 "mm3": 15.2
 },
-"W lid b1 white (Lever module:2/Cable buttons:1/W lid b1 white)": {
-"in": "Lever module:2/Cable buttons/W lid b1 white",
+"W lid b1 white (Lever module:2/Cable buttons:1)": {
+"in": "Lever module:2/Cable buttons",
 "size": [
 6.6,
 8.6,
@@ -41524,7 +41524,7 @@
 "mm3": 15.2
 },
 "W lid b2 yellow": {
-"in": "Lever module/Cable buttons/W lid b2 yellow",
+"in": "Lever module/Cable buttons",
 "size": [
 5.0,
 8.1,
@@ -41537,8 +41537,8 @@
 ],
 "mm3": 14.1
 },
-"W lid b2 yellow (Lever module:2/Cable buttons:1/W lid b2 yellow)": {
-"in": "Lever module:2/Cable buttons/W lid b2 yellow",
+"W lid b2 yellow (Lever module:2/Cable buttons:1)": {
+"in": "Lever module:2/Cable buttons",
 "size": [
 5.0,
 8.1,
@@ -41552,7 +41552,7 @@
 "mm3": 14.1
 },
 "W lid b3 green": {
-"in": "Lever module/Cable buttons/W lid b3 green",
+"in": "Lever module/Cable buttons",
 "size": [
 3.4,
 9.5,
@@ -41565,8 +41565,8 @@
 ],
 "mm3": 13.6
 },
-"W lid b3 green (Lever module:2/Cable buttons:1/W lid b3 green)": {
-"in": "Lever module:2/Cable buttons/W lid b3 green",
+"W lid b3 green (Lever module:2/Cable buttons:1)": {
+"in": "Lever module:2/Cable buttons",
 "size": [
 3.4,
 9.5,
@@ -41580,7 +41580,7 @@
 "mm3": 13.6
 },
 "W lid b4 blue": {
-"in": "Lever module/Cable buttons/W lid b4 blue",
+"in": "Lever module/Cable buttons",
 "size": [
 1.9,
 7.9,
@@ -41593,8 +41593,8 @@
 ],
 "mm3": 13.2
 },
-"W lid b4 blue (Lever module:2/Cable buttons:1/W lid b4 blue)": {
-"in": "Lever module:2/Cable buttons/W lid b4 blue",
+"W lid b4 blue (Lever module:2/Cable buttons:1)": {
+"in": "Lever module:2/Cable buttons",
 "size": [
 1.9,
 7.9,
@@ -41608,7 +41608,7 @@
 "mm3": 13.2
 },
 "W lid b5 orange": {
-"in": "Lever module/Cable buttons/W lid b5 orange",
+"in": "Lever module/Cable buttons",
 "size": [
 2.4,
 9.7,
@@ -41621,8 +41621,8 @@
 ],
 "mm3": 13.4
 },
-"W lid b5 orange (Lever module:2/Cable buttons:1/W lid b5 orange)": {
-"in": "Lever module:2/Cable buttons/W lid b5 orange",
+"W lid b5 orange (Lever module:2/Cable buttons:1)": {
+"in": "Lever module:2/Cable buttons",
 "size": [
 2.4,
 9.7,
@@ -41636,7 +41636,7 @@
 "mm3": 13.4
 },
 "W lid b6 violet": {
-"in": "Lever module/Cable buttons/W lid b6 violet",
+"in": "Lever module/Cable buttons",
 "size": [
 4.0,
 8.1,
@@ -41649,8 +41649,8 @@
 ],
 "mm3": 13.9
 },
-"W lid b6 violet (Lever module:2/Cable buttons:1/W lid b6 violet)": {
-"in": "Lever module:2/Cable buttons/W lid b6 violet",
+"W lid b6 violet (Lever module:2/Cable buttons:1)": {
+"in": "Lever module:2/Cable buttons",
 "size": [
 4.0,
 8.1,
@@ -41664,7 +41664,7 @@
 "mm3": 13.9
 },
 "W lid b7 black": {
-"in": "Lever module/Cable buttons/W lid b7 black",
+"in": "Lever module/Cable buttons",
 "size": [
 5.6,
 9.6,
@@ -41677,8 +41677,8 @@
 ],
 "mm3": 14.8
 },
-"W lid b7 black (Lever module:2/Cable buttons:1/W lid b7 black)": {
-"in": "Lever module:2/Cable buttons/W lid b7 black",
+"W lid b7 black (Lever module:2/Cable buttons:1)": {
+"in": "Lever module:2/Cable buttons",
 "size": [
 5.6,
 9.6,
@@ -41692,7 +41692,7 @@
 "mm3": 14.8
 },
 "W lid b8 red": {
-"in": "Lever module/Cable buttons/W lid b8 red",
+"in": "Lever module/Cable buttons",
 "size": [
 7.2,
 9.0,
@@ -41705,8 +41705,8 @@
 ],
 "mm3": 16.0
 },
-"W lid b8 red (Lever module:2/Cable buttons:1/W lid b8 red)": {
-"in": "Lever module:2/Cable buttons/W lid b8 red",
+"W lid b8 red (Lever module:2/Cable buttons:1)": {
+"in": "Lever module:2/Cable buttons",
 "size": [
 7.2,
 9.0,
@@ -41720,7 +41720,7 @@
 "mm3": 16.0
 },
 "W lid sleeve": {
-"in": "Lever module/Cable buttons/W lid sleeve",
+"in": "Lever module/Cable buttons",
 "size": [
 42.8,
 44.6,
@@ -41733,8 +41733,8 @@
 ],
 "mm3": 2368.8
 },
-"W lid sleeve (Lever module:2/Cable buttons:1/W lid sleeve)": {
-"in": "Lever module:2/Cable buttons/W lid sleeve",
+"W lid sleeve (Lever module:2/Cable buttons:1)": {
+"in": "Lever module:2/Cable buttons",
 "size": [
 42.8,
 44.6,
@@ -41748,7 +41748,7 @@
 "mm3": 2368.8
 },
 "W motor a1 red": {
-"in": "Lever module/Lever mechanism/Cable motor/W motor a1 red",
+"in": "Lever module/Lever mechanism/Cable motor",
 "size": [
 1.7,
 1.3,
@@ -41761,8 +41761,8 @@
 ],
 "mm3": 11.9
 },
-"W motor a1 red (Lever module:2/Lever mechanism:1/Cable motor:1/W motor a1 red)": {
-"in": "Lever module:2/Lever mechanism/Cable motor/W motor a1 red",
+"W motor a1 red (Lever module:2/Lever mechanism:1/Cable motor:1)": {
+"in": "Lever module:2/Lever mechanism/Cable motor",
 "size": [
 1.7,
 1.3,
@@ -41776,7 +41776,7 @@
 "mm3": 11.9
 },
 "W motor a2 black": {
-"in": "Lever module/Lever mechanism/Cable motor/W motor a2 black",
+"in": "Lever module/Lever mechanism/Cable motor",
 "size": [
 1.4,
 2.6,
@@ -41785,12 +41785,12 @@
 "at": [
 -33.3,
 62.1,
--10.3
+-10.4
 ],
 "mm3": 12.1
 },
-"W motor a2 black (Lever module:2/Lever mechanism:1/Cable motor:1/W motor a2 black)": {
-"in": "Lever module:2/Lever mechanism/Cable motor/W motor a2 black",
+"W motor a2 black (Lever module:2/Lever mechanism:1/Cable motor:1)": {
+"in": "Lever module:2/Lever mechanism/Cable motor",
 "size": [
 1.4,
 2.6,
@@ -41799,12 +41799,12 @@
 "at": [
 217.9,
 62.1,
--10.3
+-10.4
 ],
 "mm3": 12.1
 },
 "W motor a3 yellow": {
-"in": "Lever module/Lever mechanism/Cable motor/W motor a3 yellow",
+"in": "Lever module/Lever mechanism/Cable motor",
 "size": [
 1.4,
 2.6,
@@ -41813,12 +41813,12 @@
 "at": [
 -32.1,
 60.9,
--10.3
+-10.4
 ],
 "mm3": 12.1
 },
-"W motor a3 yellow (Lever module:2/Lever mechanism:1/Cable motor:1/W motor a3 yellow)": {
-"in": "Lever module:2/Lever mechanism/Cable motor/W motor a3 yellow",
+"W motor a3 yellow (Lever module:2/Lever mechanism:1/Cable motor:1)": {
+"in": "Lever module:2/Lever mechanism/Cable motor",
 "size": [
 1.4,
 2.6,
@@ -41827,12 +41827,12 @@
 "at": [
 219.1,
 60.9,
--10.3
+-10.4
 ],
 "mm3": 12.1
 },
 "W motor a4 blue": {
-"in": "Lever module/Lever mechanism/Cable motor/W motor a4 blue",
+"in": "Lever module/Lever mechanism/Cable motor",
 "size": [
 1.7,
 1.3,
@@ -41845,8 +41845,8 @@
 ],
 "mm3": 11.9
 },
-"W motor a4 blue (Lever module:2/Lever mechanism:1/Cable motor:1/W motor a4 blue)": {
-"in": "Lever module:2/Lever mechanism/Cable motor/W motor a4 blue",
+"W motor a4 blue (Lever module:2/Lever mechanism:1/Cable motor:1)": {
+"in": "Lever module:2/Lever mechanism/Cable motor",
 "size": [
 1.7,
 1.3,
@@ -41860,7 +41860,7 @@
 "mm3": 11.9
 },
 "W motor b1 red": {
-"in": "Lever module/Lever mechanism/Cable motor/W motor b1 red",
+"in": "Lever module/Lever mechanism/Cable motor",
 "size": [
 3.5,
 11.5,
@@ -41873,8 +41873,8 @@
 ],
 "mm3": 14.8
 },
-"W motor b1 red (Lever module:2/Lever mechanism:1/Cable motor:1/W motor b1 red)": {
-"in": "Lever module:2/Lever mechanism/Cable motor/W motor b1 red",
+"W motor b1 red (Lever module:2/Lever mechanism:1/Cable motor:1)": {
+"in": "Lever module:2/Lever mechanism/Cable motor",
 "size": [
 3.5,
 11.5,
@@ -41888,7 +41888,7 @@
 "mm3": 14.8
 },
 "W motor b2 black": {
-"in": "Lever module/Lever mechanism/Cable motor/W motor b2 black",
+"in": "Lever module/Lever mechanism/Cable motor",
 "size": [
 2.0,
 11.2,
@@ -41901,8 +41901,8 @@
 ],
 "mm3": 14.7
 },
-"W motor b2 black (Lever module:2/Lever mechanism:1/Cable motor:1/W motor b2 black)": {
-"in": "Lever module:2/Lever mechanism/Cable motor/W motor b2 black",
+"W motor b2 black (Lever module:2/Lever mechanism:1/Cable motor:1)": {
+"in": "Lever module:2/Lever mechanism/Cable motor",
 "size": [
 2.0,
 11.2,
@@ -41916,7 +41916,7 @@
 "mm3": 14.7
 },
 "W motor b3 yellow": {
-"in": "Lever module/Lever mechanism/Cable motor/W motor b3 yellow",
+"in": "Lever module/Lever mechanism/Cable motor",
 "size": [
 2.0,
 11.8,
@@ -41929,8 +41929,8 @@
 ],
 "mm3": 14.5
 },
-"W motor b3 yellow (Lever module:2/Lever mechanism:1/Cable motor:1/W motor b3 yellow)": {
-"in": "Lever module:2/Lever mechanism/Cable motor/W motor b3 yellow",
+"W motor b3 yellow (Lever module:2/Lever mechanism:1/Cable motor:1)": {
+"in": "Lever module:2/Lever mechanism/Cable motor",
 "size": [
 2.0,
 11.8,
@@ -41944,7 +41944,7 @@
 "mm3": 14.5
 },
 "W motor b4 blue": {
-"in": "Lever module/Lever mechanism/Cable motor/W motor b4 blue",
+"in": "Lever module/Lever mechanism/Cable motor",
 "size": [
 3.5,
 11.5,
@@ -41957,8 +41957,8 @@
 ],
 "mm3": 14.8
 },
-"W motor b4 blue (Lever module:2/Lever mechanism:1/Cable motor:1/W motor b4 blue)": {
-"in": "Lever module:2/Lever mechanism/Cable motor/W motor b4 blue",
+"W motor b4 blue (Lever module:2/Lever mechanism:1/Cable motor:1)": {
+"in": "Lever module:2/Lever mechanism/Cable motor",
 "size": [
 3.5,
 11.5,
@@ -41972,7 +41972,7 @@
 "mm3": 14.8
 },
 "W motor sleeve": {
-"in": "Lever module/Lever mechanism/Cable motor/W motor sleeve",
+"in": "Lever module/Lever mechanism/Cable motor",
 "size": [
 41.6,
 39.9,
@@ -41983,10 +41983,10 @@
 63.6,
 1.5
 ],
-"mm3": 3174.0
+"mm3": 3175.4
 },
-"W motor sleeve (Lever module:2/Lever mechanism:1/Cable motor:1/W motor sleeve)": {
-"in": "Lever module:2/Lever mechanism/Cable motor/W motor sleeve",
+"W motor sleeve (Lever module:2/Lever mechanism:1/Cable motor:1)": {
+"in": "Lever module:2/Lever mechanism/Cable motor",
 "size": [
 41.6,
 39.9,
@@ -41997,10 +41997,10 @@
 63.6,
 1.5
 ],
-"mm3": 3174.0
+"mm3": 3175.4
 },
 "W panel a1 red": {
-"in": "Control module/Cable button panel/W panel a1 red",
+"in": "Control module/Cable button panel",
 "size": [
 7.7,
 1.3,
@@ -42014,7 +42014,7 @@
 "mm3": 17.2
 },
 "W panel a2 black": {
-"in": "Control module/Cable button panel/W panel a2 black",
+"in": "Control module/Cable button panel",
 "size": [
 6.1,
 2.2,
@@ -42028,7 +42028,7 @@
 "mm3": 16.1
 },
 "W panel a3 orange": {
-"in": "Control module/Cable button panel/W panel a3 orange",
+"in": "Control module/Cable button panel",
 "size": [
 4.5,
 2.5,
@@ -42042,7 +42042,7 @@
 "mm3": 15.2
 },
 "W panel a4 black": {
-"in": "Control module/Cable button panel/W panel a4 black",
+"in": "Control module/Cable button panel",
 "size": [
 2.9,
 2.7,
@@ -42056,7 +42056,7 @@
 "mm3": 14.7
 },
 "W panel a5 white": {
-"in": "Control module/Cable button panel/W panel a5 white",
+"in": "Control module/Cable button panel",
 "size": [
 1.3,
 2.7,
@@ -42070,7 +42070,7 @@
 "mm3": 14.5
 },
 "W panel a6 black": {
-"in": "Control module/Cable button panel/W panel a6 black",
+"in": "Control module/Cable button panel",
 "size": [
 2.9,
 2.7,
@@ -42084,7 +42084,7 @@
 "mm3": 14.7
 },
 "W panel a7 green": {
-"in": "Control module/Cable button panel/W panel a7 green",
+"in": "Control module/Cable button panel",
 "size": [
 4.5,
 2.5,
@@ -42098,7 +42098,7 @@
 "mm3": 15.2
 },
 "W panel a8 black": {
-"in": "Control module/Cable button panel/W panel a8 black",
+"in": "Control module/Cable button panel",
 "size": [
 6.1,
 2.2,
@@ -42112,7 +42112,7 @@
 "mm3": 16.1
 },
 "W panel a9 yellow": {
-"in": "Control module/Cable button panel/W panel a9 yellow",
+"in": "Control module/Cable button panel",
 "size": [
 7.7,
 1.3,
@@ -42126,10 +42126,10 @@
 "mm3": 17.2
 },
 "W panel b1 red": {
-"in": "Control module/Cable button panel/W panel b1 red",
+"in": "Control module/Cable button panel",
 "size": [
 7.7,
-1.3,
+1.2,
 11.7
 ],
 "at": [
@@ -42140,7 +42140,7 @@
 "mm3": 17.2
 },
 "W panel b2 black": {
-"in": "Control module/Cable button panel/W panel b2 black",
+"in": "Control module/Cable button panel",
 "size": [
 6.1,
 2.2,
@@ -42154,7 +42154,7 @@
 "mm3": 16.1
 },
 "W panel b3 orange": {
-"in": "Control module/Cable button panel/W panel b3 orange",
+"in": "Control module/Cable button panel",
 "size": [
 4.5,
 2.5,
@@ -42168,7 +42168,7 @@
 "mm3": 15.2
 },
 "W panel b4 black": {
-"in": "Control module/Cable button panel/W panel b4 black",
+"in": "Control module/Cable button panel",
 "size": [
 2.9,
 2.7,
@@ -42182,9 +42182,9 @@
 "mm3": 14.7
 },
 "W panel b5 white": {
-"in": "Control module/Cable button panel/W panel b5 white",
+"in": "Control module/Cable button panel",
 "size": [
-1.2,
+1.3,
 2.7,
 11.7
 ],
@@ -42196,7 +42196,7 @@
 "mm3": 14.5
 },
 "W panel b6 black": {
-"in": "Control module/Cable button panel/W panel b6 black",
+"in": "Control module/Cable button panel",
 "size": [
 2.9,
 2.7,
@@ -42210,7 +42210,7 @@
 "mm3": 14.7
 },
 "W panel b7 green": {
-"in": "Control module/Cable button panel/W panel b7 green",
+"in": "Control module/Cable button panel",
 "size": [
 4.5,
 2.5,
@@ -42224,7 +42224,7 @@
 "mm3": 15.2
 },
 "W panel b8 black": {
-"in": "Control module/Cable button panel/W panel b8 black",
+"in": "Control module/Cable button panel",
 "size": [
 6.1,
 2.2,
@@ -42238,7 +42238,7 @@
 "mm3": 16.1
 },
 "W panel b9 yellow": {
-"in": "Control module/Cable button panel/W panel b9 yellow",
+"in": "Control module/Cable button panel",
 "size": [
 7.7,
 1.3,
@@ -42252,7 +42252,7 @@
 "mm3": 17.2
 },
 "W panel sleeve": {
-"in": "Control module/Cable button panel/W panel sleeve",
+"in": "Control module/Cable button panel",
 "size": [
 23.8,
 47.0,
@@ -42266,7 +42266,7 @@
 "mm3": 1914.3
 },
 "W ribbon grey": {
-"in": "Ribbon left/W ribbon grey",
+"in": "Ribbon left",
 "size": [
 64.4,
 16.5,
@@ -42280,49 +42280,49 @@
 "mm3": 637.6
 },
 "W ribbon red": {
-"in": "Ribbon left/W ribbon red",
+"in": "Ribbon left",
 "size": [
 64.4,
 17.4,
 10.3
 ],
 "at": [
-59.5,
+59.6,
 83.8,
 -36.7
 ],
 "mm3": 61.4
 },
 "W ribbon right grey": {
-"in": "Ribbon right/W ribbon right grey",
+"in": "Ribbon right",
 "size": [
 64.4,
 16.5,
 21.6
 ],
 "at": [
-191.7,
+191.6,
 84.2,
 -31.0
 ],
 "mm3": 637.6
 },
 "W ribbon right red": {
-"in": "Ribbon right/W ribbon right red",
+"in": "Ribbon right",
 "size": [
 64.4,
 17.4,
 10.3
 ],
 "at": [
-191.7,
+191.6,
 83.8,
 -36.7
 ],
 "mm3": 61.4
 },
 "W sensor a1 white": {
-"in": "Lever module/Lever mechanism/Cable temperature sensor/W sensor a1 white",
+"in": "Lever module/Lever mechanism/Cable temperature sensor",
 "size": [
 1.4,
 1.3,
@@ -42335,8 +42335,8 @@
 ],
 "mm3": 11.9
 },
-"W sensor a1 white (Lever module:2/Lever mechanism:1/Cable temperature sensor:1/W sensor a1 white)": {
-"in": "Lever module:2/Lever mechanism/Cable temperature sensor/W sensor a1 white",
+"W sensor a1 white (Lever module:2/Lever mechanism:1/Cable temperature sensor:1)": {
+"in": "Lever module:2/Lever mechanism/Cable temperature sensor",
 "size": [
 1.4,
 1.3,
@@ -42350,7 +42350,7 @@
 "mm3": 11.9
 },
 "W sensor a2 white": {
-"in": "Lever module/Lever mechanism/Cable temperature sensor/W sensor a2 white",
+"in": "Lever module/Lever mechanism/Cable temperature sensor",
 "size": [
 1.4,
 1.3,
@@ -42363,8 +42363,8 @@
 ],
 "mm3": 11.9
 },
-"W sensor a2 white (Lever module:2/Lever mechanism:1/Cable temperature sensor:1/W sensor a2 white)": {
-"in": "Lever module:2/Lever mechanism/Cable temperature sensor/W sensor a2 white",
+"W sensor a2 white (Lever module:2/Lever mechanism:1/Cable temperature sensor:1)": {
+"in": "Lever module:2/Lever mechanism/Cable temperature sensor",
 "size": [
 1.4,
 1.3,
@@ -42378,7 +42378,7 @@
 "mm3": 11.9
 },
 "W sensor b1 white": {
-"in": "Lever module/Lever mechanism/Cable temperature sensor/W sensor b1 white",
+"in": "Lever module/Lever mechanism/Cable temperature sensor",
 "size": [
 1.7,
 9.8,
@@ -42391,8 +42391,8 @@
 ],
 "mm3": 11.9
 },
-"W sensor b1 white (Lever module:2/Lever mechanism:1/Cable temperature sensor:1/W sensor b1 white)": {
-"in": "Lever module:2/Lever mechanism/Cable temperature sensor/W sensor b1 white",
+"W sensor b1 white (Lever module:2/Lever mechanism:1/Cable temperature sensor:1)": {
+"in": "Lever module:2/Lever mechanism/Cable temperature sensor",
 "size": [
 1.7,
 9.8,
@@ -42406,7 +42406,7 @@
 "mm3": 11.9
 },
 "W sensor b2 white": {
-"in": "Lever module/Lever mechanism/Cable temperature sensor/W sensor b2 white",
+"in": "Lever module/Lever mechanism/Cable temperature sensor",
 "size": [
 1.7,
 9.8,
@@ -42419,8 +42419,8 @@
 ],
 "mm3": 11.9
 },
-"W sensor b2 white (Lever module:2/Lever mechanism:1/Cable temperature sensor:1/W sensor b2 white)": {
-"in": "Lever module:2/Lever mechanism/Cable temperature sensor/W sensor b2 white",
+"W sensor b2 white (Lever module:2/Lever mechanism:1/Cable temperature sensor:1)": {
+"in": "Lever module:2/Lever mechanism/Cable temperature sensor",
 "size": [
 1.7,
 9.8,
@@ -42434,7 +42434,7 @@
 "mm3": 11.9
 },
 "W sensor lug yellow": {
-"in": "Lever module/Lever mechanism/Cable temperature sensor/W sensor lug yellow",
+"in": "Lever module/Lever mechanism/Cable temperature sensor",
 "size": [
 7.2,
 15.7,
@@ -42447,8 +42447,8 @@
 ],
 "mm3": 143.6
 },
-"W sensor lug yellow (Lever module:2/Lever mechanism:1/Cable temperature sensor:1/W sensor lug yellow)": {
-"in": "Lever module:2/Lever mechanism/Cable temperature sensor/W sensor lug yellow",
+"W sensor lug yellow (Lever module:2/Lever mechanism:1/Cable temperature sensor:1)": {
+"in": "Lever module:2/Lever mechanism/Cable temperature sensor",
 "size": [
 7.2,
 15.7,
@@ -42462,32 +42462,32 @@
 "mm3": 143.6
 },
 "W sensor sleeve": {
-"in": "Lever module/Lever mechanism/Cable temperature sensor/W sensor sleeve",
+"in": "Lever module/Lever mechanism/Cable temperature sensor",
 "size": [
-36.9,
+40.9,
 42.2,
 33.3
 ],
 "at": [
--13.2,
+-11.2,
 65.8,
-12.7
+12.6
 ],
-"mm3": 792.9
+"mm3": 859.4
 },
-"W sensor sleeve (Lever module:2/Lever mechanism:1/Cable temperature sensor:1/W sensor sleeve)": {
-"in": "Lever module:2/Lever mechanism/Cable temperature sensor/W sensor sleeve",
+"W sensor sleeve (Lever module:2/Lever mechanism:1/Cable temperature sensor:1)": {
+"in": "Lever module:2/Lever mechanism/Cable temperature sensor",
 "size": [
-36.9,
+40.9,
 42.2,
 33.3
 ],
 "at": [
-238.1,
+240.0,
 65.8,
-12.7
+12.6
 ],
-"mm3": 792.9
+"mm3": 859.4
 },
 "Washer M3 DIN125 lug L -26": {
 "in": "Lever module/Lever mechanism/Washer M3 DIN125 lug L -26",

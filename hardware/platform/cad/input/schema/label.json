@@ -1,0 +1,340 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "label",
+  "description": "The rating label. Values for its texts: {project}, {author}, {email}, {current}.",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "description": "Where this schema lies, for the editor.",
+      "type": "string",
+      "default": ""
+    },
+    "title": {
+      "type": "string"
+    },
+    "size": {
+      "description": "Width and height, mm.",
+      "type": "array",
+      "items": {
+        "type": "number",
+        "format": "double"
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "current": {
+      "description": "{current} of a desk with two motor levers, and with the flag --three.",
+      "type": "string"
+    },
+    "current_three_levers": {
+      "type": "string"
+    },
+    "draw": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Element"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "title",
+    "size",
+    "current",
+    "current_three_levers",
+    "draw"
+  ],
+  "$defs": {
+    "Element": {
+      "description": "One thing on a page.",
+      "oneOf": [
+        {
+          "description": "{name} stands for a value that the command knows.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "text"
+            },
+            "at": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "format": "double"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "text": {
+              "type": "string"
+            },
+            "size": {
+              "description": "Height of the letters: mm on the label, points on the cable order.",
+              "type": "number",
+              "format": "double"
+            },
+            "weight": {
+              "$ref": "#/$defs/Thickness"
+            },
+            "align": {
+              "$ref": "#/$defs/Side"
+            },
+            "then": {
+              "description": "Drawn behind the text: 0, 0 is where it ends.",
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Element"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "at",
+            "text",
+            "size"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "line"
+            },
+            "from": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "format": "double"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "to": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "format": "double"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "width": {
+              "type": "number",
+              "format": "double"
+            },
+            "color": {
+              "description": "A name from the colours of the file. Without it black.",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "from",
+            "to",
+            "width"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "box"
+            },
+            "at": {
+              "description": "The lower left corner.",
+              "type": "array",
+              "items": {
+                "type": "number",
+                "format": "double"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "size": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "format": "double"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "line": {
+              "description": "Of the line around it. Without it the box is black.",
+              "type": [
+                "number",
+                "null"
+              ],
+              "format": "double"
+            },
+            "round": {
+              "description": "Radius of the corners, only with a line.",
+              "type": "number",
+              "format": "double",
+              "default": 0.0
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "at",
+            "size"
+          ]
+        },
+        {
+          "description": "Black.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "circle"
+            },
+            "middle": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "format": "double"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "radius": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "middle",
+            "radius"
+          ]
+        },
+        {
+          "description": "The left half of a circle, a letter C.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "half_circle"
+            },
+            "middle": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "format": "double"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "radius": {
+              "type": "number",
+              "format": "double"
+            },
+            "line": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "middle",
+            "radius",
+            "line"
+          ]
+        },
+        {
+          "description": "More things with a place and a scale of their own.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "group"
+            },
+            "at": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "format": "double"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "scale": {
+              "type": "number",
+              "format": "double",
+              "default": 1.0
+            },
+            "ends": {
+              "$ref": "#/$defs/Ends"
+            },
+            "only": {
+              "description": "Drawn only then.",
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Condition"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "draw": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Element"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "at",
+            "draw"
+          ]
+        }
+      ]
+    },
+    "Thickness": {
+      "type": "string",
+      "enum": [
+        "plain",
+        "bold"
+      ]
+    },
+    "Side": {
+      "description": "Which side of the text stands at its place.",
+      "type": "string",
+      "enum": [
+        "left",
+        "middle",
+        "right"
+      ]
+    },
+    "Ends": {
+      "description": "Of the lines.",
+      "type": "string",
+      "enum": [
+        "flat",
+        "round"
+      ]
+    },
+    "Condition": {
+      "oneOf": [
+        {
+          "description": "With the flag --ce.",
+          "type": "string",
+          "const": "ce"
+        }
+      ]
+    }
+  }
+}

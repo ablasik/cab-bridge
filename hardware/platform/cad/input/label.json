@@ -1,0 +1,72 @@
+{
+    "$schema": "schema/label.json",
+    "title": "DragonBridge desk, rating label",
+    "size": [70, 40],
+    "current": "1.5 A",
+    "current_three_levers": "2.25 A",
+    "draw": [
+        { "kind": "box", "at": [0.3, 0.3], "size": [69.4, 39.4], "line": 0.2, "round": 2 },
+        { "kind": "text", "at": [4, 33.2], "text": "{project}", "size": 4.6, "weight": "bold" },
+        { "kind": "text", "at": [4, 29.4], "text": "Control desk for a train simulator", "size": 2.5 },
+        {
+            "kind": "text",
+            "at": [4, 24.6],
+            "text": "Input  USB-C Power Delivery  20 V",
+            "size": 2.5,
+            "weight": "bold",
+            "then": [
+                { "kind": "line", "from": [0.8, 1.1], "to": [3.2, 1.1], "width": 0.25 },
+                { "kind": "line", "from": [0.8, 0.5], "to": [1.4, 0.5], "width": 0.25 },
+                { "kind": "line", "from": [1.7, 0.5], "to": [2.3, 0.5], "width": 0.25 },
+                { "kind": "line", "from": [2.6, 0.5], "to": [3.2, 0.5], "width": 0.25 },
+                { "kind": "text", "at": [4, 0], "text": "{current}", "size": 2.5, "weight": "bold" }
+            ]
+        },
+        { "kind": "text", "at": [4, 19.4], "text": "Serial no.", "size": 2.1 },
+        { "kind": "line", "from": [17, 19.1], "to": [46, 19.1], "width": 0.15 },
+        { "kind": "text", "at": [4, 14.4], "text": "Address", "size": 2.1 },
+        { "kind": "line", "from": [17, 14.1], "to": [46, 14.1], "width": 0.15 },
+        { "kind": "text", "at": [4, 7.6], "text": "{author}", "size": 2.1 },
+        { "kind": "text", "at": [4, 4.6], "text": "{email}", "size": 2.1 },
+        {
+            "kind": "group",
+            "at": [62, 4],
+            "scale": 0.9,
+            "draw": [
+                { "kind": "box", "at": [-3.4, 0], "size": [6.8, 1.4] },
+                {
+                    "kind": "group",
+                    "at": [0, 2.4],
+                    "ends": "round",
+                    "draw": [
+                        { "kind": "line", "from": [-2.3, 7.6], "to": [-1.8, 1.4], "width": 0.35 },
+                        { "kind": "line", "from": [2.3, 7.6], "to": [1.8, 1.4], "width": 0.35 },
+                        { "kind": "line", "from": [-1.8, 1.4], "to": [1.2, 1.4], "width": 0.35 },
+                        { "kind": "line", "from": [-2.8, 7.6], "to": [2.8, 7.6], "width": 0.35 },
+                        { "kind": "line", "from": [-2.5, 7.6], "to": [-2.1, 8.5], "width": 0.35 },
+                        { "kind": "line", "from": [2.5, 7.6], "to": [2.1, 8.5], "width": 0.35 },
+                        { "kind": "line", "from": [-2.1, 8.5], "to": [2.1, 8.5], "width": 0.35 },
+                        { "kind": "line", "from": [-0.7, 8.5], "to": [-0.7, 9], "width": 0.35 },
+                        { "kind": "line", "from": [0.7, 8.5], "to": [0.7, 9], "width": 0.35 },
+                        { "kind": "line", "from": [-0.7, 9], "to": [0.7, 9], "width": 0.35 },
+                        { "kind": "box", "at": [-1.2, 5.6], "size": [2.4, 0.9], "line": 0.35 },
+                        { "kind": "circle", "middle": [1.7, 1], "radius": 0.975 },
+                        { "kind": "line", "from": [-3.6, 0.2], "to": [3.6, 9.4], "width": 0.45 },
+                        { "kind": "line", "from": [-3.6, 9.4], "to": [3.6, 0.2], "width": 0.45 }
+                    ]
+                }
+            ]
+        },
+        {
+            "kind": "group",
+            "at": [47.5, 5],
+            "scale": 0.3,
+            "only": "ce",
+            "draw": [
+                { "kind": "half_circle", "middle": [10, 10], "radius": 8.5, "line": 3 },
+                { "kind": "half_circle", "middle": [27, 10], "radius": 8.5, "line": 3 },
+                { "kind": "line", "from": [18.5, 10], "to": [26, 10], "width": 3 }
+            ]
+        }
+    ]
+}

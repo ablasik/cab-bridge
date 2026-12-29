@@ -1,0 +1,28 @@
+{
+    "$schema": "schema/service.json",
+    "spare": 20,
+    "jobs": [
+        {
+            "what": "button panel, front edge up 70 degrees",
+            "cables": ["panel"],
+            "moves": "end",
+            "turn": { "degrees": 70, "about": {"y": 44, "z": 34} }
+        },
+        { "what": "display unit 60 mm up", "cables": ["knobs"], "moves": "end", "move": [0, 0, 60] },
+        {
+            "what": "plate with three buttons 50 mm off its slope",
+            "cables": ["lid"],
+            "moves": "end",
+            "move": [0, -32.9, 37.65],
+            "tied": [38.5, 68, -27]
+        },
+        {
+            "what": "lever unit above the opening",
+            "cables": ["motor", "encoder", "sensor"],
+            "moves": "start",
+            "turn": { "degrees": 48, "about": {"y": 0, "z": -10} },
+            "move": [0, -78, 126],
+            "edge": { "y": 44, "z": 30 }
+        }
+    ]
+}

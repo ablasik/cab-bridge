@@ -1,0 +1,102 @@
+{
+    "$schema": "schema/boards.json",
+    "thickness": 1.6,
+    "boards": [
+        {
+            "board": "panel",
+            "file": "panel-board",
+            "prefix": "Panel",
+            "body": "PCB panel",
+            "origin": [125.6, 0, 15.8],
+            "lean": 0
+        },
+        {
+            "board": "main",
+            "file": "main-board",
+            "prefix": "Main",
+            "body": "PCB main",
+            "origin": [125.6, 2.3, -50.9],
+            "lean": 0
+        },
+        {
+            "board": "lever",
+            "file": "lever-board",
+            "prefix": "Lever board",
+            "body": "PCB lever",
+            "origin": [0, 101.5, 0],
+            "lean": 90
+        },
+        {
+            "board": "knobs",
+            "file": "knob-board",
+            "prefix": "Knobs",
+            "body": "PCB knobs",
+            "origin": [125.6, 90.491795146, 62.8902429],
+            "lean": 57,
+            "in_desk": [125.6, 91.2135, 64.001]
+        },
+        {
+            "board": "lid",
+            "file": "button-board",
+            "prefix": "Direction",
+            "body": "PCB direction",
+            "origin": [0, 101.048755513, 41.346413193],
+            "lean": 41.185925166
+        }
+    ],
+    "own_files": ["ONPOW_GQ16F", "BOURNS_PEC11R_4"],
+    "only": { "PICO_SOCKET": [" socket", " header", " pin"] },
+    "plugs": [
+        {
+            "footprint": "^JST_.*_XH",
+            "name": " XH plug",
+            "gap": 1.25,
+            "end": 1.6,
+            "low": [-2.55, 1.25],
+            "high": [1.5, 9.8]
+        },
+        { "footprint": "^JST_S", "name": " PH plug", "gap": 1, "end": 1, "low": [-8.25, 0.8], "high": [-1.3, 4] },
+        { "footprint": "^JST_", "name": " PH plug", "gap": 1, "end": 1, "low": [-2.15, 1.05], "high": [1.05, 8] }
+    ],
+    "laminate": "FR-4 black",
+    "plug": "Nylon ivory",
+    "materials": [
+        { "name": "Moulded plastic black", "density": 1.5, "color": "#1c1d20", "metallic": 0, "roughness": 0.6 },
+        { "name": "Plated metal", "density": 8.4, "color": "#c9ccd0", "metallic": 0.8, "roughness": 0.35 },
+        { "name": "Capacitor ceramic", "density": 5.8, "color": "#9e805c", "metallic": 0, "roughness": 0.6 },
+        { "name": "Gold-plated contact", "density": 8.5, "color": "#d8b04a", "metallic": 0.9, "roughness": 0.3 },
+        { "name": "PTC fuse", "density": 1.9, "color": "#1f5933", "metallic": 0, "roughness": 0.6 },
+        { "name": "Moulded plastic white", "density": 1.5, "color": "#edede8", "metallic": 0, "roughness": 0.5 },
+        { "name": "Nylon ivory", "density": 1.14, "color": "#ece9df", "metallic": 0, "roughness": 0.5 },
+        { "name": "FR-4 green", "density": 1.85, "color": "#1f6b3a", "metallic": 0, "roughness": 0.5 },
+        { "name": "Ferrite", "density": 4.8, "color": "#3d4045", "metallic": 0.2, "roughness": 0.6 },
+        {
+            "name": "FR-4 black",
+            "density": 1.85,
+            "color": "#141518",
+            "metallic": 0,
+            "roughness": 0.5,
+            "by_name_only": true
+        },
+        {
+            "name": "Resistor ceramic",
+            "density": 3.8,
+            "color": "#edede8",
+            "metallic": 0,
+            "roughness": 0.5,
+            "by_name_only": true
+        },
+        {
+            "name": "Aluminium",
+            "density": 2.7,
+            "color": "#c4c7cb",
+            "metallic": 1,
+            "roughness": 0.42,
+            "by_name_only": true
+        }
+    ],
+    "exceptions": [
+        { "body": " R[^ ]*$", "looks": "Moulded plastic white", "is": "Resistor ceramic" },
+        { "body": " C.* can$", "is": "Aluminium" }
+    ]
+}

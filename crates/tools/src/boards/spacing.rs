@@ -1,7 +1,9 @@
 //! Room between solder joints, and no part under or inside another one. The footprints have no courtyard, so KiCad does
 //! not see that. Read its list after a change of the placement.
 
-use super::kicad::{Board, Edges, Hole, Part, right_angle};
+use geo::Coord;
+
+use super::kicad::{Board, Edges, Hole, Part, Size, Turn, right_angle};
 use crate::{Done, Error};
 
 /// Bodies larger than their pads: left, lower, right and upper edge from the middle, in the direction in which the model
@@ -72,7 +74,8 @@ fn cross(a: &Edges, b: &Edges) -> bool {
     a.right > b.left && a.left < b.right && a.upper > b.lower && a.lower < b.upper
 }
 
-fn around(x: f64, y: f64, (w, h): (f64, f64)) -> Edges {
+fn around(Coord { x, y }: Coord, size: Size) -> Edges {
+    let (w, h) = (size.width, size.height);
     Edges {
         left: x - w / 2.0,
         lower: y - h / 2.0,
@@ -81,20 +84,34 @@ fn around(x: f64, y: f64, (w, h): (f64, f64)) -> Edges {
     }
 }
 
+/// A place without a size.
+fn spot(x: f64, y: f64) -> Edges {
+    around(
+        Coord { x, y },
+        Size {
+            width: 0.0,
+            height: 0.0,
+        },
+    )
+}
+
 /// The body as it lies on its board. None: a small part, the sockets of the Pico or a button.
 fn body_of(p: &Part) -> Result<Option<Edges>, Error> {
     let Some(Body { edges: e, .. }) = BODIES.iter().find(|b| b.footprint == p.fp) else {
         return Ok(None);
     };
-    let (c, s) = right_angle(p.angle)?;
+    let Turn { cos: c, sin: s } = right_angle(p.angle)?;
     let k = if p.front { 1.0 } else { -1.0 };
-    let turn = |u: f64, v: f64| (p.x + k * (c * u - s * v), p.y + s * u + c * v);
+    let turn = |u: f64, v: f64| Coord {
+        x: p.x + k * (c * u - s * v),
+        y: p.y + s * u + c * v,
+    };
     let (a, b) = (turn(e.left, e.lower), turn(e.right, e.upper));
     Ok(Some(Edges {
-        left: a.0.min(b.0),
-        lower: a.1.min(b.1),
-        right: a.0.max(b.0),
-        upper: a.1.max(b.1),
+        left: a.x.min(b.x),
+        lower: a.y.min(b.y),
+        right: a.x.max(b.x),
+        upper: a.y.max(b.y),
     }))
 }
 
@@ -114,7 +131,7 @@ struct Close {
 
 impl std::fmt::Debug for Close {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let Close { gap, a, b, .. } = self;
+        let Self { gap, a, b, .. } = self;
         match self.distance {
             Some(distance) => write!(f, "({distance:?}, {gap:?}, {a:?}, {b:?})"),
             None => write!(f, "({gap:?}, {a:?}, {b:?})"),
@@ -130,9 +147,9 @@ fn joints(b: &Board) -> Vec<Close> {
     let pads: Vec<_> = pads.filter(|p| p.1.kind.through()).collect();
     let mut out = vec![];
     for (i, (p, a)) in pads.iter().enumerate() {
-        for (q, c) in &pads[i + 1..] {
+        for (q, c) in pads.iter().skip(i + 1) {
             let d = (a.x - c.x).hypot(a.y - c.y);
-            let gap = d - a.kind.size().1 / 2.0 - c.kind.size().1 / 2.0;
+            let gap = d - a.kind.size().height / 2.0 - c.kind.size().height / 2.0;
             if p.reference != q.reference && (d < 3.0 || gap < 0.8) {
                 let label = |p: &Part, number: &str| format!("{}.{number}", p.reference);
                 out.push(Close {
@@ -161,12 +178,11 @@ fn overlaps(b: &Board) -> Result<Vec<String>, Error> {
             for pad in &c.pads {
                 let through = pad.kind.through();
                 // A round pad is as wide as high here.
-                let size = if through {
-                    (pad.kind.size().1, pad.kind.size().1)
-                } else {
-                    pad.kind.size()
-                };
-                let e = around(pad.x, pad.y, size);
+                let mut size = pad.kind.size();
+                if through {
+                    size.width = size.height;
+                }
+                let e = around(Coord { x: pad.x, y: pad.y }, size);
                 let inside = e.right > k.left + 0.01
                     && e.left < k.right - 0.01
                     && e.upper > k.lower + 0.01
@@ -185,7 +201,7 @@ fn overlaps(b: &Board) -> Result<Vec<String>, Error> {
             }
         }
         for Hole { x, y, .. } in &b.holes {
-            if apart(&k, &around(*x, *y, (0.0, 0.0))) < 1.95 {
+            if apart(&k, &spot(*x, *y)) < 1.95 {
                 out.push(format!("{} against the screw at {x:?},{y:?}", p.reference));
             }
         }
@@ -199,7 +215,7 @@ fn crooked(b: &Board) -> Vec<String> {
     let small: Vec<&Part> = b.parts.iter().filter(small).collect();
     let mut out = vec![];
     for (i, u) in small.iter().enumerate() {
-        for v in &small[i + 1..] {
+        for v in small.iter().skip(i + 1) {
             let (x, y) = ((u.x - v.x).abs(), (u.y - v.y).abs());
             for (off, along) in [(x, y), (y, x)] {
                 if 0.02 < off && off < 0.6 && along < 9.0 {
@@ -211,36 +227,49 @@ fn crooked(b: &Board) -> Vec<String> {
     out
 }
 
+/// A part with the box around its body and pads.
+struct Extent<'a> {
+    part: &'a Part,
+    edges: Edges,
+}
+
+fn extent(p: &Part) -> Result<Extent<'_>, Error> {
+    let mut e = body_of(p)?.unwrap_or(Edges {
+        left: f64::INFINITY,
+        lower: f64::INFINITY,
+        right: -f64::INFINITY,
+        upper: -f64::INFINITY,
+    });
+    for pad in &p.pads {
+        let pad = around(Coord { x: pad.x, y: pad.y }, pad.kind.size());
+        e = Edges {
+            left: e.left.min(pad.left),
+            lower: e.lower.min(pad.lower),
+            right: e.right.max(pad.right),
+            upper: e.upper.max(pad.upper),
+        };
+    }
+    Ok(Extent { part: p, edges: e })
+}
+
 /// Parts closer than 1 mm, bodies and pads together: only where the legs of a chip force it. Nothing counts that stands
 /// under the Pico.
 fn close(b: &Board) -> Result<Vec<Close>, Error> {
-    let mut all: Vec<(&Part, Edges)> = vec![];
-    for p in &b.parts {
-        let mut e = body_of(p)?.unwrap_or(Edges {
-            left: f64::INFINITY,
-            lower: f64::INFINITY,
-            right: -f64::INFINITY,
-            upper: -f64::INFINITY,
-        });
-        for pad in &p.pads {
-            let pad = around(pad.x, pad.y, pad.kind.size());
-            e = Edges {
-                left: e.left.min(pad.left),
-                lower: e.lower.min(pad.lower),
-                right: e.right.max(pad.right),
-                upper: e.upper.max(pad.upper),
-            };
-        }
-        all.push((p, e));
-    }
-    let pico = all.iter().find(|a| a.0.reference == "A1").map(|a| a.1);
+    let all = b.parts.iter().map(extent).collect::<Result<Vec<_>, _>>()?;
+    let pico = all
+        .iter()
+        .find(|a| a.part.reference == "A1")
+        .map(|a| a.edges);
     let under = |e: &Edges| {
-        let (x, y) = ((e.left + e.right) / 2.0, (e.lower + e.upper) / 2.0);
+        let (x, y) = (
+            f64::midpoint(e.left, e.right),
+            f64::midpoint(e.lower, e.upper),
+        );
         pico.is_some_and(|p| p.left < x && x < p.right && p.lower < y && y < p.upper)
     };
     let mut out = vec![];
-    for (p, e) in &all {
-        for (q, f) in &all {
+    for Extent { part: p, edges: e } in &all {
+        for Extent { part: q, edges: f } in &all {
             let (a, c) = (&p.reference, &q.reference);
             let with_pico = a == "A1" || c == "A1";
             if a >= c || p.front != q.front || (with_pico && (under(e) || under(f))) {
@@ -266,11 +295,8 @@ fn at_screws(b: &Board) -> Vec<String> {
     for p in &b.parts {
         for pad in p.pads.iter().filter(|p| !p.kind.through()) {
             for Hole { x, y, .. } in &b.holes {
-                if apart(
-                    &around(pad.x, pad.y, pad.kind.size()),
-                    &around(*x, *y, (0.0, 0.0)),
-                ) < 3.0
-                {
+                let at = Coord { x: pad.x, y: pad.y };
+                if apart(&around(at, pad.kind.size()), &spot(*x, *y)) < 3.0 {
                     out.push(format!("{}.{}", p.reference, pad.number));
                 }
             }

@@ -1,4 +1,4 @@
-//! The settings page of the firmware without a board: http://localhost:8123/?scene=fresh&tab=4 with the scene fresh, good,
+//! The settings page of the firmware without a board: <http://localhost:8123/?scene=fresh&tab=4> with the scene fresh, good,
 //! faults or panel.
 
 use std::fs;
@@ -38,9 +38,9 @@ fn serve(binary: &Path) -> Done {
     .join("\n");
     let server = Server::http("127.0.0.1:8123").map_err(|e| e.to_string())?;
     println!("http://localhost:8123/?tab=4");
-    let (mut scene, mut lamp) = ("fresh".to_string(), "-1".to_string());
+    let (mut scene, mut lamp) = ("fresh".to_owned(), "-1".to_owned());
     for mut request in server.incoming_requests() {
-        let url = request.url().to_string();
+        let url = request.url().to_owned();
         let (path, query) = url.split_once('?').unwrap_or((&url, ""));
         let mut body = String::new();
         request.as_reader().read_to_string(&mut body)?;
@@ -60,7 +60,7 @@ fn serve(binary: &Path) -> Done {
                 script.clone().into_bytes()
             }
             "/lamps" => {
-                lamp = value(sent, "only").unwrap_or("-1".into());
+                lamp = value(sent, "only").unwrap_or_else(|| "-1".into());
                 Vec::new()
             }
             _ if *request.method() == Method::Post => Vec::new(),
@@ -73,14 +73,16 @@ fn serve(binary: &Path) -> Done {
                     "/live" => "live",
                     _ => "all",
                 };
-                let language = value(sent, "language").unwrap_or("0".into());
-                let tab = value(sent, "tab").unwrap_or("0".into());
+                let language = value(sent, "language").unwrap_or_else(|| "0".into());
+                let tab = value(sent, "tab").unwrap_or_else(|| "0".into());
                 page(binary, &[&scene, part, &language, &tab, &lamp])?
             }
         };
         let header = Header::from_bytes("Content-Type", kind).map_err(|()| "a wrong header")?;
         // A browser that went away is no reason to stop.
-        let _ = request.respond(Response::from_data(answer).with_header(header));
+        if let Err(e) = request.respond(Response::from_data(answer).with_header(header)) {
+            println!("{path}: {e}");
+        }
     }
     Ok(())
 }

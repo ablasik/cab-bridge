@@ -1,0 +1,251 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "boards",
+  "description": "boards.json: where the boards sit in the desk and of what they are made.",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "description": "Where this schema lies, for the editor.",
+      "type": "string",
+      "default": ""
+    },
+    "thickness": {
+      "description": "Of the laminate, mm.",
+      "type": "number",
+      "format": "double"
+    },
+    "boards": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Place"
+      }
+    },
+    "own_files": {
+      "description": "Footprints that are files of their own in the desk.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "only": {
+      "description": "Footprints of whose model only these solids are taken.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "plugs": {
+      "description": "Blocks for the plugs in the headers. The first whose footprint fits.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/PlugShape"
+      }
+    },
+    "laminate": {
+      "description": "Materials of the laminate and the plugs.",
+      "type": "string"
+    },
+    "plug": {
+      "type": "string"
+    },
+    "materials": {
+      "description": "The same names in every file of the desk.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Look"
+      }
+    },
+    "exceptions": {
+      "description": "Bodies that look like one material and are of another.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Exception"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "thickness",
+    "boards",
+    "own_files",
+    "only",
+    "plugs",
+    "laminate",
+    "plug",
+    "materials",
+    "exceptions"
+  ],
+  "$defs": {
+    "Place": {
+      "description": "Where a board sits in the desk.",
+      "type": "object",
+      "properties": {
+        "board": {
+          "type": "string"
+        },
+        "file": {
+          "description": "Name of its part file.",
+          "type": "string"
+        },
+        "prefix": {
+          "description": "Before the names of its parts.",
+          "type": "string"
+        },
+        "body": {
+          "description": "Name of the board itself.",
+          "type": "string"
+        },
+        "origin": {
+          "description": "Where x 0 and y 0 of the board lie on its front, in its part file.",
+          "type": "array",
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "lean": {
+          "description": "Degrees that its front leans from looking up towards the driver.",
+          "type": "number",
+          "format": "double"
+        },
+        "in_desk": {
+          "description": "The same place in the desk, when the part file is linked at another one.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "board",
+        "file",
+        "prefix",
+        "body",
+        "origin",
+        "lean"
+      ]
+    },
+    "PlugShape": {
+      "type": "object",
+      "properties": {
+        "footprint": {
+          "description": "Regular expression.",
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "gap": {
+          "description": "Half its width: so much for every gap between two contacts, and at the end.",
+          "type": "number",
+          "format": "double"
+        },
+        "end": {
+          "type": "number",
+          "format": "double"
+        },
+        "low": {
+          "description": "Across the row and up: two corners.",
+          "type": "array",
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "high": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "footprint",
+        "name",
+        "gap",
+        "end",
+        "low",
+        "high"
+      ]
+    },
+    "Look": {
+      "description": "How a material looks.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "density": {
+          "description": "g/cm³",
+          "type": "number",
+          "format": "double"
+        },
+        "color": {
+          "type": "string"
+        },
+        "metallic": {
+          "type": "number",
+          "format": "double"
+        },
+        "roughness": {
+          "type": "number",
+          "format": "double"
+        },
+        "by_name_only": {
+          "description": "The solids of the models are told by their colour, but not these.",
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "density",
+        "color",
+        "metallic",
+        "roughness"
+      ]
+    },
+    "Exception": {
+      "type": "object",
+      "properties": {
+        "body": {
+          "description": "Regular expression for the name of the body.",
+          "type": "string"
+        },
+        "looks": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "is": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "body",
+        "is"
+      ]
+    }
+  }
+}

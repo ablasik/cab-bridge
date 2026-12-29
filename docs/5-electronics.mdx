@@ -362,7 +362,7 @@ The code is in `crates/tools/src/boards/`: `kicad.rs` reads the projects for all
 3. `cargo tool board save NAME`. KiCad may stay open, only what is saved counts.
 4. `cargo tool tables` fills the tables of the documents.
 
-A new assembled part needs a matching entry in `JLCPCB.kicad_sym` and a verified orientation in `zero` of `jlc.rs` for polar or asymmetric parts, its mounting direction in `WAY` of `tables.rs`, and a 3D model from `hardware/platform/cad/models.py`, whose name is the name of the footprint for the tools. They take parts at right angles only.
+A new assembled part needs a matching entry in `JLCPCB.kicad_sym` and a verified orientation in `zero` of `jlc.rs` for polar or asymmetric parts, its mounting direction in `mounting` of `hardware/platform/parts.json`, and a 3D model in `hardware/platform/pcb/kicad/3dmodels/` (see [CAD commands](6-design.mdx#cad-commands)), whose name is the name of the footprint for the tools. They take parts at right angles only.
 
 #### Run the checks
 

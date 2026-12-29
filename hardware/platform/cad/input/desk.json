@@ -1,0 +1,14 @@
+{
+    "$schema": "schema/desk.json",
+    "model": "dragonbridge-desk.sc",
+    "public": "dragonbridge-desk-public.sc",
+    "project": "DragonBridge",
+    "description": "Modular control desk for train simulators",
+    "author": "Andrzej Błasik",
+    "email": "andrzej.blasik@icloud.com",
+    "license": "CC BY-NC-SA 4.0",
+    "levers": ["Drive lever", "Brake lever"],
+    "not_in_desk": "Other levers",
+    "aids": "Print strip",
+    "mirrored": { "End cheek L": "End cheek R" }
+}

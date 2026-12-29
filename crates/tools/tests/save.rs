@@ -36,5 +36,14 @@ fn a_failed_check_leaves_the_saved_files_alone() {
     ] {
         assert!(help(board(&args)), "{args:?}");
     }
-    assert!(before == saved(&pcb));
+    let mut changed = saved(&pcb);
+    for (file, content) in &before {
+        if changed.get(file) == Some(content) {
+            changed.remove(file);
+        } else {
+            changed.entry(file.clone()).or_default();
+        }
+    }
+    let changed: Vec<_> = changed.keys().collect();
+    assert!(changed.is_empty(), "{changed:?}");
 }

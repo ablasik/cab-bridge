@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "desk",
+  "description": "What all commands share, desk.json.",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "description": "Where this schema lies, for the editor.",
+      "type": "string",
+      "default": ""
+    },
+    "model": {
+      "description": "Files beside the folder cad/.",
+      "type": "string"
+    },
+    "public": {
+      "type": "string"
+    },
+    "project": {
+      "type": "string"
+    },
+    "author": {
+      "type": "string"
+    },
+    "email": {
+      "type": "string"
+    },
+    "license": {
+      "type": "string"
+    },
+    "description": {
+      "description": "What it is, in one line.",
+      "type": "string"
+    },
+    "levers": {
+      "description": "Joints that turn a lever.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "not_in_desk": {
+      "description": "Component with the levers that are drawn but not in this desk.",
+      "type": "string"
+    },
+    "aids": {
+      "description": "Beginning of the names of what is cut off before use.",
+      "type": "string"
+    },
+    "mirrored": {
+      "description": "Bodies that mirror another one and look like it.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "model",
+    "public",
+    "project",
+    "author",
+    "email",
+    "license",
+    "description",
+    "levers",
+    "not_in_desk",
+    "aids",
+    "mirrored"
+  ]
+}

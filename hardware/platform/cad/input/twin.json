@@ -1,0 +1,40 @@
+{
+    "$schema": "schema/twin.json",
+    "lean": 57,
+    "chord": 0.05,
+    "finish": [
+        { "material": "PETG-CF Dusk Blue", "roughness": 0.59, "metallic": 0 },
+        { "material": "PETG black", "roughness": 0.39, "metallic": 0 },
+        { "material": "PETG yellow", "roughness": 0.36, "metallic": 0 },
+        { "material": "PETG red", "roughness": 0.54, "metallic": 0 },
+        { "material": "PETG white", "roughness": 0.54, "metallic": 0 },
+        { "material": "Aluminium black anodised", "roughness": 0.43, "metallic": 0.65 },
+        { "material": "Polyurethane clear", "roughness": 0.48, "metallic": 0 }
+    ],
+    "buttons": {
+        "ring": "GQ16 ring",
+        "body": "GQ16 body",
+        "numbers": [3, 4, 5, 8, 10, 7, 6, 11, 60, 61, 62, 63, 2, 1, 0, 38, 37, 36],
+        "cap": { "radius": 4.73, "depth": 0.35 }
+    },
+    "knobs": ["knob_menu", "knob_lights"],
+    "parts": { "drive_black": 3, "brake_black": 4 },
+    "meshes": [
+        { "body": "^(Panel N[2-6] |Grip G[14] )", "mesh": null },
+        { "body": "^Knob lights$", "mesh": "knob_lights" },
+        { "body": "^Knob menu$", "mesh": "knob_menu" },
+        { "body": "^Alerter ring$", "mesh": "alerter" },
+        { "body": "^LCD 3.5 image$", "mesh": "image" },
+        { "body": "^LCD 3.5 glass$", "mesh": "glass" },
+        { "body": "legend red", "mesh": "red" },
+        { "body": "legend", "mesh": "ink" },
+        { "body": "^(Housing|Control |Side cover|Panel N)", "mesh": "navy" },
+        { "body": "^Grip G3 cap$", "mesh": "drive_yellow" },
+        { "body": "^(Grip |Rotor|Stem H60).*(G2|Brake kit)|^Grip G2", "mesh": "brake_black" },
+        { "body": "^(Grip |Rotor|Stem H60)", "mesh": "drive_black" },
+        { "body": "^(Display plate|Start plate|Direction plate|End cheek|Guide)", "mesh": "black" },
+        { "body": "^Rubber foot", "mesh": "feet" },
+        { "body": "^Body(161|162|165|166)([^A-Za-z0-9_]|$)", "mesh": "blackSteel" },
+        { "body": "^(Body163([^A-Za-z0-9_]|$)|Screw M2x6)", "mesh": "steel" }
+    ]
+}

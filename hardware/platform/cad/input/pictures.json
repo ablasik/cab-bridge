@@ -1,0 +1,13 @@
+{
+    "$schema": "schema/pictures.json",
+    "size": [2800, 1900],
+    "pictures": [
+        { "name": "desk-front", "camera": {"target": [125, -15, 15], "yaw": 0.35, "pitch": 0.6, "distance": 480} },
+        { "name": "desk-back", "camera": {"target": [125, 0, 10], "yaw": 2.6, "pitch": 0.3, "distance": 480} },
+        {
+            "name": "desk-inside",
+            "camera": { "target": [140, -10, 5], "yaw": -1.0, "pitch": 0.25, "distance": 600 },
+            "without": "^(Side cover|Control side cover|End cheek R)( \\(|$)| cheek R|Insert M3 J"
+        }
+    ]
+}

@@ -1,0 +1,148 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "service",
+  "description": "service.json",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "description": "Where this schema lies, for the editor.",
+      "type": "string",
+      "default": ""
+    },
+    "spare": {
+      "description": "Of the free length, mm.",
+      "type": "number",
+      "format": "double"
+    },
+    "jobs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Job"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "spare",
+    "jobs"
+  ],
+  "$defs": {
+    "Job": {
+      "type": "object",
+      "properties": {
+        "what": {
+          "description": "What is done.",
+          "type": "string"
+        },
+        "cables": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "moves": {
+          "description": "Which plug of the cables goes along.",
+          "$ref": "#/$defs/Moves"
+        },
+        "turn": {
+          "description": "First turned, then moved.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Turn"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "move": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "minItems": 3,
+          "maxItems": 3,
+          "default": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "edge": {
+          "description": "An edge along x that the cable has to go round.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Line"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tied": {
+          "description": "Where the cable is tied to the desk.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "what",
+        "cables",
+        "moves"
+      ]
+    },
+    "Moves": {
+      "type": "string",
+      "enum": [
+        "start",
+        "end"
+      ]
+    },
+    "Turn": {
+      "description": "About an edge along x, which lifts the front.",
+      "type": "object",
+      "properties": {
+        "degrees": {
+          "type": "number",
+          "format": "double"
+        },
+        "about": {
+          "$ref": "#/$defs/Line"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "degrees",
+        "about"
+      ]
+    },
+    "Line": {
+      "type": "object",
+      "properties": {
+        "y": {
+          "type": "number",
+          "format": "double"
+        },
+        "z": {
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "y",
+        "z"
+      ]
+    }
+  }
+}

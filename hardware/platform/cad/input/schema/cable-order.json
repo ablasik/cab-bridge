@@ -1,0 +1,579 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "cable-order",
+  "description": "The order for a maker of cables, one page for each cable.",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "description": "Where this schema lies, for the editor.",
+      "type": "string",
+      "default": ""
+    },
+    "title": {
+      "type": "string"
+    },
+    "size": {
+      "description": "Width and height of a page, mm.",
+      "type": "array",
+      "items": {
+        "type": "number",
+        "format": "double"
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "colors": {
+      "description": "As they are printed, #rrggbb.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "page": {
+      "description": "On every page. Values: `{number}`, `{cable}`, `{quantity}`, `{end_a}`, `{end_b}`, `{wire}`, `{length}`,\n`{measured}`.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Element"
+      }
+    },
+    "wires": {
+      "$ref": "#/$defs/Rows"
+    },
+    "notes": {
+      "$ref": "#/$defs/Notes"
+    },
+    "sheets": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Sheet"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "title",
+    "size",
+    "colors",
+    "page",
+    "wires",
+    "notes",
+    "sheets"
+  ],
+  "$defs": {
+    "Element": {
+      "description": "One thing on a page.",
+      "oneOf": [
+        {
+          "description": "{name} stands for a value that the command knows.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "text"
+            },
+            "at": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "format": "double"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "text": {
+              "type": "string"
+            },
+            "size": {
+              "description": "Height of the letters: mm on the label, points on the cable order.",
+              "type": "number",
+              "format": "double"
+            },
+            "weight": {
+              "$ref": "#/$defs/Thickness"
+            },
+            "align": {
+              "$ref": "#/$defs/Side"
+            },
+            "then": {
+              "description": "Drawn behind the text: 0, 0 is where it ends.",
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Element"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "at",
+            "text",
+            "size"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "line"
+            },
+            "from": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "format": "double"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "to": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "format": "double"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "width": {
+              "type": "number",
+              "format": "double"
+            },
+            "color": {
+              "description": "A name from the colours of the file. Without it black.",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "from",
+            "to",
+            "width"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "box"
+            },
+            "at": {
+              "description": "The lower left corner.",
+              "type": "array",
+              "items": {
+                "type": "number",
+                "format": "double"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "size": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "format": "double"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "line": {
+              "description": "Of the line around it. Without it the box is black.",
+              "type": [
+                "number",
+                "null"
+              ],
+              "format": "double"
+            },
+            "round": {
+              "description": "Radius of the corners, only with a line.",
+              "type": "number",
+              "format": "double",
+              "default": 0.0
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "at",
+            "size"
+          ]
+        },
+        {
+          "description": "Black.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "circle"
+            },
+            "middle": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "format": "double"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "radius": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "middle",
+            "radius"
+          ]
+        },
+        {
+          "description": "The left half of a circle, a letter C.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "half_circle"
+            },
+            "middle": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "format": "double"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "radius": {
+              "type": "number",
+              "format": "double"
+            },
+            "line": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "middle",
+            "radius",
+            "line"
+          ]
+        },
+        {
+          "description": "More things with a place and a scale of their own.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "group"
+            },
+            "at": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "format": "double"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "scale": {
+              "type": "number",
+              "format": "double",
+              "default": 1.0
+            },
+            "ends": {
+              "$ref": "#/$defs/Ends"
+            },
+            "only": {
+              "description": "Drawn only then.",
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Condition"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "draw": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Element"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "at",
+            "draw"
+          ]
+        }
+      ]
+    },
+    "Thickness": {
+      "type": "string",
+      "enum": [
+        "plain",
+        "bold"
+      ]
+    },
+    "Side": {
+      "description": "Which side of the text stands at its place.",
+      "type": "string",
+      "enum": [
+        "left",
+        "middle",
+        "right"
+      ]
+    },
+    "Ends": {
+      "description": "Of the lines.",
+      "type": "string",
+      "enum": [
+        "flat",
+        "round"
+      ]
+    },
+    "Condition": {
+      "oneOf": [
+        {
+          "description": "With the flag --ce.",
+          "type": "string",
+          "const": "ce"
+        }
+      ]
+    },
+    "Rows": {
+      "description": "The wires below each other.",
+      "type": "object",
+      "properties": {
+        "top": {
+          "description": "y of the first one.",
+          "type": "number",
+          "format": "double"
+        },
+        "step": {
+          "description": "From one to the next.",
+          "type": "number",
+          "format": "double"
+        },
+        "step_many": {
+          "description": "The same on a page with many wires.",
+          "type": "number",
+          "format": "double"
+        },
+        "many": {
+          "description": "So many are many.",
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "plugs": {
+          "description": "Around the contacts of all wires.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Plug"
+          }
+        },
+        "draw": {
+          "description": "One wire: y 0 is its line. Values: {signal}, {a}, {b}, {color}.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Element"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "top",
+        "step",
+        "step_many",
+        "many",
+        "plugs",
+        "draw"
+      ]
+    },
+    "Plug": {
+      "description": "A box as high as all wires together.",
+      "type": "object",
+      "properties": {
+        "x": {
+          "description": "Its left side.",
+          "type": "number",
+          "format": "double"
+        },
+        "width": {
+          "type": "number",
+          "format": "double"
+        },
+        "line": {
+          "type": "number",
+          "format": "double"
+        },
+        "above": {
+          "description": "So far above the first wire, and below the last one.",
+          "type": "number",
+          "format": "double"
+        },
+        "below": {
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "x",
+        "width",
+        "line",
+        "above",
+        "below"
+      ]
+    },
+    "Notes": {
+      "description": "The notes of a cable below each other.",
+      "type": "object",
+      "properties": {
+        "top": {
+          "description": "y of the first one.",
+          "type": "number",
+          "format": "double"
+        },
+        "step": {
+          "type": "number",
+          "format": "double"
+        },
+        "draw": {
+          "description": "One note, y 0 is its line. Value: {note}.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Element"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "top",
+        "step",
+        "draw"
+      ]
+    },
+    "Sheet": {
+      "type": "object",
+      "properties": {
+        "cable": {
+          "type": "string"
+        },
+        "length": {
+          "description": "Without it: as the cutting list says.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        },
+        "measured": {
+          "description": "Between which points the length counts.",
+          "type": "string"
+        },
+        "ends": {
+          "description": "The plugs at A and B.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "wire": {
+          "type": "string"
+        },
+        "signals": {
+          "$ref": "#/$defs/Signals"
+        },
+        "end_b": {
+          "description": "What stands at end B instead of the number of the contact.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "cable",
+        "measured",
+        "ends",
+        "wire",
+        "signals",
+        "notes"
+      ]
+    },
+    "Signals": {
+      "oneOf": [
+        {
+          "description": "From a plug of a board.",
+          "type": "object",
+          "properties": {
+            "plug": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "plug"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "names": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "names"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "description": "A ribbon with so many wires, the first one red.",
+          "type": "object",
+          "properties": {
+            "ribbon": {
+              "type": "integer",
+              "format": "uint",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "ribbon"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  }
+}

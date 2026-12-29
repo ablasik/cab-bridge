@@ -1,0 +1,290 @@
+{
+    "$schema": "schema/drawings.json",
+    "sections": [
+        {
+            "name": "1 Left lever, from the right",
+            "plane": "YZ",
+            "at": 0,
+            "camera": { "target": [0, -10, 5], "yaw": -1.571, "pitch": 0.02, "distance": 420 }
+        },
+        {
+            "name": "2 Control module, from the right",
+            "plane": "YZ",
+            "at": 125.6,
+            "camera": { "target": [125.6, -10, 0], "yaw": -1.571, "pitch": 0.02, "distance": 400 }
+        },
+        {
+            "name": "3 Right lever, from the right",
+            "plane": "YZ",
+            "at": 251.2,
+            "camera": { "target": [251.2, -10, 5], "yaw": -1.571, "pitch": 0.02, "distance": 420 }
+        },
+        {
+            "name": "4 Through the axles, from the front",
+            "plane": "XZ",
+            "at": -16,
+            "flip": true,
+            "camera": { "target": [125.6, -16, 5], "yaw": 0.0, "pitch": 0.02, "distance": 560 }
+        },
+        {
+            "name": "5 Boards at the rear, from the front",
+            "plane": "XZ",
+            "at": 88,
+            "flip": true,
+            "camera": { "target": [125.6, 88, 0], "yaw": 0.0, "pitch": 0.02, "distance": 560 }
+        },
+        {
+            "name": "6 Floor plan, from above",
+            "plane": "XY",
+            "at": -20,
+            "camera": { "target": [125.6, -10, -20], "yaw": 0.0, "pitch": 1.55, "distance": 620 }
+        },
+        {
+            "name": "7 Under the panels, from above",
+            "plane": "XY",
+            "at": 24,
+            "camera": { "target": [125.6, -10, 20], "yaw": 0.0, "pitch": 1.55, "distance": 620 }
+        }
+    ],
+    "views": [{"name": "0 Whole desk", "camera": {"target": [125.6, -10, 10], "yaw": 0.5, "pitch": 0.45, "distance": 640}}],
+    "exploded": [
+        {
+            "name": "Modules apart",
+            "moves": [
+                { "what": "Lever module", "move": [-65, 0, 0] },
+                { "what": "Drive kit", "move": [-65, 0, 0] },
+                { "what": "Direction plate", "group": true, "move": [-65, 0, 0] },
+                { "what": "End cheek left", "move": [-105, 0, 0] },
+                { "what": "Lever module", "copy": 1, "move": [65, 0, 0] },
+                { "what": "Brake kit", "move": [65, 0, 0] },
+                { "what": "Start plate", "group": true, "move": [65, 0, 0] },
+                { "what": "End cheek right", "move": [105, 0, 0] }
+            ]
+        },
+        {
+            "name": "Lever apart",
+            "moves": [
+                { "what": "Panel N1", "move": [0, 0, 120] },
+                { "what": "Guide", "move": [0, 0, 70] },
+                { "what": "Lever arm", "move": [0, 0, 200] },
+                { "what": "Stem H60", "move": [0, 0, 45] },
+                { "what": "Grip G3", "move": [0, 0, 300] },
+                { "what": "Washer M8 DIN125 grip", "move": [0, 0, 150] },
+                { "what": "Disc springs", "move": [0, 0, 160] },
+                { "what": "Screw M8x100 DIN912 core", "move": [0, 0, 215] },
+                { "what": "Shoulder screw 8x50 M6 ISO7379 axle", "move": [90, 0, -200] },
+                { "what": "Lock nut M6 DIN985 axle", "move": [-80, 0, -200] },
+                { "what": "Washer M6 DIN125 axle", "move": [-70, 0, -200] },
+                { "what": "Bearing 608 right", "move": [45, 0, 0] },
+                { "what": "Bearing 608 left", "move": [-45, 0, 0] },
+                { "what": "Friction pad", "move": [-50, 0, -50] },
+                { "what": "Spring plunger M5", "move": [-90, 0, -50] },
+                { "what": "Motor 17HS15-1504-ME1K", "move": [-90, 30, 0] },
+                { "what": "Pulley 2GT 16", "move": [60, 30, 0] },
+                { "what": "Belt 252-2MGT3-6", "move": [95, 0, 0] }
+            ]
+        },
+        {
+            "name": "Lever module apart",
+            "moves": [
+                { "what": "End cheek left", "move": [-110, 0, 0] },
+                { "what": "Direction plate", "group": true, "move": [0, 70, 70] },
+                { "what": "Drive kit", "move": [0, 0, 170] },
+                { "what": "Lever mechanism", "move": [0, 0, 170] },
+                { "what": "Lever electronics", "move": [0, 130, 0] }
+            ]
+        },
+        {
+            "name": "Control module apart",
+            "moves": [
+                { "what": "Control panel", "move": [0, 0, 170] },
+                { "what": "Main electronics", "move": [0, 0, 110] },
+                { "what": "Display unit", "move": [0, 60, 130] },
+                { "what": "Display plate and holders", "move": [0, 60, 130] },
+                { "what": "Knob electronics", "move": [0, 60, 130] },
+                { "what": "Ballast box, only if needed", "move": [0, -230, 0] }
+            ]
+        }
+    ],
+    "drawing": {
+        "name": "DragonBridge control desk",
+        "title": "Control desk",
+        "material": "PETG, ASA, steel",
+        "template": "iso-a3-assembly",
+        "file": "drawings/dragonbridge-desk.pdf"
+    },
+    "letters": 5,
+    "cables": ["Cable ", "Ribbon "],
+    "fasteners": ["Screw", "Washer", "Lock nut"],
+    "sheets": [
+        {
+            "kind": "overview",
+            "name": "Overview",
+            "scale": "1:2",
+            "front": [125, 218],
+            "right": 325,
+            "below": 85,
+            "iso": { "scale": "1:5", "at": [325, 110] },
+            "left_end": { "body": "End cheek L", "component": "End cheek left" },
+            "right_end": { "body": "End cheek R", "component": "End cheek right" }
+        },
+        {
+            "kind": "section",
+            "name": "Section, drive lever",
+            "x": 0,
+            "shows": [{"what": "Lever module"}, {"what": "Drive kit"}, {"what": "Direction plate"}],
+            "scale": "1:1.25",
+            "at": [126, 145],
+            "line": [-95, 150],
+            "front": { "scale": "1:4", "at": [330, 225] }
+        },
+        {
+            "kind": "section",
+            "name": "Section, control module",
+            "x": 125.6,
+            "shows": [{"what": "Control module"}],
+            "scale": "1:1.25",
+            "at": [126, 145],
+            "line": [-95, 150],
+            "front": { "scale": "1:4", "at": [330, 225] }
+        },
+        {
+            "kind": "section",
+            "name": "Section, brake lever",
+            "x": 251.2,
+            "shows": [{"what": "Lever module", "copy": 1}, {"what": "Brake kit"}, {"what": "Start plate"}],
+            "scale": "1:1.25",
+            "at": [126, 145],
+            "line": [-95, 150],
+            "front": { "scale": "1:4", "at": [330, 225] }
+        },
+        {
+            "kind": "exploded",
+            "name": "Modules",
+            "view": "Modules apart",
+            "scale": "1:2.5",
+            "at": [203, 182],
+            "hide_cables": true,
+            "hide_fasteners": true,
+            "lead": 8,
+            "always_right": "Direction plate",
+            "labels": [
+                { "text": "Left end cheek", "body": "End cheek L", "component": "End cheek left", "move": [-105, 0, 0] },
+                { "text": "Drive lever module", "body": "Housing", "component": "Lever housing", "move": [-65, 0, 0] },
+                { "text": "Direction plate", "body": "Direction plate", "move": [-65, 0, 0] },
+                { "text": "Control module", "body": "Control housing" },
+                { "text": "Display and knobs", "body": "Display plate", "component": "Display plate and holders" },
+                { "text": "Button panel", "body": "Panel N8 control", "component": "Control panel" },
+                { "text": "Start plate", "body": "Start plate", "move": [65, 0, 0] },
+                {
+                    "text": "Right end cheek",
+                    "body": "End cheek R",
+                    "component": "End cheek right",
+                    "move": [105, 0, 0]
+                }
+            ]
+        },
+        {
+            "kind": "exploded",
+            "name": "Lever",
+            "view": "Lever apart",
+            "orientation": "portrait",
+            "scale": "1:2",
+            "at": [143, 238],
+            "of": [{"what": "Lever mechanism"}, {"what": "Drive kit"}],
+            "lead": 8,
+            "labels": [
+                { "text": "Grip", "body": "Grip G3 T", "component": "Grip G3", "move": [0, 0, 300] },
+                { "text": "Screw M8 x 100", "body": "Screw M8x100 DIN912 core", "move": [0, 0, 415] },
+                {
+                    "text": "Disc springs",
+                    "body": "Disc spring 16x8.2x0.9 1",
+                    "component": "Disc springs",
+                    "move": [0, 0, 360]
+                },
+                { "text": "Stem", "body": "Stem H60", "move": [0, 0, 245] },
+                { "text": "Rotor", "body": "Rotor", "move": [0, 0, 200] },
+                { "text": "Shoulder screw, axle", "body": "Shoulder screw 8x50 M6 ISO7379 axle", "move": [90, 0, 0] },
+                { "text": "Lever panel", "body": "Panel N1 Impuls drive", "component": "Panel N1", "move": [0, 0, 120] },
+                { "text": "Guide", "body": "Guide", "move": [0, 0, 70] },
+                {
+                    "text": "Motor with encoder",
+                    "body": "Motor stack",
+                    "component": "Motor 17HS15-1504-ME1K",
+                    "move": [-90, 30, 0]
+                },
+                { "text": "Pulley, 16 teeth", "body": "Pulley 2GT 16", "move": [60, 30, 0] },
+                { "text": "Belt", "body": "Belt 252-2MGT3-6", "move": [95, 0, 0] },
+                { "text": "Frame", "body": "Frame" },
+                { "text": "Friction pad", "body": "Friction pad", "move": [-50, 0, -50] },
+                {
+                    "text": "Spring plunger",
+                    "body": "Spring plunger M5 K0317.05",
+                    "component": "Spring plunger M5",
+                    "move": [-90, 0, -50]
+                }
+            ]
+        },
+        {
+            "kind": "exploded",
+            "name": "Lever module",
+            "view": "Lever module apart",
+            "scale": "1:2",
+            "at": [205, 178],
+            "of": [
+                { "what": "Lever module" },
+                { "what": "Drive kit" },
+                { "what": "Direction plate", "group": true },
+                { "what": "End cheek left" }
+            ],
+            "hide_cables": true,
+            "lead": 14,
+            "labels": [
+                { "text": "End cheek", "body": "End cheek L", "component": "End cheek left", "move": [-110, 0, 0] },
+                { "text": "Housing", "body": "Housing", "component": "Lever housing" },
+                { "text": "Side cover", "body": "Side cover", "component": "Lever housing" },
+                {
+                    "text": "Lever with its panel",
+                    "body": "Panel N1 Impuls drive",
+                    "component": "Panel N1",
+                    "move": [0, 0, 170]
+                },
+                { "text": "Direction plate", "body": "Direction plate", "move": [0, 70, 70] },
+                { "text": "Lever board", "body": "PCB lever", "component": "Lever board", "move": [0, 130, 0] }
+            ]
+        },
+        {
+            "kind": "exploded",
+            "name": "Control module",
+            "view": "Control module apart",
+            "scale": "1:2.5",
+            "at": [205, 180],
+            "of": [{"what": "Control module"}],
+            "hide_cables": true,
+            "lead": 14,
+            "labels": [
+                { "text": "Housing", "body": "Control housing", "move": [-160, -60, 0] },
+                { "text": "Side cover", "body": "Control side cover", "component": "Control housing" },
+                {
+                    "text": "Button panel",
+                    "body": "Panel N8 control",
+                    "component": "Control panel",
+                    "move": [0, 0, 170]
+                },
+                { "text": "Main board with Pico", "body": "PCB main", "component": "Main board", "move": [0, 0, 110] },
+                {
+                    "text": "Display and knobs",
+                    "body": "Display plate",
+                    "component": "Display plate and holders",
+                    "move": [0, 60, 130]
+                },
+                {
+                    "text": "Ballast box,\nonly if the desk slides",
+                    "body": "Ballast lid",
+                    "component": "Ballast box, only if needed",
+                    "move": [0, -230, 0]
+                }
+            ]
+        }
+    ]
+}

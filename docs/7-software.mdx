@@ -34,6 +34,8 @@ cargo tool licenses        # after a change of a dependency
 
 In RustRover the run configurations **App**, **Package** and **Check** do the same with one click. An installer is made on the system it is for: the one for Windows comes from Windows or from the release on GitHub.
 
+Every warning is an error, of the compiler (`.cargo/config.toml`) and of Clippy. Its rules are in `Cargo.toml`, the limits for the size and the nesting of a function in `clippy.toml`. A tuple as a type has no Clippy lint, `cargo tool types` finds it. An exception is `#[expect(..., reason = "...")]` at the place it is for.
+
 `cargo tool check` needs `rustup target add wasm32-unknown-unknown` once, for the website, and [cargo-deny](https://embarkstudios.github.io/cargo-deny/), such as from `brew install cargo-deny`: it looks up known faults of the crates, so it needs the internet. The app writes its log into `dragon-bridge.log` in its data folder: `%APPDATA%\com.dragonbridge.app` on Windows, `~/Library/Application Support/com.dragonbridge.app` on macOS, `~/.local/share/com.dragonbridge.app` on Linux.
 
 A tag such as `v0.1.0` on GitHub builds the Windows installer and the firmware, and puts both into a draft of a release ([release.yml](../.github/workflows/release.yml)).
@@ -487,7 +489,7 @@ The chapters in `docs/` are Markdown with one addition: `<Table name="..." />` p
 ```bash
 rustup target add wasm32-unknown-unknown    # once
 cargo run --release -p dragon-bridge-site   # into build/site
-python3 -m http.server 1430 -d build/site   # http://localhost:1430
+cargo tool site                             # http://127.0.0.1:1430
 cargo test -p dragon-bridge-web -p dragon-bridge-site
 ```
 
@@ -499,33 +501,19 @@ cargo test -p dragon-bridge-web -p dragon-bridge-site
 | `crates/web/src/view.rs`          | the 3D view                                                                                |
 | `crates/site/src/documents.rs`    | the chapters as HTML                                                                       |
 | `crates/site/src/pages.rs`        | the home page and the frame of all pages                                                   |
-| `crates/site/assets/guide.glb.gz` | the desk, one node for each part, written by [guide.py](../hardware/platform/cad/guide.py) |
+| `crates/site/assets/guide.glb.gz` | the desk, one node for each part, written by `cargo tool cad guide` |
 
-After a change of the model run `guide.py`, after a new step in [Build](2-build.mdx) add its scene to `crates/web/src/steps.rs`. The tests name what is missing, and every link that leads nowhere.
+After a change of the model run `cargo tool cad guide`, after a new step in [Build](2-build.mdx) add its scene to `crates/web/src/steps.rs`. The tests name what is missing, and every link that leads nowhere.
 
-## Pictures and 3D model of the app
-
-Renders of the full model of the desk, made with `hardware/platform/cad/render.py` in Blender 5. `screen.png` is
-the drive page as the firmware draws it.
-
-The full model holds CAD files of the makers of bought parts, so it is not in this repository. Use
-`hardware/platform/dragonbridge-desk-public.sc` instead: it has simple shapes in their place, so new pictures look a little
-different there.
-
-1. Export every visible body as OBJ with its material into one folder, with an `in.json` that maps each body to its
-   component. The hardware reviews use the same export.
-2. In an empty folder run `blender -b -P render.py -- <folder of the OBJ files> <target>` for `hero`, `panel`,
-   `lever 0,1,...,16` and `brake`. Set `BLENDER_USER_RESOURCES` to an empty folder first: the script starts from
-   factory settings, and that must not touch your own Blender add-ons.
-3. Copy `out/hero.webp` and `out/panel.webp` to `crates/app/assets/`, the levers to `crates/app/assets/levers/`. `out/*.json` has the place of every button in percent, for `desk_buttons.rs`.
+## 3D model of the app
 
 ### Digital twin
 
 The Digital twin page draws the public SolidCraft assembly with threers.
-From `hardware/platform/cad` run `uv run --no-project --python 3.12 --with trimesh --with numpy --with scipy python twin.py` with SolidCraft installed to rebuild `desk.glb.gz`.
+Run `cargo tool cad twin` with SolidCraft installed to rebuild `desk.glb.gz`.
 The exporter uses a separate session, zeroes the two joints and keeps the installed N1/N7 plates and G3/G2 grips.
 It exports the outside of the assembled desk, including the 18 rings and movable button centres, the two knobs and the LCD plane.
-Dimensions and pivots are in millimetres. The GLB carries the SolidCraft material names, linearised base colours, opacity and explicit roughness and metallic factors from the public document. For materials without PBR data, `assign_materials` supplies finish estimates. Mirrored and repeated bodies inherit their source material. The exporter rejects mixed materials in a single mesh.
+Dimensions and pivots are in millimetres. The GLB carries the SolidCraft material names, linearised base colours, opacity and explicit roughness and metallic factors from the public document. For materials without PBR data, the exporter supplies finish estimates. Mirrored and repeated bodies inherit their source material. The exporter rejects mixed materials in a single mesh.
 The app adds grain normals to PETG, studio reflections, shadows, ambient occlusion and bloom. The live LCD replaces the CAD image. Lamp commands and selection affect emission independently of the unlit ring colours.
 
 The view follows the first installed module on each side. With controller settings available, angles come from the calibrated encoder endpoints. Otherwise the view uses the first two raw serial axes. A missing reading shows a dash. The controller reports knob phases from power-up, modulo 24 clicks, and switch presses. The small inward motion of a pressed button or knob is illustrative. Firmware 3.2 reports lamp commands after the port limit. The sidebar shows driving instruments from the active profile and simulator telemetry. When firmware 3.2 reports vehicle rows, the LCD shows the label, value, selection and edit or confirmation mode of the physical controller. The app falls back to the driving view on other pages. It never requests the screen buffer, which can include a Wi-Fi password.
@@ -543,20 +531,22 @@ The copied report contains the firmware version, settings revision, hardware rea
 The 480 × 320 screen uses the existing RGB565 framebuffer. The banner and the three lever positions
 are rasterized at their final size. The proportional text and line icons use four bits of coverage
 per pixel, packed two per byte. The generated header lives in flash. A normal firmware build does
-not need Python, FreeType or SVG tooling.
+not need them again.
 
-To rebuild the header, use Python 3 with Pillow 12.1 or later and `rsvg-convert` on PATH. Download
+To rebuild the header, download
 [Roboto Medium](https://raw.githubusercontent.com/googlefonts/roboto-2/main/src/hinted/Roboto-Medium.ttf)
 and [Roboto Bold](https://raw.githubusercontent.com/googlefonts/roboto-2/main/src/hinted/Roboto-Bold.ttf)
 from the hinted Roboto 2 sources into one directory. The generator verifies both source hashes.
 The [Apache 2.0 notice](../crates/tools/notices/roboto.txt) accompanies the generated subset.
 
 ```sh
-python3 src-firmware/art/generate.py /path/to/ttf-directory
+cargo tool art /path/to/ttf-directory
 cargo tool test-firmware
 cargo tool firmware
 cargo tool virtual-desk screen knob-order lamp-supply buzzer nobody-reads
 ```
+
+The sizes, letters, icons and pictures stand in `src-firmware/art/art.json`, with the schema beside it in `schema/`.
 
 The glyph order follows `polish.h`. Keep the ASCII and Polish tables in sync. The renderer measures
 the full string and uses a smaller face if a translation needs more room. Icons follow the wording
@@ -569,7 +559,7 @@ checks command order and text. It cannot measure viewing angles, display latency
 
 ### Offline web configurator
 
-The configurator uses the same SVG files and Roboto faces. With FontTools and Brotli installed,
-run `python3 src-firmware/art/web.py /path/to/ttf-directory` to regenerate `web_art.h`.
+The configurator uses the same SVG files and Roboto faces. `cargo tool art`
+writes `web_art.h` too, with the subsets of the fonts beside the drawings in `src-firmware/art/`.
 The web server sends the subset fonts, the artwork and `desk.css.h` as one stylesheet from flash.
 Run `cargo tool settings-page` to preview it locally with simulated sensor values.

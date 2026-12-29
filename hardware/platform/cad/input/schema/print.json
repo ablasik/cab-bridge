@@ -1,0 +1,223 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "print",
+  "description": "print.json",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "description": "Where this schema lies, for the editor.",
+      "type": "string",
+      "default": ""
+    },
+    "slicer": {
+      "$ref": "#/$defs/Profile"
+    },
+    "settings": {
+      "description": "Print settings that differ from the profile.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "support": {
+      "description": "More of them for a part with supports.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "parts": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Part"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "slicer",
+    "settings",
+    "support",
+    "parts"
+  ],
+  "$defs": {
+    "Profile": {
+      "description": "With what is sliced.",
+      "type": "object",
+      "properties": {
+        "app": {
+          "description": "Bambu Studio itself.",
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "process": {
+          "type": "string"
+        },
+        "filament": {
+          "type": "string"
+        },
+        "printer": {
+          "type": "string"
+        },
+        "bed": {
+          "description": "The plate.",
+          "type": "string"
+        },
+        "middle": {
+          "description": "Middle of the plate, mm.",
+          "type": "array",
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "app",
+        "version",
+        "process",
+        "filament",
+        "printer",
+        "bed",
+        "middle"
+      ]
+    },
+    "Part": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "Of the print file: small letters, digits and hyphens.",
+          "type": "string"
+        },
+        "design": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Design"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "desk": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Bodies"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "turn": {
+          "description": "Degrees on the bed.",
+          "type": "number",
+          "format": "double",
+          "default": 0.0
+        },
+        "brim": {
+          "description": "Width in mm.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0,
+          "default": 0
+        },
+        "support": {
+          "type": "boolean",
+          "default": false
+        },
+        "infill": {
+          "description": "Per cent.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint8",
+          "minimum": 0,
+          "maximum": 255
+        },
+        "settings": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {}
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name"
+      ]
+    },
+    "Design": {
+      "description": "A body of a design, maybe in one of its variants. `side` lies on the bed.",
+      "type": "object",
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "variant": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "body": {
+          "type": "string"
+        },
+        "side": {
+          "$ref": "#/$defs/Side"
+        },
+        "mirrored": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "file",
+        "body",
+        "side"
+      ]
+    },
+    "Side": {
+      "type": "string",
+      "enum": [
+        "-x",
+        "x",
+        "-z"
+      ]
+    },
+    "Bodies": {
+      "description": "Bodies of the desk: the part, then its letters. The direction `down` lies on the bed.",
+      "type": "object",
+      "properties": {
+        "bodies": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "down": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "bodies",
+        "down"
+      ]
+    }
+  }
+}

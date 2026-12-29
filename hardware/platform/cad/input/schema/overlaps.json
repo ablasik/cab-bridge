@@ -1,0 +1,184 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "overlaps",
+  "description": "overlaps.json. All names are regular expressions, those of `meant` from the start of the name.",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "description": "Where this schema lies, for the editor.",
+      "type": "string",
+      "default": ""
+    },
+    "least": {
+      "description": "Smaller overlaps are no fault, mm³.",
+      "type": "number",
+      "format": "double"
+    },
+    "meant": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Meant"
+      }
+    },
+    "held": {
+      "description": "Parts that sit in others: when more of them than this share lies inside, a hole is missing.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Held"
+      }
+    },
+    "seats": {
+      "description": "Beginnings of the names of what holds them without a hole of its own.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "travel": {
+      "$ref": "#/$defs/Travel"
+    },
+    "pads": {
+      "$ref": "#/$defs/Pads"
+    },
+    "around": {
+      "$ref": "#/$defs/Around"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "least",
+    "meant",
+    "held",
+    "seats",
+    "travel",
+    "pads",
+    "around"
+  ],
+  "$defs": {
+    "Meant": {
+      "type": "object",
+      "properties": {
+        "one": {
+          "type": "string"
+        },
+        "other": {
+          "type": "string"
+        },
+        "why": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "one",
+        "other",
+        "why"
+      ]
+    },
+    "Held": {
+      "description": "The beginning of a name and a share of the volume.",
+      "type": "object",
+      "properties": {
+        "part": {
+          "type": "string"
+        },
+        "share": {
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "part",
+        "share"
+      ]
+    },
+    "Travel": {
+      "description": "Of the levers, whole degrees.",
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "to": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "step": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "from",
+        "to",
+        "step"
+      ]
+    },
+    "Pads": {
+      "description": "Pads that always need the rotor behind them.",
+      "type": "object",
+      "properties": {
+        "pad": {
+          "type": "string"
+        },
+        "count": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "behind": {
+          "type": "string"
+        },
+        "covered": {
+          "description": "The least share of their face.",
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "pad",
+        "count",
+        "behind",
+        "covered"
+      ]
+    },
+    "Around": {
+      "description": "What is told about the room around the grips.",
+      "type": "object",
+      "properties": {
+        "of": {
+          "type": "string"
+        },
+        "what": {
+          "type": "string"
+        },
+        "not": {
+          "type": "string"
+        },
+        "within": {
+          "description": "mm",
+          "type": "number",
+          "format": "double"
+        },
+        "show": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "of",
+        "what",
+        "not",
+        "within",
+        "show"
+      ]
+    }
+  }
+}

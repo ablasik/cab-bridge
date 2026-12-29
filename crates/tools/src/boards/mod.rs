@@ -4,6 +4,7 @@ mod fab;
 mod gerber;
 mod jlc;
 mod kicad;
+pub mod list;
 mod parts;
 mod power;
 #[expect(
@@ -20,7 +21,10 @@ mod spacing;
 pub mod tables;
 
 use crate::Done;
-use kicad::Name;
+pub use fab::parallel;
+pub use gerber::{Drill, Face, Look};
+pub use kicad::Name;
+pub use kicad::{Board, Cable, End, Part, Plug, canon, pcb, projects, round};
 
 const HELP: &str = "\
 cargo tool board <command>, NAME is main, lever, panel, knobs or lid
@@ -31,8 +35,7 @@ cargo tool board <command>, NAME is main, lever, panel, knobs or lid
   power                    calculates the supplies
   jlc [NAME...] [--check]  order files for JLCPCB, or whether they are up to date
   parts [WORDS]            searches the catalogue of JLCPCB, without words: which parts cost a feeder fee
-  retro [NAME...]          draws the schematics again in the old style
-  data                     the boards as JSON, for the CAD scripts";
+  retro [NAME...]          draws the schematics again in the old style";
 
 pub fn run(args: &[String]) -> Done {
     let (flags, rest): (Vec<_>, Vec<_>) = args
@@ -42,7 +45,7 @@ pub fn run(args: &[String]) -> Done {
         .partition(|a| a.starts_with('-'));
     let check = flags == ["--check"];
     // Before anything runs: `save lid --check` must not write.
-    if !flags.is_empty() && !(check && args[0] == "jlc") {
+    if !flags.is_empty() && (!check || args.first().is_none_or(|a| a != "jlc")) {
         return Err(HELP.into());
     }
     let names = || {
@@ -63,7 +66,6 @@ pub fn run(args: &[String]) -> Done {
             names()?;
             retro::draw(&rest, &kicad::pcb().join("retro"))
         }
-        ("data", []) => kicad::data(),
         _ => Err(HELP.into()),
     }
 }

@@ -1,0 +1,544 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "drawings",
+  "description": "drawings.json. Sheets are A3: with letters 5 mm high they are still 3.5 mm on A4 paper.",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "description": "Where this schema lies, for the editor.",
+      "type": "string",
+      "default": ""
+    },
+    "sections": {
+      "description": "Saved sections, each with its view.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Section"
+      }
+    },
+    "views": {
+      "description": "Saved views without a section.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/View"
+      }
+    },
+    "exploded": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Exploded"
+      }
+    },
+    "drawing": {
+      "$ref": "#/$defs/Sheets"
+    },
+    "letters": {
+      "description": "Height of the letters, mm.",
+      "type": "number",
+      "format": "double"
+    },
+    "cables": {
+      "description": "Beginnings of the names of components.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "fasteners": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "sheets": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Sheet"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "sections",
+    "views",
+    "exploded",
+    "drawing",
+    "letters",
+    "cables",
+    "fasteners",
+    "sheets"
+  ],
+  "$defs": {
+    "Section": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "plane": {
+          "description": "XY, XZ or YZ, and its place.",
+          "type": "string"
+        },
+        "at": {
+          "type": "number",
+          "format": "double"
+        },
+        "flip": {
+          "description": "The other half stays.",
+          "type": "boolean",
+          "default": false
+        },
+        "camera": {
+          "$ref": "#/$defs/Camera"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "plane",
+        "at",
+        "camera"
+      ]
+    },
+    "Camera": {
+      "description": "Angles in radians.",
+      "type": "object",
+      "properties": {
+        "target": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "yaw": {
+          "type": "number",
+          "format": "double"
+        },
+        "pitch": {
+          "type": "number",
+          "format": "double"
+        },
+        "distance": {
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "target",
+        "yaw",
+        "pitch",
+        "distance"
+      ]
+    },
+    "View": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "camera": {
+          "$ref": "#/$defs/Camera"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "camera"
+      ]
+    },
+    "Exploded": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "moves": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Move"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "moves"
+      ]
+    },
+    "Move": {
+      "type": "object",
+      "properties": {
+        "what": {
+          "type": "string"
+        },
+        "copy": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0,
+          "default": 0
+        },
+        "group": {
+          "type": "boolean",
+          "default": false
+        },
+        "move": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "what",
+        "move"
+      ]
+    },
+    "Sheets": {
+      "description": "The drawing as a whole.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "material": {
+          "type": "string"
+        },
+        "template": {
+          "type": "string"
+        },
+        "file": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "title",
+        "material",
+        "template",
+        "file"
+      ]
+    },
+    "Sheet": {
+      "description": "Places are mm on the sheet.",
+      "oneOf": [
+        {
+          "description": "The desk from three sides and once isometric.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "overview"
+            },
+            "name": {
+              "type": "string"
+            },
+            "scale": {
+              "type": "string"
+            },
+            "front": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "format": "double"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "right": {
+              "description": "x of the side view and y of the view from above.",
+              "type": "number",
+              "format": "double"
+            },
+            "below": {
+              "type": "number",
+              "format": "double"
+            },
+            "iso": {
+              "$ref": "#/$defs/Small"
+            },
+            "left_end": {
+              "description": "Between their outer corners the width is measured.",
+              "$ref": "#/$defs/Tip"
+            },
+            "right_end": {
+              "$ref": "#/$defs/Tip"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "name",
+            "scale",
+            "front",
+            "right",
+            "below",
+            "iso",
+            "left_end",
+            "right_end"
+          ]
+        },
+        {
+          "description": "A section across the desk. The small front view shows where it is cut.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "section"
+            },
+            "name": {
+              "type": "string"
+            },
+            "x": {
+              "type": "number",
+              "format": "double"
+            },
+            "shows": {
+              "description": "Components of the desk itself. The others would stand behind them.",
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/What"
+              }
+            },
+            "scale": {
+              "type": "string"
+            },
+            "at": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "format": "double"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "line": {
+              "description": "Lower and upper end of the line, z.",
+              "type": "array",
+              "items": {
+                "type": "number",
+                "format": "double"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "front": {
+              "$ref": "#/$defs/Small"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "name",
+            "x",
+            "shows",
+            "scale",
+            "at",
+            "line",
+            "front"
+          ]
+        },
+        {
+          "description": "An exploded view with labels.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "exploded"
+            },
+            "name": {
+              "type": "string"
+            },
+            "view": {
+              "description": "Name of the exploded view.",
+              "type": "string"
+            },
+            "orientation": {
+              "$ref": "#/$defs/Orientation",
+              "default": "landscape"
+            },
+            "scale": {
+              "type": "string"
+            },
+            "at": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "format": "double"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "of": {
+              "description": "Without it the whole desk.",
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "$ref": "#/$defs/What"
+              }
+            },
+            "hide_cables": {
+              "description": "All of them, or with `of` those of its first component.",
+              "type": "boolean",
+              "default": false
+            },
+            "hide_fasteners": {
+              "description": "Screws between the modules.",
+              "type": "boolean",
+              "default": false
+            },
+            "lead": {
+              "description": "From the view to the labels.",
+              "type": "number",
+              "format": "double"
+            },
+            "always_right": {
+              "description": "The label that goes to the right side in any case.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "labels": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Label"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "name",
+            "view",
+            "scale",
+            "at",
+            "lead",
+            "labels"
+          ]
+        }
+      ]
+    },
+    "Small": {
+      "type": "object",
+      "properties": {
+        "scale": {
+          "type": "string"
+        },
+        "at": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "scale",
+        "at"
+      ]
+    },
+    "Tip": {
+      "type": "object",
+      "properties": {
+        "body": {
+          "type": "string"
+        },
+        "component": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "body",
+        "component"
+      ]
+    },
+    "What": {
+      "description": "A component or a body.",
+      "type": "object",
+      "properties": {
+        "what": {
+          "type": "string"
+        },
+        "copy": {
+          "description": "Which one of several, from 0 on.",
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0,
+          "default": 0
+        },
+        "group": {
+          "description": "The component with all that is in it, when a body has the same name.",
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "what"
+      ]
+    },
+    "Orientation": {
+      "type": "string",
+      "enum": [
+        "landscape",
+        "portrait"
+      ]
+    },
+    "Label": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "body": {
+          "type": "string"
+        },
+        "component": {
+          "description": "When it has another name than the body.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "move": {
+          "description": "How far the exploded view moves it.",
+          "type": "array",
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "minItems": 3,
+          "maxItems": 3,
+          "default": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "text",
+        "body"
+      ]
+    }
+  }
+}

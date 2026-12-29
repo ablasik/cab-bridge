@@ -1,0 +1,160 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "twin",
+  "description": "twin.json",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "description": "Where this schema lies, for the editor.",
+      "type": "string",
+      "default": ""
+    },
+    "lean": {
+      "description": "Slope of the display, degrees.",
+      "type": "number",
+      "format": "double"
+    },
+    "chord": {
+      "description": "How far a facet may lie off the surface, mm.",
+      "type": "number",
+      "format": "double"
+    },
+    "finish": {
+      "description": "Of materials without one in the design.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Finish"
+      }
+    },
+    "buttons": {
+      "$ref": "#/$defs/Buttons"
+    },
+    "knobs": {
+      "description": "Meshes that turn about their own axis on the display.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "parts": {
+      "description": "How many bodies some meshes have.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer",
+        "format": "uint",
+        "minimum": 0
+      }
+    },
+    "meshes": {
+      "description": "The first that fits a body. Without a mesh, or when none fits, it is not seen from outside.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Group"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "lean",
+    "chord",
+    "finish",
+    "buttons",
+    "knobs",
+    "parts",
+    "meshes"
+  ],
+  "$defs": {
+    "Finish": {
+      "type": "object",
+      "properties": {
+        "material": {
+          "type": "string"
+        },
+        "roughness": {
+          "type": "number",
+          "format": "double"
+        },
+        "metallic": {
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "material",
+        "roughness",
+        "metallic"
+      ]
+    },
+    "Buttons": {
+      "description": "Buttons with a lamp: every one gets the meshes `lamp_N`, `button_N` and `cap_N`.",
+      "type": "object",
+      "properties": {
+        "ring": {
+          "description": "Beginnings of the names of their bodies.",
+          "type": "string"
+        },
+        "body": {
+          "type": "string"
+        },
+        "numbers": {
+          "description": "Numbers on the controller, in the order of the copies in the design.",
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "format": "uint8",
+            "minimum": 0,
+            "maximum": 255
+          }
+        },
+        "cap": {
+          "$ref": "#/$defs/Cap"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "ring",
+        "body",
+        "numbers",
+        "cap"
+      ]
+    },
+    "Cap": {
+      "description": "The round centre: within the radius and not deeper below the middle of the ring.",
+      "type": "object",
+      "properties": {
+        "radius": {
+          "type": "number",
+          "format": "double"
+        },
+        "depth": {
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "radius",
+        "depth"
+      ]
+    },
+    "Group": {
+      "type": "object",
+      "properties": {
+        "body": {
+          "type": "string"
+        },
+        "mesh": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "body"
+      ]
+    }
+  }
+}

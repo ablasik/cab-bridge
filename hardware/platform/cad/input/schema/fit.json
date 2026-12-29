@@ -1,0 +1,218 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "fit",
+  "description": "fit.json",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "description": "Where this schema lies, for the editor.",
+      "type": "string",
+      "default": ""
+    },
+    "packages": {
+      "description": "Footprints whose solids must not lie in each other.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "apart": {
+      "description": "Bodies of the desk that must not lie in each other.",
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "minItems": 2,
+        "maxItems": 2
+      }
+    },
+    "ports": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Port"
+      }
+    },
+    "encoders": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Encoder"
+      }
+    },
+    "clips": {
+      "$ref": "#/$defs/Clips"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "packages",
+    "apart",
+    "ports",
+    "encoders",
+    "clips"
+  ],
+  "$defs": {
+    "Port": {
+      "description": "The way of a sound, in the frame of its part.",
+      "type": "object",
+      "properties": {
+        "board": {
+          "type": "string"
+        },
+        "reference": {
+          "type": "string"
+        },
+        "body": {
+          "type": "string"
+        },
+        "housing": {
+          "type": "string"
+        },
+        "port": {
+          "description": "The opening: nothing of the part itself lies in it.",
+          "$ref": "#/$defs/Block"
+        },
+        "way": {
+          "description": "Nothing of the desk lies in it.",
+          "$ref": "#/$defs/Block"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "board",
+        "reference",
+        "body",
+        "housing",
+        "port",
+        "way"
+      ]
+    },
+    "Block": {
+      "type": "object",
+      "properties": {
+        "middle": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "size": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "middle",
+        "size"
+      ]
+    },
+    "Encoder": {
+      "type": "object",
+      "properties": {
+        "board": {
+          "type": "string"
+        },
+        "reference": {
+          "type": "string"
+        },
+        "lean": {
+          "description": "Of the board in the desk, degrees.",
+          "type": "number",
+          "format": "double"
+        },
+        "laminate": {
+          "type": "string"
+        },
+        "plate": {
+          "type": "string"
+        },
+        "encoder": {
+          "type": "string"
+        },
+        "beside": {
+          "description": "The knob keeps clear of them too.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "knob": {
+          "type": "string"
+        },
+        "travel": {
+          "description": "How far the knob is pushed, mm.",
+          "type": "array",
+          "items": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "board",
+        "reference",
+        "lean",
+        "laminate",
+        "plate",
+        "encoder",
+        "beside",
+        "knob",
+        "travel"
+      ]
+    },
+    "Clips": {
+      "description": "The two outer bends of the spring clips of an encoder in the edges of their holes.",
+      "type": "object",
+      "properties": {
+        "beside": {
+          "description": "Least and largest distance beside the middle of the part.",
+          "type": "array",
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "across": {
+          "description": "Largest distance across.",
+          "type": "number",
+          "format": "double"
+        },
+        "size": {
+          "description": "Largest size, along and across.",
+          "type": "array",
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "volume": {
+          "description": "mm³",
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "beside",
+        "across",
+        "size",
+        "volume"
+      ]
+    }
+  }
+}

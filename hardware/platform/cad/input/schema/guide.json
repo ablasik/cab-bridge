@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "guide",
+  "description": "guide.json. The names are paths of components.",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "description": "Where this schema lies, for the editor.",
+      "type": "string",
+      "default": ""
+    },
+    "whole": {
+      "description": "One node for all of it: nobody mounts a single resistor, wire or letter. A regular expression.",
+      "type": "string"
+    },
+    "coarse": {
+      "description": "Small things: fewer facets.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "also": {
+      "description": "Bodies that are not in the desk, but in the configurator.",
+      "type": "string"
+    },
+    "chord": {
+      "description": "How far a facet may lie off the surface, mm.",
+      "type": "number",
+      "format": "double"
+    },
+    "coarse_chord": {
+      "type": "number",
+      "format": "double"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "whole",
+    "coarse",
+    "also",
+    "chord",
+    "coarse_chord"
+  ]
+}

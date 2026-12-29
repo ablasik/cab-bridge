@@ -1,0 +1,47 @@
+{
+    "$schema": "schema/fit.json",
+    "packages": ["JST_B4B_XH", "JST_B8B_XH", "GCT_USB4105", "SOT223", "CP_63x77", "BOURNS_PEC11R_4", "MLT_8530"],
+    "apart": [
+        ["Direction plate", "Housing"],
+        ["Start plate", "Housing (Lever module:2/Lever housing:1)"],
+        ["Display holder left low", "Display plate"],
+        ["Display holder left high", "Display plate"],
+        ["Display holder right low", "Display plate"],
+        ["Display holder right high", "Display plate"]
+    ],
+    "ports": [
+        {
+            "board": "main",
+            "reference": "BZ1",
+            "body": "Main BZ1",
+            "housing": "Control housing",
+            "port": { "middle": [0, 4, 1.85], "size": [2.9, 0.6, 0.8] },
+            "way": { "middle": [0, 10.25, 1.85], "size": [3, 12, 0.9] }
+        }
+    ],
+    "encoders": [
+        {
+            "board": "knobs",
+            "reference": "SW1",
+            "lean": 57,
+            "laminate": "PCB knobs",
+            "plate": "Display plate",
+            "encoder": "Encoder lights",
+            "beside": ["Encoder lights nut", "Encoder lights washer"],
+            "knob": "Knob lights",
+            "travel": [0, 0.25, 0.5]
+        },
+        {
+            "board": "knobs",
+            "reference": "SW2",
+            "lean": 57,
+            "laminate": "PCB knobs",
+            "plate": "Display plate",
+            "encoder": "Encoder menu",
+            "beside": ["Encoder menu nut", "Encoder menu washer"],
+            "knob": "Knob menu",
+            "travel": [0, 0.25, 0.5]
+        }
+    ],
+    "clips": { "beside": [6.4, 7], "across": 0.01, "size": [0.41, 2.51], "volume": 0.16 }
+}

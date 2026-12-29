@@ -1,0 +1,126 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "publish",
+  "description": "publish.json",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "description": "Where this schema lies, for the editor.",
+      "type": "string",
+      "default": ""
+    },
+    "replace": {
+      "$ref": "#/$defs/Replace"
+    },
+    "break_links": {
+      "description": "Links whose path holds this go, their bodies stay.",
+      "type": "string"
+    },
+    "private": {
+      "description": "What must not leave this computer. Three letters and more: shorter ones turn up by chance in packed pictures.",
+      "type": "string"
+    },
+    "allowed": {
+      "description": "The end of the one address that may.",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "replace",
+    "break_links",
+    "private",
+    "allowed"
+  ],
+  "$defs": {
+    "Replace": {
+      "description": "Parts of makers and the simple shape for them, on the axis of the part that stands on them.",
+      "type": "object",
+      "properties": {
+        "bodies": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "axis_of": {
+          "description": "\"BODY nut\": the axis goes through its middle.",
+          "type": "string"
+        },
+        "lean": {
+          "description": "Of the axis, degrees.",
+          "type": "number",
+          "format": "double"
+        },
+        "material": {
+          "type": "string"
+        },
+        "box": {
+          "$ref": "#/$defs/Block"
+        },
+        "rounds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Round"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "bodies",
+        "axis_of",
+        "lean",
+        "material",
+        "box",
+        "rounds"
+      ]
+    },
+    "Block": {
+      "description": "`at`, `from`: places on the axis from there.",
+      "type": "object",
+      "properties": {
+        "size": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "at": {
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "size",
+        "at"
+      ]
+    },
+    "Round": {
+      "type": "object",
+      "properties": {
+        "radius": {
+          "type": "number",
+          "format": "double"
+        },
+        "from": {
+          "type": "number",
+          "format": "double"
+        },
+        "height": {
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "radius",
+        "from",
+        "height"
+      ]
+    }
+  }
+}

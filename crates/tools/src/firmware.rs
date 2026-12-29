@@ -39,7 +39,7 @@ fn arduino_cli() -> PathBuf {
             windows("C:/Program Files".into()),
         ])
         .find(|p| p.exists())
-        .unwrap_or("arduino-cli".into())
+        .unwrap_or_else(|| "arduino-cli".into())
 }
 
 pub fn build() -> Done {
@@ -82,7 +82,7 @@ pub fn build() -> Done {
 }
 
 pub fn compiler() -> String {
-    env::var("CXX").unwrap_or("c++".into())
+    env::var("CXX").unwrap_or_else(|_| "c++".into())
 }
 
 pub fn test() -> Done {

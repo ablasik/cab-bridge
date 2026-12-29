@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "stability",
+  "description": "stability.json",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "description": "Where this schema lies, for the editor.",
+      "type": "string",
+      "default": ""
+    },
+    "grip_height": {
+      "description": "Middle of the grip above the table, mm.",
+      "type": "number",
+      "format": "double"
+    },
+    "friction": {
+      "description": "Of the feet on the table.",
+      "type": "array",
+      "items": {
+        "type": "number",
+        "format": "double"
+      }
+    },
+    "feet": {
+      "type": "string"
+    },
+    "ballast": {
+      "$ref": "#/$defs/Ballast"
+    },
+    "left_out": {
+      "description": "Not in the weight: part of the name of a component.",
+      "type": "string"
+    },
+    "sliced_as": {
+      "description": "Bodies of the desk whose print file names another body.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "density": {
+      "description": "By the name of the component and the body, \"COMPONENT|BODY\". The first that fits.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Density"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "grip_height",
+    "friction",
+    "feet",
+    "ballast",
+    "left_out",
+    "sliced_as",
+    "density"
+  ],
+  "$defs": {
+    "Ballast": {
+      "description": "The box with steel balls.",
+      "type": "object",
+      "properties": {
+        "grams": {
+          "type": "number",
+          "format": "double"
+        },
+        "y": {
+          "description": "Its place from the front to the rear.",
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "grams",
+        "y"
+      ]
+    },
+    "Density": {
+      "type": "object",
+      "properties": {
+        "body": {
+          "type": "string"
+        },
+        "g_cm3": {
+          "type": "number",
+          "format": "double"
+        },
+        "why": {
+          "type": "string",
+          "default": ""
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "body",
+        "g_cm3"
+      ]
+    }
+  }
+}

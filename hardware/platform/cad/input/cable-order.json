@@ -1,0 +1,163 @@
+{
+    "$schema": "schema/cable-order.json",
+    "title": "DragonBridge desk, cables to order",
+    "size": [297, 210],
+    "colors": {
+        "red": "#c0262b",
+        "black": "#202124",
+        "white": "#ffffff",
+        "yellow": "#e0b400",
+        "green": "#2f9e44",
+        "blue": "#2b6cb0",
+        "orange": "#dd6b20",
+        "violet": "#805ad5",
+        "grey": "#8a8f98",
+        "brown": "#7b4a2b"
+    },
+    "page": [
+        { "kind": "text", "at": [15, 195], "text": "{number}. Cable \"{cable}\"", "size": 16, "weight": "bold" },
+        {
+            "kind": "text",
+            "at": [282, 195],
+            "text": "Quantity: {quantity}",
+            "size": 14,
+            "weight": "bold",
+            "align": "right"
+        },
+        { "kind": "text", "at": [15, 185], "text": "End A", "size": 10, "weight": "bold" },
+        { "kind": "text", "at": [35, 185], "text": "{end_a}", "size": 10 },
+        { "kind": "text", "at": [15, 179], "text": "End B", "size": 10, "weight": "bold" },
+        { "kind": "text", "at": [35, 179], "text": "{end_b}", "size": 10 },
+        { "kind": "text", "at": [15, 173], "text": "Wire", "size": 10, "weight": "bold" },
+        { "kind": "text", "at": [35, 173], "text": "{wire}", "size": 10 },
+        { "kind": "text", "at": [15, 167], "text": "Length", "size": 10, "weight": "bold" },
+        { "kind": "text", "at": [35, 167], "text": "{length} mm {measured}", "size": 10 },
+        { "kind": "text", "at": [60, 156], "text": "End A", "size": 11, "weight": "bold", "align": "middle" },
+        { "kind": "text", "at": [220, 156], "text": "End B", "size": 11, "weight": "bold", "align": "middle" },
+        {
+            "kind": "text",
+            "at": [15, 10],
+            "text": "DragonBridge desk, cable order. Every cable is tested for continuity and shorts, all contacts, before shipping.",
+            "size": 8
+        }
+    ],
+    "wires": {
+        "top": 147,
+        "step": 7,
+        "step_many": 5.6,
+        "many": 16,
+        "plugs": [
+            { "x": 51, "width": 18, "line": 0.35, "above": 6, "below": 3 },
+            { "x": 211, "width": 18, "line": 0.35, "above": 6, "below": 3 }
+        ],
+        "draw": [
+            { "kind": "text", "at": [48, -1], "text": "{signal}", "size": 9, "align": "right" },
+            { "kind": "text", "at": [60, -1.3], "text": "{a}", "size": 11, "weight": "bold", "align": "middle" },
+            { "kind": "text", "at": [220, -1.3], "text": "{b}", "size": 11, "weight": "bold", "align": "middle" },
+            { "kind": "line", "from": [69, 0], "to": [211, 0], "width": 1.48 },
+            { "kind": "line", "from": [69, 0], "to": [211, 0], "width": 1.06, "color": "{color}" },
+            { "kind": "text", "at": [140, 1.2], "text": "{color}", "size": 8, "align": "middle" }
+        ]
+    },
+    "notes": {
+        "top": 48,
+        "step": 6,
+        "draw": [{"kind": "text", "at": [15, 0], "text": "- {note}", "size": 10}]
+    },
+    "sheets": [
+        {
+            "cable": "panel",
+            "measured": "from plug to plug, tolerance +10 / -0 mm",
+            "ends": [
+                "JST PHR-9 (PH series, 2.0 mm), contacts JST SPH-002T-P0.5S",
+                "JST PHR-9 (PH series, 2.0 mm), contacts JST SPH-002T-P0.5S"
+            ],
+            "wire": "UL1007, 26 AWG, one colour per wire as drawn",
+            "signals": { "plug": ["main", "J5"] },
+            "notes": ["Pin 1 to pin 1, straight through. Contact 1 is marked on the housing."]
+        },
+        {
+            "cable": "lid",
+            "measured": "from plug to plug, tolerance +10 / -0 mm",
+            "ends": [
+                "JST PHR-8 (PH series, 2.0 mm), contacts JST SPH-002T-P0.5S",
+                "JST PHR-8 (PH series, 2.0 mm), contacts JST SPH-002T-P0.5S"
+            ],
+            "wire": "UL1007, 26 AWG, one colour per wire as drawn",
+            "signals": { "plug": ["lever", "J3"] },
+            "notes": ["Pin 1 to pin 1, straight through. Contact 1 is marked on the housing."]
+        },
+        {
+            "cable": "display",
+            "measured": "from the plug to the tinned end, tolerance +10 / -0 mm",
+            "ends": ["JST PHR-8 (PH series, 2.0 mm), contacts JST SPH-002T-P0.5S", "no plug: wires stripped 3 mm and tinned"],
+            "wire": "UL1007, 28 AWG, one colour per wire as drawn",
+            "signals": { "plug": ["knobs", "J2"] },
+            "end_b": "tinned",
+            "notes": ["End B is soldered to the cable of a display by the customer."]
+        },
+        {
+            "cable": "motor",
+            "length": 100,
+            "measured": "from the plug to the tinned end, tolerance +10 / -0 mm",
+            "ends": ["JST XHP-4 (XH series, 2.5 mm), contacts JST SXH-001T-P0.6", "no plug: wires stripped 3 mm and tinned"],
+            "wire": "UL1007, 24 AWG, one colour per wire as drawn",
+            "signals": { "names": ["A+", "A-", "B+", "B-"] },
+            "end_b": "tinned",
+            "notes": ["End B is soldered to the leads of a motor by the customer."]
+        },
+        {
+            "cable": "encoder",
+            "length": 100,
+            "measured": "from the plug to the tinned end, tolerance +10 / -0 mm",
+            "ends": ["JST XHP-8 (XH series, 2.5 mm), contacts JST SXH-001T-P0.6", "no plug: wires stripped 3 mm and tinned"],
+            "wire": "UL1007, 28 AWG, one colour per wire as drawn",
+            "signals": { "names": ["5 V", "GND", "A+", "A-", "B+", "B-", "Z+", "Z-"] },
+            "end_b": "tinned",
+            "notes": ["End B is soldered to the leads of an encoder by the customer."]
+        },
+        {
+            "cable": "sensor",
+            "measured": "from the plug to the tinned end, tolerance +10 / -0 mm",
+            "ends": ["JST PHR-2 (PH series, 2.0 mm), contacts JST SPH-002T-P0.5S", "no plug: wires stripped 3 mm and tinned"],
+            "wire": "UL1007, 26 AWG, both wires white",
+            "signals": { "names": ["3.3 V", "NTC"] },
+            "end_b": "tinned",
+            "notes": ["End B is soldered to the leads of a sensor by the customer. The two wires are equal."]
+        },
+        {
+            "cable": "ribbon",
+            "measured": "from plug to plug, tolerance +10 / -0 mm",
+            "ends": [
+                "Amphenol T812110A101CEU (2 x 5, 2.54 mm, with strain relief)",
+                "Amphenol T812110A101CEU (2 x 5, 2.54 mm, with strain relief)"
+            ],
+            "wire": "grey flat ribbon cable, 28 AWG, pitch 1.27 mm, wire 1 red, 10 wires",
+            "signals": { "ribbon": 10 },
+            "notes": [
+                "Contact 1 (triangle) at the red wire at BOTH ends.",
+                "Seen with the ribbon folded back over the strain relief, the sockets sit on the SAME face of the ribbon: both open downwards when the ribbon lies flat.",
+                "Ribbon folded back over both sockets, strain relief fitted.",
+                "Do not fold the long part of the ribbon."
+            ]
+        },
+        {
+            "cable": "knobs",
+            "measured": "from plug to plug, tolerance +10 / -0 mm",
+            "ends": [
+                "Amphenol T812116A101CEU (2 x 8, 2.54 mm, with strain relief)",
+                "Amphenol T812116A100CEU (2 x 8, 2.54 mm, without strain relief)"
+            ],
+            "wire": "grey flat ribbon cable, 28 AWG, pitch 1.27 mm, wire 1 red, 16 wires",
+            "signals": { "ribbon": 16 },
+            "notes": [
+                "Contact 1 (triangle) at the red wire at BOTH ends.",
+                "Seen with the ribbon folded back over the strain relief, the sockets sit on OPPOSITE faces of the ribbon: end A opens upwards, end B downwards when the ribbon lies flat.",
+                "End B has NO strain relief, end A has one.",
+                "Do not fold the long part of the ribbon.",
+                "Lay the ribbon flat, seen from above, end A at the left, the red wire at the FAR edge: both sockets then sit on their faces as said above.",
+                "At each socket the ribbon leaves towards the side of its polarising key."
+            ]
+        }
+    ]
+}
