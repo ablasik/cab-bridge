@@ -1,7 +1,7 @@
 //! What every button does.
 
 use cab_bridge_ui as kit;
-use egui::{Atom, AtomExt as _, Button, IdSalt, RichText, Stroke, vec2};
+use egui::{Atom, Button, IdSalt, RichText, Stroke, vec2};
 
 use crate::buttons_picture::{self, Buttons as Chosen};
 use crate::desk_buttons::{EMERGENCY_BUTTON, name_of};
@@ -9,8 +9,8 @@ use crate::functions::{all_functions, assign_button, assign_lamp, function_key, 
 use crate::i18n::tr;
 use crate::page::{Content, Cx};
 use crate::twin;
-use crate::widgets::{heading, note};
 use cab_bridge_ui::Palette;
+use cab_bridge_ui::note;
 
 /// Below this height the whole panel scrolls, not only the list.
 const SHORT: f32 = 540.0;
@@ -83,24 +83,17 @@ impl Content for Buttons {
             self.reveal = true;
         }
         let p = Palette::get();
+        let hint = tr("Pressing a button selects it here too.");
+        kit::title(ui, &name_of(index, chosen.desk), Some(hint));
         let tall = ui.available_height() > SHORT;
-        let visuals = ui.visuals_mut();
-        visuals.selection.bg_fill = p.primary.gamma_multiply(0.22);
-        visuals.selection.stroke = Stroke::new(1.0, p.ink);
-        visuals.widgets.hovered.weak_bg_fill = p.hover;
-
-        let title = |text: &str, size: f32| RichText::new(text).font(heading(size)).color(p.ink);
-        ui.label(title(&name_of(index, chosen.desk), 26.0));
-        note(ui, tr("Pressing a button selects it here too."));
-        ui.add_space(14.0);
 
         // Only the buttons of the desk have lamps.
         if chosen.desk {
-            ui.label(title(tr("Light"), 16.0));
+            kit::subtitle(ui, tr("Light"));
             note(ui, tr("Lights up together with:"));
-            ui.add_space(6.0);
+            ui.add_space(8.0);
             ui.horizontal_wrapped(|ui| {
-                ui.spacing_mut().item_spacing = vec2(6.0, 6.0);
+                ui.spacing_mut().item_spacing = vec2(8.0, 8.0);
                 for led in &profile.leds {
                     let here = led.button == Some(index);
                     let dot = IdSalt::new("dot");
@@ -110,7 +103,7 @@ impl Content for Buttons {
                     let chip = Button::selectable(here, atoms)
                         .frame_when_inactive(true)
                         .stroke(stroke)
-                        .min_size(vec2(0.0, 30.0));
+                        .min_size(vec2(0.0, 28.0));
                     let chip = if here { chip } else { chip.fill(p.card) };
                     let chip = chip.atom_ui(ui);
                     if let Some(rect) = chip.rect(dot) {
@@ -128,12 +121,12 @@ impl Content for Buttons {
                     }
                 }
             });
-            ui.add_space(14.0);
-            ui.separator();
+            ui.add_space(16.0);
+            kit::line(ui);
+            ui.add_space(12.0);
         }
-        ui.add_space(6.0);
-        ui.label(title(tr("What it does in the game"), 16.0));
-        ui.add_space(6.0);
+        kit::subtitle(ui, tr("What it does in the game"));
+        ui.add_space(8.0);
         let id = ui.make_persistent_id("search-functions");
         if kit::search_field(ui, id, &mut self.search, tr("Search functions")).changed() {
             self.reveal = true;
@@ -199,9 +192,6 @@ impl Buttons {
         found.retain(|f| f.name.to_lowercase().contains(&wanted));
         found.sort_by_cached_key(|f| order(&f.name));
         let reveal = std::mem::take(&mut self.reveal);
-        ui.spacing_mut().item_spacing.y = 0.0;
-        ui.spacing_mut().button_padding = vec2(12.0, 8.0);
-
         for f in &found {
             let key = function_key(f);
             let on = current.as_ref() == Some(&key);
@@ -231,21 +221,11 @@ impl Buttons {
 
 /// A function in the list, with the other buttons that do the same.
 fn choice(ui: &mut egui::Ui, on: bool, name: &str, others: &str) -> egui::Response {
-    let width = ui.available_width();
-    let note = RichText::new(others)
-        .size(13.0)
-        .color(Palette::get().dim)
-        .atom_max_width(width * 0.48);
-    let text = RichText::new(name).size(15.0).color(Palette::get().ink);
-    let text = if on { text.font(heading(15.0)) } else { text };
-    let row = ui.add(
-        Button::selectable(on, text.atom_shrink(true))
-            .right_text(note)
-            .wrap_mode(egui::TextWrapMode::Wrap)
-            .min_size(vec2(width, 38.0)),
-    );
-    row.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, name));
-    row
+    let row = kit::Row {
+        chosen: on,
+        ..kit::Row::new(name)
+    };
+    kit::choice_row(ui, &row, others)
 }
 
 #[cfg(test)]

@@ -13,8 +13,8 @@ use crate::feels::{Feel, NO_FORCE, factory, usual};
 use crate::i18n::tr;
 use crate::lever::{is_calibrated, needs_manual_neutral};
 use crate::page::{CurveStart, Cx, Page};
-use crate::widgets::note;
 use cab_bridge_ui::Palette;
+use cab_bridge_ui::note;
 
 /// Values that are not on the desk yet.
 #[derive(Clone, Copy, PartialEq)]
@@ -110,7 +110,7 @@ impl Tuning {
             |draft| draft.tuning,
         );
 
-        ui.add_space(6.0);
+        ui.add_space(8.0);
         if kit::button(ui, tr("Edit force curve"), kit::Button::Normal).clicked() {
             cx.nav
                 .open_curve(curve_start(shown, brake, of.side, cx.nav.page));
@@ -132,7 +132,7 @@ impl Tuning {
         let differs = self.draft.is_some_and(|d| Some(d.tuning) != on_desk);
         let conflict = self.draft.is_some_and(|d| d.revision != revision);
         if conflict && differs {
-            ui.add_space(6.0);
+            ui.add_space(8.0);
             let text = tr("Desk settings changed. Review your draft before applying it.");
             ui.colored_label(p.warning, text);
             if kit::button(ui, tr("Keep my draft"), kit::Button::Normal).clicked() {
@@ -140,7 +140,7 @@ impl Tuning {
                 self.draft = Some(Draft { tuning, revision });
             }
         }
-        ui.add_space(6.0);
+        ui.add_space(8.0);
         if self.draft.is_some() {
             let undo =
                 ui.add_enabled_ui(!busy, |ui| kit::button(ui, tr("Undo"), kit::Button::Normal));
@@ -199,7 +199,7 @@ impl Tuning {
 
 /// True asks for the calibration.
 fn asks_for_neutral(ui: &mut Ui) -> bool {
-    ui.add_space(6.0);
+    ui.add_space(8.0);
     ui.label(tr(
         "Neutral is missing. Calibrate this lever before driving.",
     ));
@@ -235,7 +235,7 @@ struct Sliders {
 fn sliders(ui: &mut Ui, shown: desk::Tuning, of: &Sliders) -> desk::Tuning {
     let &Sliders { brake, busy, angle } = of;
     let mut now = shown;
-    ui.add_space(6.0);
+    ui.add_space(8.0);
     let label = ui.label(tr("Force profile")).id;
     let offered: Vec<&Feel> = factory()
         .iter()
@@ -252,7 +252,7 @@ fn sliders(ui: &mut Ui, shown: desk::Tuning, of: &Sliders) -> desk::Tuning {
     let feel = chosen.checked_sub(1).and_then(|i| offered.get(i));
     now.feel = feel.map_or(NO_FORCE, |f| f.id);
 
-    ui.add_space(6.0);
+    ui.add_space(8.0);
     let curve = factory().iter().find(|f| f.id == shown.feel);
     preview(ui, curve, now.strength, angle);
     let movable = now.feel != NO_FORCE && !busy;
@@ -267,6 +267,14 @@ fn sliders(ui: &mut Ui, shown: desk::Tuning, of: &Sliders) -> desk::Tuning {
     now
 }
 
+/// The name of a slider, with its value at the end of the line.
+fn value_line(ui: &mut Ui, title: &str, value: &str) -> egui::Id {
+    let mut id = None;
+    let name = |ui: &mut Ui| id = Some(ui.label(title).id);
+    let value = kit::ends(ui, name, |ui| ui.label(kit::strong(value)).id);
+    id.unwrap_or(value)
+}
+
 fn force(
     ui: &mut Ui,
     title: &str,
@@ -274,8 +282,8 @@ fn force(
     range: std::ops::RangeInclusive<u8>,
     enabled: bool,
 ) {
-    ui.add_space(6.0);
-    let label = ui.label(format!("{title} · {value}%")).id;
+    ui.add_space(8.0);
+    let label = value_line(ui, title, &format!("{value} %"));
     ui.add_enabled_ui(enabled, |ui| {
         kit::slider(ui, value, range, 1.0).labelled_by(label);
     });
@@ -284,60 +292,56 @@ fn force(
 /// The force over the angle, with a mark where the lever stands.
 fn preview(ui: &mut Ui, curve: Option<&Feel>, strength: u8, angle: f32) {
     let p = Palette::get();
-    let font = FontId::proportional(12.0);
-    egui::Frame::new()
-        .stroke(Stroke::new(1.0, p.line))
-        .corner_radius(8.0)
-        .inner_margin(8.0)
-        .show(ui, |ui| {
-            let line = |ui: &mut Ui, texts: &[&str]| {
-                let size = vec2(ui.available_width(), 16.0);
-                let (at, _) = ui.allocate_exact_size(size, Sense::hover());
-                let places = [
-                    (at.left_center(), Align2::LEFT_CENTER),
-                    (at.right_center(), Align2::RIGHT_CENTER),
-                    (at.center(), Align2::CENTER_CENTER),
-                ];
-                for (text, (to, anchor)) in texts.iter().zip(places) {
-                    ui.painter().text(to, anchor, *text, font.clone(), p.dim);
-                }
-            };
-            let force = format!("{} · N", tr("Grip force"));
-            let degrees = format!("{:.1}°", -angle);
-            line(ui, &[&force, &degrees]);
-            let width = ui.available_width();
-            let (at, drawing) =
-                ui.allocate_exact_size(vec2(width, width * 128.0 / 300.0), Sense::hover());
-            drawing.widget_info(|| {
-                egui::WidgetInfo::labeled(egui::Role::Image, true, tr("Force profile"))
-            });
-            // The same numbers as the old drawing of 300 by 128.
-            let scale = width / 300.0;
-            let to = |x: f32, y: f32| at.min + vec2(x, y) * scale;
-            let axis = Stroke::new(1.0, p.line);
-            ui.painter()
-                .line_segment([to(0.0, 64.0), to(300.0, 64.0)], axis);
-            ui.painter()
-                .line_segment([to(150.0, 4.0), to(150.0, 124.0)], axis);
-            if let Some(curve) = curve {
-                let points = curve
-                    .points
-                    .iter()
-                    .map(|p| {
-                        let (degrees, newtons) = (p.angle as f32 / 100.0, p.force as f32 / 100.0);
-                        let y = newtons * f32::from(strength) * 0.072;
-                        to(150.0 + degrees * 3.35, 64.0 - y)
-                    })
-                    .collect();
-                ui.painter()
-                    .add(egui::Shape::line(points, Stroke::new(2.0, p.primary)));
+    let font = FontId::proportional(cab_bridge_ui::size::SMALL);
+    kit::frame(ui, |ui| {
+        let line = |ui: &mut Ui, texts: &[&str]| {
+            let size = vec2(ui.available_width(), 16.0);
+            let (at, _) = ui.allocate_exact_size(size, Sense::hover());
+            let places = [
+                (at.left_center(), Align2::LEFT_CENTER),
+                (at.right_center(), Align2::RIGHT_CENTER),
+                (at.center(), Align2::CENTER_CENTER),
+            ];
+            for (text, (to, anchor)) in texts.iter().zip(places) {
+                ui.painter().text(to, anchor, *text, font.clone(), p.dim);
             }
-            let x = 150.0 - angle * 3.35;
-            let mark = Stroke::new(2.0, egui::Color32::from_rgb(0xe6, 0x92, 0x36));
-            ui.painter()
-                .line_segment([pos2(to(x, 0.0).x, at.top()), to(x, 128.0)], mark);
-            line(ui, &["−44.3°", "+44.3°", "0°"]);
+        };
+        let force = format!("{} · N", tr("Grip force"));
+        let degrees = format!("{:.1}°", -angle);
+        line(ui, &[&force, &degrees]);
+        let width = ui.available_width();
+        let (at, drawing) =
+            ui.allocate_exact_size(vec2(width, width * 128.0 / 300.0), Sense::hover());
+        drawing.widget_info(|| {
+            egui::WidgetInfo::labeled(egui::Role::Image, true, tr("Force profile"))
         });
+        // The same numbers as the old drawing of 300 by 128.
+        let scale = width / 300.0;
+        let to = |x: f32, y: f32| at.min + vec2(x, y) * scale;
+        let axis = Stroke::new(1.0, p.line);
+        ui.painter()
+            .line_segment([to(0.0, 64.0), to(300.0, 64.0)], axis);
+        ui.painter()
+            .line_segment([to(150.0, 4.0), to(150.0, 124.0)], axis);
+        if let Some(curve) = curve {
+            let points = curve
+                .points
+                .iter()
+                .map(|p| {
+                    let (degrees, newtons) = (p.angle as f32 / 100.0, p.force as f32 / 100.0);
+                    let y = newtons * f32::from(strength) * 0.072;
+                    to(150.0 + degrees * 3.35, 64.0 - y)
+                })
+                .collect();
+            ui.painter()
+                .add(egui::Shape::line(points, Stroke::new(2.0, p.primary)));
+        }
+        let x = 150.0 - angle * 3.35;
+        let mark = Stroke::new(2.0, egui::Color32::from_rgb(0xe6, 0x92, 0x36));
+        ui.painter()
+            .line_segment([pos2(to(x, 0.0).x, at.top()), to(x, 128.0)], mark);
+        line(ui, &["−44.3°", "+44.3°", "0°"]);
+    });
 }
 
 #[cfg(test)]

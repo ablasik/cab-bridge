@@ -12,6 +12,7 @@ use cab_bridge::models::{
     ControllerProfile, ControllerState, Language, ProfileSummary, SimulatorState,
 };
 use cab_bridge::serial::wifi;
+use cab_bridge::settings::BridgeMode;
 use cab_bridge::state::Bridge;
 
 use crate::auto_connect;
@@ -253,6 +254,17 @@ impl Link {
         drop(self.jobs.send(Box::new(job)));
     }
 
+    /// The same at once, not behind other work: for what has to stop.
+    pub fn run_now(&self, job: impl FnOnce(&Bridge) -> Result + Send + 'static) {
+        let (bridge, jobs) = (self.bridge.clone(), Arc::clone(&self.jobs));
+        std::thread::spawn(move || {
+            if let Err(e) = job(&bridge) {
+                // The window may be gone by now.
+                drop(jobs.send(Box::new(|_| Err(e))));
+            }
+        });
+    }
+
     /// A change of the desk's settings, then a fresh read of them: firmware without a revision
     /// tells nothing by itself. `done` is called in any case.
     pub fn change_desk(
@@ -278,6 +290,13 @@ impl Link {
             lock(&view).profile = Some(active);
             Ok(())
         });
+    }
+
+    /// Drives with a vehicle that was just saved. The window shows it at once: the old one would take the next change.
+    pub fn drive_with(&self, saved: ControllerProfile) {
+        let name = saved.name.clone();
+        lock(&self.view).profile = Some(saved);
+        self.choose_vehicle(name);
     }
 
     pub fn reload_profiles(&self) {
@@ -324,14 +343,9 @@ impl Link {
         });
     }
 
-    pub fn send_to_game(&self) {
-        self.run(|bridge| {
-            cab_bridge::commands::bridge::set_bridge_mode(
-                cab_bridge::settings::BridgeMode::Mqtt,
-                bridge,
-            );
-            Ok(())
-        });
+    /// It waits for nothing, so the switch in the window moves at once.
+    pub fn set_bridge_mode(&self, mode: BridgeMode) {
+        cab_bridge::commands::bridge::set_bridge_mode(mode, &self.bridge);
     }
 }
 
@@ -358,6 +372,8 @@ fn changes(view: &Mutex<View>, event: &Event) -> bool {
 fn take(view: &Mutex<View>, event: &Event) -> bool {
     let mut v = lock(view);
     match event {
+        // The reader may have had this one in its hands when the port was closed.
+        Event::Controller(_) if v.port.is_none() => {}
         Event::Controller(frame) => {
             v.heard = Some(Instant::now());
             v.controller = frame.state.clone();
@@ -470,6 +486,7 @@ fn poll(
             (v.port.clone(), v.config.as_ref().map(|c| c.revision))
         };
         if port.is_none() {
+            missed = 0;
             continue;
         }
         let live = known
@@ -541,6 +558,49 @@ mod tests {
             std::thread::sleep(Duration::from_millis(5));
         }
         assert_eq!(Arc::strong_count(&window), 1);
+    }
+
+    #[test]
+    fn a_late_frame_does_not_bring_a_closed_desk_back() {
+        let view = Mutex::new(View::default());
+        let frame = || {
+            let state = ControllerState {
+                buttons: 1,
+                ..Default::default()
+            };
+            Event::Controller(cab_bridge::events::ControllerStatePayload {
+                state,
+                raw_axes: Vec::new(),
+                drive_held: false,
+            })
+        };
+        let link = |connected: bool| {
+            let port = connected.then(|| "COM3".to_owned());
+            Event::Serial(SerialConnectionPayload { connected, port })
+        };
+        for event in [link(true), frame()] {
+            take(&view, &event);
+        }
+        assert!(lock(&view).receiving());
+        for event in [link(false), frame()] {
+            take(&view, &event);
+        }
+        assert!(!lock(&view).heard_any() && lock(&view).controller.buttons == 0);
+    }
+
+    /// Else the next change would start from the old vehicle, and its save would undo this one.
+    #[test]
+    fn a_saved_vehicle_shows_while_other_work_runs() {
+        let link = Link::new(Bridge::new(cab_bridge::state::AppState::default()), || {});
+        let (go, wait) = mpsc::channel::<()>();
+        link.run(move |_| {
+            // It ends when the test drops the other side.
+            wait.recv().or(Ok(()))
+        });
+        let json = include_str!("../../../profiles/impuls2-desk.json");
+        link.drive_with(serde_json::from_str(json).unwrap());
+        assert!(link.view().profile.is_some());
+        drop(go);
     }
 
     /// A lost Wi-Fi is looked for without an end, and what the driver does goes on.

@@ -219,7 +219,7 @@ mod tests {
         crate::i18n::install();
         let _polish = cab_bridge_ui::text::scope("pl");
         let silent = BridgeError::WifiSilent(std::io::Error::other("no data"));
-        assert_eq!(text(&silent), "Kontroler nie odpowiada przez Wi-Fi");
+        assert_eq!(text(&silent), "Pulpit nie odpowiada przez Wi-Fi");
         let faults = vec![
             Fault::HighIndex {
                 item: Item::Axis,

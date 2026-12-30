@@ -128,8 +128,13 @@ pub fn delete_profile(name: &str, app: &Bridge) -> Result {
     if active && profile::load_profile_by_name(&dirs, name).is_ok() {
         return set_active_profile(name, app).map(drop);
     }
-    // If deleted profile was active, clear it
+    let gone = profile::load_profile_by_name(&dirs, name).is_err();
     let mut s = app.lock();
+    // Another vehicle that gets this name later must not take over the stops.
+    if gone && s.user_settings.calibrations.remove(name).is_some() {
+        s.try_save_settings();
+    }
+    // If deleted profile was active, clear it
     if s.active_profile.as_ref().is_some_and(|p| p.name == name) {
         mqtt::link_lost(&mut s);
         s.mqtt_connected = false;
@@ -154,7 +159,17 @@ pub fn duplicate_profile(
     let mut p = profile::load_profile_by_name(&dirs, source_name)?;
     p.name = new_name;
     profile::store(&dirs, &p, None)?;
+    copy_stops(source_name, &p.name, app);
     Ok(p.localized(language.id()))
+}
+
+/// A copy of a vehicle keeps the stored stops of its levers.
+pub fn copy_stops(from: &str, to: &str, app: &Bridge) {
+    let mut s = app.lock();
+    if let Some(stops) = s.user_settings.calibrations.get(from).cloned() {
+        s.user_settings.calibrations.insert(to.to_owned(), stops);
+        s.try_save_settings();
+    }
 }
 
 pub fn validate_profile(profile_data: &ControllerProfile) -> profile::ValidationResult {
@@ -216,8 +231,12 @@ mod tests {
         let mut own = bundled.clone();
         own.name = "Mine".into();
         save_profile(own, Some(name.clone()), &app).unwrap();
-        let both =
-            [&name, "Mine"].map(|n| app.lock().user_settings.calibration_for(n, 0).is_some());
+        let kept = |n: &str| app.lock().user_settings.calibration_for(n, 0).is_some();
+        let both = [&name, "Mine"].map(kept);
+        duplicate_profile("Mine", "Copy".into(), &app).unwrap();
+        let copied = kept("Copy");
+        delete_profile("Copy", &app).unwrap();
+        let after_delete = kept("Copy");
 
         let mut changed = bundled.clone();
         changed.locomotive = "Changed".into();
@@ -227,6 +246,7 @@ mod tests {
         let active = get_active_profile(&app).unwrap();
         std::fs::remove_dir_all(dir).unwrap();
         assert_eq!(both, [true, true]);
+        assert!(copied && !after_delete);
         assert_eq!(active.locomotive, bundled.locomotive);
     }
 

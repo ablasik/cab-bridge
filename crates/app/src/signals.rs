@@ -8,7 +8,7 @@ use egui::{Id, Ui};
 
 use crate::i18n::format;
 use crate::page::Cx;
-use crate::widgets::note;
+use cab_bridge_ui::note;
 
 /// The game repeats what it knows right after the connection, so after a minute a lamp is not late any more.
 const REPORTED: f64 = 60.0;

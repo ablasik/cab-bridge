@@ -85,7 +85,9 @@ fn open() -> Result<Connection, Error> {
         std::fs::create_dir_all(file.parent().ok_or("no folder")?)?;
         let new = file.with_extension("new");
         let fetched = run(Command::new("curl")
-            .args(["-fL", "--progress-bar", "-o"])
+            .args(["-fL", "--progress-bar", "--connect-timeout", "30"])
+            // A line that hangs, not one that is slow.
+            .args(["--speed-limit", "1000", "--speed-time", "60", "-o"])
             .arg(&new)
             .arg(URL));
         match fetched {

@@ -5,7 +5,7 @@ use cab_bridge::models::{AXIS_CENTER, AXIS_MAX, AxisMapping, KNOB_AXIS, axis_at}
 use cab_bridge_scene::Side;
 use cab_bridge_ui as kit;
 use cab_bridge_ui::Choice;
-use egui::{RichText, Ui};
+use egui::Ui;
 
 use crate::controller::{LeverStatus, Problem, Source};
 use crate::desk_buttons::EMERGENCY_BUTTON;
@@ -15,14 +15,14 @@ use crate::levers_assignment::{Assigned, Stepped, function, steps};
 use crate::levers_calibration::{Calibration, Measured, kind, without_desk};
 use crate::levers_haptics::{Tuned, Tuning};
 use crate::levers_picture::Frames;
-use crate::levers_widgets::{fault, warning};
 use crate::number;
 use crate::page::LeverView;
 use crate::page::{Content, Cx};
 use crate::readout::{Readout, read_lever};
 use crate::twin;
-use crate::widgets::{self, heading, note};
 use cab_bridge_ui::Palette;
+use cab_bridge_ui::note;
+use cab_bridge_ui::{fault, warning};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 enum Tab {
@@ -190,14 +190,16 @@ impl Levers {
         } else {
             r.value.clone().unwrap_or_else(|| "—".into())
         };
-        ui.add_space(14.0);
-        ui.horizontal(|ui| {
-            ui.label(tr("Position"));
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                ui.label(RichText::new(value).font(heading(14.0)).color(p.warning));
-            });
-        });
-        widgets::bar(ui, chosen.visual.max(0) as f32 / AXIS_MAX as f32);
+        ui.add_space(16.0);
+        let value = kit::strong(value).color(p.warning);
+        kit::ends(
+            ui,
+            |ui| {
+                ui.label(tr("Position"));
+            },
+            |ui| ui.label(value),
+        );
+        kit::bar(ui, chosen.visual.max(0) as f32 / AXIS_MAX as f32);
         let detail = if chosen.visual < 0 {
             tr("No desk frames").to_owned()
         } else if let Some(step) = r.step {
@@ -274,7 +276,6 @@ impl Levers {
 
 /// A button for each lever of a controller with more than two.
 fn choose_lever(ui: &mut Ui, cx: &mut Cx<'_>, chosen: &Chosen) {
-    ui.add_space(8.0);
     ui.horizontal_wrapped(|ui| {
         for &i in &chosen.indexes {
             let style = if i == chosen.index {
@@ -314,9 +315,10 @@ impl Content for Levers {
             );
             return;
         };
-        widgets::title(ui, chosen.name(chosen.index));
+        kit::title(ui, &chosen.name(chosen.index), None);
         if chosen.indexes.len() > 2 {
             choose_lever(ui, cx, &chosen);
+            ui.add_space(12.0);
         }
         let tunable = chosen.side.filter(|_| twin::is_desk(cx.v));
         let mut tabs = vec![Tab::Assignment, Tab::Haptics, Tab::Calibration];
@@ -328,7 +330,6 @@ impl Content for Levers {
             .into_iter()
             .map(|t| Choice::new(t, t.label()))
             .collect();
-        ui.add_space(10.0);
         kit::segmented(ui, &mut self.tab, &tabs);
         let config = cx.v.config.as_ref();
         let lever = config.and_then(|c| c.levers.get(chosen.index));

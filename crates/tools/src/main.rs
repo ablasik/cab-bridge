@@ -88,28 +88,37 @@ fn check() -> Done {
     cargo("test --locked --workspace")
 }
 
+/// Whether the one flag of a command is there. A mistyped one must not do the opposite of what was meant.
+fn flag(rest: &[String], name: &str) -> Result<bool, Error> {
+    match rest {
+        [] => Ok(false),
+        [only] if only == name => Ok(true),
+        _ => Err(format!("only {name} is known here, not {}", rest.join(" ")).into()),
+    }
+}
+
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let rest = args.get(1..).unwrap_or_default();
-    let has = |flag: &str| rest.iter().any(|a| a == flag);
     let done = match args.first().map_or("", String::as_str) {
         "check" => check(),
         "types" => types::check(),
         "art" => art::run(rest),
         "package" => release::package(),
-        "firmware" => firmware::build(has("--lint")),
+        "firmware" => flag(rest, "--lint").and_then(firmware::build),
         "virtual-desk" => firmware::virtual_desk(rest),
         "settings-page" => bringup::run(rest.first().map_or("good", String::as_str)),
-        "licenses" if has("--check") => licenses::check(),
-        "licenses" => licenses::write(),
+        "licenses" => flag(rest, "--check").and_then(|only| {
+            if only {
+                licenses::check()
+            } else {
+                licenses::write()
+            }
+        }),
         "board" => boards::run(rest),
         "cad" => cad::run(rest),
-        "tables" => boards::tables::run(has("--check")),
-        "schema" => match rest {
-            [] => schema::write(false),
-            [flag] if flag == "--check" => schema::write(true),
-            _ => Err("cargo tool schema [--check]".into()),
-        },
+        "tables" => flag(rest, "--check").and_then(boards::tables::run),
+        "schema" => flag(rest, "--check").and_then(schema::write),
         "site" => site::serve(),
         "bundle" => release::bundle(),
         _ => {
@@ -123,5 +132,22 @@ fn main() -> ExitCode {
             eprintln!("{e}");
             ExitCode::FAILURE
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_mistyped_flag_is_an_error() {
+        let given = |flags: &[&str]| {
+            let flags: Vec<String> = flags.iter().map(|&f| f.into()).collect();
+            flag(&flags, "--check").ok()
+        };
+        assert_eq!(given(&[]), Some(false));
+        assert_eq!(given(&["--check"]), Some(true));
+        assert_eq!(given(&["--chek"]), None);
+        assert_eq!(given(&["--check", "more"]), None);
     }
 }

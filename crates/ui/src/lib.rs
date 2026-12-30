@@ -1,19 +1,14 @@
-//! The look, the controls and the texts of CabBridge. The controls are those of egui, styled once in `theme`:
-//! what egui lacks (switch, segments, notice) is drawn here.
+//! The look, the controls and the texts of CabBridge. Everything that a page is made of is in
+//! `components`. The controls are those of egui, styled once in `theme`.
 
-mod controls;
+mod components;
 pub mod fonts;
-mod notice;
 pub mod text;
 pub mod theme;
 
-pub use controls::{
-    Button, Choice, button, button_at, checkbox, dropdown, dropdown_menu, icon, number_field, row,
-    search_field, section, segmented, slider, switch, text_field, wide_button,
-};
+pub use components::*;
 pub use fonts::heading;
-pub use notice::{Message, Mood, Pressed, notice};
-pub use theme::{Palette, rgb};
+pub use theme::{FRAME, ICON, Palette, RADIUS, rgb, size};
 
 /// Once for a window: the faces, and the loader that the icons need.
 pub fn install(ctx: &egui::Context) {

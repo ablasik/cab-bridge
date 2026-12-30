@@ -2,15 +2,14 @@
 
 use cab_bridge_scene::{Pose, Shot, Side};
 use cab_bridge_ui as kit;
-use egui::{RichText, Ui, UiBuilder, vec2};
+use egui::{Ui, UiBuilder, vec2};
 use egui_lucide::Lucide;
 
-use crate::haptics_controls as controls;
 use crate::haptics_curve::{Knot, Motion, Profile, STOP, release, sample_force};
 use crate::i18n::tr;
 use crate::page::Cx;
+use crate::viewport;
 use crate::viewport::Shown;
-use crate::{viewport, widgets};
 use cab_bridge_ui::Palette;
 
 /// The curve that the lever is let go on.
@@ -75,17 +74,16 @@ impl Simulator {
         let Motion { x, velocity } = self.lever;
         let speed = if self.running { velocity } else { 0.0 };
         let newtons = sample_force(points, x * 100.0, speed) * f64::from(profile.strength) / 100.0;
-        ui.horizontal(|ui| {
-            widgets::title(ui, tr("3D simulation"));
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                let text = format!("{x:.1}° · {newtons:.2} N");
-                ui.label(RichText::new(text).size(13.0).color(p.ink));
-            });
-        });
+        let reading = kit::strong(format!("{x:.1}° · {newtons:.2} N"));
+        kit::ends(
+            ui,
+            |ui| kit::subtitle(ui, tr("3D simulation")),
+            |ui| ui.label(reading),
+        );
         let height = (ui.ctx().content_rect().height() * 0.23).clamp(150.0, 275.0);
         let (rect, _) =
             ui.allocate_exact_size(vec2(ui.available_width(), height), egui::Sense::hover());
-        ui.painter().rect_filled(rect, 8.0, p.hover);
+        ui.painter().rect_filled(rect, kit::FRAME, p.hover);
         if let Some(gpu) = cx.gpu {
             let shot = match side {
                 Side::Drive => Shot::DriveLever,
@@ -114,19 +112,21 @@ impl Simulator {
         if slider.changed() {
             self.seek((x * 10.0).round() / 10.0);
         }
-        ui.horizontal(|ui| {
+        kit::controls(ui, |ui| {
             let (picture, text) = if self.running {
                 (Lucide::Pause, tr("Pause"))
             } else {
                 (Lucide::Play, tr("Release lever"))
             };
-            if controls::button(ui, Some(picture), text, kit::Button::Normal, valid).clicked() {
+            if kit::action(ui, Some(picture), text, kit::Button::Normal, valid).clicked() {
                 self.running = !self.running;
                 self.lever.velocity = 0.0;
                 self.started = ui.input(|i| i.time);
                 self.last = self.started;
             }
-            if controls::icon_button(ui, Lucide::RotateCcw, tr("Reset view"), true).clicked() {
+            if kit::icon_button(ui, Lucide::RotateCcw, tr("Reset view"), Palette::get().ink)
+                .clicked()
+            {
                 self.seek(0.0);
             }
         });

@@ -8,11 +8,11 @@ use egui::{Align2, Sense, Ui, vec2};
 
 use crate::i18n::{self, tr};
 use crate::lever::step_hysteresis;
-use crate::levers_widgets::{Setting, setting};
 use crate::page::Cx;
 use crate::readout::assign_lever;
-use crate::widgets::heading;
 use cab_bridge_ui::Palette;
+use cab_bridge_ui::heading;
+use cab_bridge_ui::{Setting, setting};
 
 /// A lever that stops at each of its positions.
 pub struct Stepped<'a> {
@@ -44,7 +44,7 @@ pub fn steps(ui: &mut Ui, cx: &mut Cx<'_>, of: &Stepped<'_>, captured: &mut Opti
         |_| {},
         |ui, _| {
             positions(ui, labels, lit);
-            ui.add_space(10.0);
+            ui.add_space(12.0);
             match captured {
                 Some(taken) => match capture(ui, cx, &Capture { labels, raw }, taken) {
                     Captured::Waiting => {}
@@ -84,16 +84,16 @@ fn positions(ui: &mut Ui, labels: &[String], lit: Option<usize>) {
         let room = ui.available_width() + 4.0;
         let width = (room / labels.len() as f32 - 4.5).max(28.0);
         for (i, label) in labels.iter().enumerate() {
-            let (rect, place) = ui.allocate_exact_size(vec2(width, 34.0), Sense::hover());
+            let (rect, place) = ui.allocate_exact_size(vec2(width, 36.0), Sense::hover());
             let on = lit == Some(i);
             let (fill, ink) = if on {
                 (p.live, egui::Color32::from_rgb(0x1d, 0x16, 0x05))
             } else {
                 (p.track, p.ink)
             };
-            ui.painter().rect_filled(rect, 4.0, fill);
+            ui.painter().rect_filled(rect, kit::RADIUS, fill);
             let number = (i + 1).to_string();
-            let font = heading(14.0);
+            let font = heading(cab_bridge_ui::size::BODY);
             ui.painter()
                 .text(rect.center(), Align2::CENTER_CENTER, number, font, ink);
             place.on_hover_text(label);

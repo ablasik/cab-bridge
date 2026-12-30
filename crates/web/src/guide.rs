@@ -88,9 +88,11 @@ pub fn Guide() -> impl IntoView {
 
     let read = window_event_listener(ev::hashchange, move |_| reading.follow_address());
     let keys = window_event_listener(ev::keydown, move |e| {
-        let typing = e
-            .target()
-            .is_some_and(|t| t.is_instance_of::<web_sys::HtmlInputElement>());
+        // The box "Done" keeps the focus after a click, and takes no arrows.
+        let typing = e.target().is_some_and(|t| {
+            t.dyn_ref::<web_sys::HtmlInputElement>()
+                .is_some_and(|input| input.type_() != "checkbox")
+        });
         if typing || e.meta_key() || e.ctrl_key() || e.alt_key() {
             return;
         }
@@ -113,6 +115,10 @@ pub fn Guide() -> impl IntoView {
             to.set_block(web_sys::ScrollLogicalPosition::Nearest);
             to.set_inline(web_sys::ScrollLogicalPosition::Center);
             now.scroll_into_view_with_scroll_into_view_options(&to);
+        }
+        // The next step begins at its beginning.
+        if let Ok(Some(article)) = document().query_selector("#guide > article") {
+            article.set_scroll_top(0);
         }
     });
 

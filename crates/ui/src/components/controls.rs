@@ -4,13 +4,13 @@ use std::ops::RangeInclusive;
 
 use egui::emath::Numeric;
 use egui::{
-    Align2, AsIdSalt, Color32, ComboBox, DragValue, FontId, Id, Image, IntoAtoms, Rect, Response,
-    Role, Sense, Stroke, TextEdit, Ui, UiBuilder, WidgetInfo, pos2, vec2,
+    Align2, AsIdSalt, Color32, ComboBox, DragValue, FontId, Id, Image, IntoAtoms, Pos2, Rect,
+    Response, Role, Sense, Stroke, TextEdit, Ui, UiBuilder, WidgetInfo, pos2, vec2,
 };
 use egui_lucide::Lucide;
 
 use crate::fonts::heading;
-use crate::theme::{HEIGHT, Palette, RADIUS};
+use crate::theme::{HEIGHT, ICON, Palette, RADIUS, size};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Button {
@@ -128,6 +128,51 @@ fn sized<'a>(ui: &mut Ui, label: impl IntoAtoms<'a>, kind: Button, size: egui::V
     .inner
 }
 
+/// Paints an icon at a place.
+pub fn paint_icon(ui: &Ui, picture: Lucide, centre: Pos2, size: f32, color: Color32) {
+    let rect = Rect::from_center_size(centre, vec2(size, size));
+    picture
+        .size(size)
+        .color(color)
+        .stroke_width(2.0)
+        .image()
+        .paint_at(ui, rect);
+}
+
+/// A button that may have an icon before its text.
+pub fn action(
+    ui: &mut Ui,
+    picture: Option<Lucide>,
+    text: &str,
+    kind: Button,
+    enabled: bool,
+) -> Response {
+    let shown = |ui: &mut Ui| match picture {
+        Some(picture) => button(ui, (icon(picture, ICON, kind.ink()), text), kind),
+        None => button(ui, text, kind),
+    };
+    ui.add_enabled_ui(enabled, shown).inner
+}
+
+/// A button across the panel with an icon.
+pub fn wide_action(ui: &mut Ui, picture: Lucide, label: &str, kind: Button) -> Response {
+    wide_button(ui, (icon(picture, ICON, kind.ink()), label), kind)
+}
+
+/// A button that is only its picture. `label` says what it does, to a screen reader and under the pointer.
+pub fn icon_button(ui: &mut Ui, picture: Lucide, label: &str, ink: Color32) -> Response {
+    let (rect, button) = ui.allocate_exact_size(vec2(28.0, 28.0), Sense::click());
+    let enabled = ui.is_enabled();
+    button.widget_info(|| WidgetInfo::labeled(Role::Button, enabled, label));
+    if button.hovered() {
+        ui.painter().rect_filled(rect, RADIUS, Palette::get().hover);
+    }
+    let image = picture.size(ICON).color(ink).stroke_width(2.0).image();
+    image.paint_at(ui, Rect::from_center_size(rect.center(), vec2(ICON, ICON)));
+    focus_ring(ui, &button);
+    button.on_hover_text(label)
+}
+
 fn focus_ring(ui: &Ui, response: &Response) {
     if response.has_focus() {
         let ring = Stroke::new(2.0, Palette::get().primary);
@@ -157,6 +202,14 @@ pub fn dropdown<S: AsRef<str>>(
     response
 }
 
+/// A dropdown named for a screen reader.
+pub fn named_dropdown(ui: &mut Ui, id: &str, label: &str, chosen: &mut usize, options: &[&str]) {
+    let menu = dropdown(ui, id, chosen, options);
+    let shown = options.get(*chosen).copied().unwrap_or_default();
+    let name = format!("{label}: {shown}");
+    menu.widget_info(|| WidgetInfo::labeled(Role::ComboBox, true, &name));
+}
+
 /// The same with content of its own.
 pub fn dropdown_menu(
     ui: &mut Ui,
@@ -171,8 +224,8 @@ pub fn dropdown_menu(
             .selected_text(shown)
             .truncate()
             .icon(|ui, at, _, _| {
-                let chevron = icon(Lucide::ChevronDown, 15.0, Palette::get().dim);
-                chevron.paint_at(ui, Rect::from_center_size(at.center(), vec2(15.0, 15.0)));
+                let chevron = icon(Lucide::ChevronDown, ICON, Palette::get().dim);
+                chevron.paint_at(ui, Rect::from_center_size(at.center(), vec2(ICON, ICON)));
             });
         let menu = combo.show_ui(ui, |ui| {
             ui.spacing_mut().interact_size.y = 30.0;
@@ -271,7 +324,7 @@ pub fn search_field(ui: &mut Ui, id: egui::Id, value: &mut String, hint: &str) -
     let response = field(ui, edit, 34);
     let (ink, enabled) = (Palette::get().dim, ui.is_enabled());
     let at = pos2(response.rect.left() + 19.0, response.rect.center().y);
-    icon(Lucide::Search, 15.0, ink).paint_at(ui, Rect::from_center_size(at, vec2(15.0, 15.0)));
+    icon(Lucide::Search, ICON, ink).paint_at(ui, Rect::from_center_size(at, vec2(ICON, ICON)));
     let text = value.clone();
     response.widget_info(|| {
         let mut info = WidgetInfo::labeled(Role::TextInput, enabled, hint);
@@ -342,32 +395,15 @@ pub fn segmented<T: Copy + PartialEq>(ui: &mut Ui, chosen: &mut T, tabs: &[Choic
         }
         let ink = if on || tab.hovered() { p.ink } else { p.dim };
         let font = if on {
-            heading(14.0)
+            heading(size::BODY)
         } else {
-            FontId::proportional(14.0)
+            FontId::proportional(size::BODY)
         };
         let painter = ui.painter().with_clip_rect(at.intersect(ui.clip_rect()));
         painter.text(at.center(), Align2::CENTER_CENTER, label, font, ink);
         focus_ring(ui, &tab);
     }
     *chosen != before
-}
-
-/// A part of a page that folds.
-pub fn section<R>(
-    ui: &mut Ui,
-    id: impl AsIdSalt,
-    title: &str,
-    open: bool,
-    add: impl FnOnce(&mut Ui) -> R,
-) -> Option<R> {
-    let title = egui::RichText::new(title)
-        .font(heading(14.0))
-        .color(Palette::get().dim);
-    let folding = egui::CollapsingHeader::new(title)
-        .id_salt(id)
-        .default_open(open);
-    folding.show_unindented(ui, add).body_returned
 }
 
 /// The names in a form.
@@ -384,6 +420,22 @@ fn named(ui: &Ui, response: Response) -> Response {
         Some(label) => response.labelled_by(label),
         None => response,
     }
+}
+
+/// A field with the control that belongs to it at its right end.
+pub fn beside<A, B>(
+    ui: &mut Ui,
+    end: impl FnOnce(&mut Ui) -> A,
+    field: impl FnOnce(&mut Ui) -> B,
+) -> (B, A) {
+    // From the right, so the field takes what the control leaves.
+    let line = vec2(ui.available_width(), HEIGHT);
+    let layout = egui::Layout::right_to_left(egui::Align::Center);
+    ui.allocate_ui_with_layout(line, layout, |ui| {
+        let end = end(ui);
+        (field(ui), end)
+    })
+    .inner
 }
 
 /// A row of a form: its name in a column, the control in the rest.

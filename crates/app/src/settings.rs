@@ -1,6 +1,5 @@
 //! Connection, language, look and the desk's own settings.
 
-use crate::i18n::Value;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
@@ -8,19 +7,15 @@ use cab_bridge::commands::{bridge, serial};
 use cab_bridge::serial::wifi;
 use cab_bridge::settings::BridgeMode;
 use cab_bridge_ui as kit;
-use egui::{Align, Color32, Layout, OpenUrl, Rect, RichText, Stroke, Ui, UiBuilder, vec2};
+use egui::{Align, Layout, Ui, vec2};
 
 use crate::about::{About, VERSION};
-use crate::i18n::{Language, format, tr};
+use crate::i18n::{Language, tr};
 use crate::live::BAUD;
 use crate::page::{Content, Cx, Page};
 use crate::prefs::Theme;
-use crate::widgets::{self, heading, note};
-use cab_bridge_ui::Palette;
-
-/// The page reaches to the edges of the window, past the margin the window leaves.
-const INSET: f32 = 28.0;
-const CONTROL: f32 = 176.0;
+use crate::widgets::{self};
+use cab_bridge_ui::{INSET, line};
 
 #[derive(Default)]
 struct Ports {
@@ -46,23 +41,16 @@ impl Content for Settings {
     }
 
     fn show(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {
-        let p = Palette::get();
-        let whole = ui.max_rect().expand(INSET);
-        let widgets::Panels {
-            page: list,
-            side: right,
-        } = widgets::split_panel(whole);
-        ui.set_clip_rect(whole);
-        // Below the line of the header.
-        let fill = list.with_min_y(list.top() + 1.0);
-        ui.painter().rect_filled(fill, 0.0, p.page);
-        ui.painter()
-            .vline(right.left(), right.y_range(), Stroke::new(1.0, p.line));
-        column(ui, list, "list", |ui| self.list(ui, cx));
-        column(ui, right, "connection", |ui| {
-            widgets::title(ui, tr("Connection"));
-            self.connection(ui, cx);
-            controller(ui, cx);
+        let kit::Panels { page, side } = kit::page(ui, ui.max_rect().expand(INSET));
+        kit::column(ui, page, "settings", |ui| {
+            kit::scroll(ui, "settings", |ui| self.list(ui, cx));
+        });
+        kit::column(ui, side, "connection", |ui| {
+            kit::scroll(ui, "connection", |ui| {
+                kit::title(ui, tr("Connection"), None);
+                self.connection(ui, cx);
+                controller(ui, cx);
+            });
         });
 
         if self.leaving {
@@ -98,12 +86,10 @@ impl Settings {
     }
 
     fn list(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {
-        let p = Palette::get();
-        let title = RichText::new(tr("Settings")).font(heading(26.0));
-        ui.label(title.color(p.ink));
-        ui.add_space(14.0);
+        kit::page_title(ui, tr("Settings"), None);
+        kit::list_line(ui);
 
-        row(ui, tr("Appearance"), None, |ui| {
+        kit::setting_row(ui, None, tr("Appearance"), None, |ui| {
             let themes = [Theme::Light, Theme::Dark, Theme::System];
             let labels = [
                 tr("Light theme"),
@@ -112,18 +98,18 @@ impl Settings {
             ];
             let was = themes.iter().position(|t| *t == cx.prefs.values.theme);
             let mut chosen = was.unwrap_or(2);
-            choose(ui, "theme", tr("Appearance"), &mut chosen, &labels);
+            kit::named_dropdown(ui, "theme", tr("Appearance"), &mut chosen, &labels);
             if let Some(&theme) = themes.get(chosen) {
                 cx.prefs.values.theme = theme;
             }
         });
         let hint = tr("Also changes the screen of the desk.");
-        row(ui, tr("Language"), Some(hint), |ui| {
+        kit::setting_row(ui, None, tr("Language"), Some(hint), |ui| {
             let all = [Language::Polish, Language::English];
             let was = usize::from(cx.prefs.language() != Language::Polish);
             let mut chosen = was;
             let names = ["Polski", "English"];
-            choose(ui, "language", tr("Language"), &mut chosen, &names);
+            kit::named_dropdown(ui, "language", tr("Language"), &mut chosen, &names);
             if chosen != was
                 && let Some(&language) = all.get(chosen)
             {
@@ -132,7 +118,7 @@ impl Settings {
             }
         });
         let hint = tr("Needs External input in the control options of the game.");
-        row(ui, tr("Send to SimRail"), Some(hint), |ui| {
+        kit::setting_row(ui, None, tr("Send to SimRail"), Some(hint), |ui| {
             let mut on = bridge::get_bridge_mode(cx.link.bridge()) == BridgeMode::Mqtt;
             if kit::switch(ui, tr("Send to SimRail"), &mut on).changed() {
                 let mode = if on {
@@ -140,14 +126,11 @@ impl Settings {
                 } else {
                     BridgeMode::Disabled
                 };
-                cx.run(move |b| {
-                    bridge::set_bridge_mode(mode, b);
-                    Ok(())
-                });
+                cx.link.set_bridge_mode(mode);
             }
         });
         let hint = tr("Add vehicles, import and share them, and change every detail.");
-        row(ui, tr("Profile editor"), Some(hint), |ui| {
+        kit::setting_row(ui, None, tr("Profile editor"), Some(hint), |ui| {
             if kit::button(ui, tr("Open"), kit::Button::Normal).clicked() {
                 if cx.draft.dirty() {
                     self.leaving = true;
@@ -157,7 +140,7 @@ impl Settings {
             }
         });
         let hint = tr("The data from the desk, for when something does not work.");
-        row(ui, tr("Log"), Some(hint), |ui| {
+        kit::setting_row(ui, None, tr("Log"), Some(hint), |ui| {
             let label = if cx.nav.log_open {
                 tr("Close")
             } else {
@@ -168,7 +151,7 @@ impl Settings {
             }
         });
         let version = std::format!("v{VERSION}");
-        row(ui, "CabBridge", Some(&version), |ui| {
+        kit::setting_row(ui, None, "CabBridge", Some(&version), |ui| {
             if kit::button(ui, tr("About"), kit::Button::Normal).clicked() {
                 self.about = Some(About::default());
             }
@@ -177,17 +160,15 @@ impl Settings {
     }
 
     fn connection(&mut self, ui: &mut Ui, cx: &Cx<'_>) {
-        let p = Palette::get();
         let connected = cx.v.port.is_some();
-        ui.add_space(14.0);
-        heading_and_hint(
+        kit::subtitle(ui, tr("Connection to the desk"));
+        kit::note(
             ui,
-            tr("Connection to the desk"),
-            Some(if connected {
+            if connected {
                 tr("Desk connected")
             } else {
                 tr("Desk not connected")
-            }),
+            },
         );
         ui.add_space(8.0);
 
@@ -198,10 +179,10 @@ impl Settings {
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
             (ports.listed.clone(), ports.suggested.clone())
         };
-        if self.chosen.is_empty() {
-            self.chosen = suggested.unwrap_or_default();
-        }
-        let value = cx.v.port.clone().unwrap_or_else(|| self.chosen.clone());
+        // Only a choice of the driver stays: the desk may be plugged into another port by now.
+        let chosen = Some(self.chosen.clone()).filter(|port| !port.is_empty());
+        let value = cx.v.port.clone().or(chosen).or(suggested);
+        let value = value.unwrap_or_default();
         // The last port stays listed when it is unplugged, so its name is visible.
         let mut listed: Vec<&str> = Vec::new();
         for port in found
@@ -222,8 +203,8 @@ impl Settings {
         if refresh {
             self.refresh(cx);
         }
-        ui.add_space(14.0);
-        line(ui, p.line);
+        ui.add_space(16.0);
+        line(ui);
     }
 
     /// The list of ports with the button that connects. True when the list was opened.
@@ -234,7 +215,7 @@ impl Settings {
         let mut refresh = false;
         // From the right, so the list of ports takes what the button leaves.
         ui.allocate_ui_with_layout(
-            vec2(ui.available_width(), 20.0),
+            vec2(ui.available_width(), 36.0),
             Layout::right_to_left(Align::Center),
             |ui| {
                 let (label, style) = if connected {
@@ -242,10 +223,10 @@ impl Settings {
                 } else {
                     (tr("Connect"), kit::Button::Primary)
                 };
-                let enabled = !busy && (connected || !self.chosen.is_empty());
+                let enabled = !busy && (connected || !value.is_empty());
                 ui.add_enabled_ui(enabled, |ui| {
                     if kit::button(ui, label, style).clicked() {
-                        self.toggle(cx, connected);
+                        self.toggle(cx, connected, value.to_owned());
                     }
                 });
                 if busy {
@@ -280,9 +261,9 @@ impl Settings {
         }
     }
 
-    fn toggle(&self, cx: &Cx<'_>, connected: bool) {
+    fn toggle(&self, cx: &Cx<'_>, connected: bool, port: String) {
         cx.link.take_over();
-        let (busy, port) = (Arc::clone(&self.busy), self.chosen.clone());
+        let busy = Arc::clone(&self.busy);
         busy.store(true, Ordering::Relaxed);
         cx.run(move |bridge| {
             let done = if connected {
@@ -298,15 +279,15 @@ impl Settings {
 }
 
 fn advanced(ui: &mut Ui, cx: &mut Cx<'_>) {
-    ui.add_space(8.0);
-    kit::section(ui, "advanced", tr("Advanced settings"), false, |ui| {
+    let id = egui::Id::unique("advanced settings");
+    kit::folding_row(ui, id, tr("Advanced settings"), |ui| {
         let available = !cx.draft.dirty() && cx.v.port.is_none() && !cx.v.game;
         let hint = if available {
             tr("Explore the digital twin with simulated inputs.")
         } else {
             tr("Disconnect the desk and SimRail and save any profile changes first.")
         };
-        row(ui, tr("Local demo"), Some(hint), |ui| {
+        kit::setting_row(ui, None, tr("Local demo"), Some(hint), |ui| {
             ui.add_enabled_ui(available, |ui| {
                 if kit::button(ui, tr("Start demo"), kit::Button::Normal).clicked() {
                     cx.nav.start_demo = true;
@@ -331,106 +312,20 @@ fn port_name(port: &str) -> String {
     }
 }
 
-/// Wiring, Wi-Fi and updates restart the controller, so they stay on its own page.
 fn controller(ui: &mut Ui, cx: &Cx<'_>) {
-    let p = Palette::get();
-    let mut hint = cx.v.config.as_ref().map_or_else(String::new, |config| {
-        let version = format(
-            "firmware {version}",
-            &[Value::new("version", &config.version)],
-        );
-        std::format!("{}, {version}. ", config.board)
-    });
-    hint += tr("Opens the page of the desk in your browser.");
-    if cx.v.wireless() {
-        hint += " ";
-        hint += tr(
-            "It asks for a name and a password: cabbridge, and what the desk shows on its page Status.",
-        );
-    }
-    ui.add_space(14.0);
-    heading_and_hint(ui, tr("Modules, Wi-Fi and updates"), Some(&hint));
+    let hint = widgets::controller_hint(cx.v);
+    ui.add_space(16.0);
+    kit::subtitle(ui, tr("Modules, Wi-Fi and updates"));
+    kit::note(ui, hint);
     ui.add_space(8.0);
-    ui.add_enabled_ui(cx.v.port.is_some(), |ui| {
-        if kit::button(ui, tr("Open"), kit::Button::Normal).clicked() {
-            let host = if cx.v.wireless() {
-                wifi::HOST
-            } else {
-                "192.168.7.1"
-            };
-            ui.ctx()
-                .open_url(OpenUrl::new_tab(std::format!("http://{host}")));
-        }
-    });
-    ui.add_space(14.0);
-    line(ui, p.line);
+    widgets::controller_button(ui, cx.v);
+    ui.add_space(16.0);
+    line(ui);
 }
 
 fn open_editor(cx: &mut Cx<'_>) {
     let active = cx.v.profile.as_ref().map(|p| p.name.clone());
     cx.nav.open_editor(active);
-}
-
-fn column(ui: &mut Ui, rect: Rect, salt: &str, add: impl FnOnce(&mut Ui)) {
-    let builder = UiBuilder::new()
-        .max_rect(rect.shrink2(vec2(INSET + 4.0, INSET)))
-        .id_salt(salt);
-    ui.scope_builder(builder, |ui| {
-        egui::ScrollArea::vertical()
-            .id_salt(salt)
-            .auto_shrink(false)
-            .show(ui, add);
-    });
-}
-
-fn line(ui: &mut Ui, color: Color32) {
-    let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 1.0), egui::Sense::hover());
-    ui.painter().rect_filled(rect, 0.0, color);
-}
-
-/// A row of the list: what it is on the left, the control on the right, in the middle of its height.
-fn row(ui: &mut Ui, title: &str, hint: Option<&str>, add: impl FnOnce(&mut Ui)) {
-    ui.add_space(12.0);
-    let width = ui.available_width();
-    let text = (width - CONTROL - 14.0).max(0.0);
-    let left = Layout::top_down(Align::Min);
-    let used = ui
-        .allocate_ui_with_layout(vec2(width, 36.0), left, |ui| {
-            ui.set_min_height(36.0);
-            ui.set_max_width(text);
-            ui.spacing_mut().item_spacing.y = 2.0;
-            // A title alone stands in the middle too.
-            if hint.is_none() {
-                ui.add_space(8.0);
-            }
-            heading_and_hint(ui, title, hint);
-        })
-        .response
-        .rect;
-    let right = Rect::from_x_y_ranges(
-        used.left() + width - CONTROL..=used.left() + width,
-        used.y_range(),
-    );
-    let layout = Layout::right_to_left(Align::Center);
-    ui.scope_builder(UiBuilder::new().max_rect(right).layout(layout), add);
-    ui.add_space(12.0);
-    line(ui, Palette::get().line);
-}
-
-/// A dropdown named for a screen reader.
-fn choose(ui: &mut Ui, id: &str, label: &str, chosen: &mut usize, options: &[&str]) {
-    let menu = kit::dropdown(ui, id, chosen, options);
-    let shown = options.get(*chosen).copied().unwrap_or_default();
-    let name = std::format!("{label}: {shown}");
-    menu.widget_info(|| egui::WidgetInfo::labeled(egui::Role::ComboBox, true, &name));
-}
-
-fn heading_and_hint(ui: &mut Ui, title: &str, hint: Option<&str>) {
-    let p = Palette::get();
-    ui.label(RichText::new(title).font(heading(16.0)).color(p.ink));
-    if let Some(hint) = hint {
-        note(ui, hint);
-    }
 }
 
 #[cfg(test)]

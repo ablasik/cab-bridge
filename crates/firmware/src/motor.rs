@@ -283,6 +283,8 @@ struct Blocked {
 
 /// Without an answer: the chip has stopped its motor by then, see `HEARTBEAT_MS`.
 const LOST: Duration = millis(25);
+/// A chip that answers has its clock and its converter ready long before that.
+const READY_MOST: Duration = millis(300);
 const HEARTBEAT_MS: i32 = 25;
 /// `ABN_1_INIT_DELAY`, PM p. 48: no alignment takes less.
 const ALIGN_LEAST: Duration = seconds(1);
@@ -701,6 +703,15 @@ impl LeverModule {
         }
     }
 
+    /// It answers, but cannot begin yet: ask again. The others wait for it, so not for ever.
+    fn not_ready(&mut self, now: Instant) {
+        self.quiet = now + micros(5000);
+        if since(now, self.entered) >= READY_MOST {
+            self.view.refused = Some(self.asked);
+            self.forget(MotorFault::Refused);
+        }
+    }
+
     /// Motor off, and another try later.
     fn give(&mut self, why: MotorFault, detail: Option<u16>, now: Instant, pause: Duration) {
         self.enter(Stage::Off, now);
@@ -733,7 +744,7 @@ impl LeverModule {
         {
             self.last = value;
             if value & row.mask != row.value {
-                return self.miss(false, now);
+                return self.not_ready(now);
             }
         }
         if [CLOCK_ROW, BAUD_ROW].contains(&self.at) {
@@ -811,7 +822,7 @@ impl LeverModule {
 
     fn contact(&mut self, flags: StatusFlags, now: Instant) {
         if !flags.contains(StatusFlags::ADC_CALIBRATED) {
-            self.miss(false, now);
+            self.not_ready(now);
         } else if !flags.contains(StatusFlags::ABN1_AVAILABLE) {
             self.give(
                 MotorFault::Refused,

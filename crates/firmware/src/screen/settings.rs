@@ -129,7 +129,8 @@ enum Mode {
 
 #[derive(Debug, Clone, Default)]
 pub(super) struct Menu {
-    selected: usize,
+    /// Not its place: the list grows when the desk finds its modules.
+    selected: Option<Item>,
     mode: Mode,
     /// In both languages.
     notice: Option<[&'static str; 2]>,
@@ -178,11 +179,18 @@ fn step_feel(lever: &LeverConfig, from: Option<Feel>, steps: i32) -> Option<Feel
     list.get(moved(at, steps, list.len())).copied().flatten()
 }
 
+impl Menu {
+    /// The place of the selected line, the first one when there is none.
+    fn place(&self, items: &[Item]) -> usize {
+        let at = |item: &Item| Some(*item) == self.selected;
+        items.iter().position(at).unwrap_or(0)
+    }
+}
+
 impl Screen {
     fn item(&self, config: &Config) -> Item {
         let items = items(config);
-        let last = items.len().saturating_sub(1);
-        let item = items.get(self.settings.selected.min(last));
+        let item = items.get(self.settings.place(&items));
         item.copied().unwrap_or(Item::Restart)
     }
 
@@ -204,8 +212,9 @@ impl Screen {
                 self.setup_left = !desk.config.network.name.is_empty();
             }
             (Mode::Browse, KnobAction::Turned(steps)) => {
-                let count = items(&desk.config).len();
-                self.settings.selected = moved(self.settings.selected, steps, count);
+                let items = items(&desk.config);
+                let at = moved(self.settings.place(&items), steps, items.len());
+                self.settings.selected = items.get(at).copied();
             }
             (Mode::Browse, KnobAction::Held) => self.in_menu = false,
             (Mode::Edit(choice), KnobAction::Turned(steps)) => {
@@ -397,8 +406,7 @@ impl Screen {
         }
         let items = items(&desk.config);
         let count = items.len();
-        self.settings.selected = self.settings.selected.min(count.saturating_sub(1));
-        let at = self.settings.selected;
+        let at = self.settings.place(&items);
         let list = Scrolled::new(at, count);
         let edited = match self.settings.mode {
             Mode::Edit(choice) => Some(choice),
@@ -707,5 +715,26 @@ fn item_text<P: Platform>(
             format!("{text} {}", song.name())
         }
         Item::Restart => desk.say("Uruchom ponownie", "Restart").into(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::config::Layout;
+
+    /// A new desk finds its modules while somebody already reads the list.
+    #[test]
+    fn the_selected_line_stays_when_the_list_grows() {
+        let mut config = Config::new(Layout::Platform);
+        let menu = Menu {
+            selected: Some(Item::Volume),
+            ..Menu::default()
+        };
+        let before = menu.place(&items(&config));
+        config.assign_modules(ModuleSet::all());
+        let lines = items(&config);
+        assert_ne!(menu.place(&lines), before);
+        assert_eq!(lines[menu.place(&lines)], Item::Volume);
     }
 }

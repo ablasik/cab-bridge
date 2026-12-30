@@ -6,11 +6,10 @@ use cab_bridge::models::{ControllerProfile, LampColor, LedMapping, MAX_BUTTONS};
 use cab_bridge_ui::Choice;
 use egui::{Id, Response, Ui, vec2};
 
-use super::fields::{
-    card, choose, empty, example, free_index, head, number, optional, remove_button, text,
-};
+use super::fields::{example, free_index};
 use crate::i18n::{self, tr};
-use crate::widgets::note;
+use cab_bridge_ui::form::{choose, empty, head, number, optional, remove_button, text};
+use cab_bridge_ui::note;
 
 /// `MAX_LEDS` in crates/bridge/src/profile/validator.rs.
 const MAX_LEDS: usize = 24;
@@ -26,7 +25,7 @@ const GAP: f32 = 8.0;
 
 /// Index, name, topic, threshold, colour, button, remove.
 fn widths(all: f32) -> [f32; 7] {
-    let fixed = [52.0, 68.0, 132.0, 64.0, 28.0];
+    let fixed = [72.0, 72.0, 132.0, 72.0, 28.0];
     let flex = (all - fixed.iter().sum::<f32>() - 6.0 * GAP - 26.0).max(150.0);
     let name = flex * 0.38;
     [
@@ -42,7 +41,7 @@ fn widths(all: f32) -> [f32; 7] {
 
 fn cell(ui: &mut Ui, width: f32, add: impl FnOnce(&mut Ui) -> Response) -> Response {
     let layout = egui::Layout::left_to_right(egui::Align::Center);
-    ui.allocate_ui_with_layout(vec2(width, 28.0), layout, |ui| {
+    ui.allocate_ui_with_layout(vec2(width, 36.0), layout, |ui| {
         ui.set_width(width);
         ui.spacing_mut().interact_size.x = width;
         ui.spacing_mut().combo_width = width;
@@ -100,7 +99,7 @@ fn led_row(ui: &mut Ui, led: &mut LedMapping, heads: [Id; 6], widths: [f32; 7]) 
         color_head,
         button_head,
     ] = heads;
-    card(ui, |ui| {
+    cab_bridge_ui::frame(ui, |ui| {
         ui.horizontal(|ui| {
             let [index, name, topic, threshold, color, button, trash] = widths;
             cell(ui, index, |ui| {
@@ -145,7 +144,7 @@ fn column_heads(ui: &mut Ui, widths: [f32; 7]) -> [Id; 6] {
         (tr("In button"), button),
     ];
     ui.horizontal(|ui| {
-        ui.add_space(6.0);
+        ui.add_space(cab_bridge_ui::PADDING);
         titles.map(|(title, width)| {
             cell(ui, width, |ui| {
                 note(ui, title);

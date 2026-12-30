@@ -99,7 +99,7 @@ mod tests {
         let source = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
         let polish: HashMap<String, String> = serde_json::from_str(POLISH).unwrap();
         let mut missing = Vec::new();
-        let mut paths = vec![source];
+        let mut paths = vec![source.join("../../ui/src/components"), source];
         while let Some(path) = paths.pop() {
             if path.is_dir() {
                 paths.extend(std::fs::read_dir(path).unwrap().map(|f| f.unwrap().path()));

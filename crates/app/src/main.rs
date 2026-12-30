@@ -35,7 +35,6 @@ mod levers_assignment;
 mod levers_calibration;
 mod levers_haptics;
 mod levers_picture;
-mod levers_widgets;
 mod live;
 mod log_drawer;
 mod logo;
@@ -65,16 +64,16 @@ use egui::{Align2, Color32, FontId, Key, Rect, Sense, Stroke, UiBuilder, pos2, v
 use egui_lucide::Lucide;
 
 use cab_bridge_ui::Palette;
+use cab_bridge_ui::{INSET, heading, paint_icon};
 use i18n::{Language, tr};
 use live::{Link, View};
 use page::{Content, Cx, Draft, Nav, Notice, Page};
 use prefs::{Prefs, Theme};
-use widgets::{ask_to_discard, heading, icon};
+use widgets::ask_to_discard;
 
 const HEADER: f32 = 66.0;
 const FOOTER: f32 = 38.0;
 const SAVE_BAR: f32 = 52.0;
-const INSET: f32 = 28.0;
 /// How long a message stays.
 const NOTICE: Duration = Duration::from_secs(6);
 
@@ -206,9 +205,9 @@ impl App {
                 | Page::Settings => self.nav.page == page,
             };
             let ink = if active { p.primary } else { p.dim };
-            let text = ui
-                .painter()
-                .layout_no_wrap(label.into(), heading(15.0), ink);
+            let text =
+                ui.painter()
+                    .layout_no_wrap(label.into(), heading(cab_bridge_ui::size::NAME), ink);
             let width = text.size().x + 58.0;
             let at = Rect::from_min_size(pos2(left, rect.top()), vec2(width, rect.height()));
             left += width + 4.0;
@@ -216,7 +215,7 @@ impl App {
             tab.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, active, label));
             if tab.hovered() || tab.has_focus() {
                 ui.painter()
-                    .rect_filled(at.shrink2(vec2(0.0, 12.0)), 6.0, p.hover);
+                    .rect_filled(at.shrink2(vec2(0.0, 12.0)), kit::RADIUS, p.hover);
             }
             if active {
                 let under = Rect::from_min_max(
@@ -225,10 +224,11 @@ impl App {
                 );
                 ui.painter().rect_filled(under, 0.0, p.primary);
             }
-            icon(ui, picture, pos2(at.left() + 24.0, y), 18.0, ink);
+            paint_icon(ui, picture, pos2(at.left() + 24.0, y), 18.0, ink);
             ui.painter()
                 .galley(pos2(at.left() + 41.0, y - text.size().y / 2.0), text, ink);
-            if tab.clicked() {
+            // Opening the page again would throw away what runs on it.
+            if tab.clicked() && page != self.nav.page {
                 self.nav.go(page);
             }
         }
@@ -238,12 +238,14 @@ impl App {
     fn header_buttons(&mut self, ui: &mut egui::Ui, rect: Rect, v: &View) {
         let p = Palette::get();
         let y = rect.center().y;
-        let mut right = rect.right() - 24.0;
+        let mut right = rect.right() - INSET + 8.0;
         let mut item =
             |ui: &mut egui::Ui, picture: Lucide, text: &str, tip: &str, color: Color32| {
-                let label = ui
-                    .painter()
-                    .layout_no_wrap(text.into(), heading(14.0), p.ink);
+                let label = ui.painter().layout_no_wrap(
+                    text.into(),
+                    heading(cab_bridge_ui::size::BODY),
+                    p.ink,
+                );
                 let width = if text.is_empty() {
                     32.0
                 } else {
@@ -255,9 +257,9 @@ impl App {
                 let button = ui.interact(at, id, Sense::click()).on_hover_text(tip);
                 button.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tip));
                 if button.hovered() || button.has_focus() {
-                    ui.painter().rect_filled(at, 6.0, p.hover);
+                    ui.painter().rect_filled(at, kit::RADIUS, p.hover);
                 }
-                icon(ui, picture, pos2(at.left() + 16.0, y), 16.0, color);
+                paint_icon(ui, picture, pos2(at.left() + 16.0, y), kit::ICON, color);
                 let at = pos2(at.left() + 31.0, y - label.size().y / 2.0);
                 ui.painter().galley(at, label, p.ink);
                 button.clicked()
@@ -307,7 +309,7 @@ impl App {
             Some(port) if live => format!("{port} · {}", tr("Desk live")),
             Some(port) => format!("{port} · {}", tr("No desk frames")),
         };
-        let font = FontId::proportional(12.0);
+        let font = FontId::proportional(cab_bridge_ui::size::SMALL);
         let at = pos2(rect.left() + 44.0, y);
         let end = ui
             .painter()
@@ -326,9 +328,15 @@ impl App {
         let open = self.nav.log_open;
         log.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, open, tr("Log")));
         if open || log.hovered() || log.has_focus() {
-            ui.painter().rect_filled(at, 4.0, p.hover);
+            ui.painter().rect_filled(at, kit::RADIUS, p.hover);
         }
-        icon(ui, Lucide::FileText, pos2(at.left() + 14.0, y), 14.0, p.dim);
+        paint_icon(
+            ui,
+            Lucide::FileText,
+            pos2(at.left() + 14.0, y),
+            kit::ICON,
+            p.dim,
+        );
         ui.painter().text(
             pos2(at.left() + 28.0, y),
             Align2::LEFT_CENTER,
@@ -365,7 +373,12 @@ impl App {
             }
             ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
                 ui.add(
-                    egui::Label::new(egui::RichText::new(text).size(14.0).color(p.ink)).truncate(),
+                    egui::Label::new(
+                        egui::RichText::new(text)
+                            .size(cab_bridge_ui::size::BODY)
+                            .color(p.ink),
+                    )
+                    .truncate(),
                 );
             });
         });
@@ -446,8 +459,8 @@ impl App {
             Key::Num7,
             Key::Num8,
         ];
-        // The haptics editor has keys of its own.
-        if self.nav.page == Page::Haptics {
+        // The haptics editor has keys of its own, and a question is answered first.
+        if self.nav.page == Page::Haptics || ui.memory(|m| m.top_modal_layer().is_some()) {
             return;
         }
         let pressed = |key| ui.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, key));

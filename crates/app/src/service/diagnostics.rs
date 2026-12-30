@@ -7,7 +7,7 @@ use cab_bridge::error::BridgeError;
 use cab_bridge_diagnostics::{Event, EventId, Section};
 use cab_bridge_ui as kit;
 use cab_bridge_ui::Palette;
-use egui::{Align, Layout, RichText, Sense, Stroke, Ui, WidgetInfo, vec2};
+use egui::{Align, Layout, RichText, Sense, Ui, WidgetInfo};
 use egui_lucide::Lucide;
 use tracing::Level;
 
@@ -15,7 +15,7 @@ use super::Panel;
 use crate::i18n::{self, tr};
 use crate::live::{Link, View};
 use crate::page::Cx;
-use crate::widgets::note;
+use cab_bridge_ui::note;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 enum Filter {
@@ -105,17 +105,26 @@ impl Diagnostics {
             ui.set_width(ui.available_width());
             ui.add_space(8.0);
             ui.horizontal_top(|ui| {
-                ui.label(RichText::new(&time).monospace().size(12.0).color(p.dim));
-                ui.add(kit::icon(picture, 14.0, color));
+                ui.label(
+                    RichText::new(&time)
+                        .monospace()
+                        .size(cab_bridge_ui::size::SMALL)
+                        .color(p.dim),
+                );
+                ui.add(kit::icon(picture, kit::ICON, color));
                 let fold = if open {
                     Lucide::ChevronUp
                 } else {
                     Lucide::ChevronDown
                 };
                 ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
-                    ui.add(kit::icon(fold, 14.0, p.dim));
+                    ui.add(kit::icon(fold, kit::ICON, p.dim));
                     ui.with_layout(Layout::top_down(Align::Min), |ui| {
-                        ui.label(RichText::new(&text).size(13.0).color(p.ink));
+                        ui.label(
+                            RichText::new(&text)
+                                .size(cab_bridge_ui::size::NOTE)
+                                .color(p.ink),
+                        );
                     });
                 });
             });
@@ -136,19 +145,24 @@ impl Diagnostics {
             }
             details(ui, event);
         }
-        let (line, _) = ui.allocate_exact_size(vec2(ui.available_width(), 1.0), Sense::hover());
-        ui.painter()
-            .hline(line.x_range(), line.center().y, Stroke::new(1.0, p.line));
+        kit::line(ui);
     }
 }
 
 fn details(ui: &mut Ui, event: &Event) {
     let p = Palette::get();
     let mut line = |name: &str, text: &str| {
-        ui.label(RichText::new(name).size(12.0).color(p.dim));
-        let text = RichText::new(text).monospace().size(12.0).color(p.ink);
+        ui.label(
+            RichText::new(name)
+                .size(cab_bridge_ui::size::SMALL)
+                .color(p.dim),
+        );
+        let text = RichText::new(text)
+            .monospace()
+            .size(cab_bridge_ui::size::SMALL)
+            .color(p.ink);
         ui.add(egui::Label::new(text).wrap().selectable(true));
-        ui.add_space(6.0);
+        ui.add_space(8.0);
     };
     if let Some(cause) = &event.cause {
         line(tr("Cause"), cause);

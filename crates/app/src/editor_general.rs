@@ -4,9 +4,9 @@ use cab_bridge::models::ControllerProfile;
 use cab_bridge_ui as kit;
 use egui::Ui;
 
-use super::fields::{pick, text, text_row};
 use crate::i18n::tr;
-use crate::widgets::note;
+use cab_bridge_ui::form::{pick, text, text_row};
+use cab_bridge_ui::note;
 
 const LOCOMOTIVES: [&str; 11] = [
     "EU07 / EP07",
@@ -33,17 +33,17 @@ pub fn show(ui: &mut Ui, d: &mut ControllerProfile) {
         tr("Brief description"),
     );
     kit::row(ui, tr("Locomotive"), |ui| {
-        ui.horizontal_centered(|ui| {
-            let width = (ui.available_width() - 150.0).max(100.0);
-            let layout = egui::Layout::left_to_right(egui::Align::Center);
-            ui.allocate_ui_with_layout(egui::vec2(width, 28.0), layout, |ui| {
-                text(ui, &mut d.locomotive, tr("e.g. EU07"), None);
-            });
-            let chosen = pick(ui, "locomotive", tr("Presets"), &LOCOMOTIVES);
-            if let Some(&name) = chosen.and_then(|i| LOCOMOTIVES.get(i)) {
-                d.locomotive = name.into();
-            }
-        });
+        let ends = |ui: &mut Ui| {
+            ui.allocate_ui(egui::vec2(140.0, 36.0), |ui| {
+                pick(ui, "locomotive", tr("Presets"), &LOCOMOTIVES)
+            })
+            .inner
+        };
+        let field = |ui: &mut Ui| text(ui, &mut d.locomotive, tr("e.g. EU07"), None);
+        let (_, chosen) = kit::beside(ui, ends, field);
+        if let Some(&name) = chosen.and_then(|i| LOCOMOTIVES.get(i)) {
+            d.locomotive = name.into();
+        }
     });
     kit::row(ui, tr("Version"), |ui| note(ui, &d.version));
 }

@@ -168,7 +168,7 @@ fn the_page_in_both_themes_and_in_a_small_window() {
         } else {
             crate::prefs::Theme::Light
         };
-        window.set_size(vec2(size[0], size[1]));
+        window.set_size(egui::vec2(size[0], size[1]));
         for _ in 0..3 {
             steps(&mut window);
         }
@@ -293,7 +293,7 @@ fn the_diagnostics_in_both_themes_and_in_a_small_window() {
     ] {
         let mut window = window(language, Page::Service);
         window.state_mut().prefs.values.theme = theme;
-        window.set_size(vec2(size[0], size[1]));
+        window.set_size(egui::vec2(size[0], size[1]));
         with_events(&mut window);
         picture(&mut window, &format!("notice-{theme:?}-{}", size[0]));
         window.get_by_label("Szczegóły").click();
@@ -302,4 +302,36 @@ fn the_diagnostics_in_both_themes_and_in_a_small_window() {
         }
         picture(&mut window, &format!("diagnostics-{theme:?}-{}", size[0]));
     }
+}
+
+#[test]
+fn the_answer_of_a_test_that_was_left_is_not_shown() {
+    let mut window = window(Language::English, Page::Service);
+    steps(&mut window);
+    window.get_by_label("Test lamps").click();
+    window.run_steps(1);
+    window.state_mut().nav.go(Page::Desk);
+    window.run_steps(2);
+    window.state_mut().nav.go(Page::Service);
+    for _ in 0..20 {
+        std::thread::sleep(Duration::from_millis(5));
+        steps(&mut window);
+    }
+    assert!(
+        window
+            .query_by_label("Write rejected. Check drive and connection.")
+            .is_none()
+    );
+}
+
+/// A click on the tab of the page that is open would end the recording.
+#[test]
+fn the_tab_of_the_open_page_changes_nothing() {
+    let mut window = window(Language::English, Page::Service);
+    steps(&mut window);
+    window.get_by_label("Record travel and buttons").click();
+    steps(&mut window);
+    window.get_all_by_label("Service").next().unwrap().click();
+    steps(&mut window);
+    window.get_by_label("Stop recording");
 }

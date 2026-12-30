@@ -14,10 +14,10 @@ use crate::i18n::tr;
 use crate::number::byte;
 use crate::page::Cx;
 use crate::twin;
-use crate::widgets::heading;
 use cab_bridge_ui::Palette;
+use cab_bridge_ui::heading;
 
-const INSET: f32 = 24.0;
+const INSET: f32 = cab_bridge_ui::INSET;
 /// The window draws the name of the vehicle above and the parts of the desk below.
 const HEAD: f32 = 108.0;
 const DOCK: f32 = 92.0;
@@ -165,12 +165,14 @@ fn columns(width: f32) -> usize {
 
 fn others(ui: &mut egui::Ui, cx: &mut Cx<'_>, chosen: &Buttons) {
     let p = Palette::get();
-    let (title, size) = if chosen.desk {
-        (tr("On other modules"), 15.0)
-    } else {
-        (tr("Buttons"), 26.0)
-    };
-    ui.label(RichText::new(title).font(heading(size)).color(p.ink));
+    cab_bridge_ui::subtitle(
+        ui,
+        tr(if chosen.desk {
+            "On other modules"
+        } else {
+            "Buttons"
+        }),
+    );
     ui.add_space(GAP);
     let space = ui.available_width();
     let count = columns(space) as f32;
@@ -188,7 +190,7 @@ fn others(ui: &mut egui::Ui, cx: &mut Cx<'_>, chosen: &Buttons) {
             let held = cx.v.port.is_some() && cx.v.controller.is_button_pressed(i);
             // Dark ink on the amber of a pressed button, in both themes.
             let ink = if held { p.on_live } else { p.ink };
-            let font = heading(14.0);
+            let font = heading(cab_bridge_ui::size::BODY);
             let mut name = LayoutJob::simple_singleline(function.to_owned(), font.clone(), ink);
             name.wrap = TextWrapping::truncate_at_width(width - 28.0);
             let row = ui.painter().layout_job(name).rows.first().cloned();
@@ -196,7 +198,7 @@ fn others(ui: &mut egui::Ui, cx: &mut Cx<'_>, chosen: &Buttons) {
             let mut job = LayoutJob::default();
             job.append(&short, 0.0, egui::TextFormat::simple(font, ink));
             let small = egui::TextFormat::simple(
-                egui::FontId::proportional(13.0),
+                egui::FontId::proportional(cab_bridge_ui::size::NOTE),
                 ink.gamma_multiply(0.75),
             );
             job.append(&format!("\n{below}"), 0.0, small);
@@ -213,15 +215,19 @@ fn others(ui: &mut egui::Ui, cx: &mut Cx<'_>, chosen: &Buttons) {
                     .wrap_mode(egui::TextWrapMode::Extend)
                     .fill(fill)
                     .stroke(Stroke::new(1.0, if on { p.primary } else { p.line }))
-                    .corner_radius(8.0)
+                    .corner_radius(cab_bridge_ui::FRAME)
                     .min_size(vec2(width, CARD)),
             );
             let label = format!("{function}, {below}");
             card.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, &label));
             if card.has_focus() {
                 let stroke = Stroke::new(2.0, p.primary);
-                ui.painter()
-                    .rect_stroke(card.rect, 8.0, stroke, StrokeKind::Outside);
+                ui.painter().rect_stroke(
+                    card.rect,
+                    cab_bridge_ui::FRAME,
+                    stroke,
+                    StrokeKind::Outside,
+                );
             }
             if card.clicked() {
                 clicked = Some(i);

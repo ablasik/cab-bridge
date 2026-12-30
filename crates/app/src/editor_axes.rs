@@ -7,11 +7,11 @@ use cab_bridge_ui as kit;
 use cab_bridge_ui::Choice;
 use egui::Ui;
 
-use super::fields::{
-    Entry, after_removal, any_number, card, choose, empty, entry, example, free_index, head,
-    label_of, number, optional, pick, text_row,
-};
+use super::fields::{after_removal, example, free_index};
 use crate::i18n::{self, tr};
+use cab_bridge_ui::form::{
+    Entry, any_number, choose, empty, entry, head, label_of, number, optional, pick, text_row,
+};
 
 const TYPES: [Choice<ManipulatorType>; 3] = [
     Choice::new(ManipulatorType::Universal, /* tr */ "Universal"),
@@ -152,7 +152,7 @@ pub fn show(ui: &mut Ui, d: &mut ControllerProfile, open: &mut Option<usize>) {
     let mut removed = None;
     for (at, axis) in d.axes.iter_mut().enumerate() {
         ui.push_id(at, |ui| {
-            card(ui, |ui| {
+            cab_bridge_ui::frame(ui, |ui| {
                 let kind = label_of(axis.manipulator_type, &TYPES);
                 let range = i18n::format(
                     "{min} to {max}",
@@ -190,7 +190,7 @@ pub fn show(ui: &mut Ui, d: &mut ControllerProfile, open: &mut Option<usize>) {
 }
 
 fn fields(ui: &mut Ui, axis: &mut AxisMapping) {
-    ui.separator();
+    cab_bridge_ui::line(ui);
     ui.columns_const(|[left, right]| {
         {
             let ui = &mut *left;

@@ -26,12 +26,10 @@ use cab_bridge_ui as kit;
 use egui::{Key, Modifiers, Stroke, Ui, UiBuilder};
 
 use crate::i18n::{self, tr};
-use crate::page::{Content, Cx};
-use crate::widgets::{self, note};
+use crate::page::{Content, Cx, Page};
+use crate::widgets::{self};
+use cab_bridge_ui::Choice;
 use cab_bridge_ui::Palette;
-
-const INSET: f32 = 28.0;
-const PADDING: f32 = 20.0;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 enum Tab {
@@ -115,7 +113,7 @@ impl Content for Editor {
     }
 
     fn save(&mut self, cx: &mut Cx<'_>) -> bool {
-        if self.dirty() {
+        if self.dirty() && self.dialog.is_none() {
             self.request(cx, Then::Save);
         }
         // Ctrl+S here never saves the changes of the desk pages.
@@ -123,7 +121,6 @@ impl Content for Editor {
     }
 
     fn show(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {
-        let p = Palette::get();
         // The names follow the language, also with unsaved changes.
         let language = cab_bridge_ui::text::language();
         self.draft = self.draft.take().map(|d| d.localized(language));
@@ -131,61 +128,64 @@ impl Content for Editor {
             self.request(cx, Then::New);
         }
 
-        let whole = ui.max_rect().expand(INSET);
-        let width = (whole.width() * 0.21).clamp(225.0, 322.0);
-        let (side, main) = whole.split_left_right_at_x(whole.left() + width);
+        if toolbar::show(ui, self, cx) {
+            cx.nav.go(Page::Vehicles);
+        }
+        let rest = ui.available_rect_before_wrap();
+        let width = (rest.width() * 0.21).clamp(210.0, 300.0);
+        let (side, main) = rest.split_left_right_at_x(rest.left() + width);
+        let line = Stroke::new(1.0, Palette::get().line);
         ui.painter()
-            .vline(side.right(), side.y_range(), Stroke::new(1.0, p.line));
-        let inside = side.shrink2(egui::vec2(8.0, 8.0));
-        ui.scope_builder(UiBuilder::new().max_rect(inside).id_salt("sidebar"), |ui| {
-            ui.set_clip_rect(ui.clip_rect().intersect(side));
+            .vline(side.right() + 16.0, side.y_range(), line);
+        ui.scope_builder(UiBuilder::new().max_rect(side).id_salt("sidebar"), |ui| {
             sidebar::show(ui, self, cx);
         });
-        let inside = main.shrink2(egui::vec2(PADDING, 12.0));
-        ui.scope_builder(UiBuilder::new().max_rect(inside).id_salt("form"), |ui| {
-            self.form(ui, cx);
+        let main = main.with_min_x(main.left() + 32.0);
+        ui.scope_builder(UiBuilder::new().max_rect(main).id_salt("form"), |ui| {
+            self.form(ui);
         });
         self.dialogs(ui, cx);
     }
 }
 
 impl Editor {
-    fn form(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {
+    fn form(&mut self, ui: &mut Ui) {
         if self.draft.is_none() {
-            ui.add_space(ui.available_height() / 2.0 - 30.0);
-            ui.vertical_centered(|ui| {
-                widgets::title(ui, tr("No profile selected"));
-                note(
-                    ui,
-                    tr("Pick a profile from the list, or create one with the plus button."),
-                );
-            });
+            let hint = tr("Pick a profile from the list, or create one with the plus button.");
+            kit::title(ui, tr("No profile selected"), Some(hint));
             return;
         }
-        toolbar::show(ui, self, cx);
-        ui.separator();
+        let tabs = [
+            Choice::new(Tab::General, tr("General")),
+            Choice::new(Tab::Axes, tr("Axes")),
+            Choice::new(Tab::Buttons, tr("Buttons")),
+            Choice::new(Tab::Leds, tr("LEDs")),
+            Choice::new(Tab::Gauges, tr("Gauges")),
+            Choice::new(Tab::Screen, tr("Screen")),
+        ];
+        if kit::segmented(ui, &mut self.tab, &tabs) {
+            self.open = None;
+        }
+        ui.add_space(12.0);
         let Some(draft) = &mut self.draft else { return };
         let faults = profile::validate_profile(draft);
         toolbar::validation(ui, &mut self.faults_open, &faults);
-        egui::ScrollArea::vertical()
-            .id_salt((&self.selected, self.tab))
-            .auto_shrink(false)
-            .show(ui, |ui| {
-                // Whatever a tab changes in any way counts.
-                let before = serde_json::to_string(draft).ok();
-                match self.tab {
-                    Tab::General => general::show(ui, draft),
-                    Tab::Axes => axes::show(ui, draft, &mut self.open),
-                    Tab::Buttons => buttons::show(ui, draft, &mut self.open),
-                    Tab::Leds => leds::show(ui, draft),
-                    Tab::Gauges => gauges::show(ui, draft, &mut self.open),
-                    Tab::Screen => screen::show(ui, draft),
-                }
-                if before != serde_json::to_string(draft).ok() {
-                    self.dirty = true;
-                    ui.ctx().request_repaint();
-                }
-            });
+        kit::scroll(ui, (&self.selected, self.tab), |ui| {
+            // Whatever a tab changes in any way counts.
+            let before = serde_json::to_string(draft).ok();
+            match self.tab {
+                Tab::General => general::show(ui, draft),
+                Tab::Axes => axes::show(ui, draft, &mut self.open),
+                Tab::Buttons => buttons::show(ui, draft, &mut self.open),
+                Tab::Leds => leds::show(ui, draft),
+                Tab::Gauges => gauges::show(ui, draft, &mut self.open),
+                Tab::Screen => screen::show(ui, draft),
+            }
+            if before != serde_json::to_string(draft).ok() {
+                self.dirty = true;
+                ui.ctx().request_repaint();
+            }
+        });
     }
 
     /// Does it, or asks first when changes of the editor or of the desk pages would get lost.
@@ -286,7 +286,10 @@ impl Editor {
         let name = data.name.clone();
         let active = cx.v.profile.as_ref().map(|a| &a.name);
         if original.is_some() && active == original.as_ref() {
-            cx.link.choose_vehicle(name.clone());
+            cx.link.drive_with(data.clone());
+        }
+        if let (Some(copy), Some(source)) = (new, &self.selected) {
+            profile::copy_stops(source, copy, cx.link.bridge());
         }
         cx.link.reload_profiles();
         (self.selected, self.draft, self.dirty) = (Some(name.clone()), Some(data), false);
@@ -369,7 +372,7 @@ impl Editor {
                 let name = self.selected.clone().unwrap_or_default();
                 let title = i18n::format(r#"Delete "{name}"?"#, &[Value::new("name", &name)]);
                 let text = tr("This cannot be undone.");
-                match widgets::ask(ui.ctx(), &title, text, tr("Delete")) {
+                match kit::ask(ui.ctx(), &title, text, tr("Delete")) {
                     None => self.dialog = Some(Dialog::Delete),
                     Some(false) => {}
                     Some(true) => self.request(cx, Then::Delete),
@@ -384,18 +387,16 @@ impl Editor {
             Name::SaveAs => (tr("Save As"), tr("Save")),
             Name::Duplicate => (tr("Duplicate Profile"), tr("Duplicate")),
         };
-        let shown = egui::Modal::new(egui::Id::unique("profile-name")).show(ui.ctx(), |ui| {
-            ui.set_width(360.0);
-            widgets::title(ui, title);
-            ui.add_space(8.0);
+        let shown = kit::dialog(ui.ctx(), egui::Id::unique("profile-name"), 380.0, |ui| {
+            kit::title(ui, title, None);
             let hint = tr("New profile name");
-            let field = fields::text(ui, &mut typed, hint, None);
+            let field = kit::form::text(ui, &mut typed, hint, None);
             field.widget_info(|| egui::WidgetInfo::labeled(egui::Role::TextInput, true, hint));
             let entered = field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
             if !field.lost_focus() && ui.memory(|m| m.focused().is_none()) {
                 field.request_focus();
             }
-            ui.add_space(10.0);
+            ui.add_space(16.0);
             ui.horizontal(|ui| {
                 let named = !typed.trim().is_empty();
                 let agreed = ui
@@ -415,7 +416,7 @@ impl Editor {
                 Name::SaveAs => self.store(cx, Some(&name)),
                 Name::Duplicate => self.request(cx, Then::Duplicate(name)),
             }
-        } else if !refused && !shown.should_close() {
+        } else if !refused && !shown.closed {
             self.dialog = Some(Dialog::Name(kind, typed));
         }
     }

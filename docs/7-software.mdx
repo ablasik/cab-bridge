@@ -11,7 +11,7 @@ Everything is Rust, in one workspace. Only the part of the firmware that touches
 | `crates/bridge`      | serial port, Wi-Fi, MQTT, profiles; the virtual desk is in its `examples`   |
 | `crates/diagnostics` | the log of the app, its last events for the window, and the report for help |
 | `crates/scene`       | the 3D desk, drawn with threers                                             |
-| `crates/ui`          | fonts, controls and texts of the window                                     |
+| `crates/ui`          | fonts, texts and every component of the window, in `src/components`         |
 | `crates/web`         | data, 3D guide and configurator of the website                              |
 | `crates/site`        | writes the website with these chapters                                      |
 | `crates/firmware`    | the firmware without its hardware: levers, motors, screen, page, network    |
@@ -106,7 +106,7 @@ No path of the computer gets into an image, but built in another folder its func
 ### Haptics and lamp test over the settings API
 
 The settings API reports the two encoder phases, knob switches, lamp output mask, supply faults and available drive temperatures.
-Only the configurator can request the bounded lamp test or save haptics. A haptics write requires the current settings revision and an idle game.
+Only the settings page can request the bounded lamp test or save haptics. A haptics write requires the current settings revision and an idle game.
 The motor must be ready to enable a curve. Selecting a different numbered curve applies its emergency
 zone (14.5% for S1 and S8, zero for the other presets). Adjusting strength or damping alone keeps
 the stored neutral and any custom emergency zone.
@@ -124,7 +124,7 @@ The force towards increasing angles may never exceed the reverse curve. The spli
 The static line through the original neutral interval and the protected braking segment are checked against the preset.
 The original motor limits for current, temperature, power and start-up remain in effect.
 
-The configurator posts a numeric table to `/api/curve` with the lever number, current revision, mode (`trial` or `apply`), base, strength and damping.
+The settings page posts a numeric table to `/api/curve` with the lever number, current revision, mode (`trial` or `apply`), base, strength and damping.
 `points` contains comma-separated integer triples `angle:away:back`. Stop takes only `lever` and `mode=stop` so it works across configuration revisions.
 `/api/state` reports `customMask` and `trialMask` by logical lever number. Trial bits are a subset of active custom curves.
 
@@ -158,7 +158,7 @@ $A,<axis0>,<axis1>,...|B,<buttons_hex>|C,<checksum>\n
 
 Already calibrated: 0 = full brake, 8192 = neutral, 16383 = full throttle. A lever with two ends, such as a
 train brake, has no neutral: 0 = brake released, 16383 = emergency brake. The sensor of each lever is chosen in the
-web configurator. -1 means that the lever is not there or not calibrated, and CabBridge then sends nothing for it,
+settings page. -1 means that the lever is not there or not calibrated, and CabBridge then sends nothing for it,
 so one profile fits desks with and without a lever. After the start a lever with a motor also gives -1 until it has found its zero.
 Drive modules that require neutral report -1 and status 4 until the neutral point is valid.
 S1 and S6 derive it from two valid end stops. Other drive curves with a neutral detent require the driver to store it.
@@ -347,8 +347,8 @@ A push function sends its second value and 0.5 s later the first.
 
 ## Diagnosis page
 
-A page in the settings of the controller ([http://192.168.7.1](http://192.168.7.1), "Diagnosis") that names the part of a freshly soldered
-desk that does not work and says what to do. Nothing here has run on a real board yet.
+The tab "Tests" on the settings page of the desk ([http://192.168.7.1](http://192.168.7.1)) names the part of a freshly soldered
+desk that does not work, and says what to do. Nothing here has run on a real board yet.
 
 - `crates/firmware/src/health.rs`: what the two cores note while they run
 - `crates/firmware/src/diagnosis.rs`: the verdicts, the advice and all limits
@@ -543,7 +543,7 @@ After a change of the model run `cargo tool cad guide`, after a new step in [Bui
 
 ### Digital twin
 
-The Digital twin page draws the public SolidCraft assembly with threers.
+The Desk page draws the public SolidCraft assembly with threers.
 Run `cargo tool cad twin` with SolidCraft installed to rebuild `desk.glb.gz`.
 The exporter uses a separate session, zeroes the two joints and keeps the installed N1/N7 plates and G3/G2 grips.
 It exports the outside of the assembled desk, including the 18 rings and movable button centres, the two knobs and the LCD plane.
@@ -587,9 +587,9 @@ Check the five pages on hardware in both languages. Try a full list, a single co
 label with accents, confirmation and cancellation, and a disconnected desk. The host simulator
 checks command order and text. It cannot measure viewing angles, display latency or brightness.
 
-### Offline web configurator
+### Offline settings page
 
-The configurator has the same drawings, colours and letters. `cargo tool art` writes `page.css` too. The part of
+The settings page has the same drawings, colours and letters. `cargo tool art` writes `page.css` too. The part of
 IBM Plex Sans that the page needs is `crates/firmware/art/IBMPlexSans-Subset.ttf`, made with `hb-subset` of HarfBuzz:
 
 ```sh

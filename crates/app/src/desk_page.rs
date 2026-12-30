@@ -16,12 +16,9 @@ use crate::lcd::Lcd;
 use crate::page::{Content, Cx, Page};
 use crate::ready::{Action, next_step};
 use crate::viewport::Shown;
-use crate::widgets::{Panels, eyebrow, heading, icon, jump, note, side_name, split_panel, title};
+use crate::widgets::side_name;
 use crate::{desk_stage, first_run, screen, signals, twin, viewport};
-
-const INSET: f32 = 28.0;
-/// The strip of the scroll bar, beside the content.
-const BAR: f32 = 14.0;
+use cab_bridge_ui::{INSET, Panels, heading, jump, note, paint_icon, split_panel, title};
 
 /// `panel` is the page beside the desk, None for the first page.
 pub fn show(
@@ -53,7 +50,7 @@ pub fn show(
             desk_stage::flat(ui, cx);
         } else if !replaced {
             // The demo keeps its controls below the picture, above the dock.
-            let below = if demo.is_on() { 210.0 } else { 0.0 };
+            let below = if demo.is_on() { 218.0 } else { 0.0 };
             let (above, controls) = stage.split_top_bottom_at_y(stage.bottom() - below);
             ui.scope_builder(UiBuilder::new().max_rect(above), |ui| picture(ui, cx, demo));
             if demo.is_on() {
@@ -66,36 +63,26 @@ pub fn show(
         head(ui, stage, cx, demo.is_on(), switch);
         dock(ui, stage, cx);
     });
-    let p = Palette::get();
-    ui.painter().rect_filled(right, 0.0, p.card);
-    ui.painter()
-        .vline(right.left(), right.y_range(), Stroke::new(1.0, p.line));
-    let room = right.shrink(INSET);
-    ui.scope_builder(
-        UiBuilder::new().max_rect(room.with_max_x(room.right() + BAR)),
-        |ui| {
-            egui::ScrollArea::vertical()
-                .id_salt(cx.nav.page)
-                .auto_shrink(false)
-                .show(ui, |ui| {
-                    ui.set_max_width(room.width());
-                    custom_haptics(ui, cx);
-                    match panel {
-                        Some(_) if demo.is_on() && demo.panel(ui, cx.nav.page) => {}
-                        Some(panel) => panel.show(ui, cx),
-                        None if demo.is_on() => {
-                            title(ui, tr("Local demo"));
-                            parts(ui, cx, true);
-                        }
-                        None => {
-                            ready(ui, cx);
-                            first_run::show(ui, cx);
-                            parts(ui, cx, false);
-                        }
-                    }
-                });
-        },
-    );
+    kit::side_panel(ui, right);
+    let salt = cx.nav.page;
+    kit::column(ui, right, "panel", |ui| {
+        kit::scroll(ui, salt, |ui| {
+            custom_haptics(ui, cx);
+            match panel {
+                Some(_) if demo.is_on() && demo.panel(ui, cx.nav.page) => {}
+                Some(panel) => panel.show(ui, cx),
+                None if demo.is_on() => {
+                    title(ui, tr("Local demo"), None);
+                    parts(ui, cx, true);
+                }
+                None => {
+                    ready(ui, cx);
+                    first_run::show(ui, cx);
+                    parts(ui, cx, false);
+                }
+            }
+        });
+    });
 }
 
 /// The number of a lever, also before the desk told it.
@@ -176,20 +163,19 @@ fn custom_haptics(ui: &mut egui::Ui, cx: &Cx<'_>) {
     let Some(live) = twin::live(cx.v).filter(|l| l.custom_mask != 0) else {
         return;
     };
-    let p = Palette::get();
     let title = if live.trial_mask != 0 {
         tr("Test active · max 5 s")
     } else {
         tr("Custom haptics")
     };
-    ui.label(RichText::new(title).font(heading(15.0)).color(p.ink));
+    kit::subtitle(ui, title);
     for side in Side::ALL {
         let lever = twin::lever(cx.v, side).filter(|l| live.has_custom_curve(*l));
         let Some(lever) = lever else { continue };
         let label = format!("{} · {}", side_name(side), tr("Stop and restore preset"));
         if kit::button(ui, label, kit::Button::Normal).clicked() {
             let stop = CurveRequest::stop(crate::number::byte(lever));
-            cx.run(move |bridge| set_curve(&stop, bridge));
+            cx.link.run_now(move |bridge| set_curve(&stop, bridge));
         }
     }
     ui.add_space(16.0);
@@ -209,20 +195,22 @@ fn head(ui: &mut egui::Ui, stage: Rect, cx: &mut Cx<'_>, demo: bool, solid: Opti
         ui.painter().rect_filled(band, 0.0, p.stage);
     }
     ui.scope_builder(UiBuilder::new().max_rect(head), |ui| {
-        eyebrow(ui, tr(if demo { "Local demo" } else { "Active vehicle" }));
+        note(ui, tr(if demo { "Local demo" } else { "Active vehicle" }));
         let profile = cx.v.profile.as_ref();
         let label = profile.map_or_else(|| tr("Choose a vehicle"), |p| p.title());
-        let title = RichText::new(label).font(heading(30.0)).color(p.ink);
+        let title = RichText::new(label)
+            .font(heading(cab_bridge_ui::size::PAGE))
+            .color(p.ink);
         let vehicle = ui.add_enabled(!demo, egui::Button::new(title).frame(false));
         if vehicle.clicked() {
             cx.nav.go(Page::Vehicles);
         }
         let at = vehicle.rect.right_center() + vec2(14.0, 2.0);
-        icon(ui, Lucide::ChevronDown, at, 18.0, p.ink);
+        paint_icon(ui, Lucide::ChevronDown, at, 18.0, p.ink);
     });
     let at = Rect::from_min_size(
         pos2(stage.right() - INSET - 260.0, stage.top() + INSET),
-        vec2(260.0, 34.0),
+        vec2(260.0, 36.0),
     );
     let layout = Layout::right_to_left(Align::Center);
     ui.scope_builder(UiBuilder::new().max_rect(at).layout(layout), |ui| {
@@ -299,7 +287,7 @@ pub fn go(cx: &mut Cx<'_>, entry: &Entry) {
 /// The parts of the desk below the picture.
 fn dock(ui: &egui::Ui, stage: Rect, cx: &mut Cx<'_>) {
     let p = Palette::get();
-    let font = FontId::proportional(14.0);
+    let font = FontId::proportional(cab_bridge_ui::size::BODY);
     let entries = entries(cx);
     let width = |e: &Entry| {
         let text = ui
@@ -313,7 +301,7 @@ fn dock(ui: &egui::Ui, stage: Rect, cx: &mut Cx<'_>) {
     let card = Rect::from_center_size(centre, size);
     let border = Stroke::new(1.0, p.line);
     ui.painter()
-        .rect(card, 10.0, p.card, border, StrokeKind::Inside);
+        .rect(card, kit::FRAME, p.card, border, StrokeKind::Inside);
     let mut left = card.left() + 6.0;
     for (entry, width) in entries.iter().zip(widths) {
         let rect = Rect::from_min_size(pos2(left, card.top() + 6.0), vec2(width, size.y - 12.0));
@@ -327,10 +315,10 @@ fn dock(ui: &egui::Ui, stage: Rect, cx: &mut Cx<'_>) {
         let ink = if active { p.on_primary } else { p.dim };
         if active || button.hovered() || button.has_focus() {
             let fill = if active { p.primary } else { p.hover };
-            ui.painter().rect_filled(rect, 7.0, fill);
+            ui.painter().rect_filled(rect, kit::RADIUS, fill);
         }
         let middle = rect.left_center();
-        icon(ui, entry.picture, middle + vec2(21.0, 0.0), 17.0, ink);
+        paint_icon(ui, entry.picture, middle + vec2(21.0, 0.0), kit::ICON, ink);
         let at = middle + vec2(38.0, 0.0);
         ui.painter()
             .text(at, Align2::LEFT_CENTER, &entry.label, font.clone(), ink);
@@ -349,43 +337,37 @@ fn ready(ui: &mut egui::Ui, cx: &mut Cx<'_>) {
         (_, None) => (Lucide::Unplug, p.dim, tr("Connect the desk")),
         _ => (Lucide::CircleAlert, p.warning, tr("Before driving")),
     };
-    ui.horizontal(|ui| {
-        let (at, _) = ui.allocate_exact_size(vec2(32.0, 34.0), Sense::hover());
-        icon(ui, picture, at.center(), 28.0, color);
-        ui.label(RichText::new(title).font(heading(22.0)).color(p.ink));
-    });
-    note(
-        ui,
-        step.as_ref()
-            .map_or_else(|| tr("All set. You can drive."), |s| s.text),
-    );
-    if let Some(action) = step.and_then(|s| s.action) {
-        ui.add_space(10.0);
-        if kit::button(ui, action.label(), kit::Button::Primary).clicked() {
-            match action {
-                Action::Stop => cx.link.disconnect(),
-                Action::Connect => {
-                    if !cx.link.connect() {
-                        cx.nav.go(Page::Settings);
-                    }
+    let hint = step
+        .as_ref()
+        .map_or_else(|| tr("All set. You can drive."), |s| s.text);
+    kit::status_title(ui, picture, color, title, hint);
+    if let Some(action) = step.and_then(|s| s.action)
+        && kit::button(ui, action.label(), kit::Button::Primary).clicked()
+    {
+        match action {
+            Action::Stop => cx.link.disconnect(),
+            Action::Connect => {
+                if !cx.link.connect() {
+                    cx.nav.go(Page::Settings);
                 }
-                Action::TurnOn => cx.link.send_to_game(),
-                Action::Calibrate(lever) => cx.nav.calibrate(lever),
-                Action::Settings => cx.nav.go(Page::Settings),
-                Action::Vehicles => cx.nav.go(Page::Vehicles),
-                Action::Service => cx.nav.go(Page::Service),
             }
+            Action::TurnOn => cx.link.set_bridge_mode(BridgeMode::Mqtt),
+            Action::Calibrate(lever) => cx.nav.calibrate(lever),
+            Action::Settings => cx.nav.go(Page::Settings),
+            Action::Vehicles => cx.nav.go(Page::Vehicles),
+            Action::Service => cx.nav.go(Page::Service),
         }
     }
     signals::show(ui, cx);
 }
 
 fn parts(ui: &mut egui::Ui, cx: &mut Cx<'_>, demo: bool) {
-    ui.add_space(26.0);
-    eyebrow(ui, tr("Desk components"));
+    ui.add_space(if demo { 0.0 } else { 12.0 });
+    kit::subtitle(ui, tr("Desk components"));
+    ui.add_space(4.0);
     for entry in entries(cx).iter().skip(1) {
         let part = entry.lever.and_then(|lever| twin::position(cx.v, lever));
-        let percent = part.map(|part| format!("{:.0}%", part * 100.0));
+        let percent = part.map(kit::percent);
         if jump(ui, entry.picture, &entry.label, None, percent.as_deref()).clicked() {
             go(cx, entry);
         }

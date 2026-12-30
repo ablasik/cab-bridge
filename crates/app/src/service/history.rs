@@ -1,11 +1,11 @@
 //! The last minute of the supply and the motors.
 
 use crate::i18n::Value;
-use egui::{Align, Layout, RichText, Sense, Stroke, Ui, pos2, vec2};
+use egui::{RichText, Sense, Stroke, Ui, pos2, vec2};
 
 use crate::controller::Live;
 use crate::i18n::{self, tr};
-use crate::widgets::heading;
+use cab_bridge_ui as kit;
 use cab_bridge_ui::Palette;
 
 const SAMPLES: usize = 60;
@@ -64,11 +64,7 @@ impl History {
             .request_repaint_after(std::time::Duration::from_secs(1));
         let p = Palette::get();
         ui.add_space(24.0);
-        ui.label(
-            RichText::new(tr("Last minute"))
-                .font(heading(22.0))
-                .color(p.ink),
-        );
+        kit::subtitle(ui, tr("Last minute"));
         let volts: Vec<_> = self.samples.iter().map(|s| s.volts).collect();
         plot(ui, "USB-C", "V", &volts);
         let temperatures: Vec<_> = self.samples.iter().map(|s| s.temperature).collect();
@@ -92,16 +88,18 @@ fn plot(ui: &mut Ui, label: &str, unit: &str, values: &[Option<f32>]) {
     };
     let max = known.fold(min, f32::max);
     let p = Palette::get();
-    ui.add_space(14.0);
-    ui.horizontal(|ui| {
-        ui.label(RichText::new(label).font(heading(14.0)).color(p.ink));
-        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            ui.label(RichText::new(format!("{min:.2} – {max:.2} {unit}")).color(p.ink));
-        });
-    });
+    ui.add_space(12.0);
+    let range = format!("{min:.2} – {max:.2} {unit}");
+    kit::ends(
+        ui,
+        |ui| {
+            ui.label(label);
+        },
+        |ui| ui.label(kit::strong(range)),
+    );
     let (rect, plot) = ui.allocate_exact_size(vec2(ui.available_width(), 56.0), Sense::hover());
     plot.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Image, true, label));
-    ui.painter().rect_filled(rect, 6.0, p.hover);
+    ui.painter().rect_filled(rect, kit::RADIUS, p.hover);
     // The newest value is at the right end, one step for each second.
     let (low, high) = (min.floor() - 1.0, max.ceil() + 1.0);
     let step = rect.width() / SAMPLES as f32;

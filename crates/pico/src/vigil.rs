@@ -28,6 +28,13 @@ pub fn core1_runs() {
     RUNS.store(true, Ordering::SeqCst);
 }
 
+/// On core 0, before the first write into the flash: the other core reads its program from there.
+pub fn wait_for_core1() {
+    while !RUNS.load(Ordering::SeqCst) {
+        spin_loop();
+    }
+}
+
 pub fn is_wanted() -> bool {
     WANTED.load(Ordering::Relaxed)
 }

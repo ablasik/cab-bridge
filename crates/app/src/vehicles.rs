@@ -3,15 +3,14 @@
 use cab_bridge::commands::profile;
 use cab_bridge::models::{ControllerProfile, KNOB_AXIS, ProfileSummary};
 use cab_bridge_ui as kit;
-use egui::{Align2, FontId, Response, RichText, Sense, Stroke, Ui, UiBuilder, pos2, vec2};
+use egui::{Response, Ui};
 use egui_lucide::Lucide;
 
 use crate::i18n::tr;
 use crate::page::{Content, Cx, Page};
-use crate::widgets::{self, Marks, Panels, eyebrow, heading, icon, note, split_panel};
+use crate::widgets::{self, Marks};
 use cab_bridge_ui::Palette;
-
-const INSET: f32 = 28.0;
+use cab_bridge_ui::{INSET, note};
 
 /// What waits for the answer about the unsaved changes of the active vehicle.
 enum Then {
@@ -41,15 +40,7 @@ impl Content for Vehicles {
     }
 
     fn show(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {
-        let p = Palette::get();
-        let Panels {
-            page: list,
-            side: right,
-        } = split_panel(ui.max_rect().expand(INSET));
-        ui.painter().rect_filled(list, 0.0, p.page);
-        ui.painter()
-            .vline(right.left(), right.y_range(), Stroke::new(1.0, p.line));
-
+        let kit::Panels { page, side } = kit::page(ui, ui.max_rect().expand(INSET));
         let needle = self.query.trim().to_lowercase();
         let visible: Vec<&ProfileSummary> =
             cx.v.profiles
@@ -67,7 +58,7 @@ impl Content for Vehicles {
             .or_else(|| visible.first())
             .map(|s| (*s).clone());
 
-        ui.scope_builder(UiBuilder::new().max_rect(list.shrink(INSET)), |ui| {
+        kit::column(ui, page, "vehicles", |ui| {
             let listed = Listed {
                 visible: &visible,
                 chosen: chosen.as_ref(),
@@ -75,15 +66,12 @@ impl Content for Vehicles {
             };
             self.list(ui, cx, &listed);
         });
-        ui.scope_builder(UiBuilder::new().max_rect(right.shrink(INSET)), |ui| {
-            egui::ScrollArea::vertical()
-                .id_salt("vehicle")
-                .auto_shrink(false)
-                .show(ui, |ui| {
-                    if let Some(chosen) = chosen {
-                        self.inspector(ui, cx, &chosen, active.as_deref());
-                    }
-                });
+        kit::column(ui, side, "vehicle", |ui| {
+            kit::scroll(ui, "vehicle", |ui| {
+                if let Some(chosen) = chosen {
+                    self.inspector(ui, cx, &chosen, active.as_deref());
+                }
+            });
         });
         self.question(ui, cx);
     }
@@ -103,49 +91,37 @@ impl Vehicles {
             chosen,
             active,
         } = listed;
-        let p = Palette::get();
-        ui.label(
-            RichText::new(tr("Vehicles"))
-                .font(heading(34.0))
-                .color(p.ink),
-        );
-        ui.add_space(10.0);
-        ui.horizontal(|ui| {
-            let add = tr("Add a vehicle");
-            let text = ui
-                .painter()
-                .layout_no_wrap(add.into(), heading(14.0), p.ink);
-            let width = ui.available_width() - text.size().x - 20.0;
-            ui.allocate_ui(vec2(width, 30.0), |ui| {
+        kit::page_title(ui, tr("Vehicles"), None);
+        let ((), add) = kit::beside(
+            ui,
+            |ui| kit::button(ui, tr("Add a vehicle"), kit::Button::Normal),
+            |ui| {
                 let hint = tr("Find a vehicle");
                 let field = kit::text_field(ui, &mut self.query, hint);
                 field.widget_info(|| egui::WidgetInfo::labeled(egui::Role::TextInput, true, hint));
-            });
-            if kit::button(ui, add, kit::Button::Normal).clicked() {
-                self.ask(cx, Then::Edit(None));
+            },
+        );
+        if add.clicked() {
+            self.ask(cx, Then::Edit(None));
+        }
+        ui.add_space(12.0);
+        kit::scroll(ui, "list", |ui| {
+            for s in visible {
+                let marks = Marks {
+                    chosen: chosen.is_some_and(|c| c.name == s.name),
+                    active: active == Some(&s.name),
+                };
+                if vehicle_row(ui, s, marks).clicked() {
+                    self.chosen = Some(s.name.clone());
+                    // The panel beside the list is laid out from the choice of the frame before.
+                    ui.ctx().request_repaint();
+                }
+            }
+            if chosen.is_none() {
+                ui.add_space(16.0);
+                note(ui, tr("No matching vehicles"));
             }
         });
-        ui.add_space(12.0);
-        egui::ScrollArea::vertical()
-            .auto_shrink(false)
-            .show(ui, |ui| {
-                ui.spacing_mut().item_spacing.y = 0.0;
-                for s in visible {
-                    let marks = Marks {
-                        chosen: chosen.is_some_and(|c| c.name == s.name),
-                        active: active == Some(&s.name),
-                    };
-                    if vehicle_row(ui, s, marks).clicked() {
-                        self.chosen = Some(s.name.clone());
-                        // The panel beside the list is laid out from the choice of the frame before.
-                        ui.ctx().request_repaint();
-                    }
-                }
-                if chosen.is_none() {
-                    ui.add_space(16.0);
-                    note(ui, tr("No matching vehicles"));
-                }
-            });
     }
 
     fn inspector(
@@ -156,11 +132,8 @@ impl Vehicles {
         active: Option<&str>,
     ) {
         let current = active == Some(&chosen.name);
-        eyebrow(ui, tr("Vehicle profile"));
-        widgets::title(ui, chosen.title());
-        ui.add_space(6.0);
-        note(ui, &chosen.description);
-        ui.add_space(8.0);
+        let about = Some(chosen.description.as_str()).filter(|d| !d.is_empty());
+        kit::title(ui, chosen.title(), about);
         let data = if current {
             cx.v.profile.as_ref()
         } else {
@@ -174,16 +147,16 @@ impl Vehicles {
                 (tr("Button lights"), data.leds.len()),
                 (tr("Screen"), data.screen_controls.len()),
             ] {
-                count_row(ui, label, count);
+                kit::count_row(ui, label, count);
             }
         }
-        ui.add_space(24.0);
+        ui.add_space(16.0);
         let label = if current {
             tr("Back to desk")
         } else {
             tr("Use this profile")
         };
-        if wide(ui, Lucide::Check, label, kit::Button::Primary).clicked() {
+        if kit::wide_action(ui, Lucide::Check, label, kit::Button::Primary).clicked() {
             if current {
                 cx.nav.go(Page::Desk);
             } else {
@@ -191,7 +164,7 @@ impl Vehicles {
             }
         }
         ui.add_space(4.0);
-        if wide(
+        if kit::wide_action(
             ui,
             Lucide::FilePenLine,
             tr("Profile editor"),
@@ -252,105 +225,23 @@ fn go(cx: &mut Cx<'_>, then: Then) {
 }
 
 fn vehicle_row(ui: &mut Ui, s: &ProfileSummary, marks: Marks) -> Response {
-    let Marks {
-        chosen: selected,
-        active,
-    } = marks;
-    let p = Palette::get();
-    let name = s.title();
     let detail = if s.description.is_empty() {
         &s.name
     } else {
         &s.description
     };
-    let width = ui.available_width();
-    let end = if active { 140.0 } else { 40.0 };
-    let mut job = egui::text::LayoutJob::simple(
-        detail.clone(),
-        FontId::proportional(13.0),
-        p.dim,
-        width - 50.0 - end,
-    );
-    job.wrap.max_rows = 2;
-    let detail = ui.painter().layout_job(job);
-    let height = (detail.size().y + 58.0).max(76.0);
-    let (rect, row) = ui.allocate_exact_size(vec2(width, height), Sense::click());
-    row.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, selected, name));
-    if selected || row.hovered() || row.has_focus() {
-        ui.painter().rect_filled(rect, 4.0, p.hover);
-    }
-    ui.painter()
-        .hline(rect.x_range(), rect.bottom(), Stroke::new(1.0, p.line));
-    let y = rect.center().y;
-    icon(
-        ui,
-        Lucide::TrainFront,
-        pos2(rect.left() + 27.0, y),
-        22.0,
-        p.dim,
-    );
-    let top = y - f32::midpoint(detail.size().y, 22.0);
-    ui.painter().text(
-        pos2(rect.left() + 50.0, top),
-        Align2::LEFT_TOP,
-        name,
-        heading(15.0),
-        if selected { p.primary } else { p.ink },
-    );
-    ui.painter()
-        .galley(pos2(rect.left() + 50.0, top + 22.0), detail, p.dim);
-    icon(
-        ui,
-        Lucide::ChevronRight,
-        pos2(rect.right() - 24.0, y),
-        16.0,
-        p.dim,
-    );
-    if active {
-        let text = ui.painter().text(
-            pos2(rect.right() - 44.0, y),
-            Align2::RIGHT_CENTER,
-            tr("Active"),
-            heading(14.0),
-            p.success,
-        );
-        icon(
-            ui,
-            Lucide::Check,
-            pos2(text.left() - 12.0, y),
-            16.0,
-            p.success,
-        );
-    }
-    row
-}
-
-fn count_row(ui: &mut Ui, label: &str, count: usize) {
-    let p = Palette::get();
-    let (rect, row) = ui.allocate_exact_size(vec2(ui.available_width(), 42.0), Sense::hover());
-    let text = format!("{label}: {count}");
-    row.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, &text));
-    ui.painter()
-        .hline(rect.x_range(), rect.bottom(), Stroke::new(1.0, p.line));
-    ui.painter().text(
-        rect.left_center(),
-        Align2::LEFT_CENTER,
-        label,
-        heading(15.0),
-        p.ink,
-    );
-    ui.painter().text(
-        rect.right_center(),
-        Align2::RIGHT_CENTER,
-        count,
-        FontId::proportional(15.0),
-        p.ink,
-    );
-}
-
-/// A button across the panel with an icon.
-fn wide(ui: &mut Ui, picture: Lucide, label: &str, kind: kit::Button) -> Response {
-    kit::wide_button(ui, (kit::icon(picture, 16.0, kind.ink()), label), kind)
+    let row = kit::Row {
+        picture: Some(Lucide::TrainFront),
+        detail: Some(detail),
+        chosen: marks.chosen,
+        ..kit::Row::new(s.title())
+    };
+    let active = kit::Value {
+        text: tr("Active"),
+        picture: Some(Lucide::Check),
+        color: Palette::get().success,
+    };
+    kit::link_row(ui, &row, marks.active.then_some(&active))
 }
 
 #[cfg(test)]

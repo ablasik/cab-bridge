@@ -3,7 +3,7 @@
 use std::ops::RangeInclusive;
 
 use cab_bridge_ui as kit;
-use egui::{Align, Event, Key, Layout, Modifiers, RichText, Ui, UiBuilder};
+use egui::{Align, Event, Key, Layout, Modifiers, Ui, UiBuilder};
 use egui_lucide::Lucide;
 
 use cab_bridge::commands::controller::{Curve, CurveCommand, CurveRequest, export_curve};
@@ -11,7 +11,7 @@ use cab_bridge::error::BridgeError;
 use cab_bridge::state::Bridge;
 use cab_bridge_scene::Side;
 
-use crate::haptics_controls::{self as controls, numeric};
+use crate::haptics_controls::numeric;
 use crate::haptics_curve::{
     self as curve, Compiled, Guard, Profile, Way, Ways, binding, compile, extra_rest, feel,
     from_preset, library, protected_range,
@@ -332,18 +332,22 @@ impl Haptics {
         }
     }
 
-    fn keys(&mut self, ui: &Ui, cx: &mut Cx<'_>) {
+    /// True when the curve is to be saved, once the fields below took what is typed in them.
+    fn keys(&mut self, ui: &Ui) -> bool {
         if self.question.is_some() {
-            return;
+            return false;
         }
-        if ui.input_mut(|i| i.consume_key(Modifiers::COMMAND, Key::S)) {
-            self.keep(cx);
+        let save = ui.input_mut(|i| i.consume_key(Modifiers::COMMAND, Key::S));
+        if save {
+            // A field takes its value when it is left.
+            ui.memory_mut(|m| m.focused().inspect(|id| m.surrender_focus(*id)));
         }
         if !ui.ctx().text_edit_focused()
             && ui.input_mut(|i| i.consume_key(Modifiers::COMMAND, Key::Z))
         {
             self.revert();
         }
+        save
     }
 
     fn answer(&mut self, ui: &Ui, cx: &mut Cx<'_>) {
@@ -369,13 +373,13 @@ impl Haptics {
             ),
             Question::Write(request, text) => {
                 let yes = match request.command {
-                    CurveCommand::Trial(_) => tr("Test 5 s · 25%"),
+                    CurveCommand::Trial(_) => tr("Test 5 s · 25 %"),
                     CurveCommand::Apply(_) | CurveCommand::Stop => tr("Apply for session"),
                 };
                 (tr("Physical lever"), text.clone(), yes)
             }
         };
-        let Some(agreed) = widgets::ask(ui.ctx(), title, &text, yes) else {
+        let Some(agreed) = kit::ask(ui.ctx(), title, &text, yes) else {
             return;
         };
         let question = self.question.take();
@@ -411,54 +415,45 @@ impl Haptics {
     }
 
     fn head(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {
-        let p = Palette::get();
         let valid = self.valid(cx.v).is_some();
-        ui.horizontal(|ui| {
-            ui.set_height(44.0);
-            let back = Some(Lucide::ArrowLeft);
-            if controls::button(ui, back, tr("Back"), kit::Button::Ghost, true).clicked() {
-                cx.nav.go(self.start.origin);
+        let locomotive = cx.v.profile.as_ref().map_or("", |c| &c.locomotive);
+        let locomotive = if locomotive.is_empty() {
+            tr("No vehicle")
+        } else {
+            locomotive
+        };
+        let mut note = format!("{} · {locomotive}", widgets::side_name(self.start.side));
+        if self.dirty_curve() {
+            note = format!("{note} · {}", tr("Unsaved changes"));
+        }
+        let head = kit::EditorHead {
+            title: tr("Haptics editor"),
+            note: &note,
+        };
+        let back = kit::editor_head(ui, &head, |ui| {
+            let normal = kit::Button::Normal;
+            let save = Some(Lucide::Save);
+            let primary = kit::Button::Primary;
+            if kit::action(ui, save, tr("Save locally"), primary, valid).clicked() {
+                self.keep(cx);
             }
-            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                let normal = kit::Button::Normal;
-                let save = Some(Lucide::Save);
-                let primary = kit::Button::Primary;
-                if controls::button(ui, save, tr("Save locally"), primary, valid).clicked() {
-                    self.keep(cx);
-                }
-                let export = Some(Lucide::Download);
-                if controls::button(ui, export, tr("Export"), normal, valid).clicked() {
-                    self.export(cx);
-                }
-                let import = Some(Lucide::Upload);
-                if controls::button(ui, import, tr("Import"), normal, true).clicked() {
-                    self.import(cx);
-                }
-                let undo = Some(Lucide::Undo2);
-                let any = !self.undo.is_empty();
-                if controls::button(ui, undo, tr("Undo"), normal, any).clicked() {
-                    self.revert();
-                }
-                ui.with_layout(Layout::top_down(Align::Min), |ui| {
-                    let title = RichText::new(tr("Haptics editor")).font(widgets::heading(20.0));
-                    ui.add(egui::Label::new(title.color(p.ink)).truncate());
-                    let side = widgets::side_name(self.start.side);
-                    let locomotive = cx.v.profile.as_ref().map_or("", |c| &c.locomotive);
-                    let locomotive = if locomotive.is_empty() {
-                        tr("No vehicle")
-                    } else {
-                        locomotive
-                    };
-                    let mut line = format!("{side} · {locomotive}");
-                    if self.dirty_curve() {
-                        line = format!("{line} · {}", tr("Unsaved changes"));
-                    }
-                    let line = RichText::new(line).size(13.0).color(p.dim);
-                    ui.add(egui::Label::new(line).truncate());
-                });
-            });
+            let export = Some(Lucide::Download);
+            if kit::action(ui, export, tr("Export"), normal, valid).clicked() {
+                self.export(cx);
+            }
+            let import = Some(Lucide::Upload);
+            if kit::action(ui, import, tr("Import"), normal, true).clicked() {
+                self.import(cx);
+            }
+            let undo = Some(Lucide::Undo2);
+            let any = !self.undo.is_empty();
+            if kit::action(ui, undo, tr("Undo"), normal, any).clicked() {
+                self.revert();
+            }
         });
-        ui.separator();
+        if back {
+            cx.nav.go(self.start.origin);
+        }
     }
 
     /// The directions that an edit changes.
@@ -472,7 +467,7 @@ impl Haptics {
 
     /// Force scale, damping, spring and friction of the whole curve.
     fn sliders(&mut self, ui: &mut Ui, now: f64) {
-        let percent = |v: i32| format!("{v}%");
+        let percent = |v: i32| format!("{v} %");
         let mut next = self.p.clone();
         let mut strength = next.strength.into();
         slider(ui, tr("Force scale"), &mut strength, 25..=100, percent);
@@ -532,7 +527,7 @@ impl Haptics {
         let (command, text) = match action {
             Action::Trial => (
                 CurveCommand::Trial(curve),
-                tr("Release the lever and clear its travel. Test at 25% for up to five seconds?"),
+                tr("Release the lever and clear its travel. Test at 25 % for up to five seconds?"),
             ),
             Action::Apply => (
                 CurveCommand::Apply(curve),
@@ -561,12 +556,14 @@ fn slider(
     range: RangeInclusive<i32>,
     shown: impl FnOnce(i32) -> String,
 ) {
-    ui.horizontal(|ui| {
-        ui.label(RichText::new(title).size(13.0));
-        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            ui.label(RichText::new(shown(*value)).font(widgets::heading(13.0)));
-        });
-    });
+    let value_text = kit::strong(shown(*value));
+    kit::ends(
+        ui,
+        |ui| {
+            ui.label(title);
+        },
+        |ui| ui.label(value_text),
+    );
     let slider = kit::slider(ui, value, range, 1.0);
     slider.widget_info(|| egui::WidgetInfo::slider(true, (*value).into(), title));
 }
@@ -582,20 +579,17 @@ impl Content for Haptics {
     }
 
     fn show(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {
-        self.keys(ui, cx);
+        let save = self.keys(ui);
         self.head(ui, cx);
         let rest = ui.available_rect_before_wrap();
         let side = (rest.width() * 0.32).clamp(325.0, 460.0);
         let (sheet, aside) = rest.split_left_right_at_x(rest.right() - side);
-        ui.scope_builder(UiBuilder::new().max_rect(sheet), |ui| {
-            egui::ScrollArea::vertical()
-                .id_salt("curve-sheet")
-                .auto_shrink(false)
-                .show(ui, |ui| {
-                    ui.set_max_width(ui.available_width() - 16.0);
-                    self.sheet(ui, cx);
-                });
-        });
+        ui.scope_builder(
+            UiBuilder::new().max_rect(sheet.with_max_x(sheet.right() - 16.0)),
+            |ui| {
+                kit::scroll(ui, "curve-sheet", |ui| self.sheet(ui, cx));
+            },
+        );
         let line = egui::Stroke::new(1.0, Palette::get().line);
         ui.painter().vline(aside.left(), aside.y_range(), line);
         let mut inside = aside.with_min_x(aside.left() + 16.0);
@@ -604,21 +598,18 @@ impl Content for Haptics {
             inside = rest;
             let layout = Layout::top_down_justified(Align::Center);
             ui.scope_builder(UiBuilder::new().max_rect(bottom).layout(layout), |ui| {
-                ui.spacing_mut().interact_size.y = 40.0;
+                ui.spacing_mut().interact_size.y = 36.0;
                 if device::stop_button(ui, true) {
                     self.stop(cx.v, cx.link, ui.ctx());
                 }
             });
         }
         ui.scope_builder(UiBuilder::new().max_rect(inside), |ui| {
-            egui::ScrollArea::vertical()
-                .id_salt("curve-aside")
-                .auto_shrink(false)
-                .show(ui, |ui| {
-                    ui.set_max_width(ui.available_width() - 12.0);
-                    self.aside(ui, cx);
-                });
+            kit::scroll(ui, "curve-aside", |ui| self.aside(ui, cx));
         });
+        if save {
+            self.keep(cx);
+        }
         self.answer(ui, cx);
     }
 

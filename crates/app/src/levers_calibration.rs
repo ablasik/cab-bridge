@@ -14,11 +14,11 @@ use egui_lucide::Lucide;
 use crate::controller::{Config, Lever};
 use crate::i18n::tr;
 use crate::lever;
-use crate::levers_widgets::{Setting, setting};
 use crate::page::Cx;
 use crate::readout::decimal;
-use crate::widgets::{heading, icon, note};
 use cab_bridge_ui::Palette;
+use cab_bridge_ui::{Setting, setting};
+use cab_bridge_ui::{note, paint_icon};
 
 /// The ridge of the desk lever, see docs/4-use.mdx.
 const DEFAULT_EMERGENCY: f64 = 14.5;
@@ -183,7 +183,7 @@ fn percent(ui: &mut Ui, of: &Percent<'_>, slide: &mut Slide) -> Option<f64> {
         ref range,
     } = of;
     let range = range.clone();
-    let p = Palette::get();
+    let _p = Palette::get();
     let mut shown = slide.moved.unwrap_or(value);
     let text = format!("{} %", (shown * 10.0).round() / 10.0);
     let text = decimal(text, crate::i18n::language());
@@ -195,7 +195,7 @@ fn percent(ui: &mut Ui, of: &Percent<'_>, slide: &mut Slide) -> Option<f64> {
             hint: Some(hint),
         },
         |ui| {
-            ui.label(egui::RichText::new(text).font(heading(14.0)).color(p.ink));
+            ui.label(kit::strong(text));
         },
         |ui, label| {
             let slider = kit::slider(ui, &mut shown, range, 0.1).labelled_by(label);
@@ -299,9 +299,9 @@ fn travel_bar(ui: &mut Ui, lever: &Lever, raw: Option<i32>) {
         !lever.brake && !lever.cruise_from_stop() && lever::has_point(lever, LeverPoint::Neutral);
     let middle = lever::place(lever, lever.neutral).filter(|_| has_neutral);
 
-    let (bar, _) = ui.allocate_exact_size(vec2(ui.available_width(), 34.0), Sense::hover());
+    let (bar, _) = ui.allocate_exact_size(vec2(ui.available_width(), 36.0), Sense::hover());
     let paint = ui.painter().with_clip_rect(bar.intersect(ui.clip_rect()));
-    paint.rect_filled(bar, 6.0, p.track);
+    paint.rect_filled(bar, kit::RADIUS, p.track);
     let part = |left: f32, width: f32, color| {
         let from = pos2(bar.left() + left * bar.width(), bar.top());
         let size = vec2(width * bar.width(), bar.height());
@@ -318,7 +318,7 @@ fn travel_bar(ui: &mut Ui, lever: &Lever, raw: Option<i32>) {
     }
     if let Some(at) = at {
         let x = bar.left() + at * bar.width();
-        let mark = Rect::from_center_size(Pos2::new(x, bar.center().y), vec2(4.0, 34.0));
+        let mark = Rect::from_center_size(Pos2::new(x, bar.center().y), vec2(4.0, 36.0));
         paint.rect_filled(mark, 0.0, p.ink);
     }
 }
@@ -328,7 +328,7 @@ fn end_names(ui: &mut Ui, stops: &[Stop]) {
     let (under, _) = ui.allocate_exact_size(vec2(ui.available_width(), 18.0), Sense::hover());
     let name = |at, anchor, stop: Option<&Stop>| {
         let text = stop.map_or("", |s| tr(s.end));
-        let font = egui::FontId::proportional(13.0);
+        let font = egui::FontId::proportional(cab_bridge_ui::size::NOTE);
         ui.painter()
             .text(at, anchor, text, font, Palette::get().dim);
     };
@@ -356,7 +356,7 @@ fn stop_buttons(ui: &mut Ui, cx: &Cx<'_>, index: usize, lever: &Lever, stops: &[
                 .inner;
             if lever::has_point(lever, stop.point) {
                 let at = button.rect.right_top() + vec2(-9.0, 9.0);
-                icon(ui, Lucide::Check, at, 14.0, Palette::get().success);
+                paint_icon(ui, Lucide::Check, at, kit::ICON, Palette::get().success);
                 let name = format!("{label}, {}", tr("stored"));
                 button
                     .widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, &name));

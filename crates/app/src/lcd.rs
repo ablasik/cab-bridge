@@ -109,7 +109,7 @@ impl Monitor {
         }));
         let size = egui::vec2(width, width / 1.5);
         let picture = egui::Image::new((texture.id(), size))
-            .corner_radius(8)
+            .corner_radius(cab_bridge_ui::FRAME)
             .sense(egui::Sense::hover());
         let response = ui.add(picture);
         response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Image, true, &lcd.title));

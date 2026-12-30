@@ -13,7 +13,7 @@ use cab_bridge_firmware::motor::{MotorFault, MotorOrders, MotorState, Outputs};
 use cab_bridge_firmware::motors::Motors;
 use cab_bridge_firmware::time::Instant;
 use cab_bridge_firmware::tmc::{ErrorFlags, Parameter};
-use cab_bridge_simulator::chip::Chip;
+use cab_bridge_simulator::chip::{Chip, Damage};
 use cab_bridge_simulator::lever::{COGGING, Hand, Lever, MARKS, STOP, UNITS};
 use cab_bridge_simulator::ribbons::Ribbons;
 
@@ -354,6 +354,25 @@ fn a_module_nobody_hears_lets_go() {
     assert!(!rig.0.module(LEFT).present() && !rig.chip(LEFT).drives());
     assert_eq!(rig.chip(LEFT).asked, 0.0);
     assert!(rig.runs(BESIDE));
+}
+
+/// It answers every question, so only the time tells that nothing will come of it.
+#[test]
+fn a_module_that_never_gets_ready_does_not_hold_up_its_neighbours() {
+    for spoil in [
+        (|damage| damage.uncalibrated = true) as fn(&mut Damage),
+        |damage| damage.no_clock = true,
+    ] {
+        let mut rig = Rig::new(Some(Feel::S1));
+        rig.ribbons().plug(BESIDE, true);
+        rig.order(BESIDE, Some(Feel::S10));
+        spoil(&mut rig.chip(LEFT).damage);
+        rig.start(12.0);
+        assert!(rig.runs(BESIDE));
+        assert!(!rig.runs(LEFT));
+        // One without a clock stays in its bootloader, where a second try cannot reach it.
+        assert!([MotorFault::Refused, MotorFault::Silent].contains(&rig.fault(LEFT)));
+    }
 }
 
 #[test]

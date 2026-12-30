@@ -7,9 +7,11 @@ use cab_bridge_ui::Choice;
 use egui::{Ui, vec2};
 use egui_lucide::Lucide;
 
-use super::fields::{any_number, card, choose, example, head, icon_button, remove_button, text};
+use super::fields::example;
 use crate::i18n::{self, tr};
-use crate::widgets::note;
+use cab_bridge_ui::form::{any_number, choose, head, remove_button, text};
+use cab_bridge_ui::icon_button;
+use cab_bridge_ui::note;
 
 /// Limits of the controller's screen (crates/firmware/src/telemetry.rs).
 const MAX_CONTROLS: usize = 32;
@@ -57,7 +59,7 @@ pub fn show(ui: &mut Ui, d: &mut ControllerProfile) {
     let mut removed = None;
     for (at, control) in controls.iter_mut().enumerate() {
         ui.push_id(at, |ui| {
-            card(ui, |ui| {
+            cab_bridge_ui::frame(ui, |ui| {
                 if first_line(ui, control) {
                     removed = Some(at);
                 }
@@ -71,11 +73,12 @@ pub fn show(ui: &mut Ui, d: &mut ControllerProfile) {
 }
 
 fn caption(ui: &mut Ui, width: f32, text: &str, add: impl FnOnce(&mut Ui) -> egui::Response) {
-    ui.allocate_ui(vec2(width, 48.0), |ui| {
+    ui.allocate_ui(vec2(width, 60.0), |ui| {
         ui.vertical(|ui| {
             ui.set_width(width);
             ui.spacing_mut().combo_width = width;
-            let id = ui.label(egui::RichText::new(text).size(12.0)).id;
+            let text = egui::RichText::new(text).size(kit::size::NOTE);
+            let id = ui.label(text).id;
             add(ui).labelled_by(id);
         });
     });
@@ -106,13 +109,18 @@ fn first_line(ui: &mut Ui, control: &mut ScreenControl) -> bool {
             &control.label
         };
         let remove = i18n::format("Remove {name}", &[Value::new("name", name)]);
-        remove_button(ui, &remove).clicked()
+        // Beside the fields, not beside their names.
+        ui.vertical(|ui| {
+            ui.add_space(24.0);
+            remove_button(ui, &remove).clicked()
+        })
+        .inner
     })
     .inner
 }
 
 fn options(ui: &mut Ui, control: &mut ScreenControl) {
-    ui.horizontal_wrapped(|ui| {
+    kit::controls_wrapped(ui, |ui| {
         let momentary = control.control_type == ControlType::Momentary;
         let many = control.options.len() > 2;
         let mut removed = None;
@@ -128,7 +136,7 @@ fn options(ui: &mut Ui, control: &mut ScreenControl) {
                     },
                 );
             } else {
-                ui.allocate_ui(vec2(96.0, 28.0), |ui| {
+                ui.allocate_ui(vec2(96.0, 36.0), |ui| {
                     let name = i18n::format("Name of value {n}", &[Value::new("n", &number_of)]);
                     let field = text(ui, &mut option.label, "", Some(MAX_VALUE));
                     field.widget_info(|| {
@@ -142,7 +150,7 @@ fn options(ui: &mut Ui, control: &mut ScreenControl) {
             if many {
                 let name =
                     i18n::format("Remove value {name}", &[Value::new("name", &option.label)]);
-                if icon_button(ui, Lucide::X, &name).clicked() {
+                if icon_button(ui, Lucide::X, &name, cab_bridge_ui::Palette::get().ink).clicked() {
                     removed = Some(at);
                 }
             }

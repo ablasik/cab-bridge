@@ -15,7 +15,8 @@ use crate::live::Link;
 use crate::page::{Content, Cx};
 use crate::service::Panel;
 use crate::twin;
-use crate::widgets::{self, heading, note, side_name};
+use crate::widgets::side_name;
+use cab_bridge_ui::note;
 
 /// What a draft of the haptics belongs to.
 #[derive(Clone, Copy, Default, PartialEq)]
@@ -99,34 +100,29 @@ fn position(cx: &Cx<'_>, side: Side) -> Option<f32> {
 }
 
 fn levers(ui: &mut Ui, cx: &Cx<'_>) {
-    let p = Palette::get();
     ui.columns(2, |columns| {
         for (side, ui) in Side::ALL.into_iter().zip(columns) {
-            ui.label(egui::RichText::new(side_name(side)).size(12.0).color(p.dim));
+            note(ui, side_name(side));
             let part = position(cx, side);
             let value = part.map_or_else(
                 || "—".to_owned(),
-                |part| format!("{:.1}° · {:.0}%", angle(cx, side, part), part * 100.0),
+                |part| format!("{:.1}° · {}", angle(cx, side, part), kit::percent(part)),
             );
-            ui.label(egui::RichText::new(value).font(heading(14.0)).color(p.ink));
-            widgets::bar(ui, part.unwrap_or(0.0));
+            ui.label(kit::strong(value));
+            kit::bar(ui, part.unwrap_or(0.0));
         }
     });
 }
 
 fn lamps(ui: &mut Ui, cx: &Cx<'_>, lights: &[Light]) {
     let p = Palette::get();
-    ui.horizontal(|ui| {
-        ui.label(
-            egui::RichText::new(tr("Button lights"))
-                .font(heading(14.0))
-                .color(p.ink),
-        );
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            let count = format!("{} / {}", lights.len(), twin::RINGS.len());
-            ui.label(egui::RichText::new(count).color(p.ink));
-        });
-    });
+    let count = format!("{} / {}", lights.len(), twin::RINGS.len());
+    kit::ends(
+        ui,
+        |ui| kit::subtitle(ui, tr("Button lights")),
+        |ui| ui.label(kit::strong(count)),
+    );
+    ui.add_space(4.0);
     let connected = twin::connected(cx.v);
     let pressed = if connected {
         twin::pressed(cx.v)
@@ -159,7 +155,7 @@ fn lamps(ui: &mut Ui, cx: &Cx<'_>, lights: &[Light]) {
                 centre + vec2(0.0, 22.0),
                 egui::Align2::CENTER_CENTER,
                 n,
-                egui::FontId::proportional(12.0),
+                egui::FontId::proportional(cab_bridge_ui::size::SMALL),
                 p.ink,
             );
         }
@@ -168,10 +164,11 @@ fn lamps(ui: &mut Ui, cx: &Cx<'_>, lights: &[Light]) {
 
 impl Content for Telemetry {
     fn show(&mut self, ui: &mut egui::Ui, cx: &mut Cx<'_>) {
+        kit::title(ui, tr("Telemetry"), None);
         levers(ui, cx);
-        ui.add_space(10.0);
+        ui.add_space(12.0);
         let tabs = [
-            Choice::new(Tab::Values, tr("Telemetry")),
+            Choice::new(Tab::Values, tr("Values")),
             Choice::new(Tab::Haptics, tr("Haptics")),
             Choice::new(Tab::Service, tr("Service")),
         ];
@@ -181,12 +178,12 @@ impl Content for Telemetry {
             self.service.leave(cx.link);
             self.service.reset();
         }
-        ui.add_space(14.0);
+        ui.add_space(16.0);
         match self.tab {
             Tab::Values => {
                 let width = ui.available_width();
                 self.monitor.show(ui, Lcd::driving(cx.v), width);
-                ui.add_space(14.0);
+                ui.add_space(16.0);
                 lamps(ui, cx, &twin::dashboard_of(cx.v).lights);
                 ui.add_space(8.0);
                 let from_desk = twin::live(cx.v).is_some_and(|l| l.lights.is_some());

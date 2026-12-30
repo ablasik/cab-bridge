@@ -87,7 +87,12 @@ fn same(a: &Pad, b: &Pad) -> bool {
             .replace('+', "")
     };
     let button = ["IN1", "IN2", "IN3", "LED1", "LED2", "LED3"].contains(&a.name.as_str());
-    key(x) == key(y) || (button && a.name == b.name)
+    // The buttons of a lid are numbered from the other side, but a button never meets a lamp or a supply.
+    let kind = |net: &str| {
+        net.trim_end_matches(|c: char| c.is_ascii_digit())
+            .to_owned()
+    };
+    key(x) == key(y) || (button && a.name == b.name && kind(x) == kind(y))
 }
 
 fn text<'a>(v: &'a Value, what: &str) -> Result<&'a str, Error> {
@@ -1125,6 +1130,25 @@ fn write(path: &Path, tables: &Map<String, Value>) -> Done {
 
 #[cfg(test)]
 mod tests {
+    /// The lid counts its buttons from the other side, but a button on a lamp would be a wrong cable.
+    #[test]
+    fn a_button_meets_a_button() {
+        let pad = |name: &str, net: &str| Pad {
+            number: "1".into(),
+            name: name.into(),
+            net: Some(net.into()),
+            x: 0.0,
+            y: 0.0,
+            kind: Kind::Round {
+                drill: 1.0,
+                diameter: 1.5,
+            },
+        };
+        assert!(same(&pad("IN1", "IN1"), &pad("IN1", "IN3")));
+        assert!(!same(&pad("IN1", "IN1"), &pad("IN1", "OUT1")));
+        assert!(!same(&pad("LED1", "OUT1"), &pad("LED1", "+12V")));
+    }
+
     #[test]
     fn the_tables_of_the_documents_match_the_project() {
         super::run(true).unwrap();

@@ -8,7 +8,7 @@ use egui_lucide::Lucide;
 use crate::i18n::tr;
 use crate::live::LogLine;
 use crate::page::Cx;
-use cab_bridge_ui::Palette;
+use cab_bridge_ui::{self as kit, Palette};
 
 const LINES: usize = 400;
 const HEIGHT: f32 = 208.0;
@@ -77,11 +77,11 @@ impl LogDrawer {
         ui.spacing_mut().item_spacing.y = 0.0;
         self.handle(ui, highest);
         ui.allocate_ui_with_layout(
-            vec2(ui.available_width(), 32.0),
+            vec2(ui.available_width(), 36.0),
             Layout::right_to_left(Align::Center),
             |ui| {
-                ui.add_space(24.0);
-                if tool(ui, Lucide::Trash, tr("Clear serial log")) {
+                ui.add_space(kit::INSET);
+                if kit::icon_button(ui, Lucide::Trash, tr("Clear serial log"), p.ink).clicked() {
                     self.lines.clear();
                     // Also what came in while paused.
                     self.seen = logged;
@@ -91,20 +91,30 @@ impl LogDrawer {
                 } else {
                     (Lucide::Pause, tr("Pause serial log"))
                 };
-                if tool(ui, picture, label) {
+                if kit::icon_button(ui, picture, label, p.ink).clicked() {
                     self.paused = !self.paused;
                 }
                 if self.paused {
-                    ui.label(RichText::new(tr("Paused")).size(12.0).color(p.warning));
+                    ui.label(
+                        RichText::new(tr("Paused"))
+                            .size(cab_bridge_ui::size::SMALL)
+                            .color(p.warning),
+                    );
                 }
             },
         );
-        ui.separator();
-        let body = ui.available_rect_before_wrap().shrink2(vec2(24.0, 4.0));
+        kit::line(ui);
+        let body = ui
+            .available_rect_before_wrap()
+            .shrink2(vec2(kit::INSET, 4.0));
         ui.scope_builder(egui::UiBuilder::new().max_rect(body), |ui| {
             if self.lines.is_empty() {
                 ui.centered_and_justified(|ui| {
-                    ui.label(RichText::new(tr("No serial data")).size(12.0).color(p.dim));
+                    ui.label(
+                        RichText::new(tr("No serial data"))
+                            .size(cab_bridge_ui::size::SMALL)
+                            .color(p.dim),
+                    );
                 });
                 return;
             }
@@ -115,8 +125,16 @@ impl LogDrawer {
                     ui.spacing_mut().item_spacing = vec2(12.0, 4.0);
                     for LogLine { time, text } in &self.lines {
                         ui.horizontal_top(|ui| {
-                            ui.label(RichText::new(time).monospace().size(12.0).color(p.dim));
-                            let text = RichText::new(text).monospace().size(12.0).color(p.ink);
+                            ui.label(
+                                RichText::new(time)
+                                    .monospace()
+                                    .size(cab_bridge_ui::size::SMALL)
+                                    .color(p.dim),
+                            );
+                            let text = RichText::new(text)
+                                .monospace()
+                                .size(cab_bridge_ui::size::SMALL)
+                                .color(p.ink);
                             ui.add(egui::Label::new(text).wrap());
                         });
                     }
@@ -169,19 +187,6 @@ impl LogDrawer {
         }
         self.height = self.height.min(highest).max(LOWEST);
     }
-}
-
-/// A button that is only its picture.
-pub fn tool(ui: &mut Ui, picture: Lucide, label: &str) -> bool {
-    let ink = Palette::get().ink;
-    let image = picture.size(14.0).color(ink).stroke_width(2.0).image();
-    let button = ui.add(
-        egui::Button::image(image)
-            .frame(false)
-            .min_size(vec2(24.0, 24.0)),
-    );
-    button.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
-    button.on_hover_text(label).clicked()
 }
 
 #[cfg(test)]

@@ -227,7 +227,10 @@ impl<P: Platform> Visit<'_, P> {
                 } else {
                     Draft::Changed
                 };
-                html(self.page(&form, draft))
+                // A form from older settings stays one, or its save would undo what was changed since.
+                let revision = self.request.number("revision");
+                let revision = revision.and_then(|number| u32::try_from(number).ok());
+                html(self.page_as(&form, draft, revision))
             }
             "/changed" => html(Page::changed(|name| self.request.field(name))),
             "/save" => self.save(),
@@ -334,6 +337,11 @@ impl<P: Platform> Visit<'_, P> {
     }
 
     fn page(&mut self, shown: &Config, draft: Draft) -> Html {
+        self.page_as(shown, draft, None)
+    }
+
+    /// `revision` is that of the settings the form was made from, None for those in use.
+    fn page_as(&mut self, shown: &Config, draft: Draft, revision: Option<u32>) -> Html {
         // Networks are looked for by themselves, unless there is a connection.
         let needed = self.desk.wifi_view(true).is_some_and(|view| {
             view.found.is_empty() && !matches!(view.state, WifiState::Connected { .. })
@@ -341,7 +349,8 @@ impl<P: Platform> Visit<'_, P> {
         if needed && draft == Draft::None {
             self.desk.search_wifi();
         }
-        let info = self.info(true);
+        let mut info = self.info(true);
+        info.revision = revision.unwrap_or(info.revision);
         let page = Page {
             shown,
             saved: &self.desk.config,
@@ -558,14 +567,16 @@ impl<P: Platform> Visit<'_, P> {
         if !same {
             return self.message(FIRST_SAVE, Look::Bad);
         }
+        let current = self.is_current();
         if let Err(problem) = self.calibrate() {
             return self.message(problem, Look::Bad);
         }
-        // The rest of the form stays as it is, only its revision moves on.
+        // The rest of the form stays as it is, only its revision moves on. Not when it was old already: its save would undo
+        // what was changed since.
         self.show(false, |page| {
             maud::html! {
                 (page.stored_points(number))
-                (page.new_revision())
+                @if current { (page.new_revision()) }
                 (page.message("Stored", Look::Good))
             }
         })

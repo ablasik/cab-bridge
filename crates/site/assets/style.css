@@ -381,6 +381,9 @@ footer p {
     color: var(--day-ink);
     border-color: #fff;
 }
+.again:hover {
+    background: #fff;
+}
 #guide {
     display: grid;
     grid-template-columns: 212px minmax(0, 1fr) minmax(320px, 420px);

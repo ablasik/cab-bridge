@@ -6,24 +6,19 @@ mod tests_panel;
 
 pub use tests_panel::Panel;
 
-use crate::i18n::Value;
-use cab_bridge::serial::wifi;
 use cab_bridge::state::Bridge;
 use cab_bridge_scene::Side;
 use cab_bridge_ui as kit;
 use cab_bridge_ui::Choice;
-use egui::{RichText, Sense, Stroke, Ui, UiBuilder, pos2, vec2};
+use egui::Ui;
 use egui_lucide::Lucide;
 
-use crate::i18n::{self, tr};
+use crate::i18n::tr;
 use crate::live::{Link, View};
 use crate::page::{Content, Cx, Page};
 use crate::twin;
-use crate::widgets::{Panels, heading, icon, jump, note, side_name, split_panel};
-use cab_bridge_ui::Palette;
-
-/// The margin the window leaves round a page.
-const MARGIN: f32 = 28.0;
+use crate::widgets::{self, side_name};
+use cab_bridge_ui::{INSET, jump};
 
 #[derive(Default)]
 pub struct Service {
@@ -43,21 +38,9 @@ enum Tab {
 
 impl Service {
     fn list(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {
-        let p = Palette::get();
-        ui.label(
-            RichText::new(tr("Service"))
-                .font(heading(32.0))
-                .color(p.ink),
-        );
-        ui.add_space(6.0);
-        note(
-            ui,
-            tr("Connect the desk and close the game before testing."),
-        );
-        ui.add_space(14.0);
-        let (line, _) = ui.allocate_exact_size(vec2(ui.available_width(), 1.0), Sense::hover());
-        ui.painter()
-            .hline(line.x_range(), line.center().y, Stroke::new(1.0, p.line));
+        let hint = tr("Connect the desk and close the game before testing.");
+        kit::page_title(ui, tr("Service"), Some(hint));
+        kit::list_line(ui);
 
         let v = cx.v;
         let detail = tr(if v.port.is_some() {
@@ -97,62 +80,13 @@ impl Service {
     }
 }
 
-/// Wiring, Wi-Fi and updates restart the controller, so they stay on its own page.
+/// The way to the page of the controller.
 fn controller_row(ui: &mut Ui, v: &View) {
-    let p = Palette::get();
-    let config = v.config.as_ref().filter(|_| v.port.is_some());
-    let mut hint = config.map_or_else(String::new, |config| {
-        let firmware = i18n::format(
-            "firmware {version}",
-            &[Value::new("version", &config.version)],
-        );
-        format!("{}, {firmware}. ", config.board)
+    let title = tr("Modules, Wi-Fi and updates");
+    let hint = widgets::controller_hint(v);
+    kit::setting_row(ui, Some(Lucide::Cpu), title, Some(&hint), |ui| {
+        widgets::controller_button(ui, v);
     });
-    hint += tr("Opens the page of the desk in your browser.");
-    if v.wireless() {
-        hint += " ";
-        hint += tr(
-            "It asks for a name and a password: cabbridge, and what the desk shows on its page Status.",
-        );
-    }
-    let row = ui.horizontal(|ui| {
-        ui.set_min_height(72.0);
-        let (at, _) = ui.allocate_exact_size(vec2(39.0, 24.0), Sense::hover());
-        icon(
-            ui,
-            Lucide::Cpu,
-            pos2(at.left() + 25.0, at.center().y),
-            18.0,
-            p.dim,
-        );
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            ui.add_space(16.0);
-            let open = ui
-                .add_enabled_ui(v.port.is_some(), |ui| {
-                    kit::button(ui, tr("Open"), kit::Button::Normal)
-                })
-                .inner;
-            if open.clicked() {
-                let host = if v.wireless() {
-                    wifi::HOST
-                } else {
-                    "192.168.7.1"
-                };
-                ui.ctx()
-                    .open_url(egui::OpenUrl::new_tab(format!("http://{host}")));
-            }
-            ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
-                ui.add_space(12.0);
-                let title = RichText::new(tr("Modules, Wi-Fi and updates"));
-                ui.label(title.font(heading(15.0)).color(p.ink));
-                note(ui, hint);
-                ui.add_space(8.0);
-            });
-        });
-    });
-    let rect = row.response.rect;
-    ui.painter()
-        .hline(rect.x_range(), rect.bottom(), Stroke::new(1.0, p.line));
 }
 
 impl Content for Service {
@@ -170,38 +104,27 @@ impl Content for Service {
     }
 
     fn show(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {
-        let p = Palette::get();
         if let Some(event) = cx.nav.event.take() {
             self.tab = Tab::Diagnostics;
             self.diagnostics.open(event);
         }
-        let Panels {
-            page: left,
-            side: right,
-        } = split_panel(ui.max_rect().expand(MARGIN));
-        ui.painter().rect_filled(left, 0.0, p.page);
-        ui.painter()
-            .vline(right.left(), right.y_range(), Stroke::new(1.0, p.line));
-        ui.scope_builder(UiBuilder::new().max_rect(left.shrink(32.0)), |ui| {
-            egui::ScrollArea::vertical()
-                .id_salt("service-list")
-                .auto_shrink(false)
-                .show(ui, |ui| self.list(ui, cx));
+        let kit::Panels { page, side } = kit::page(ui, ui.max_rect().expand(INSET));
+        kit::column(ui, page, "service", |ui| {
+            kit::scroll(ui, "service", |ui| self.list(ui, cx));
         });
-        ui.scope_builder(UiBuilder::new().max_rect(right.shrink(MARGIN)), |ui| {
+        kit::column(ui, side, "check", |ui| {
+            kit::title(ui, tr("Check the desk"), None);
             let tabs = [
                 Choice::new(Tab::Tests, tr("Tests")),
                 Choice::new(Tab::Diagnostics, tr("Diagnostics")),
             ];
             kit::segmented(ui, &mut self.tab, &tabs);
             ui.add_space(12.0);
-            egui::ScrollArea::vertical()
-                .id_salt(("service", self.tab == Tab::Tests))
-                .auto_shrink(false)
-                .show(ui, |ui| match self.tab {
-                    Tab::Tests => self.panel.show(ui, cx),
-                    Tab::Diagnostics => self.diagnostics.show(ui, cx, &self.panel),
-                });
+            let salt = ("service", self.tab == Tab::Tests);
+            kit::scroll(ui, salt, |ui| match self.tab {
+                Tab::Tests => self.panel.show(ui, cx),
+                Tab::Diagnostics => self.diagnostics.show(ui, cx, &self.panel),
+            });
         });
     }
 }

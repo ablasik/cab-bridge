@@ -14,10 +14,8 @@ use egui::RichText;
 
 use crate::controller::{LeverStatus, version_parts};
 use crate::feels;
-use crate::haptics_controls as controls;
 use crate::i18n::tr;
 use crate::live::View;
-use crate::widgets;
 use cab_bridge_ui::Palette;
 
 /// The first firmware with force curves.
@@ -128,16 +126,16 @@ pub fn stop_button(ui: &mut egui::Ui, active: bool) -> bool {
     } else {
         kit::Button::Normal
     };
-    controls::button(ui, None, &text, kind, active).clicked()
+    kit::action(ui, None, &text, kind, active).clicked()
 }
 
 /// The part of the page about the lever on the desk.
 pub fn show(ui: &mut egui::Ui, device: &Device, s: State) -> Option<Action> {
     let p = Palette::get();
-    ui.separator();
-    widgets::subtitle(ui, tr("Physical lever"));
+    kit::line(ui);
+    kit::subtitle(ui, tr("Physical lever"));
     if s.active {
-        widgets::note(
+        kit::note(
             ui,
             tr(
                 "The desk keeps its last applied curve. Changes in this window only affect the preview.",
@@ -157,19 +155,19 @@ pub fn show(ui: &mut egui::Ui, device: &Device, s: State) -> Option<Action> {
         /* tr */
         "Factory tuning active"
     };
-    ui.label(RichText::new(tr(status)).size(14.0).color(p.ink));
+    ui.label(tr(status));
     if let Gate::Closed(Some(reason)) = s.gate {
-        widgets::note(ui, tr(reason));
+        kit::note(ui, tr(reason));
     }
     let mut action = None;
     let idle = s.gate == Gate::Open && !device.busy();
     ui.horizontal_wrapped(|ui| {
-        let test = tr("Test 5 s · 25%");
-        if controls::button(ui, None, test, kit::Button::Normal, idle && !s.active).clicked() {
+        let test = tr("Test 5 s · 25 %");
+        if kit::action(ui, None, test, kit::Button::Normal, idle && !s.active).clicked() {
             action = Some(Action::Trial);
         }
         let apply = tr("Apply for session");
-        if controls::button(ui, None, apply, kit::Button::Primary, idle).clicked() {
+        if kit::action(ui, None, apply, kit::Button::Primary, idle).clicked() {
             action = Some(Action::Apply);
         }
     });
@@ -179,7 +177,11 @@ pub fn show(ui: &mut egui::Ui, device: &Device, s: State) -> Option<Action> {
     }
     if device.failed() {
         let text = tr("Write rejected. Check drive and connection.");
-        ui.label(RichText::new(text).size(13.0).color(p.danger));
+        ui.label(
+            RichText::new(text)
+                .size(cab_bridge_ui::size::NOTE)
+                .color(p.danger),
+        );
     }
     action
 }

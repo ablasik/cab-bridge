@@ -38,6 +38,10 @@ pub struct Damage {
     pub pinless: bool,
     /// An alignment that a hand has spoiled: the force has the wrong sign.
     pub turned: bool,
+    /// Its current sensing never gets ready.
+    pub uncalibrated: bool,
+    /// Its clock never settles.
+    pub no_clock: bool,
 }
 
 /// What the chip itself holds. A reset forgets it.
@@ -298,7 +302,7 @@ impl Chip {
             9 => {}
             11 => self.inside.0.pointer = value,
             12 => {
-                let ready = if self.inside.0.pointer == CLOCK {
+                let ready = if self.inside.0.pointer == CLOCK && !self.damage.no_clock {
                     1 << 30
                 } else {
                     0
@@ -410,7 +414,8 @@ impl Chip {
             ERRORS => self.errors.cast_signed(),
             DRIVER => self.inside.0.driver.cast_signed(),
             STATUS => {
-                let ready = StatusFlags::ADC_CALIBRATED | StatusFlags::ABN1_AVAILABLE;
+                let mut ready = StatusFlags::ADC_CALIBRATED | StatusFlags::ABN1_AVAILABLE;
+                ready.set(StatusFlags::ADC_CALIBRATED, !self.damage.uncalibrated);
                 ready.bits().cast_signed()
             }
             HEAT => {

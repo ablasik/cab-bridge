@@ -13,7 +13,7 @@ use crate::page::Page;
 use crate::prefs::Theme;
 use crate::testing::{Language, Window, picture, window};
 
-const TEST: &str = "Test 5 s · 25%";
+const TEST: &str = "Test 5 s · 25 %";
 const APPLY: &str = "Apply for session";
 
 const LIVE: &str = r#"{"revision":7,"lampSupply":true,"powerBoard":true,"playing":false,"levers":[
@@ -103,7 +103,7 @@ fn a_trial_is_sent_only_after_the_question_with_the_revision_of_the_click() {
     let (mut window, log) = desk(Language::English);
     click(&mut window, TEST);
     window.get_by_label(
-        "Release the lever and clear its travel. Test at 25% for up to five seconds?",
+        "Release the lever and clear its travel. Test at 25 % for up to five seconds?",
     );
     assert_eq!(
         sent(&log, 0),
@@ -502,4 +502,25 @@ fn it_is_drawn_in_both_themes_and_in_the_smallest_window() {
     window.set_size(vec2(1600.0, 1000.0));
     window.run();
     picture(&mut window, "haptics-dark");
+}
+
+#[test]
+fn saving_with_the_keys_takes_what_is_still_being_typed() {
+    let (mut window, _) = desk(Language::English);
+    let label = "Away from driver (N)";
+    let before = haptics(&window).p.points.clone();
+    window.state_mut().pages.haptics.p.name = "Typed".into();
+    window.state_mut().pages.haptics.selected = before.len() - 2;
+    window.run();
+    window.get_by_label(label).focus();
+    window.run();
+    window.key_press_modifiers(Modifiers::COMMAND, Key::A);
+    window.get_by_label(label).type_text("-0.5");
+    window.run();
+    window.key_press_modifiers(Modifiers::COMMAND, Key::S);
+    window.run();
+    let saved = library(&window.state().prefs.values.curves);
+    assert_eq!(saved.len(), 1);
+    assert_ne!(saved[0].points, before);
+    assert!(!haptics(&window).dirty_curve());
 }

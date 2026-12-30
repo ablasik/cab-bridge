@@ -74,6 +74,7 @@ pub fn list_profiles(dirs: &ProfileDirs, language: &str) -> Vec<ProfileSummary> 
         let p = profile.clone().localized(language);
         summaries.push(ProfileSummary {
             changed: has(&own, &p.name) && has(&bundled, &p.name),
+            own: has(&own, &p.name),
             name: p.name,
             locomotive: p.locomotive,
             description: p.description,

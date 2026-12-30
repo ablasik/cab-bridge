@@ -7,7 +7,7 @@ use cab_bridge::commands::controller as desk;
 use cab_bridge::state::Bridge;
 use cab_bridge_scene::Side;
 use cab_bridge_ui as kit;
-use egui::{Align2, FontId, RichText, Sense, Stroke, Ui, vec2};
+use egui::{Align2, FontId, RichText, Sense, Ui, vec2};
 use serde_json::json;
 
 use crate::controller::{LeverStatus, Live, Reading};
@@ -15,8 +15,9 @@ use crate::i18n::tr;
 use crate::live::Link;
 use crate::page::Cx;
 use crate::twin::{self, RINGS};
-use crate::widgets::{heading, note, side_name};
+use crate::widgets::side_name;
 use cab_bridge_ui::Palette;
+use cab_bridge_ui::note;
 
 fn status(of: LeverStatus) -> &'static str {
     match of {
@@ -85,6 +86,8 @@ impl Panel {
 
     /// Ends a lamp test: the page is left.
     pub fn leave(&mut self, link: &Link) {
+        // Its answer would tell of a test that is over.
+        self.request = None;
         if std::mem::take(&mut self.lamps_on) {
             link.run(|bridge| desk::test_lamps(false, bridge));
         }
@@ -137,15 +140,15 @@ impl Panel {
         );
         ui.add_space(8.0);
         self.record_button(ui, live);
-        ui.add_space(6.0);
+        ui.add_space(8.0);
         self.lamp_buttons(ui, cx, live);
-        ui.add_space(6.0);
-        if wide_button(ui, tr("Copy service report"), live.is_some()) {
+        ui.add_space(8.0);
+        if wide_test(ui, tr("Copy service report"), live.is_some()) {
             let text = self.report(v.config.as_ref(), live, SystemTime::now());
             ui.ctx().copy_text(text);
             self.message = Some(/* tr */ "Report copied");
         }
-        ui.add_space(6.0);
+        ui.add_space(8.0);
         let message = self.message.or_else(|| {
             (!can_test(live)).then_some(
                 /* tr */ "Connect the desk and close the game before testing.",
@@ -154,7 +157,7 @@ impl Panel {
         if let Some(message) = message {
             let text = ui.label(
                 RichText::new(tr(message))
-                    .size(13.0)
+                    .size(cab_bridge_ui::size::NOTE)
                     .color(Palette::get().ink),
             );
             ui.ctx().accesskit_node_builder(text.id, |node| {
@@ -170,7 +173,7 @@ impl Panel {
             "Record travel and buttons"
         });
         let quiet = live.is_some_and(|l| l.playing == Some(false));
-        if wide_button(ui, label, live.is_some() && (self.recording || quiet)) {
+        if wide_test(ui, label, live.is_some() && (self.recording || quiet)) {
             if !self.recording {
                 (self.ranges, self.buttons) = Default::default();
             }
@@ -179,19 +182,19 @@ impl Panel {
     }
 
     fn lamp_buttons(&mut self, ui: &mut Ui, cx: &Cx<'_>, live: Option<&Live>) {
-        const HEIGHT: f32 = 40.0;
+        const HEIGHT: f32 = 36.0;
         const STOP: f32 = 110.0;
         let busy = self.request.is_some();
         ui.horizontal(|ui| {
             let start = ui.available_width() - STOP - ui.spacing().item_spacing.x;
             ui.allocate_ui(vec2(start, HEIGHT), |ui| {
-                if wide_button(ui, tr("Test lamps"), can_test(live) && !busy) {
+                if wide_test(ui, tr("Test lamps"), can_test(live) && !busy) {
                     self.lamps(cx, true);
                 }
             });
             ui.allocate_ui(vec2(STOP, HEIGHT), |ui| {
                 let answers = live.is_some_and(|l| l.playing.is_some());
-                if wide_button(ui, tr("Stop test"), answers && !busy) {
+                if wide_test(ui, tr("Stop test"), answers && !busy) {
                     self.lamps(cx, false);
                 }
             });
@@ -291,12 +294,12 @@ impl Panel {
         cell.widget_info(|| {
             egui::WidgetInfo::selected(egui::Role::Label, true, down, n.to_string())
         });
-        ui.painter().rect_filled(rect, 4.0, fill);
+        ui.painter().rect_filled(rect, kit::RADIUS, fill);
         ui.painter().text(
             rect.center(),
             Align2::CENTER_CENTER,
             n,
-            FontId::proportional(12.0),
+            FontId::proportional(cab_bridge_ui::size::SMALL),
             ink,
         );
     }
@@ -322,7 +325,7 @@ impl Panel {
 }
 
 /// True when it was clicked.
-fn wide_button(ui: &mut Ui, label: &str, enabled: bool) -> bool {
+fn wide_test(ui: &mut Ui, label: &str, enabled: bool) -> bool {
     let button = |ui: &mut Ui| kit::wide_button(ui, label, kit::Button::Normal);
     ui.add_enabled_ui(enabled, button).inner.clicked()
 }
@@ -330,9 +333,8 @@ fn wide_button(ui: &mut Ui, label: &str, enabled: bool) -> bool {
 /// What the desk says about a lever, and how far it went in a recording.
 fn lever(ui: &mut Ui, side: Side, reading: Option<&Reading>, travel: Option<Travel>) {
     let none = || "—".to_owned();
-    ui.add_space(10.0);
-    let name = RichText::new(side_name(side)).font(heading(14.0));
-    ui.label(name.color(Palette::get().ink));
+    ui.add_space(12.0);
+    kit::subtitle(ui, side_name(side));
     let raw = reading.map_or_else(none, |l| l.raw.to_string());
     let temperature = reading
         .and_then(|l| l.temperature)
@@ -343,12 +345,15 @@ fn lever(ui: &mut Ui, side: Side, reading: Option<&Reading>, travel: Option<Trav
         fault => format!("{} · {} {fault}", status(l.status), tr("Drive fault")),
     }));
     if let Some(Travel { low, high }) = travel {
-        let percent = |n: f32| format!("{}%", (n * 100.0).round());
         let recorded = tr("Travel recorded");
-        ui.label(format!("{recorded} · {} – {}", percent(low), percent(high)));
+        ui.label(format!(
+            "{recorded} · {} – {}",
+            kit::percent(low),
+            kit::percent(high)
+        ));
     }
-    ui.add_space(4.0);
-    ui.separator();
+    ui.add_space(12.0);
+    kit::line(ui);
 }
 
 /// Firmware and the three voltages.
@@ -370,19 +375,14 @@ fn supplies(ui: &mut Ui, version: Option<&str>, live: Option<&Live>) {
         ("5 V", five),
         ("12 V", twelve),
     ];
-    let p = Palette::get();
+    let _p = Palette::get();
     for pair in cards.chunks(2) {
         ui.columns(2, |columns| {
             for (ui, (label, value)) in columns.iter_mut().zip(pair) {
-                egui::Frame::new()
-                    .stroke(Stroke::new(1.0, p.line))
-                    .corner_radius(6)
-                    .inner_margin(egui::Margin::symmetric(12, 8))
-                    .show(ui, |ui| {
-                        ui.set_width(ui.available_width());
-                        note(ui, *label);
-                        ui.label(RichText::new(value).font(heading(13.0)).color(p.ink));
-                    });
+                kit::frame(ui, |ui| {
+                    note(ui, *label);
+                    ui.label(kit::strong(value));
+                });
             }
         });
     }

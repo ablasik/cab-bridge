@@ -52,7 +52,7 @@ make test       # its logic, runs on the PC
 ```
 
 Hold BOOTSEL while plugging the Pico in and copy the file for your board onto the drive that appears.
-Later updates start from the web configurator, without opening the case.
+Later updates start from the settings page of the desk, without opening the case.
 
 ## Settings page
 
@@ -70,11 +70,11 @@ screen opens it again. Over the USB cable the same list works without that netwo
 
 It shows every lever and button live, picks the sensor of each lever, calibrates, and sets the wiring,
 screen, gamepad and Wi-Fi. The controller makes the HTML itself, in Polish or English, and
-[htmx](https://htmx.org) swaps the parts that change. The library is in the firmware, so the page needs no internet. Leave the gamepad off in SimRail: CabBridge sends the controls already, and the game would get every input twice. It is for other games such as the simulator MaSzyna. It has buttons 0 to 31 only, so the start plate and the back row of the desk do not reach MaSzyna. The range, zones and type of a lever can also be set in CabBridge, on the
-Levers page. Windows 11 has the driver for the USB network built in, Windows 10
+[htmx](https://htmx.org) swaps the parts that change. The library is in the firmware, so the page needs no internet. Leave the gamepad off in SimRail: CabBridge sends the controls already, and the game would get every input twice. It is for other games such as the simulator MaSzyna. It has buttons 0 to 31 only, so the start plate and the back row of the desk do not reach MaSzyna. The range, zones and type of a lever can also be set in CabBridge, under
+**Desk → Drive lever or Train brake → Calibration**. Windows 11 has the driver for the USB network built in, Windows 10
 does not. The controls themselves work on both.
 
-The page **Diagnosis** helps with a freshly soldered desk: it names the part that does not work and what to do about it, and
+The tab **Tests** of the settings page helps with a freshly soldered desk: it names the part that does not work and what to do about it, and
 lists what still has to be tried, such as every button, lamp and lever. [How sure each verdict is](7-software.mdx#diagnosis-page).
 
 Over Wi-Fi the page asks for a name and a password. The name is `cabbridge`, the password is on the page Status of the
@@ -121,8 +121,8 @@ a little before the ridge, or a lever that rests at it brakes less than fully. T
 with the crest at about 37 and its stops at 44.3: a share of 14.5 % gives full service at 30.6 degrees and the emergency
 brake at 36.6.
 
-The screen and the configurator speak Polish and English. CabBridge sets the language while it is
-connected, otherwise choose it in the configurator.
+The screen and the settings page speak Polish and English. CabBridge sets the language while it is
+connected, otherwise choose it on the settings page.
 
 One click of the headlight knob is one light setting and a push switches the lights off. CabBridge tells the
 controller how many settings the vehicle has. The bundled `impuls2-desk` profile matches this desk.
@@ -140,7 +140,7 @@ only with more than 8 V at the socket: a 5 V charger cannot give the Pico its fu
 When the switch of the lamps reports a short for half a second, the screen says so. Below four lit lamps the report
 can also mean "too little load", and dim lamps switch it off all the time, so it does not count then.
 
-The configurator can light one lamp or all of them without the game, for the first start of a new desk. The same limits hold.
+The settings page can light one lamp or all of them without the game, for the first start of a new desk. The same limits hold.
 
 The desk has no emergency brake button. A new desk therefore starts with the values of the Impuls lever, and a red
 line on top of the screen appears every other two seconds as long as a lever with an emergency brake zone is not calibrated or its sensor fails.
@@ -153,7 +153,7 @@ pole 1 on for the first, pole 2 on for the second. The Pico keeps every motor ch
 gives each its address and settings, and then talks to all of them at 1 Mbit/s, both sides at the same time.
 
 At the first start with 20 V every module found becomes a lever, counted from the left, and the first one has
-the direction buttons. Settings on the screen or the configurator change that. Another module for a lever means another range, so
+the direction buttons. Settings on the screen or on the settings page change that. Another module for a lever means another range, so
 calibrate that lever again.
 
 **After every start a lever looks for its zero.** It does not know its angle before the zero mark of its encoder has passed once, so it
@@ -182,7 +182,7 @@ motor. The belt has 64 and 16 teeth: both numbers stand in `crates/firmware/src/
 | range not calibrated or not the whole travel     | no force                                                                                          |
 | charger gone or too weak                         | both reset lines go down                                                                          |
 
-The screen, the page Diagnosis and the settings of the lever name the reason. A side that fails does not disturb the other one. A module that
+The screen, the tab Tests of the settings page and the settings of the lever name the reason. A side that fails does not disturb the other one. A module that
 comes back is started again by itself, unless another one runs on the same side, or the other side has two: then the desk has to be
 restarted.
 
@@ -213,7 +213,7 @@ To make a copy, change the name and save. Export JSON to keep a backup or transf
 Selecting a vehicle, opening a file or editing a point never activates the motor.
 
 The hardware interface requires firmware **3.3.0**, a calibrated module using the matching factory feel, no active game or sweep, gamepad mode off, a live connection, healthy power and motor feedback, and a lever at neutral, OFF or released.
-Keep the whole travel clear. The physical test applies 25% of the custom table for up to five seconds.
+Keep the whole travel clear. The physical test applies 25 % of the custom table for up to five seconds.
 **Stop and restore preset** (Esc or Space in the editor) cancels the overlay. It restores the previous factory feel and can therefore restore force.
 It is not a hardware emergency stop. There has been no validation on a physical desk.
 

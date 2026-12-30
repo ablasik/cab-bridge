@@ -6,7 +6,8 @@ use egui::{Align, Layout, RichText, Ui, vec2};
 use egui_lucide::Lucide;
 
 use super::{Compare, Haptics, Place, Question, compiled, vehicle};
-use crate::haptics_controls::{self as controls, Field, field};
+use crate::feels;
+use crate::haptics_controls::{Field, field};
 use crate::haptics_curve::{
     self as curve, Compiled, Detent, END, Guard, Knot, MAX_DETENTS, MAX_POINTS, Profile, Spot, Way,
     Ways, binding, extra_rest, feel, force_at, from_preset, library,
@@ -16,7 +17,6 @@ use crate::i18n::tr;
 use crate::live::View;
 use crate::number::whole;
 use crate::page::Cx;
-use crate::{feels, widgets};
 use cab_bridge_ui::Palette;
 
 impl Haptics {
@@ -25,7 +25,7 @@ impl Haptics {
         let curves = library(&cx.prefs.values.curves);
         ui.columns_const(|[left, right]| {
             let ui = &mut *left;
-            let caption = ui.label(RichText::new(tr("Curve name")).size(13.0));
+            let caption = ui.label(RichText::new(tr("Curve name")).size(cab_bridge_ui::size::NOTE));
             let mut name = self.p.name.clone();
             let response = kit::text_field(ui, &mut name, "");
             if response.labelled_by(caption.id).changed() {
@@ -34,7 +34,7 @@ impl Haptics {
                 self.change(next, now);
             }
             let ui = &mut *right;
-            ui.label(RichText::new(tr("Library")).size(13.0));
+            ui.label(RichText::new(tr("Library")).size(cab_bridge_ui::size::NOTE));
             let mut chosen = None;
             let load = tr("Load curve…");
             kit::dropdown_menu(ui, "curve-library", load, |ui| {
@@ -63,11 +63,13 @@ impl Haptics {
         // A factory curve can have the name of an own one: that is not the one on the page.
         let known = curves.contains(&self.saved);
         let clean = !self.dirty_curve();
-        ui.horizontal(|ui| {
-            ui.label(RichText::new(self.p.feel().name()).size(14.0));
+        kit::controls(ui, |ui| {
+            ui.label(self.p.feel().name());
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 let delete = tr("Delete");
-                if controls::icon_button(ui, Lucide::Trash, delete, clean && known).clicked() {
+                let bin =
+                    ui.add_enabled_ui(clean && known, |ui| kit::form::remove_button(ui, delete));
+                if bin.inner.clicked() {
                     self.question = Some(Question::Delete(self.saved.name.clone()));
                 }
                 let text = if linked {
@@ -76,7 +78,7 @@ impl Haptics {
                     tr("Assign to vehicle")
                 };
                 let can = clean && !vehicle(cx.v).is_empty() && stored;
-                if controls::button(ui, None, text, kit::Button::Normal, can).clicked() {
+                if kit::action(ui, None, text, kit::Button::Normal, can).clicked() {
                     let links = &mut cx.prefs.values.curve_links;
                     if linked {
                         links.remove(&link);
@@ -87,9 +89,9 @@ impl Haptics {
             });
         });
         if let Some(name) = assigned {
-            widgets::note(ui, format!("{} · {name}", tr("Assigned to this vehicle")));
+            kit::note(ui, format!("{} · {name}", tr("Assigned to this vehicle")));
         }
-        widgets::note(
+        kit::note(
             ui,
             tr("Assignments load a preview only. Activation always requires confirmation."),
         );
@@ -109,79 +111,81 @@ impl Haptics {
         })
     }
 
+    /// Which directions an edit changes, and the curve drawn beside this one.
+    fn compare_row(&mut self, ui: &mut Ui, curves: &[Profile]) {
+        kit::controls(ui, |ui| {
+            kit::checkbox(ui, tr("Edit both directions"), &mut self.both);
+            let factory = |id| feel(id).name();
+            let compare = tr("Compare");
+            let base = format!("{compare} · S{}", self.p.base);
+            let text = match &self.compare {
+                Compare::Nothing => tr("No comparison").to_owned(),
+                Compare::Base => base.clone(),
+                Compare::Factory(id) => format!("{compare} · {}", factory(*id)),
+                Compare::Saved(name) => format!("{compare} · {name}"),
+            };
+            let room = vec2(ui.available_width().min(420.0), 36.0);
+            let mine = &mut self.compare;
+            let others = feels::factory().iter().filter(|f| f.id != self.p.base);
+            let list = |ui: &mut Ui| {
+                kit::dropdown_menu(ui, "curve-compare", &text, |ui| {
+                    ui.selectable_value(mine, Compare::Nothing, tr("No comparison"));
+                    ui.selectable_value(mine, Compare::Base, base);
+                    for f in others {
+                        let label = format!("{compare} · {}", f.name());
+                        ui.selectable_value(mine, Compare::Factory(f.id), label);
+                    }
+                    for a in curves {
+                        let label = format!("{compare} · {}", a.name);
+                        ui.selectable_value(mine, Compare::Saved(a.name.clone()), label);
+                    }
+                })
+            };
+            ui.allocate_ui(room, list)
+                .inner
+                .widget_info(|| egui::WidgetInfo::labeled(egui::Role::ComboBox, true, compare));
+        });
+    }
+
     /// The chart with what belongs to it.
     fn paper(&mut self, ui: &mut Ui, cx: &Cx<'_>, guard: &Guard, result: &Compiled) {
-        let p = Palette::get();
         let curves = library(&cx.prefs.values.curves);
         let now = ui.input(|i| i.time);
-        egui::Frame::new()
-            .stroke(egui::Stroke::new(1.0, p.line))
-            .corner_radius(13.0)
-            .inner_margin(14.0)
-            .show(ui, |ui| {
-                ui.horizontal_wrapped(|ui| {
-                    ui.label(RichText::new(tr("Grip force")).font(widgets::heading(16.0)));
-                    let ways = [
-                        Choice::new(Way::Away, tr("Away from driver")),
-                        Choice::new(Way::Back, tr("Towards driver")),
-                    ];
-                    kit::segmented(ui, &mut self.way, &ways);
-                });
-                let touched = Graph {
-                    profile: &self.p,
-                    points: &result.points,
-                    guard,
-                    compare: self.comparison(cx.v, &curves),
-                    way: self.way,
-                    ways: self.ways(),
-                    selected: self.selected,
-                    cursor: self.simulator.x(),
-                }
-                .show(ui);
-                if let Some(i) = touched.select {
-                    self.selected = i;
-                }
-                if let Some(x) = touched.seek {
-                    self.simulator.seek(x);
-                }
-                if let Some(next) = touched.change {
-                    self.change(next, now);
-                }
-                ui.horizontal(|ui| {
-                    kit::checkbox(ui, tr("Edit both directions"), &mut self.both);
-                    let factory = |id| feel(id).name();
-                    let compare = tr("Compare");
-                    let base = format!("{compare} · S{}", self.p.base);
-                    let text = match &self.compare {
-                        Compare::Nothing => tr("No comparison").to_owned(),
-                        Compare::Base => base.clone(),
-                        Compare::Factory(id) => format!("{compare} · {}", factory(*id)),
-                        Compare::Saved(name) => format!("{compare} · {name}"),
-                    };
-                    let room = vec2(ui.available_width().min(420.0), 36.0);
-                    let mine = &mut self.compare;
-                    let others = feels::factory().iter().filter(|f| f.id != self.p.base);
-                    let list = |ui: &mut Ui| kit::dropdown_menu(ui, "curve-compare", &text, |ui| {
-                        ui.selectable_value(mine, Compare::Nothing, tr("No comparison"));
-                        ui.selectable_value(mine, Compare::Base, base);
-                        for f in others {
-                            let label = format!("{compare} · {}", f.name());
-                            ui.selectable_value(mine, Compare::Factory(f.id), label);
-                        }
-                        for a in &curves {
-                            let label = format!("{compare} · {}", a.name);
-                            ui.selectable_value(mine, Compare::Saved(a.name.clone()), label);
-                        }
-                    });
-                    ui.allocate_ui(room, list).inner.widget_info(|| {
-                        egui::WidgetInfo::labeled(egui::Role::ComboBox, true, compare)
-                    });
-                });
-                widgets::note(
-                    ui,
-                    tr("Drag a point or select an angle on the chart. The amber band protects the resting position."),
-                );
-            });
+        kit::frame(ui, |ui| {
+            kit::subtitle(ui, tr("Grip force"));
+            let ways = [
+                Choice::new(Way::Away, tr("Away from driver")),
+                Choice::new(Way::Back, tr("Towards driver")),
+            ];
+            kit::segmented(ui, &mut self.way, &ways);
+            let touched = Graph {
+                profile: &self.p,
+                points: &result.points,
+                guard,
+                compare: self.comparison(cx.v, &curves),
+                way: self.way,
+                ways: self.ways(),
+                selected: self.selected,
+                cursor: self.simulator.x(),
+            }
+            .show(ui);
+            if let Some(i) = touched.select {
+                self.selected = i;
+            }
+            if let Some(x) = touched.seek {
+                self.simulator.seek(x);
+            }
+            if let Some(next) = touched.change {
+                self.change(next, now);
+            }
+            self.compare_row(ui, &curves);
+            kit::note(
+                ui,
+                tr(
+                    "Drag a point or select an angle on the chart. The amber band protects the resting position.",
+                ),
+            );
+        });
     }
 
     fn point_fields(&mut self, ui: &mut Ui, cx: &mut Cx<'_>, guard: &Guard, now: f64) {
@@ -268,15 +272,15 @@ impl Haptics {
         // A point that is not there cannot be removed.
         let fixed = self.p.points.get(i).is_none_or(|k| guard.locked(k.x));
         let inner = i > 0 && i < n - 1;
-        ui.horizontal_wrapped(|ui| {
+        kit::controls_wrapped(ui, |ui| {
             let title = format!("{} {} / {n}", tr("Point"), i + 1);
-            ui.label(RichText::new(title).font(widgets::heading(16.0)));
+            kit::subtitle(ui, &title);
             let plus = Some(Lucide::Plus);
             let normal = kit::Button::Normal;
-            if controls::button(ui, plus, tr("Insert point"), normal, n < MAX_POINTS).clicked() {
+            if kit::action(ui, plus, tr("Insert point"), normal, n < MAX_POINTS).clicked() {
                 self.insert_point(cx, guard, now);
             }
-            if controls::button(ui, None, tr("Remove point"), normal, !fixed && inner).clicked() {
+            if kit::action(ui, None, tr("Remove point"), normal, !fixed && inner).clicked() {
                 let mut next = self.p.clone();
                 next.points.remove(i);
                 self.change(next, now);
@@ -306,14 +310,14 @@ impl Haptics {
     }
 
     fn detents(&mut self, ui: &mut Ui, now: f64) {
-        ui.horizontal(|ui| {
+        kit::controls(ui, |ui| {
             let title = format!("{} · {}/{MAX_DETENTS}", tr("Detents"), self.p.detents.len());
-            ui.label(RichText::new(title).font(widgets::heading(16.0)));
+            kit::subtitle(ui, &title);
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 let can = self.p.detents.len() < MAX_DETENTS;
                 let plus = Some(Lucide::Plus);
                 let normal = kit::Button::Normal;
-                if controls::button(ui, plus, tr("Add detent"), normal, can).clicked() {
+                if kit::action(ui, plus, tr("Add detent"), normal, can).clicked() {
                     let mut next = self.p.clone();
                     next.detents.push(Detent {
                         x: whole(self.simulator.x() * 100.0).clamp(-4044, 4044),
@@ -330,7 +334,7 @@ impl Haptics {
                 let width = (ui.available_width() - 70.0) / 3.0;
                 let column = |ui: &mut Ui, key, label: &str, unit, value, range| {
                     ui.allocate_ui_with_layout(
-                        vec2(width, 48.0),
+                        vec2(width, 60.0),
                         Layout::top_down(Align::Min),
                         |ui| {
                             ui.set_width(width);
@@ -362,7 +366,12 @@ impl Haptics {
                     1..=400,
                 );
                 let remove = tr("Remove detent");
-                if controls::icon_button(ui, Lucide::Trash, remove, true).clicked() {
+                // Beside the fields, not beside their names.
+                let bin = ui.vertical(|ui| {
+                    ui.add_space(24.0);
+                    kit::form::remove_button(ui, remove)
+                });
+                if bin.inner.clicked() {
                     let mut p = self.p.clone();
                     p.detents.remove(index);
                     next = Some(p);
@@ -383,7 +392,7 @@ impl Haptics {
     pub(super) fn sheet(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {
         let p = Palette::get();
         let now = ui.input(|i| i.time);
-        ui.spacing_mut().item_spacing.y = 10.0;
+        ui.spacing_mut().item_spacing.y = 8.0;
         self.documents(ui, cx, now);
         let checked = compiled(&self.p, cx.v, self.start.side);
         self.selected = self.selected.min(self.p.points.len() - 1);
@@ -394,17 +403,23 @@ impl Haptics {
             let text = tr(
                 "New detent in the power range. Check the release simulation before activation.",
             );
-            ui.label(RichText::new(text).size(13.0).color(p.warning));
+            ui.label(
+                RichText::new(text)
+                    .size(cab_bridge_ui::size::NOTE)
+                    .color(p.warning),
+            );
         }
-        widgets::note(
+        kit::note(
             ui,
             tr(
                 "Points show the base curve. Solid lines include strength, spring, friction and detents. The red area protects emergency braking.",
             ),
         );
         if let Some(error) = checked.result.error {
-            let text = RichText::new(tr(error)).size(14.0).color(p.danger);
-            ui.label(text.font(widgets::heading(14.0)));
+            let text = RichText::new(tr(error))
+                .size(cab_bridge_ui::size::BODY)
+                .color(p.danger);
+            ui.label(text.font(kit::heading(cab_bridge_ui::size::BODY)));
         }
         self.point_fields(ui, cx, &checked.guard, now);
         self.detents(ui, now);

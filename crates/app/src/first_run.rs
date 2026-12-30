@@ -5,15 +5,14 @@ use cab_bridge::commands::bridge::get_bridge_mode;
 use cab_bridge::models::KNOB_AXIS;
 use cab_bridge::settings::BridgeMode;
 use cab_bridge_ui as kit;
-use egui::{Frame, RichText, Stroke, Ui};
+use egui::Ui;
 
 use crate::desk_buttons::EMERGENCY_BUTTON;
 use crate::i18n::{format, tr};
 use crate::live::View;
 use crate::page::{Cx, Page};
 use crate::prefs::FirstRun;
-use crate::widgets::{heading, note};
-use cab_bridge_ui::Palette;
+use cab_bridge_ui::note;
 
 /// In the order they are done.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -137,7 +136,6 @@ pub fn show(ui: &mut Ui, cx: &mut Cx<'_>) {
     let Some(step) = next_step(&input).filter(|_| !flags.hidden && !flags.done) else {
         return;
     };
-    let p = Palette::get();
     let sending = || get_bridge_mode(cx.link.bridge()) != BridgeMode::Disabled;
     let action = match step {
         Step::Vehicle => Some(/* tr */ "Vehicles"),
@@ -146,13 +144,7 @@ pub fn show(ui: &mut Ui, cx: &mut Cx<'_>) {
         Step::Levers => Some(/* tr */ "Calibrate"),
         Step::Buttons => Some(/* tr */ "Buttons"),
     };
-    ui.add_space(20.0);
-    let card = Frame::new()
-        .stroke(Stroke::new(1.0, p.line))
-        .corner_radius(8)
-        .inner_margin(16);
-    card.show(ui, |ui| {
-        ui.set_width(ui.available_width());
+    kit::frame(ui, |ui| {
         let (n, total) = ((step as usize + 1).to_string(), STEPS.to_string());
         let count = format(
             "Step {n} of {total}",
@@ -166,8 +158,7 @@ pub fn show(ui: &mut Ui, cx: &mut Cx<'_>) {
             );
         } else {
             let Texts { title, hint } = texts(step);
-            let title = RichText::new(tr(title)).font(heading(16.0)).color(p.ink);
-            ui.label(title);
+            kit::subtitle(ui, tr(title));
             note(ui, tr(hint));
         }
         ui.add_space(8.0);
@@ -178,7 +169,7 @@ pub fn show(ui: &mut Ui, cx: &mut Cx<'_>) {
                 match step {
                     Step::Vehicle => cx.nav.go(Page::Vehicles),
                     Step::Desk => cx.nav.go(Page::Settings),
-                    Step::Game => cx.link.send_to_game(),
+                    Step::Game => cx.link.set_bridge_mode(BridgeMode::Mqtt),
                     Step::Levers => {
                         let axis = match input.levers {
                             Levers::Uncalibrated(axis) => axis,

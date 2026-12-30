@@ -340,6 +340,28 @@ fn a_game_keeps_the_settings_as_they_are() {
     assert_eq!(desk.station.desk().config, before);
 }
 
+/// The form in the browser may be older than what was changed on the screen since.
+#[test]
+fn an_old_form_does_not_become_a_new_one() {
+    let mut desk = ready();
+    let old = desk.station.desk().revision();
+    let shows = |answer: &str, revision: u32| {
+        let input = answer.split("id=\"revision\"").nth(1);
+        input.is_some_and(|rest| {
+            let tag = rest.split('>').next().unwrap();
+            tag.contains(&format!("value=\"{revision}\""))
+        })
+    };
+    let form = format!("revision={old}&language=1&spoken=1");
+    assert!(shows(&body(&desk.ask("POST", "/draft", &form)), old));
+    desk.station.desk().revise();
+    let new = desk.station.desk().revision();
+    assert_ne!(old, new);
+    assert!(shows(&body(&desk.ask("POST", "/draft", &form)), old));
+    let form = format!("revision={new}&language=1&spoken=1");
+    assert!(shows(&body(&desk.ask("POST", "/draft", &form)), new));
+}
+
 /// The first line has to be the password. Another program in the network does not take the place of the first.
 #[test]
 fn the_stream_opens_for_the_password_only() {

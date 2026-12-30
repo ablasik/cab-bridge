@@ -277,3 +277,23 @@ fn pictures_of_the_editor() {
         }
     }
 }
+
+#[test]
+fn a_vehicle_that_comes_with_the_app_has_nothing_to_delete() {
+    let mut own = Own::new(Language::English, "bundled");
+    own.edit("impuls2-desk");
+    own.click("Delete");
+    assert!(own.editor().dialog.is_none());
+    own.click("Duplicate");
+    own.type_into("New profile name", "Mine");
+    own.window.key_press(Key::Enter);
+    own.until(|w| {
+        let v = w.state().link.view();
+        v.profiles.iter().any(|p| p.name == "Mine")
+    });
+    own.click("Delete");
+    assert!(own.editor().dialog.is_some());
+    // The question is answered first.
+    own.ctrl(Key::Num1);
+    assert_eq!(own.window.state().nav.page, Page::Editor);
+}

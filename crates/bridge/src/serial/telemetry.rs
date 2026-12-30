@@ -144,9 +144,11 @@ pub fn positions(profile: &ControllerProfile, controls: &ControllerState) -> Vec
 }
 
 /// Commas and bars separate fields, and the screen knows ASCII and the Polish letters
-/// (crates/firmware/src/text.rs).
+/// (crates/firmware/src/text.rs). It shows 16 letters at most and drops a line of more than 127 bytes.
 pub fn plain(text: &str) -> String {
+    const MOST: usize = 24;
     text.chars()
+        .take(MOST)
         .map(|c| match c {
             ',' | '|' => ' ',
             ' '..='~' => c,
@@ -263,5 +265,6 @@ mod tests {
     #[test]
     fn names_cannot_break_the_format() {
         assert_eq!(plain("Światła, łuk|č"), "Światła  łuk ?");
+        assert_eq!(plain(&"ł".repeat(200)).chars().count(), 24);
     }
 }

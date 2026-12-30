@@ -10,78 +10,49 @@ use super::{Editor, Name, Then};
 use crate::errors;
 use crate::i18n::{self, tr};
 use crate::page::Cx;
-use crate::widgets::heading;
 use cab_bridge_ui::Palette;
 
-fn button(ui: &mut Ui, picture: Lucide, label: &str, kind: kit::Button, enabled: bool) -> bool {
-    let label = (kit::icon(picture, 15.0, kind.ink()), label);
-    ui.add_enabled_ui(enabled, |ui| kit::button(ui, label, kind))
-        .inner
-        .clicked()
-}
-
-pub fn show(ui: &mut Ui, editor: &mut Editor, cx: &mut Cx<'_>) {
-    let p = Palette::get();
-    let Some(draft) = &editor.draft else { return };
-    let title = if draft.name.is_empty() {
-        tr("New profile").to_owned()
-    } else {
-        draft.name.clone()
+/// True when the driver goes back to the vehicles.
+pub fn show(ui: &mut Ui, editor: &mut Editor, cx: &mut Cx<'_>) -> bool {
+    let name = editor.draft.as_ref().map(|d| d.name.clone());
+    let title = match &name {
+        None => tr("Profile editor"),
+        Some(name) if name.is_empty() => tr("New profile"),
+        Some(name) => name,
     };
-    let saved = editor.selected.is_some();
-    let dirty = editor.dirty;
-    ui.horizontal_wrapped(|ui| {
-        ui.label(RichText::new(title).font(heading(15.0)).color(p.ink));
-        if dirty {
-            ui.label(
-                RichText::new(tr("Unsaved changes"))
-                    .size(12.0)
-                    .color(p.primary),
-            );
+    let (saved, dirty) = (editor.selected.is_some(), editor.dirty);
+    let mut note = tr("Profile editor").to_owned();
+    if dirty {
+        note = format!("{note} · {}", tr("Unsaved changes"));
+    }
+    let head = kit::EditorHead { title, note: &note };
+    kit::editor_head(ui, &head, |ui| {
+        if name.is_none() {
+            return;
         }
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            // From the right: Activate, Revert, Export, Save As, Save. The first and the third take the saved file.
-            if button(
-                ui,
-                Lucide::Play,
-                tr("Activate"),
-                kit::Button::Normal,
-                saved && !dirty,
-            ) {
-                editor.request(cx, Then::Activate);
-            }
-            if button(
-                ui,
-                Lucide::Undo2,
-                tr("Revert"),
-                kit::Button::Normal,
-                dirty && saved,
-            ) {
-                editor.revert(cx);
-            }
-            if button(
-                ui,
-                Lucide::Download,
-                tr("Export"),
-                kit::Button::Normal,
-                saved && !dirty,
-            ) {
-                editor.export(cx);
-            }
-            if button(
-                ui,
-                Lucide::CopyPlus,
-                tr("Save As"),
-                kit::Button::Normal,
-                true,
-            ) {
-                editor.name_dialog(Name::SaveAs);
-            }
-            if button(ui, Lucide::Save, tr("Save"), kit::Button::Primary, dirty) {
-                editor.request(cx, Then::Save);
-            }
-        });
-    });
+        let normal = kit::Button::Normal;
+        // From the right, the most important one first. Some take the saved file.
+        let save = Some(Lucide::Save);
+        if kit::action(ui, save, tr("Save"), kit::Button::Primary, dirty).clicked() {
+            editor.request(cx, Then::Save);
+        }
+        let copy = Some(Lucide::CopyPlus);
+        if kit::action(ui, copy, tr("Save As"), normal, true).clicked() {
+            editor.name_dialog(Name::SaveAs);
+        }
+        let export = Some(Lucide::Download);
+        if kit::action(ui, export, tr("Export"), normal, saved && !dirty).clicked() {
+            editor.export(cx);
+        }
+        let undo = Some(Lucide::Undo2);
+        if kit::action(ui, undo, tr("Revert"), normal, dirty && saved).clicked() {
+            editor.revert(cx);
+        }
+        let play = Some(Lucide::Play);
+        if kit::action(ui, play, tr("Activate"), normal, saved && !dirty).clicked() {
+            editor.request(cx, Then::Activate);
+        }
+    })
 }
 
 /// The faults and warnings, folded to their counts.
@@ -101,16 +72,22 @@ pub fn validation(ui: &mut Ui, expanded: &mut bool, result: &ValidationResult) {
     } else {
         Lucide::ChevronDown
     };
-    ui.horizontal(|ui| {
+    kit::controls(ui, |ui| {
         for (count, color) in [(errors, p.danger), (warnings, p.warning)] {
             if count > 0 {
-                ui.add(kit::icon(Lucide::CircleAlert, 14.0, color));
-                ui.label(RichText::new(count.to_string()).size(12.0).color(color));
+                ui.add(kit::icon(Lucide::CircleAlert, kit::ICON, color));
+                ui.label(
+                    RichText::new(count.to_string())
+                        .size(cab_bridge_ui::size::SMALL)
+                        .color(color),
+                );
             }
         }
-        let text = RichText::new(what).size(12.0).color(p.dim);
-        let label = (text, kit::icon(fold, 13.0, p.dim));
-        if kit::button(ui, label, kit::Button::Small).clicked() {
+        let text = RichText::new(what)
+            .size(cab_bridge_ui::size::SMALL)
+            .color(p.dim);
+        let label = (text, kit::icon(fold, kit::ICON, p.dim));
+        if kit::button(ui, label, kit::Button::Ghost).clicked() {
             *expanded = !*expanded;
         }
     });
@@ -123,7 +100,7 @@ pub fn validation(ui: &mut Ui, expanded: &mut bool, result: &ValidationResult) {
     };
     ui.horizontal(|ui| {
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            if kit::button(ui, tr("Copy all"), kit::Button::Small).clicked() {
+            if kit::button(ui, tr("Copy all"), kit::Button::Ghost).clicked() {
                 let all: Vec<String> = lines()
                     .map(|(bad, text)| {
                         let pattern = if bad {
@@ -147,8 +124,15 @@ pub fn validation(ui: &mut Ui, expanded: &mut bool, result: &ValidationResult) {
             for (bad, text) in lines() {
                 let color = if bad { p.danger } else { p.warning };
                 ui.horizontal(|ui| {
-                    ui.add(kit::icon(Lucide::CircleAlert, 13.0, color));
-                    ui.add(egui::Label::new(RichText::new(text).size(12.0).color(p.ink)).wrap());
+                    ui.add(kit::icon(Lucide::CircleAlert, kit::ICON, color));
+                    ui.add(
+                        egui::Label::new(
+                            RichText::new(text)
+                                .size(cab_bridge_ui::size::SMALL)
+                                .color(p.ink),
+                        )
+                        .wrap(),
+                    );
                 });
             }
         });

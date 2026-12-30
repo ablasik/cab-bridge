@@ -14,7 +14,8 @@ use crate::live::View;
 use crate::number;
 use crate::page::{Draft, Nav, Page};
 use crate::twin::{self, RINGS};
-use crate::widgets::{self, heading, note, side_name};
+use crate::widgets::side_name;
+use cab_bridge_ui::{heading, note};
 
 /// How often the replay moves, and how long a clicked button stays down.
 const STEP: f64 = 0.08;
@@ -293,54 +294,44 @@ impl Demo {
             ui.ctx()
                 .request_repaint_after(std::time::Duration::from_secs_f64(STEP));
         }
-        let p = Palette::get();
-        egui::Frame::new()
-            .fill(p.card)
-            .stroke(Stroke::new(1.0, p.line))
-            .corner_radius(10)
-            .inner_margin(12)
-            .show(ui, |ui| {
-                ui.set_width(ui.available_width());
-                note(ui, tr("Click a button or turn a knob · Drag to rotate"));
-                ui.columns(2, |columns| {
-                    for (side, ui) in Side::ALL.into_iter().zip(columns) {
-                        let mut percent = (side.of(self.state.axes) * 100.0).round();
-                        let label = ui.label(format!("{} · {percent:.0}%", side_name(side)));
-                        let slider =
-                            kit::slider(ui, &mut percent, 0.0..=100.0, 1.0).labelled_by(label.id);
-                        if slider.changed() {
-                            self.move_lever(side, percent / 100.0);
-                        }
+        let _p = Palette::get();
+        kit::frame(ui, |ui| {
+            note(ui, tr("Click a button or turn a knob · Drag to rotate"));
+            ui.columns(2, |columns| {
+                for (side, ui) in Side::ALL.into_iter().zip(columns) {
+                    let mut percent = (side.of(self.state.axes) * 100.0).round();
+                    let label = ui.label(format!("{} · {percent:.0} %", side_name(side)));
+                    let slider =
+                        kit::slider(ui, &mut percent, 0.0..=100.0, 1.0).labelled_by(label.id);
+                    if slider.changed() {
+                        self.move_lever(side, percent / 100.0);
                     }
-                });
-                ui.horizontal_wrapped(|ui| {
-                    ui.label(
-                        RichText::new(tr("Simulated inputs · offline"))
-                            .size(12.0)
-                            .color(p.ink),
-                    );
-                    let replay = tr(if self.playing {
-                        "Pause demo"
-                    } else {
-                        "Replay demo"
-                    });
-                    if kit::button(ui, replay, kit::Button::Small).clicked() {
-                        if self.playing {
-                            self.pause();
-                        } else {
-                            self.playing = true;
-                            self.started = self.now;
-                        }
-                    }
-                    if kit::button(ui, tr("Toggle demo lights"), kit::Button::Small).clicked() {
-                        self.toggle_lights();
-                    }
-                    if kit::button(ui, tr("Exit demo"), kit::Button::Small).clicked() {
-                        self.on = false;
-                        ui.ctx().request_repaint();
-                    }
-                });
+                }
             });
+            kit::controls_wrapped(ui, |ui| {
+                note(ui, tr("Simulated inputs · offline"));
+                let replay = tr(if self.playing {
+                    "Pause demo"
+                } else {
+                    "Replay demo"
+                });
+                if kit::button(ui, replay, kit::Button::Normal).clicked() {
+                    if self.playing {
+                        self.pause();
+                    } else {
+                        self.playing = true;
+                        self.started = self.now;
+                    }
+                }
+                if kit::button(ui, tr("Toggle demo lights"), kit::Button::Normal).clicked() {
+                    self.toggle_lights();
+                }
+                if kit::button(ui, tr("Exit demo"), kit::Button::Normal).clicked() {
+                    self.on = false;
+                    ui.ctx().request_repaint();
+                }
+            });
+        });
     }
 
     /// Takes the place of the lever and button pages, which would talk to the desk. False leaves
@@ -358,13 +349,13 @@ impl Demo {
             | Page::Service
             | Page::Settings => return false,
         };
-        widgets::title(ui, format!("{title} · {}", tr("Local demo")));
-        ui.add_space(10.0);
+        kit::title(ui, &format!("{title} · {}", tr("Local demo")), None);
         if page == Page::Levers {
             for side in Side::ALL {
                 let part = side.of(self.state.axes);
-                widgets::subtitle(ui, format!("{} · {:.0}%", side_name(side), part * 100.0));
-                widgets::bar(ui, number::narrow(part));
+                let value = kit::percent(number::narrow(part));
+                kit::subtitle(ui, &format!("{} · {value}", side_name(side)));
+                kit::bar(ui, number::narrow(part));
             }
             return true;
         }
@@ -391,7 +382,7 @@ impl Demo {
                 } else {
                     kit::Button::Small
                 };
-                let label = RichText::new(tr(name)).font(heading(13.0));
+                let label = RichText::new(tr(name)).font(heading(cab_bridge_ui::size::BODY));
                 if kit::button(ui, label, kind).clicked() {
                     self.input(Part::Button(button));
                 }

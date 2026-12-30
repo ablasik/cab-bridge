@@ -7,7 +7,27 @@ use egui::{Color32, CornerRadius, Stroke, Style, TextStyle, Theme, Visuals, vec2
 
 /// Height of a button and a field.
 pub(crate) const HEIGHT: f32 = 36.0;
-pub(crate) const RADIUS: u8 = 6;
+/// Corners of a button, a field and a row.
+pub const RADIUS: u8 = 6;
+/// Corners of a frame round other things.
+pub const FRAME: u8 = 10;
+/// An icon beside a text or alone on a button.
+pub const ICON: f32 = 16.0;
+
+/// The sizes of the letters. A page takes one of these and has none of its own.
+pub mod size {
+    /// The title of a page.
+    pub const PAGE: f32 = 32.0;
+    /// The title of a panel, an editor and a dialog.
+    pub const TITLE: f32 = 22.0;
+    /// The name of a row, of a setting and of a part of a page.
+    pub const NAME: f32 = 15.0;
+    pub const BODY: f32 = 14.0;
+    /// What explains the thing above it.
+    pub const NOTE: f32 = 13.0;
+    /// Captions of a drawing, and the letters of a log.
+    pub const SMALL: f32 = 12.0;
+}
 
 thread_local! {
     static DARK: Cell<bool> = const { Cell::new(false) };
@@ -106,7 +126,10 @@ fn restyle(style: &mut Style, dark: bool) {
     style.spacing.slider_rail_height = 6.0;
     style.interaction.tooltip_delay = 0.3;
     style.interaction.show_tooltips_only_when_still = false;
-    for (name, size) in [(TextStyle::Body, 14.0), (TextStyle::Button, 14.0)] {
+    for (name, size) in [
+        (TextStyle::Body, size::BODY),
+        (TextStyle::Button, size::BODY),
+    ] {
         style
             .text_styles
             .insert(name, egui::FontId::proportional(size));
@@ -141,8 +164,8 @@ fn restyle(style: &mut Style, dark: bool) {
     v.panel_fill = p.card;
     v.window_fill = p.card;
     v.window_stroke = Stroke::new(1.0, p.line);
-    v.window_corner_radius = CornerRadius::same(10);
-    v.menu_corner_radius = CornerRadius::same(8);
+    v.window_corner_radius = CornerRadius::same(FRAME);
+    v.menu_corner_radius = CornerRadius::same(FRAME);
     v.slider_trailing_fill = true;
     v.handle_shape = egui::style::HandleShape::Circle;
     v.interact_cursor = Some(egui::CursorIcon::PointingHand);

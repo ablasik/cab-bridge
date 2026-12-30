@@ -4,6 +4,9 @@
 
 use std::ops::RangeInclusive;
 
+use cab_bridge_firmware::supply::motor_power;
+use cab_bridge_firmware::units::{Milliamps, Millivolts};
+
 use super::kicad::{Board, Name};
 use crate::{Done, Error};
 
@@ -12,8 +15,6 @@ const REFERENCE: Range = 0.99..=1.01;
 const DESK: f64 = (12.0 * 0.75 + 5.0 * 0.5) / 0.85;
 /// Amperes of the chips and lamps of a lever board (estimated).
 const BOARD: f64 = 0.04;
-/// Watts of a motor at the most.
-const MOTOR: f64 = 7.0;
 /// F1 carries 2.22 A at 50 degrees.
 const FUSE: f64 = 2.2;
 
@@ -29,7 +30,7 @@ fn ok(what: &str, measured: Range, allowed: Range, unit: &str) -> Done {
         short(low),
         short(high)
     );
-    if low <= least && most <= high {
+    if short(low) <= short(least) && short(most) <= short(high) {
         return Ok(());
     }
     Err(format!("{what} is out of its limits").into())
@@ -70,10 +71,11 @@ fn corners(top: f64, bottom: f64, f: impl Fn(f64, f64) -> f64) -> Range {
     least..=all.into_iter().fold(0.0, f64::max)
 }
 
-/// What the firmware lets a motor take: `motor_power` in crates/firmware/src/supply.rs, the same count as here.
-fn watts(volt: f64, amps: f64, levers: f64) -> f64 {
-    let left = (amps.min(FUSE) * volt - DESK) / levers - BOARD * volt;
-    MOTOR.min(0.355 * volt).min(left)
+/// What the firmware lets a motor take.
+fn watts(volt: f64, amps: f64, levers: u8) -> f64 {
+    let current = Milliamps((amps * 1000.0).round() as i32);
+    let voltage = Millivolts((volt * 1000.0).round() as i32);
+    f64::from(motor_power(current, voltage, levers.into()).0)
 }
 
 struct Converter {
@@ -209,19 +211,19 @@ fn desk() -> Done {
 
     // The whole desk behind one charger, at every voltage at which the firmware lets it run (MIN_VBUS_MV to
     // MAX_VBUS_MV): the lamps, display and Pico behind their converters, and for each lever its motor and its board.
-    for (levers, charger) in [(1.0, 1.5), (2.0, 1.5), (3.0, 2.25), (4.0, 3.0)] {
+    for (levers, charger) in [(1, 1.5), (2, 1.5), (3, 2.25), (4, 3.0)] {
         let most = |f: &dyn Fn(f64) -> f64| {
             (170..=220)
                 .map(|v| f(f64::from(v) / 10.0))
                 .fold(0.0, f64::max)
         };
         let lever = |v: f64| watts(v, charger, levers) / v + BOARD;
-        let all = most(&|v| DESK / v + levers * lever(v));
+        let all = most(&|v| DESK / v + f64::from(levers) * lever(v));
         let what = format!("desk with {levers} motor levers, 17 to 22 V");
         ok(&what, 0.0..=all, 0.0..=charger.min(FUSE), "A")?;
         // Two modules on one side: the fuse holds 1.1 A at 23 degrees, 0.83 A at 50 and 0.73 A at 60 (data book of
         // Littelfuse, 1812L110/33). The ribbon stands 1 A, and U6 lets about 0.5 A into a module.
-        if levers > 1.0 {
+        if levers > 1 {
             let two = most(&|v| 2.0 * lever(v));
             ok(
                 "  two of them on one ribbon, fuse F2 or F3 at 50 degrees",

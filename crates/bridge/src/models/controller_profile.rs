@@ -125,6 +125,9 @@ pub struct ProfileSummary {
     /// The user's copy of a bundled profile. Updates of the app do not reach it.
     #[serde(default)]
     pub changed: bool,
+    /// In the folder of the user, so it can be deleted.
+    #[serde(default)]
+    pub own: bool,
 }
 
 impl ProfileSummary {

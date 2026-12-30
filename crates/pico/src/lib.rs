@@ -125,6 +125,7 @@ fn start() -> Box<Station<Pico>> {
         let size = sdk::board_stack_size() as usize;
         sdk::multicore_launch_core1_with_stack(Some(core1), sdk::board_stack(), size);
     }
+    vigil::wait_for_core1();
     Box::new(Station::new(desk))
 }
 

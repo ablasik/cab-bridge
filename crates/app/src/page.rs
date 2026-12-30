@@ -228,10 +228,10 @@ impl Draft {
         let Some(profile) = self.0.clone() else {
             return Ok(());
         };
-        let name = profile.name.clone();
-        cab_bridge::commands::profile::save_profile(profile, Some(name.clone()), link.bridge())?;
+        let name = Some(profile.name.clone());
+        cab_bridge::commands::profile::save_profile(profile.clone(), name, link.bridge())?;
         self.0 = None;
-        link.choose_vehicle(name);
+        link.drive_with(profile);
         link.reload_profiles();
         Ok(())
     }

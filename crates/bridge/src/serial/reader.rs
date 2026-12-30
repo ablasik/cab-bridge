@@ -410,7 +410,8 @@ impl SerialReader {
                 self.learn_key(key);
                 continue; // not for the log on the screen
             }
-            if !line.is_empty() {
+            // Also a damaged line may hold the password. No other line has a W before a comma.
+            if !line.is_empty() && !line.contains("W,") {
                 self.app.emit(&Event::Raw(line.to_owned()));
             }
 
@@ -614,6 +615,21 @@ mod tests {
             assert_eq!(app.lock().user_settings.desk_key, learned);
         }
         drop(std::fs::remove_dir_all(&root));
+    }
+
+    /// The log is on the screen and in the report.
+    #[test]
+    fn the_password_is_not_logged_even_when_its_line_is_damaged() {
+        let (mut reader, app) = reader(AppState::default());
+        let seen = Arc::new(Mutex::new(Vec::new()));
+        let log = Arc::clone(&seen);
+        app.listen(move |event| {
+            if let Event::Raw(line) = event {
+                log.lock().unwrap().push(line.clone());
+            }
+        });
+        reader.process_bytes(b"$W,secret|C,0000\nW,secret\n$A,1|C,0000\n", Age::Fresh);
+        assert_eq!(*seen.lock().unwrap(), ["$A,1|C,0000"]);
     }
 
     /// The desk protects the levers only while it hears of a game.

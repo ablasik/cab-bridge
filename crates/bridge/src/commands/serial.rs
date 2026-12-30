@@ -44,12 +44,22 @@ pub fn serial_connect(port: String, baud: u32, app: &Bridge) -> Result {
     let _one = CHANGING
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let (before, key) = {
+        let s = app.lock();
+        (s.serial_port.clone(), s.user_settings.desk_key.clone())
+    };
+    // Pressed twice, or the start was faster. The old reader still holds the port, so opening it again would fail.
+    if before.as_ref() == Some(&port) {
+        return Ok(());
+    }
     // Disconnect existing connection first
     stop_reader(app);
 
-    let key = app.lock().user_settings.desk_key.clone();
-    let source = open(&port, baud, key.as_deref())?;
-    attach(source, port, baud, app)
+    let opened = open(&port, baud, key.as_deref());
+    if opened.is_err() && before.is_some() {
+        tell_closed(app);
+    }
+    attach(opened?, port, baud, app)
 }
 
 /// Looks for a lost controller without holding up what the driver does meanwhile. `wanted` is asked again once the port is open.
@@ -191,6 +201,10 @@ fn close(app: &Bridge, also: impl FnOnce(&mut AppState)) {
         .unwrap_or_else(std::sync::PoisonError::into_inner);
     stop_reader(app);
     also(&mut app.lock());
+    tell_closed(app);
+}
+
+fn tell_closed(app: &Bridge) {
     app.emit(&Event::Serial(SerialConnectionPayload {
         connected: false,
         port: None,
@@ -261,4 +275,57 @@ pub fn save_calibration(axis_index: u8, stops: AxisCalibration, app: &Bridge) ->
     s.user_settings
         .set_calibration(&profile_name, axis_index, stops);
     s.save_settings()
+}
+
+#[cfg(test)]
+mod tests {
+    use std::io::{ErrorKind, Read, Write};
+    use std::sync::Arc;
+
+    use super::*;
+
+    /// A desk that is there and says nothing.
+    struct Quiet;
+
+    impl Read for Quiet {
+        fn read(&mut self, _: &mut [u8]) -> std::io::Result<usize> {
+            std::thread::sleep(Duration::from_millis(1));
+            Err(ErrorKind::TimedOut.into())
+        }
+    }
+
+    impl Write for Quiet {
+        fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+            Ok(bytes.len())
+        }
+
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn connecting_twice_keeps_the_desk_and_a_refused_port_is_told() {
+        let folder = std::env::temp_dir().join(format!("cabbridge-twice-{}", std::process::id()));
+        let app = Bridge::new(AppState {
+            settings_dir: folder.clone(),
+            ..Default::default()
+        });
+        let told = Arc::new(Mutex::new(Vec::new()));
+        let news = Arc::clone(&told);
+        app.listen(move |event| {
+            if let Event::Serial(link) = event {
+                news.lock().unwrap().push(link.connected);
+            }
+        });
+        attach(Box::new(Quiet), "open port".into(), 115_200, &app).unwrap();
+        assert!(serial_connect("open port".into(), 115_200, &app).is_ok());
+        assert!(serial_status(&app).connected);
+        assert_eq!(*told.lock().unwrap(), [true]);
+
+        assert!(serial_connect("no such port".into(), 115_200, &app).is_err());
+        assert!(!serial_status(&app).connected);
+        assert_eq!(*told.lock().unwrap(), [true, false]);
+        drop(std::fs::remove_dir_all(folder));
+    }
 }

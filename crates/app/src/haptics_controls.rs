@@ -1,35 +1,10 @@
-//! The controls of the haptics editor, made from those of the kit.
+//! The number fields of the haptics editor, made from those of the kit.
 
 use std::ops::RangeInclusive;
 
 use crate::number::whole;
 use cab_bridge_ui as kit;
-use egui::{Response, Ui};
-use egui_lucide::Lucide;
-
-/// A button that may have an icon before its text.
-pub fn button(
-    ui: &mut Ui,
-    picture: Option<Lucide>,
-    text: &str,
-    kind: kit::Button,
-    enabled: bool,
-) -> Response {
-    let button = |ui: &mut Ui| match picture {
-        Some(picture) => kit::button(ui, (kit::icon(picture, 16.0, kind.ink()), text), kind),
-        None => kit::button(ui, text, kind),
-    };
-    ui.add_enabled_ui(enabled, button).inner
-}
-
-/// A button that shows only an icon.
-pub fn icon_button(ui: &mut Ui, picture: Lucide, name: &str, enabled: bool) -> Response {
-    let kind = kit::Button::Normal;
-    let button = |ui: &mut Ui| kit::button(ui, kit::icon(picture, 16.0, kind.ink()), kind);
-    let response = ui.add_enabled_ui(enabled, button).inner;
-    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, name));
-    response.on_hover_text(name)
-}
+use egui::Ui;
 
 /// Hundredths as they are typed and shown.
 pub fn numeric(value: i32) -> String {
@@ -61,7 +36,7 @@ pub fn field(
     let mut text: String = ui
         .data(|d| d.get_temp(id))
         .unwrap_or_else(|| numeric(value));
-    let caption = ui.label(egui::RichText::new(label).size(13.0));
+    let caption = ui.label(egui::RichText::new(label).size(cab_bridge_ui::size::NOTE));
     let response = ui
         .add_enabled_ui(enabled, |ui| kit::text_field(ui, &mut text, ""))
         .inner

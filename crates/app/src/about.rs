@@ -10,11 +10,10 @@ use egui::{Context, OpenUrl, RichText, Ui, vec2};
 use egui_lucide::Lucide;
 
 use crate::i18n::{format, tr};
-use crate::log_drawer::tool;
 use crate::logo;
 use crate::page::Cx;
-use crate::widgets::note;
 use cab_bridge_ui::Palette;
+use cab_bridge_ui::note;
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -54,27 +53,30 @@ pub struct About {
 impl About {
     /// False once it was closed.
     pub fn show(&mut self, ctx: &Context, cx: &Cx<'_>) -> bool {
-        let shown = egui::Modal::new(egui::Id::unique("about")).show(ctx, |ui| {
-            let screen = ui.ctx().content_rect().size();
-            ui.set_width(if self.licences { 640.0 } else { 350.0 });
-            let mut close = false;
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::TOP), |ui| {
-                close = tool(ui, Lucide::X, tr("Close"));
-            });
-            // Without the minimum the box keeps the height of the view before.
-            egui::ScrollArea::vertical()
-                .max_height(screen.y - 120.0)
-                .min_scrolled_height(screen.y - 120.0)
-                .show(ui, |ui| {
-                    if self.licences {
-                        self.licences_view(ui, screen.y);
-                    } else {
-                        self.about(ui, cx);
-                    }
+        let shown = {
+            let screen = ctx.content_rect().size();
+            let width = if self.licences { 640.0 } else { 380.0 };
+            kit::dialog(ctx, egui::Id::unique("about"), width, |ui| {
+                let mut close = false;
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::TOP), |ui| {
+                    close =
+                        kit::icon_button(ui, Lucide::X, tr("Close"), Palette::get().ink).clicked();
                 });
-            close
-        });
-        !(shown.inner || shown.should_close())
+                // Without the minimum the box keeps the height of the view before.
+                egui::ScrollArea::vertical()
+                    .max_height(screen.y - 160.0)
+                    .min_scrolled_height(screen.y - 160.0)
+                    .show(ui, |ui| {
+                        if self.licences {
+                            self.licences_view(ui, screen.y);
+                        } else {
+                            self.about(ui, cx);
+                        }
+                    });
+                close
+            })
+        };
+        !(shown.inner || shown.closed)
     }
 
     fn about(&mut self, ui: &mut Ui, cx: &Cx<'_>) {
@@ -83,7 +85,7 @@ impl About {
         ui.vertical_centered(|ui| {
             let (rect, _) = ui.allocate_exact_size(vec2(72.0, 72.0), egui::Sense::hover());
             logo::mark(ui, rect);
-            ui.add_space(6.0);
+            ui.add_space(8.0);
             let (rect, _) = ui.allocate_exact_size(logo::word_size(34.0), egui::Sense::hover());
             logo::word(ui, rect);
             note(ui, std::format!("v{VERSION}"));
@@ -115,15 +117,21 @@ impl About {
         let vehicle = v.profile.as_ref().map_or("—", |p| &p.name);
         egui::Frame::new()
             .fill(p.hover)
-            .corner_radius(6)
-            .inner_margin(12)
+            .corner_radius(kit::FRAME)
+            .inner_margin(kit::PADDING)
             .show(ui, |ui| {
                 ui.set_width(ui.available_width());
                 for (label, value) in [(tr("Profile"), vehicle), (tr("Uptime"), &uptime)] {
                     egui::Sides::new().shrink_right().wrap().show(
                         ui,
                         |ui| note(ui, label),
-                        |ui| ui.label(RichText::new(value).size(13.0).color(p.ink)),
+                        |ui| {
+                            ui.label(
+                                RichText::new(value)
+                                    .size(cab_bridge_ui::size::NOTE)
+                                    .color(p.ink),
+                            )
+                        },
                     );
                 }
             });
@@ -146,29 +154,24 @@ impl About {
     }
 
     fn licences_view(&mut self, ui: &mut Ui, height: f32) {
-        crate::widgets::title(ui, tr("Licences"));
-        note(
-            ui,
-            tr("Licence notices of the libraries in the installer and in the firmware."),
-        );
-        ui.add_space(8.0);
+        let hint = tr("Licence notices of the libraries in the installer and in the firmware.");
+        kit::title(ui, tr("Licences"), Some(hint));
         egui::ScrollArea::vertical()
             .id_salt("licences")
             .max_height(height * 0.6)
             .auto_shrink([false, true])
             .show(ui, |ui| {
-                ui.collapsing("CabBridge · MIT", |ui| licence_text(ui, OWN));
+                let id = egui::Id::unique("own licence");
+                kit::folding_row(ui, id, "CabBridge · MIT", |ui| licence_text(ui, OWN));
                 for e in &LIST.entries {
                     let name = std::format!("{} {}", e.name, e.version);
-                    let mut title = std::format!("{} · {}", name.trim_end(), e.license);
-                    // A header does not wrap, and a long one would make the box wider.
-                    if let Some((cut, _)) = title.char_indices().nth(72) {
-                        title.truncate(cut);
-                        title.push('…');
-                    }
+                    let title = std::format!("{} · {}", name.trim_end(), e.license);
                     let texts = e.texts.iter().filter_map(|t| LIST.texts.get(t));
                     ui.push_id((&e.kind, &e.name, &e.version), |ui| {
-                        ui.collapsing(title, |ui| texts.for_each(|text| licence_text(ui, text)));
+                        let id = ui.scope_id();
+                        kit::folding_row(ui, id, &title, |ui| {
+                            texts.for_each(|text| licence_text(ui, text));
+                        });
                     });
                 }
             });
@@ -181,7 +184,10 @@ impl About {
 
 fn licence_text(ui: &mut Ui, text: &str) {
     let ink = Palette::get().ink;
-    let text = RichText::new(text).monospace().size(12.0).color(ink);
+    let text = RichText::new(text)
+        .monospace()
+        .size(cab_bridge_ui::size::SMALL)
+        .color(ink);
     ui.add(egui::Label::new(text).wrap());
 }
 
@@ -208,9 +214,13 @@ fn badge(ui: &mut Ui, text: &str, active: bool) {
     };
     egui::Frame::new()
         .fill(fill)
-        .corner_radius(10)
+        .corner_radius(kit::FRAME)
         .inner_margin(egui::Margin::symmetric(10, 2))
         .show(ui, |ui| {
-            ui.label(RichText::new(text).size(12.0).color(ink));
+            ui.label(
+                RichText::new(text)
+                    .size(cab_bridge_ui::size::SMALL)
+                    .color(ink),
+            );
         });
 }

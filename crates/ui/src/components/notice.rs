@@ -3,7 +3,7 @@
 use egui::{Align2, Area, Frame, Id, Order, Rect, Sense, Shape, Stroke, WidgetInfo, vec2};
 use egui_lucide::Lucide;
 
-use crate::controls::{Button, button, icon};
+use super::controls::{Button, button, icon};
 use crate::theme::Palette;
 
 /// What a message is about.
@@ -47,7 +47,7 @@ pub fn notice(ctx: &egui::Context, free: Rect, message: &Message<'_>) -> Option<
         .order(Order::Foreground)
         .pivot(Align2::RIGHT_BOTTOM);
     let shown = area.fixed_pos(free.right_bottom()).show(ctx, |ui| {
-        let card = Frame::popup(ui.style()).inner_margin(12.0);
+        let card = Frame::popup(ui.style()).inner_margin(super::PADDING);
         card.show(ui, |ui| {
             ui.horizontal(|ui| {
                 // As high as the button, so that all stands in one line.

@@ -138,7 +138,8 @@ fn Number(
                 let typed = e.target().value();
                 match typed.parse::<f64>() {
                     Ok(v) if v.is_finite() && v >= min => set.run(Some(v)),
-                    Err(_) if typed.is_empty() => set.run(None),
+                    // Also empty for what is no number: that takes nothing away.
+                    Err(_) if typed.is_empty() && !e.target().validity().bad_input() => set.run(None),
                     _ => {}
                 }
                 e.target().set_value(&value.get_untracked().map_or(String::new(), |v| v.to_string()));
@@ -410,17 +411,21 @@ fn Summary(list: Memo<Vec<Row>>, choices: Memo<Choices>) -> impl IntoView {
 #[component]
 fn PartsList(saved: RwSignal<Desk>, list: Memo<Vec<Row>>, choices: Memo<Choices>) -> impl IntoView {
     let table = move || list.with(|l| choices.with(|c| csv(l, c)));
-    let copied = RwSignal::new(false);
+    let copied = RwSignal::new("Copy");
     let copy = move |_| {
         let text = table();
         spawn_local(async move {
             match JsFuture::from(window().navigator().clipboard().write_text(&text)).await {
-                Ok(_) => {
-                    copied.set(true);
-                    set_timeout(move || copied.set(false), std::time::Duration::from_secs(2));
+                Ok(_) => copied.set("Copied"),
+                Err(e) => {
+                    leptos::logging::warn!("the list is not copied: {e:?}");
+                    copied.set("Not allowed, use the CSV");
                 }
-                Err(e) => leptos::logging::warn!("the list is not copied: {e:?}"),
             }
+            set_timeout(
+                move || copied.set("Copy"),
+                std::time::Duration::from_secs(2),
+            );
         });
     };
     // The mark at the start tells Excel that the file is UTF-8.
@@ -444,15 +449,23 @@ fn PartsList(saved: RwSignal<Desk>, list: Memo<Vec<Row>>, choices: Memo<Choices>
         }
     };
 
+    // Prices and ticks took a while to enter.
+    let start_over = move |_| {
+        let sure = window().confirm_with_message("Clear your choices, prices and ticks?");
+        if sure.unwrap_or(false) {
+            saved.set(Desk::default());
+        }
+    };
+
     view! {
         <section class="list">
             <div class="head">
                 <h2>"Parts list"</h2>
                 <button type="button" class="button" on:click=copy>
-                    {move || if copied.get() { "Copied" } else { "Copy" }}
+                    {copied}
                 </button>
                 <a class="button" download="cabbridge-parts.csv" href=file>"Download CSV"</a>
-                <button type="button" class="button" on:click=move |_| saved.set(Desk::default())>
+                <button type="button" class="button" on:click=start_over>
                     "Start over"
                 </button>
             </div>

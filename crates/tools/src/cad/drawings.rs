@@ -374,6 +374,8 @@ struct Drawing<'a> {
     /// The levers that are not in this desk.
     other: Path,
     loose: Loose,
+    /// What found no edge. The rest goes on, but there is no PDF without it.
+    missing: Vec<String>,
 }
 
 impl Drawing<'_> {
@@ -390,10 +392,10 @@ impl Drawing<'_> {
         self.sc.run("drawing.view.base", params)
     }
 
-    /// Something that finds no edge is reported, the rest goes on.
+    /// Something that finds no edge is kept for the report at the end, the rest goes on.
     fn try_run(&mut self, command: &str, params: Value) {
         if let Err(e) = self.sc.run(command, params) {
-            println!("  ! {e}");
+            self.missing.push(format!("{command}: {e}"));
         }
     }
 
@@ -515,7 +517,7 @@ impl Drawing<'_> {
                 Err(e) => said = e.to_string(),
             }
         }
-        println!("  ! no label {text}: {said}");
+        self.missing.push(format!("no label {text}: {said}"));
         Ok(())
     }
 
@@ -785,6 +787,7 @@ pub fn run(inputs: &Inputs) -> Done {
         letters: file.letters,
         other,
         loose,
+        missing: vec![],
     };
     for sheet in &file.sheets {
         match sheet {
@@ -794,8 +797,8 @@ pub fn run(inputs: &Inputs) -> Done {
         }
     }
     title_blocks(&mut d, &file, &desk, mass);
+    let mut bad = d.missing;
     let check = sc.run("drawing.check", json!({}))?;
-    let mut bad = vec![];
     for f in list(field(&check, "findings")) {
         if f["kind"] != "overridden" && f["kind"] != "empty_field" {
             bad.push(f["why"].to_string());

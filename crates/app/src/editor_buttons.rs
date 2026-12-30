@@ -7,11 +7,11 @@ use cab_bridge_ui as kit;
 use cab_bridge_ui::Choice;
 use egui::Ui;
 
-use super::fields::{
-    Entry, after_removal, any_number, card, choose, empty, entry, example, free_index, head,
-    label_of, number, text, text_row,
-};
+use super::fields::{after_removal, example, free_index};
 use crate::i18n::{self, tr};
+use cab_bridge_ui::form::{
+    Entry, any_number, choose, empty, entry, head, label_of, number, text, text_row,
+};
 
 const TYPES: [Choice<ButtonType>; 6] = [
     Choice::new(ButtonType::Momentary, /* tr */ "Momentary"),
@@ -48,7 +48,7 @@ pub fn show(ui: &mut Ui, d: &mut ControllerProfile, open: &mut Option<usize>) {
     let mut removed = None;
     for (at, button) in d.buttons.iter_mut().enumerate() {
         ui.push_id(at, |ui| {
-            card(ui, |ui| {
+            cab_bridge_ui::frame(ui, |ui| {
                 let values = if button.button_type == ButtonType::Set {
                     button.value_on.to_string()
                 } else {
@@ -84,7 +84,7 @@ pub fn show(ui: &mut Ui, d: &mut ControllerProfile, open: &mut Option<usize>) {
 }
 
 fn fields(ui: &mut Ui, button: &mut ButtonMapping) {
-    ui.separator();
+    cab_bridge_ui::line(ui);
     ui.columns_const(|[left, right]| {
         {
             let ui = &mut *left;

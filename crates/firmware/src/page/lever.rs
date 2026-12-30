@@ -305,7 +305,7 @@ impl Page<'_> {
                     b { (output(&slider.name, &value, Way::Whole)) " %" }
                 }
                 (self.hint(slider.help))
-                input type="range" name=(slider.name) min="0.0" max=(tenths(slider.most.into())) step="0.1" value=(value);
+                input type="range" name=(slider.name) min="0.0" max=(tenths(slider.most.into())) step="0.1" value=(value) aria-label=(self.t(slider.title));
             }
         }
     }

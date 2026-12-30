@@ -6,12 +6,12 @@ use cab_bridge_ui as kit;
 use cab_bridge_ui::Choice;
 use egui::Ui;
 
-use super::fields::{
-    Entry, after_removal, any_number, card, choose, empty, entry, example, head, number,
-    remove_button, text_row,
-};
+use super::fields::{after_removal, example};
 use crate::i18n::{self, tr};
-use crate::widgets::note;
+use cab_bridge_ui::form::{
+    Entry, any_number, choose, empty, entry, head, number, remove_button, text_row,
+};
+use cab_bridge_ui::note;
 
 const SEVERITIES: [Choice<Severity>; 3] = [
     Choice::new(Severity::Normal, /* tr */ "normal"),
@@ -38,7 +38,7 @@ pub fn show(ui: &mut Ui, d: &mut ControllerProfile, open: &mut Option<usize>) {
     let mut removed = None;
     for (at, gauge) in d.gauges.iter_mut().enumerate() {
         ui.push_id(at, |ui| {
-            card(ui, |ui| {
+            cab_bridge_ui::frame(ui, |ui| {
                 let range = format!("{}–{} {}", gauge.min, gauge.max, gauge.unit);
                 let zones = i18n::format(
                     "Zones: {n}",
@@ -72,7 +72,7 @@ pub fn show(ui: &mut Ui, d: &mut ControllerProfile, open: &mut Option<usize>) {
 }
 
 fn fields(ui: &mut Ui, gauge: &mut DashboardGauge) {
-    ui.separator();
+    cab_bridge_ui::line(ui);
     ui.columns_const(|[left, right]| {
         {
             let ui = &mut *left;

@@ -14,10 +14,9 @@ runs:
           uses: carlosperate/arm-none-eabi-gcc-action@510830b176bac0a840d261f863842d4bd5b79689 # v1.15.0
           with:
               release: 16.2.Rel1
-        - uses: lukka/get-cmake@bfa51c43844b33e09e8759b33b95d6b66f879944 # v4.5.2
         - shell: bash
           env:
               COMPILER: ${{ steps.compiler.outputs.path }}
           run: |
               echo "PICO_SDK_PATH=$GITHUB_WORKSPACE/build/pico-sdk" >> "$GITHUB_ENV"
-              echo "PICO_TOOLCHAIN_PATH=$(dirname "$COMPILER")" >> "$GITHUB_ENV"
+              echo "PICO_TOOLCHAIN_PATH=${COMPILER%[/\\\\]bin}" >> "$GITHUB_ENV"
