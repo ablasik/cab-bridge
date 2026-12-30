@@ -1,0 +1,23 @@
+# Apart from the checks, so that a corrected title does not start them again.
+name: Title
+
+on:
+    pull_request:
+        types: [opened, reopened, edited, synchronize]
+
+permissions: {}
+
+jobs:
+    title:
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        steps:
+            # The title becomes the commit on master.
+            - env:
+                  TITLE: ${{ github.event.pull_request.title }}
+              run: |
+                  form='^(feat|fix|perf|refactor|test|docs|build|ci|chore)(\([a-z-]+\))?!?: [^A-Z ].*[^.]$'
+                  if ! grep -qE "$form" <<< "$TITLE"; then
+                      echo "::error::The title must look like 'fix(bridge): drop old presses', see AGENTS.md."
+                      exit 1
+                  fi

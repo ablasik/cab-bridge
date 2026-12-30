@@ -1,0 +1,46 @@
+# Every pull request and every push to master. A release runs it too. A fork gets no secrets and may only read.
+name: Check
+
+on:
+    pull_request:
+    push:
+        branches: [master]
+    workflow_call:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: check-${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+    check:
+        runs-on: macos-latest
+        timeout-minutes: 45
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+            - run: rustup update stable && rustup target add wasm32-unknown-unknown
+            - run: cargo install --locked cargo-deny@0.22.3
+            - run: cargo tool check
+            - run: cargo tool virtual-desk
+
+    windows:
+        runs-on: windows-latest
+        timeout-minutes: 45
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+            - run: rustup update stable
+            # Without the examples: the virtual desk needs the terminals of Unix.
+            - run: cargo test --locked --tests -p dragon-bridge -p dragon-bridge-scene -p dragon-bridge-ui
+
+    firmware:
+        runs-on: ubuntu-latest
+        timeout-minutes: 45
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+            - uses: arduino/setup-arduino-cli@b3cda96fddef6af6c56b4c5efb5c47e2357935db # v2.1.0
+              with:
+                  version: 1.6.1
+            - run: rustup update stable
+            - run: cargo tool firmware

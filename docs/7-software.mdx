@@ -38,7 +38,19 @@ Every warning is an error, of the compiler (`.cargo/config.toml`) and of Clippy.
 
 `cargo tool check` needs `rustup target add wasm32-unknown-unknown` once, for the website, and [cargo-deny](https://embarkstudios.github.io/cargo-deny/), such as from `brew install cargo-deny`: it looks up known faults of the crates, so it needs the internet. The app writes its log into `dragon-bridge.log` in its data folder: `%APPDATA%\com.dragonbridge.app` on Windows, `~/Library/Application Support/com.dragonbridge.app` on macOS, `~/.local/share/com.dragonbridge.app` on Linux.
 
-The workflow [release.yml](../.github/workflows/release.yml) on GitHub builds the Windows installer and the firmware. It starts only by hand. Started on a tag such as `v0.1.0`, it also puts both into a draft of a release.
+GitHub runs the checks on every pull request ([check.yml](../.github/workflows/check.yml)).
+
+### Release
+
+Versions follow [SemVer](https://semver.org). The app has its version in `Cargo.toml`, the firmware its own in `FIRMWARE_VERSION` of `src-firmware/firmware/app.h`.
+
+1. Set the new version in `Cargo.toml`, run `cargo check`, then `cargo tool licenses` and `cargo tool check`.
+2. Commit it as `build: release 0.2.0`, push it and wait for the checks.
+3. `git tag v0.2.0 && git push origin v0.2.0`. The tag starts [release.yml](../.github/workflows/release.yml): it runs all checks, builds the installer and the firmware, proves that the firmware can be built again from its sources and puts everything into a draft. A tag that differs from the version stops it.
+4. Install the draft on Windows, start the app, and flash the firmware.
+5. Read the notes of the draft, name what is not tested, and publish it. A published version is never replaced: a fault gets a new version.
+
+Started by hand, the workflow only builds and keeps the files for some days.
 
 The same source gives the same image only with the same `arduino-cli`: 1.6 links the libraries in another order than 1.4. On macOS five bytes in the first block of the `.uf2` differ as well, because the core brings an older `picotool` there. The code is the same.
 

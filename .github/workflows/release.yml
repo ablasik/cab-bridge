@@ -1,14 +1,19 @@
-# Builds the Windows installer and the firmware, only when started by hand, and keeps the files for some days. Started on a
-# tag such as v0.1.0 it also makes a draft of a release: nobody sees it before the owner publishes it by hand.
+# Builds the Windows installer and the firmware. A tag such as v0.1.0 also makes a draft of a release: nobody sees it before
+# the owner publishes it by hand. Started by hand it only builds and keeps the files for some days.
 name: Release
 
 on:
+    push:
+        tags: ['v*']
     workflow_dispatch:
 
 permissions:
     contents: read
 
 jobs:
+    check:
+        uses: ./.github/workflows/check.yml
+
     firmware:
         runs-on: ubuntu-latest
         timeout-minutes: 75
@@ -19,7 +24,6 @@ jobs:
                   version: 1.6.1
             - run: rustup update stable
             - run: cargo test --locked -p dragon-bridge-tools --test board_prints
-            - run: cargo tool test-firmware
             - run: cargo tool firmware
             # A build by profile does not keep the index, which names the checksum of the core.
             - run: arduino-cli core update-index --additional-urls https://github.com/earlephilhower/arduino-pico/releases/download/global/package_rp2040_index.json
@@ -43,8 +47,6 @@ jobs:
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
             - run: rustup update stable
-            # Without the examples: the virtual desk needs the terminals of Unix.
-            - run: cargo test --locked --tests -p dragon-bridge -p dragon-bridge-scene -p dragon-bridge-ui
             - run: cargo tool package
             - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
               with:
@@ -52,21 +54,9 @@ jobs:
                   path: build/package/*-setup.exe
                   if-no-files-found: error
 
-    virtual-desk:
-        runs-on: macos-latest
-        timeout-minutes: 45
-        steps:
-            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-            - run: rustup update stable
-            - run: cargo clippy --locked --workspace --all-targets -- -D warnings
-            - run: cargo install --locked cargo-deny@0.22.3
-            - run: cargo deny --locked --workspace check advisories bans sources
-            - run: cargo test --locked --workspace
-            - run: cargo tool virtual-desk
-
     draft:
         if: github.ref_type == 'tag'
-        needs: [firmware, windows, virtual-desk]
+        needs: [check, firmware, windows]
         runs-on: ubuntu-latest
         permissions:
             contents: write
@@ -86,4 +76,4 @@ jobs:
                       For the modular desk check for BZ1, R83 and C63 before flashing. The pre-buzzer main r8 uses different pins.
 
                       The firmware uses the arduino-pico core and the ArduinoCore-API, which are covered by the GNU Lesser General Public License 2.1. The licence, the notices of all included software, the source of those libraries and the means to rebuild the firmware are in `dragonbridge-notices.zip`.
-              run: find files -type f -print0 | xargs -0 gh release create "$TAG" --draft --title "$TAG" --notes "$NOTES"
+              run: find files -type f -print0 | xargs -0 gh release create "$TAG" --draft --verify-tag --title "$TAG" --notes "$NOTES" --generate-notes
