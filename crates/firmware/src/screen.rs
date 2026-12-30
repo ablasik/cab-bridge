@@ -1,7 +1,7 @@
 //! Diagnostics and settings on the 3.5 inch screen of the modular desk. Runs on core 0.
 
 use crate::alerts::{Searching, emergency_lost, fault_kinds};
-use crate::assets::{ADJUST_24, ALERT_24, CAB_24, GRID_24, LEVER_24, LIGHT_24, PULSE_24};
+use crate::assets::{ADJUST_24, ALERT_24, CAB_24, GRID_24, HOME_24, LEVER_24, LIGHT_24, PULSE_24};
 use crate::buttons::Buttons;
 use crate::config::{Language, Theme};
 use crate::desk::Desk;
@@ -16,7 +16,9 @@ use crate::text::{Glyphs, glyphs};
 use crate::time::{Duration, Instant, Rhythm, millis, seconds, since};
 use crate::units::Percent;
 use alloc::string::String;
+use alloc::vec::Vec;
 
+mod home;
 mod parts;
 mod readings;
 mod settings;
@@ -25,7 +27,8 @@ mod warnings;
 
 use parts::{Action, Signs};
 
-pub use readings::percent;
+pub use home::{Home, HomeLever, HomeState};
+pub use readings::{Travel, percent};
 pub use vehicle::{Functions, Question, VehicleRow, VehicleRows};
 
 const W: i32 = 480;
@@ -48,6 +51,7 @@ const RADIUS: i32 = 10;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 enum Page {
     #[default]
+    Home,
     Vehicle,
     Status,
     Levers,
@@ -56,7 +60,8 @@ enum Page {
 }
 
 impl Page {
-    const ALL: [Self; 5] = [
+    const ALL: [Self; 6] = [
+        Self::Home,
         Self::Vehicle,
         Self::Status,
         Self::Levers,
@@ -66,6 +71,7 @@ impl Page {
 
     const fn title(self, language: Language) -> &'static str {
         let [polish, english] = match self {
+            Self::Home => ["CabBridge", "CabBridge"],
             Self::Vehicle => ["Funkcje", "Controls"],
             Self::Status => ["Stan", "Status"],
             Self::Levers => ["Dźwignie", "Levers"],
@@ -80,6 +86,7 @@ impl Page {
 
     const fn icon(self) -> &'static Mask {
         match self {
+            Self::Home => &HOME_24,
             Self::Vehicle => &CAB_24,
             Self::Status => &PULSE_24,
             Self::Levers => &LEVER_24,
@@ -345,6 +352,7 @@ impl Screen {
         self.set_light(desk, now);
         self.draw_top(desk);
         match self.page {
+            Page::Home => self.draw_home(desk, &state),
             Page::Vehicle => self.draw_vehicle(desk),
             Page::Status => self.draw_status(desk, &state),
             Page::Levers => self.draw_levers(desk, &state),
@@ -427,19 +435,22 @@ impl Screen {
             match self.page {
                 Page::Vehicle => self.use_vehicle(desk, action),
                 Page::Settings => self.use_settings(desk, sounder, action, now),
-                Page::Status | Page::Levers | Page::Buttons => self.in_menu = false,
+                Page::Home | Page::Status | Page::Levers | Page::Buttons => self.in_menu = false,
             }
             return;
         }
         match action {
             KnobAction::Turned(steps) => self.page = self.page.turned(steps),
-            KnobAction::Held => self.page = Page::Vehicle,
+            KnobAction::Held => self.page = Page::Home,
             KnobAction::Pressed => {
                 let controls = desk.telemetry.controls().next().is_some();
+                if self.page == Page::Home {
+                    self.page = Page::Vehicle;
+                }
                 self.in_menu = match self.page {
                     Page::Settings => true,
                     Page::Vehicle => controls,
-                    Page::Status | Page::Levers | Page::Buttons => false,
+                    Page::Home | Page::Status | Page::Levers | Page::Buttons => false,
                 };
             }
             KnobAction::PushedAndTurned(_) => {}
@@ -455,8 +466,12 @@ impl Screen {
             self.message = None;
         }
         // Each warning takes its turn with the title of the page. Cab indications stay on the monitor: this line is for the
-        // desk itself.
-        let warnings = warnings::all(desk, &desk.state());
+        // desk itself. The first page has a card for them.
+        let warnings = if self.page == Page::Home {
+            Vec::new()
+        } else {
+            warnings::lines(desk, &desk.state())
+        };
         let turn = now.as_ticks() / SHOW.as_ticks() % (warnings.len() as u64 + 1);
         let turn = usize::try_from(turn).unwrap_or(0);
         let warning = turn.checked_sub(1).and_then(|turn| warnings.get(turn));
@@ -465,10 +480,13 @@ impl Screen {
         } else if let Some(warning) = warning {
             (glyphs(warning), TopLook::Warning)
         } else {
-            (
-                glyphs(self.page.title(desk.config.language)),
-                TopLook::Title,
-            )
+            let vehicle = desk.telemetry.vehicle(now);
+            let vehicle = vehicle.filter(|name| self.page == Page::Home && !name.is_empty());
+            let title = vehicle.map_or_else(
+                || glyphs(self.page.title(desk.config.language)),
+                |name| name.iter().copied().collect(),
+            );
+            (title, TopLook::Title)
         };
         let line = TopLine {
             text,
@@ -551,7 +569,7 @@ impl Screen {
     /// How to leave a page without a menu.
     fn navigation<P: Platform>(&mut self, desk: &Desk<P>) {
         let turn = Action::turn(desk.say("Zmień stronę", "Change page"));
-        let hold = Action::hold(desk.say("Funkcje", "Controls"));
+        let hold = Action::hold(desk.say("Główna", "Home"));
         self.canvas.actions(&[turn, hold], None);
     }
 

@@ -89,6 +89,9 @@ impl<T> Heard<T> {
 /// Short message, such as the name of the chosen light signal.
 pub type Notice = Glyphs<38>;
 
+/// What the driver calls the vehicle of the active profile.
+pub type VehicleName = Glyphs<24>;
+
 #[derive(Debug, Clone, Default)]
 pub struct Telemetry {
     gauges: [Option<Heard<Gauge>>; GAUGES],
@@ -97,6 +100,7 @@ pub struct Telemetry {
     language: Option<Language>,
     knob_positions: Option<u8>,
     notice: Option<Notice>,
+    vehicle: Option<Heard<VehicleName>>,
     lit: Option<Heard<Buttons>>,
     game: Option<Heard<()>>,
     any: Option<Heard<()>>,
@@ -157,6 +161,12 @@ impl Telemetry {
 
     pub fn take_notice(&mut self) -> Option<Notice> {
         self.notice.take()
+    }
+
+    /// The vehicle of the active profile, also without a game. Nothing without `CabBridge`, or with an old one.
+    pub fn vehicle(&self, now: Instant) -> Option<&VehicleName> {
+        let vehicle = self.vehicle.as_ref()?;
+        vehicle.fresh(now, KEEP).then_some(&vehicle.value)
     }
 
     /// Buttons with a lit lamp, none when nothing was heard for a while.
@@ -227,6 +237,10 @@ impl Telemetry {
         };
         match kind {
             "$N" => self.notice = Some(glyphs(rest)),
+            "$V" => {
+                let value = glyphs(rest);
+                self.vehicle = Some(Heard { value, at });
+            }
             "$B" => {
                 let digits = rest.bytes().take_while(u8::is_ascii_hexdigit).count();
                 let bits = u64::from_str_radix(rest.get(..digits).unwrap_or_default(), 16);

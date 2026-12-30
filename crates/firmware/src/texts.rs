@@ -161,6 +161,9 @@ static TEXTS: &[Text] = &[
     text("Needs calibration", "Wymaga kalibracji"),
     text("Neutral", "Neutralne"),
     text("Lever", "Dźwignia"),
+    text("Drive", "Jazda"),
+    text("Brake", "Hamulec"),
+    text("Cruise", "Tempomat"),
     text(
         "The emergency brake zone is 0 to 25 %",
         "Strefa hamowania nagłego musi mieć od 0 do 25 %",

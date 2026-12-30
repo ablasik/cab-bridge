@@ -101,7 +101,7 @@ impl Simulator {
                     Shown {
                         pose: &pose,
                         backdrop: viewport::backdrop(),
-                        lcd: crate::lcd::Lcd::vehicle(crate::lcd::Vehicle::resting(cx.v)),
+                        lcd: crate::lcd::Lcd::home(cx.v),
                     },
                 );
             });

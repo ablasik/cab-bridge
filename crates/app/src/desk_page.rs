@@ -171,7 +171,7 @@ fn glass(cx: &Cx<'_>) -> Lcd {
         let controls = controls.unwrap_or_default();
         page.map(|page| Vehicle::live(page, controls, twin::theme(cx.v)))
     };
-    Lcd::vehicle(vehicle.unwrap_or_else(|| Vehicle::resting(cx.v)))
+    vehicle.map_or_else(|| Lcd::home(cx.v), Lcd::vehicle)
 }
 
 /// Force curves of the haptics editor that are on the desk, with the way back to the presets.

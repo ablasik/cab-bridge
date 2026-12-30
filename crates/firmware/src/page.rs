@@ -219,7 +219,7 @@ impl Page<'_> {
                 main {
                     // Outside the form: another lever on the page is no change.
                     @for lever in &levers {
-                        input .off type="radio" name="view" id={ "view" (lever) } value=(lever) checked[*lever == open] aria-label={ (self.t("Lever")) " " (lever + 1) };
+                        input .off type="radio" name="view" id={ "view" (lever) } value=(lever) checked[*lever == open] aria-label=(self.shown.lever_name(*lever));
                     }
                     form #form hx-post="/save" hx-swap="none" {
                         (self.revision())

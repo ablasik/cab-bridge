@@ -112,7 +112,7 @@ pub(super) const HINT: i32 = 305;
 impl Canvas {
     /// The pages from top to bottom, the way the knob goes through them.
     pub(super) fn rail(&mut self, chosen: Page, in_menu: bool) {
-        const CELL: i32 = H / 5;
+        const CELL: i32 = H / 6;
         let ui = self;
         let look = ui.look();
         ui.fill(area(0, 0, RAIL, H), look.surface);
@@ -126,7 +126,7 @@ impl Canvas {
             };
             if here {
                 let back = if in_menu { look.focus } else { look.accent };
-                ui.round(area(6, y + 9, RAIL - 12, CELL - 18), RADIUS, back);
+                ui.round(area(6, y + 5, RAIL - 12, CELL - 10), RADIUS, back);
             }
             ui.draw(page.icon(), (RAIL - 24) / 2, y + (CELL - 24) / 2, color);
         }

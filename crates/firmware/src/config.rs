@@ -1,7 +1,8 @@
 //! Settings of the desk.
 
-use crate::lever::{LeverConfig, LeverKind, Source, Zone};
+use crate::lever::{LeverConfig, LeverKind, Role, Source, Zone};
 use crate::module::{ModuleId, ModuleSet};
+use crate::texts::translate;
 use crate::units::Percent;
 use heapless::{String, Vec};
 
@@ -116,6 +117,31 @@ pub const fn usual_kind(number: usize) -> LeverKind {
     }
 }
 
+/// A lever is called by what it does, with a number only when several do the same.
+pub fn lever_name(
+    roles: &[Option<Role>],
+    number: usize,
+    language: Language,
+) -> alloc::string::String {
+    let Some(role) = roles.get(number).copied().flatten() else {
+        return alloc::format!("{} {}", translate("Lever", language), number + 1);
+    };
+    let name = translate(
+        match role {
+            Role::Drive => "Drive",
+            Role::Brake => "Brake",
+            Role::Cruise => "Cruise",
+        },
+        language,
+    );
+    let same = |all: &[Option<Role>]| all.iter().filter(|other| **other == Some(role)).count();
+    if same(roles) < 2 {
+        return name.into();
+    }
+    let place = same(roles.get(..=number).unwrap_or_default());
+    alloc::format!("{name} {place}")
+}
+
 impl Config {
     pub fn new(layout: Layout) -> Self {
         let mut config = Self {
@@ -186,6 +212,15 @@ impl Config {
     pub fn used(&self) -> impl Iterator<Item = UsedLever<'_>> {
         let levers = self.levers.iter().enumerate();
         levers.filter_map(|(number, lever)| lever.as_ref().map(|lever| UsedLever { number, lever }))
+    }
+
+    /// What the driver calls a lever.
+    pub fn lever_name(&self, number: usize) -> alloc::string::String {
+        let roles = self
+            .levers
+            .each_ref()
+            .map(|lever| lever.as_ref().map(LeverConfig::role));
+        lever_name(&roles, number, self.language)
     }
 
     /// Whether the pins of a lever sensor are free in this setup.

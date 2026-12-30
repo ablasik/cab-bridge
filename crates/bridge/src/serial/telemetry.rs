@@ -51,6 +51,11 @@ impl TelemetrySender {
     }
 }
 
+/// The title of the first page of the desk.
+pub fn vehicle(profile: &ControllerProfile) -> String {
+    format!("$V,{}", plain(profile.title()))
+}
+
 /// One line per gauge and lamp the game has reported a value for.
 /// `own`: lit buttons the desk knows by itself (`mqtt::own_lamps`).
 pub fn lines(profile: &ControllerProfile, state: &SimulatorState, own: Option<u64>) -> Vec<String> {
@@ -172,6 +177,15 @@ mod tests {
         s.gauges.insert(topic("pipe_pressure"), pipe);
         s.lamps.insert(topic("shp"), true);
         s
+    }
+
+    #[test]
+    fn the_desk_hears_the_name_of_the_vehicle() {
+        let mut profile = impuls();
+        profile.locomotive = "E186, \"Traxx\" długi, długi, długi".into();
+        assert_eq!(vehicle(&profile), "$V,E186  \"Traxx\" długi  dłu");
+        profile.locomotive.clear();
+        assert_eq!(vehicle(&profile), format!("$V,{}", profile.name));
     }
 
     #[test]

@@ -148,6 +148,7 @@ impl Screen {
         let mut lines = vec![format!("$T,{}", s.language)];
         let profile = s.active_profile.as_ref();
         lines.extend(profile.and_then(telemetry::knob_positions));
+        lines.extend(profile.map(telemetry::vehicle));
         let mut positions = Vec::new();
         if s.mqtt_connected {
             // While a game runs the desk refuses to change what a lever does.

@@ -587,7 +587,7 @@ impl<'a> Diagnosis<'a> {
                 (self.reading(used), self.sensor(used))
             }
         };
-        let name = format!("{} {}", self.t("Lever"), used.number + 1);
+        let name = self.config.lever_name(used.number);
         self.add(Part::Levers, name, value, found);
     }
 

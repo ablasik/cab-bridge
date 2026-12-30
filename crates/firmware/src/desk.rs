@@ -41,6 +41,17 @@ pub struct Links {
 }
 
 impl Links {
+    /// The one that counts, as the driver knows it.
+    pub const fn name(self) -> Option<&'static str> {
+        if self.stream {
+            Some("Wi-Fi")
+        } else if self.cable {
+            Some("USB")
+        } else {
+            None
+        }
+    }
+
     pub const fn any(self) -> bool {
         self.cable || self.stream
     }

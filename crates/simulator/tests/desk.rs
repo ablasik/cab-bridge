@@ -2,11 +2,11 @@
 #![expect(clippy::indexing_slicing, reason = "a test ends at its first fault")]
 
 use cab_bridge_firmware::buttons::Buttons;
-use cab_bridge_firmware::config::{Layout, Theme};
+use cab_bridge_firmware::config::{Config, Language, Layout, Theme};
 use cab_bridge_firmware::drawing::channels;
 use cab_bridge_firmware::hardware::LampPower;
 use cab_bridge_firmware::http::Status;
-use cab_bridge_firmware::lever::{LeverKind, Position};
+use cab_bridge_firmware::lever::{LeverKind, Position, Source};
 use cab_bridge_firmware::module::{ModuleId, ModuleSet, Place, Side};
 use cab_bridge_firmware::state::LeverStatus;
 use cab_bridge_simulator::bench::World;
@@ -180,6 +180,82 @@ fn a_function_is_chosen_and_confirmed_on_the_screen() {
     assert!(!said.contains(",B|"));
 }
 
+/// The first page: the vehicle, the levers by what they do, and a fault with what helps.
+#[test]
+fn the_first_page_tells_whether_the_desk_is_ready() {
+    let mut desk = ready();
+    let screen = desk.screen();
+    assert!(screen.contains("Waiting for SimRail"), "{screen}");
+    let game = |desk: &mut Whole| {
+        for line in [
+            "$S,1",
+            "$V,E186 / EU43 (Traxx MS)",
+            "$M,0,p,0,on,Cab active",
+        ] {
+            desk.hear(line);
+        }
+        desk.go(200);
+        desk.screen()
+    };
+    let screen = game(&mut desk);
+    for text in [
+        "E186 / EU43 (Traxx MS)",
+        "Ready to drive",
+        "Drive",
+        "Brake",
+        "USB",
+    ] {
+        assert!(screen.contains(text), "{text}: {screen}");
+    }
+    assert!(!screen.contains("Lever"), "{screen}");
+    // A press goes on to the functions, a long one comes back.
+    desk.push_menu(60);
+    assert!(desk.screen().contains(">Cab active"), "{}", desk.screen());
+    desk.push_menu(900);
+    desk.push_menu(900);
+    assert!(game(&mut desk).contains("Ready to drive"));
+
+    desk.world().ribbons.cut(Side::Right, true);
+    desk.go(2000);
+    let screen = game(&mut desk);
+    assert!(screen.contains("Right module 1 does not work"), "{screen}");
+    assert!(screen.contains("Check the ribbon"), "{screen}");
+    assert!(!screen.contains("Ready to drive"), "{screen}");
+    // The game keeps the last place of the brake, the screen does not pass it off as a reading.
+    assert!(screen.contains("0%--"), "{screen}");
+    picture(&mut desk, "Dark-fault");
+    desk.station.desk().config.theme = Theme::Light;
+    game(&mut desk);
+    picture(&mut desk, "Light-fault");
+
+    // Without the app the name of the vehicle is old.
+    desk.go(3500);
+    let screen = desk.screen();
+    assert!(!screen.contains("E186"), "{screen}");
+    assert!(screen.starts_with("|CabBridge|"), "{screen}");
+}
+
+/// Several levers of one kind get a number, others need none.
+#[test]
+fn levers_are_called_by_what_they_do() {
+    let mut config = Config::new(Layout::Platform);
+    let names = |config: &Config| [0, 1, 2].map(|number| config.lever_name(number));
+    config.language = Language::Polish;
+    config.set_source(1, Some(Source::Module(BRAKE)));
+    assert_eq!(names(&config)[..2], ["Jazda", "Hamulec"].map(String::from));
+    let second = ModuleId::new(Side::Right, Place::Second);
+    config.set_source(2, Some(Source::Module(second)));
+    assert_eq!(
+        names(&config),
+        ["Jazda", "Hamulec 1", "Hamulec 2"].map(String::from)
+    );
+    config.set_source(1, None);
+    assert_eq!(
+        names(&config),
+        ["Jazda", "Dźwignia 2", "Hamulec"].map(String::from)
+    );
+}
+
 #[test]
 fn a_long_list_scrolls_with_the_chosen_function() {
     let mut desk = ready();
@@ -227,7 +303,7 @@ fn a_long_list_scrolls_with_the_chosen_function() {
 #[test]
 fn a_lever_is_calibrated_on_the_screen() {
     let mut desk = ready();
-    desk.turn_menu(4);
+    desk.turn_menu(5);
     assert!(desk.screen().contains("Settings"));
     desk.push_menu(60);
     assert!(
@@ -273,7 +349,7 @@ fn the_screen_goes_dark_and_comes_back() {
 #[test]
 fn the_display_shows_the_whole_picture() {
     let mut desk = ready();
-    for _ in 0..5 {
+    for _ in 0..6 {
         desk.turn_menu(1);
         desk.go(200);
         let shown = desk.world().panel.clone();
@@ -313,6 +389,7 @@ fn every_page_is_drawn_in_both_themes() {
             "$M,4,e,1,Front,Pantographs",
             "$M,5,p,0,off,Wipers",
             "$S,5",
+            "$V,36WEd Impuls 2",
         ] {
             desk.hear(line);
         }
@@ -328,6 +405,9 @@ fn every_page_is_drawn_in_both_themes() {
             corners.push([pixels[0], pixels[479], pixels[319 * 480 + 479]]);
         };
         show(&mut desk, "waiting");
+        play(&mut desk);
+        show(&mut desk, "home");
+        desk.turn_menu(1);
         play(&mut desk);
         show(&mut desk, "controls");
         desk.push_menu(60);

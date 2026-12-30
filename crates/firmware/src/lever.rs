@@ -146,6 +146,15 @@ impl Source {
     }
 }
 
+/// What a lever does for the driver.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Role {
+    Drive,
+    Brake,
+    /// It sets the speed, from OFF at its stop.
+    Cruise,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum LeverKind {
     /// With a neutral position between brake and throttle.
@@ -322,6 +331,14 @@ impl LeverConfig {
     /// encoder index alone never defines neutral.
     pub fn centered_drive(&self) -> bool {
         self.drives_with(&[Feel::S1, Feel::S6])
+    }
+
+    pub fn role(&self) -> Role {
+        match self.kind {
+            _ if self.cruise_from_stop() => Role::Cruise,
+            LeverKind::Drive => Role::Drive,
+            LeverKind::Brake => Role::Brake,
+        }
     }
 
     pub fn cruise_from_stop(&self) -> bool {

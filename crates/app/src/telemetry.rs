@@ -89,7 +89,7 @@ impl Content for Telemetry {
         levers(ui, cx);
         let dashboard = twin::dashboard_of(cx.v);
         gauges(ui, &dashboard.gauges);
-        ui.add_space(20.0);
+        ui.add_space(16.0);
         lamps(ui, &dashboard.lights);
         ui.add_space(8.0);
         let from_desk = twin::live(cx.v).is_some_and(|l| l.lights.is_some());
@@ -141,7 +141,7 @@ mod tests {
             picture(&mut window, &format!("twin-{theme}"));
             assert!(matches!(
                 window.state().desk.lcd().map(|l| &l.face),
-                Some(Face::Vehicle(_))
+                Some(Face::Home(_))
             ));
         }
     }

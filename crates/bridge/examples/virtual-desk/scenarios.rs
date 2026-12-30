@@ -93,6 +93,8 @@ pub fn world() -> World {
     // The game has this 0 from the start. The first reading of the drive lever can come some frames after the brake lever's,
     // and power needs one at neutral.
     sleep(100);
+    // Most of them use the functions, the second page.
+    desk.turn(1);
     World { game, app, desk }
 }
 
@@ -215,6 +217,10 @@ fn screen() -> String {
     let mut w = world();
     w.game.report("physics_output_impuls/pipe_pressure", 5.0);
     w.game.report("physics_output_impuls/shp", 1.0);
+    w.desk.turn(-1);
+    shows(&mut w.desk, "36WEd Impuls 2");
+    shows(&mut w.desk, "Ready to drive");
+    w.desk.turn(1);
     shows(&mut w.desk, "Cab active");
     // The lamp in the acknowledge button is output 4 of the first lamp chip on the panel.
     wait("lit button", Duration::from_secs(2), || {
@@ -270,9 +276,12 @@ fn screen() -> String {
     w.desk.push();
     w.desk.push();
     shows(&mut w.desk, "Close SimRail first");
+    // Out of the list, then to the first page. A press there leads back to the functions.
     hold_menu(&mut w.desk);
     hold_menu(&mut w.desk);
-    shows(&mut w.desk, "Pantographs");
+    shows(&mut w.desk, "Ready to drive");
+    w.desk.push();
+    shows(&mut w.desk, ">Pantographs");
 
     // Without the game nothing old may stay on the screen or in the buttons.
     w.game.report("physics_output_impuls/shp", 1.0);
@@ -1041,7 +1050,7 @@ fn cab_change() -> String {
     w.full_power();
     w.desk.brake(0.6);
     w.game.expect(BRAKE, 3.0, 1000);
-    // Cab active is the second function on the home page.
+    // Cab active is the second function.
     shows(&mut w.desk, "Cab active");
     w.desk.push();
     w.desk.turn(1);
@@ -1177,7 +1186,7 @@ fn motor_fault() -> String {
     let mut w = world();
     w.full_power();
     w.desk.tell("motor 0 0");
-    shows(&mut w.desk, "Lever 1: motor is shorted");
+    shows(&mut w.desk, "Drive: motor is shorted");
     assert_eq!(w.desk.force()[0], None);
     w.game.stays(HANDLE, 1.0, 1500);
     w.desk.drive(-1.0);
@@ -1504,6 +1513,7 @@ fn nobody_reads() -> String {
     };
     pause(&mut port, 500);
     events(&mut port, 0);
+    desk.turn(1);
     shows(&mut desk, "Test");
     desk.push();
     // All buffers are full after this.

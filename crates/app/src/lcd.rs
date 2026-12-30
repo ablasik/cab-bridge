@@ -7,12 +7,14 @@ use egui::Color32;
 use cab_bridge::models::{ControlType, ScreenControl};
 use cab_bridge_firmware::config::{self, Theme};
 use cab_bridge_firmware::drawing;
-use cab_bridge_firmware::screen::{Functions, Question};
+use cab_bridge_firmware::lever::Role;
+use cab_bridge_firmware::screen::{Functions, Home, HomeLever, HomeState, Question, Travel};
+use cab_bridge_firmware::state;
 use cab_bridge_firmware::telemetry::Control;
 use cab_bridge_firmware::text::glyphs;
 use cab_bridge_simulator::alive::Pixels;
 
-use crate::controller::{VehicleMode, VehiclePage, VehicleRow};
+use crate::controller::{Lever, LeverStatus, Source, VehicleMode, VehiclePage, VehicleRow};
 use crate::i18n::{Language, tr};
 use crate::live::View;
 use crate::twin;
@@ -30,6 +32,7 @@ pub struct Lcd {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Face {
+    Home(Box<Resting>),
     Vehicle(Vehicle),
     /// What the firmware in this window drew.
     Screen(Pixels),
@@ -38,6 +41,11 @@ pub enum Face {
 impl Lcd {
     pub fn vehicle(page: Vehicle) -> Self {
         Self::new(tr("Vehicle functions"), Face::Vehicle(page))
+    }
+
+    /// The first page, where the desk is while nobody uses its knob.
+    pub fn home(v: &View) -> Self {
+        Self::new(tr("Home page"), Face::Home(Box::new(Resting::of(v))))
     }
 
     pub fn screen(pixels: Pixels) -> Self {
@@ -54,6 +62,7 @@ impl Lcd {
 
     pub fn paint(&self) -> egui::ColorImage {
         match &self.face {
+            Face::Home(page) => painted(page.home.picture(&page.vehicle)),
             Face::Vehicle(page) => page.paint(self.language),
             Face::Screen(pixels) => image(pixels),
         }
@@ -71,17 +80,6 @@ pub struct Vehicle {
 }
 
 impl Vehicle {
-    /// The page as it is when nobody uses it.
-    pub fn resting(v: &View) -> Self {
-        let all = v.profile.as_ref().map(|p| &p.screen_controls[..]);
-        let shown = all.unwrap_or_default().iter().filter(|c| !c.hidden);
-        Self {
-            controls: shown.map(control).collect(),
-            theme: twin::theme(v),
-            ..Self::default()
-        }
-    }
-
     /// What the desk says about its page. It leaves out what the profile knows: which functions there are around the
     /// ones it names, and which of them ask first.
     pub fn live(page: &VehiclePage, profile: &[ScreenControl], theme: Theme) -> Self {
@@ -123,21 +121,131 @@ impl Vehicle {
 
     fn paint(&self, language: Language) -> egui::ColorImage {
         let functions = Functions {
-            language: match language {
-                Language::Polish => config::Language::Polish,
-                Language::English => config::Language::English,
-            },
+            language: of_desk(language),
             theme: self.theme,
             controls: &self.controls,
             at: self.chosen.unwrap_or(0),
             in_menu: self.chosen.is_some(),
             question: self.question,
         };
-        let Some(canvas) = functions.picture() else {
-            return egui::ColorImage::filled(SIZE, Color32::BLACK);
-        };
-        image(canvas.pixels())
+        painted(functions.picture())
     }
+}
+
+/// The first page, drawn by the firmware itself.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Resting {
+    home: Home,
+    vehicle: String,
+}
+
+impl Resting {
+    /// What the desk shows there follows from what it told the app. Only a fault of a motor or of the supply is not named:
+    /// the app has a place of its own for them.
+    fn of(v: &View) -> Self {
+        let language = of_desk(crate::i18n::language());
+        let config = v.config.as_ref().map(|config| &config.levers[..]);
+        // A desk that nobody asked yet has the usual two.
+        let roles = config.map_or_else(
+            || vec![Some(Role::Drive), Some(Role::Brake)],
+            |levers| levers.iter().map(role).collect(),
+        );
+        let status = |number: usize| {
+            let read = twin::live(v).and_then(|live| live.levers.get(number));
+            read.map_or(LeverStatus::Ready, |lever| lever.status)
+        };
+        let used = || {
+            let all = roles.iter().enumerate();
+            all.filter_map(|(number, role)| role.map(|role| (number, role)))
+        };
+        let lever = |(number, role)| {
+            let part = twin::position(v, number).filter(|_| twin::connected(v));
+            let travel = part.map(|part| Travel {
+                at: crate::number::whole(f64::from(part) * 1000.0),
+                centered: role == Role::Drive,
+            });
+            HomeLever {
+                name: config::lever_name(&roles, number, language),
+                value: travel.map_or_else(
+                    || "--".to_owned(),
+                    |Travel { at, centered }| match role {
+                        Role::Cruise if at == 0 => "OFF".to_owned(),
+                        _ if centered => format!("{}%", at / 5 - 100),
+                        Role::Drive | Role::Brake | Role::Cruise => format!("{}%", at / 10),
+                    },
+                ),
+                travel,
+                broken: matches!(
+                    status(number),
+                    LeverStatus::NoSensor | LeverStatus::NoMagnet
+                ),
+            }
+        };
+        let levers: Vec<_> = used().map(lever).collect();
+        let game = v.game && twin::connected(v);
+        let state = levers.iter().find(|lever| lever.broken).map_or_else(
+            || {
+                let all = used().map(|(number, _)| match status(number) {
+                    LeverStatus::NotCalibrated => state::LeverStatus::NotCalibrated,
+                    LeverStatus::Ready => state::LeverStatus::Ok,
+                    LeverStatus::Off
+                    | LeverStatus::NoSensor
+                    | LeverStatus::NoMagnet
+                    | LeverStatus::Searching
+                    | LeverStatus::NoPower
+                    | LeverStatus::Unknown(_) => state::LeverStatus::Searching,
+                });
+                HomeState::without_faults(all, game)
+            },
+            |lever| HomeState::Fault {
+                text: format!(
+                    "{}: {}",
+                    lever.name,
+                    language.say("dźwignia nie działa!", "lever does not work!")
+                ),
+                help: "",
+            },
+        );
+        let vehicle = v.profile.as_ref().filter(|_| twin::connected(v));
+        Self {
+            home: Home {
+                language,
+                theme: twin::theme(v),
+                state,
+                levers,
+                link: match () {
+                    () if !twin::connected(v) => None,
+                    () if v.wireless() => Some("Wi-Fi"),
+                    () => Some("USB"),
+                },
+                game,
+            },
+            vehicle: vehicle.map_or("CabBridge", |p| p.title()).to_owned(),
+        }
+    }
+}
+
+fn role(lever: &Lever) -> Option<Role> {
+    match lever.source {
+        Source::Off => None,
+        _ if lever.cruise_from_stop() => Some(Role::Cruise),
+        _ if lever.brake => Some(Role::Brake),
+        Source::Pot | Source::Angle | Source::Module(_) | Source::Unknown => Some(Role::Drive),
+    }
+}
+
+const fn of_desk(language: Language) -> config::Language {
+    match language {
+        Language::Polish => config::Language::Polish,
+        Language::English => config::Language::English,
+    }
+}
+
+fn painted(canvas: Option<drawing::Canvas>) -> egui::ColorImage {
+    canvas.map_or_else(
+        || egui::ColorImage::filled(SIZE, Color32::BLACK),
+        |canvas| image(canvas.pixels()),
+    )
 }
 
 /// The pixels of the panel for this computer.
@@ -231,6 +339,7 @@ mod tests {
             ("value", Lcd::vehicle(asked(Question::Value))),
             ("command", Lcd::vehicle(asked(Question::Command))),
             ("empty", Lcd::vehicle(Vehicle::default())),
+            ("home", Lcd::home(&View::default())),
         ];
         for (name, lcd) in faces {
             let picture = lcd.paint();

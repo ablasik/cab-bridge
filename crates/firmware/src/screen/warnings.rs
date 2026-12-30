@@ -1,6 +1,6 @@
 //! What the line on top warns of.
 
-use crate::config::UsedLever;
+use crate::config::{Language, UsedLever};
 use crate::desk::Desk;
 use crate::module::{ModuleId, Place, Side};
 use crate::motor::MotorFault;
@@ -54,13 +54,34 @@ fn lost_module<P: Platform>(desk: &Desk<P>, module: ModuleId) -> String {
     )
 }
 
+/// A fault with what helps against it.
+pub struct Warning {
+    pub text: String,
+    pub help: &'static str,
+}
+
+pub const fn calibration_help(language: Language) -> &'static str {
+    language.say("Ustawienia, potem Kalibracja", "Settings, then Calibration")
+}
+
+fn diagnosis<P: Platform>(desk: &Desk<P>) -> &'static str {
+    desk.say(
+        "Szczegóły w diagnostyce WWW",
+        "Details in the web diagnosis",
+    )
+}
+
+fn cable_help<P: Platform>(desk: &Desk<P>) -> &'static str {
+    desk.say("Sprawdź taśmę modułu", "Check the ribbon of the module")
+}
+
 /// What the driver has to know about this lever. A brake without its sensor stays where it was.
 fn lever_fault<P: Platform>(
     desk: &Desk<P>,
     state: &InputState,
     used: &UsedLever<'_>,
-) -> Option<String> {
-    let number = used.number + 1;
+) -> Option<Warning> {
+    let name = desk.config.lever_name(used.number);
     let now = state.levers.get(used.number)?;
     // What its motor says names the fault better than the lever that has no angle because of it.
     let module = used.lever.source.module();
@@ -69,61 +90,92 @@ fn lever_fault<P: Platform>(
     if let Some(motor) = broken {
         let text = motor.fault.text();
         let text = desk.say(text.polish, text.english);
-        return Some(format!(
-            "{} {number}: {text}",
-            desk.say("Dźwignia", "Lever")
-        ));
+        return Some(Warning {
+            text: format!("{name}: {text}"),
+            help: diagnosis(desk),
+        });
     }
-    let polish = match now.status {
-        LeverStatus::Searching => format!("Dźwignia {number} szuka zera, puść ją"),
-        LeverStatus::NoSensor | LeverStatus::NoMagnet => format!("Dźwignia {number} nie działa!"),
+    let after = desk.say("Dopiero potem zadziała", "It works only after that");
+    let (text, help) = match now.status {
+        LeverStatus::Searching => (
+            desk.say("szuka zera, puść dźwignię", "finds its zero, let go"),
+            after,
+        ),
+        LeverStatus::NoSensor | LeverStatus::NoMagnet => (
+            desk.say("dźwignia nie działa!", "lever does not work!"),
+            if now.status == LeverStatus::NoSensor && module.is_some() {
+                cable_help(desk)
+            } else {
+                diagnosis(desk)
+            },
+        ),
         _ if !now.held => return None,
-        _ if used.lever.cruise_from_stop() => format!("Tempomat {number} ustaw na OFF"),
-        LeverStatus::Off | LeverStatus::Ok | LeverStatus::NotCalibrated | LeverStatus::NoPower => {
-            format!("Dźwignię {number} ustaw na 0")
-        }
+        _ if used.lever.cruise_from_stop() => (desk.say("ustaw na OFF", "set it to OFF"), after),
+        LeverStatus::Off | LeverStatus::Ok | LeverStatus::NotCalibrated | LeverStatus::NoPower => (
+            desk.say("ustaw dźwignię na 0", "move the lever to 0"),
+            after,
+        ),
     };
-    let english = match now.status {
-        LeverStatus::Searching => format!("Lever {number} finds its zero, let go"),
-        LeverStatus::NoSensor | LeverStatus::NoMagnet => format!("Lever {number} does not work!"),
-        _ if used.lever.cruise_from_stop() => format!("Set cruise lever {number} to OFF"),
-        LeverStatus::Off | LeverStatus::Ok | LeverStatus::NotCalibrated | LeverStatus::NoPower => {
-            format!("Move lever {number} to 0")
-        }
-    };
-    Some(desk.say(&polish, &english).to_owned())
+    Some(Warning {
+        text: format!("{name}: {text}"),
+        help,
+    })
 }
 
 /// In the order they take their turns. Of the controls only the first that does not work as the driver expects.
-pub fn all<P: Platform>(desk: &Desk<P>, state: &InputState) -> Vec<String> {
+pub fn all<P: Platform>(desk: &Desk<P>, state: &InputState) -> Vec<Warning> {
     let mut all = Vec::new();
     let lost = state.lost.modules().next();
-    let module = lost.map(|module| lost_module(desk, module));
+    let module = lost.map(|module| Warning {
+        text: lost_module(desk, module),
+        help: cable_help(desk),
+    });
     let levers = || {
         let mut used = desk.config.used();
         used.find_map(|used| lever_fault(desk, state, &used))
     };
     all.extend(module.or_else(levers));
-    let mut add = |is: bool, text: &str| {
+    let mut add = |is: bool, text: &str, help| {
         if is {
-            all.push(text.to_owned());
+            let text = text.to_owned();
+            all.push(Warning { text, help });
         }
     };
     let faults = state.supply.faults;
     add(
         faults.weak_five,
         desk.say("Awaria zasilania 5 V", "Fault of the 5 V supply"),
+        diagnosis(desk),
     );
     add(
         faults.lamp_short,
         desk.say("Zwarcie zasilania lampek", "Short in the lamp supply"),
+        diagnosis(desk),
     );
+    let mut levers = state.levers.iter();
+    let new = levers.any(|lever| lever.status == LeverStatus::NotCalibrated);
     add(
         super::no_emergency_brake(desk, state),
         desk.say("Brak hamulca nagłego!", "No emergency brake!"),
+        if new {
+            calibration_help(desk.config.language)
+        } else {
+            diagnosis(desk)
+        },
     );
-    let weak = weak_charger(desk, state);
-    add(weak, charger_text(desk, state));
-    add(weak, charger_help(desk, state));
+    add(
+        weak_charger(desk, state),
+        charger_text(desk, state),
+        charger_help(desk, state),
+    );
     all
+}
+
+/// The same for the line on top, which has room for one text at a time.
+pub fn lines<P: Platform>(desk: &Desk<P>, state: &InputState) -> Vec<String> {
+    let mut lines: Vec<_> = all(desk, state).into_iter().map(|one| one.text).collect();
+    if weak_charger(desk, state) {
+        lines.push(charger_help(desk, state).to_owned());
+    }
+    lines
 }

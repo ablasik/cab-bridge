@@ -267,6 +267,24 @@ impl Functions<'_> {
     }
 }
 
+/// What the desk waits for without a game, and how it gets it. `linked` to `CabBridge` already.
+pub(super) const fn waiting(language: Language, linked: bool) -> [&'static str; 2] {
+    if linked {
+        [
+            language.say("Czekam na SimRail", "Waiting for SimRail"),
+            language.say(
+                "Włącz External input w SimRail",
+                "Enable External input in SimRail",
+            ),
+        ]
+    } else {
+        [
+            language.say("Czekam na CabBridge", "Waiting for CabBridge"),
+            language.say("Połącz pulpit w aplikacji", "Connect the desk in the app"),
+        ]
+    }
+}
+
 /// A page that waits for something, with what to do about it.
 fn empty(ui: &mut Canvas, icon: &Mask, y: i32, [title, hint]: [&str; 2]) {
     let look = ui.look();
@@ -363,24 +381,13 @@ impl Screen {
 
     fn draw_no_controls<P: Platform>(&mut self, desk: &Desk<P>) {
         let playing = desk.game_runs();
-        let (title, hint) = if playing {
-            (
+        let [title, hint] = if playing {
+            [
                 desk.say("Brak funkcji", "No controls"),
                 desk.say("Sprawdź Ekran w CabBridge", "Check Screen in CabBridge"),
-            )
-        } else if desk.links().any() {
-            (
-                desk.say("Czekam na SimRail", "Waiting for SimRail"),
-                desk.say(
-                    "Włącz External input w SimRail",
-                    "Enable External input in SimRail",
-                ),
-            )
+            ]
         } else {
-            (
-                desk.say("Czekam na CabBridge", "Waiting for CabBridge"),
-                desk.say("Połącz pulpit w aplikacji", "Connect the desk in the app"),
-            )
+            waiting(desk.config.language, desk.links().any())
         };
         let setup = !playing && desk.setup_password().is_some();
         let y = if setup { 80 } else { 153 };

@@ -293,13 +293,13 @@ mod tests {
         let before = settled(&mut window);
         window.key_press(egui::Key::ArrowRight);
         wait(&mut window, "arrow", |window| shown(window) != before);
-        // The settings are the fifth page, a press opens them also without a game.
+        // The settings are the sixth page, a press opens them also without a game.
         window.key_press(egui::Key::ArrowLeft);
-        for _ in 0..3 {
+        for _ in 0..4 {
             window.key_press(egui::Key::ArrowRight);
         }
         wait(&mut window, "settings", |window| {
-            window.state().virtual_desk.menu == 4
+            window.state().virtual_desk.menu == 5
         });
         let before = settled(&mut window);
         window

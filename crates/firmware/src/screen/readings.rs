@@ -5,7 +5,7 @@ use crate::assets::{DIAL_24, INFO_24, KEY_24, LEVER_24, LIGHT_24, LINK_24, POWER
 use crate::buttons::Buttons;
 use crate::config::UsedLever;
 use crate::desk::{Desk, VERSION};
-use crate::drawing::{Area, Color, Mask, Size, area, label};
+use crate::drawing::{Area, Canvas, Color, Mask, Size, area, label};
 use crate::lever::{LeverConfig, Position};
 use crate::motor::{MotorFault, MotorState, MotorView};
 use crate::platform::Platform;
@@ -14,11 +14,11 @@ use crate::wifi::WifiState;
 use alloc::format;
 use alloc::string::String;
 
-struct Tile<'a> {
-    icon: &'static Mask,
-    title: &'a str,
-    value: &'a str,
-    color: Color,
+pub(super) struct Tile<'a> {
+    pub(super) icon: &'static Mask,
+    pub(super) title: &'a str,
+    pub(super) value: &'a str,
+    pub(super) color: Color,
 }
 
 const fn position(at: Position) -> i32 {
@@ -40,35 +40,82 @@ pub fn percent(lever: &LeverConfig, at: Position) -> i32 {
     }
 }
 
-impl Screen {
-    /// Two tiles beside each other.
-    fn tile(&mut self, number: i32, tile: &Tile<'_>) {
-        const SPACE: i32 = 8;
-        const ACROSS: i32 = (WIDE - SPACE) / 2;
-        const HEIGHT: i32 = 73;
-        let x = LEFT + number % 2 * (ACROSS + SPACE);
-        let y = TOP + EDGE + number / 2 * (HEIGHT + SPACE);
-        self.canvas.card(area(x, y, ACROSS, HEIGHT), false);
-        let ui = &mut self.canvas;
+/// Where a lever stands, as the driver reads it.
+pub(super) fn value_text(lever: &LeverConfig, at: Option<Position>) -> String {
+    match at {
+        None => "--".into(),
+        Some(at) if lever.cruise_from_stop() && at <= Position::NEUTRAL => "OFF".into(),
+        Some(at) => format!("{}%", percent(lever, at)),
+    }
+}
+
+/// Where a lever is on its way.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Travel {
+    /// From 0 to 1000.
+    pub at: i32,
+    /// It has its zero in the middle.
+    pub centered: bool,
+}
+
+impl Travel {
+    pub(super) fn of(lever: &LeverConfig, at: Position) -> Self {
+        let cruise = lever.cruise_from_stop();
+        Self {
+            at: if cruise {
+                percent(lever, at) * 10
+            } else {
+                position(at) * 1000 / FULL
+            },
+            centered: !cruise && lever.neutral.is_some(),
+        }
+    }
+}
+
+impl Canvas {
+    /// A name above its value.
+    pub(super) fn tile(&mut self, place: Area, tile: &Tile<'_>) {
+        let Area { x, y, w, h } = place;
+        let ui = self;
+        ui.card(place, false);
         let look = ui.look();
-        ui.draw(tile.icon, x + 12, y + 12, look.secondary);
-        let title = label(x + 44, y + 24, ACROSS - 56, Size::S16, look.secondary);
+        let middle = y + h / 3;
+        ui.draw(tile.icon, x + 12, middle - 12, look.secondary);
+        let title = label(x + 44, middle, w - 56, Size::S16, look.secondary);
         ui.text(tile.title, &title);
-        let value = label(x + 14, y + 53, ACROSS - 28, Size::S22, tile.color);
+        let value = label(x + 14, y + h * 8 / 11, w - 28, Size::S22, tile.color);
         ui.text(tile.value, &value);
     }
 
+    /// A bar from the zero of a lever to where it is.
+    pub(super) fn travel(&mut self, bar: Area, travel: Option<Travel>) {
+        let Area { x: start, y, w, h } = bar;
+        let ui = self;
+        let look = ui.look();
+        ui.round(bar, h / 2, look.border);
+        let Some(Travel { at, centered }) = travel else {
+            return;
+        };
+        let x = at * w / 1000;
+        let zero = if centered { w / 2 } else { 0 };
+        let filled = area(start + x.min(zero), y, (x - zero).abs().max(1), h);
+        ui.fill(filled, look.accent);
+        if centered {
+            ui.fill(area(start + zero - 1, y - 2, 2, h + 4), look.secondary);
+        }
+        ui.round(area(start + x - 2, y - 4, 4, h + 8), 2, look.ink);
+    }
+}
+
+impl Screen {
     pub(super) fn draw_status<P: Platform>(&mut self, desk: &mut Desk<P>, state: &InputState) {
+        const SPACE: i32 = 8;
+        const ACROSS: i32 = (WIDE - SPACE) / 2;
+        const HEIGHT: i32 = 73;
         self.canvas.clear_body();
         let look = self.canvas.look();
         let links = desk.links();
-        let link = if links.stream {
-            "Wi-Fi"
-        } else if links.cable {
-            "USB"
-        } else {
-            desk.say("Brak", "None")
-        };
+        let link = links.name().unwrap_or_else(|| desk.say("Brak", "None"));
         let wifi = desk.wifi_status();
         let levers = lever_count(desk, state);
         let all_work = levers.working == levers.all;
@@ -130,7 +177,10 @@ impl Screen {
             },
         ];
         for (number, tile) in (0..).zip(&tiles) {
-            self.tile(number, tile);
+            let x = LEFT + number % 2 * (ACROSS + SPACE);
+            let y = TOP + EDGE + number / 2 * (HEIGHT + SPACE);
+            let place = area(x, y, ACROSS, HEIGHT);
+            self.canvas.tile(place, tile);
         }
         if state.supply.lamps {
             self.navigation(desk);
@@ -164,7 +214,9 @@ impl Screen {
             }
             if count <= 2 {
                 let at = state.axes.get(used.number).copied().flatten();
-                self.draw_travel(used.lever, at, y + 86);
+                let travel = at.map(|at| Travel::of(used.lever, at));
+                self.canvas
+                    .travel(area(LEFT + 14, y + 86, WIDE - 28, 8), travel);
             }
         }
         self.navigation(desk);
@@ -180,16 +232,7 @@ impl Screen {
         let lever = used.lever;
         let status = state.levers.get(used.number).map(|lever| lever.status);
         let at = state.axes.get(used.number).copied().flatten();
-        let value = at.map_or_else(
-            || String::from("--"),
-            |at| {
-                if lever.cruise_from_stop() && at <= Position::NEUTRAL {
-                    "OFF".into()
-                } else {
-                    format!("{}%", percent(lever, at))
-                }
-            },
-        );
+        let value = value_text(lever, at);
         let cruise = lever.cruise_from_stop();
         let icon = if cruise { &DIAL_24 } else { &LEVER_24 };
         let status = status.unwrap_or_default();
@@ -198,7 +241,7 @@ impl Screen {
             31..=60 => (place.y + 17, Size::S22),
             _ => (place.y + 27, Size::S32),
         };
-        let name = format!("{} {}", desk.say("Dźwignia", "Lever"), used.number + 1);
+        let name = desk.config.lever_name(used.number);
         let ui = &mut self.canvas;
         let look = ui.look();
         let good = status == LeverStatus::Ok;
@@ -236,29 +279,6 @@ impl Screen {
             self.canvas
                 .text(&format!("{} C", temperature.celsius()), &place);
         }
-    }
-
-    /// A bar from neutral to where the lever is.
-    fn draw_travel(&mut self, lever: &LeverConfig, at: Option<Position>, y: i32) {
-        const START: i32 = LEFT + 14;
-        const LENGTH: i32 = WIDE - 28;
-        let ui = &mut self.canvas;
-        let look = ui.look();
-        ui.round(area(START, y, LENGTH, 8), 4, look.border);
-        let Some(at) = at else {
-            return;
-        };
-        let cruise = lever.cruise_from_stop();
-        let x = if cruise {
-            percent(lever, at) * LENGTH / 100
-        } else {
-            position(at) * LENGTH / FULL
-        };
-        let centered = !cruise && lever.neutral.is_some();
-        let zero = if centered { LENGTH / 2 } else { 0 };
-        let length = (x - zero).abs().max(1);
-        ui.fill(area(START + x.min(zero), y, length, 8), look.accent);
-        ui.round(area(START + x - 2, y - 4, 4, 16), 2, look.ink);
     }
 
     pub(super) fn draw_buttons<P: Platform>(&mut self, desk: &Desk<P>, state: &InputState) {

@@ -347,7 +347,7 @@ fn a_supply_that_fails_is_told_from_a_weak_one() {
 #[test]
 fn a_magnet_is_checked_for_place_and_strength() {
     let magnet = |verdict, value, fix, damage: fn(&mut Desk)| {
-        fault(verdict, "Lever 1", value, fix, |d| {
+        fault(verdict, "Drive", value, fix, |d| {
             d.magnet();
             damage(d);
         });
@@ -373,7 +373,7 @@ fn a_magnet_is_checked_for_place_and_strength() {
     magnet(Warn, "", "loose", |d| {
         (0..200).for_each(|_| d.health.levers[0].lose());
     });
-    fault(Warn, "Lever 1", "noise 12", "swings", |d| {
+    fault(Warn, "Drive", "noise 12", "swings", |d| {
         d.health.levers[0] = moved(12);
     });
 }

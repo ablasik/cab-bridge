@@ -425,7 +425,7 @@ fn the_page_has_no_own_script() {
     }
 }
 
-/// Behind "Dźwignia 1: " on the screen, and in the menu.
+/// Behind "Hamulec 2: " on the screen, and in the menu.
 #[test]
 fn the_texts_of_motors_and_feels_fit_on_the_screen() {
     for text in MotorFault::ALL.map(MotorFault::text) {

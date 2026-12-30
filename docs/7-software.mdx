@@ -313,6 +313,12 @@ record its traffic.
 `$S,1|C,<checksum>\n` says that CabBridge is connected to the game. It comes once a second. While it does, the desk refuses to
 calibrate a lever, to change its type and to switch its emergency brake zone on or off, from a browser or from CabBridge. The settings page then saves nothing at all, because the desk restarts after that.
 
+#### Vehicle
+
+`$V,<name>|C,<checksum>\n` is the name of the vehicle in the active profile, up to 24 characters. CabBridge sends it once a second,
+also without the game. The first page of the screen has it as its title, and "CabBridge" after three seconds without it. Older
+firmware ignores the line.
+
 #### Vehicle functions on the screen
 
 CabBridge also sends the `screenControls` of the profile, up to 32, and keeps their values, because
@@ -551,7 +557,7 @@ It exports the outside of the assembled desk, including the 18 rings and movable
 Dimensions and pivots are in millimetres. The GLB carries the SolidCraft material names, linearised base colours, opacity and explicit roughness and metallic factors from the public document. For materials without PBR data, the exporter supplies finish estimates. Mirrored and repeated bodies inherit their source material. The exporter rejects mixed materials in a single mesh.
 The app adds grain normals to PETG, studio reflections, shadows, ambient occlusion and bloom. The live LCD replaces the CAD image. Lamp commands and selection affect emission independently of the unlit ring colours.
 
-The view follows the first installed module on each side. With controller settings available, angles come from the calibrated encoder endpoints. Otherwise the view uses the first two raw serial axes. A missing reading shows a dash. The controller reports knob phases from power-up, modulo 24 clicks, and switch presses. The small inward motion of a pressed button or knob is illustrative. Firmware 3.2 reports lamp commands after the port limit. The sidebar shows the gauges of the active profile. The LCD is drawn by the code of the firmware (`Functions` in `crates/firmware/src/screen/vehicle.rs`), from the vehicle rows that firmware 3.2 reports and from the profile. On other pages of the desk it shows the list at rest. It never requests the screen buffer, which can include a Wi-Fi password.
+The view follows the first installed module on each side. With controller settings available, angles come from the calibrated encoder endpoints. Otherwise the view uses the first two raw serial axes. A missing reading shows a dash. The controller reports knob phases from power-up, modulo 24 clicks, and switch presses. The small inward motion of a pressed button or knob is illustrative. Firmware 3.2 reports lamp commands after the port limit. The sidebar shows the gauges of the active profile. The LCD is drawn by the code of the firmware (`Functions` in `crates/firmware/src/screen/vehicle.rs`), from the vehicle rows that firmware 3.2 reports and from the profile. On other pages of the desk it shows the first page (`Home` in `crates/firmware/src/screen/home.rs`), with what the app knows of the levers and the game. It never requests the screen buffer, which can include a Wi-Fi password.
 
 #### Virtual desk
 
@@ -586,7 +592,7 @@ the full string and uses a smaller face if a translation needs more room. Icons 
 of known vehicle functions. Unrecognized labels use the action type. Icons never determine what
 a press sends.
 
-Check the five pages on hardware in both languages. Try a full list, a single control, a long
+Check the six pages on hardware in both languages. Try a full list, a single control, a long
 label with accents, confirmation and cancellation, and a disconnected desk. The host simulator
 checks command order and text. It cannot measure viewing angles, display latency or brightness.
 

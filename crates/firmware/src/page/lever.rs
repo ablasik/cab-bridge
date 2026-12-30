@@ -93,7 +93,7 @@ impl Page<'_> {
                 div .views {
                     @for other in all {
                         label .view for={ "view" (other) } {
-                            @if self.shown.lever(*other).is_some() { (self.t("Lever")) " " (other + 1) } @else { "+ " (self.t("Add")) }
+                            @if self.shown.lever(*other).is_some() { (self.shown.lever_name(*other)) } @else { "+ " (self.t("Add")) }
                         }
                     }
                 }

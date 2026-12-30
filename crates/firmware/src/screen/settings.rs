@@ -55,7 +55,7 @@ enum Section {
 impl Section {
     fn title<P: Platform>(self, desk: &Desk<P>) -> String {
         match self {
-            Self::Lever(number) => format!("{} {}", desk.say("Dźwignia", "Lever"), number + 1),
+            Self::Lever(number) => desk.config.lever_name(number),
             Self::Screen => desk.say("Ekran", "Screen").into(),
             Self::Sound => desk.say("Dźwięk", "Sound").into(),
             Self::Buttons => desk.say("Przyciski", "Buttons").into(),
@@ -582,8 +582,12 @@ impl Screen {
             Theme::Dark => dark,
             Theme::Light => light,
         };
-        let [title, of] = [desk.say("Dźwignia", "Lever"), desk.say("Krok", "Step")];
-        let title = format!("{title} {}    {of} {}/{total}", number + 1, step + 1);
+        let name = desk.config.lever_name(number);
+        let title = format!(
+            "{name}    {} {}/{total}",
+            desk.say("Krok", "Step"),
+            step + 1
+        );
         let ui = &mut self.canvas;
         let look = ui.look();
         ui.picture(picture, PICTURE, 94);
