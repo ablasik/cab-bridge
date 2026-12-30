@@ -1,10 +1,8 @@
-# Builds the Windows installer and the firmware. A tag such as v0.1.0 also makes a draft of a release: nobody sees it before
-# the owner publishes it by hand. Started by hand it only builds and keeps the files for some days.
+# Builds the Windows installer and the firmware, only when started by hand, and keeps the files for some days. Started on a
+# tag such as v0.1.0 it also makes a draft of a release: nobody sees it before the owner publishes it by hand.
 name: Release
 
 on:
-    push:
-        tags: ['v*']
     workflow_dispatch:
 
 permissions:
@@ -18,7 +16,7 @@ jobs:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
             - uses: arduino/setup-arduino-cli@b3cda96fddef6af6c56b4c5efb5c47e2357935db # v2.1.0
               with:
-                  version: 1.4.1
+                  version: 1.6.1
             - run: rustup update stable
             - run: cargo test --locked -p dragon-bridge-tools --test board_prints
             - run: cargo tool test-firmware

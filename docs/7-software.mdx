@@ -38,7 +38,9 @@ Every warning is an error, of the compiler (`.cargo/config.toml`) and of Clippy.
 
 `cargo tool check` needs `rustup target add wasm32-unknown-unknown` once, for the website, and [cargo-deny](https://embarkstudios.github.io/cargo-deny/), such as from `brew install cargo-deny`: it looks up known faults of the crates, so it needs the internet. The app writes its log into `dragon-bridge.log` in its data folder: `%APPDATA%\com.dragonbridge.app` on Windows, `~/Library/Application Support/com.dragonbridge.app` on macOS, `~/.local/share/com.dragonbridge.app` on Linux.
 
-A tag such as `v0.1.0` on GitHub builds the Windows installer and the firmware, and puts both into a draft of a release ([release.yml](../.github/workflows/release.yml)).
+The workflow [release.yml](../.github/workflows/release.yml) on GitHub builds the Windows installer and the firmware. It starts only by hand. Started on a tag such as `v0.1.0`, it also puts both into a draft of a release.
+
+The same source gives the same image only with the same `arduino-cli`: 1.6 links the libraries in another order than 1.4. On macOS five bytes in the first block of the `.uf2` differ as well, because the core brings an older `picotool` there. The code is the same.
 
 ## Files of the firmware
 
