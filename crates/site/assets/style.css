@@ -2,36 +2,37 @@
 :root {
     color-scheme: light dark;
     --bg: oklch(1 0 0);
-    --field: oklch(0.972 0.006 255);
-    --ink: oklch(0.24 0.035 262);
-    --soft: oklch(0.46 0.03 260);
-    --line: oklch(0.897 0.014 255);
-    --blue: oklch(0.38 0.085 260);
-    --on-blue: oklch(0.99 0 0);
-    --edge: oklch(0.8 0.014 255);
-    --ring: oklch(0.5 0.1 260);
-    --hover: oklch(0.9 0.035 258);
+    --field: #f4f4f2;
+    --ink: #1a1b1d;
+    --soft: #5a5c61;
+    --line: #dcdcd9;
+    --primary: #232427;
+    --on-primary: #ffffff;
+    --edge: #bbbcb8;
+    --ring: #5a5c61;
+    --hover: #e6e6e3;
     --bad: oklch(0.55 0.2 27);
-    --desk: #34507d;
-    --black: #17191d;
-    --cap: oklch(0.8 0.155 82);
-    --on-cap: oklch(0.22 0.03 80);
+    --desk: #232427;
+    --black: #17181a;
+    --cap: #f0b429;
+    --on-cap: #1a1b1d;
     --din:
         'DIN Alternate', Bahnschrift, 'Roboto Condensed', 'Arial Narrow',
         sans-serif;
 }
 @media (prefers-color-scheme: dark) {
     :root {
-        --bg: oklch(0.285 0.024 262);
-        --field: oklch(0.235 0.022 262);
-        --ink: oklch(0.95 0.006 255);
-        --soft: oklch(0.76 0.02 258);
-        --line: oklch(0.38 0.025 262);
-        --blue: oklch(0.7 0.115 257);
-        --on-blue: oklch(0.17 0.03 262);
-        --edge: oklch(0.44 0.026 262);
-        --ring: oklch(0.7 0.115 257);
-        --hover: oklch(0.38 0.05 260);
+        --bg: #242528;
+        --field: #191a1c;
+        --ink: #f1f1ef;
+        --soft: #b2b3b5;
+        --line: #3d3f43;
+        --primary: #f1f1ef;
+        --on-primary: #17181a;
+        --edge: #5d5f65;
+        --ring: #b2b3b5;
+        --hover: #383a3e;
+        --desk: #484a50;
         --bad: oklch(0.7 0.18 27);
     }
 }
@@ -85,7 +86,7 @@ p {
     max-width: 68ch;
 }
 a:where(:not(.button)) {
-    color: var(--blue);
+    color: var(--primary);
 }
 code {
     font-size: 0.92em;
@@ -107,7 +108,7 @@ footer :focus-visible {
 }
 /* The stage is light in both. */
 .stage a:where(:not(.button)) {
-    color: #161a21;
+    color: #1a1b1d;
 }
 code,
 pre {
@@ -163,7 +164,7 @@ input[type='number'] {
     width: 20px;
     height: 20px;
     margin: 0;
-    accent-color: var(--blue);
+    accent-color: var(--primary);
     cursor: pointer;
 }
 .table {
@@ -194,21 +195,18 @@ footer {
     color: #fff;
     text-decoration: none;
 }
-.logo {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 28px;
-    height: 28px;
-    border-radius: 22%;
-    background: var(--desk);
-    color: #fff;
-}
 .brand {
     display: flex;
     align-items: center;
     gap: 10px;
-    font-size: 21px;
+}
+.mark svg {
+    width: 32px;
+    height: 32px;
+}
+.word svg {
+    height: 27px;
+    width: auto;
 }
 .top nav {
     display: flex;
@@ -232,8 +230,8 @@ footer {
     align-items: center;
     gap: 24px;
     padding-block: clamp(24px, 4vw, 56px);
-    background: linear-gradient(#d5dfee, #aebfda);
-    color: #161a21;
+    background: linear-gradient(#efefec, #d3d3d0);
+    color: #1a1b1d;
 }
 .hero img {
     width: 100%;
@@ -259,7 +257,7 @@ footer {
 .hero .links a:not(.main) {
     background: #ffffffb8;
     border-color: #ffffff;
-    color: #161a21;
+    color: #1a1b1d;
 }
 .status {
     padding-block: 26px;
@@ -279,7 +277,7 @@ footer {
 }
 .three strong {
     font-size: clamp(34px, 4.4vw, 56px);
-    color: var(--blue);
+    color: var(--primary);
 }
 .three p {
     margin-top: 8px;
@@ -313,7 +311,7 @@ dd {
 footer {
     padding-block: 22px;
     background: var(--black);
-    color: #c4cbd8;
+    color: #c9cacb;
 }
 footer a {
     color: inherit;
@@ -333,8 +331,8 @@ footer p {
 
 .stage {
     position: relative;
-    background: radial-gradient(circle at 50% 35%, #e3e9f3, #b9c6dc);
-    color: #161a21;
+    background: radial-gradient(circle at 50% 35%, #f5f5f3, #cfcfcb);
+    color: #1a1b1d;
     min-height: 320px;
 }
 .scene {
@@ -373,7 +371,7 @@ footer p {
     right: 14px;
     bottom: 12px;
     background: #fff;
-    color: #161a21;
+    color: #1a1b1d;
     border-color: #fff;
 }
 #guide {
@@ -405,7 +403,7 @@ footer p {
     color: #fff;
 }
 #guide > nav a[aria-current] small {
-    color: #dbe4f3;
+    color: #dcdcd9;
 }
 .step {
     overflow-y: auto;

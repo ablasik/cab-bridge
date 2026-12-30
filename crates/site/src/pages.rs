@@ -46,16 +46,15 @@ const FACTS: [&str; 8] = [
     "Input",
 ];
 
-/// DragonBridge logo: a D from a pillar and an arch of a bridge. The same shapes are in favicon.svg.
+/// The logo: the same files as in the app.
 fn brand() -> Html {
+    const MARK: &str = include_str!("../../app/assets/mark.svg");
+    const WORD: &str = include_str!("../../app/assets/wordmark.svg");
+    // The colour in both files that stands for the one of the place.
+    let drawn = |svg: &str, colour| Html::from_already_escaped(svg.replace("#000001", colour));
     html! {
-        span.logo aria-hidden="true" {
-            svg viewBox="160 160 704 704" width="19" height="19" {
-                path fill="var(--cap)" d="M232 208H352V816H232Z" {}
-                path fill="currentColor" d="M408 208H488A304 304 0 0 1 488 816H408V696H488A184 184 0 0 0 488 328H408Z" {}
-            }
-        }
-        "DragonBridge"
+        span.mark aria-hidden="true" { (drawn(MARK, "#3d3f44")) }
+        span.word role="img" aria-label="CabBridge" { (drawn(WORD, "#fff")) }
     }
 }
 
