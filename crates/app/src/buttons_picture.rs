@@ -1,15 +1,15 @@
-//! The panel of the desk from above and the buttons that are not in it.
+//! The buttons that the 3D desk does not have.
 
 use std::collections::BTreeSet;
 
 use cab_bridge::models::MAX_BUTTONS;
 use egui::{
-    Button, Color32, Rect, Sense, Stroke, StrokeKind, UiBuilder, pos2,
+    Button, Rect, Stroke, StrokeKind, UiBuilder, pos2,
     text::{LayoutJob, TextWrapping},
     vec2,
 };
 
-use crate::desk_buttons::{DESK_BUTTONS, DeskButton, EMERGENCY_BUTTON, name_of};
+use crate::desk_buttons::{DESK_BUTTONS, EMERGENCY_BUTTON, name_of};
 use crate::i18n::tr;
 use crate::number::byte;
 use crate::page::Cx;
@@ -30,14 +30,14 @@ pub struct Buttons {
     pub desk: bool,
     /// The chosen button.
     pub index: Option<u8>,
-    /// Buttons that are not in the picture: contacts of other modules, or the whole button panel.
+    /// Buttons that the 3D desk does not have: contacts of other modules, or the whole button panel.
     pub others: Vec<u8>,
 }
 
 impl Buttons {
     pub fn of(cx: &Cx<'_>) -> Self {
         let desk = twin::is_desk(cx.v);
-        let in_picture = |i: u8| desk && DESK_BUTTONS.iter().any(|b| b.index == i);
+        let on_desk = |i: u8| desk && DESK_BUTTONS.iter().any(|b| b.index == i);
         let profile = cx.draft.profile(cx.v);
         // A contact without a function shows up when it is pressed, and stays while it is selected.
         let mut others: BTreeSet<u8> = profile
@@ -51,7 +51,7 @@ impl Buttons {
             }));
         }
         others.extend(cx.nav.button);
-        others.retain(|&i| !in_picture(i));
+        others.retain(|&i| !on_desk(i));
         let others: Vec<u8> = others.into_iter().collect();
         Self {
             desk,
@@ -61,101 +61,35 @@ impl Buttons {
     }
 }
 
-pub fn show(ui: &mut egui::Ui, cx: &mut Cx<'_>, chosen: &Buttons) {
+/// The buttons that the 3D desk does not have, below it. Returns the space for the desk, None when there is none.
+pub fn show(ui: &mut egui::Ui, cx: &mut Cx<'_>, chosen: &Buttons) -> Option<Rect> {
     let whole = ui.max_rect();
-    let floor = Palette::get().floor;
-    ui.painter().rect_filled(whole, 0.0, floor);
-    let free = Rect::from_min_max(
+    if chosen.desk && chosen.others.is_empty() {
+        return Some(whole);
+    }
+    let mut free = Rect::from_min_max(
         pos2(whole.left() + INSET, whole.top() + HEAD),
         pos2(whole.right() - INSET, whole.bottom() - DOCK),
     );
-    let below = if chosen.desk {
-        // As high as the cards need, the picture gets the rest.
+    let mut desk = None;
+    if chosen.desk {
+        // As high as the cards need, the desk gets the rest.
         let rows = chosen.others.len().div_ceil(columns(free.width()));
-        let extra = if rows == 0 {
-            0.0
-        } else {
-            EXTRA.min(TITLE + rows as f32 * (CARD + GAP))
-        };
-        let (picture, rest) = free.split_top_bottom_at_y(free.bottom() - extra);
-        panel(ui, cx, chosen.index, picture, floor);
-        rest
-    } else {
-        free
-    };
-    if !chosen.desk || !chosen.others.is_empty() {
-        ui.scope_builder(UiBuilder::new().max_rect(below), |ui| {
-            ui.set_clip_rect(below);
-            egui::ScrollArea::vertical()
-                .id_salt("other-buttons")
-                .auto_shrink(false)
-                .show(ui, |ui| others(ui, cx, chosen));
-        });
+        let cards = EXTRA.min(TITLE + rows as f32 * (CARD + GAP));
+        free.set_top(free.bottom() - cards);
+        desk = Some(whole.with_max_y(free.top() - GAP));
     }
-}
-
-/// The desk from above. Buttons light up like the real ones.
-fn panel(ui: &egui::Ui, cx: &mut Cx<'_>, selected: Option<u8>, area: Rect, floor: Color32) {
-    let p = Palette::get();
-    let width = area.width().min(area.height() * 1.6);
-    let rect = Rect::from_center_size(area.center(), vec2(width, width / 1.6));
-    egui::Image::new(egui::include_image!("../assets/panel.webp")).paint_at(ui, rect);
-    ui.interact(rect, ui.scope_id().with("panel"), Sense::hover())
-        .widget_info(|| {
-            egui::WidgetInfo::labeled(egui::Role::Image, true, tr("Buttons of the desk"))
-        });
-    // The picture ends in the middle of the desk: let it run into the background.
-    let mut fade = egui::Mesh::default();
-    let top = rect.bottom() - rect.height() * 0.12;
-    for (y, color) in [(top, Color32::TRANSPARENT), (rect.bottom(), floor)] {
-        fade.colored_vertex(pos2(rect.left(), y), color);
-        fade.colored_vertex(pos2(rect.right(), y), color);
-    }
-    fade.add_triangle(0, 1, 2);
-    fade.add_triangle(1, 2, 3);
-    ui.painter().add(fade);
-
-    let profile = cx.draft.profile(cx.v);
-    let mut clicked = None;
-    for DeskButton { index, name, x, y } in DESK_BUTTONS {
-        let centre = rect.min + vec2(x / 100.0 * width, y / 100.0 * rect.height());
-        let radius = width * 0.028;
-        let at = Rect::from_center_size(centre, vec2(2.0 * radius, 2.0 * radius));
-        let button = ui.interact(at, ui.scope_id().with(("desk", index)), Sense::click());
-        let on = selected == Some(index);
-        button.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, tr(name)));
-        let ring = |radius: f32, width: f32, color: Color32| {
-            ui.painter()
-                .circle_stroke(centre, radius, Stroke::new(width, color));
-        };
-        if cx.v.port.is_some() && cx.v.controller.is_button_pressed(index) {
-            ui.painter()
-                .circle_filled(centre, radius, Color32::from_white_alpha(90));
-        }
-        let lamp = profile.and_then(|p| {
-            p.leds.iter().find(|l| {
-                l.button == Some(index) && cx.v.simulator.lamps.get(&l.mqtt_topic) == Some(&true)
-            })
-        });
-        if let Some(lamp) = lamp {
-            let color = twin::color(lamp.color);
-            ring(radius * 0.7, 9.0, color.gamma_multiply(0.3));
-            ring(radius * 0.7, 4.0, color);
-        }
-        if on {
-            ring(radius + 2.0, 4.0, p.live);
-        } else if button.has_focus() {
-            ring(radius + 1.5, 3.0, p.primary);
-        } else if button.hovered() {
-            ring(radius + 1.5, 3.0, Color32::from_white_alpha(166));
-        }
-        if button.clicked() {
-            clicked = Some(index);
-        }
-    }
-    if clicked.is_some() {
-        cx.nav.button = clicked;
-    }
+    let below = whole.with_min_y(desk.map_or(whole.top(), |d| d.bottom()));
+    let floor = Palette::get().floor;
+    ui.painter().rect_filled(below, 0.0, floor);
+    ui.scope_builder(UiBuilder::new().max_rect(free), |ui| {
+        ui.set_clip_rect(free);
+        egui::ScrollArea::vertical()
+            .id_salt("other-buttons")
+            .auto_shrink(false)
+            .show(ui, |ui| others(ui, cx, chosen));
+    });
+    desk
 }
 
 /// How many cards fit beside each other.

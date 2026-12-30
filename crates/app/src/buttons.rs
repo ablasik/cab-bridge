@@ -60,15 +60,10 @@ impl Content for Buttons {
         self.reveal = true;
     }
 
-    fn picture(&mut self, ui: &mut egui::Ui, cx: &mut Cx<'_>) -> bool {
+    fn picture(&mut self, ui: &mut egui::Ui, cx: &mut Cx<'_>) -> Option<egui::Rect> {
         self.follow(cx);
         let chosen = Chosen::of(cx);
-        // The 3D desk has no place for the buttons of other modules.
-        if !cx.nav.flat && chosen.desk && chosen.others.is_empty() {
-            return false;
-        }
-        buttons_picture::show(ui, cx, &chosen);
-        true
+        buttons_picture::show(ui, cx, &chosen)
     }
 
     fn show(&mut self, ui: &mut egui::Ui, cx: &mut Cx<'_>) {

@@ -38,7 +38,7 @@ the train back.
 
 ## What it does
 
-- **Shows a digital twin of the desk.** Pick a lever, button or the LCD on the 3D model. Switch to 2D for a fixed view.
+- **Shows a digital twin of the desk.** Pick a lever, button or the LCD on the 3D model.
 - **Sets up levers in the app.** Range, neutral zone and an emergency brake at the end of the travel, with a live preview.
 - **Lights the lamps** of the buttons with the train: SHP, CA, doors, ETCS.
 - **Organizes the LCD menu.** Drag vehicle functions into order or use the arrow buttons. Hide any you do not need.

@@ -33,34 +33,28 @@ pub fn show(
     } = split_panel(ui.max_rect());
     ui.scope_builder(UiBuilder::new().max_rect(stage), |ui| {
         let modular = demo.is_on() || twin::is_desk(cx.v);
-        let replaced = !demo.is_on()
-            && match panel.as_deref_mut() {
-                Some(page) => page.picture(ui, cx),
-                None if !modular => {
-                    // Without the first one, the whole desk.
-                    let parts: Vec<_> = entries(cx).into_iter().skip(1).collect();
-                    desk_stage::list(ui, cx, &parts);
-                    true
-                }
-                None => false,
-            };
-        // The first page, and one without a flat picture of its own.
-        let flat = !replaced && !demo.is_on() && cx.nav.flat;
-        if flat {
-            desk_stage::flat(ui, cx);
-        } else if !replaced {
+        // What is left for the 3D desk. The demo has no use for other buttons, and no other page.
+        let free = match panel.as_deref_mut() {
+            Some(page) if !demo.is_on() => page.picture(ui, cx),
+            _ => Some(stage),
+        };
+        let solid = free.filter(|_| modular);
+        if let Some(free) = solid {
             // The demo keeps its controls below the picture, above the dock.
             let below = if demo.is_on() { 218.0 } else { 0.0 };
-            let (above, controls) = stage.split_top_bottom_at_y(stage.bottom() - below);
+            let (above, controls) = free.split_top_bottom_at_y(free.bottom() - below);
             ui.scope_builder(UiBuilder::new().max_rect(above), |ui| picture(ui, cx, demo));
             if demo.is_on() {
                 let controls = controls.with_max_y(controls.bottom() - INSET - 62.0);
                 let controls = controls.shrink2(vec2(INSET, 0.0));
                 ui.scope_builder(UiBuilder::new().max_rect(controls), |ui| demo.show(ui));
             }
+        } else if free.is_some() {
+            // Another controller has no picture. Without the first one, the whole desk.
+            let parts: Vec<_> = entries(cx).into_iter().skip(1).collect();
+            desk_stage::list(ui, cx, &parts);
         }
-        let switch = modular.then_some(!replaced && !flat);
-        head(ui, stage, cx, demo.is_on(), switch);
+        head(ui, stage, cx, demo.is_on(), solid.is_some());
         dock(ui, stage, cx);
     });
     kit::side_panel(ui, right);
@@ -181,8 +175,8 @@ fn custom_haptics(ui: &mut egui::Ui, cx: &Cx<'_>) {
     ui.add_space(16.0);
 }
 
-/// `solid` is whether the desk is shown in 3D, None for a controller that has no 3D picture.
-fn head(ui: &mut egui::Ui, stage: Rect, cx: &mut Cx<'_>, demo: bool, solid: Option<bool>) {
+/// `solid` is whether the desk is shown in 3D.
+fn head(ui: &mut egui::Ui, stage: Rect, cx: &mut Cx<'_>, demo: bool, solid: bool) {
     let p = Palette::get();
     let head = Rect::from_min_size(
         stage.min + vec2(INSET, INSET),
@@ -219,15 +213,8 @@ fn head(ui: &mut egui::Ui, stage: Rect, cx: &mut Cx<'_>, demo: bool, solid: Opti
         {
             cx.nav.go(Page::Telemetry);
         }
-        // Buttons of other modules and other controllers have only the flat picture.
-        if let Some(solid) = solid.filter(|solid| !demo && (*solid || cx.nav.flat)) {
-            let other = if solid { "2D" } else { "3D" };
-            if kit::button(ui, other, kit::Button::Normal).clicked() {
-                cx.nav.flat = solid;
-            }
-        }
     });
-    if solid != Some(true) {
+    if !solid {
         return;
     }
     let at = at.translate(vec2(0.0, 44.0));

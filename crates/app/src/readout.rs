@@ -110,13 +110,6 @@ pub fn decimal(number: String, lang: Language) -> String {
     }
 }
 
-/// The picture that fits a position.
-pub fn frame_at(raw: i32, frames: usize) -> usize {
-    let raw = if raw < 0 { AXIS_CENTER } else { raw };
-    let at = index(round(place_on_axis(raw) * (frames - 1) as f64));
-    at.min(frames - 1)
-}
-
 /// Two levers swap what they do, so no function gets lost and none exists twice.
 pub fn assign_lever(profile: &mut ControllerProfile, lever: u8, from: u8) {
     for a in &mut profile.axes {
@@ -146,8 +139,6 @@ mod tests {
         assert_eq!(said(16383), ("100 %".into(), "Driving"));
         assert_eq!(said(0), ("100 %".into(), "Braking"));
         assert_eq!(said(-1), (String::new(), "Not calibrated"));
-        assert_eq!(frame_at(-1, 17), 8);
-        assert_eq!(frame_at(16383, 6), 5);
     }
 
     #[test]

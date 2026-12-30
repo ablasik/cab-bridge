@@ -72,7 +72,7 @@ fn a_pressed_button_is_selected() {
 }
 
 #[test]
-fn a_contact_of_another_module_shows_the_panel_picture() {
+fn a_contact_of_another_module_stands_below_the_desk() {
     let mut window = window(Language::Polish, Page::Buttons);
     window
         .state()
@@ -80,14 +80,14 @@ fn a_contact_of_another_module_shows_the_panel_picture() {
         .change(|v| v.controller.buttons = 1 << 20);
     window.run();
     assert_eq!(window.state().nav.button, Some(20));
-    window.get_by_label("Przyciski pulpitu");
+    window.get_by_label("Kamera");
     window.get_by_label("Na innych modułach");
     window.get_by_label("Nieużywane, Przycisk 20");
     window.state().link.change(|v| v.controller.buttons = 0);
     window.run();
-    window.get_by_label("Piasek").click();
+    window.state_mut().nav.button = Some(7);
     window.run();
-    assert_eq!(window.state().nav.button, Some(7));
+    assert!(window.query_by_label("Na innych modułach").is_none());
 }
 
 #[test]
@@ -99,7 +99,7 @@ fn another_controller_has_only_the_list_of_its_buttons() {
     });
     window.state_mut().nav.go(Page::Buttons);
     window.run();
-    assert!(window.query_by_label("Buttons of the desk").is_none());
+    assert!(window.query_by_label("Camera").is_none());
     assert!(window.query_by_label("Light").is_none());
     picture(&mut window, "buttons-other");
 }
@@ -111,7 +111,7 @@ fn pictures_in_both_themes_and_the_smallest_window() {
     window.get_by_label("Ciemny").click();
     window.run();
     picture(&mut window, "pl-dark");
-    // With lamps and the panel picture.
+    // With lamps and a button of another module.
     window.state().link.change(|v| {
         v.controller.buttons = 1 << 20;
         for led in &v.profile.as_ref().unwrap().leds {
@@ -119,11 +119,11 @@ fn pictures_in_both_themes_and_the_smallest_window() {
         }
     });
     window.run();
-    window.get_by_label("Piasek");
-    picture(&mut window, "pl-dark-panel");
+    window.get_by_label("Na innych modułach");
+    picture(&mut window, "pl-dark-others");
     window.set_size(egui::vec2(1024.0, 600.0));
     window.run();
-    picture(&mut window, "pl-small-panel");
+    picture(&mut window, "pl-small-others");
     window.get_by_label("Jasny").click();
     window.state_mut().nav.button = Some(6);
     window.run();

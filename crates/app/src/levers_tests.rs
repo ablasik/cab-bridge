@@ -132,7 +132,7 @@ fn the_haptics_tab_drafts_a_preset_and_opens_the_curve() {
 }
 
 #[test]
-fn a_foreign_controller_shows_pictures_of_its_levers() {
+fn a_foreign_controller_shows_a_list_of_its_parts() {
     let mut window = lever(Language::Polish, 0, false);
     window
         .state()
@@ -140,9 +140,10 @@ fn a_foreign_controller_shows_pictures_of_its_levers() {
         .change(|v| v.controller.axes = vec![12000, 0, -1]);
     window.run();
     assert!(window.query_by_label("Haptyka").is_none());
-    let shown = picture(&mut window, "levers-foreign");
-    // The photo in the middle of the stage is nearly white round the lever.
-    assert!(shown.get_pixel(300, 620).0[0] > 150);
+    assert!(window.query_by_label("Kamera").is_none());
+    // In the list and in the dock below it.
+    assert_eq!(window.get_all_by_label("Train Brake").count(), 2);
+    picture(&mut window, "levers-foreign");
 }
 
 #[test]

@@ -34,7 +34,6 @@ mod levers;
 mod levers_assignment;
 mod levers_calibration;
 mod levers_haptics;
-mod levers_picture;
 mod live;
 mod log_drawer;
 mod logo;
@@ -892,18 +891,8 @@ mod tests {
     }
 
     #[test]
-    fn the_desk_has_a_flat_picture_and_other_cameras() {
+    fn the_desk_has_other_cameras() {
         let mut window = window(Language::English, Page::Desk);
-        window.get_by_label("2D").click();
-        window.run();
-        picture(&mut window, "desk-flat");
-        window.get_by_label("Drive/Brake").click();
-        window.run();
-        assert_eq!(window.state().nav.page, Page::Levers);
-        picture(&mut window, "levers-flat");
-        window.get_by_label("3D").click();
-        window.state_mut().nav.go(Page::Desk);
-        window.run();
         window.state_mut().desk.look(Shot::Overhead);
         window.run();
         assert_eq!(window.state().desk.shot(), Shot::Overhead);

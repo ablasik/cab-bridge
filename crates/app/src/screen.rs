@@ -16,7 +16,8 @@ use cab_bridge_ui::Palette;
 #[derive(Default)]
 pub struct Screen {
     /// The preview for a controller that is not the desk.
-    flat: Monitor,
+    /// The screen of a controller that is not the desk.
+    monitor: Monitor,
 }
 
 /// `source` with one item carried to another place. None when nothing would change.
@@ -216,9 +217,9 @@ impl Content for Screen {
         }
     }
 
-    fn picture(&mut self, ui: &mut egui::Ui, cx: &mut Cx<'_>) -> bool {
-        if !cx.nav.flat && twin::is_desk(cx.v) {
-            return false;
+    fn picture(&mut self, ui: &mut egui::Ui, cx: &mut Cx<'_>) -> Option<Rect> {
+        if twin::is_desk(cx.v) {
+            return Some(ui.max_rect());
         }
         let stage = ui.max_rect();
         let width = (stage.width() * 0.85)
@@ -228,9 +229,9 @@ impl Content for Screen {
         ui.painter().rect_filled(case, 16.0, kit::rgb(DARK.page));
         let lcd = Lcd::vehicle(preview(cx));
         ui.scope_builder(UiBuilder::new().max_rect(case.shrink(16.0)), |ui| {
-            self.flat.show(ui, lcd, width - 32.0);
+            self.monitor.show(ui, lcd, width - 32.0);
         });
-        true
+        None
     }
 }
 

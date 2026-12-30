@@ -362,7 +362,6 @@ impl Demo {
         for DeskButton {
             index: button,
             name,
-            ..
         } in DESK_BUTTONS
         {
             let lit = self.state.lit.contains(&button);

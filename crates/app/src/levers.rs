@@ -14,7 +14,6 @@ use crate::lever::{TRAVEL, cruise_travel, is_calibrated, needs_manual_neutral};
 use crate::levers_assignment::{Assigned, Stepped, function, steps};
 use crate::levers_calibration::{Calibration, Measured, kind, without_desk};
 use crate::levers_haptics::{Tuned, Tuning};
-use crate::levers_picture::Frames;
 use crate::number;
 use crate::page::LeverView;
 use crate::page::{Content, Cx};
@@ -61,10 +60,9 @@ pub struct Levers {
     captured: Option<Vec<i32>>,
     calibration: Calibration,
     tuning: Tuning,
-    frames: Frames,
 }
 
-/// The chosen lever, as the page and the picture show it.
+/// The chosen lever, as the page shows it.
 struct Chosen {
     axes: Vec<AxisMapping>,
     indexes: Vec<usize>,
@@ -72,7 +70,7 @@ struct Chosen {
     two_ends: bool,
     /// None for a lever that the desk does not have.
     side: Option<Side>,
-    /// The reading for the picture and the bar.
+    /// The reading for the bar.
     visual: i32,
     /// Where the desk lever stands from 0 to 1.
     position: Option<f32>,
@@ -369,17 +367,6 @@ impl Content for Levers {
             }
             _ => self.settings(ui, cx, &chosen),
         }
-    }
-
-    fn picture(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) -> bool {
-        let Some(chosen) = Chosen::of(cx) else {
-            return false;
-        };
-        if !cx.nav.flat && twin::is_desk(cx.v) && chosen.side.is_some() {
-            return false;
-        }
-        self.frames.show(ui, chosen.two_ends, chosen.visual);
-        true
     }
 }
 

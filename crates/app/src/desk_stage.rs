@@ -1,28 +1,17 @@
-//! What lies over the picture of the desk: the names of its parts and the choice of the camera. And the flat picture
-//! that can take its place.
+//! What lies over the picture of the desk: the names of its parts and the choice of the camera.
 
-use cab_bridge::models::KNOB_AXIS;
 use cab_bridge_scene::{Pose, Shot, Side};
-use egui::{Color32, Rect, Stroke, Ui, UiBuilder, Vec2, pos2, vec2};
+use egui::{Color32, Rect, Stroke, Ui, UiBuilder, vec2};
 
 use crate::desk_page::{Entry, go, lever_number};
 use crate::i18n::tr;
 use crate::page::{Cx, Page};
-use crate::twin;
 use cab_bridge_brand::DARK;
 use cab_bridge_ui::jump;
 use cab_bridge_ui::{self as kit, Palette, rgb};
 
 /// Radius of a lever, from its axle to the grip, in millimetres.
 const GRIP: f32 = 114.0;
-
-/// Places on the photo, in percent.
-const DRIVE: Vec2 = vec2(20.0, 18.5);
-const BRAKE: Vec2 = vec2(68.0, 7.5);
-const SCREEN: Vec2 = vec2(42.0, 9.0);
-const BUTTONS: Vec2 = vec2(49.5, 57.0);
-/// The size of the photo.
-const PHOTO: Vec2 = vec2(1500.0, 1050.0);
 
 /// The part of the desk behind a name.
 #[derive(Clone, Copy, PartialEq)]
@@ -123,77 +112,6 @@ pub fn camera(ui: &mut Ui, cx: &mut Cx<'_>, own: Shot) {
         cx.desk.look(shot);
     }
     menu.widget_info(|| egui::WidgetInfo::labeled(egui::Role::ComboBox, true, tr("Camera")));
-}
-
-/// The photo of the desk with its parts to click.
-pub fn flat(ui: &Ui, cx: &mut Cx<'_>) {
-    let whole = ui.max_rect();
-    let ground = Palette::get().floor;
-    ui.painter().rect_filled(whole, 0.0, ground);
-    let free = whole
-        .with_min_y(whole.top() + 100.0)
-        .with_max_y(whole.bottom() - 90.0);
-    let width = free.width().min(free.height() * PHOTO.x / PHOTO.y);
-    let rect = Rect::from_center_size(free.center(), vec2(width, width * PHOTO.y / PHOTO.x));
-    let tint = Color32::from_white_alpha(if cx.v.port.is_some() { 255 } else { 150 });
-    let photo = egui::Image::new(egui::include_image!("../assets/hero.webp"));
-    photo.tint(tint).paint_at(ui, rect);
-    fade(ui, rect, ground);
-
-    let axes = cx
-        .draft
-        .profile(cx.v)
-        .map_or(Vec::new(), |p| p.axes.clone());
-    let place = |percent: Vec2| rect.min + percent / 100.0 * rect.size();
-    let indices = twin::levers(cx.v);
-    let levers = axes.iter().filter(|a| a.index != KNOB_AXIS);
-    for (axis, at) in levers.zip([DRIVE, BRAKE]) {
-        let index = usize::from(axis.index);
-        let known = indices
-            .contains(&Some(index))
-            .then(|| twin::position(cx.v, index));
-        let value = known.flatten().map_or(String::new(), kit::percent);
-        if kit::tag(ui, place(at), &axis.name, &value) {
-            cx.nav.open_lever(index);
-        }
-    }
-    if kit::tag(ui, place(SCREEN), tr("Screen"), "") {
-        cx.nav.go(Page::Screen);
-    }
-    if kit::tag(ui, place(BUTTONS), tr("Buttons"), "18") {
-        cx.nav.go(Page::Buttons);
-    }
-}
-
-/// The edges of a photo run into the background.
-fn fade(ui: &Ui, rect: Rect, ground: Color32) {
-    let mut mesh = egui::Mesh::default();
-    let (w, h) = (rect.width() * 0.14, rect.height());
-    let mut strip = |from: [egui::Pos2; 2], to: [egui::Pos2; 2]| {
-        #[expect(clippy::cast_possible_truncation, reason = "a few corners")]
-        let first = mesh.vertices.len() as u32;
-        for (at, color) in from
-            .map(|p| (p, ground))
-            .into_iter()
-            .chain(to.map(|p| (p, Color32::TRANSPARENT)))
-        {
-            mesh.colored_vertex(at, color);
-        }
-        mesh.add_triangle(first, first + 1, first + 2);
-        mesh.add_triangle(first + 1, first + 2, first + 3);
-    };
-    let (l, r, t, b) = (rect.left(), rect.right(), rect.top(), rect.bottom());
-    strip([pos2(l, t), pos2(l, b)], [pos2(l + w, t), pos2(l + w, b)]);
-    strip([pos2(r, t), pos2(r, b)], [pos2(r - w, t), pos2(r - w, b)]);
-    strip(
-        [pos2(l, t), pos2(r, t)],
-        [pos2(l, t + h * 0.05), pos2(r, t + h * 0.05)],
-    );
-    strip(
-        [pos2(l, b), pos2(r, b)],
-        [pos2(l, b - h * 0.16), pos2(r, b - h * 0.16)],
-    );
-    ui.painter().add(mesh);
 }
 
 /// A controller that is not the desk has no picture: its parts in a list.

@@ -93,8 +93,6 @@ pub struct Nav {
     pub lever_view: LeverView,
     /// The chosen button. Its ring glows on the desk.
     pub button: Option<u8>,
-    /// Flat pictures instead of the 3D desk.
-    pub flat: bool,
     /// The function chosen on the screen page, by its place in the profile.
     pub screen_row: usize,
     pub curve: CurveStart,
@@ -261,9 +259,9 @@ pub trait Content {
     /// Draws into the free space: the whole page, or the panel beside the 3D desk.
     fn show(&mut self, ui: &mut egui::Ui, cx: &mut Cx<'_>);
 
-    /// Takes the place of the 3D desk, for a controller that is not the desk. False leaves it.
-    fn picture(&mut self, _ui: &mut egui::Ui, _cx: &mut Cx<'_>) -> bool {
-        false
+    /// Draws what the page has beside the 3D desk, and leaves the rest of the space to the desk. None when nothing is left.
+    fn picture(&mut self, ui: &mut egui::Ui, _cx: &mut Cx<'_>) -> Option<egui::Rect> {
+        Some(ui.max_rect())
     }
 
     /// Unsaved work of the page's own that would get lost. The window asks before it leaves.
