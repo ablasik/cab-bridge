@@ -187,7 +187,7 @@ fn others(ui: &mut egui::Ui, cx: &mut Cx<'_>, chosen: &Buttons) {
             let on = chosen.index == Some(i);
             let held = cx.v.port.is_some() && cx.v.controller.is_button_pressed(i);
             // Dark ink on the amber of a pressed button, in both themes.
-            let ink = if held { rgb(0x19_21_33) } else { p.ink };
+            let ink = if held { rgb(0x1a_1b_1d) } else { p.ink };
             let font = heading(14.0);
             let mut name = LayoutJob::simple_singleline(function.to_owned(), font.clone(), ink);
             name.wrap = TextWrapping::truncate_at_width(width - 28.0);

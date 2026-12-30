@@ -106,7 +106,7 @@ pub fn labels(ui: &Ui, cx: &mut Cx<'_>, stage: Rect, pose: &Pose) {
         let painter = ui.painter();
         painter.line_segment([foot, end], Stroke::new(1.0, Palette::get().dim));
         let ring = Stroke::new(3.0, Color32::WHITE);
-        painter.circle(foot, 6.5, rgb(0x22_3e_66), ring);
+        painter.circle(foot, 6.5, rgb(0x23_24_27), ring);
         if tag(ui, end + vec2(0.0, name), target.name(), "") {
             match target {
                 Target::Lever(side) => cx.nav.open_lever(lever_number(cx, side)),

@@ -34,6 +34,7 @@ mod levers_picture;
 mod levers_widgets;
 mod live;
 mod log_drawer;
+mod logo;
 mod number;
 mod page;
 mod prefs;
@@ -56,7 +57,7 @@ use std::time::{Duration, Instant};
 
 use dragon_bridge_diagnostics::{EventId, Log, Started};
 use dragon_bridge_ui as kit;
-use egui::{Align2, Color32, FontId, Key, Pos2, Rect, Sense, Stroke, UiBuilder, pos2, vec2};
+use egui::{Align2, Color32, FontId, Key, Rect, Sense, Stroke, UiBuilder, pos2, vec2};
 use egui_lucide::Lucide;
 
 use dragon_bridge_ui::Palette;
@@ -167,12 +168,13 @@ impl App {
         ui.painter().rect_filled(rect, 0.0, p.card);
         let line = Stroke::new(1.0, p.line);
         ui.painter().hline(rect.x_range(), rect.bottom(), line);
-        logo(ui, pos2(rect.left() + 44.0, y));
-        let at = pos2(rect.left() + 70.0, y);
-        let ink = p.ink;
-        let name = ui
-            .painter()
-            .text(at, Align2::LEFT_CENTER, "DragonBridge", heading(20.0), ink);
+        logo::mark(
+            ui,
+            Rect::from_center_size(pos2(rect.left() + 44.0, y), vec2(32.0, 32.0)),
+        );
+        let name =
+            Align2::LEFT_CENTER.anchor_size(pos2(rect.left() + 70.0, y), logo::word_size(27.0));
+        logo::word(ui, name);
 
         self.page_tabs(ui, rect, name.right() + 40.0);
         self.header_buttons(ui, rect, v);
@@ -535,13 +537,6 @@ fn game_text(v: &View) -> &'static str {
     } else {
         tr("SimRail not connected")
     }
-}
-
-/// A D from a pillar and an arch of a bridge.
-fn logo(ui: &egui::Ui, centre: Pos2) {
-    const SVG: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><rect width="1024" height="1024" rx="225" fill="#34507d"/><path fill="#eab038" d="M232 208H352V816H232Z"/><path fill="#fff" d="M408 208H488A304 304 0 0 1 488 816H408V696H488A184 184 0 0 0 488 328H408Z"/></svg>"##;
-    let rect = Rect::from_center_size(centre, vec2(32.0, 32.0));
-    egui::Image::from_bytes("bytes://dragon-bridge.svg", SVG.as_bytes()).paint_at(ui, rect);
 }
 
 impl eframe::App for App {

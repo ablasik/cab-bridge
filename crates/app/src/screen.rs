@@ -253,7 +253,7 @@ impl Content for Screen {
             .min((stage.height() - 180.0) * 1.23)
             .min(608.0);
         let case = Rect::from_center_size(stage.center(), vec2(width, (width - 32.0) / 1.5 + 32.0));
-        ui.painter().rect_filled(case, 16.0, kit::rgb(0x1e_29_3b));
+        ui.painter().rect_filled(case, 16.0, kit::rgb(0x23_24_27));
         let lcd = Lcd::vehicle(preview(cx));
         ui.scope_builder(UiBuilder::new().max_rect(case.shrink(16.0)), |ui| {
             self.flat.show(ui, lcd, width - 32.0);

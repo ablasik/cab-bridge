@@ -11,8 +11,9 @@ use egui_lucide::Lucide;
 
 use crate::i18n::{format, tr};
 use crate::log_drawer::tool;
+use crate::logo;
 use crate::page::Cx;
-use crate::widgets::{heading, note};
+use crate::widgets::note;
 use dragon_bridge_ui::Palette;
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -80,9 +81,11 @@ impl About {
         let p = Palette::get();
         let v = cx.v;
         ui.vertical_centered(|ui| {
-            logo(ui);
-            let name = RichText::new("DragonBridge").font(heading(20.0));
-            ui.label(name.color(p.ink));
+            let (rect, _) = ui.allocate_exact_size(vec2(72.0, 72.0), egui::Sense::hover());
+            logo::mark(ui, rect);
+            ui.add_space(6.0);
+            let (rect, _) = ui.allocate_exact_size(logo::word_size(34.0), egui::Sense::hover());
+            logo::word(ui, rect);
             note(ui, std::format!("v{VERSION}"));
             ui.add_space(8.0);
             note(ui, tr("Bridge between your hardware and the rails"));
@@ -210,15 +213,4 @@ fn badge(ui: &mut Ui, text: &str, active: bool) {
         .show(ui, |ui| {
             ui.label(RichText::new(text).size(12.0).color(ink));
         });
-}
-
-/// The D of the logo without its tile.
-fn logo(ui: &mut Ui) {
-    let p = Palette::get();
-    let [r, g, b, _] = p.primary.to_array();
-    let svg = std::format!(
-        r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="160 160 704 704"><path fill="#f0b429" d="M232 208H352V816H232Z"/><path fill="#{r:02x}{g:02x}{b:02x}" d="M408 208H488A304 304 0 0 1 488 816H408V696H488A184 184 0 0 0 488 328H408Z"/></svg>"##
-    );
-    let uri = std::format!("bytes://about-{r:02x}.svg");
-    ui.add(egui::Image::from_bytes(uri, svg.into_bytes()).fit_to_exact_size(vec2(96.0, 96.0)));
 }
