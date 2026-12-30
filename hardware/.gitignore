@@ -1,18 +1,17 @@
-# working files of the scripts
+# working files
 platform/cad/build/
 platform/pcb/build/
 platform/pcb/kicad/*-backups/
 platform/pcb/kicad/~*.lck
 platform/pcb/kicad/_autosave-*
 platform/pcb/kicad/.history/
-# makers' 3D models without a licence for redistribution, and the working model that holds them
-platform/parts/local/
-# the working model holds those files; `cargo tool cad publish` makes dragonbridge-desk-public.sc, which belongs in git
-platform/dragonbridge-desk.sc
-platform/part-files/*.bak
 .~*.lock
 *.sc.bak
 
+# makers' 3D models without a licence for redistribution
+platform/parts/local/
+# the working model holds those files; `cargo tool cad publish` makes dragonbridge-desk-public.sc, which belongs in git
+platform/dragonbridge-desk.sc
 
 # data sheets belong to their makers; docs/3-parts.mdx lists where they come from
 platform/datasheets/*.pdf

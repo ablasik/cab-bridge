@@ -207,9 +207,6 @@ static TEXTS: &[Text] = &[
         "The lever sensor does not answer",
         "Czujnik dźwigni nie odpowiada",
     ),
-    text("Unknown layout", "Nieznany układ"),
-    text("Brightness is 0 to 100", "Jasność musi być od 0 do 100"),
-    text("The volume is 0 to 100", "Głośność może mieć od 0 do 100"),
     text(
         "That lever sensor's pins are taken in this layout",
         "Piny tego czujnika są zajęte w tym układzie",
@@ -626,7 +623,6 @@ static TEXTS: &[Text] = &[
     text("Drive not ready", "Napęd nie jest gotowy"),
     text("Invalid test", "Nieprawidłowy test"),
     text("Lamp test unavailable", "Test lampek niedostępny"),
-    text("No such feel", "Nie ma takiego oporu dźwigni"),
     text(
         "Good: a thin amber line along all four edges, then red, green, blue and white from the left, an even grey ramp, and no coloured dots in the fine patterns. Dark: contacts 1, 2 and 9 of the wide ribbon, or the display cable. Light without a picture: contacts 3 to 8.",
         "Dobrze: cienka bursztynowa linia przy wszystkich czterech krawędziach, od lewej czerwony, zielony, niebieski i biały, równe przejście szarości i żadnych kolorowych kropek w drobnych wzorach. Ciemno: styki 1, 2 i 9 szerokiej taśmy albo kabel wyświetlacza. Świeci bez obrazu: styki 3 do 8.",

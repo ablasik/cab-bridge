@@ -12,7 +12,7 @@ pub fn text(error: &BridgeError) -> String {
         BridgeError::Ports(_) => tr("The serial ports cannot be read").into(),
         BridgeError::NoPort(port) => format("Port {port} not found", &[Value::new("port", port)]),
         BridgeError::Open { port, .. } => format(
-            "Failed to open {port}. Another program may be using it, such as the Arduino IDE.",
+            "Failed to open {port}. Another program may be using it, such as a serial monitor.",
             &[Value::new("port", port)],
         ),
         BridgeError::Dtr { port, .. } => format("Failed to set DTR on {port}", &[Value::new("port", port)]),
