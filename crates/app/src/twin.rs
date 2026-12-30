@@ -45,7 +45,8 @@ pub fn light(button: u8, color: Color32) -> Light {
 pub fn is_desk(v: &View) -> bool {
     match &v.profile {
         _ if v.port.is_some() => v.controller.axes.len() == MAX_AXES,
-        Some(p) => p.axes.iter().any(|a| a.index == KNOB_AXIS),
+        // Old vehicles leave the headlight knob free, but only this desk has a screen with functions.
+        Some(p) => !p.screen_controls.is_empty() || p.axes.iter().any(|a| a.index == KNOB_AXIS),
         None => true,
     }
 }
@@ -242,6 +243,20 @@ fn gauge(g: &DashboardGauge, value: Option<f64>) -> Gauge {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_vehicle_of_the_modular_desk_shows_it() {
+        let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/../../profiles");
+        for file in std::fs::read_dir(folder).unwrap() {
+            let path = file.unwrap().path();
+            let name = path.file_stem().unwrap().to_string_lossy().into_owned();
+            let v = View {
+                profile: Some(serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap()),
+                ..View::default()
+            };
+            assert_eq!(is_desk(&v), name.ends_with("-desk"), "{name}");
+        }
+    }
 
     #[test]
     fn the_levers_lean_by_their_raw_values_without_a_calibration() {
