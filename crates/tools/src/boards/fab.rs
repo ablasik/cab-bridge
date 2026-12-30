@@ -9,7 +9,6 @@ use serde_json::Value;
 
 use super::kicad::{self, Board, Inner, Name, cli};
 use super::{gerber, jlc, parts};
-use crate::release::copy_folder;
 use crate::{Done, Error};
 
 /// Pictures, stock reports and the parts catalogue: not in git.
@@ -377,6 +376,20 @@ pub fn save(name: Name) -> Done {
         println!(
             "3D model of {name} not updated: {e}\nLater: cargo tool cad boards {name}, then cargo tool cad links"
         );
+    }
+    Ok(())
+}
+
+fn copy_folder(from: &Path, to: &Path) -> Done {
+    std::fs::create_dir_all(to)?;
+    for entry in std::fs::read_dir(from)? {
+        let entry = entry?;
+        let target = to.join(entry.file_name());
+        if entry.file_type()?.is_dir() {
+            copy_folder(&entry.path(), &target)?;
+        } else {
+            std::fs::copy(entry.path(), target)?;
+        }
     }
     Ok(())
 }

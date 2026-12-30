@@ -51,7 +51,7 @@ pub enum LampColor {
 }
 
 impl LampColor {
-    /// How the desk is told (src-firmware/firmware/telemetry.h).
+    /// How the desk is told (crates/firmware/src/telemetry.rs).
     pub fn letter(self) -> char {
         match self {
             Self::Red => 'r',

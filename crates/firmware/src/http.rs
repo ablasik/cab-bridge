@@ -1,0 +1,291 @@
+//! One request and its answer on a connection. Whoever comes may send anything, so everything has a limit.
+
+use alloc::borrow::Cow;
+use alloc::format;
+use alloc::string::String;
+use alloc::vec::Vec;
+use core::fmt::Write as _;
+use core::net::Ipv4Addr;
+
+/// Of a whole request. The longest one is a force curve.
+pub const LIMIT: usize = 6 * 1024;
+const HEADERS: usize = 40;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Method {
+    Get,
+    Post,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Field {
+    name: String,
+    value: String,
+}
+
+/// The two ends of a connection.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Ends {
+    pub local: Ipv4Addr,
+    pub remote: Ipv4Addr,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Request {
+    method: Method,
+    path: String,
+    headers: Vec<Field>,
+    fields: Vec<Field>,
+}
+
+/// What the bytes that came so far are.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Received {
+    /// The rest is still missing.
+    Part,
+    Whole(Request),
+    /// Not for this server, or more than it takes.
+    Bad,
+}
+
+fn fields(text: &[u8]) -> impl Iterator<Item = Field> {
+    form_urlencoded::parse(text).map(|(name, value)| Field {
+        name: name.into_owned(),
+        value: value.into_owned(),
+    })
+}
+
+impl Request {
+    pub fn read(bytes: &[u8]) -> Received {
+        let mut headers = [httparse::EMPTY_HEADER; HEADERS];
+        let mut head = httparse::Request::new(&mut headers);
+        let start = match head.parse(bytes) {
+            Ok(httparse::Status::Complete(start)) => start,
+            Ok(httparse::Status::Partial) if bytes.len() < LIMIT => return Received::Part,
+            Ok(httparse::Status::Partial) | Err(_) => return Received::Bad,
+        };
+        let method = match head.method {
+            Some("GET") => Method::Get,
+            Some("POST") => Method::Post,
+            _ => return Received::Bad,
+        };
+        let headers: Vec<Field> = head
+            .headers
+            .iter()
+            .map(|header| Field {
+                name: header.name.into(),
+                value: String::from_utf8_lossy(header.value).into_owned(),
+            })
+            .collect();
+        let target = head.path.unwrap_or_default();
+        let (path, query) = target.split_once('?').unwrap_or((target, ""));
+        let mut request = Self {
+            method,
+            path: path.into(),
+            headers,
+            fields: fields(query.as_bytes()).collect(),
+        };
+        let length = match request.header("Content-Length") {
+            None => 0,
+            Some(length) => match length.parse::<usize>() {
+                Ok(length) if length <= LIMIT => length,
+                Ok(_) | Err(_) => return Received::Bad,
+            },
+        };
+        let Some(body) = bytes.get(start..start + length) else {
+            return Received::Part;
+        };
+        request.fields.extend(fields(body));
+        Received::Whole(request)
+    }
+
+    pub const fn method(&self) -> Method {
+        self.method
+    }
+
+    pub fn path(&self) -> &str {
+        &self.path
+    }
+
+    pub fn header(&self, name: &str) -> Option<&str> {
+        let mut headers = self.headers.iter();
+        let header = headers.find(|header| header.name.eq_ignore_ascii_case(name));
+        header.map(|header| header.value.as_str())
+    }
+
+    /// A field of the form or of the address.
+    pub fn field(&self, name: &str) -> Option<&str> {
+        let field = self.fields.iter().find(|field| field.name == name);
+        field.map(|field| field.value.as_str())
+    }
+
+    pub fn has(&self, name: &str) -> bool {
+        self.field(name).is_some()
+    }
+
+    /// Written as a browser or the app writes a number, and nothing else.
+    pub fn number(&self, name: &str) -> Option<usize> {
+        let text = self.field(name)?;
+        let number = text.parse().ok()?;
+        (format!("{number}") == text).then_some(number)
+    }
+
+    pub fn is_on(&self, name: &str) -> bool {
+        self.field(name) == Some("1")
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Status {
+    Ok,
+    BadRequest,
+    Unauthorized,
+    Forbidden,
+    NotFound,
+    Conflict,
+}
+
+impl Status {
+    pub const fn line(self) -> &'static str {
+        match self {
+            Self::Ok => "200 OK",
+            Self::BadRequest => "400 Bad Request",
+            Self::Unauthorized => "401 Unauthorized",
+            Self::Forbidden => "403 Forbidden",
+            Self::NotFound => "404 Not Found",
+            Self::Conflict => "409 Conflict",
+        }
+    }
+}
+
+pub const TEXT: &str = "text/plain; charset=utf-8";
+pub const HTML: &str = "text/html; charset=utf-8";
+pub const CSS: &str = "text/css; charset=utf-8";
+pub const SCRIPT: &str = "text/javascript; charset=utf-8";
+pub const JSON: &str = "application/json";
+
+/// What stands in the flash goes out from there.
+pub type Body = Vec<Cow<'static, str>>;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Response {
+    status: Status,
+    kind: &'static str,
+    headers: Vec<&'static str>,
+    body: Body,
+}
+
+impl Response {
+    pub const fn new(status: Status, kind: &'static str, body: Body) -> Self {
+        Self {
+            status,
+            kind,
+            headers: Vec::new(),
+            body,
+        }
+    }
+
+    pub fn text(status: Status, text: impl Into<Cow<'static, str>>) -> Self {
+        Self::new(status, TEXT, Vec::from([text.into()]))
+    }
+
+    pub const fn status(&self) -> Status {
+        self.status
+    }
+
+    pub const fn body(&self) -> &Body {
+        &self.body
+    }
+
+    #[must_use]
+    pub fn as_status(self, status: Status) -> Self {
+        Self { status, ..self }
+    }
+
+    /// A whole line, such as "Cache-Control: no-store".
+    #[must_use]
+    pub fn with(mut self, header: &'static str) -> Self {
+        self.headers.push(header);
+        self
+    }
+
+    /// What goes out before the body. The connection ends with the answer.
+    pub fn head(&self) -> String {
+        let length: usize = self.body.iter().map(|part| part.len()).sum();
+        let mut head = format!(
+            "HTTP/1.1 {}\r\nContent-Type: {}\r\nContent-Length: {length}\r\nConnection: close\r\nX-Content-Type-Options: nosniff\r\n",
+            self.status.line(),
+            self.kind
+        );
+        for header in &self.headers {
+            // A String takes everything.
+            writeln!(head, "{header}\r").unwrap_or_default();
+        }
+        head + "\r\n"
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn whole(text: &str) -> Request {
+        match Request::read(text.as_bytes()) {
+            Received::Whole(request) => request,
+            Received::Part | Received::Bad => panic!("{text}"),
+        }
+    }
+
+    #[test]
+    fn a_form_is_read_from_the_address_and_the_body() {
+        let text = "POST /save?tab=2 HTTP/1.1\r\nHost: 192.168.7.1\r\nx-dragonbridge: 1\r\nContent-Length: 27\r\n\r\nssid=my+net%20%C5%BC&pass=1";
+        let request = whole(text);
+        assert_eq!(
+            (request.method, request.path.as_str()),
+            (Method::Post, "/save")
+        );
+        assert_eq!(request.header("X-DragonBridge"), Some("1"));
+        assert_eq!(request.field("ssid"), Some("my net ż"));
+        assert_eq!(
+            (request.number("tab"), request.is_on("pass")),
+            (Some(2), true)
+        );
+        for end in 0..text.len() {
+            assert_eq!(
+                Request::read(&text.as_bytes()[..end]),
+                Received::Part,
+                "{end}"
+            );
+        }
+    }
+
+    #[test]
+    fn what_is_no_request_ends_the_connection() {
+        let long = format!("GET / HTTP/1.1\r\nCookie: {}", "x".repeat(LIMIT));
+        let much = "POST / HTTP/1.1\r\nContent-Length: 99999\r\n\r\n";
+        let minus = "POST / HTTP/1.1\r\nContent-Length: -1\r\n\r\n";
+        for text in [
+            "\u{16}\u{3}\u{1}",
+            "PUT / HTTP/1.1\r\n\r\n",
+            much,
+            minus,
+            &long,
+        ] {
+            assert_eq!(Request::read(text.as_bytes()), Received::Bad, "{text:.40}");
+        }
+        assert_eq!(
+            whole("GET /?a=01&b=+1&c=1 HTTP/1.1\r\n\r\n").number("a"),
+            None
+        );
+    }
+
+    #[test]
+    fn an_answer_says_how_long_it_is() {
+        let body = Vec::from([Cow::Borrowed("zażółć"), Cow::Borrowed("!")]);
+        let head = Response::new(Status::Ok, HTML, body)
+            .with("Cache-Control: no-store")
+            .head();
+        assert!(head.starts_with("HTTP/1.1 200 OK\r\n") && head.contains("Content-Length: 11\r\n"));
+        assert!(head.ends_with("Cache-Control: no-store\r\n\r\n"));
+    }
+}

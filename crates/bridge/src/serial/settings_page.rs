@@ -1,4 +1,4 @@
-//! The settings kept in the controller, over its web server (src-firmware/firmware/net.cpp). It is on
+//! The settings kept in the controller, over its web server (crates/firmware/src/network.rs). It is on
 //! the USB network of the controller, or on Wi-Fi.
 use std::io::{ErrorKind, Read, Write};
 use std::net::{TcpStream, ToSocketAddrs};

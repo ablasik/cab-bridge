@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::rc::Rc;
 
+use dragon_bridge_firmware::motor::MotorFault;
 use fancy_regex::Regex;
 use serde::Serialize;
 use serde_json::{Map, Value, json};
@@ -883,24 +884,12 @@ impl Project {
     }
 
     /// What the desk says about a lever, from the firmware.
-    fn messages(&mut self) -> Result<Value, Error> {
-        let source = std::fs::read_to_string(root().join("src-firmware/firmware/motor_text.h"))?;
-        let source = source.replace("\r\n", "\n");
-        let start = source
-            .split_once("MOTOR_TEXTS[] = {")
-            .ok_or("motor_text.h: no texts")?;
-        let texts = start.1.split_once("\n};").ok_or("motor_text.h: no end")?.0;
-        let word = r#""((?:[^"\\]|\\.)*)""#;
-        let message = Regex::new(&format!(r"\{{{}\}}", [word; 4].join(r",\s*")))?;
-        let found: Vec<_> = message.captures_iter(texts).collect::<Result<_, _>>()?;
-        if found.is_empty() || found.len() != texts.matches("\n    {").count() {
-            self.faults
-                .push("motor_text.h: not every message was read".into());
-        }
-        let rows = found.iter().filter(|m| !m[4].is_empty());
-        let rows = rows.map(|m| row![format!("{} / {}", &m[1], &m[2]), &m[3], &m[4]]);
+    fn messages() -> Value {
+        let texts = MotorFault::ALL.into_iter().map(MotorFault::text);
+        let texts = texts.filter(|text| !text.fix.is_empty());
+        let rows = texts.map(|t| row![format!("{} / {}", t.polish, t.english), t.text, t.fix]);
         let head = row!["On the display", "What it means", "What to do"];
-        Ok(table(head, rows.collect()))
+        table(head, rows.collect())
     }
 
     /// What goes to JLCPCB: placements from the order files, the rest from the projects.
@@ -1004,7 +993,7 @@ impl Project {
         add("small", self.small());
         add("cuts", vec![self.cuts()?]);
         add("cables", self.cables()?);
-        add("faults", vec![self.messages()?]);
+        add("faults", vec![Self::messages()]);
         add("order", vec![self.order()?]);
         add("offer", self.offer());
         Ok(out)

@@ -8,7 +8,7 @@ use crate::models::{
     place_on_axis,
 };
 
-/// What fits on the screen (src-firmware/firmware/telemetry.h).
+/// What fits on the screen (crates/firmware/src/telemetry.rs).
 const MAX_GAUGES: usize = 3;
 const MAX_LAMPS: usize = 8;
 const PERIOD: Duration = Duration::from_millis(100);
@@ -144,7 +144,7 @@ pub fn positions(profile: &ControllerProfile, controls: &ControllerState) -> Vec
 }
 
 /// Commas and bars separate fields, and the screen knows ASCII and the Polish letters
-/// (src-firmware/firmware/polish.h).
+/// (crates/firmware/src/text.rs).
 pub fn plain(text: &str) -> String {
     text.chars()
         .map(|c| match c {

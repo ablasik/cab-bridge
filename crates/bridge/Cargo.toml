@@ -20,11 +20,8 @@ zerocopy = { version = "0.8", features = ["derive"] }
 libc = "0.2"
 
 [dev-dependencies]
+dragon-bridge-firmware = { path = "../firmware" }
 log = "0.4"
-
-# The lever test compiles the firmware with Visual Studio.
-[target.'cfg(windows)'.dev-dependencies]
-find-msvc-tools = "0.1"
 
 # The app side of the virtual desk.
 [[example]]

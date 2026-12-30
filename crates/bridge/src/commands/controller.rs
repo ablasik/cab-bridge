@@ -190,7 +190,7 @@ pub enum LeverPoint {
 }
 
 impl LeverPoint {
-    /// Its bit in the stored points of a lever (src-firmware/firmware/lever.h).
+    /// Its bit in the stored points of a lever (crates/firmware/src/lever.rs).
     pub fn bit(self) -> u8 {
         match self {
             Self::Low => 1,

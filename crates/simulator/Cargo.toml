@@ -1,0 +1,21 @@
+[package]
+name = "dragon-bridge-simulator"
+description = "A desk in software for the tests of the firmware: chips, motors, levers and their bus"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+base64 = "0.23.1"
+dragon-bridge-firmware = { path = "../firmware" }
+
+# The serial port of the virtual desk.
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1.1.7", features = ["pty", "termios", "fs", "event", "stdio"] }
+
+[dev-dependencies]
+serde_json = "1.0.157"

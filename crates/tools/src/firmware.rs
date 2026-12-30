@@ -1,164 +1,228 @@
-//! Builds the firmware for the Pico and its tests for this computer.
+//! Builds the firmware for the Pico with the Pico SDK, and drives the virtual desk.
 
 use std::env;
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use crate::{Done, Error, command, root, run};
 
-const SKETCH: &str = "src-firmware/firmware";
+const FOLDER: &str = "src-firmware/pico";
+/// The versions the images are made with. docs/7-software.mdx says how to install them.
+pub const SDK: &str = "2.3.1";
+pub const COMPILER: &str = "16.2.Rel1";
+/// The SDK offers the radio only beside lwIP, which does not get into an image.
+const PARTS: [&str; 3] = ["lib/cyw43-driver", "lib/lwip", "lib/tinyusb"];
+const HELP: &str = "see \"Build of the firmware\" in docs/7-software.mdx";
 
-/// Where arduino-cli keeps the core and the libraries.
-pub fn arduino_data() -> Option<PathBuf> {
-    let home = env::home_dir()?;
-    let places = ["Library/Arduino15", ".arduino15", "AppData/Local/Arduino15"];
-    env::var_os("ARDUINO_DIRECTORIES_DATA")
-        .map(PathBuf::from)
-        .into_iter()
-        .chain(places.map(|p| home.join(p)))
-        .find(|p| p.exists())
+/// Where the variable says, or where the instructions put it.
+fn installed(variable: &str, usual: &str) -> Result<PathBuf, Error> {
+    if let Some(folder) = env::var_os(variable) {
+        return Ok(folder.into());
+    }
+    Ok(env::home_dir()
+        .ok_or("no home folder")?
+        .join("pico")
+        .join(usual))
 }
 
-/// The same, or where arduino-cli will put it: the first build on a computer makes the folder.
-fn future_data() -> Option<PathBuf> {
-    let place = match env::consts::OS {
-        "macos" => "Library/Arduino15",
-        "windows" => "AppData/Local/Arduino15",
-        _ => ".arduino15",
-    };
-    arduino_data().or_else(|| Some(env::home_dir()?.join(place)))
+/// The Pico SDK, in the right version and with its parts.
+pub fn sdk() -> Result<PathBuf, Error> {
+    let folder = installed("PICO_SDK_PATH", "pico-sdk")?;
+    let place = folder.display();
+    let versions = fs::read_to_string(folder.join("pico_sdk_version.cmake"))
+        .map_err(|e| format!("no Pico SDK {SDK} in {place} ({e}): {HELP}"))?;
+    let names = ["MAJOR", "MINOR", "REVISION"];
+    let mut numbers = names.into_iter().zip(SDK.split('.'));
+    if !numbers.all(|(name, n)| versions.contains(&format!("set(PICO_SDK_VERSION_{name} {n})"))) {
+        return Err(format!("{place} is not the Pico SDK {SDK}: {HELP}").into());
+    }
+    for part in PARTS {
+        // git leaves an empty folder for a part that was not asked for.
+        if fs::read_dir(folder.join(part)).map_or(0, Iterator::count) == 0 {
+            return Err(format!("{place} lacks {part}: {HELP}").into());
+        }
+    }
+    Ok(folder)
 }
 
-/// Arduino IDE 2 ships the CLI, so a separate install is not needed.
-fn arduino_cli() -> PathBuf {
-    let inside = "app/lib/backend/resources/arduino-cli";
-    let home = env::home_dir().unwrap_or_default();
-    let mac = PathBuf::from("/Applications/Arduino IDE.app/Contents/Resources").join(inside);
-    let windows = |folder: PathBuf| {
-        folder
-            .join("Arduino IDE/resources")
-            .join(inside)
-            .with_extension("exe")
-    };
-    env::var_os("ARDUINO_CLI")
-        .map(PathBuf::from)
-        .into_iter()
-        .chain([
-            mac,
-            windows(home.join("AppData/Local/Programs")),
-            windows("C:/Program Files".into()),
-        ])
-        .find(|p| p.exists())
-        .unwrap_or_else(|| "arduino-cli".into())
+fn compiler() -> Result<PathBuf, Error> {
+    let folder = installed("PICO_TOOLCHAIN_PATH", "arm-gnu-toolchain")?;
+    let program = folder.join("bin/arm-none-eabi-gcc");
+    let said = command(&program.to_string_lossy())
+        .arg("--version")
+        .output();
+    let said = said.map(|out| String::from_utf8_lossy(&out.stdout).into_owned());
+    if !said.is_ok_and(|said| said.contains(COMPILER)) {
+        let place = folder.display();
+        return Err(format!("no Arm GNU Toolchain {COMPILER} in {place}: {HELP}").into());
+    }
+    Ok(folder)
 }
 
-pub fn build() -> Done {
+/// A board of the SDK, and the name of its image.
+struct Board {
+    name: &'static str,
+    image: &'static str,
+}
+
+const BOARDS: [Board; 2] = [
+    Board {
+        name: "pico2",
+        image: "dragonbridge-pico2.uf2",
+    },
+    Board {
+        name: "pico2_w",
+        image: "dragonbridge-pico2w.uf2",
+    },
+];
+
+/// Both images. `lint` also runs Clippy on what only the Pico has.
+pub fn build(lint: bool) -> Done {
+    let (sdk, compiler) = (sdk()?, compiler()?);
     let out = root().join("build/firmware");
     fs::create_dir_all(&out)?;
-    // One after the other: the first build downloads the toolchain and the libraries.
-    for board in ["pico2", "pico2w"] {
-        let work = root().join("build/firmware-work").join(board);
-        // Without the folders of this computer in the file, so that the same source gives the same image anywhere (the
-        // last matching map wins).
-        let maps = [
-            (env::home_dir(), "."),
-            (future_data(), "/arduino-data"),
-            (Some(root().join(SKETCH)), "/sketch-source"),
-            (Some(work.clone()), "/build"),
+    run(command("rustup").args(["target", "add", "thumbv8m.main-none-eabi"]))?;
+    for Board { name, image } in BOARDS {
+        let work = root().join("build/firmware-work").join(name);
+        // An image does not tell the folders of the computer it was built on.
+        let home = env::home_dir().ok_or("no home folder")?;
+        let places = [
+            Place::new(&home, "/home"),
+            Place::new(&root(), "/source"),
+            Place::new(&sdk, "/sdk"),
+            Place::new(&compiler, "/compiler"),
+            Place::new(&work, "/build"),
         ];
-        let maps: Vec<_> = maps
-            .into_iter()
-            .filter_map(|(from, to)| Some(format!("-ffile-prefix-map={}={to}", from?.display())))
-            .collect();
-        let maps = maps.join(" ");
-        run(command(&arduino_cli().to_string_lossy())
-            .args(["compile", "--profile", board, "--warnings", "default"])
-            .args([
-                "--build-property",
-                &format!("compiler.c.extra_flags={maps}"),
-            ])
-            .args([
-                "--build-property",
-                &format!("compiler.cpp.extra_flags={maps}"),
-            ])
-            .arg("--build-path")
+        let maps = |flag: &str| {
+            let maps = places
+                .iter()
+                .map(|p| format!("{flag}={}={}", p.here, p.there));
+            maps.collect::<Vec<_>>().join(" ")
+        };
+        let c = maps("-ffile-prefix-map");
+        run(command("cmake")
+            // Forgets the places of an SDK that was there before.
+            .args(["--fresh", "-G", "Ninja", "-S", FOLDER, "-B"])
             .arg(&work)
-            .arg(root().join(SKETCH)))?;
-        let name = format!("dragonbridge-{board}.uf2");
-        fs::copy(work.join("firmware.ino.uf2"), out.join(&name))?;
-        println!("build/firmware/{name}");
+            .arg(format!("-DPICO_BOARD={name}"))
+            .args(["-DPICO_PLATFORM=rp2350-arm-s", "-DPICO_NO_PICOTOOL=1"])
+            .args(["-DCMAKE_BUILD_TYPE=Release", "--log-level=WARNING"])
+            .env("PICO_SDK_PATH", &sdk)
+            .env("PICO_TOOLCHAIN_PATH", &compiler)
+            .env("CFLAGS", &c)
+            .env("CXXFLAGS", &c)
+            .env("ASMFLAGS", &c)
+            .env("RUSTFLAGS", maps("--remap-path-prefix")))?;
+        let targets = if lint {
+            vec!["all", "clippy"]
+        } else {
+            vec!["all"]
+        };
+        run(command("ninja").arg("-C").arg(&work).args(targets))?;
+        fs::write(out.join(image), uf2(&fs::read(work.join("firmware.bin"))?)?)?;
+        println!("build/firmware/{image}");
     }
     Ok(())
 }
 
-pub fn compiler() -> String {
-    env::var("CXX").unwrap_or_else(|_| "c++".into())
+/// A folder here, and what the image calls it.
+struct Place {
+    here: String,
+    there: &'static str,
 }
 
-pub fn test() -> Done {
-    let out = root().join("build");
-    fs::create_dir_all(&out)?;
-    let test = out.join("firmware-test");
-    run(command(&compiler())
-        .args(["-std=c++17", "-O2", "-Wall", "-Wextra", "-o"])
-        .arg(&test)
-        .args(["src-firmware/test/test.cpp", "src-firmware/test/motor.cpp"]))?;
-    run(&mut command(&test.to_string_lossy()))
+impl Place {
+    fn new(here: &Path, there: &'static str) -> Self {
+        Self {
+            here: here.display().to_string(),
+            there,
+        }
+    }
 }
 
-/// host.h stands for all of them.
-const HEADERS: [&str; 16] = [
-    "Arduino.h",
-    "Wire.h",
-    "WiFi.h",
-    "SPI.h",
-    "Joystick.h",
-    "NCMEthernetlwIP.h",
-    "SimpleMDNS.h",
-    "tusb.h",
-    "WebServer.h",
-    "Adafruit_ST7796S.h",
-    "hardware/flash.h",
-    "hardware/watchdog.h",
-    "hardware/pwm.h",
-    "hardware/uart.h",
-    "pico/mutex.h",
-    "lwip/netif.h",
-];
+/// Of the flash of both boards.
+const FLASH: usize = 4 * 1024 * 1024;
+/// Two sectors for the settings, and one that an update may erase: src-firmware/pico/src/flash.rs.
+const RESERVED: usize = 3 * 4096;
+const PAGE: usize = 256;
+
+/// The file a Pico takes as a USB drive, <https://github.com/microsoft/uf2>.
+fn uf2(program: &[u8]) -> Result<Vec<u8>, Error> {
+    const START: u32 = 0x1000_0000;
+    /// A program for the Arm cores of the RP2350, data sheet section 5.5.3.
+    const PROGRAM: u32 = 0xE48B_FF59;
+    /// For an address and not for a program.
+    const ABSOLUTE: u32 = 0xE48B_FF57;
+    if program.len() > FLASH - RESERVED {
+        return Err(format!("{} bytes reach into the settings", program.len()).into());
+    }
+    let pages = program.chunks(PAGE);
+    let count = u32::try_from(pages.len())?;
+    // Erratum RP2350-E10: without a block at the end of the flash the first one may be lost.
+    let mut out = block(&[0xEF; PAGE], START + 0x00FF_FF00, 0, 2, ABSOLUTE);
+    for (number, page) in (0..count).zip(pages) {
+        let place = START + number * u32::try_from(PAGE)?;
+        out.extend(block(page, place, number, count, PROGRAM));
+    }
+    Ok(out)
+}
+
+fn block(page: &[u8], place: u32, number: u32, count: u32, family: u32) -> Vec<u8> {
+    const HAS_FAMILY: u32 = 0x2000;
+    let size = 256;
+    let head = [
+        0x0A32_4655,
+        0x9E5D_5157,
+        HAS_FAMILY,
+        place,
+        size,
+        number,
+        count,
+        family,
+    ];
+    let mut out: Vec<u8> = head.into_iter().flat_map(u32::to_le_bytes).collect();
+    out.extend(page);
+    out.resize(512 - 4, 0);
+    out.extend(0x0AB1_6F30_u32.to_le_bytes());
+    out
+}
 
 /// The firmware built for this computer drives the app logic through the scenarios.
-pub fn virtual_desk(names: &[String]) -> Result<(), Error> {
+pub fn virtual_desk(names: &[String]) -> Done {
+    const PROGRAM: &str = "virtual-desk-firmware";
+    run(command("cargo")
+        .args(["build", "--quiet", "--locked"])
+        .args(["-p", "dragon-bridge-simulator", "--bin", PROGRAM]))?;
     let out = root().join("build/virtual-desk");
-    let include = out.join("include");
-    for header in HEADERS {
-        let file = include.join(header);
-        fs::create_dir_all(file.parent().unwrap_or(&include))?;
-        fs::write(file, "#include \"host.h\"\n")?;
-    }
-    // dhcp.c needs the network code of the Pico, everything else is the firmware as it is.
-    let sources = [
-        "firmware.ino",
-        "inputs.cpp",
-        "wires.cpp",
-        "net.cpp",
-        "display.cpp",
-        "web.cpp",
-    ];
-    run(command(&compiler())
-        .args(["-std=c++17", "-O1", "-g", "-Wall", "-Wextra", "-pthread"])
-        .args([
-            "-fsanitize=address,undefined",
-            "-fno-sanitize-recover=undefined",
-        ])
-        .arg(format!("-I{}", include.display()))
-        .args(["-Iprototypes/virtual-desk", &format!("-I{SKETCH}"), "-o"])
-        .arg(out.join("firmware"))
-        .args(["-x", "c++"])
-        .args(sources.map(|s| format!("{SKETCH}/{s}")))
-        .arg("prototypes/virtual-desk/host.cpp"))?;
+    fs::create_dir_all(&out)?;
+    let target =
+        env::var_os("CARGO_TARGET_DIR").map_or_else(|| root().join("target"), PathBuf::from);
+    fs::copy(target.join("debug").join(PROGRAM), out.join("firmware"))?;
     run(command("cargo")
         .args(["run", "--quiet", "--locked", "-p", "dragon-bridge"])
         .args(["--example", "virtual-desk", "--"])
         .args(names)
         .env("VIRTUAL_DESK", &out))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_file_for_the_pico_has_a_block_for_each_page() {
+        let file = uf2(&[7; PAGE + 1]).unwrap();
+        assert_eq!(file.len(), 3 * 512);
+        let word = |at: usize| u32::from_le_bytes(file[at..at + 4].try_into().unwrap());
+        // Address, number, count and family of the second page.
+        let second = [12, 20, 24, 28].map(|field| word(1024 + field));
+        assert_eq!(second, [0x1000_0100, 1, 2, 0xE48B_FF59]);
+        assert_eq!((file[1024 + 32], file[1024 + 33]), (7, 0));
+    }
+
+    #[test]
+    fn a_program_does_not_reach_the_settings() {
+        assert!(uf2(&vec![0; FLASH - RESERVED]).is_ok());
+        assert!(uf2(&vec![0; FLASH - RESERVED + 1]).is_err());
+    }
 }

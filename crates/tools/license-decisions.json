@@ -5,23 +5,17 @@
     "crate:serialport": {
         "reason": "MPL-2.0 is copyleft per file, not per program. The crate is linked unmodified from crates.io, so the notice and the link to its source are enough. No conflict with selling."
     },
-    "firmware:arduino-pico core and its libraries": {
-        "reason": "LGPL-2.1+, linked statically into every .uf2. Section 6 of its LICENSE lets the firmware stay MIT if: (1) the licence permits modification for the customer's own use and reverse engineering for debugging (MIT does); (2) every sold module and download carries a prominent notice that the library is used and a copy of the LGPL; (3) one of: a) ship the complete corresponding source of the library (arduino-pico 6.5.0 as built, with any changes) AND our firmware source plus the build script so the user can relink, c) a written offer valid for three years for the same materials at no more than the cost of distribution, d) for a download, offer the same materials from the same place. Public source of our own firmware alone does not meet 6a. No conflict with selling, if one of these goes with it."
-    },
-    "firmware:ArduinoCore-API": {
-        "reason": "LGPL-2.1, part of the core: same Section 6 obligations as the arduino-pico core."
-    },
-    "firmware:cyw43-driver": {
-        "reason": "The vendored copy (arduino-pico 6.5.0) is dual licensed. LICENSE.RP allows use and redistribution in source and binary form together with Raspberry Pi semiconductor devices, with the usual BSD conditions and no ban on commercial use. The RP2350 of the Pico 2 W is such a device. Its general LICENSE (non-commercial) is the other option and does not apply. Upstream cyw43-driver main is now plain MIT (checked on github.com/georgerobotics/cyw43-driver), so a newer core may change this entry. Pico 2 W build only: the objects are absent from the Pico 2 map."
+    "firmware:cyw43-driver (Pico 2 W only)": {
+        "reason": "The copy in the Pico SDK 2.3.1 is dual licensed. LICENSE.RP allows use and redistribution in source and binary form together with Raspberry Pi semiconductor devices, with the usual BSD conditions and no ban on commercial use. The RP2350 of the Pico 2 W is such a device. Its general LICENSE (non-commercial) is the other option and does not apply. Pico 2 W build only."
     },
     "firmware:CYW43439 Wi-Fi radio firmware (Pico 2 W only)": {
-        "reason": "OPEN. The blob is in the Pico 2 W image only. In the vendored core the only notice is 'Copyright Broadcom Corporation' in wifi_nvram_43439.h (the NVRAM settings), while w43439A0_7_95_49_00_combined.h, the firmware itself, has no notice. Checked and not found: cyw43-driver upstream (firmware/ has a README on the format and no licence for the blobs; the repository licence is MIT for the driver), the pico-sdk README, and linux-firmware WHENCE (lists other cyfmac chips under LICENCE.cypress, not the 43439). No deciding source exists in those repositories, so permission to resell the blob inside a product is not documented there. Ask Raspberry Pi or Infineon in writing before selling a Pico 2 W module.",
+        "reason": "OPEN. The blob is in the Pico 2 W image only. In the Pico SDK the only notice is 'Copyright Broadcom Corporation' in wifi_nvram_43439.h (the NVRAM settings), while w43439A0_7_95_49_00_combined.h, the firmware itself, has no notice. Checked and not found: cyw43-driver upstream (firmware/ has a README on the format and no licence for the blobs; the licences there are those of the driver), the pico-sdk README, and linux-firmware WHENCE (lists other cyfmac chips under LICENCE.cypress, not the 43439). No deciding source exists in those repositories, so permission to resell the blob inside a product is not documented there. Ask Raspberry Pi or Infineon in writing before selling a Pico 2 W module.",
         "noText": true
     },
-    "firmware:libgcc and libstdc++ (GCC runtime of the toolchain)": {
+    "firmware:libgcc (GCC runtime of the toolchain)": {
         "reason": "GPL-3.0-or-later with the GCC Runtime Library Exception 3.1: the exception allows linking into a program under other terms when compiled with GCC as here, so the firmware stays MIT. Only the notice and texts must go along. No conflict with selling."
     },
-    "firmware:newlib (libc, libm, libgloss of the toolchain)": {
+    "firmware:newlib (C library of the toolchain)": {
         "reason": "newlib is a collection of permissive BSD-style and similar licences, each file with its own notice; COPYING.NEWLIB lists them. It is part of both images, so that file goes with every download and module. No conflict with selling."
     }
 }

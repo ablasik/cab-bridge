@@ -1,6 +1,8 @@
 [workspace]
 resolver = "3"
 members = ["crates/*"]
+# For the Pico only: its build script needs the Pico SDK.
+exclude = ["src-firmware/pico"]
 
 [workspace.package]
 version = "0.1.0"
@@ -67,6 +69,13 @@ rc_buffer = "deny"
 same_name_method = "deny"
 str_to_string = "deny"
 undocumented_unsafe_blocks = "deny"
+
+# They simulate minutes of a desk in their tests.
+[profile.dev.package.dragon-bridge-firmware]
+opt-level = 2
+
+[profile.dev.package.dragon-bridge-simulator]
+opt-level = 2
 
 [profile.dev.package."*"]
 opt-level = 2

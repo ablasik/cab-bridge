@@ -127,7 +127,7 @@ impl Profile {
 /// The factory feel of a number, the first one for a number there is none of.
 #[expect(
     clippy::indexing_slicing,
-    reason = "clamped into the feels, and the firmware header has some"
+    reason = "clamped into the feels, and the firmware has some"
 )]
 pub fn feel(id: u8) -> &'static Feel {
     let all = factory();

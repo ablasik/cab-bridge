@@ -23,11 +23,10 @@ cargo tool <command>
 
   check               format, lints, dependencies, tests and licence list of everything
   package             installer of the app for this system, into build/package
-  firmware            firmware for the Pico 2 and the Pico 2 W, into build/firmware
-  test-firmware       logic of the firmware, on this computer
+  firmware [--lint]   firmware for the Pico 2 and the Pico 2 W, into build/firmware
   art <folder>        the artwork of the firmware again, with the Roboto fonts of that folder
   virtual-desk [name] firmware, app logic and a fake game together
-  settings-page       the page of the desk with made-up readings, --cost for its size
+  settings-page [scene] the page of a simulated desk: fresh, good, faults or panel
   board <command>     the circuit boards: checks and production files, without a command: help
   cad <command>       the 3D model of the desk: its files, checks and pictures, without a command: help
   tables [--check]    writes docs/tables.json from the boards, the model and the firmware, or only compares it
@@ -35,8 +34,7 @@ cargo tool <command>
   schema [--check]    the JSON Schemas of the input files, from the code that reads them
   site                shows the finished website on this computer
   licenses [--check]  makes the lists of licences again, or only looks whether they are up to date
-  bundle              what goes with every download, into build/release
-  verify <folder>     builds the firmware again from that folder and compares it";
+  bundle              the firmware with its notices for a download, into build/release";
 
 /// The root of the repository.
 pub fn root() -> PathBuf {
@@ -77,12 +75,17 @@ fn check() -> Done {
     types::check()?;
     // Known faults and abandoned crates, and only crates.io: see deny.toml.
     cargo("deny --locked --workspace check advisories bans sources")?;
+    let pico = "--manifest-path src-firmware/pico/Cargo.toml";
+    cargo(&format!(
+        "deny --locked {pico} --config deny.toml check advisories bans sources"
+    ))?;
     cargo("clippy --locked --workspace --all-targets -- -D warnings")?;
     cargo(&format!(
         "clippy --locked -p dragon-bridge-web {web} -- -D warnings"
     ))?;
-    cargo("test --locked --workspace")?;
-    firmware::test()
+    // What only the Pico has is not a member of the workspace. `cargo tool firmware --lint` looks at the rest of it.
+    cargo(&format!("fmt {pico} -- --check"))?;
+    cargo("test --locked --workspace")
 }
 
 fn main() -> ExitCode {
@@ -94,10 +97,9 @@ fn main() -> ExitCode {
         "types" => types::check(),
         "art" => art::run(rest),
         "package" => release::package(),
-        "firmware" => firmware::build(),
-        "test-firmware" => firmware::test(),
+        "firmware" => firmware::build(has("--lint")),
         "virtual-desk" => firmware::virtual_desk(rest),
-        "settings-page" => bringup::run(has("--cost")),
+        "settings-page" => bringup::run(rest.first().map_or("good", String::as_str)),
         "licenses" if has("--check") => licenses::check(),
         "licenses" => licenses::write(),
         "board" => boards::run(rest),
@@ -110,10 +112,6 @@ fn main() -> ExitCode {
         },
         "site" => site::serve(),
         "bundle" => release::bundle(),
-        "verify" => match rest {
-            [folder] => release::verify(Path::new(folder)),
-            _ => Err("cargo tool verify <folder made by bundle>".into()),
-        },
         _ => {
             println!("{HELP}");
             return ExitCode::from(2);

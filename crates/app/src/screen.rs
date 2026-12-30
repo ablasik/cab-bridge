@@ -39,7 +39,7 @@ struct Window<'a> {
     chosen: Option<usize>,
 }
 
-/// The same five-row window as `firstControl()` in display.cpp.
+/// The same five-row window as `first_row` in crates/firmware/src/screen.rs.
 fn screen_window(controls: &[ScreenControl], selected: usize) -> Window<'_> {
     let shown = |c: &&ScreenControl| !c.hidden;
     let visible: Vec<_> = controls.iter().filter(shown).collect();

@@ -44,6 +44,20 @@ impl<'a> Visit<'a> for Tuples {
         }
     }
 
+    /// A trait of another crate decides what its functions take and give.
+    fn visit_item_impl(&mut self, implementation: &'a syn::ItemImpl) {
+        if implementation.trait_.is_none() {
+            return visit::visit_item_impl(self, implementation);
+        }
+        for item in &implementation.items {
+            if let syn::ImplItem::Fn(function) = item {
+                self.visit_block(&function.block);
+            } else {
+                self.visit_impl_item(item);
+            }
+        }
+    }
+
     /// `let (a, b): (Vec<_>, Vec<_>) = ...` gives every part its name on the spot.
     fn visit_local(&mut self, local: &'a syn::Local) {
         if !takes_apart(&local.pat) {
@@ -125,11 +139,12 @@ mod tests {
             fn unit() -> Result<(), Error> { let a: Vec<(u8, u8)> = vec![]; }
             fn named() { let (a, b): (u8, u8) = (1, 2); }
             fn size((w, h): (u8, u8)) {}
+            impl Device for Net { fn receive() -> (u8, u8) { let a: (u8, u8); } }
             #[cfg(test)]
             mod tests { fn pair() -> (u8, u8) { (1, 2) } }
         ";
         let mut tuples = Tuples::default();
         tuples.visit_file(&syn::parse_file(code).unwrap());
-        assert_eq!(tuples.lines, [2, 3, 5]);
+        assert_eq!(tuples.lines, [2, 3, 5, 6]);
     }
 }

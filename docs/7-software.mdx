@@ -2,7 +2,7 @@
 
 ## Folders and commands
 
-Everything but the firmware is Rust, in one workspace.
+Everything is Rust, in one workspace. Only the part of the firmware that touches the chip is a package of its own, because it is built for the Pico.
 
 | Folder               | Content                                                                     |
 | -------------------- | --------------------------------------------------------------------------- |
@@ -13,24 +13,25 @@ Everything but the firmware is Rust, in one workspace.
 | `crates/ui`          | colours, fonts, controls and texts of the window                            |
 | `crates/web`         | data, 3D guide and configurator of the website                              |
 | `crates/site`        | writes the website with these chapters                                      |
+| `crates/firmware`    | the firmware without its hardware: levers, motors, screen, page, network    |
+| `crates/simulator`   | a desk for it: chips, motors, levers and the hands of a driver              |
 | `crates/tools`       | the commands below, licences and what goes with a release                   |
-| `src-firmware`       | firmware of the Pico and its settings page                                  |
+| `src-firmware`       | what the firmware needs from the Pico (`pico`), and the artwork (`art`)     |
 | `profiles`           | vehicle profiles                                                            |
 | `hardware/platform`  | the desk: CAD, circuit boards, print files                                  |
 | `docs`               | these chapters, `tables.json` with their tables, `simrail-mqtt-fields.json` |
 | `prototypes`         | the virtual desk and other tests without hardware                           |
 
 ```bash
-cargo run --release -p dragon-bridge-app   # the app
-cargo tool check           # format, lints, dependencies, licence list, all tests, those of the firmware too
-cargo tool package         # installer for this system, into build/package
-cargo tool firmware        # firmware for the Pico 2 and the Pico 2 W, needs arduino-cli
-cargo tool test-firmware   # firmware logic, runs on the computer
-cargo tool virtual-desk    # firmware, app logic and a fake game together
-cargo tool tables         # docs/tables.json from the boards, the model and the firmware
-cargo tool board          # circuit boards: checks and production files
-cargo tool licenses        # after a change of a dependency
+make            # the list of all commands
+make app        # the app
+make check      # format, lints, dependencies, licence list, all tests
+make firmware   # images for the Pico 2 and the Pico 2 W
+make desk       # firmware, app logic and a fake game together
+make all        # check, firmware and desk
 ```
+
+They start `cargo tool`, which has more commands and also works without make, as on Windows: `cargo run -p dragon-bridge-tools` lists them.
 
 In RustRover the run configurations **App**, **Package** and **Check** do the same with one click. An installer is made on the system it is for: the one for Windows comes from Windows or from the release on GitHub.
 
@@ -42,47 +43,69 @@ GitHub runs the checks on every pull request ([check.yml](../.github/workflows/c
 
 ### Release
 
-Versions follow [SemVer](https://semver.org). The app has its version in `Cargo.toml`, the firmware its own in `FIRMWARE_VERSION` of `src-firmware/firmware/app.h`.
+Versions follow [SemVer](https://semver.org). The app has its version in `Cargo.toml`, the firmware its own in `VERSION` of `crates/firmware/src/desk.rs`.
 
 1. Set the new version in `Cargo.toml`, run `cargo check`, then `cargo tool licenses` and `cargo tool check`.
 2. Commit it as `build: release 0.2.0`, push it and wait for the checks.
-3. `git tag v0.2.0 && git push origin v0.2.0`. The tag starts [release.yml](../.github/workflows/release.yml): it runs all checks, builds the installer and the firmware, proves that the firmware can be built again from its sources and puts everything into a draft. A tag that differs from the version stops it.
+3. `git tag v0.2.0 && git push origin v0.2.0`. The tag starts [release.yml](../.github/workflows/release.yml): it runs all checks, builds the installer and the firmware and puts everything into a draft. A tag that differs from the version stops it.
 4. Install the draft on Windows, start the app, and flash the firmware.
 5. Read the notes of the draft, name what is not tested, and publish it. A published version is never replaced: a fault gets a new version.
 
 Started by hand, the workflow only builds and keeps the files for some days.
 
-The same source gives the same image only with the same `arduino-cli`: 1.6 links the libraries in another order than 1.4. On macOS five bytes in the first block of the `.uf2` differ as well, because the core brings an older `picotool` there. The code is the same.
+### Build of the firmware
+
+Once, before the first `make firmware`. The checks, the tests and the virtual desk need none of this.
+
+1. **Programs.** macOS: `xcode-select --install` and `brew install cmake ninja`. Debian and Ubuntu: `sudo apt install git cmake ninja-build libclang-dev`. CMake has to be 3.24 or newer.
+
+2. **Pico SDK 2.3.1**, with the three parts that are needed:
+
+   ```bash
+   git clone --branch 2.3.1 --depth 1 https://github.com/raspberrypi/pico-sdk ~/pico/pico-sdk
+   git -C ~/pico/pico-sdk submodule update --init --depth 1 lib/cyw43-driver lib/lwip lib/tinyusb
+   ```
+
+3. **Arm GNU Toolchain 16.2.rel1**, the compiler. Take the `arm-none-eabi` package for your system from [its page](https://gitlab.arm.com/tooling/gnu-toolchains-for-arm/-/tree/releases/16.2.rel1) and unpack it into `~/pico/arm-gnu-toolchain`. On a Mac with Apple silicon:
+
+   ```bash
+   mkdir -p ~/pico/arm-gnu-toolchain
+   curl -fL https://gitlab.arm.com/api/v4/projects/tooling%2Fgnu-toolchains-for-arm/packages/generic/gnu-toolchain/16.2.rel1/arm-gnu-toolchain-16.2.rel1-darwin-arm64-arm-none-eabi.tar.xz | tar -xJ --strip-components 1 -C ~/pico/arm-gnu-toolchain
+   ```
+
+   On Linux the end of the name is `x86_64-arm-none-eabi.tar.xz` or `aarch64-arm-none-eabi.tar.xz` instead of `darwin-arm64-arm-none-eabi.tar.xz`.
+
+4. `make firmware`. The images are in `build/firmware`.
+
+Both together take 1.3 GB. If they are in other folders, set `PICO_SDK_PATH` and `PICO_TOOLCHAIN_PATH`. The build stops at another version, because the lists of licences name these. A new version is set in `crates/tools/src/firmware.rs`, here and in the two workflows. It has been tried on macOS only.
+
+No path of the computer gets into an image, but built in another folder its functions stand in another order.
 
 ## Files of the firmware
 
-| File           | Content                                                                                                       |
-| -------------- | ------------------------------------------------------------------------------------------------------------- |
-| `lever.h`      | calibration, filter and sweep, tested on the PC                                                               |
-| `config.h`     | settings and the pin tables                                                                                   |
-| `settings.h`   | settings in flash that survive an update, tested on the PC                                                    |
-| `inputs.cpp`   | core 1: buttons, levers, supply, USB report at 125 Hz                                                         |
-| `motor.h`      | force of the levers, start, zero search and faults of the motor chips, tested on the PC with a simulated chip |
-| `feels.h`      | the feels as points of angle and force                                                                        |
-| `tmc9660.h`    | frames and numbers of the motor chip, with the pages of its manuals                                           |
-| `motor_text.h` | what the user reads about a motor, tested on the PC                                                           |
-| `wires.cpp`    | core 1: RS-485 and reset lines                                                                                |
-| `net.cpp`      | core 0: USB network, Wi-Fi, Wi-Fi stream                                                                      |
-| `web.cpp`      | core 0: web server, answers of the page and for the app                                                       |
-| `display.cpp`  | core 0: screen and menu                                                                                       |
-| `health.h`     | what both cores note for the diagnosis, tested on the PC                                                      |
-| `diagnosis.h`  | its verdicts and advice, tested on the PC                                                                     |
-| `telemetry.h`  | gauges and lamps from DragonBridge, tested on the PC                                                          |
-| `polish.h`     | Single-byte glyph encoding for the IPS screen                                                                 |
-| `ips.h`        | RGB565 renderer and variable-width text layout                                                                |
-| `ips_assets.h` | Font masks, icons and illustrations in flash, generated by [the artwork tool](#artwork-of-the-screen)         |
-| `page.h`       | the configurator page as HTML, tested on the PC                                                               |
-| `texts.h`      | its Polish texts, tested on the PC                                                                            |
-| `head.html.h`  | its head. No scripts: every interaction goes through htmx, a test checks it                                   |
-| `desk.css.h`   | its styles                                                                                                    |
-| `wifi.h`       | list of networks, tested on the PC                                                                            |
-| `htmx.js.h`    | htmx 4.0.2, unchanged (Zero-Clause BSD)                                                                       |
-| `curve.h`      | force curve of the haptics editor, checked before use, tested on the PC                                       |
+`crates/firmware` holds everything that can be tested on a computer. It asks for its hardware through the traits in `hardware.rs`, `motors.rs` and `platform.rs`: `src-firmware/pico` implements them with the Pico SDK, `crates/simulator` with models of the chips.
+
+| File                                    | Content                                                                                                            |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `lever.rs`, `lever_input.rs`            | calibration, filter and sweep, and the sensor of a lever                                                           |
+| `config.rs`, `settings.rs`              | the settings, and their records in flash that survive an update                                                    |
+| `controls.rs`, `field.rs`               | core 1: a thousand rounds a second of levers, buttons, lamps and supply                                            |
+| `motor.rs`, `motors.rs`, `haptic.rs`    | start, zero search and faults of the motor chips, and the force of a lever                                         |
+| `feels.rs`, `curve.rs`                  | the feels as points of angle and force, and the curve of the haptics editor                                        |
+| `tmc.rs`                                | frames and numbers of the motor chip, with the pages of its manuals                                                |
+| `motor_text.rs`                         | what the user reads about a motor                                                                                  |
+| `station.rs`, `desk.rs`                 | core 0: everything else                                                                                            |
+| `net.rs`, `network.rs`, `wifi.rs`       | USB network and Wi-Fi with smoltcp, the stream to DragonBridge, the list of networks                               |
+| `http.rs`, `web.rs`, `web/api.rs`       | requests, the settings page, and the interface for the app                                                         |
+| `page.rs`, `texts.rs`                   | the settings page as HTML, and its Polish texts. No scripts: every interaction goes through htmx, a test checks it |
+| `health.rs`, `diagnosis.rs`             | what both cores note, and the verdicts and advice from it                                                          |
+| `screen.rs`, `drawing.rs`, `picture.rs` | screen and menu, and which parts of the picture go out                                                             |
+| `telemetry.rs`, `protocol.rs`           | gauges and lamps from DragonBridge, and the lines to it                                                            |
+| `sound.rs`                              | the buzzer                                                                                                         |
+| `usb.rs`                                | what the desk says about itself to a computer                                                                      |
+| `assets`                                | styles, htmx 4.0.2 unchanged (Zero-Clause BSD), and what [the artwork tool](#artwork-of-the-screen) makes          |
+
+`src-firmware/pico` has the pins, the flash, both cores, the watchdog, the ribbons and the display. TinyUSB and the driver of the radio only carry frames: TCP/IP, DHCP and mDNS are in Rust.
 
 ### Haptics and lamp test over the settings API
 
@@ -331,14 +354,13 @@ A push function sends its second value and 0.5 s later the first.
 A page in the settings of the controller ([http://192.168.7.1](http://192.168.7.1), "Diagnosis") that names the part of a freshly soldered
 desk that does not work and says what to do. Nothing here has run on a real board yet.
 
-- `src-firmware/firmware/health.h`: what the two cores note while they run
-- `src-firmware/firmware/diagnosis.h`: the verdicts, the advice and all limits
-- `page.h`, `texts.h`, `web.cpp`, `display.cpp`: the page, its Polish texts, its addresses and the test picture
-- `prototypes/bringup/harness.cpp`: the same page on this computer with made-up readings
+- `crates/firmware/src/health.rs`: what the two cores note while they run
+- `crates/firmware/src/diagnosis.rs`: the verdicts, the advice and all limits
+- `page/checks.rs`, `texts.rs`, `web.rs`, `screen.rs`: the page, its Polish texts, its addresses and the test picture
 
 ```bash
-cargo tool settings-page          # http://localhost:8123/?tab=4&scene=fresh, good, faults or panel
-cargo tool settings-page --cost   # size and memory of the page
+cargo tool settings-page          # http://localhost:8123, the whole firmware with a simulated desk
+cargo tool settings-page faults   # or fresh, good, panel
 ```
 
 ### How it works
@@ -360,7 +382,7 @@ What the desk cannot know stays "to try" and never turns green by itself. Everyt
 | Button panel, 0x20, 0x44, 0x45 | answer on the bus                                                      | certain which chip is silent. All three silent: likely the cable                                                                         | yes                                               |
 | Main board, 0x38               | answer on the bus                                                      | certain that it is silent, likely U8                                                                                                     | yes                                               |
 | Lever modules                  | answers on RS-485 after their reset line went up                       | certain that none comes, likely the ribbon, MODULE NO or its supply. Damaged answers: likely two boards with one number                  | both cases                                        |
-| Motor and its sensors          | error flags, driver flags and AIN3 of the TMC9660                      | certain what the chip reports, likely the plug that is named. A sensor above 75 degrees cannot be told from a shorted one, see `motor.h` | every plug pulled once, and a shorted sensor      |
+| Motor and its sensors          | error flags, driver flags and AIN3 of the TMC9660                      | certain what the chip reports, likely the plug that is named. A sensor above 75 degrees cannot be told from a shorted one, see `haptic.rs` | every plug pulled once, and a shorted sensor      |
 | Zero mark                      | the search of the lever from stop to stop                              | certain that the mark did not come; likely the belt, else the plug ENCODER                                                               | the belt moved by two teeth                       |
 | Unknown address                | every other address from 0x08 to 0x77                                  | certain that something is there, likely an address pin on the panel                                                                      | no                                                |
 | Supply                         | STUSB4500 at 0x28, whether it is attached, and the voltage on GP28     | certain for voltage and contract. No voltage and not attached = no charger, no voltage but attached = R3 and R4                          | GP28 against a multimeter, and the Pico fed alone |
@@ -376,8 +398,8 @@ What the desk cannot know stays "to try" and never turns green by itself. Everyt
 | Display                        | test picture                                                           | **cannot be measured**: the display has no data line back to the Pico                                                                    | colours, edges, errors at 15 MHz                  |
 | Core of the controls           | time of every round, rounds in a second                                | assumed limit: a warning below 950 rounds                                                                                                | the real time                                     |
 | Core of screen and network     | time of every round                                                    | assumed limit: a warning above 1 second                                                                                                  | the real time, also with Wi-Fi                    |
-| Free memory                    | free heap of arduino-pico, not the largest free block                  | assumed limit: a warning below 64 KB, because making the settings page takes about 45 KB                                                 | the real number, above all on the Pico 2 W        |
-| Last start                     | reset registers, read before the watchdog starts                       | likely: arduino-pico marks this function as untested on the RP2350                                                                       | pull the plug, restart, let the watchdog bite     |
+| Free memory                    | free heap of the C library, not the largest free block                 | assumed limit: a warning below 64 KB, because making the settings page takes about 45 KB                                                 | the real number, above all on the Pico 2 W        |
+| Last start                     | reset registers, read before the watchdog starts                       | likely: read from the registers of the RP2350, not tried on a board                                                                    | pull the plug, restart, let the watchdog bite     |
 
 What it cannot find:
 
@@ -388,18 +410,17 @@ When U1 and U8 of the main board are both silent, a new desk starts as a button 
 
 ### Sources
 
-- TMC9660 data sheet rev 4 and its parameter mode manual rev 1: the pages stand beside every constant in `tmc9660.h` and `motor.h`.
+- TMC9660 data sheet rev 4 and its parameter mode manual rev 1: the pages stand beside every constant in `tmc.rs` and `motor.rs`.
 - AS5600 data sheet v1-06: the gain range of 0 to 128 at 3.3 V.
 - STUSB4500 data sheet DS12499 rev 8: VSYS is a supply of its own for 3.3 V or 5 V (2.2.14), and without a valid voltage at the socket it does not
   attach, or goes back to unattached (3.4.1). VSYS is on the 3.3 V of the Pico (`pcb/kicad/desk-main.kicad_sch`), so the chip has power without a charger.
   That it answers on I2C then follows from this, the data sheet pages read do not say it in words. The verdict is right in both cases.
-- arduino-pico 6.5.0: `Wire.cpp` (an empty transfer only asks for the address, and a low SDA looks like an answer) and
-  `RP2040Support.h` (reset reason, heap).
+- `src-firmware/pico/src/board.rs` (the search reads one byte from every address) and `pico.rs` (the registers with the reason of a restart).
 - Names and places of the parts: [Electronics](5-electronics.mdx) and [Cables](2-build.mdx#cables).
 
 ### Open points
 
-- All assumed limits stand together in `Limits` in `diagnosis.h`. Set them from the first finished desk.
+- All assumed limits stand together in `limits` in `diagnosis.rs`. Set them from the first finished desk.
 - The lamp current could only be checked by the firmware with a measuring input on a later board.
 
 ## Virtual desk
@@ -414,24 +435,23 @@ VIRTUAL_DESK_MINUTES=60 cargo tool virtual-desk long-run
 cargo tool virtual-desk soak            # three hours, not part of the normal run
 ```
 
-It needs a C++ compiler and the Rust setup of the app, and has been run on macOS on Apple silicon only. Every scenario
+It has been run on macOS on Apple silicon only. Every scenario
 has its own desk, app and game on free ports, so a running SimRail or DragonBridge is not touched.
 
 ### What is real
 
-| Part     | Real                                                                                                                            | Replaced                                                                                                                                                                                |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Firmware | `firmware.ino`, `inputs.cpp`, `wires.cpp`, `net.cpp`, `web.cpp`, `display.cpp` and all their headers, unchanged, on two threads | Arduino, the Pico SDK and the libraries: `host.h`, `host.cpp`. `dhcp.c` is left out                                                                                                     |
-| Desk     |                                                                                                                                 | register models of the MCP23017, TLC59108F, STUSB4500 and TCA9534A with the time of a 400 kHz bus, the motor chips and levers of `src-firmware/test/motor.h` on RS-485, flash as a file |
-| Link     | the reader for the serial port and Wi-Fi                                                                                        | USB is a pseudo terminal, Wi-Fi a TCP connection on this computer                                                                                                                       |
-| App      | `serial`, `mqtt`, `profile` and the commands for connecting                                            | the window                                                                                                                                                                              |
-| Game     |                                                                                                                                 | `game.rs`, an MQTT 3.1.1 broker after [SimRail fields](8-simrail.mdx)                                                                                                                   |
+| Part     | Real                                                        | Replaced                                                                                                                                                                       |
+| -------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Firmware | `crates/firmware`, unchanged                                | `src-firmware/pico`: the Pico SDK, USB, the radio, and with it the network from its frames up to TCP                                                                           |
+| Desk     |                                                             | register models of the MCP23017, TLC59108F, STUSB4500 and TCA9534A with the time of a 400 kHz bus, the motor chips and levers of `crates/simulator` on RS-485, flash as a file |
+| Link     | the reader for the serial port and Wi-Fi                    | USB is a pseudo terminal, Wi-Fi a TCP connection on this computer                                                                                                              |
+| App      | `serial`, `mqtt`, `profile` and the commands for connecting | the window                                                                                                                                                                     |
+| Game     |                                                             | `game.rs`, an MQTT 3.1.1 broker after [SimRail fields](8-simrail.mdx)                                                                                                          |
 
-The protocol exists only in the firmware and in the app. The firmware is built with the address and undefined
-behaviour sanitizers, so a bad memory access ends the run. A watchdog reset and a
-write that would block count as failures too.
+The protocol exists only in the firmware and in the app. A panic, a watchdog reset and a write that would block
+count as failures.
 
-The hand on a lever is stiff, so the scenarios say where it is and feel no force. They see the current that each motor is asked for; the forces are tested in `cargo tool test-firmware`. It lets go
+The hand on a lever is stiff, so the scenarios say where it is and feel no force. They see the current that each motor is asked for; the forces are tested in `crates/simulator/tests/motors.rs`. It lets go
 while the lever looks for its zero. The motor chip aligns its motor in 0.05 s and not in a second, to keep the scenarios short.
 
 ### Scenarios
@@ -558,14 +578,14 @@ The [Apache 2.0 notice](../crates/tools/notices/roboto.txt) accompanies the gene
 
 ```sh
 cargo tool art /path/to/ttf-directory
-cargo tool test-firmware
+cargo test -p dragon-bridge-firmware
 cargo tool firmware
 cargo tool virtual-desk screen knob-order lamp-supply buzzer nobody-reads
 ```
 
 The sizes, letters, icons and pictures stand in `src-firmware/art/art.json`, with the schema beside it in `schema/`.
 
-The glyph order follows `polish.h`. Keep the ASCII and Polish tables in sync. The renderer measures
+The glyph order follows `crates/firmware/src/text.rs`. Keep the ASCII and Polish tables in sync. The renderer measures
 the full string and uses a smaller face if a translation needs more room. Icons follow the wording
 of known vehicle functions. Unrecognized labels use the action type. Icons never determine what
 a press sends.
@@ -577,6 +597,6 @@ checks command order and text. It cannot measure viewing angles, display latency
 ### Offline web configurator
 
 The configurator uses the same SVG files and Roboto faces. `cargo tool art`
-writes `web_art.h` too, with the subsets of the fonts beside the drawings in `src-firmware/art/`.
-The web server sends the subset fonts, the artwork and `desk.css.h` as one stylesheet from flash.
+writes `page.css` too, with the subsets of the fonts beside the drawings in `src-firmware/art/`.
+The web server sends the subset fonts, the artwork and `desk.css` as one stylesheet from flash.
 Run `cargo tool settings-page` to preview it locally with simulated sensor values.

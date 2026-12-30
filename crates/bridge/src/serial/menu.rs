@@ -9,7 +9,7 @@ use crate::models::same_value;
 use crate::models::{ControlType, ControllerProfile, ScreenControl};
 use crate::mqtt::unreported;
 
-/// What the firmware keeps (src-firmware/firmware/telemetry.h).
+/// What the firmware keeps (crates/firmware/src/telemetry.rs).
 pub const MAX_CONTROLS: usize = 32;
 /// How long a momentary function stays pressed.
 pub const PULSE: Duration = Duration::from_millis(500);

@@ -39,17 +39,16 @@ The profiles follow the [list of MQTT fields](8-simrail.mdx). None of them has b
 ## Load the firmware
 
 Firmware for Raspberry Pi Pico 2 and Pico 2 W. It reads levers and buttons and sends them to DragonBridge over USB, or
-over Wi-Fi on the Pico 2 W. It runs on the RISC-V cores of the RP2350: one core only reads the controls, the other one
+over Wi-Fi on the Pico 2 W. It runs on the Arm cores of the RP2350: one core only reads the controls, the other one
 does the screen and the network. The first Pico (RP2040) is not supported.
 
 **Check the main board before flashing.** Firmware 3.3.0 uses GP0 for the buzzer, GP11 for the MENU push and an RC reset for the display. Use it with main r10 or r9. A development board marked r8 with BZ1, R83 and C63 has the same pin assignments. The earlier r8 without BZ1 uses GP0 for MENU and GP11 for reset. Keep its matching pre-buzzer firmware. The version number 3.0.0 alone does not distinguish those two builds. The separate button panel is unaffected.
 
-Needs [Arduino IDE 2](https://www.arduino.cc/en/software) or `arduino-cli`. The first build downloads
-the toolchain.
+Needs Rust, the Pico SDK and the compiler of Arm: [how to install them](7-software.mdx#build-of-the-firmware).
 
 ```bash
-cargo tool firmware        # build/firmware/dragonbridge-<board>.uf2
-cargo tool test-firmware   # lever maths and settings, runs on the PC
+make firmware   # build/firmware/dragonbridge-<board>.uf2, without make: cargo tool firmware
+make test       # its logic, runs on the PC
 ```
 
 Hold BOOTSEL while plugging the Pico in and copy the file for your board onto the drive that appears.
@@ -168,7 +167,7 @@ says "no zero mark": move the belt by one tooth, and store the range of the leve
 **The force** follows a table of points for each feel, S1 to S10, and is chosen for each lever in the settings. Choosing one also sets the share for the emergency brake: 14.5 % for S1 and S8, 0 for the others. The spring that
 holds the lever runs in the motor chip, 20000 times a second. The Pico only moves its other end, about every millisecond, and takes the weight of the lever off. Limits:
 8 N at the grip, 7 W for copper and push together, 2 W in the copper on average over a minute, and less force from 60 to 70 degrees of the
-motor. The belt has 64 and 16 teeth: both numbers stand in `lever.h`, and current, speed, power and angle follow from them.
+motor. The belt has 64 and 16 teeth: both numbers stand in `crates/firmware/src/lever.rs`, and current, speed, power and angle follow from them.
 
 **Any doubt means no force:**
 
@@ -249,7 +248,7 @@ Physical button lamps still follow the profile. The buzzer sounds a steady tone 
 Four short notes report
 a new fault once after three seconds. Each input has its own timer. If SHP or CA takes priority, the fault tone
 starts again when both signals stop. Several pending faults share one tone. The screen still identifies the faults. The volume is in the settings, 0 is silent. "Play Merry
-Christmas" and "Play Jingle Bells" stand there too, SHP and CA end a song. More songs go into `firmware/sound.h`.
+Christmas" and "Play Jingle Bells" stand there too, SHP and CA end a song. More songs go into `crates/firmware/src/sound.rs`.
 
 | Page     | Shows                                                                                                                                        |
 | -------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -270,7 +269,7 @@ Each point takes effect immediately. Open the module and response section for se
 lever type and feel. Save those changes with Save and restart. Undo only discards pending form edits.
 
 A firmware update keeps the settings: calibration, modules, Wi-Fi and the rest. Only from before version 3.0.0, for boards without motors, the range of a desk lever is dropped: it came from another sensor. They are stored as records with a
-number each (`settings.h`), so a newer firmware reads what an older one wrote and the other way round. There are two
+number each (`crates/firmware/src/settings.rs`), so a newer firmware reads what an older one wrote and the other way round. There are two
 copies, written in turn: a power failure while saving costs the last change, not the settings.
 
 ## When the link breaks

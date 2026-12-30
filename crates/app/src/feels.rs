@@ -1,7 +1,9 @@
-//! The factory feels, read from the header of the firmware so that the window and the motor agree.
+//! The factory feels, taken from the firmware so that the window and the motor agree.
 
 use std::sync::LazyLock;
 
+use dragon_bridge_firmware::feels as motor;
+use dragon_bridge_firmware::lever::LeverKind;
 use dragon_bridge_scene::Side;
 
 /// The number of a lever without force.
@@ -53,45 +55,23 @@ impl Feel {
 
 /// All feels of the firmware, in the order of their numbers.
 pub fn factory() -> &'static [Feel] {
-    static FEELS: LazyLock<Vec<Feel>> =
-        LazyLock::new(|| curves(include_str!("../../../src-firmware/firmware/feels.h")));
+    static FEELS: LazyLock<Vec<Feel>> = LazyLock::new(|| motor::Feel::ALL.map(feel).into());
     &FEELS
 }
 
-fn curves(header: &str) -> Vec<Feel> {
-    header
-        .split("{\"")
-        .skip(1)
-        .filter_map(|entry| feel(header, entry))
-        .collect()
-}
-
-/// One entry of FEELS, from behind its first quote: `S1 ..", "S1 ..", FEEL_S1, sizeof(..)..}`.
-fn feel(header: &str, entry: &str) -> Option<Feel> {
-    let entry = entry.split_once('}')?.0;
-    let (pl, rest) = entry.split_once("\", \"")?;
-    let (en, rest) = rest.split_once("\", FEEL_S")?;
-    let (id, tail) = rest.split_once(',')?;
-    let table = header.split_once(&format!("FEEL_S{id}[] = "))?.1;
-    let points = table
-        .split_once(';')?
-        .0
-        .split('{')
-        .filter_map(|pair| {
-            let (angle, force) = pair.split_once('}')?.0.split_once(',')?;
-            Some(Force {
-                angle: angle.trim().parse().ok()?,
-                force: force.trim().parse().ok()?,
-            })
-        })
-        .collect();
-    Some(Feel {
-        id: id.parse().ok()?,
-        pl: pl.into(),
-        en: en.into(),
-        brake: tail.contains("true"),
-        points,
-    })
+fn feel(of: motor::Feel) -> Feel {
+    let table = of.table();
+    let points = table.points.iter().map(|point| Force {
+        angle: point.deg.into(),
+        force: point.newton.into(),
+    });
+    Feel {
+        id: of.number(),
+        pl: table.polish.into(),
+        en: table.english.into(),
+        brake: table.kind == LeverKind::Brake,
+        points: points.collect(),
+    }
 }
 
 #[cfg(test)]
@@ -99,7 +79,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn all_ten_firmware_curves_are_parsed_in_motor_order_with_signed_forces_and_full_travel() {
+    fn all_ten_feels_come_in_the_order_of_the_motor_with_signed_forces_and_full_travel() {
         let all = factory();
         assert_eq!(all.len(), 10);
         let brakes: Vec<u8> = all.iter().filter(|f| f.brake).map(|f| f.id).collect();

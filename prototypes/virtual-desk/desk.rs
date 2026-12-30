@@ -1,4 +1,4 @@
-//! The desk: a process with the real firmware (host.cpp), and the hands of the driver.
+//! The desk: a process with the real firmware (crates/simulator), and the hands of the driver.
 use std::io::{BufRead, BufReader, Write};
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
@@ -102,8 +102,6 @@ impl Desk {
         if panel {
             command.env("VIRTUAL_PANEL", "1");
         }
-        // Freed memory is given back soon, or its size would say nothing.
-        command.env("ASAN_OPTIONS", "quarantine_size_mb=1");
         let _one = crate::START.lock().unwrap();
         command.spawn().unwrap()
     }

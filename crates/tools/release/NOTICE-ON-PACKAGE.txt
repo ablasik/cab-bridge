@@ -1,7 +1,0 @@
-Prominent notice (LGPL-2.1, section 6). Put it on the package or the leaflet of every module,
-and next to every firmware download:
-
-  The firmware of this device uses the arduino-pico core and the ArduinoCore-API, which are
-  covered by the GNU Lesser General Public License 2.1. A copy of the licence, the notices of
-  all included software, the source of those libraries and the means to rebuild the firmware
-  come with this product / are offered at <ADDRESS OF THE DOWNLOAD PAGE>.

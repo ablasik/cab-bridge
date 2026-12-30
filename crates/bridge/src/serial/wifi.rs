@@ -1,4 +1,4 @@
-//! The protocol stream of a W board (src-firmware/firmware/net.cpp), read like a serial port.
+//! The protocol stream of a W board (crates/firmware/src/network.rs), read like a serial port.
 use std::io::{ErrorKind, Read, Write};
 use std::net::{TcpStream, ToSocketAddrs};
 use std::time::{Duration, Instant};

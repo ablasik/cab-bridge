@@ -1,11 +1,11 @@
 //! Collects the licence notices of everything that an installer, a firmware image or the website contains. Fails on a
 //! licence that is unknown or copyleft and has no decision in license-decisions.json.
 //!
-//! Needs the crates (cargo fetch) and the Arduino libraries (cargo tool firmware, once).
+//! Needs the crates (cargo fetch) and the Pico SDK.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt::Write as _;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::Command;
 use std::{fmt, fs};
 
@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
-use crate::firmware::arduino_data;
+use crate::firmware::{COMPILER, SDK, sdk};
 use crate::policy::{Verdict, judge, normalize};
 use crate::{Done, Error, command, root};
 
@@ -29,6 +29,7 @@ enum Target {
     Mac,
     Linux,
     Browser,
+    Pico,
 }
 
 impl Target {
@@ -38,37 +39,64 @@ impl Target {
             Self::Mac => "aarch64-apple-darwin",
             Self::Linux => "x86_64-unknown-linux-gnu",
             Self::Browser => "wasm32-unknown-unknown",
+            Self::Pico => "thumbv8m.main-none-eabi",
         }
     }
 }
 
-/// Something that we pass on and that has a list of licences.
+/// Something that we pass on.
 struct Product {
-    list: &'static str,
+    manifest: &'static str,
     package: &'static str,
+    features: &'static str,
     targets: &'static [Target],
 }
 
 const DESKTOP: Product = Product {
-    list: APP,
+    manifest: "Cargo.toml",
     package: "dragon-bridge-app",
+    features: "",
     targets: &[Target::Windows, Target::Mac, Target::Linux],
 };
+/// The Pico 2 W has everything of the Pico 2, and the radio.
+const FIRMWARE: Product = Product {
+    manifest: "src-firmware/pico/Cargo.toml",
+    package: "dragon-bridge-pico",
+    features: "radio",
+    targets: &[Target::Pico],
+};
 const WEBSITE: Product = Product {
-    list: SITE,
+    manifest: "Cargo.toml",
     package: "dragon-bridge-web",
+    features: "",
     targets: &[Target::Browser],
 };
+
+/// A list of licences, and what it is about.
+struct Shipment {
+    list: &'static str,
+    products: &'static [Product],
+}
+
+const SHIPMENTS: [Shipment; 2] = [
+    Shipment {
+        list: APP,
+        products: &[DESKTOP, FIRMWARE],
+    },
+    Shipment {
+        list: SITE,
+        products: &[WEBSITE],
+    },
+];
 const STANDARD: &str = "Rust standard library";
 const NOTICES: &str = "crates/tools/notices";
-pub const SKETCH: &str = "src-firmware/firmware/sketch.yaml";
-const HTMX: &str = "src-firmware/firmware/htmx.js.h";
+/// Names the version of htmx in its address.
+const WEB: &str = "crates/firmware/src/web.rs";
 
 /// Everything the lists are made from. A change in one of them makes the lists stale.
-const INPUTS: [&str; 7] = [
+const INPUTS: [&str; 6] = [
     "Cargo.lock",
-    SKETCH,
-    HTMX,
+    "src-firmware/pico/Cargo.lock",
     "crates/tools/license-decisions.json",
     "crates/tools/notices/roboto.txt",
     "crates/tools/notices/solidcraft.txt",
@@ -90,8 +118,6 @@ pub enum Kind {
     Crate,
     /// Carried in the repository.
     File,
-    /// A library of the Arduino package manager.
-    Arduino,
     Firmware,
 }
 
@@ -100,7 +126,6 @@ impl fmt::Display for Kind {
         f.write_str(match self {
             Self::Crate => "crate",
             Self::File => "file",
-            Self::Arduino => "arduino",
             Self::Firmware => "firmware",
         })
     }
@@ -173,7 +198,7 @@ fn read(path: impl AsRef<Path>) -> Result<String, Error> {
 }
 
 fn inputs() -> Result<String, Error> {
-    let mut all = String::new();
+    let mut all = format!("{SDK}\0{COMPILER}\0");
     for file in INPUTS {
         write!(all, "{file}\0{}\0", read(file)?)?;
     }
@@ -190,16 +215,19 @@ fn decisions() -> Result<HashMap<String, Decision>, Error> {
 pub fn check() -> Done {
     let now = inputs()?;
     let decisions = decisions()?;
-    for product in [DESKTOP, WEBSITE] {
-        let file = product.list;
+    for Shipment {
+        list: file,
+        products,
+    } in SHIPMENTS
+    {
         let list: List = serde_json::from_str(&read(file)?)?;
         if list.inputs != now {
             return Err(format!(
-                "{file} is out of date: a lock file, the firmware libraries or the decisions changed. Run cargo tool licenses."
+                "{file} is out of date: a lock file, the tools of the firmware or the decisions changed. Run cargo tool licenses."
             )
             .into());
         }
-        complete(&list, &decisions, &used(&product, SHIPPED)?)
+        complete(&list, &decisions, &used(products, SHIPPED)?)
             .map_err(|e| format!("{file}: {e}. Run cargo tool licenses."))?;
     }
     Ok(())
@@ -254,39 +282,29 @@ fn texts_in(folder: &Path) -> Result<Vec<String>, Error> {
     files.iter().map(read).collect()
 }
 
-/// The licence comment at the top of a source file, without the comment marks.
-fn header_comment(file: &Path) -> Result<String, Error> {
-    let source = read(file)?;
-    let comment = source
-        .split_once("/*")
-        .and_then(|(_, rest)| rest.split_once("*/"));
-    let (comment, _) = comment.ok_or("no comment at the top")?;
-    let lines = comment.lines().map(|l| {
-        let l = l.trim_start();
-        l.strip_prefix("* ")
-            .or_else(|| l.strip_prefix('*'))
-            .unwrap_or(l)
-            .trim_end()
-    });
-    Ok(lines.collect::<Vec<_>>().join("\n").trim().into())
-}
-
 /// Everything in the tree of a product, also macros that only run in the compiler. Those and what they need are built for the
 /// computer at hand, so this list is another one on Windows.
 const ALL: &str = "normal";
 /// What ends up in the product, the same on every computer.
 const SHIPPED: &str = "normal,no-proc-macro";
 
-/// The crates of others in a product.
-fn used(product: &Product, edges: &str) -> Result<BTreeSet<CrateId>, Error> {
+/// The crates of others in these products.
+fn used(products: &[Product], edges: &str) -> Result<BTreeSet<CrateId>, Error> {
     let mut found = BTreeSet::new();
-    for target in product.targets {
+    for (product, target) in products
+        .iter()
+        .flat_map(|product| product.targets.iter().map(move |target| (product, target)))
+    {
         // The tree knows better than the metadata which features are on without the tests.
         let tree = cargo(&[
             "tree",
             "--locked",
+            "--manifest-path",
+            product.manifest,
             "-p",
             product.package,
+            "--features",
+            product.features,
             "--target",
             target.triple(),
             "-e",
@@ -377,19 +395,22 @@ impl Collector {
         Ok(())
     }
 
-    /// Normal dependencies of a product.
-    fn crates(&mut self, product: &Product) -> Done {
-        let meta = cargo(&["metadata", "--locked", "--format-version", "1"])?;
-        let meta: Value = serde_json::from_str(&meta)?;
+    /// Normal dependencies of these products.
+    fn crates(&mut self, products: &[Product]) -> Done {
+        let mut packages = Vec::new();
+        for Product { manifest, .. } in products {
+            let format = ["--format-version", "1", "--manifest-path", manifest];
+            let meta = cargo(&[&["metadata", "--locked"], &format[..]].concat())?;
+            let mut meta: Value = serde_json::from_str(&meta)?;
+            if let Some(Value::Array(all)) = meta.get_mut("packages").map(Value::take) {
+                packages.extend(all);
+            }
+        }
         // By their whole text, so that egui-wgpu stands before egui as it always did.
-        let mut all: Vec<_> = used(product, ALL)?.into_iter().collect();
+        let mut all: Vec<_> = used(products, ALL)?.into_iter().collect();
         all.sort_by_cached_key(CrateId::to_string);
         for id in all {
-            let mut packages = meta
-                .get("packages")
-                .and_then(Value::as_array)
-                .into_iter()
-                .flatten();
+            let mut packages = packages.iter();
             let package = packages.find(|p| p["name"] == id.name && p["version"] == id.version);
             let package = package.ok_or_else(|| format!("{id}: not in the metadata"))?;
             let text = |key: &str| package[key].as_str().unwrap_or_default();
@@ -461,76 +482,24 @@ impl Collector {
         })
     }
 
-    /// What the .uf2 images contain.
+    /// What the .uf2 images contain beside the crates, checked in the linker map of the build.
     fn firmware(&mut self) -> Done {
-        let data = arduino_data().ok_or("no Arduino data: run cargo tool firmware once")?;
-        let sketch = read(SKETCH)?;
-        self.arduino(&data, &sketch)?;
-        let core = core_version(&sketch)?;
-        let folder = core_folder(&data, &core)?;
-        self.core(&folder, &core)?;
-        self.linked(&folder, &core)?;
-        self.toolchain()?;
-        self.carried()
-    }
-
-    fn arduino(&mut self, data: &Path, sketch: &str) -> Done {
-        for Library { name, version } in libraries(sketch)? {
-            // Read from the files of the library. A new one fails here.
-            let license = match name.as_str() {
-                // The first has no licence file: its README says "MIT license, all text above must be included".
-                "Adafruit ST7735 and ST7789 Library" | "Adafruit BusIO" => "MIT",
-                "Adafruit GFX Library" => "BSD-2-Clause",
-                _ => return Err(format!("{name}: its licence is not in licenses.rs").into()),
-            };
-            let folder = library_folder(data, &name, &version)?.join(&name);
-            let mut texts = texts_in(&folder)?;
-            if name.contains("ST7735") {
-                texts.push(read(folder.join("README.txt"))?);
-            }
-            self.add(Found {
-                kind: Kind::Arduino,
-                name: &name,
-                version: &version,
-                license,
-                texts,
-            })?;
-        }
-        Ok(())
-    }
-
-    /// The core and what it links into the image, checked in the linker map of the build.
-    fn core(&mut self, folder: &Path, core: &str) -> Done {
+        let folder = sdk()?;
+        let version = format!("Pico SDK {SDK}");
         for (name, license, file) in [
+            ("Raspberry Pi Pico SDK", "BSD-3-Clause", "LICENSE.TXT"),
+            ("TinyUSB", "MIT", "lib/tinyusb/LICENSE"),
             (
-                "arduino-pico core and its libraries",
-                "LGPL-2.1-or-later",
-                "LICENSE",
-            ),
-            (
-                "ArduinoCore-API",
-                "LGPL-2.1-only",
-                "ArduinoCore-API/LICENSE",
-            ),
-            (
-                "Raspberry Pi Pico SDK",
-                "BSD-3-Clause",
-                "pico-sdk/LICENSE.TXT",
-            ),
-            ("TinyUSB", "MIT", "pico-sdk/lib/tinyusb/LICENSE"),
-            ("lwIP", "BSD-3-Clause", "pico-sdk/lib/lwip/COPYING"),
-            ("BearSSL", "MIT", "tools/libbearssl/bearssl/LICENSE.txt"),
-            (
-                "cyw43-driver",
+                "cyw43-driver (Pico 2 W only)",
                 "LicenseRef-RaspberryPi-chips-only",
-                "pico-sdk/lib/cyw43-driver/LICENSE.RP",
+                "lib/cyw43-driver/LICENSE.RP",
             ),
         ] {
             let text = read(folder.join(file))?;
             self.add(Found {
                 kind: Kind::Firmware,
                 name,
-                version: core,
+                version: &version,
                 license,
                 texts: vec![text],
             })?;
@@ -538,42 +507,20 @@ impl Collector {
         self.add(Found {
             kind: Kind::Firmware,
             name: "CYW43439 Wi-Fi radio firmware (Pico 2 W only)",
-            version: core,
+            version: &version,
             license: "LicenseRef-unknown-radio-blob",
             texts: vec![],
-        })
+        })?;
+        self.compiler(&format!("Arm GNU Toolchain {COMPILER}"))?;
+        self.carried()
     }
 
-    /// Other code in the image, seen in the linker maps of both boards.
-    fn linked(&mut self, folder: &Path, core: &str) -> Done {
-        for (name, file) in [
-            (
-                "TinyUSB dhserver.c (Sergey Fetisov, via dhcp.c)",
-                "pico-sdk/lib/tinyusb/lib/networking/dhserver.c",
-            ),
-            (
-                "MicroPython DHCP server (WiFi library, Pico 2 W only)",
-                "libraries/WiFi/src/dhcpserver/dhcpserver.c",
-            ),
-        ] {
-            let text = header_comment(&folder.join(file))?;
-            self.add(Found {
-                kind: Kind::Firmware,
-                name,
-                version: core,
-                license: "MIT",
-                texts: vec![text],
-            })?;
-        }
-        Ok(())
-    }
-
-    /// The toolchain ships no licence files. The Rust toolchain carries the same GCC exception and GPL texts.
-    fn toolchain(&mut self) -> Done {
+    /// What the compiler links into the images. The Rust toolchain carries the same GCC exception and GPL texts.
+    fn compiler(&mut self, version: &str) -> Done {
         self.add(Found {
             kind: Kind::Firmware,
-            name: "libgcc and libstdc++ (GCC runtime of the toolchain)",
-            version: "GCC 16.1.0",
+            name: "libgcc (GCC runtime of the toolchain)",
+            version,
             license: "GPL-3.0-or-later WITH GCC-exception-3.1",
             texts: vec![
                 rust_text("GCC-exception-3.1.txt")?,
@@ -582,8 +529,8 @@ impl Collector {
         })?;
         self.add(Found {
             kind: Kind::Firmware,
-            name: "newlib (libc, libm, libgloss of the toolchain)",
-            version: "toolchain 5.0.0",
+            name: "newlib (C library of the toolchain)",
+            version,
             license: "LicenseRef-newlib",
             texts: vec![],
         })
@@ -591,7 +538,7 @@ impl Collector {
 
     /// What our own sources hold.
     fn carried(&mut self) -> Done {
-        // Two hinted faces, drawn into ips_assets.h.
+        // Two faces, drawn into crates/firmware/assets/coverage.bin.
         let roboto = read(Path::new(NOTICES).join("roboto.txt"))?;
         self.add(Found {
             kind: Kind::Firmware,
@@ -600,10 +547,9 @@ impl Collector {
             license: "Apache-2.0",
             texts: vec![roboto],
         })?;
-        let htmx = read(HTMX)?;
-        let version = Regex::new(r"htmx (\d[\w.]*)")?.captures(&htmx);
-        let version = version.filter(|_| htmx.contains("Zero-Clause BSD"));
-        let version = version.ok_or("htmx.js.h: no version or licence line")?;
+        let web = read(WEB)?;
+        let version = Regex::new(r"/htmx-(\d[\d.]*)\.js")?.captures(&web);
+        let version = version.ok_or("web.rs: no version of htmx")?;
         let text = read("crates/tools/htmx-license.txt")?;
         self.add(Found {
             kind: Kind::Firmware,
@@ -633,58 +579,6 @@ impl Collector {
     }
 }
 
-/// An Arduino library of the sketch.
-pub struct Library {
-    pub name: String,
-    pub version: String,
-}
-
-pub fn libraries(sketch: &str) -> Result<Vec<Library>, Error> {
-    let line = Regex::new(r"(?m)- ([^\n(]+?) \((\d[^)]*)\)$")?;
-    let found = line
-        .captures_iter(sketch)
-        .map(|m| Library {
-            name: m[1].to_string(),
-            version: m[2].to_string(),
-        })
-        .filter(|l| !l.name.starts_with("platform:"));
-    Ok(found.collect())
-}
-
-pub fn core_version(sketch: &str) -> Result<String, Error> {
-    let found = Regex::new(r"rp2040:rp2040 \((\d[^)]*)\)")?.captures(sketch);
-    Ok(found.ok_or("sketch.yaml names no core")?[1].into())
-}
-
-/// A folder in the data of arduino-cli by the start of its name.
-fn internal(data: &Path, start: &str) -> Result<PathBuf, Error> {
-    let entries = fs::read_dir(data.join("internal"))?;
-    let mut paths = entries.filter_map(|e| Some(e.ok()?.path()));
-    let found = paths.find(|p| {
-        p.file_name()
-            .is_some_and(|n| n.to_string_lossy().starts_with(start))
-    });
-    found.ok_or_else(|| format!("no {start}: run cargo tool firmware once").into())
-}
-
-pub fn library_folder(data: &Path, name: &str, version: &str) -> Result<PathBuf, Error> {
-    internal(data, &format!("{}_{version}_", name.replace(' ', "_")))
-}
-
-/// The folder where a build by profile keeps the core.
-pub fn built_core(data: &Path, version: &str) -> Result<PathBuf, Error> {
-    internal(data, &format!("rp2040_rp2040_{version}_"))
-}
-
-/// The core as a build by profile keeps it, or as the board manager installs it.
-pub fn core_folder(data: &Path, version: &str) -> Result<PathBuf, Error> {
-    let managed = data.join("packages/rp2040/hardware/rp2040").join(version);
-    if managed.exists() {
-        return Ok(managed);
-    }
-    built_core(data, version)
-}
-
 fn cargo(args: &[&str]) -> Result<String, Error> {
     let out = command("cargo").args(args).output()?;
     if !out.status.success() {
@@ -708,14 +602,18 @@ fn rust_text(file: &str) -> Result<String, Error> {
 }
 
 pub fn write() -> Done {
-    let mut app = Collector::new()?;
-    app.own_copies()?;
-    app.crates(&DESKTOP)?;
-    app.firmware()?;
-    app.write(DESKTOP.list)?;
-    let mut site = Collector::new()?;
-    site.crates(&WEBSITE)?;
-    site.write(WEBSITE.list)
+    for Shipment { list, products } in SHIPMENTS {
+        let mut all = Collector::new()?;
+        if list == APP {
+            all.own_copies()?;
+        }
+        all.crates(products)?;
+        if list == APP {
+            all.firmware()?;
+        }
+        all.write(list)?;
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -725,7 +623,7 @@ mod tests {
     #[test]
     fn a_list_without_entries_or_texts_is_refused() {
         let decisions = decisions().unwrap();
-        let used = used(&DESKTOP, SHIPPED).unwrap();
+        let used = used(&[DESKTOP, FIRMWARE], SHIPPED).unwrap();
         let refused = |change: fn(&mut List)| {
             let mut list: List = serde_json::from_str(&read(APP).unwrap()).unwrap();
             change(&mut list);

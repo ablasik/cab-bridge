@@ -1,113 +1,131 @@
-//! The settings page of the firmware without a board: <http://localhost:8123/?scene=fresh&tab=4> with the scene fresh, good,
-//! faults or panel.
+//! The settings page of the desk without a board: the whole firmware with a simulated desk, <http://localhost:8123>.
 
-use std::fs;
-use std::path::Path;
+use std::io::{ErrorKind, Read as _, Write as _};
+use std::net::{Ipv4Addr, TcpListener, TcpStream};
+use std::time::Duration;
 
-use tiny_http::{Header, Method, Response, Server};
+use dragon_bridge_firmware::http::{Ends, Received, Request};
+use dragon_bridge_firmware::module::{ModuleId, Place, Side};
+use dragon_bridge_firmware::network::CABLE_ADDRESS;
+use dragon_bridge_simulator::bench::World;
+use dragon_bridge_simulator::whole::Whole;
 
-use crate::firmware::compiler;
-use crate::{Done, Error, command, root};
+use crate::{Done, Error};
 
-/// The part of a source file between the first `start` and the last `end`.
-fn between(file: &str, start: &str, end: &str) -> Result<String, Error> {
-    let path = root().join("src-firmware/firmware").join(file);
-    let source = fs::read_to_string(path)?;
-    let found = source
-        .split_once(start)
-        .and_then(|(_, rest)| rest.rsplit_once(end));
-    let (text, _) = found.ok_or_else(|| format!("{file}: no text between {start} and {end}"))?;
-    Ok(text.into())
+const DRIVE: ModuleId = ModuleId::LEFT_FIRST;
+const BRAKE: ModuleId = ModuleId::new(Side::Right, Place::First);
+
+/// `fresh` was just switched on, `good` is ready to drive, `faults` has several broken parts, `panel` is the button panel
+/// without a desk.
+fn desk(scene: &str) -> Result<Whole, Error> {
+    let mut desk = Whole::new(World::new(scene != "panel"));
+    desk.go(8000);
+    match scene {
+        "fresh" | "panel" => return Ok(desk),
+        "good" | "faults" => {}
+        other => return Err(format!("{other}: fresh, good, faults or panel").into()),
+    }
+    for (lever, id) in [(0, DRIVE), (1, BRAKE)] {
+        for (point, degrees) in [("low", -44.3), ("high", 44.3)] {
+            desk.world().hand(id).degrees = degrees;
+            desk.go(500);
+            let form = format!("lever={lever}&point={point}");
+            desk.ask("POST", "/api/calibrate", &form);
+        }
+    }
+    desk.world().hand(DRIVE).degrees = 0.0;
+    desk.go(1000);
+    if scene == "faults" {
+        let mut world = desk.world();
+        // The wire of its temperature sensor is broken.
+        world.ribbons.chip(DRIVE).temperature = 20;
+        world.ribbons.plug(BRAKE, false);
+        world.chips.damage.lamps_shorted = true;
+        world.press(0, true);
+        drop(world);
+        desk.go(5000);
+    }
+    Ok(desk)
 }
 
-fn page(binary: &Path, args: &[&str]) -> Result<Vec<u8>, Error> {
-    let out = command(&binary.to_string_lossy()).args(args).output()?;
-    if out.status.success() {
-        Ok(out.stdout)
-    } else {
-        Err(String::from_utf8_lossy(&out.stderr).into())
+/// The whole request. Nothing for a connection that a browser only opened for later.
+fn read(stream: &mut TcpStream) -> std::io::Result<Option<Request>> {
+    stream.set_read_timeout(Some(Duration::from_millis(200)))?;
+    let mut all = Vec::new();
+    let mut some = [0; 4096];
+    loop {
+        match stream.read(&mut some) {
+            Ok(0) => return Ok(None),
+            Ok(got) => all.extend_from_slice(some.get(..got).unwrap_or_default()),
+            Err(e) if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => {
+                return Ok(None);
+            }
+            Err(e) => return Err(e),
+        }
+        // The desk only knows its own names.
+        let text = String::from_utf8_lossy(&all);
+        let text = text.replacen("Host: localhost:8123", "Host: 192.168.7.1", 1);
+        match Request::read(text.as_bytes()) {
+            Received::Part => {}
+            Received::Whole(request) => return Ok(Some(request)),
+            Received::Bad => return Ok(None),
+        }
     }
 }
 
-fn serve(binary: &Path) -> Done {
-    let script = between("htmx.js.h", "R\"JS(", ")JS\"")?;
-    let styles = [
-        between("web_art.h", "(", ")")?,
-        between("desk.css.h", "(", ")")?,
-    ]
-    .join("\n");
-    let server = Server::http("127.0.0.1:8123").map_err(|e| e.to_string())?;
-    println!("http://localhost:8123/?tab=4");
-    let (mut scene, mut lamp) = ("fresh".to_owned(), "-1".to_owned());
-    for mut request in server.incoming_requests() {
-        let url = request.url().to_owned();
-        let (path, query) = url.split_once('?').unwrap_or((&url, ""));
-        let mut body = String::new();
-        request.as_reader().read_to_string(&mut body)?;
-        let sent = if body.is_empty() { query } else { &body };
-        let value = |of: &str, name: &str| {
-            let mut all = form_urlencoded::parse(of.as_bytes());
-            all.find(|(k, _)| k == name).map(|(_, v)| v.into_owned())
-        };
-        let mut kind = "text/html; charset=utf-8";
-        let answer = match path {
-            "/desk.css" => {
-                kind = "text/css; charset=utf-8";
-                styles.clone().into_bytes()
-            }
-            _ if path.starts_with("/htmx") => {
-                kind = "text/javascript";
-                script.clone().into_bytes()
-            }
-            "/lamps" => {
-                lamp = value(sent, "only").unwrap_or_else(|| "-1".into());
-                Vec::new()
-            }
-            "/changed" | "/wifi/password" => {
-                let part = path.rsplit('/').next().unwrap_or_default();
-                page(binary, &[&scene, part, "0", "0", "-1", sent])?
-            }
-            _ if *request.method() == Method::Post => Vec::new(),
-            _ => {
-                if path == "/" {
-                    scene = value(query, "scene").unwrap_or(scene);
-                }
-                let part = match path {
-                    "/diagnosis" => "diagnosis",
-                    "/live" => "live",
-                    _ => "all",
-                };
-                let language = value(sent, "language").unwrap_or_else(|| "0".into());
-                let tab = value(sent, "tab").unwrap_or_else(|| "0".into());
-                page(binary, &[&scene, part, &language, &tab, &lamp])?
-            }
-        };
-        let header = Header::from_bytes("Content-Type", kind).map_err(|()| "a wrong header")?;
-        // A browser that went away is no reason to stop.
-        if let Err(e) = request.respond(Response::from_data(answer).with_header(header)) {
-            println!("{path}: {e}");
-        }
+fn answer(desk: &mut Whole, stream: &mut TcpStream) -> std::io::Result<()> {
+    let Some(request) = read(stream)? else {
+        return Ok(());
+    };
+    let ends = Ends {
+        local: CABLE_ADDRESS,
+        remote: Ipv4Addr::new(192, 168, 7, 2),
+    };
+    let answer = desk.station.answer(&request, ends);
+    stream.write_all(answer.head().as_bytes())?;
+    for part in answer.body() {
+        stream.write_all(part.as_bytes())?;
     }
     Ok(())
 }
 
-pub fn run(cost: bool) -> Done {
-    fs::create_dir_all(root().join("build"))?;
-    let binary = root().join("build/bringup-harness");
-    crate::run(
-        command(&compiler())
-            .args(["-std=c++17", "-O2", "-o"])
-            .arg(&binary)
-            .arg("prototypes/bringup/harness.cpp"),
-    )?;
-    if !cost {
-        return serve(&binary);
-    }
-    for part in ["all", "live", "diagnosis"] {
-        for scene in ["good", "fresh", "faults"] {
-            let said = page(&binary, &[scene, part, "0", "4", "-1", "cost"])?;
-            print!("{}", String::from_utf8_lossy(&said));
+pub fn run(scene: &str) -> Done {
+    const STEP: u64 = 20;
+    let mut desk = desk(scene)?;
+    let server = TcpListener::bind((Ipv4Addr::LOCALHOST, 8123))?;
+    server.set_nonblocking(true)?;
+    println!("http://localhost:8123");
+    loop {
+        desk.go(STEP);
+        while let Ok((mut stream, _)) = server.accept() {
+            stream.set_nonblocking(false)?;
+            // A browser that went away is no reason to stop.
+            if let Err(e) = answer(&mut desk, &mut stream) {
+                println!("{e}");
+            }
         }
+        std::thread::sleep(Duration::from_millis(STEP));
     }
-    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use dragon_bridge_simulator::whole::body;
+
+    #[test]
+    fn every_scene_has_a_page() {
+        for scene in ["fresh", "good", "faults", "panel"] {
+            let mut desk = desk(scene).unwrap();
+            let page = body(&desk.ask("GET", "/", ""));
+            assert!(page.contains("</form>"), "{scene}");
+            // The first question starts the search for the boards.
+            desk.ask("GET", "/diagnosis", "");
+            desk.go(1000);
+            let found = body(&desk.ask("GET", "/diagnosis", ""));
+            let bad = found.contains("check-row bad");
+            assert_eq!(bad, scene == "faults", "{scene}: {found}");
+        }
+        assert!(desk("other").is_err());
+    }
 }

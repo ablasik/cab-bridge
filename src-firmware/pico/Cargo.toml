@@ -1,0 +1,42 @@
+[package]
+name = "dragon-bridge-pico"
+description = "The firmware on the hardware of the Pico 2, linked with the Pico SDK by CMake"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[lib]
+crate-type = ["staticlib"]
+
+[features]
+# The Pico 2 W.
+radio = []
+
+[dependencies]
+dragon-bridge-firmware = { path = "../../crates/firmware" }
+heapless = "0.9.4"
+spin = { version = "0.12.3", default-features = false, features = ["mutex", "once", "spin_mutex"] }
+
+[build-dependencies]
+bindgen = "0.73.2"
+
+[profile.dev]
+panic = "abort"
+
+[profile.release]
+panic = "abort"
+lto = true
+codegen-units = 1
+
+[lints.clippy]
+pedantic = { level = "deny", priority = -1 }
+expect_used = "deny"
+indexing_slicing = "deny"
+panic = "deny"
+unwrap_used = "deny"
+undocumented_unsafe_blocks = "deny"
+allow_attributes = "deny"
+allow_attributes_without_reason = "deny"
+
+[workspace]

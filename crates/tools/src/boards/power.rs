@@ -70,7 +70,7 @@ fn corners(top: f64, bottom: f64, f: impl Fn(f64, f64) -> f64) -> Range {
     least..=all.into_iter().fold(0.0, f64::max)
 }
 
-/// What the firmware lets a motor take: motorWatts in src-firmware/firmware/protocol.h, the same count as here.
+/// What the firmware lets a motor take: `motor_power` in crates/firmware/src/supply.rs, the same count as here.
 fn watts(volt: f64, amps: f64, levers: f64) -> f64 {
     let left = (amps.min(FUSE) * volt - DESK) / levers - BOARD * volt;
     MOTOR.min(0.355 * volt).min(left)

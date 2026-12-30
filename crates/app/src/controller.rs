@@ -1,10 +1,10 @@
-//! What the controller says about itself (src-firmware/firmware/net.cpp).
+//! What the controller says about itself (crates/firmware/src/web/api.rs).
 
 use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::feels;
 
-/// Where a lever gets its position from: Source in src-firmware/firmware/lever.h.
+/// Where a lever gets its position from: `Source` in crates/firmware/src/lever.rs.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(from = "u8")]
 pub enum Source {
@@ -67,7 +67,7 @@ impl Lever {
     }
 }
 
-/// `LeverStatus` in src-firmware/firmware/inputs.h.
+/// `LeverStatus` in crates/firmware/src/state.rs.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(from = "u8", into = "u8")]
 pub enum LeverStatus {
@@ -136,7 +136,7 @@ pub struct Config {
 }
 
 impl Config {
-    /// The modular desk: `Layout::Platform` in src-firmware/firmware/config.h.
+    /// The modular desk: `Layout::Platform` in crates/firmware/src/config.rs.
     pub fn is_desk(&self) -> bool {
         self.layout == 1
     }
@@ -150,7 +150,7 @@ pub struct Reading {
     pub fault: u32,
     #[serde(default)]
     pub value: Option<i32>,
-    /// `MotorState` in src-firmware/firmware/motor.h.
+    /// `MotorState` in crates/firmware/src/motor.rs.
     #[serde(default)]
     pub motor: Option<u32>,
     #[serde(default)]
@@ -298,8 +298,8 @@ impl Live {
     }
 }
 
-/// `FIRMWARE_VERSION` in src-firmware/firmware/app.h: what this app was made for.
-pub const DESK_FIRMWARE: &str = "3.3.0";
+/// What this app was made for.
+pub use dragon_bridge_firmware::desk::VERSION as DESK_FIRMWARE;
 
 /// A version as it can be compared.
 pub fn version_parts(version: &str) -> [u32; 3] {
@@ -373,8 +373,6 @@ mod tests {
 
     #[test]
     fn the_app_knows_the_firmware_it_comes_with() {
-        let header = include_str!("../../../src-firmware/firmware/app.h");
-        assert!(header.contains(&format!("FIRMWARE_VERSION \"{DESK_FIRMWARE}\"")));
         assert_eq!(version_problem(DESK_FIRMWARE), None);
         assert_eq!(version_problem("2.9.9"), Some(Problem::OldFirmware));
         assert_eq!(version_problem("3.10.0"), Some(Problem::OldApp));

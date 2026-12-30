@@ -108,7 +108,7 @@ fn listed(faults: &[Fault]) -> String {
     faults.join("; ")
 }
 
-/// Why the desk did not do it, in the words of src-firmware/firmware/web.cpp and config.h.
+/// Why the desk did not do it, in the words of the firmware.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum Refusal {
     #[error("Close the game first: this changes what the lever does.")]
@@ -267,10 +267,9 @@ mod tests {
     /// The desk tells its reason as text, so both sides have to know the same words.
     #[test]
     fn every_refusal_is_one_of_the_firmware() {
-        let firmware =
-            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../src-firmware/firmware");
-        let read = |name: &str| std::fs::read_to_string(firmware.join(name)).unwrap();
-        let source = read("web.cpp") + &read("config.h");
+        let firmware = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../firmware/src");
+        let read = |name| std::fs::read_to_string(firmware.join(name)).unwrap();
+        let source = ["web.rs", "web/api.rs", "config.rs"].map(read).concat();
         for refusal in Refusal::KNOWN {
             let text = refusal.to_string();
             assert!(source.contains(&format!("\"{text}\"")), "{text}");

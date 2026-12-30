@@ -7,12 +7,13 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+dragon-bridge-firmware = { path = "../firmware" }
+dragon-bridge-simulator = { path = "../simulator" }
 proc-macro2 = { version = "1", features = ["span-locations"] }
 syn = { version = "3", features = ["full", "visit"] }
 csv = "1.4.0"
 fancy-regex = "0.22.0"
 flate2 = "1"
-form_urlencoded = "1"
 geo = "0.34.0"
 gerber_parser = "0.5.0"
 indexmap = { version = "2", features = ["serde"] }

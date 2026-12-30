@@ -13,6 +13,7 @@ path = "src/main.rs"
 [dependencies]
 directories = "6.0.0"
 dragon-bridge = { version = "0.1.0", path = "../bridge" }
+dragon-bridge-firmware = { path = "../firmware" }
 dragon-bridge-diagnostics = { path = "../diagnostics" }
 dragon-bridge-scene = { path = "../scene" }
 dragon-bridge-ui = { path = "../ui" }

@@ -16,7 +16,7 @@ pub struct ValidationResult {
 
 /// A desk has room for this many lamps.
 const MAX_LEDS: usize = 24;
-/// What the screen of the desk shows (src-firmware/firmware/telemetry.h).
+/// What the screen of the desk shows (crates/firmware/src/telemetry.rs).
 const MAX_LABEL: usize = 16;
 const MAX_VALUE: usize = 8;
 

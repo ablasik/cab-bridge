@@ -23,7 +23,7 @@
       }
     },
     "letters": {
-      "description": "Behind ASCII, in the order of polish.h.",
+      "description": "Behind ASCII, in the order of `POLISH_LETTERS`.",
       "type": "string"
     },
     "pictures": {

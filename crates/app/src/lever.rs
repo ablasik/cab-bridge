@@ -1,4 +1,4 @@
-//! The travel of a lever, as src-firmware/firmware/lever.h has it.
+//! The travel of a lever, as crates/firmware/src/lever.rs has it.
 
 use dragon_bridge::commands::controller::LeverPoint;
 
@@ -54,7 +54,7 @@ pub fn travel(neutral: Option<f64>, part: f64, from: f64, to: f64) -> f64 {
     }
 }
 
-/// The desk finds its neutral in the middle: `LeverConfig::centeredDrive` in src-firmware/firmware/lever.h.
+/// The desk finds its neutral in the middle: `LeverConfig::is_centered_drive` in crates/firmware/src/lever.rs.
 pub fn centered_drive(l: &Lever) -> bool {
     l.is_module_drive() && matches!(l.feel, Some(feels::IMPULS_DRIVE | feels::DRAGON_DRIVE))
 }

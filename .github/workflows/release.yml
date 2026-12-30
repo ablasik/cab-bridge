@@ -19,18 +19,21 @@ jobs:
         timeout-minutes: 75
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-            - uses: arduino/setup-arduino-cli@b3cda96fddef6af6c56b4c5efb5c47e2357935db # v2.1.0
-              with:
-                  version: 1.6.1
             - run: rustup update stable
             - run: cargo test --locked -p dragon-bridge-tools --test board_prints
+            # As in docs/7-software.mdx, "Build of the firmware". bindgen reads the headers of the SDK with libclang.
+            - run: sudo apt-get update && sudo apt-get install -y libclang-dev ninja-build
+            - run: |
+                  git clone --branch 2.3.1 --depth 1 https://github.com/raspberrypi/pico-sdk ~/pico/pico-sdk
+                  git -C ~/pico/pico-sdk submodule update --init --depth 1 lib/cyw43-driver lib/lwip lib/tinyusb
+                  curl -fL -o compiler.tar.xz https://gitlab.arm.com/api/v4/projects/tooling%2Fgnu-toolchains-for-arm/packages/generic/gnu-toolchain/16.2.rel1/arm-gnu-toolchain-16.2.rel1-x86_64-arm-none-eabi.tar.xz
+                  echo "1d5335acd8f4174f7bade99840a136b6996e5c6156147d41356939dc4d13c2d2  compiler.tar.xz" | sha256sum --check
+                  mkdir -p ~/pico/arm-gnu-toolchain
+                  tar -xf compiler.tar.xz --strip-components 1 -C ~/pico/arm-gnu-toolchain
+                  rm compiler.tar.xz
             - run: cargo tool firmware
-            # A build by profile does not keep the index, which names the checksum of the core.
-            - run: arduino-cli core update-index --additional-urls https://github.com/earlephilhower/arduino-pico/releases/download/global/package_rp2040_index.json
-            # The sources and notices that the LGPL parts of the firmware need beside every download.
+            # The images with their checksums and the notices that go beside every download.
             - run: cargo tool bundle
-            # What the LGPL asks for: from these files alone the same firmware can be built.
-            - run: cargo tool verify build/release/*-notices
             - run: zip -qr ../dragonbridge-notices.zip .
               working-directory: build/release
             - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -75,5 +78,5 @@ jobs:
                       `dragonbridge-pico2w.uf2` is for a desk with a Pico 2 W, `dragonbridge-pico2.uf2` for a Pico 2.
                       For the modular desk check for BZ1, R83 and C63 before flashing. The pre-buzzer main r8 uses different pins.
 
-                      The firmware uses the arduino-pico core and the ArduinoCore-API, which are covered by the GNU Lesser General Public License 2.1. The licence, the notices of all included software, the source of those libraries and the means to rebuild the firmware are in `dragonbridge-notices.zip`.
+                      The notices of all included software are in `dragonbridge-notices.zip`.
               run: find files -type f -print0 | xargs -0 gh release create "$TAG" --draft --verify-tag --title "$TAG" --notes "$NOTES" --generate-notes

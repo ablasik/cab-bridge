@@ -664,7 +664,7 @@ mod tests {
         assert_eq!(desk().axes[0].output_value(8192.0 / 16383.0), 0.0);
     }
 
-    /// The control module has a fixed bit for each button (`DeskBit` in src-firmware/firmware/protocol.h).
+    /// The control module has a fixed bit for each button (`Buttons` in crates/firmware/src/buttons.rs).
     #[test]
     fn desk_buttons_keep_their_bits() {
         let fields = [

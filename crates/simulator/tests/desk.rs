@@ -1,0 +1,340 @@
+//! The whole firmware: a driver uses the desk, the app and the page ask it.
+#![expect(clippy::indexing_slicing, reason = "a test ends at its first fault")]
+
+use dragon_bridge_firmware::config::Layout;
+use dragon_bridge_firmware::hardware::LampPower;
+use dragon_bridge_firmware::http::Status;
+use dragon_bridge_firmware::lever::{LeverKind, Position};
+use dragon_bridge_firmware::module::{ModuleId, ModuleSet, Place, Side};
+use dragon_bridge_firmware::state::LeverStatus;
+use dragon_bridge_simulator::bench::World;
+use dragon_bridge_simulator::whole::{Whole, body};
+
+const DRIVE: ModuleId = ModuleId::LEFT_FIRST;
+const BRAKE: ModuleId = ModuleId::new(Side::Right, Place::First);
+
+fn put(desk: &mut Whole, id: ModuleId, degrees: f64) {
+    desk.world().hand(id).degrees = degrees;
+    desk.go(300);
+}
+
+fn status(desk: &mut Whole, lever: usize) -> LeverStatus {
+    desk.station.desk().state().levers[lever].status
+}
+
+/// A desk whose levers were calibrated as the owner does it, with English texts and DragonBridge on the cable.
+fn ready() -> Whole {
+    let mut desk = Whole::new(World::new(true));
+    desk.world().cable.open = true;
+    desk.wait("levers", |desk| {
+        status(desk, 1) == LeverStatus::NotCalibrated
+    });
+    for (lever, id) in [(0, DRIVE), (1, BRAKE)] {
+        for (point, degrees) in [("low", -44.3), ("high", 44.3)] {
+            put(&mut desk, id, degrees);
+            let form = format!("lever={lever}&point={point}");
+            let answer = desk.ask("POST", "/api/calibrate", &form);
+            assert_eq!(body(&answer), "OK");
+        }
+    }
+    put(&mut desk, DRIVE, 0.0);
+    put(&mut desk, BRAKE, -44.3);
+    desk.hear("$T,en");
+    desk.go(200);
+    desk
+}
+
+fn axis(desk: &mut Whole, lever: usize) -> Option<Position> {
+    desk.station.desk().state().axes[lever]
+}
+
+#[test]
+fn a_new_desk_finds_its_modules_and_works_after_the_calibration() {
+    let mut desk = ready();
+    let config = desk.station.desk().config.clone();
+    assert_eq!(config.layout, Layout::Platform);
+    let kinds = config.used().map(|used| used.lever.kind);
+    assert_eq!(
+        kinds.collect::<Vec<_>>(),
+        [LeverKind::Drive, LeverKind::Brake]
+    );
+    let state = desk.station.desk().state();
+    assert_eq!(
+        state.modules,
+        ModuleSet::from(DRIVE) | ModuleSet::from(BRAKE)
+    );
+    assert!(state.supply.lamps && state.board.power && state.lost.is_empty());
+    assert_eq!(axis(&mut desk, 0), Some(Position::NEUTRAL));
+    assert_eq!(axis(&mut desk, 1), Some(Position::MIN));
+    put(&mut desk, DRIVE, 44.3);
+    assert_eq!(axis(&mut desk, 0), Some(Position::MAX));
+    assert_eq!(desk.world().faults, [] as [std::string::String; 0]);
+}
+
+#[test]
+fn everything_is_still_there_after_a_restart() {
+    let mut desk = ready();
+    let before = desk.station.desk().config.clone();
+    desk.restart();
+    assert_eq!(desk.station.desk().config, before);
+    desk.wait("levers", |desk| status(desk, 0) == LeverStatus::Ok);
+    put(&mut desk, DRIVE, 20.0);
+    assert!(axis(&mut desk, 0) > Some(Position::NEUTRAL));
+}
+
+/// A save that broke off leaves the copy before it.
+#[test]
+fn a_broken_copy_of_the_settings_is_left_out() {
+    let mut desk = ready();
+    let before = desk.station.desk().config.clone();
+    desk.station.desk().config.gamepad = true;
+    desk.station.desk().save();
+    let newest = (0..2).find(|slot| {
+        let mut other = desk.world().clone();
+        other.flash[*slot][20] ^= 1;
+        Whole::new(other).station.desk().config == before
+    });
+    assert!(newest.is_some());
+}
+
+#[test]
+fn lever_buttons_and_lamps_go_through() {
+    let mut desk = ready();
+    desk.world().press(0, true);
+    desk.go(60);
+    let frame = desk.station.desk().state().frame;
+    assert!(frame.contains("|B,0000000000000100|"), "{frame}");
+    desk.hear("$B,0000000000000100");
+    desk.go(50);
+    assert_eq!(desk.world().chips.lit(), 1 << 3);
+    assert_eq!(desk.world().lamp_power, LampPower::Full);
+    // Three seconds without a word from the app.
+    desk.go(3100);
+    assert_eq!(desk.world().chips.lit(), 0);
+}
+
+#[test]
+fn a_weak_charger_switches_lamps_and_motors_off() {
+    let mut desk = ready();
+    desk.world().vbus = 5000;
+    desk.go(200);
+    assert_eq!(desk.world().lamp_power, LampPower::Off);
+    assert_eq!(status(&mut desk, 0), LeverStatus::NoPower);
+    assert!(!desk.world().ribbons.chip(DRIVE).drives());
+    desk.wait("warning", |desk| desk.screen().contains("Charger too weak"));
+    desk.world().vbus = 20_000;
+    desk.wait("levers", |desk| status(desk, 0) == LeverStatus::Ok);
+}
+
+#[test]
+fn a_function_is_chosen_and_confirmed_on_the_screen() {
+    let mut desk = ready();
+    let controls = |desk: &mut Whole| {
+        desk.hear("$M,0,p,0,on,Cab active");
+        desk.hear("$M,1,e,1,off,Pantographs");
+        desk.hear("$S,1");
+    };
+    controls(&mut desk);
+    desk.go(100);
+    assert!(desk.screen().contains("Controls"), "{}", desk.screen());
+    desk.push_menu(60);
+    assert!(desk.screen().contains(">Cab active"), "{}", desk.screen());
+    desk.turn_menu(1);
+    assert!(desk.screen().contains(">Pantographs"));
+    desk.said();
+    desk.push_menu(60);
+    assert!(desk.screen().contains("Choose a value"));
+    controls(&mut desk);
+    desk.turn_menu(2);
+    controls(&mut desk);
+    desk.push_menu(60);
+    assert!(
+        desk.screen().contains("Confirm command"),
+        "{}",
+        desk.screen()
+    );
+    desk.push_menu(60);
+    let said = desk.said().join(" ");
+    for action in ["$E,1,E|", "$E,1,T,1|", "$E,1,P|"] {
+        assert!(said.contains(action), "{action} in {said}");
+    }
+    assert!(!said.contains(",B|"));
+}
+
+#[test]
+fn a_lever_is_calibrated_on_the_screen() {
+    let mut desk = ready();
+    desk.turn_menu(4);
+    assert!(desk.screen().contains("Settings"));
+    desk.push_menu(60);
+    assert!(
+        desk.screen().contains("> Calibrate lever 1"),
+        "{}",
+        desk.screen()
+    );
+    desk.push_menu(60);
+    put(&mut desk, DRIVE, -44.3);
+    assert!(desk.screen().contains("Brake all the way"));
+    desk.push_menu(60);
+    put(&mut desk, DRIVE, 44.3);
+    assert!(desk.screen().contains("Apply full throttle"));
+    desk.push_menu(60);
+    assert!(
+        desk.screen().contains("Calibration saved"),
+        "{}",
+        desk.screen()
+    );
+    // Cancelled, everything stays as it was.
+    let before = desk.station.desk().config.clone();
+    desk.push_menu(60);
+    put(&mut desk, DRIVE, 10.0);
+    desk.push_menu(60);
+    desk.push_menu(900);
+    assert_eq!(desk.station.desk().config, before);
+}
+
+#[test]
+fn the_screen_goes_dark_and_comes_back() {
+    let mut desk = ready();
+    let bright = desk.station.desk().config.brightness;
+    assert_eq!(desk.world().screen_light, bright);
+    desk.go(601_000);
+    assert_eq!(desk.world().screen_light.get(), 0);
+    let page = desk.screen();
+    desk.turn_menu(1);
+    assert_eq!(desk.world().screen_light, bright);
+    assert_eq!(desk.screen(), page, "the first use only lights it");
+}
+
+/// What the display got over its wire is the picture, whatever was left out on the way.
+#[test]
+fn the_display_shows_the_whole_picture() {
+    let mut desk = ready();
+    for _ in 0..5 {
+        desk.turn_menu(1);
+        desk.go(200);
+        let shown = desk.world().panel.clone();
+        let screen = desk.station.screen().unwrap();
+        let wrong = screen.canvas().pixels().iter().zip(&shown);
+        assert_eq!(wrong.filter(|(a, b)| a != b).count(), 0);
+    }
+}
+
+#[test]
+fn the_app_reads_settings_and_state() {
+    let mut desk = ready();
+    let config = body(&desk.ask("GET", "/api/config", ""));
+    let config: serde_json::Value = serde_json::from_str(&config).unwrap();
+    assert_eq!(config["levers"][0]["points"], 7);
+    assert_eq!(config["levers"][0]["zone"], 7.0);
+    assert_eq!([&config["layout"], &config["gamepad"]], [1, 0]);
+    let state = body(&desk.ask("GET", "/api/state", ""));
+    let state: serde_json::Value = serde_json::from_str(&state).unwrap();
+    assert_eq!(state["levers"][0]["status"], 1);
+    assert_eq!(state["levers"][0]["motor"], 3);
+    assert_eq!(state["levers"][0]["value"], 8192);
+    assert!(state["levers"][2].get("motor").is_none() && state.get("vehicle").is_none());
+    assert_eq!(state["buttons"], "0000000000000000");
+}
+
+#[test]
+fn only_the_app_and_the_page_may_change_something() {
+    let mut desk = ready();
+    let foreign = "POST /api/calibrate HTTP/1.1\r\nHost: 192.168.7.1\r\nContent-Length: 19\r\n\r\nlever=0&point=reset";
+    assert_eq!(desk.send(foreign, false).status(), Status::Forbidden);
+    let renamed = "GET /api/config HTTP/1.1\r\nHost: evil.example\r\n\r\n";
+    assert_eq!(desk.send(renamed, false).status(), Status::Forbidden);
+
+    // Over the home network the desk asks for its password.
+    desk.go(1000);
+    let key = desk.station.desk().config.network.key.clone();
+    assert_eq!(key.len(), 12);
+    let home = "GET /api/config HTTP/1.1\r\nHost: dragonbridge.local\r\n";
+    assert_eq!(
+        desk.send(&format!("{home}\r\n"), true).status(),
+        Status::Unauthorized
+    );
+    let with_key = format!("{home}X-DragonBridge-Key: {key}\r\n\r\n");
+    assert_eq!(desk.send(&with_key, true).status(), Status::Ok);
+    let wrong = format!("{home}X-DragonBridge-Key: {}\r\n\r\n", key.to_uppercase());
+    assert_eq!(desk.send(&wrong, true).status(), Status::Unauthorized);
+}
+
+#[test]
+fn a_game_keeps_the_settings_as_they_are() {
+    let mut desk = ready();
+    let before = desk.station.desk().config.clone();
+    desk.hear("$S,1");
+    let answer = desk.ask("POST", "/api/calibrate", "lever=0&point=reset");
+    assert_eq!(answer.status(), Status::BadRequest);
+    let answer = desk.ask("POST", "/save", "layout=1&was=1");
+    assert!(body(&answer).contains("Close the game first"));
+    let answer = desk.ask(
+        "POST",
+        "/api/lever",
+        "lever=0&zone=7&emergency=14.5&brake=1",
+    );
+    assert_eq!(answer.status(), Status::BadRequest);
+    assert_eq!(desk.station.desk().config, before);
+}
+
+/// The first line has to be the password. Another program in the network does not take the place of the first.
+#[test]
+fn the_stream_opens_for_the_password_only() {
+    let mut desk = ready();
+    desk.go(1000);
+    let key = desk.station.desk().config.network.key.clone();
+    let knock = |desk: &mut Whole, key: &str| {
+        desk.world().visitor = true;
+        desk.go(5);
+        let content = format!("$W,{key}");
+        let sum = dragon_bridge_firmware::protocol::CRC.checksum(content.as_bytes());
+        let line = format!("{content}|C,{sum:04X}\n");
+        desk.world().stream.incoming.extend(line.bytes());
+        desk.go(50);
+    };
+    knock(&mut desk, "abcdefghjkmn");
+    assert!(!desk.world().stream.open);
+    knock(&mut desk, &key);
+    let sent: Vec<u8> = desk.world().stream.outgoing.drain(..).collect();
+    let sent = String::from_utf8(sent).unwrap();
+    assert!(sent.starts_with("$W,ok|") && sent.contains("$A,"), "{sent}");
+    desk.world().visitor = true;
+    desk.go(5);
+    let refused = format!("{:?}", desk.world().stream_orders.last());
+    assert!(refused.starts_with("Some(Refuse") && desk.world().stream.open);
+}
+
+/// The panel has no screen and no motors: buttons at the pins and potentiometers.
+#[test]
+fn a_button_panel_works_without_the_desk() {
+    let mut panel = Whole::new(World::new(false));
+    panel.go(100);
+    assert_eq!(panel.station.desk().config.layout, Layout::Panel);
+    assert!(panel.station.screen().is_none());
+    panel.world().pins[2] = false;
+    panel.world().pots[0] = 4095;
+    panel.go(300);
+    let state = panel.station.desk().state();
+    assert!(state.frame.starts_with("$A,16383,") && state.frame.contains("|B,0000000000000001|"));
+    assert_eq!(
+        state.frame.split_once('|').unwrap().0.matches(',').count(),
+        3
+    );
+
+    // Its calibration button, held for three seconds, follows the levers for five.
+    panel.world().pots[0] = 2000;
+    panel.world().pins[17] = false;
+    panel.go(3100);
+    panel.world().pins[17] = true;
+    assert!(panel.station.desk().sweeping());
+    for pot in [1000, 3000, 2000] {
+        panel.world().pots[0] = pot;
+        panel.go(500);
+    }
+    panel.go(5000);
+    let lever = *panel.station.desk().config.lever(0).unwrap();
+    assert!(
+        lever.low.unwrap().0.abs_diff(4000) < 40 && lever.high.unwrap().0.abs_diff(12_000) < 40
+    );
+}

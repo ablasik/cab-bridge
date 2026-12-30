@@ -11,7 +11,7 @@ use super::fields::{any_number, card, choose, example, head, icon_button, remove
 use crate::i18n::{self, tr};
 use crate::widgets::note;
 
-/// Limits of the controller's screen (src-firmware/firmware/telemetry.h).
+/// Limits of the controller's screen (crates/firmware/src/telemetry.rs).
 const MAX_CONTROLS: usize = 32;
 const MAX_LABEL: usize = 16;
 const MAX_VALUE: usize = 8;

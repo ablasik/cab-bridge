@@ -97,13 +97,13 @@
             "https://raw.githubusercontent.com/bytebeamio/rumqtt/f1e9e8d558783f942993046679cdf3c8c3a3d36b/LICENSE"
         ]
     },
-    "firmware:newlib (libc, libm, libgloss of the toolchain)": {
+    "firmware:newlib (C library of the toolchain)": {
         "files": [
             "COPYING.NEWLIB"
         ],
         "urls": [
             "https://sourceware.org/pub/newlib/newlib-4.6.0.20260123.tar.gz (COPYING.NEWLIB at its top level)"
         ],
-        "note": "The toolchain is built from the git tag newlib-4.6.0. The official release tarball closest to it is 4.6.0.20260123; the file is the same collection of notices."
+        "note": "The Arm GNU Toolchain is built from the development branch of newlib. This is the collection of notices of the official release closest to it."
     }
 }
