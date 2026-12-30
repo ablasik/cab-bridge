@@ -110,7 +110,7 @@ The motor must be ready to enable a curve. Selecting a different numbered curve 
 zone. Adjusting strength or damping alone keeps
 the stored neutral and any custom emergency zone.
 Strength scales the table to 25–100%. Extra damping withholds 0–100% of speed compensation. The drive still limits heat, torque and power.
-Older settings default to 100% strength and zero extra damping. The selected values apply to the physical lever across vehicle profiles.
+The selected values apply to the physical lever across vehicle profiles.
 
 ### Force curves of the haptics editor
 
@@ -246,9 +246,8 @@ value out of range, or not exactly 16 digits for the buttons.
 
 ### Bridge → Pico
 
-CabBridge still sends up to three gauges and eight lamp slots for compatibility. The IPS menu
-uses the vehicle controls below. The monitor shows cab gauges and indicators. The firmware uses
-lamp slots 0 and 1 for the SHP and CA buzzer signals. They stay empty on vehicles without them.
+CabBridge sends up to three gauges and eight lamp slots. The firmware uses lamp slots 0 and 1 for the SHP and CA
+signals of the buzzer. They stay empty on vehicles without them.
 
 ```
 $G,<slot>,<fill>,<severity>,<value>,<name>|C,<checksum>\n
@@ -316,8 +315,7 @@ calibrate a lever, to change its type and to switch its emergency brake zone on 
 #### Vehicle
 
 `$V,<name>|C,<checksum>\n` is the name of the vehicle in the active profile, up to 24 characters. CabBridge sends it once a second,
-also without the game. The first page of the screen has it as its title, and "CabBridge" after three seconds without it. Older
-firmware ignores the line.
+also without the game. The first page of the screen has it as its title, and "CabBridge" after three seconds without it.
 
 #### Vehicle functions on the screen
 
@@ -420,7 +418,7 @@ When U1 and U8 of the main board are both silent, a new desk starts as a button 
 ### Open points
 
 - All assumed limits stand together in `limits` in `diagnosis.rs`. Set them from the first finished desk.
-- The lamp current could only be checked by the firmware with a measuring input on a later board.
+- The lamp current cannot be checked by the firmware: the board has no input that measures it.
 
 ## Virtual desk
 
@@ -557,7 +555,7 @@ It exports the outside of the assembled desk, including the 18 rings and movable
 Dimensions and pivots are in millimetres. The GLB carries the SolidCraft material names, linearised base colours, opacity and explicit roughness and metallic factors from the public document. For materials without PBR data, the exporter supplies finish estimates. Mirrored and repeated bodies inherit their source material. The exporter rejects mixed materials in a single mesh.
 The app adds grain normals to PETG, studio reflections, shadows, ambient occlusion and bloom. The live LCD replaces the CAD image. Lamp commands and selection affect emission independently of the unlit ring colours.
 
-The view follows the first installed module on each side. With controller settings available, angles come from the calibrated encoder endpoints. Otherwise the view uses the first two raw serial axes. A missing reading shows a dash. The controller reports knob phases from power-up, modulo 24 clicks, and switch presses. The small inward motion of a pressed button or knob is illustrative. Firmware 3.2 reports lamp commands after the port limit. The sidebar shows the gauges of the active profile. The LCD is drawn by the code of the firmware (`Functions` in `crates/firmware/src/screen/vehicle.rs`), from the vehicle rows that firmware 3.2 reports and from the profile. On other pages of the desk it shows the first page (`Home` in `crates/firmware/src/screen/home.rs`), with what the app knows of the levers and the game. It never requests the screen buffer, which can include a Wi-Fi password.
+The view follows the first installed module on each side. With controller settings available, angles come from the calibrated encoder endpoints. Otherwise the view uses the first two raw serial axes. A missing reading shows a dash. The controller reports knob phases from power-up, modulo 24 clicks, and switch presses. The small inward motion of a pressed button or knob is illustrative. The firmware reports lamp commands after the port limit. The sidebar shows the gauges of the active profile. The LCD is drawn by the code of the firmware (`Functions` in `crates/firmware/src/screen/vehicle.rs`), from the vehicle rows that the firmware reports and from the profile. On other pages of the desk it shows the first page (`Home` in `crates/firmware/src/screen/home.rs`), with what the app knows of the levers and the game. It never requests the screen buffer, which can include a Wi-Fi password.
 
 #### Virtual desk
 
@@ -571,7 +569,7 @@ The saved report also contains the firmware version, settings revision, hardware
 
 ## Artwork of the screen
 
-The 480 × 320 screen uses the existing RGB565 framebuffer. The banner and the three lever positions
+The 480 × 320 screen uses an RGB565 framebuffer. The banner and the three lever positions
 are rasterized at their final size. The proportional text and line icons use four bits of coverage
 per pixel, packed two per byte. A normal firmware build only reads what is generated.
 

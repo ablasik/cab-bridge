@@ -116,7 +116,7 @@ What each board does: [Overview](5-electronics.mdx#overview).
 - What a module does is chosen on the display, not with solder jumpers.
 - **Everything is designed ready for three motor levers**: supply, plugs, bus, addresses and room. A desk without motors uses the same boards.
 - **A specialised chip or a ready-made module comes before a circuit of our own.** Search for it, read its data sheet and look at its stock at JLCPCB before drawing anything. A circuit of single parts needs a reason.
-- **The motor chip is the TMC9660, and we wait for it** when it is out of stock: no other chip does all of its work, and nothing is in a hurry.
+- **The motor chip is the TMC9660,** also when it is out of stock for a while: no other chip does all of its work.
 - **What the TMC9660 can do itself, it does.** It runs the current, speed and position control, makes its own supplies, reads the motor temperature, burns what a pushed lever sends back (brake chopper) and stops when the Pico falls silent (heartbeat). It works from a crystal, so the bus runs at 1 Mbit/s, and has a memory for its module (U8), which the firmware does not use yet.
 - **A pushed lever makes a generator of its motor.** The fuse chip lets nothing back into the ribbon, so the chip burns that energy in three resistors, see [Power](5-electronics.mdx#power-usb-c-with-power-delivery). They stay within their rating even when the transistor stays on. Its gate has a driver of its own (U7): a logic pin of the motor chip must not drive one.
 - **A lever has one angle sensor, the encoder in its motor.** It drives the motor and gives the angle to the game. A second one on the axle would only help while the motor is broken, and a broken motor is replaced. There is no sensor on the axle.
@@ -149,7 +149,7 @@ What each board does: [Overview](5-electronics.mdx#overview).
 - A module in the middle cannot be pulled out alone, the desk comes apart from the right end.
 - M2 screws have 3 mm of thread in the plates, the plates are too thin for more.
 - The seat of the side covers has a sharp inner corner. It is a stop of 1 mm and carries nothing.
-- The housing has no vents. The estimate of 25 K above the room was made for the lamps alone, before the motors: with three motors at 2 W each some 22 W stay inside, calculated 17 to 30 K. Measure it for an hour with everything on.
+- The housing has no vents. With three motors at 2 W each some 22 W stay inside, which makes it 17 to 30 K warmer than the room (calculated). Measure it for an hour with everything on.
 - A fall from 0.5 m breaks the joint of the grip or an edge of the display part.
 
 ## Real levers
@@ -260,10 +260,10 @@ These levers need no parts of their own: the motor makes the feel, so a new leve
 - **Feel:** S12, not written yet, 7 notches and a ramp.
 - **Plate N13:** REL EP, DRIVE EP, DRIVE, BRAKE EP, DRIVE PN, HOLD PN, BRAKE PN, EB (red), from away to the driver.
 
-#### Open questions for the owner
+#### Open questions
 
 1. EN57 brake valve: does brake EP also spring back in the game? The model holds it; a second ramp needs more than 80°.
-2. Dragon cruise control: is it stepless and is km/h the scale? A 20 s video of the cab is enough. The "off below" option is in the app (`offBelow`).
+2. Dragon cruise control: is it stepless and is km/h the scale? A short video of the cab would answer it.
 3. Grip of the local brake: G1 cone or G2 ball? The other grips, G2 ball for service brake and cruise control, are picks from one picture too, not measured.
 4. FS on S10: keep the hold (the wiki marks only REL and BR of the Impuls 2 as unstable) or make it spring back as on the Traxx.
 
@@ -320,7 +320,7 @@ SolidCraft may write here when its MCP server runs with `--allow-path <this repo
 
 [Bourns PEC11R, rev. 04/26](https://www.bourns.com/docs/product-datasheets/pec11r.pdf), pages 2 and 3, gives 14 mm across the free tabs and 13.2 mm across the **outside edges** of the recommended rectangular openings. With a width of 1.8 mm the centres are 11.4 mm apart. The PCB uses 1.8 × 3.6 mm routed slots at that pitch. Their rounded ends differ from the 1.8 × 2.6 mm nominal rectangles. Check the first board with the actual parts.
 
-The private desk retains the free tabs of the supplier model so that `cargo tool cad fit` can detect contact outside those two bends. The KiCad STEP uses straight tabs for the mounted part. Both use a cylindrical envelope for the 6 mm, 18-tooth shaft. The [Cliff KM15B drawing](https://www.cliffuk.co.uk/products/knobs/KM15B.pdf) gives a height of 15 mm and a rear recess of 2.4 mm. The check moves the knob through the 0.5 mm switch travel. It does not predict insertion force, tooth engagement or the effect of manufacturing tolerances.
+The working model `cabbridge-desk.sc` keeps the free tabs of the supplier model so that `cargo tool cad fit` can detect contact outside those two bends. The KiCad STEP uses straight tabs for the mounted part. Both use a cylindrical envelope for the 6 mm, 18-tooth shaft. The [Cliff KM15B drawing](https://www.cliffuk.co.uk/products/knobs/KM15B.pdf) gives a height of 15 mm and a rear recess of 2.4 mm. The check moves the knob through the 0.5 mm switch travel. It does not predict insertion force, tooth engagement or the effect of manufacturing tolerances.
 
 ### Print files
 

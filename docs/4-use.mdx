@@ -82,7 +82,7 @@ strangers. The page never shows the saved password of your Wi-Fi.
 
 ## Calibrate the levers
 
-Before starting the game, choose the lever type and feel. On the IPS or web page store both hard stops
+Before starting the game, choose the lever type and feel. On the screen or the web page store both hard stops
 in order. On a drive lever, use full braking (past the emergency ridge) and full throttle. On a train
 brake, use release and emergency. This sets the direction, so leave `inverted` off in the profile.
 
@@ -210,7 +210,7 @@ Simulation is not proof of stability or safe operation on a particular build.
 To make a copy, change the name and save. Export JSON to keep a backup or transfer the document.
 Selecting a vehicle, opening a file or editing a point never activates the motor.
 
-The hardware interface requires firmware **3.3.0**, a calibrated module using the matching factory feel, no active game or sweep, gamepad mode off, a live connection, healthy power and motor feedback, and a lever at neutral, OFF or released.
+The physical test needs a calibrated module using the matching factory feel, no active game or sweep, gamepad mode off, a live connection, healthy power and motor feedback, and a lever at neutral, OFF or released.
 Keep the whole travel clear. The physical test applies 25 % of the custom table for up to five seconds.
 **Stop and restore preset** (Esc or Space in the editor) cancels the overlay. It restores the previous factory feel and can therefore restore force.
 It is not a hardware emergency stop. There has been no validation on a physical desk.
@@ -272,7 +272,7 @@ On the web page choose Levers and select a lever. Each stored [calibration point
 immediately. Open the module and response section for sensor assignment,
 lever type and feel. Save those changes with Save and restart. Undo only discards pending form edits.
 
-A firmware update keeps the settings: calibration, modules, Wi-Fi and the rest. Only from before version 3.0.0, for boards without motors, the range of a desk lever is dropped: it came from another sensor. They are stored as records with a
+A firmware update keeps the settings: calibration, modules, Wi-Fi and the rest. They are stored as records with a
 number each (`crates/firmware/src/settings.rs`), so a newer firmware reads what an older one wrote and the other way round. There are two
 copies, written in turn: a power failure while saving costs the last change, not the settings.
 

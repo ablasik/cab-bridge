@@ -182,7 +182,7 @@ A rule with a link comes from that source. **Own** is a rule of this project.
 8. Room for a finger at every plug, for its cable, for a screwdriver at every screw, and for the iron at every joint soldered by hand: at least 2 mm to plastic. [azonenberg][azon]; the 2 mm are our own.
 9. No part under or in another one. Parts stand in rows and columns, neighbours exactly on one line, a group on the middle line of its plug or chip: `cargo tool board spacing` names those that miss it by a little. Own.
 10. The antenna of the Pico 2 W: no copper under and beside it, on both sides, to the edge of the board, and no plug, cable or metal within 15 mm. [42 checks][forty], own.
-11. **The placement is shown to the owner before routing.** Own.
+11. **The placement is agreed with the author before routing.** Own.
 12. **No part within 3 mm of the board edge while there is room further in.** Only plugs, sockets and what the housing fixes stand at the edge. The free area is shared out between the groups, not left in one piece beside a crowded corner: small parts keep 1 mm or more from each other, and only those that must stand at the legs of a chip come closer. `cargo tool board spacing` lists them. Own.
 13. **The same circuit has the same layout everywhere.** One cell is drawn once and repeated at the same distance; two halves of a board mirror each other. Chips and plugs stand on the middle lines of the board or of the group they serve. When the reason for a place is gone, the place goes too: a changed board is laid out anew, not patched. Own.
 
@@ -241,7 +241,7 @@ A rule with a link comes from that source. **Own** is a rule of this project.
 4. Keep the edge of every drill more than 0.2 mm from an SMD pad, including thermal vias near exposed pads. Own.
 5. Ground pads soldered by hand hang on spokes, or they do not get hot. [azonenberg][azon], [42 checks][forty]
 6. Parts are genuine, in production and in the catalogue of JLCPCB. Stock is checked before the order. Own.
-7. Black solder mask, on every board. The colour is the owner's choice and is not changed to save money. Own.
+7. Black solder mask, on every board. Own.
 8. **Every kind of part outside the [list without feeder fee][basic] costs a fee per board type, whatever the piece costs.** Resistors, capacitors, diodes and small protection chips come from that list, and equal parts take one value. With Standard PCBA (`lever`) every kind the machine places costs a smaller fee, from the list or not. Converters, supply control, fuse, main switch, surge protection and power capacitors are chosen by quality, fee or not. Own, [JLCPCB][basic]
 9. Lead-free: finish "LeadFree HASL" or ENIG, and lead-free solder by hand. What is sold in the EU has to be. Own.
 10. The gate of every transistor has a resistor that holds it off while its chip starts or stands in reset: many pins pull up then. Own.
@@ -324,7 +324,7 @@ These projects are the source of the boards: change them here, in the editors or
 
 ### Fields for the order
 
-The project symbol table includes [JLCPCB](../hardware/platform/pcb/kicad/JLCPCB.kicad_sym), a local library of the 92 LCSC order codes used by the five boards. In the symbol chooser search for the LCSC code or MPN. The entries use the project's own footprints. Each existing symbol and footprint pair keeps its original reference, placement and routing.
+The project symbol table includes [JLCPCB](../hardware/platform/pcb/kicad/JLCPCB.kicad_sym), a local library of the 92 LCSC order codes used by the five boards. In the symbol chooser search for the LCSC code or MPN. The entries use the project's own footprints.
 
 Save the schematic and the PCB. In the KiCad project manager open [JLCPCB.kicad_jobset](../hardware/platform/pcb/kicad/JLCPCB.kicad_jobset) and run **JLCPCB assembly**. The job runs `cargo tool board jlc` for the current project, so it needs Rust and the whole repository. The two order files go to [assembly](#order-the-boards). The optional stock report and job log stay in `../build/`.
 
@@ -390,7 +390,7 @@ Set `KICAD_CLI` if KiCad is outside PATH and the standard macOS location. The ex
 
 The two order files of a board are `desk-NAME-parts.csv` (BOM) and `desk-NAME-placement.csv` (CPL) in `hardware/platform/pcb/assembly/`.
 
-Use the [BOM](https://jlcpcb.com/help/article/bill-of-materials-for-pcb-assembly) and [CPL](https://jlcpcb.com/help/article/pick-place-file-for-pcb-assembly) with the matching board revision. The Pico socket footprint becomes A1A and A1B, two 20-pin parts. The original switches and rotary encoders have `Assembly=Manual` and stay out of both order files.
+Use the [BOM](https://jlcpcb.com/help/article/bill-of-materials-for-pcb-assembly) and [CPL](https://jlcpcb.com/help/article/pick-place-file-for-pcb-assembly) with the matching board revision. The Pico socket footprint becomes A1A and A1B, two 20-pin parts. The switches and rotary encoders have `Assembly=Manual` and stay out of both order files.
 
 ### Catalogue and availability
 
@@ -404,7 +404,7 @@ Export works offline. If `hardware/platform/pcb/build/jlc-db/parts.sqlite3` exis
 
 **Three parts have no footprint there: the ribbon headers C7500615 and C7500633 and the motor chip C46628628.** Their angles are taken as in the KiCad library. Look at them and at the plus of C27 on `lever` with special care. In the preview pin 1 must lie at the printed dot, and the slot of its box at the gap in the printed line. If not, turn it by 180°.
 
-For a new order number, update the local KiCad library and verify the pin directions in `ZERO`. Only packages with interchangeable ends use the symmetric fallback.
+For a new order number, update the local KiCad library and verify the pin directions in `zero`. Only packages with interchangeable ends use the symmetric fallback.
 
 ### Motor controller
 
@@ -412,7 +412,7 @@ For a new order number, update the local KiCad library and verify the pin direct
 
 Use **exactly one** of these BOMs with the [lever CPL](../hardware/platform/pcb/assembly/desk-lever-placement.csv). Each contains U1 once. The [Analog Devices ordering table](https://www.analog.com/media/en/technical-documentation/data-sheets/tmc9660.pdf) lists TMC9660ATB+ and TMC9660ATB+T in the same 64-pin 9 × 9 mm package. T denotes tape and reel.
 
-1. [Reel BOM](../hardware/platform/pcb/assembly/desk-lever-parts.csv) for the public [C46628628](https://jlcpcb.com/partdetail/AnalogDevices-TMC9660ATBT/C46628628) only when available. The old local catalogue is a snapshot.
+1. [Reel BOM](../hardware/platform/pcb/assembly/desk-lever-parts.csv) for the public [C46628628](https://jlcpcb.com/partdetail/AnalogDevices-TMC9660ATBT/C46628628), only when it is in stock.
 2. [Tray BOM](../hardware/platform/pcb/assembly/desk-lever-tray-bom.csv) for TMC9660ATB+. Its U1 order code is blank on purpose. In [JLCPCB Global Sourcing](https://jlcpcb.com/help/article/how-to-use-jlcpcb-global-sourcing-parts-service) search for the full MPN including the plus sign. Request [DigiKey 175-TMC9660ATB+-ND](https://www.digikey.com/en/products/detail/maxim-integrated/TMC9660ATB-/25803460) if offered. [ADI direct](https://www.analog.com/en/products/TMC9660/sample-buy.html) rounded a two-piece request up to a full tray of 260.
 
 Confirm minimum quantity, losses, handling of partial trays and the assembly fee. Wait for receipt in the private parts library, match U1 manually to that inventory, then check the pin-1 dot in the preview. Do not assign the reel code to a tray or pay with U1 omitted. If global sourcing cannot quote this part, ask JLCPCB to confirm [consignment](https://jlcpcb.com/help/article/consignment-part-terms-conditions) before buying. Another option is a local assembler using the tray BOM, the same CPL and a reflow process for the exposed pad.

@@ -27,7 +27,7 @@ No key press emulation, no coding.
 
 > [!IMPORTANT]
 > CabBridge is not ready for everyday use yet. The app and the firmware build and pass their tests, but the firmware
-> has not run on a real board and the desk has not been printed. There are no releases, so you build it yourself.
+> has not run on a real board and the desk has not been printed.
 
 ## Why
 
@@ -65,7 +65,10 @@ opens to external hardware. None of them has been tried in the game yet.
 
 ## Get started
 
-You need [Rust](https://rustup.rs). The app runs on Windows, macOS and Linux. SimRail itself needs Windows.
+The installers for Windows, macOS and Linux and the firmware are on the [releases page](https://github.com/ablasik/cab-bridge/releases).
+SimRail itself needs Windows. **Settings → Virtual desk** runs the real firmware in the app, so you can look around without a desk.
+
+To build the app yourself you need [Rust](https://rustup.rs):
 
 ```bash
 git clone https://github.com/ablasik/cab-bridge.git
