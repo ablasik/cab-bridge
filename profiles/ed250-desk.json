@@ -9,6 +9,7 @@
             "index": 0,
             "name": "Drive",
             "mqttTopic": "physics_input_general/drive_handle",
+            "role": "drive",
             "outputMin": 0,
             "outputMax": 1,
             "steps": 0,
@@ -135,6 +136,7 @@
             "name": "Emergency Stop",
             "type": "Momentary",
             "mqttTopic": "physics_input_general/emergency_brake_button",
+            "role": "emergency_brake",
             "valueOff": -1,
             "valueOn": 1
         },
@@ -160,6 +162,7 @@
             "name": "Pantographs",
             "type": "Switch",
             "mqttTopic": "physics_input_general/pantograph_back_rq",
+            "role": "pantographs",
             "valueOff": -1,
             "valueOn": 1,
             "also": ["physics_input_general/pantograph_front_rq"]
@@ -169,6 +172,7 @@
             "name": "Cab On/Off",
             "type": "Switch",
             "mqttTopic": "physics_input_general/active_cab",
+            "role": "cab",
             "valueOff": -2,
             "valueOn": 1,
             "rest": 0
@@ -204,6 +208,7 @@
             "index": 0,
             "name": "SHP",
             "mqttTopic": "physics_output_ed250/shp",
+            "role": "shp",
             "threshold": 0.01,
             "color": "red",
             "button": 6
@@ -212,6 +217,7 @@
             "index": 1,
             "name": "CA",
             "mqttTopic": "physics_output_ed250/sifa",
+            "role": "alerter",
             "threshold": 0.01,
             "color": "orange",
             "button": 6
@@ -380,6 +386,7 @@
             "label": "Cab A",
             "type": "momentary",
             "mqttTopic": "physics_input_general/active_cab",
+            "role": "cab",
             "options": [
                 {
                     "label": "Released",
@@ -396,6 +403,7 @@
             "label": "Cab B",
             "type": "momentary",
             "mqttTopic": "physics_input_general/active_cab",
+            "role": "cab",
             "options": [
                 {
                     "label": "Released",
@@ -412,6 +420,7 @@
             "label": "Cab off",
             "type": "momentary",
             "mqttTopic": "physics_input_general/active_cab",
+            "role": "cab",
             "options": [
                 {
                     "label": "Released",

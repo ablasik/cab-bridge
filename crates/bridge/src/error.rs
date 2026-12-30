@@ -225,6 +225,8 @@ pub enum Fault {
     SameTopic(String),
     #[error("Axis '{0}' has its neutral position outside the travel")]
     NeutralOutside(String),
+    #[error("Axis '{0}' gives power, so it needs its neutral position")]
+    NoZero(String),
     #[error("Axis '{0}' needs one stepValue for each label")]
     StepValues(String),
     #[error("'{0}' needs a minimum below its maximum")]

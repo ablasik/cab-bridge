@@ -98,6 +98,9 @@ impl ValidationResult {
             if axis.neutral.is_some_and(|n| !travel.contains(&n)) {
                 self.error(Fault::NeutralOutside(name.clone()));
             }
+            if axis.drives() && axis.power_off().is_none() {
+                self.error(Fault::NoZero(name.clone()));
+            }
             if !axis.step_values.is_empty() && axis.step_values.len() != axis.step_labels.len() {
                 self.error(Fault::StepValues(name.clone()));
             }
@@ -304,7 +307,7 @@ mod tests {
     #[test]
     fn each_fault_is_found() {
         type Break = fn(&mut ControllerProfile);
-        let faults: [(&str, Break); 17] = [
+        let faults: [(&str, Break); 18] = [
             ("Locomotive required", |p| p.locomotive.clear()),
             ("Profile must have", |p| {
                 p.axes.clear();
@@ -317,6 +320,10 @@ mod tests {
             }),
             ("Duplicate axis topic", |p| {
                 p.axes[1].mqtt_topic = p.axes[0].mqtt_topic.clone();
+            }),
+            // Names for the positions, and none of them is said to be zero.
+            ("gives power, so it needs", |p| {
+                p.axes[0].step_labels = vec!["-".into(), "0".into(), "+".into()];
             }),
             ("Conflicting LED thresholds", |p| {
                 p.leds[1].mqtt_topic = p.leds[0].mqtt_topic.clone();

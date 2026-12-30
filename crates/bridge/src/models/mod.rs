@@ -7,6 +7,7 @@ mod dashboard_gauge;
 mod gauge_zone;
 mod language;
 mod led_mapping;
+mod role;
 mod screen_control;
 mod simulator_state;
 
@@ -19,5 +20,6 @@ pub use dashboard_gauge::*;
 pub use gauge_zone::*;
 pub use language::*;
 pub use led_mapping::*;
+pub use role::*;
 pub use screen_control::*;
 pub use simulator_state::*;

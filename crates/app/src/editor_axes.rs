@@ -10,7 +10,7 @@ use egui::Ui;
 use super::fields::{after_removal, example, free_index};
 use crate::i18n::{self, tr};
 use cab_bridge_ui::form::{
-    Entry, any_number, choose, empty, entry, head, label_of, number, optional, pick, text_row,
+    Entry, any_number, choose, empty, entry, head, label_of, number, optional, pick, text, text_row,
 };
 
 const TYPES: [Choice<ManipulatorType>; 3] = [
@@ -125,6 +125,7 @@ fn new_axis(index: u8) -> AxisMapping {
         index,
         name: String::new(),
         mqtt_topic: String::new(),
+        role: None,
         output_min: 0.0,
         output_max: 43.0,
         steps: 43,
@@ -248,7 +249,12 @@ fn fields(ui: &mut Ui, axis: &mut AxisMapping) {
         {
             let ui = &mut *right;
             let hint = example("physics_input_general/drive_handle");
-            text_row(ui, tr("MQTT Topic"), &mut axis.mqtt_topic, &hint);
+            let topic = kit::row(ui, tr("MQTT Topic"), |ui| {
+                text(ui, &mut axis.mqtt_topic, &hint, None)
+            });
+            if topic.changed() {
+                axis.role = None;
+            }
         }
         {
             let ui = &mut *left;

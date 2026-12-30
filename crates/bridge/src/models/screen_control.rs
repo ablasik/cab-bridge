@@ -1,5 +1,7 @@
 use serde::{Deserialize, Serialize};
 
+use super::ControlRole;
+
 /// A vehicle function operated from the controller's screen.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -8,6 +10,8 @@ pub struct ScreenControl {
     #[serde(rename = "type")]
     pub control_type: ControlType,
     pub mqtt_topic: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub role: Option<ControlRole>,
     pub options: Vec<ScreenOption>,
     /// Ask before sending, for decoupling or switching off a safety system.
     #[serde(default)]

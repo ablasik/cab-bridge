@@ -4,10 +4,11 @@
 use super::*;
 use crate::models::controller_profile::tests::BUNDLED;
 use crate::models::{
-    AxisMapping, ButtonType, ControlType, ControllerProfile, LedMapping, ScreenControl, to_game,
+    AxisMapping, ButtonType, ControlType, ControllerProfile, LampRole, ScreenControl, to_game,
 };
 use rumqttc::{Client, Connection, MqttOptions, Request};
 use std::cell::Cell;
+use std::collections::HashMap;
 use std::fmt::Write as _;
 use std::path::Path;
 
@@ -53,11 +54,12 @@ struct Desk {
     game: Connection,
     levers: [i32; 9],
     buttons: u64,
+    names: Names,
     sent: String,
 }
 
 impl Desk {
-    fn new(profile: &ControllerProfile) -> Self {
+    fn new(profile: &ControllerProfile, names: &Names) -> Self {
         let (client, game) = Client::new(MqttOptions::new("test", "localhost", 1), 1024);
         let app = Bridge::new(AppState {
             active_profile: Some(profile.clone()),
@@ -73,6 +75,7 @@ impl Desk {
             game,
             levers: [-1; 9],
             buttons: 0,
+            names: names.clone(),
             sent: String::new(),
         };
         desk.at_rest();
@@ -133,7 +136,7 @@ impl Desk {
                     panic!("{request:?}");
                 };
                 let value = f32::from_le_bytes(message.payload[..].try_into().unwrap());
-                format!("{} {value}", message.topic)
+                format!("{} {value}", real(&self.names, &message.topic))
             })
             .collect()
     }
@@ -232,7 +235,9 @@ impl Desk {
         self.frame("levers at rest");
         let controls: Vec<_> = self.profile.visible_controls().cloned().collect();
         for (slot, control) in controls.iter().enumerate() {
-            if control.control_type == ControlType::Choice && !mqtt::is_cab(&control.mqtt_topic) {
+            if control.control_type == ControlType::Choice
+                && !self.profile.is_cab(&control.mqtt_topic)
+            {
                 self.choose(slot, control, control.options.len() - 1);
             }
         }
@@ -295,7 +300,7 @@ impl Desk {
         self.frame("levers at rest");
         self.in_power();
         self.frame("levers in power");
-        self.buttons = self.pressed(|b| b.topics().any(|t| mqtt::is_cab(t)));
+        self.buttons = self.pressed(|b| b.topics().any(|t| self.profile.is_cab(t)));
         self.frame("cab button pressed");
         self.buttons = 0;
         self.frame("let go");
@@ -338,43 +343,131 @@ impl Desk {
     }
 }
 
-#[test]
-fn the_game_gets_the_recorded_messages() {
+/// The names of the topics that a disguised profile has in place of the real ones.
+type Names = HashMap<String, String>;
+
+/// A vehicle to record, and what its topics are called in the files.
+struct Subject {
+    profile: ControllerProfile,
+    names: Names,
+}
+
+/// The same vehicle in a game with other names. Only the roles say what its controls are.
+fn disguised(mut profile: ControllerProfile) -> Subject {
+    let mut topics: Vec<&mut String> = Vec::new();
+    topics.extend(profile.axes.iter_mut().map(|a| &mut a.mqtt_topic));
+    for button in &mut profile.buttons {
+        topics.extend([&mut button.mqtt_topic, &mut button.extra.state_topic]);
+        topics.push(&mut button.extra.off_topic);
+        topics.extend(&mut button.extra.also);
+    }
+    topics.extend(profile.leds.iter_mut().map(|l| &mut l.mqtt_topic));
+    topics.extend(profile.gauges.iter_mut().map(|g| &mut g.mqtt_topic));
+    let controls = profile.screen_controls.iter_mut();
+    topics.extend(controls.map(|c| &mut c.mqtt_topic));
+    let mut other = HashMap::new();
+    for topic in topics.into_iter().filter(|t| !t.is_empty()) {
+        let next = format!("other/{}", other.len());
+        let name = other.entry(topic.clone()).or_insert(next);
+        topic.clone_from(name);
+    }
+    let names = other.into_iter().map(|(real, name)| (name, real));
+    Subject {
+        profile,
+        names: names.collect(),
+    }
+}
+
+/// Everything that is recorded for a vehicle.
+fn messages(profile: &ControllerProfile, names: &Names) -> String {
+    let mut desk = Desk::new(profile, names);
+    desk.levers();
+    desk.all_buttons();
+    desk.screen();
+    desk.safety();
+    let warnings = [LampRole::Shp, LampRole::Alerter].map(|role| {
+        let lamp = profile.leds.iter().find(|l| l.is(role));
+        lamp.map_or("none", |l| real(names, &l.mqtt_topic))
+    });
+    let warnings = warnings.join(", ");
+    format!(
+        "# {}\nThe buzzer sounds for: {warnings}\n{}",
+        profile.name, desk.sent
+    )
+}
+
+fn real<'a>(names: &'a Names, topic: &'a str) -> &'a str {
+    names.get(topic).map_or(topic, String::as_str)
+}
+
+/// The first line that is not as it was recorded.
+fn difference(path: &Path, sent: &str) -> Option<String> {
+    let before = std::fs::read_to_string(path).unwrap_or_default();
+    let mut lines = before.lines().zip(sent.lines()).enumerate();
+    if let Some((at, (before, now))) = lines.find(|(_, (before, now))| before != now) {
+        let (path, line) = (path.display(), at + 1);
+        return Some(format!(
+            "{path}:{line}\n  before: {before}\n  now:    {now}"
+        ));
+    }
+    let same = before.lines().count() == sent.lines().count();
+    (!same).then(|| format!("{}: another number of lines", path.display()))
+}
+
+fn compare(subject: impl Fn(ControllerProfile) -> Subject, record: bool) {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/sent");
-    let record = std::env::var_os("RECORD").is_some();
     let mut different = Vec::new();
     for json in BUNDLED {
-        let profile: ControllerProfile = serde_json::from_str(json).unwrap();
-        let mut desk = Desk::new(&profile);
-        desk.levers();
-        desk.all_buttons();
-        desk.screen();
-        desk.safety();
-        let warnings = [LedMapping::is_shp, LedMapping::is_alerter].map(|is| {
-            let lamp = profile.leds.iter().find(|l| is(l));
-            lamp.map_or("none", |l| &l.mqtt_topic)
-        });
-        let warnings = warnings.join(", ");
-        let sent = format!(
-            "# {}\nThe buzzer sounds for: {warnings}\n{}",
-            profile.name, desk.sent
-        );
+        let Subject { profile, names } = subject(serde_json::from_str(json).unwrap());
+        let sent = messages(&profile, &names);
         let path = folder.join(format!("{}.txt", profile.name));
         if record {
             std::fs::write(&path, &sent).unwrap();
         }
-        let before = std::fs::read_to_string(&path).unwrap_or_default();
-        let lines = before.lines().zip(sent.lines()).enumerate();
-        let mut changed = lines.filter(|(_, (before, now))| before != now);
-        if let Some((at, (before, now))) = changed.next() {
-            let line = at + 1;
-            different.push(format!(
-                "{}:{line}\n  before: {before}\n  now:    {now}",
-                path.display()
-            ));
-        } else if before.lines().count() != sent.lines().count() {
-            different.push(format!("{}: another number of lines", path.display()));
-        }
+        different.extend(difference(&path, &sent));
     }
     assert!(different.is_empty(), "{}", different.join("\n"));
+}
+
+fn real_names(profile: ControllerProfile) -> Subject {
+    let names = Names::new();
+    Subject { profile, names }
+}
+
+#[test]
+fn the_game_gets_the_recorded_messages() {
+    let record = std::env::var_os("RECORD").is_some();
+    compare(real_names, record);
+}
+
+/// The safety rules know what a control is from its role, never from its name in SimRail.
+#[test]
+fn a_game_with_other_names_gets_the_same_messages() {
+    compare(disguised, false);
+}
+
+/// These lamps only the desk sees, so the files do not have them.
+#[test]
+fn the_desk_lights_the_same_buttons_by_itself_in_a_game_with_other_names() {
+    for json in BUNDLED {
+        let profile: ControllerProfile = serde_json::from_str(json).unwrap();
+        let lit =
+            |p: &ControllerProfile| -> Vec<u8> { mqtt::unreported(p).map(|b| b.index).collect() };
+        let other = disguised(profile.clone()).profile;
+        assert_eq!(lit(&other), lit(&profile), "{}", profile.name);
+    }
+}
+
+/// Profiles that players made before the roles.
+#[test]
+fn a_simrail_profile_without_roles_gets_the_same_messages() {
+    let without = |mut profile: ControllerProfile| {
+        profile.axes.iter_mut().for_each(|a| a.role = None);
+        profile.buttons.iter_mut().for_each(|b| b.extra.role = None);
+        profile.leds.iter_mut().for_each(|l| l.role = None);
+        let controls = profile.screen_controls.iter_mut();
+        controls.for_each(|c| c.role = None);
+        real_names(profile)
+    };
+    compare(without, false);
 }

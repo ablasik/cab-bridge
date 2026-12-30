@@ -496,6 +496,7 @@
     "A profile named '{name}' already exists": "Profil o nazwie „{name}” już istnieje",
     "Axis '{name}' needs an index below {max}": "Oś „{name}” musi mieć indeks mniejszy niż {max}",
     "Button '{name}' needs an index below {max}": "Przycisk „{name}” musi mieć indeks mniejszy niż {max}",
+    "Axis '{name}' gives power, so it needs its neutral position": "Oś „{name}” daje moc, więc musi mieć położenie neutralne",
     "Axis '{name}' has its neutral position outside the travel": "Oś „{name}” ma położenie neutralne poza zakresem",
     "Max {max} screen controls allowed, found {n}": "Dozwolonych funkcji ekranu: {max}, jest {n}",
     "'{name}' needs a minimum below its maximum": "„{name}”: minimum musi być mniejsze niż maksimum",

@@ -1,11 +1,15 @@
 use serde::{Deserialize, Serialize};
 
+use super::LampRole;
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LedMapping {
     pub index: u8,
     pub name: String,
     pub mqtt_topic: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub role: Option<LampRole>,
     #[serde(default = "default_threshold")]
     pub threshold: f64,
     #[serde(default)]
@@ -16,19 +20,8 @@ pub struct LedMapping {
 }
 
 impl LedMapping {
-    /// The two warnings that the buzzer of the desk sounds for. Every vehicle has its own names for the second.
-    pub fn is_shp(&self) -> bool {
-        self.field().contains("shp")
-    }
-
-    pub fn is_alerter(&self) -> bool {
-        ["alerter", "ca_lamp", "sifa"]
-            .iter()
-            .any(|name| self.field().contains(name))
-    }
-
-    fn field(&self) -> &str {
-        self.mqtt_topic.rsplit('/').next().unwrap_or_default()
+    pub fn is(&self, role: LampRole) -> bool {
+        self.role.or_else(|| LampRole::named(&self.mqtt_topic)) == Some(role)
     }
 }
 

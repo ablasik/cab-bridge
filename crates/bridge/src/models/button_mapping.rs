@@ -1,9 +1,13 @@
 use serde::{Deserialize, Serialize};
 
+use super::ControlRole;
+
 /// What only some buttons need.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct ButtonExtra {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub role: Option<ControlRole>,
     /// More topics that get the same values.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub also: Vec<String>,
@@ -73,5 +77,10 @@ impl ButtonMapping {
 
     pub fn topics(&self) -> impl Iterator<Item = &String> {
         std::iter::once(&self.mqtt_topic).chain(&self.extra.also)
+    }
+
+    /// What the button is on one of its topics.
+    pub fn role_on(&self, topic: &str) -> Option<ControlRole> {
+        self.extra.role.or_else(|| ControlRole::named(topic))
     }
 }
