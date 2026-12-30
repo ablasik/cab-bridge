@@ -16,9 +16,14 @@ use crate::twin;
 pub const SIZE: [usize; 2] = [480, 320];
 const SANS: &str = "IBM Plex Sans";
 const MONO: &str = "IBM Plex Mono";
-const INK: Color32 = rgb(0xf1_f6_fc);
-const DIM: Color32 = rgb(0xb1_c6_d9);
-const CYAN: Color32 = rgb(0x5d_e4_e5);
+const INK: Color32 = rgb(0xf1_f1_ef);
+const DIM: Color32 = rgb(0xb2_b3_b5);
+const LIVE: Color32 = rgb(0xf0_b4_29);
+/// The list of the vehicle page stands between these lines.
+const TOP: f32 = 57.0;
+const FOOT: f32 = 280.0;
+/// Between two cards of the list.
+const GAP: f32 = 6.0;
 
 /// Everything the picture shows. Equal contents give equal pictures.
 #[derive(Clone, Debug, PartialEq)]
@@ -217,41 +222,74 @@ impl Svg {
     /// Text on its baseline, squeezed into `max` like the canvas of the old app did.
     fn text(&mut self, text: &str, line: Line, font: Font) {
         let Line { x, y, max } = line;
-        let text: String = text
-            .chars()
-            .filter(|c| !c.is_control())
-            .map(|c| match c {
-                '&' => "&amp;".into(),
-                '<' => "&lt;".into(),
-                '>' => "&gt;".into(),
-                c => c.to_string(),
-            })
-            .collect();
-        let Font {
-            family,
-            size,
-            weight,
-            color,
-            anchor,
-        } = font;
-        let (anchor, color) = (anchor.svg(), hex(color));
-        // Plex Mono has one weight: a thin outline thickens it.
-        let bold = if family == MONO && weight > 400 {
-            format!(r#" stroke="{color}" stroke-width="{}""#, size / 28.0)
-        } else {
-            String::new()
-        };
-        let element = |place: String| {
-            format!(
-                r#"<text {place} font-family="{family}" font-size="{size}" font-weight="{weight}" fill="{color}"{bold}>{text}</text>"#
-            )
-        };
-        let wide = width(&element(String::new()));
+        let anchor = font.anchor.svg();
+        let wide = width(&element(text, font, ""));
         let squeeze = if wide > max { max / wide } else { 1.0 };
-        self.0.push_str(&element(format!(
-            r#"transform="translate({x} {y}) scale({squeeze} 1)" text-anchor="{anchor}""#
-        )));
+        let place =
+            format!(r#"transform="translate({x} {y}) scale({squeeze} 1)" text-anchor="{anchor}""#);
+        self.0.push_str(&element(text, font, &place));
     }
+}
+
+/// A text as SVG, with the attributes of its place.
+fn element(text: &str, font: Font, place: &str) -> String {
+    let text: String = text
+        .chars()
+        .filter(|c| !c.is_control())
+        .map(|c| match c {
+            '&' => "&amp;".into(),
+            '<' => "&lt;".into(),
+            '>' => "&gt;".into(),
+            c => c.to_string(),
+        })
+        .collect();
+    let Font {
+        family,
+        size,
+        weight,
+        color,
+        ..
+    } = font;
+    let color = hex(color);
+    // Plex Mono has one weight: a thin outline thickens it.
+    let bold = if family == MONO && weight > 400 {
+        format!(r#" stroke="{color}" stroke-width="{}""#, size / 28.0)
+    } else {
+        String::new()
+    };
+    format!(
+        r#"<text {place} font-family="{family}" font-size="{size}" font-weight="{weight}" fill="{color}"{bold}>{text}</text>"#
+    )
+}
+
+/// The text in one line or two. What is still too long ends with dots.
+fn wrapped(text: &str, font: Font, max: f32) -> Vec<String> {
+    let fits = |text: &str| width(&element(text, font, "")) <= max;
+    if fits(text) {
+        return vec![text.to_owned()];
+    }
+    let words: Vec<_> = text.split_whitespace().collect();
+    let first = (1..words.len())
+        .rev()
+        .find_map(|n| words.get(..n).map(|w| w.join(" ")).filter(|w| fits(w)));
+    let (mut lines, mut rest) = match first {
+        Some(first) => {
+            let count = first.split_whitespace().count();
+            (
+                vec![first],
+                words.into_iter().skip(count).collect::<Vec<_>>().join(" "),
+            )
+        }
+        None => (Vec::new(), text.to_owned()),
+    };
+    if !fits(&rest) {
+        while !rest.is_empty() && !fits(&format!("{rest}…")) {
+            rest.pop();
+        }
+        rest = format!("{}…", rest.trim_end());
+    }
+    lines.push(rest);
+    lines
 }
 
 /// How wide a text comes out.
@@ -273,8 +311,8 @@ fn driving(title: &str, d: &twin::Dashboard, language: Language) -> Svg {
         anchor,
     };
     let mut c = Svg::new();
-    c.rect(area(0.0, 0.0, 480.0, 320.0), 0.0, rgb(0x03_06_08));
-    c.rect(area(0.0, 0.0, 480.0, 27.0), 0.0, rgb(0x24_44_6d));
+    c.rect(area(0.0, 0.0, 480.0, 320.0), 0.0, rgb(0x0b_0c_0d));
+    c.rect(area(0.0, 0.0, 480.0, 27.0), 0.0, rgb(0x2e_2f_33));
     let head = mono(19.0, 700, Color32::WHITE, Anchor::Start);
     c.text(title, line(9.0, 20.0, 440.0), head);
     for (i, g) in d.gauges.iter().enumerate() {
@@ -287,7 +325,7 @@ fn driving(title: &str, d: &twin::Dashboard, language: Language) -> Svg {
         };
         let big = mono(32.0, 700, Color32::WHITE, Anchor::End);
         c.text(&value, line(470.0, y, 224.0), big);
-        c.rect(area(10.0, y + 8.0, 460.0, 5.0), 0.0, rgb(0x24_2e_3a));
+        c.rect(area(10.0, y + 8.0, 460.0, 5.0), 0.0, rgb(0x35_36_3a));
         c.rect(area(10.0, y + 8.0, 460.0 * g.part, 5.0), 0.0, g.color);
     }
     for (i, l) in d.lamps.iter().enumerate() {
@@ -307,12 +345,12 @@ fn driving(title: &str, d: &twin::Dashboard, language: Language) -> Svg {
         c.rect(
             area(x, y, 235.0, height),
             0.0,
-            if l.on { l.color } else { rgb(0x24_2b_38) },
+            if l.on { l.color } else { rgb(0x2a_2b_2f) },
         );
         let ink = if l.on {
-            rgb(0x05_08_0b)
+            rgb(0x0b_0c_0d)
         } else {
-            rgb(0x95_a2_b3)
+            rgb(0xa3_a5_a8)
         };
         let font = mono(size, 700, ink, Anchor::Middle);
         c.text(&l.name, line(x + 117.0, y + base, 218.0), font);
@@ -332,21 +370,22 @@ fn sans(size: f32, color: Color32, anchor: Anchor) -> Font {
 
 fn vehicle(title: &str, page: &VehiclePage) -> Svg {
     let mut c = Svg::new();
-    c.rect(area(0.0, 0.0, 480.0, 320.0), 0.0, rgb(0x0b_14_21));
-    c.rect(area(0.0, 0.0, 480.0, 57.0), 0.0, rgb(0x14_24_36));
-    let head = sans(26.0, INK, Anchor::Start);
-    c.label(title, line(20.0, 28.0, 315.0), head);
-    for i in 0..5 {
-        let color = if i == 0 { CYAN } else { rgb(0x52_65_78) };
-        c.rect(area(355.0 + i as f32 * 22.0, 26.0, 16.0, 5.0), 2.0, color);
-    }
+    c.rect(area(0.0, 0.0, 480.0, 320.0), 0.0, rgb(0x14_15_17));
     let selected = usize::try_from(page.selected).ok();
     let current = selected.and_then(|i| page.rows.get(i));
     match current.filter(|_| page.mode != VehicleMode::List) {
         Some(row) => chosen_row(&mut c, page.mode, row),
         None => rows(&mut c, &page.rows, selected),
     }
-    c.rect(area(0.0, 280.0, 480.0, 40.0), 0.0, rgb(0x14_24_36));
+    // The list runs under both.
+    c.rect(area(0.0, 0.0, 480.0, TOP), 0.0, rgb(0x14_15_17));
+    let head = sans(26.0, INK, Anchor::Start);
+    c.label(title, line(20.0, 28.0, 315.0), head);
+    for i in 0..5 {
+        let color = if i == 0 { LIVE } else { rgb(0x5d_5f_65) };
+        c.rect(area(355.0 + i as f32 * 22.0, 26.0, 16.0, 5.0), 2.0, color);
+    }
+    c.rect(area(0.0, FOOT, 480.0, 320.0 - FOOT), 0.0, rgb(0x24_25_28));
     let footer = tr("MENU · vehicle controls");
     let font = sans(16.0, DIM, Anchor::Start);
     c.label(footer, line(18.0, 301.0, 446.0), font);
@@ -361,12 +400,27 @@ fn chosen_row(c: &mut Svg, mode: VehicleMode, row: &VehicleRow) {
     } else {
         tr("Choose value")
     };
-    let font = sans(19.0, rgb(0xff_c5_6b), Anchor::Start);
+    let font = sans(19.0, rgb(0xff_a0_5c), Anchor::Start);
     c.label(head, line(22.0, 91.0, 430.0), font);
-    let font = sans(30.0, INK, Anchor::Start);
-    c.label(name, line(22.0, 132.0, 425.0), font);
+    let lines = wrapped(name, sans(30.0, INK, Anchor::Start), 436.0);
+    match lines.as_slice() {
+        [one] => c.label(
+            one,
+            line(22.0, 130.0, 436.0),
+            sans(30.0, INK, Anchor::Start),
+        ),
+        _ => {
+            for (i, words) in wrapped(name, sans(22.0, INK, Anchor::Start), 436.0)
+                .iter()
+                .enumerate()
+            {
+                let at = line(22.0, 119.0 + i as f32 * 27.0, 436.0);
+                c.label(words, at, sans(22.0, INK, Anchor::Start));
+            }
+        }
+    }
     if mode == VehicleMode::Choose {
-        c.rect(area(18.0, 167.0, 444.0, 92.0), 14.0, rgb(0x12_43_5b));
+        c.rect(area(18.0, 167.0, 444.0, 92.0), 14.0, rgb(0x3d_3f_44));
         let value = if value == "?" { "…" } else { value };
         let font = sans(45.0, INK, Anchor::Middle);
         c.label(value, line(240.0, 213.0, 420.0), font);
@@ -380,28 +434,60 @@ fn chosen_row(c: &mut Svg, mode: VehicleMode, row: &VehicleRow) {
     }
 }
 
+/// A function in the list, as high as its name needs.
+struct Card<'a> {
+    row: &'a VehicleRow,
+    name: Vec<String>,
+}
+
+impl Card<'_> {
+    fn height(&self) -> f32 {
+        22.0 + 25.0 * self.name.len() as f32
+    }
+}
+
+/// How far the list is scrolled: the chosen card stands in the middle, as far as the ends of the list allow.
+fn scrolled(heights: &[f32], selected: Option<usize>, room: f32) -> f32 {
+    let before = |n: usize| heights.iter().take(n).map(|h| h + GAP).sum::<f32>();
+    let Some((at, height)) = selected.and_then(|i| Some((i, heights.get(i)?))) else {
+        return 0.0;
+    };
+    let most = (before(heights.len()) - GAP - room).max(0.0);
+    (before(at) + height / 2.0 - room / 2.0).clamp(0.0, most)
+}
+
 fn rows(c: &mut Svg, rows: &[VehicleRow], selected: Option<usize>) {
-    for (i, VehicleRow { name, value }) in rows.iter().enumerate() {
-        let y = 86.0 + i as f32 * 43.0;
-        let chosen = selected == Some(i);
-        if chosen {
-            c.rect(area(9.0, y - 20.0, 456.0, 40.0), 9.0, rgb(0x12_43_5b));
-            c.rect(area(10.0, y - 11.0, 4.0, 22.0), 2.0, CYAN);
-        } else if i > 0 && selected != Some(i - 1) {
-            c.rect(area(60.0, y - 22.0, 400.0, 1.0), 0.0, rgb(0x26_39_4c));
+    let font = sans(21.0, INK, Anchor::Start);
+    let cards: Vec<_> = rows
+        .iter()
+        .map(|row| Card {
+            row,
+            name: wrapped(&row.name, font, 290.0),
+        })
+        .collect();
+    let heights: Vec<_> = cards.iter().map(Card::height).collect();
+    let mut y = TOP - scrolled(&heights, selected, FOOT - TOP - GAP);
+    for (i, card) in cards.iter().enumerate() {
+        let height = card.height();
+        if selected == Some(i) {
+            c.rect(area(12.0, y, 456.0, height), 9.0, LIVE);
+            let inside = area(14.0, y + 2.0, 452.0, height - 4.0);
+            c.rect(inside, 7.0, rgb(0x3d_3f_44));
+        } else {
+            c.rect(area(12.0, y, 456.0, height), 9.0, rgb(0x24_25_28));
         }
-        let mark = if chosen { "›" } else { "·" };
-        let font = sans(28.0, CYAN, Anchor::Start);
-        c.label(mark, line(30.0, y - 1.0, 24.0), font);
-        let font = sans(21.0, INK, Anchor::Start);
-        c.label(name, line(61.0, y, 248.0), font);
-        let (value, color) = match value.as_str() {
+        for (n, words) in card.name.iter().enumerate() {
+            let middle = y + 23.5 + n as f32 * 25.0;
+            c.label(words, line(28.0, middle, 290.0), font);
+        }
+        let (value, color) = match card.row.value.as_str() {
             "?" => ("—", DIM),
-            "" => (tr("Pulse"), CYAN),
-            v => (v, CYAN),
+            "" => (tr("Pulse"), DIM),
+            v => (v, LIVE),
         };
         let font = sans(18.0, color, Anchor::End);
-        c.label(value, line(431.0, y, 118.0), font);
+        c.label(value, line(452.0, y + height / 2.0, 124.0), font);
+        y += height + GAP;
     }
     if rows.is_empty() {
         let none = tr("No functions to display");
@@ -416,7 +502,7 @@ mod tests {
 
     /// Every face with text and lamps, also for a look at it: `PICTURES=folder`.
     #[test]
-    fn every_face_is_painted_and_a_long_name_is_squeezed() {
+    fn every_face_is_painted_and_a_long_value_is_squeezed() {
         let page = |mode, rows: &[(&str, &str)]| VehiclePage {
             selected: 0,
             mode,
@@ -432,6 +518,18 @@ mod tests {
             ("Battery <&> with a very long name that does not fit", ""),
             ("Cab", "?"),
         ];
+        let long = [
+            ("Pantograph front", "On"),
+            ("Cab activation", "On"),
+            ("Signal lights", "Low"),
+            ("Reset converter", ""),
+            ("Cruise control", "?"),
+        ];
+        let scrolled = |selected| {
+            let mut page = page(VehicleMode::List, &long);
+            page.selected = selected;
+            Lcd::vehicle(page)
+        };
         let v = View {
             profile: serde_json::from_str(include_str!("../../../profiles/impuls2-desk.json")).ok(),
             ..View::default()
@@ -441,6 +539,9 @@ mod tests {
             ("list", Lcd::vehicle(page(VehicleMode::List, &rows))),
             ("choose", Lcd::vehicle(page(VehicleMode::Choose, &rows))),
             ("confirm", Lcd::vehicle(page(VehicleMode::Confirm, &rows))),
+            ("first", scrolled(0)),
+            ("middle", scrolled(2)),
+            ("last", scrolled(4)),
             ("empty", Lcd::vehicle(page(VehicleMode::List, &[]))),
         ];
         for (name, lcd) in faces {
@@ -471,5 +572,35 @@ mod tests {
         let narrow = line(0.0, 20.0, 100.0);
         c.text("WWWWWWWWWWWWWWWWWWWWWWWW", narrow, font);
         assert!(c.0.contains("scale(0."), "{}", c.0);
+    }
+
+    #[test]
+    fn a_long_name_takes_two_lines_and_is_never_squeezed() {
+        let font = sans(21.0, INK, Anchor::Start);
+        let lines = |text| wrapped(text, font, 290.0);
+        assert_eq!(lines("Cab activation"), ["Cab activation"]);
+        let two = lines("Battery with a very long name of its own");
+        assert_eq!(two.len(), 2);
+        assert_eq!(two.join(" "), "Battery with a very long name of its own");
+        let cut = lines("Battery with a very long name that does not fit into two lines either");
+        assert_eq!(cut.len(), 2);
+        assert!(
+            cut.iter().all(|l| width(&element(l, font, "")) <= 290.0),
+            "{cut:?}"
+        );
+        assert!(cut.last().unwrap().ends_with('…'), "{cut:?}");
+        assert_eq!(lines(&"W".repeat(60)).len(), 1);
+    }
+
+    #[test]
+    fn the_list_scrolls_with_the_chosen_card() {
+        let heights = [47.0; 5];
+        let at = |selected| scrolled(&heights, selected, 200.0);
+        assert_eq!(at(None), 0.0);
+        assert_eq!(at(Some(0)), 0.0);
+        assert!(at(Some(2)) > 0.0 && at(Some(2)) < at(Some(4)));
+        // The end of the last card is the end of the list.
+        assert_eq!(at(Some(4)), 5.0 * 47.0 + 4.0 * GAP - 200.0);
+        assert_eq!(scrolled(&[47.0; 2], Some(1), 200.0), 0.0);
     }
 }

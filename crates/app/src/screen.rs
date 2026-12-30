@@ -39,7 +39,7 @@ struct Window<'a> {
     chosen: Option<usize>,
 }
 
-/// The same five-row window as `first_row` in crates/firmware/src/screen.rs.
+/// Five rows around the chosen one: the list scrolls with it row by row.
 fn screen_window(controls: &[ScreenControl], selected: usize) -> Window<'_> {
     let shown = |c: &&ScreenControl| !c.hidden;
     let visible: Vec<_> = controls.iter().filter(shown).collect();
@@ -47,7 +47,10 @@ fn screen_window(controls: &[ScreenControl], selected: usize) -> Window<'_> {
         .get(selected)
         .filter(|c| !c.hidden)
         .map(|_| controls.iter().take(selected).filter(shown).count());
-    let first = (at.unwrap_or(0) / 5 * 5).min(visible.len().saturating_sub(5));
+    let first = at
+        .unwrap_or(0)
+        .saturating_sub(2)
+        .min(visible.len().saturating_sub(5));
     Window {
         rows: visible.into_iter().skip(first).take(5).collect(),
         chosen: at.map(|at| at - first),
