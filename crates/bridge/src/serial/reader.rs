@@ -157,7 +157,7 @@ impl Screen {
                 let own = mqtt::own_lamps(s);
                 lines.extend(telemetry::lines(profile, &s.simulator_state, own));
                 self.menu.follow_buttons(profile, &s.mqtt_sent);
-                self.menu.follow_power(profile, &s.screen_power);
+                self.menu.follow_power(profile, &s.given_power);
                 lines.extend(self.menu.lines(profile));
                 positions = telemetry::positions(profile, controls);
             }

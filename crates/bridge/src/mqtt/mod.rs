@@ -1,4 +1,5 @@
 //! SimRail MQTT client. Protocol notes: docs/8-simrail.mdx.
+use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
@@ -49,7 +50,7 @@ pub fn restart(app: &Bridge) {
     s.last_buttons = None;
     s.switched_on.clear();
     s.drive_held.clear();
-    s.screen_power.clear();
+    s.given_power.clear();
     s.resend_levers = None;
     s.simulator_state = SimulatorState::default();
     emit_connected(app, false);
@@ -176,9 +177,8 @@ pub(crate) fn connected(s: &mut AppState) {
     });
     s.last_buttons = None;
     s.switched_on.clear();
-    s.screen_power.clear();
-    cab_changed(s);
     s.mqtt_connected = true;
+    cab_changed(s);
 }
 
 /// Whether the driver has to move a lever to zero before it gives power.
@@ -236,12 +236,14 @@ pub fn publish(s: &mut AppState, controls: &ControllerState) {
             && try_send(client, &axis.mqtt_topic, to_game(off))
         {
             s.mqtt_sent.insert(axis.mqtt_topic.clone(), to_game(off));
-            s.screen_power.remove(&axis.mqtt_topic);
+            s.given_power.remove(&axis.mqtt_topic);
         }
     }
     let mut cab = false;
     for output in outputs(profile, controls) {
-        if s.drive_held.contains(&output.topic) && !output.emergency {
+        let held = s.drive_held.contains(&output.topic) && !output.emergency;
+        let power = !output.is_axis && profile.has_power(&output.topic, output.value);
+        if held || power && waits_for_zero(s, controls) {
             continue;
         }
         let previous = s.mqtt_sent.get(&output.topic).copied();
@@ -257,6 +259,7 @@ pub fn publish(s: &mut AppState, controls: &ControllerState) {
             if !baseline && profile.is_cab(&output.topic) {
                 cab = true;
             }
+            remember(&mut s.given_power, &output.topic, power);
             s.mqtt_sent.insert(output.topic, output.value);
         }
     }
@@ -321,6 +324,7 @@ pub fn switched_on_screen(s: &mut AppState, topic: &str, value: f64) {
 
 /// The other cab does not know the levers yet: send them again soon. Power only after the lever was at zero.
 fn cab_changed(s: &mut AppState) {
+    take_power_back(s);
     s.resend_levers = Some(Instant::now() + RESEND);
     // The last publication can be a brake override. Only a fresh axis sample can unlock power.
     let axes = s.active_profile.iter().flat_map(|p| &p.axes);
@@ -328,6 +332,26 @@ fn cab_changed(s: &mut AppState) {
         axes.filter(|a| a.power_off().is_some() && !a.mqtt_topic.is_empty())
             .map(|a| a.mqtt_topic.clone()),
     );
+}
+
+/// Switch off what gave power without a lever. What cannot be sent now is switched off with the next connection.
+fn take_power_back(s: &mut AppState) {
+    let Some(client) = s.mqtt_client.as_ref().filter(|_| s.mqtt_connected) else {
+        return;
+    };
+    s.given_power.retain(|topic| {
+        let profile = s.active_profile.as_ref();
+        let Some(off) = profile.and_then(|p| p.power_off(topic)) else {
+            return false;
+        };
+        let sent = try_send(client, topic, to_game(off));
+        if sent {
+            s.mqtt_sent.insert(topic.clone(), to_game(off));
+            // The next press of its button switches it on.
+            s.switched_on.remove(topic);
+        }
+        !sent
+    });
 }
 
 fn try_send(client: &Client, topic: &str, value: f32) -> bool {
@@ -354,18 +378,32 @@ pub fn send(s: &mut AppState, topic: &str, value: f64) -> bool {
 
 /// Send what the driver chose on the desk's screen. No power while a lever still has to go to zero.
 pub fn send_from_screen(s: &mut AppState, topic: &str, value: f64) -> bool {
-    let mut axes = s.active_profile.iter().flat_map(|p| &p.axes);
-    let power = axes.any(|a| a.mqtt_topic == topic && a.has_power(to_game(value)));
-    if power && waits_for_zero(s, &s.controller_state) {
-        return false;
-    }
+    !too_early(s, &s.controller_state, topic, value) && give(s, topic, value)
+}
+
+/// Whether a value would give power while a lever still has to go to zero.
+fn too_early(s: &AppState, controls: &ControllerState, topic: &str, value: f64) -> bool {
+    let profile = s.active_profile.as_ref();
+    profile.is_some_and(|p| p.has_power(topic, to_game(value))) && waits_for_zero(s, controls)
+}
+
+/// Send one value that does not come from a lever, and remember whether it gave power.
+fn give(s: &mut AppState, topic: &str, value: f64) -> bool {
+    let profile = s.active_profile.as_ref();
+    let power = profile.is_some_and(|p| p.has_power(topic, to_game(value)));
     let sent = send(s, topic, value);
-    if sent && power {
-        s.screen_power.insert(topic.to_owned());
-    } else if sent {
-        s.screen_power.remove(topic);
+    if sent {
+        remember(&mut s.given_power, topic, power);
     }
     sent
+}
+
+fn remember(given: &mut BTreeSet<String>, topic: &str, power: bool) {
+    if power {
+        given.insert(topic.to_owned());
+    } else {
+        given.remove(topic);
+    }
 }
 
 /// Whether a button is an emergency brake on this topic. On some vehicles that is a position of a lever: there its value
@@ -391,6 +429,7 @@ pub fn emergency(profile: &ControllerProfile, buttons: u64) -> u64 {
 pub fn link_lost(s: &mut AppState) {
     // A lever with stored stops comes back where it is, not step by step from where it was: on that way it would seem to pass zero.
     s.stepped_last_step.clear();
+    take_power_back(s);
     let Some(profile) = &s.active_profile else {
         return;
     };
@@ -401,8 +440,7 @@ pub fn link_lost(s: &mut AppState) {
         };
         s.drive_held.insert(axis.mqtt_topic.clone());
         let sent = s.mqtt_sent.get(&axis.mqtt_topic);
-        let from_screen = s.screen_power.remove(&axis.mqtt_topic);
-        if from_screen || sent.is_some_and(|v| axis.has_power(*v)) {
+        if sent.is_some_and(|v| axis.has_power(*v)) {
             changes.push((axis.mqtt_topic.clone(), off));
         }
     }
@@ -459,6 +497,9 @@ fn press_buttons(s: &mut AppState, now: &ControllerState) {
             };
             !is_on
         };
+        if pressed && on && b.topics().any(|t| too_early(s, now, t, b.value_on)) {
+            continue;
+        }
         if on {
             s.switched_on.insert(topic.clone());
         } else {
@@ -476,7 +517,7 @@ fn press_buttons(s: &mut AppState, now: &ControllerState) {
             b.topics().collect()
         };
         for topic in topics {
-            if send(s, topic, value) {
+            if give(s, topic, value) {
                 s.mqtt_sent.insert(topic.clone(), to_game(value));
             }
         }
@@ -1209,11 +1250,104 @@ mod tests {
         assert!(send_from_screen(&mut s, CRUISE, 60.0));
         // There is no lever for it, and that alone does not switch it off.
         publish(&mut s, &cruising(8192));
-        assert!(s.screen_power.contains(CRUISE));
+        assert!(s.given_power.contains(CRUISE));
         assert_eq!(s.mqtt_sent.get(CRUISE), None);
         link_lost(&mut s);
         assert_eq!(s.mqtt_sent.get(CRUISE), Some(&-1.0));
-        assert!(s.screen_power.is_empty());
+        assert!(s.given_power.is_empty());
+    }
+
+    /// The vehicles whose cruise control has no lever on the desk: the topic, off, and a value with power.
+    const WITHOUT_LEVER: [(&str, f32, f64); 4] = [
+        ("elf-desk", -2.0, 80.0),
+        ("br285-desk", 0.0, 4.0),
+        ("traxx-e186-desk", 0.0, 4.0),
+        ("ed250-desk", 0.0, 3.0),
+    ];
+
+    #[test]
+    fn a_cruise_control_without_a_lever_waits_for_the_drive_lever() {
+        for (name, off, power) in WITHOUT_LEVER {
+            let (mut s, _connection) = playing(name);
+            connected(&mut s);
+            s.controller_state = frame(16383, 0);
+            publish(&mut s, &frame(16383, 0));
+            assert!(!send_from_screen(&mut s, CRUISE, power), "{name}");
+            assert!(send_from_screen(&mut s, CRUISE, off.into()), "{name}");
+            s.controller_state = frame(8192, 0);
+            publish(&mut s, &frame(8192, 0));
+            assert!(send_from_screen(&mut s, CRUISE, power), "{name}");
+        }
+    }
+
+    /// The last value of the cruise control that went out since the last look.
+    fn last_cruise(connection: &mut rumqttc::Connection) -> Option<f32> {
+        connection.eventloop.clean();
+        let sent = connection.eventloop.pending.drain(..);
+        let values = sent.filter_map(|request| {
+            let rumqttc::Request::Publish(p) = request else {
+                return None;
+            };
+            let value = f32::from_le_bytes(p.payload[..].try_into().unwrap());
+            (p.topic == CRUISE).then_some(value)
+        });
+        values.last()
+    }
+
+    #[test]
+    fn a_lost_link_and_another_cab_switch_a_cruise_control_without_a_lever_off() {
+        for (name, off, power) in WITHOUT_LEVER {
+            let changes: [fn(&mut AppState); 3] = [link_lost, cab_changed, connected];
+            for change in changes {
+                let (mut s, mut connection) = playing(name);
+                s.controller_state = frame(8192, 0);
+                publish(&mut s, &frame(8192, 0));
+                assert!(send_from_screen(&mut s, CRUISE, power));
+                assert_eq!(last_cruise(&mut connection), Some(to_game(power)), "{name}");
+                change(&mut s);
+                assert_eq!(last_cruise(&mut connection), Some(off), "{name}");
+                // Only once, and not when it was off already.
+                change(&mut s);
+                assert_eq!(last_cruise(&mut connection), None, "{name}");
+            }
+        }
+    }
+
+    /// The game cannot hear "off" while it is away, so it hears it first when it is back.
+    #[test]
+    fn a_cruise_control_that_could_not_be_switched_off_is_with_the_next_connection() {
+        let (mut s, _connection) = playing("elf-desk");
+        s.controller_state = frame(8192, 0);
+        publish(&mut s, &frame(8192, 0));
+        assert!(send_from_screen(&mut s, CRUISE, 80.0));
+        s.mqtt_connected = false;
+        link_lost(&mut s);
+        assert_eq!(s.mqtt_sent.get(CRUISE), None);
+        connected(&mut s);
+        assert_eq!(s.mqtt_sent.get(CRUISE), Some(&-2.0));
+        assert!(s.given_power.is_empty());
+    }
+
+    /// TEMPOMAT, the button that switches it on and off by turns.
+    #[test]
+    fn the_cruise_button_waits_for_the_drive_lever_too() {
+        for (name, off, _) in &WITHOUT_LEVER[1..] {
+            let (mut s, _connection) = playing(name);
+            connected(&mut s);
+            let press = |s: &mut AppState, lever| {
+                publish(s, &frame(lever, 0));
+                publish(s, &frame(lever, 1 << 62));
+                publish(s, &frame(lever, 0));
+                s.mqtt_sent.get(CRUISE).copied()
+            };
+            // Nothing goes out, and the next press still means "on".
+            assert_eq!(press(&mut s, 16383), None, "{name}");
+            assert_eq!(press(&mut s, 8192), Some(2.0), "{name}");
+            link_lost(&mut s);
+            assert_eq!(s.mqtt_sent.get(CRUISE), Some(off), "{name}");
+            assert_eq!(press(&mut s, 16383), Some(*off), "{name}");
+            assert_eq!(press(&mut s, 8192), Some(2.0), "{name}");
+        }
     }
 
     #[test]

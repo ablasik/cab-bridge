@@ -21,6 +21,12 @@ pub struct ScreenControl {
     pub hidden: bool,
 }
 
+impl ScreenControl {
+    pub fn role(&self) -> Option<ControlRole> {
+        self.role.or_else(|| ControlRole::named(&self.mqtt_topic))
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum ControlType {

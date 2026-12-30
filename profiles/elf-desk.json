@@ -310,6 +310,7 @@
             "label": "Cruise control",
             "type": "choice",
             "mqttTopic": "physics_input_general/speed_ctrl",
+            "role": "cruise",
             "options": [
                 {
                     "label": "Off",

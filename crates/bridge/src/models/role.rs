@@ -17,6 +17,8 @@ pub enum ControlRole {
     EmergencyBrake,
     /// Another cab does not know the levers: no power before they were at zero.
     Cab,
+    /// A cruise control can give power by itself. Its lowest value is off.
+    Cruise,
     /// The game does not report them, so the lamp of a button that switches them shows the last command.
     Pantographs,
 }
@@ -47,6 +49,7 @@ impl ControlRole {
             }
             // On the older panel the brake has no lever, only the button.
             "main_brake" => Some(Self::EmergencyBrake),
+            "speed_ctrl" => Some(Self::Cruise),
             name if name.contains("emergency_brake") => Some(Self::EmergencyBrake),
             name if name.starts_with("pantograph") => Some(Self::Pantographs),
             _ => None,

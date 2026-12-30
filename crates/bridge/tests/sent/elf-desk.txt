@@ -117,7 +117,7 @@ Battery off pressed: physics_input_general/battery_rq_off 1
 a second later: physics_input_general/battery_rq_off 0
 Battery off pressed: physics_input_general/battery_rq_off 1
 a second later: physics_input_general/battery_rq_off 0
-Cab Off: physics_input_general/active_cab 0
+Cab Off: physics_input_general/active_cab 0, physics_input_general/speed_ctrl -2
 Cab Single: physics_input_general/active_cab 1
 Cab Multi 1: physics_input_general/active_cab 2
 Cab Multi: physics_input_general/active_cab -3
@@ -192,18 +192,18 @@ Local brake Full: physics_input_general/main_brake 4
 Door side Both: physics_input_elf_34we/door_allow_switch 3
 Wiper 4: physics_input_general/wiper 4
 Headlights Near: physics_input_general/lights_power 1
-the desk goes silent: nothing
+the desk goes silent: physics_input_general/speed_ctrl -2
 
 ## the screen while the power is held
 levers in power: physics_input_general/drive_handle 3, physics_input_general/main_brake 2, physics_input_general/light_pos 3
 Cruise control Off: physics_input_general/speed_ctrl -2
-Cruise control -5: physics_input_general/speed_ctrl -1
-Cruise control +5: physics_input_general/speed_ctrl 1
-Cruise control 40: physics_input_general/speed_ctrl 40
-Cruise control 60: physics_input_general/speed_ctrl 60
-Cruise control 80: physics_input_general/speed_ctrl 80
-Cruise control 100: physics_input_general/speed_ctrl 100
-Cruise control 120: physics_input_general/speed_ctrl 120
+Cruise control -5: nothing
+Cruise control +5: nothing
+Cruise control 40: nothing
+Cruise control 60: nothing
+Cruise control 80: nothing
+Cruise control 100: nothing
+Cruise control 120: nothing
 a second later: physics_input_general/drive_handle 3, physics_input_general/main_brake 2, physics_input_general/light_pos 3
 Battery pressed: physics_input_general/battery_rq 1
 a second later: nothing

@@ -184,6 +184,7 @@
             "name": "Hold speed",
             "type": "Switch",
             "mqttTopic": "physics_input_general/speed_ctrl",
+            "role": "cruise",
             "valueOff": 0,
             "valueOn": 2
         }
@@ -282,6 +283,7 @@
             "label": "Cruise mode",
             "type": "choice",
             "mqttTopic": "physics_input_general/speed_ctrl",
+            "role": "cruise",
             "options": [
                 {
                     "label": "Off",

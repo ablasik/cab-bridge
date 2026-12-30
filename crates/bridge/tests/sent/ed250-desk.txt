@@ -105,7 +105,7 @@ let go: physics_input_general/unlock_brake_pipe -1
 let go: nothing
 62 Hold speed pressed: physics_input_general/speed_ctrl 0
 let go: nothing
-all pressed at once: physics_input_ed250/door_open_left 1, physics_input_ed250/door_close 1, physics_input_ed250/door_open_right 1, physics_input_general/security_system_button 1, physics_input_general/sanding_button 1, physics_input_general/horn_signal 1, physics_input_general/emergency_brake_button 1, physics_input_general/unlock_brake_pipe 1, physics_input_general/direction_rq 1, physics_input_general/direction_rq 2, physics_input_general/direction_rq -1, physics_input_general/main_switch 1, physics_input_general/pantograph_back_rq 1, physics_input_general/pantograph_front_rq 1, physics_input_general/active_cab 1, physics_input_general/spring_brake_rq 1, physics_input_general/speed_ctrl 2
+all pressed at once: physics_input_ed250/door_open_left 1, physics_input_ed250/door_close 1, physics_input_ed250/door_open_right 1, physics_input_general/security_system_button 1, physics_input_general/sanding_button 1, physics_input_general/horn_signal 1, physics_input_general/emergency_brake_button 1, physics_input_general/unlock_brake_pipe 1, physics_input_general/direction_rq 1, physics_input_general/direction_rq 2, physics_input_general/direction_rq -1, physics_input_general/main_switch 1, physics_input_general/pantograph_back_rq 1, physics_input_general/pantograph_front_rq 1, physics_input_general/active_cab 1, physics_input_general/spring_brake_rq 1
 let go: physics_input_ed250/door_open_left 0, physics_input_ed250/door_close 0, physics_input_ed250/door_open_right 0, physics_input_general/security_system_button -1, physics_input_general/sanding_button -1, physics_input_general/horn_signal 0, physics_input_general/emergency_brake_button -1, physics_input_general/unlock_brake_pipe -1, physics_input_general/active_cab 0
 
 ## every function on the screen
@@ -123,7 +123,7 @@ Battery off pressed: physics_input_general/battery_rq -1
 a second later: physics_input_general/battery_rq 0
 Battery off pressed: physics_input_general/battery_rq -1
 a second later: physics_input_general/battery_rq 0
-Cab A pressed: physics_input_general/active_cab 1
+Cab A pressed: physics_input_general/active_cab 1, physics_input_general/speed_ctrl 0
 a second later: physics_input_general/drive_handle 0, physics_input_general/main_brake 4, physics_input_general/light_pos 4, physics_input_general/active_cab 0
 Cab A pressed: physics_input_general/active_cab 1
 a second later: physics_input_general/drive_handle 0, physics_input_general/main_brake 4, physics_input_general/light_pos 4, physics_input_general/active_cab 0
@@ -235,14 +235,14 @@ Cruise control Faster: physics_input_general/speed_ctrl 3
 Voltage 3kV CZ: physics_input_ed250/voltage_selector 4
 Rear lights Pc5: physics_input_ed250/rear_light_pos 7
 Wiper 2: physics_input_general/wiper 2
-the desk goes silent: nothing
+the desk goes silent: physics_input_general/speed_ctrl 0
 
 ## the screen while the power is held
 levers in power: physics_input_general/drive_handle 0, physics_input_general/main_brake 4, physics_input_general/light_pos 4
 Cruise control Off: physics_input_general/speed_ctrl 0
-Cruise control Slower: physics_input_general/speed_ctrl 1
-Cruise control Hold: physics_input_general/speed_ctrl 2
-Cruise control Faster: physics_input_general/speed_ctrl 3
+Cruise control Slower: nothing
+Cruise control Hold: nothing
+Cruise control Faster: nothing
 a second later: physics_input_general/drive_handle 0, physics_input_general/main_brake 4, physics_input_general/light_pos 4
 Battery on pressed: physics_input_general/battery_rq 1
 a second later: physics_input_general/battery_rq 0
