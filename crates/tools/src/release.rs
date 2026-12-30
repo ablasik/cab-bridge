@@ -14,16 +14,16 @@ const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 pub fn package() -> Done {
     licenses::check()?;
-    let tools = root().join("target/tools");
+    // Not in `target`: rust-cache deletes from there what is not a dependency.
+    let tools = root().join("build/tools");
     let program = tools
         .join("bin/cargo-packager")
         .with_extension(std::env::consts::EXE_EXTENSION);
-    if !program.exists() {
-        run(command("cargo")
-            .args(["install", "cargo-packager", "--version", PACKAGER])
-            .args(["--locked", "--root"])
-            .arg(&tools))?;
-    }
+    // Does nothing when this version is there.
+    run(command("cargo")
+        .args(["install", "cargo-packager", "--version", PACKAGER])
+        .args(["--locked", "--root"])
+        .arg(&tools))?;
     if std::env::consts::OS == "macos" {
         // One Mac builds for both kinds of processor.
         for (target, processor) in [

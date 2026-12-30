@@ -32,6 +32,12 @@ jobs:
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
             - uses: ./.github/actions/rust
+              # As in check.yml, which shares its cache with this job.
+              with:
+                  workspaces: |
+                      . -> target
+                      crates/pico -> ../../build/firmware-work/pico2/cargo
+                      crates/pico -> ../../build/firmware-work/pico2_w/cargo
             - uses: ./.github/actions/pico
             - run: cargo tool firmware
             # The images with their checksums and the notices that go beside every download.
@@ -66,6 +72,8 @@ jobs:
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
             - uses: ./.github/actions/rust
+              with:
+                  directories: build/tools
             - run: cargo tool package
             - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
               with:
