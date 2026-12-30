@@ -125,7 +125,10 @@ impl Viewport {
     ) -> Option<Part> {
         let rect = ui.available_rect_before_wrap();
         let full = ui.ctx().pixels_per_point();
-        let scale = full * (MOST_PIXELS / (rect.area() * full * full)).sqrt().min(1.0);
+        // Without a graphics card the tests would take most of an hour. Their pictures are for people.
+        let small = cfg!(test) && std::env::var_os("PICTURES").is_none();
+        let most = if small { 1.0e5 } else { MOST_PIXELS };
+        let scale = full * (most / (rect.area() * full * full)).sqrt().min(1.0);
         #[expect(
             clippy::cast_possible_truncation,
             clippy::cast_sign_loss,

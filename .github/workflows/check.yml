@@ -26,7 +26,7 @@ jobs:
                     - { os: windows-2025 }
         runs-on: ${{ matrix.os }}
         container: ${{ matrix.image }}
-        timeout-minutes: 60
+        timeout-minutes: 90
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
             - uses: ./.github/actions/rust
@@ -43,6 +43,21 @@ jobs:
                       cp build/warp/*/build/native/bin/x64/d3d10warp.dll "$tests"
                   done
             - run: cargo tool check
+
+    desk:
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - { os: ubuntu-26.04, image: 'rust:1-trixie' }
+                    - { os: macos-26 }
+                    - { os: windows-2025 }
+        runs-on: ${{ matrix.os }}
+        container: ${{ matrix.image }}
+        timeout-minutes: 45
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+            - uses: ./.github/actions/rust
             - run: cargo tool virtual-desk
 
     firmware:
