@@ -40,7 +40,7 @@ fn prints(design: &mut Design, document: &Value) -> BTreeMap<u64, Vec<u8>> {
 #[test]
 fn the_public_desk_shows_the_prints_of_the_part_files() {
     let platform = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../hardware/platform");
-    let (mut desk, model) = open(&platform.join("dragonbridge-desk-public.sc"));
+    let (mut desk, model) = open(&platform.join("cabbridge-desk-public.sc"));
     let hidden = model["visibility"]["hidden_folders"].as_array();
     assert!(!hidden.is_some_and(|h| h.iter().any(|f| f == "c0/canvases")));
     let images = prints(&mut desk, &model);

@@ -1,6 +1,6 @@
 {
     "$schema": "schema/label.json",
-    "title": "DragonBridge desk, rating label",
+    "title": "CabBridge desk, rating label",
     "size": [70, 40],
     "current": "1.5 A",
     "current_three_levers": "2.25 A",

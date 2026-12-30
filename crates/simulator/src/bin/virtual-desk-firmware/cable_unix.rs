@@ -6,10 +6,10 @@ use rustix::fs::{OFlags, fcntl_getfl, fcntl_setfl};
 use rustix::io::{FdFlags, fcntl_setfd};
 use rustix::pty::{OpenptFlags, grantpt, openpt, ptsname, unlockpt};
 use rustix::termios::{OptionalActions, tcgetattr, tcsetattr};
-use std::io::Result;
-use std::os::fd::OwnedFd;
+use std::fs::File;
+use std::io::{Read as _, Result, Write as _};
 
-pub struct Port(OwnedFd);
+pub struct Port(File);
 
 impl Port {
     pub fn plug_in() -> Result<Self> {
@@ -27,11 +27,11 @@ impl Port {
             "usb {}",
             ptsname(&port, vec![])?.to_string_lossy()
         ));
-        Ok(Self(port))
+        Ok(Self(port.into()))
     }
 
     /// Whether somebody has the port open.
-    pub fn is_open(&mut self) -> bool {
+    pub fn is_open(&self) -> bool {
         let mut asked = [PollFd::new(&self.0, PollFlags::IN | PollFlags::OUT)];
         let now = Timespec {
             tv_sec: 0,
@@ -43,10 +43,10 @@ impl Port {
     }
 
     pub fn read(&mut self, bytes: &mut [u8]) -> Result<usize> {
-        Ok(rustix::io::read(&self.0, bytes)?)
+        self.0.read(bytes)
     }
 
     pub fn write(&mut self, bytes: &[u8]) -> Result<usize> {
-        Ok(rustix::io::write(&self.0, bytes)?)
+        self.0.write(bytes)
     }
 }

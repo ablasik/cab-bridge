@@ -229,6 +229,18 @@
 				)
 			)
 		)
+		(property "Description" "ONPOW GQ16F-10E/J/x/12V/A"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "02f76927-79c9-4460-9a38-1cefeb27e4ce")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 		(property "Manufacturer" "ONPOW"
 			(at 0 0 0)
 			(layer "F.Fab")
@@ -281,18 +293,6 @@
 			(effects
 				(font
 					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "ONPOW GQ16F-10E/J/x/12V/A"
-			(at 0 0 0)
-			(layer "F.Fab")
-			(hide yes)
-			(uuid "02f76927-79c9-4460-9a38-1cefeb27e4ce")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
 				)
 			)
 		)
@@ -411,6 +411,18 @@
 				)
 			)
 		)
+		(property "Description" "ONPOW GQ16F-10E/J/x/12V/A"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "0e75ae91-df78-432d-9d0e-9977d295a686")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 		(property "Manufacturer" "ONPOW"
 			(at 0 0 0)
 			(layer "F.Fab")
@@ -463,18 +475,6 @@
 			(effects
 				(font
 					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "ONPOW GQ16F-10E/J/x/12V/A"
-			(at 0 0 0)
-			(layer "F.Fab")
-			(hide yes)
-			(uuid "0e75ae91-df78-432d-9d0e-9977d295a686")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
 				)
 			)
 		)
@@ -657,6 +657,18 @@
 				)
 			)
 		)
+		(property "Description" "ONPOW GQ16F-10E/J/x/12V/A"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "4525f26f-7053-4fc5-812b-ade7e2da65d1")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 		(property "Manufacturer" "ONPOW"
 			(at 0 0 0)
 			(layer "F.Fab")
@@ -709,18 +721,6 @@
 			(effects
 				(font
 					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "ONPOW GQ16F-10E/J/x/12V/A"
-			(at 0 0 0)
-			(layer "F.Fab")
-			(hide yes)
-			(uuid "4525f26f-7053-4fc5-812b-ade7e2da65d1")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
 				)
 			)
 		)
@@ -903,6 +903,18 @@
 				)
 			)
 		)
+		(property "Description" "ONPOW GQ16F-10E/J/x/12V/A"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "0cffa764-9641-42df-8778-fad64d215a59")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 		(property "Manufacturer" "ONPOW"
 			(at 0 0 0)
 			(layer "F.Fab")
@@ -955,18 +967,6 @@
 			(effects
 				(font
 					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "ONPOW GQ16F-10E/J/x/12V/A"
-			(at 0 0 0)
-			(layer "F.Fab")
-			(hide yes)
-			(uuid "0cffa764-9641-42df-8778-fad64d215a59")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
 				)
 			)
 		)
@@ -1085,6 +1085,18 @@
 				)
 			)
 		)
+		(property "Description" "ONPOW GQ16F-10E/J/x/12V/A"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "843e2ad3-7259-4856-97e3-ee6231dbd2ee")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 		(property "Manufacturer" "ONPOW"
 			(at 0 0 0)
 			(layer "F.Fab")
@@ -1137,18 +1149,6 @@
 			(effects
 				(font
 					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "ONPOW GQ16F-10E/J/x/12V/A"
-			(at 0 0 0)
-			(layer "F.Fab")
-			(hide yes)
-			(uuid "843e2ad3-7259-4856-97e3-ee6231dbd2ee")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
 				)
 			)
 		)
@@ -1395,6 +1395,18 @@
 				)
 			)
 		)
+		(property "Description" "ONPOW GQ16F-10E/J/x/12V/A"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "ec5acd30-03b6-43d4-877c-8c39a24b8989")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 		(property "Manufacturer" "ONPOW"
 			(at 0 0 0)
 			(layer "F.Fab")
@@ -1447,18 +1459,6 @@
 			(effects
 				(font
 					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "ONPOW GQ16F-10E/J/x/12V/A"
-			(at 0 0 0)
-			(layer "F.Fab")
-			(hide yes)
-			(uuid "ec5acd30-03b6-43d4-877c-8c39a24b8989")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
 				)
 			)
 		)
@@ -1577,6 +1577,18 @@
 				)
 			)
 		)
+		(property "Description" "ONPOW GQ16F-10E/J/x/12V/A"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "8d40dcbd-8d24-44c6-b513-226fe0ff338c")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 		(property "Manufacturer" "ONPOW"
 			(at 0 0 0)
 			(layer "F.Fab")
@@ -1629,18 +1641,6 @@
 			(effects
 				(font
 					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "ONPOW GQ16F-10E/J/x/12V/A"
-			(at 0 0 0)
-			(layer "F.Fab")
-			(hide yes)
-			(uuid "8d40dcbd-8d24-44c6-b513-226fe0ff338c")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
 				)
 			)
 		)
@@ -1759,6 +1759,18 @@
 				)
 			)
 		)
+		(property "Description" "ONPOW GQ16F-10E/J/x/12V/A"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "d436e9fd-6401-43d5-a39d-9b72d12b6886")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 		(property "Manufacturer" "ONPOW"
 			(at 0 0 0)
 			(layer "F.Fab")
@@ -1811,18 +1823,6 @@
 			(effects
 				(font
 					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "ONPOW GQ16F-10E/J/x/12V/A"
-			(at 0 0 0)
-			(layer "F.Fab")
-			(hide yes)
-			(uuid "d436e9fd-6401-43d5-a39d-9b72d12b6886")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
 				)
 			)
 		)
@@ -1941,6 +1941,18 @@
 				)
 			)
 		)
+		(property "Description" "ONPOW GQ16F-10E/J/x/12V/A"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "155f3ca4-4f51-40d7-9785-64d85cd8e5ee")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 		(property "Manufacturer" "ONPOW"
 			(at 0 0 0)
 			(layer "F.Fab")
@@ -1993,18 +2005,6 @@
 			(effects
 				(font
 					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "ONPOW GQ16F-10E/J/x/12V/A"
-			(at 0 0 0)
-			(layer "F.Fab")
-			(hide yes)
-			(uuid "155f3ca4-4f51-40d7-9785-64d85cd8e5ee")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
 				)
 			)
 		)
@@ -2123,6 +2123,18 @@
 				)
 			)
 		)
+		(property "Description" "ONPOW GQ16F-10E/J/x/12V/A"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "6f4991a4-6881-4352-8f88-999c88be0501")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 		(property "Manufacturer" "ONPOW"
 			(at 0 0 0)
 			(layer "F.Fab")
@@ -2175,18 +2187,6 @@
 			(effects
 				(font
 					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "ONPOW GQ16F-10E/J/x/12V/A"
-			(at 0 0 0)
-			(layer "F.Fab")
-			(hide yes)
-			(uuid "6f4991a4-6881-4352-8f88-999c88be0501")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
 				)
 			)
 		)
@@ -2305,6 +2305,18 @@
 				)
 			)
 		)
+		(property "Description" "ONPOW GQ16F-10E/J/x/12V/A"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "4eeb357c-d3fd-4b01-a734-0286503ee99e")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 		(property "Manufacturer" "ONPOW"
 			(at 0 0 0)
 			(layer "F.Fab")
@@ -2357,18 +2369,6 @@
 			(effects
 				(font
 					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "ONPOW GQ16F-10E/J/x/12V/A"
-			(at 0 0 0)
-			(layer "F.Fab")
-			(hide yes)
-			(uuid "4eeb357c-d3fd-4b01-a734-0286503ee99e")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
 				)
 			)
 		)
@@ -2487,6 +2487,18 @@
 				)
 			)
 		)
+		(property "Description" "ONPOW GQ16F-10E/J/x/12V/A"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "cc01d7e8-02ee-48c9-a228-c7a993f9177c")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 		(property "Manufacturer" "ONPOW"
 			(at 0 0 0)
 			(layer "F.Fab")
@@ -2539,18 +2551,6 @@
 			(effects
 				(font
 					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "ONPOW GQ16F-10E/J/x/12V/A"
-			(at 0 0 0)
-			(layer "F.Fab")
-			(hide yes)
-			(uuid "cc01d7e8-02ee-48c9-a228-c7a993f9177c")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
 				)
 			)
 		)
@@ -2735,6 +2735,19 @@
 				)
 			)
 		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "483d2aba-a643-416e-a974-581779b154ea")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
 		(property "Manufacturer" "UNI ROYAL Uniroyal Elec"
 			(at 0 0 0)
 			(layer "F.Fab")
@@ -2810,19 +2823,6 @@
 				(font
 					(size 1.27 1.27)
 				)
-			)
-		)
-		(property "Description" ""
-			(at 0 0 0)
-			(layer "B.Fab")
-			(hide yes)
-			(uuid "483d2aba-a643-416e-a974-581779b154ea")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-				(justify mirror)
 			)
 		)
 		(path "/90748494-4e13-5ed3-962e-36d3a25afce5")
@@ -2909,6 +2909,19 @@
 				)
 			)
 		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "0e1523c6-074e-4199-85cd-cb8cfea8bb8d")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
 		(property "Manufacturer" "YAGEO"
 			(at 0 0 0)
 			(layer "F.Fab")
@@ -2984,19 +2997,6 @@
 				(font
 					(size 1.27 1.27)
 				)
-			)
-		)
-		(property "Description" ""
-			(at 0 0 0)
-			(layer "B.Fab")
-			(hide yes)
-			(uuid "0e1523c6-074e-4199-85cd-cb8cfea8bb8d")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-				(justify mirror)
 			)
 		)
 		(path "/baa7b6f5-ba6a-523a-b8c1-4726645f173a")
@@ -3083,6 +3083,19 @@
 				)
 			)
 		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "1f243c4f-6c9c-45e9-9dfa-96be2a15b2f7")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
 		(property "Manufacturer" "YAGEO"
 			(at 0 0 0)
 			(layer "F.Fab")
@@ -3158,19 +3171,6 @@
 				(font
 					(size 1.27 1.27)
 				)
-			)
-		)
-		(property "Description" ""
-			(at 0 0 0)
-			(layer "B.Fab")
-			(hide yes)
-			(uuid "1f243c4f-6c9c-45e9-9dfa-96be2a15b2f7")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-				(justify mirror)
 			)
 		)
 		(path "/ecb07531-ac30-5eed-9f3d-a6435b66b99b")
@@ -3257,6 +3257,19 @@
 				)
 			)
 		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "94f7c5e6-c4dd-4e8f-becd-1235d93e5182")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
 		(property "Manufacturer" "UNI ROYAL Uniroyal Elec"
 			(at 0 0 0)
 			(layer "F.Fab")
@@ -3332,19 +3345,6 @@
 				(font
 					(size 1.27 1.27)
 				)
-			)
-		)
-		(property "Description" ""
-			(at 0 0 0)
-			(layer "B.Fab")
-			(hide yes)
-			(uuid "94f7c5e6-c4dd-4e8f-becd-1235d93e5182")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-				(justify mirror)
 			)
 		)
 		(path "/27b8f462-7567-5c94-aa95-163c91f6e0d0")
@@ -3431,6 +3431,19 @@
 				)
 			)
 		)
+		(property "Description" "Texas Instruments TLC59108FIPWR"
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "a2f08fff-6702-42ba-9608-5412b2a8a751")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
 		(property "Manufacturer" "Texas Instruments"
 			(at 0 0 0)
 			(layer "F.Fab")
@@ -3506,19 +3519,6 @@
 				(font
 					(size 1.27 1.27)
 				)
-			)
-		)
-		(property "Description" "Texas Instruments TLC59108FIPWR"
-			(at 0 0 0)
-			(layer "B.Fab")
-			(hide yes)
-			(uuid "a2f08fff-6702-42ba-9608-5412b2a8a751")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-				(justify mirror)
 			)
 		)
 		(path "/ad6bc45a-7793-5c1c-88e0-52b8f7f14fdf")
@@ -3770,6 +3770,19 @@
 				)
 			)
 		)
+		(property "Description" "JST B9B-PH-K-S"
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "46f0bcb8-34fd-43db-b95f-f39a83b52299")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
 		(property "Manufacturer" "JST"
 			(at 0 0 0)
 			(layer "F.Fab")
@@ -3845,19 +3858,6 @@
 				(font
 					(size 1.27 1.27)
 				)
-			)
-		)
-		(property "Description" "JST B9B-PH-K-S"
-			(at 0 0 0)
-			(layer "B.Fab")
-			(hide yes)
-			(uuid "46f0bcb8-34fd-43db-b95f-f39a83b52299")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-				(justify mirror)
 			)
 		)
 		(path "/fbc2d021-7f5d-589f-babc-ae92f458737d")
@@ -4073,6 +4073,19 @@
 				)
 			)
 		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "0037e28a-3162-4b50-b733-d848b6e9b66a")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
 		(property "Manufacturer" "UNI ROYAL Uniroyal Elec"
 			(at 0 0 0)
 			(layer "F.Fab")
@@ -4148,19 +4161,6 @@
 				(font
 					(size 1.27 1.27)
 				)
-			)
-		)
-		(property "Description" ""
-			(at 0 0 0)
-			(layer "B.Fab")
-			(hide yes)
-			(uuid "0037e28a-3162-4b50-b733-d848b6e9b66a")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-				(justify mirror)
 			)
 		)
 		(path "/751968e8-97a8-5d14-a74b-32ed27a2d09b")
@@ -4247,6 +4247,19 @@
 				)
 			)
 		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "0fedd94f-479d-4503-826c-a15ca5aa0c4e")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
 		(property "Manufacturer" "UNI ROYAL Uniroyal Elec"
 			(at 0 0 0)
 			(layer "F.Fab")
@@ -4322,19 +4335,6 @@
 				(font
 					(size 1.27 1.27)
 				)
-			)
-		)
-		(property "Description" ""
-			(at 0 0 0)
-			(layer "B.Fab")
-			(hide yes)
-			(uuid "0fedd94f-479d-4503-826c-a15ca5aa0c4e")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-				(justify mirror)
 			)
 		)
 		(path "/8bdc6242-db41-50a7-ae47-4aeab958f453")
@@ -4421,6 +4421,19 @@
 				)
 			)
 		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "99ba74bb-bb6c-45fa-87aa-90ec148c3a72")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
 		(property "Manufacturer" "UNI ROYAL Uniroyal Elec"
 			(at 0 0 0)
 			(layer "F.Fab")
@@ -4496,19 +4509,6 @@
 				(font
 					(size 1.27 1.27)
 				)
-			)
-		)
-		(property "Description" ""
-			(at 0 0 0)
-			(layer "B.Fab")
-			(hide yes)
-			(uuid "99ba74bb-bb6c-45fa-87aa-90ec148c3a72")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-				(justify mirror)
 			)
 		)
 		(path "/de547334-c14e-5eb2-ad29-2de2b93b0e08")
@@ -4595,6 +4595,19 @@
 				)
 			)
 		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "127d45b3-07a9-4709-8183-6f34411c8173")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
 		(property "Manufacturer" "YAGEO"
 			(at 0 0 0)
 			(layer "F.Fab")
@@ -4670,19 +4683,6 @@
 				(font
 					(size 1.27 1.27)
 				)
-			)
-		)
-		(property "Description" ""
-			(at 0 0 0)
-			(layer "B.Fab")
-			(hide yes)
-			(uuid "127d45b3-07a9-4709-8183-6f34411c8173")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-				(justify mirror)
 			)
 		)
 		(path "/f88ea9a7-0ba7-59ed-9627-c3cbb2423c4d")
@@ -4769,6 +4769,19 @@
 				)
 			)
 		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "292d9811-ebb9-48ca-a2c2-ad289b9be789")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
 		(property "Manufacturer" "YAGEO"
 			(at 0 0 0)
 			(layer "F.Fab")
@@ -4844,19 +4857,6 @@
 				(font
 					(size 1.27 1.27)
 				)
-			)
-		)
-		(property "Description" ""
-			(at 0 0 0)
-			(layer "B.Fab")
-			(hide yes)
-			(uuid "292d9811-ebb9-48ca-a2c2-ad289b9be789")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-				(justify mirror)
 			)
 		)
 		(path "/7e600e9c-43f1-5bcf-94cd-486c2c07cd40")
@@ -4943,6 +4943,19 @@
 				)
 			)
 		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "61c682a5-0349-4286-a3b1-7d403efe7c5e")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
 		(property "Manufacturer" "UNI ROYAL Uniroyal Elec"
 			(at 0 0 0)
 			(layer "F.Fab")
@@ -5018,19 +5031,6 @@
 				(font
 					(size 1.27 1.27)
 				)
-			)
-		)
-		(property "Description" ""
-			(at 0 0 0)
-			(layer "B.Fab")
-			(hide yes)
-			(uuid "61c682a5-0349-4286-a3b1-7d403efe7c5e")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-				(justify mirror)
 			)
 		)
 		(path "/bee4745b-3c38-5b5d-ad72-1e3eb50ec3ff")
@@ -5117,6 +5117,19 @@
 				)
 			)
 		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "3d5dc30a-3d54-4e7e-93db-824257cacbdf")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
 		(property "Manufacturer" "UNI ROYAL Uniroyal Elec"
 			(at 0 0 0)
 			(layer "F.Fab")
@@ -5192,19 +5205,6 @@
 				(font
 					(size 1.27 1.27)
 				)
-			)
-		)
-		(property "Description" ""
-			(at 0 0 0)
-			(layer "B.Fab")
-			(hide yes)
-			(uuid "3d5dc30a-3d54-4e7e-93db-824257cacbdf")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-				(justify mirror)
 			)
 		)
 		(path "/754f2833-c311-5f50-9930-783431da9918")
@@ -5291,6 +5291,19 @@
 				)
 			)
 		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "bdcbe6a0-1ed5-4ebc-b7cb-ab98eda6bc00")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
 		(property "Manufacturer" "Samsung Electro Mechanics"
 			(at 0 0 0)
 			(layer "F.Fab")
@@ -5366,19 +5379,6 @@
 				(font
 					(size 1.27 1.27)
 				)
-			)
-		)
-		(property "Description" ""
-			(at 0 0 0)
-			(layer "B.Fab")
-			(hide yes)
-			(uuid "bdcbe6a0-1ed5-4ebc-b7cb-ab98eda6bc00")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-				(justify mirror)
 			)
 		)
 		(path "/eb86f0d9-df13-549a-add3-5ed5098ce690")
@@ -5465,6 +5465,19 @@
 				)
 			)
 		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "fcb9ae7b-200b-443b-a192-f8d26d192c0d")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
 		(property "Manufacturer" "UNI ROYAL Uniroyal Elec"
 			(at 0 0 0)
 			(layer "F.Fab")
@@ -5540,19 +5553,6 @@
 				(font
 					(size 1.27 1.27)
 				)
-			)
-		)
-		(property "Description" ""
-			(at 0 0 0)
-			(layer "B.Fab")
-			(hide yes)
-			(uuid "fcb9ae7b-200b-443b-a192-f8d26d192c0d")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-				(justify mirror)
 			)
 		)
 		(path "/5278dc96-0796-5688-8cc6-e383178a1f6d")
@@ -5639,6 +5639,19 @@
 				)
 			)
 		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "4557b761-7990-48ef-8d1c-2d66a52ea5a4")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
 		(property "Manufacturer" "YAGEO"
 			(at 0 0 0)
 			(layer "F.Fab")
@@ -5714,19 +5727,6 @@
 				(font
 					(size 1.27 1.27)
 				)
-			)
-		)
-		(property "Description" ""
-			(at 0 0 0)
-			(layer "B.Fab")
-			(hide yes)
-			(uuid "4557b761-7990-48ef-8d1c-2d66a52ea5a4")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-				(justify mirror)
 			)
 		)
 		(path "/b068a612-949c-5ac5-acc9-fe517f756697")
@@ -5813,6 +5813,19 @@
 				)
 			)
 		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "022708c6-2da6-4800-921e-3cd62ae75386")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
 		(property "Manufacturer" "UNI ROYAL Uniroyal Elec"
 			(at 0 0 0)
 			(layer "F.Fab")
@@ -5888,19 +5901,6 @@
 				(font
 					(size 1.27 1.27)
 				)
-			)
-		)
-		(property "Description" ""
-			(at 0 0 0)
-			(layer "B.Fab")
-			(hide yes)
-			(uuid "022708c6-2da6-4800-921e-3cd62ae75386")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-				(justify mirror)
 			)
 		)
 		(path "/a3567821-c27e-57eb-abb2-778d8a2eac41")
@@ -5987,6 +5987,19 @@
 				)
 			)
 		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "c26db2c9-c0a1-4106-8e22-792161dbaa38")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
 		(property "Manufacturer" "YAGEO"
 			(at 0 0 0)
 			(layer "F.Fab")
@@ -6062,19 +6075,6 @@
 				(font
 					(size 1.27 1.27)
 				)
-			)
-		)
-		(property "Description" ""
-			(at 0 0 0)
-			(layer "B.Fab")
-			(hide yes)
-			(uuid "c26db2c9-c0a1-4106-8e22-792161dbaa38")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-				(justify mirror)
 			)
 		)
 		(path "/9032b676-91b8-57d4-817d-69d23a1566ce")
@@ -6161,6 +6161,19 @@
 				)
 			)
 		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "504f1890-e67a-4410-8ece-d0b0278693e3")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
 		(property "Manufacturer" "UNI ROYAL Uniroyal Elec"
 			(at 0 0 0)
 			(layer "F.Fab")
@@ -6236,19 +6249,6 @@
 				(font
 					(size 1.27 1.27)
 				)
-			)
-		)
-		(property "Description" ""
-			(at 0 0 0)
-			(layer "B.Fab")
-			(hide yes)
-			(uuid "504f1890-e67a-4410-8ece-d0b0278693e3")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-				(justify mirror)
 			)
 		)
 		(path "/f0b3d582-f6de-55c5-8b6f-d53498b42367")
@@ -6335,6 +6335,19 @@
 				)
 			)
 		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "06d0f768-b1f7-4bbc-ae40-09952e412159")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
 		(property "Manufacturer" "UNI ROYAL Uniroyal Elec"
 			(at 0 0 0)
 			(layer "F.Fab")
@@ -6410,19 +6423,6 @@
 				(font
 					(size 1.27 1.27)
 				)
-			)
-		)
-		(property "Description" ""
-			(at 0 0 0)
-			(layer "B.Fab")
-			(hide yes)
-			(uuid "06d0f768-b1f7-4bbc-ae40-09952e412159")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-				(justify mirror)
 			)
 		)
 		(path "/b427acf2-9a30-5836-a70f-d4fd60d6fffa")
@@ -6509,6 +6509,19 @@
 				)
 			)
 		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "da289cd6-3d3b-46e4-820a-5b2597a9416f")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
 		(property "Manufacturer" "UNI ROYAL Uniroyal Elec"
 			(at 0 0 0)
 			(layer "F.Fab")
@@ -6584,19 +6597,6 @@
 				(font
 					(size 1.27 1.27)
 				)
-			)
-		)
-		(property "Description" ""
-			(at 0 0 0)
-			(layer "B.Fab")
-			(hide yes)
-			(uuid "da289cd6-3d3b-46e4-820a-5b2597a9416f")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-				(justify mirror)
 			)
 		)
 		(path "/5ccc3e91-a40b-577e-bbed-ffaa56466ae2")
@@ -6681,6 +6681,19 @@
 				(font
 					(size 1.27 1.27)
 				)
+			)
+		)
+		(property "Description" "Kento KT-0805G"
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "00923564-cd17-4c57-8e5e-ff829a477439")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
 			)
 		)
 		(property "Manufacturer" "Hubei KENTO Elec"
@@ -6769,19 +6782,6 @@
 				(font
 					(size 1.27 1.27)
 				)
-			)
-		)
-		(property "Description" "Kento KT-0805G"
-			(at 0 0 0)
-			(layer "B.Fab")
-			(hide yes)
-			(uuid "00923564-cd17-4c57-8e5e-ff829a477439")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-				(justify mirror)
 			)
 		)
 		(path "/5dafde99-8e45-5aad-b7f4-7f93dde92a02")
@@ -6888,6 +6888,19 @@
 				)
 			)
 		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "93ee9a15-114e-4fde-8ab1-63a53a2e05d1")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
 		(property "Manufacturer" "UNI ROYAL Uniroyal Elec"
 			(at 0 0 0)
 			(layer "F.Fab")
@@ -6963,19 +6976,6 @@
 				(font
 					(size 1.27 1.27)
 				)
-			)
-		)
-		(property "Description" ""
-			(at 0 0 0)
-			(layer "B.Fab")
-			(hide yes)
-			(uuid "93ee9a15-114e-4fde-8ab1-63a53a2e05d1")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-				(justify mirror)
 			)
 		)
 		(path "/fc11bfa4-dd84-5072-b42c-ef20fbfb3992")
@@ -7062,6 +7062,19 @@
 				)
 			)
 		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "757fde99-e4de-4c2d-ada4-8ff24aa5bcf6")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
 		(property "Manufacturer" "UNI ROYAL Uniroyal Elec"
 			(at 0 0 0)
 			(layer "F.Fab")
@@ -7137,19 +7150,6 @@
 				(font
 					(size 1.27 1.27)
 				)
-			)
-		)
-		(property "Description" ""
-			(at 0 0 0)
-			(layer "B.Fab")
-			(hide yes)
-			(uuid "757fde99-e4de-4c2d-ada4-8ff24aa5bcf6")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-				(justify mirror)
 			)
 		)
 		(path "/a19bcf50-a468-54e3-a3b6-159d98feab0c")
@@ -7236,6 +7236,19 @@
 				)
 			)
 		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "f1fb99ff-a88b-470e-ab65-fecde0ea0de0")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
 		(property "Manufacturer" "YAGEO"
 			(at 0 0 0)
 			(layer "F.Fab")
@@ -7311,19 +7324,6 @@
 				(font
 					(size 1.27 1.27)
 				)
-			)
-		)
-		(property "Description" ""
-			(at 0 0 0)
-			(layer "B.Fab")
-			(hide yes)
-			(uuid "f1fb99ff-a88b-470e-ab65-fecde0ea0de0")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-				(justify mirror)
 			)
 		)
 		(path "/a868be88-4d7d-55c1-a567-53a17a1a5cb7")
@@ -7410,6 +7410,19 @@
 				)
 			)
 		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "5f7ff4e0-6e35-4b92-b140-063881b4cd2c")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
 		(property "Manufacturer" "UNI ROYAL Uniroyal Elec"
 			(at 0 0 0)
 			(layer "F.Fab")
@@ -7485,19 +7498,6 @@
 				(font
 					(size 1.27 1.27)
 				)
-			)
-		)
-		(property "Description" ""
-			(at 0 0 0)
-			(layer "B.Fab")
-			(hide yes)
-			(uuid "5f7ff4e0-6e35-4b92-b140-063881b4cd2c")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-				(justify mirror)
 			)
 		)
 		(path "/b7f97dcd-1608-53cb-bf19-5efda0a3b32f")
@@ -7584,6 +7584,19 @@
 				)
 			)
 		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "a36a000b-1462-4fa0-b5fa-892f5aba3d08")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
 		(property "Manufacturer" "UNI ROYAL Uniroyal Elec"
 			(at 0 0 0)
 			(layer "F.Fab")
@@ -7659,19 +7672,6 @@
 				(font
 					(size 1.27 1.27)
 				)
-			)
-		)
-		(property "Description" ""
-			(at 0 0 0)
-			(layer "B.Fab")
-			(hide yes)
-			(uuid "a36a000b-1462-4fa0-b5fa-892f5aba3d08")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-				(justify mirror)
 			)
 		)
 		(path "/a4f4cba9-b041-5d4c-9574-1bd9f06dce9a")
@@ -7758,6 +7758,19 @@
 				)
 			)
 		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "eccd7b1f-8b39-4c25-bcbf-ad5d5719197f")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
 		(property "Manufacturer" "YAGEO"
 			(at 0 0 0)
 			(layer "F.Fab")
@@ -7833,19 +7846,6 @@
 				(font
 					(size 1.27 1.27)
 				)
-			)
-		)
-		(property "Description" ""
-			(at 0 0 0)
-			(layer "B.Fab")
-			(hide yes)
-			(uuid "eccd7b1f-8b39-4c25-bcbf-ad5d5719197f")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-				(justify mirror)
 			)
 		)
 		(path "/46dcbac2-e9cc-50be-bfbf-109305628b66")
@@ -7932,6 +7932,19 @@
 				)
 			)
 		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "6de4ba8b-0436-46bd-8597-e48f5ab79afa")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
 		(property "Manufacturer" "UNI ROYAL Uniroyal Elec"
 			(at 0 0 0)
 			(layer "F.Fab")
@@ -8007,19 +8020,6 @@
 				(font
 					(size 1.27 1.27)
 				)
-			)
-		)
-		(property "Description" ""
-			(at 0 0 0)
-			(layer "B.Fab")
-			(hide yes)
-			(uuid "6de4ba8b-0436-46bd-8597-e48f5ab79afa")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-				(justify mirror)
 			)
 		)
 		(path "/96a0b281-e983-569c-a49a-a767a58ff694")
@@ -8106,6 +8106,19 @@
 				)
 			)
 		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "6f14acdc-0844-41d1-9f93-b9bf243e565d")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
 		(property "Manufacturer" "YAGEO"
 			(at 0 0 0)
 			(layer "F.Fab")
@@ -8181,19 +8194,6 @@
 				(font
 					(size 1.27 1.27)
 				)
-			)
-		)
-		(property "Description" ""
-			(at 0 0 0)
-			(layer "B.Fab")
-			(hide yes)
-			(uuid "6f14acdc-0844-41d1-9f93-b9bf243e565d")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-				(justify mirror)
 			)
 		)
 		(path "/e04019b6-f871-5f58-96ad-df56375e1551")
@@ -8280,6 +8280,19 @@
 				)
 			)
 		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "abcbe33b-2a41-4e5c-b038-623e67d510e2")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
 		(property "Manufacturer" "UNI ROYAL Uniroyal Elec"
 			(at 0 0 0)
 			(layer "F.Fab")
@@ -8355,19 +8368,6 @@
 				(font
 					(size 1.27 1.27)
 				)
-			)
-		)
-		(property "Description" ""
-			(at 0 0 0)
-			(layer "B.Fab")
-			(hide yes)
-			(uuid "abcbe33b-2a41-4e5c-b038-623e67d510e2")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-				(justify mirror)
 			)
 		)
 		(path "/558b0965-b75f-5c35-9a73-ea1b99fd32d9")
@@ -8454,6 +8454,19 @@
 				)
 			)
 		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "332c27ac-4e07-4200-8b37-6ddb5a7cc79c")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
 		(property "Manufacturer" "YAGEO"
 			(at 0 0 0)
 			(layer "F.Fab")
@@ -8529,19 +8542,6 @@
 				(font
 					(size 1.27 1.27)
 				)
-			)
-		)
-		(property "Description" ""
-			(at 0 0 0)
-			(layer "B.Fab")
-			(hide yes)
-			(uuid "332c27ac-4e07-4200-8b37-6ddb5a7cc79c")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-				(justify mirror)
 			)
 		)
 		(path "/e1fb3fe2-7415-59c8-946b-987cba791042")
@@ -8628,6 +8628,19 @@
 				)
 			)
 		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "e308f9c8-23b7-4185-b188-10a392c1a91a")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
 		(property "Manufacturer" "UNI ROYAL Uniroyal Elec"
 			(at 0 0 0)
 			(layer "F.Fab")
@@ -8703,19 +8716,6 @@
 				(font
 					(size 1.27 1.27)
 				)
-			)
-		)
-		(property "Description" ""
-			(at 0 0 0)
-			(layer "B.Fab")
-			(hide yes)
-			(uuid "e308f9c8-23b7-4185-b188-10a392c1a91a")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-				(justify mirror)
 			)
 		)
 		(path "/573f29c8-f866-5afa-bddf-0eb6a61b8763")
@@ -8802,6 +8802,19 @@
 				)
 			)
 		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "4c0c96c1-5999-425f-82c5-d871de7472aa")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
 		(property "Manufacturer" "UNI ROYAL Uniroyal Elec"
 			(at 0 0 0)
 			(layer "F.Fab")
@@ -8877,19 +8890,6 @@
 				(font
 					(size 1.27 1.27)
 				)
-			)
-		)
-		(property "Description" ""
-			(at 0 0 0)
-			(layer "B.Fab")
-			(hide yes)
-			(uuid "4c0c96c1-5999-425f-82c5-d871de7472aa")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-				(justify mirror)
 			)
 		)
 		(path "/2b456c2b-d031-546e-a99c-9ca9828b5a38")
@@ -8976,6 +8976,19 @@
 				)
 			)
 		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "8128421a-1503-41d4-ae48-46a8eae16057")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
 		(property "Manufacturer" "YAGEO"
 			(at 0 0 0)
 			(layer "F.Fab")
@@ -9051,19 +9064,6 @@
 				(font
 					(size 1.27 1.27)
 				)
-			)
-		)
-		(property "Description" ""
-			(at 0 0 0)
-			(layer "B.Fab")
-			(hide yes)
-			(uuid "8128421a-1503-41d4-ae48-46a8eae16057")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-				(justify mirror)
 			)
 		)
 		(path "/5ae3b39a-7006-5ba2-9b25-e6e952647666")
@@ -9150,6 +9150,19 @@
 				)
 			)
 		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "b7be07ab-7831-4e94-bb7a-ef183c008d01")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
 		(property "Manufacturer" "YAGEO"
 			(at 0 0 0)
 			(layer "F.Fab")
@@ -9225,19 +9238,6 @@
 				(font
 					(size 1.27 1.27)
 				)
-			)
-		)
-		(property "Description" ""
-			(at 0 0 0)
-			(layer "B.Fab")
-			(hide yes)
-			(uuid "b7be07ab-7831-4e94-bb7a-ef183c008d01")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-				(justify mirror)
 			)
 		)
 		(path "/a4f0cfbc-8824-534c-aa4d-d97924b137b9")
@@ -9324,6 +9324,19 @@
 				)
 			)
 		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "9f9c454a-1cc5-4635-b7c2-9ae51db655c8")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
 		(property "Manufacturer" "UNI ROYAL Uniroyal Elec"
 			(at 0 0 0)
 			(layer "F.Fab")
@@ -9399,19 +9412,6 @@
 				(font
 					(size 1.27 1.27)
 				)
-			)
-		)
-		(property "Description" ""
-			(at 0 0 0)
-			(layer "B.Fab")
-			(hide yes)
-			(uuid "9f9c454a-1cc5-4635-b7c2-9ae51db655c8")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-				(justify mirror)
 			)
 		)
 		(path "/94f27258-9f77-5f48-8ec5-6ff57ef38747")
@@ -9498,6 +9498,19 @@
 				)
 			)
 		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "8840cf7f-4bf9-4f35-a642-679e0a5bc008")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
 		(property "Manufacturer" "YAGEO"
 			(at 0 0 0)
 			(layer "F.Fab")
@@ -9573,19 +9586,6 @@
 				(font
 					(size 1.27 1.27)
 				)
-			)
-		)
-		(property "Description" ""
-			(at 0 0 0)
-			(layer "B.Fab")
-			(hide yes)
-			(uuid "8840cf7f-4bf9-4f35-a642-679e0a5bc008")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-				(justify mirror)
 			)
 		)
 		(path "/2969111b-5cb8-5f30-b18b-83cbeeb9113b")
@@ -9672,6 +9672,19 @@
 				)
 			)
 		)
+		(property "Description" "Microchip MCP23017-E/SO"
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "0b7932b1-330d-4845-9116-7eb562253092")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
 		(property "Manufacturer" "Microchip Tech"
 			(at 0 0 0)
 			(layer "F.Fab")
@@ -9747,19 +9760,6 @@
 				(font
 					(size 1.27 1.27)
 				)
-			)
-		)
-		(property "Description" "Microchip MCP23017-E/SO"
-			(at 0 0 0)
-			(layer "B.Fab")
-			(hide yes)
-			(uuid "0b7932b1-330d-4845-9116-7eb562253092")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-				(justify mirror)
 			)
 		)
 		(path "/d07649ec-c388-57af-9029-7e0a9c9f4c7b")
@@ -10043,6 +10043,19 @@
 				)
 			)
 		)
+		(property "Description" "Texas Instruments TLC59108FIPWR"
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "ccdeecc9-a702-4674-b9f7-3d0d99cfa887")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
 		(property "Manufacturer" "Texas Instruments"
 			(at 0 0 0)
 			(layer "F.Fab")
@@ -10118,19 +10131,6 @@
 				(font
 					(size 1.27 1.27)
 				)
-			)
-		)
-		(property "Description" "Texas Instruments TLC59108FIPWR"
-			(at 0 0 0)
-			(layer "B.Fab")
-			(hide yes)
-			(uuid "ccdeecc9-a702-4674-b9f7-3d0d99cfa887")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-				(justify mirror)
 			)
 		)
 		(path "/357cc63b-c27b-5638-99dc-803e87e7468e")
@@ -10381,6 +10381,19 @@
 				)
 			)
 		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "ed5fb1d3-fc88-4cf4-9032-e375cb0f6210")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
 		(property "Manufacturer" "UNI ROYAL Uniroyal Elec"
 			(at 0 0 0)
 			(layer "F.Fab")
@@ -10456,19 +10469,6 @@
 				(font
 					(size 1.27 1.27)
 				)
-			)
-		)
-		(property "Description" ""
-			(at 0 0 0)
-			(layer "B.Fab")
-			(hide yes)
-			(uuid "ed5fb1d3-fc88-4cf4-9032-e375cb0f6210")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-				(justify mirror)
 			)
 		)
 		(path "/a25f2fad-5250-5255-9fd5-e94b68f5b14e")
@@ -10555,6 +10555,19 @@
 				)
 			)
 		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "e327a55d-37ed-4196-8b79-a176b82ebe76")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
 		(property "Manufacturer" "UNI ROYAL Uniroyal Elec"
 			(at 0 0 0)
 			(layer "F.Fab")
@@ -10630,19 +10643,6 @@
 				(font
 					(size 1.27 1.27)
 				)
-			)
-		)
-		(property "Description" ""
-			(at 0 0 0)
-			(layer "B.Fab")
-			(hide yes)
-			(uuid "e327a55d-37ed-4196-8b79-a176b82ebe76")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-				(justify mirror)
 			)
 		)
 		(path "/7e54c911-f3a4-52fa-9058-f0fb5b6f3169")
@@ -10729,6 +10729,19 @@
 				)
 			)
 		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "d470e51f-4fe9-496f-b3ea-756408a45d2a")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
 		(property "Manufacturer" "YAGEO"
 			(at 0 0 0)
 			(layer "F.Fab")
@@ -10804,19 +10817,6 @@
 				(font
 					(size 1.27 1.27)
 				)
-			)
-		)
-		(property "Description" ""
-			(at 0 0 0)
-			(layer "B.Fab")
-			(hide yes)
-			(uuid "d470e51f-4fe9-496f-b3ea-756408a45d2a")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-				(justify mirror)
 			)
 		)
 		(path "/6ebf9bb4-5cad-55d6-924b-48f59b46fdd7")
@@ -10903,6 +10903,19 @@
 				)
 			)
 		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "456034aa-f91e-49ec-9f25-0967b8d63d3e")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
 		(property "Manufacturer" "UNI ROYAL Uniroyal Elec"
 			(at 0 0 0)
 			(layer "F.Fab")
@@ -10978,19 +10991,6 @@
 				(font
 					(size 1.27 1.27)
 				)
-			)
-		)
-		(property "Description" ""
-			(at 0 0 0)
-			(layer "B.Fab")
-			(hide yes)
-			(uuid "456034aa-f91e-49ec-9f25-0967b8d63d3e")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-				(justify mirror)
 			)
 		)
 		(path "/99b7e240-89cc-5936-96c2-e2c6ae97309b")
@@ -11077,6 +11077,19 @@
 				)
 			)
 		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "cfb43bbf-f85c-4545-942d-af5734ccb514")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
 		(property "Manufacturer" "YAGEO"
 			(at 0 0 0)
 			(layer "F.Fab")
@@ -11152,19 +11165,6 @@
 				(font
 					(size 1.27 1.27)
 				)
-			)
-		)
-		(property "Description" ""
-			(at 0 0 0)
-			(layer "B.Fab")
-			(hide yes)
-			(uuid "cfb43bbf-f85c-4545-942d-af5734ccb514")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-				(justify mirror)
 			)
 		)
 		(path "/d2a01a2a-0eae-5885-ba3c-fe43b19da22a")
@@ -11251,6 +11251,19 @@
 				)
 			)
 		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "5b8872d5-edc6-4544-b651-103673d5e493")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
 		(property "Manufacturer" "UNI ROYAL Uniroyal Elec"
 			(at 0 0 0)
 			(layer "F.Fab")
@@ -11326,19 +11339,6 @@
 				(font
 					(size 1.27 1.27)
 				)
-			)
-		)
-		(property "Description" ""
-			(at 0 0 0)
-			(layer "B.Fab")
-			(hide yes)
-			(uuid "5b8872d5-edc6-4544-b651-103673d5e493")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-				(justify mirror)
 			)
 		)
 		(path "/9a12e727-8d25-5757-b1d5-90743ebd3ef4")
@@ -11488,7 +11488,7 @@
 			)
 		)
 	)
-	(gr_text "DragonBridge panel r1"
+	(gr_text "CabBridge panel r1"
 		(at 165 142 0)
 		(layer "F.SilkS")
 		(uuid "10b7ec47-9a29-53b7-8101-ec369589f0cb")

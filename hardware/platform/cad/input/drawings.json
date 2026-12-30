@@ -107,11 +107,11 @@
         }
     ],
     "drawing": {
-        "name": "DragonBridge control desk",
+        "name": "CabBridge control desk",
         "title": "Control desk",
         "material": "PETG, ASA, steel",
         "template": "iso-a3-assembly",
-        "file": "drawings/dragonbridge-desk.pdf"
+        "file": "drawings/cabbridge-desk.pdf"
     },
     "letters": 5,
     "cables": ["Cable ", "Ribbon "],

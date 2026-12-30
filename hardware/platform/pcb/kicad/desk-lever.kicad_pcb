@@ -21270,7 +21270,7 @@
 			)
 		)
 	)
-	(gr_text "DragonBridge lever r5"
+	(gr_text "CabBridge lever r5"
 		(at 135.5 153.5 0)
 		(layer "F.SilkS")
 		(uuid "b675938c-6c95-51fe-8971-88b385619ede")

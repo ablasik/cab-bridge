@@ -229,6 +229,18 @@
 				)
 			)
 		)
+		(property "Description" "ONPOW GQ16F-10E/J/x/12V/A"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "49ccd9b7-f243-4720-a17d-c111733236b8")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 		(property "Manufacturer" "ONPOW"
 			(at 0 0 0)
 			(layer "F.Fab")
@@ -281,18 +293,6 @@
 			(effects
 				(font
 					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "ONPOW GQ16F-10E/J/x/12V/A"
-			(at 0 0 0)
-			(layer "F.Fab")
-			(hide yes)
-			(uuid "49ccd9b7-f243-4720-a17d-c111733236b8")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
 				)
 			)
 		)
@@ -475,6 +475,18 @@
 				)
 			)
 		)
+		(property "Description" "ONPOW GQ16F-10E/J/x/12V/A"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "c4ceeba6-753f-435c-acea-86307470bb1d")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 		(property "Manufacturer" "ONPOW"
 			(at 0 0 0)
 			(layer "F.Fab")
@@ -527,18 +539,6 @@
 			(effects
 				(font
 					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "ONPOW GQ16F-10E/J/x/12V/A"
-			(at 0 0 0)
-			(layer "F.Fab")
-			(hide yes)
-			(uuid "c4ceeba6-753f-435c-acea-86307470bb1d")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
 				)
 			)
 		)
@@ -657,6 +657,18 @@
 				)
 			)
 		)
+		(property "Description" "ONPOW GQ16F-10E/J/x/12V/A"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "48608840-8765-42ed-8588-7fc05b2f4b1b")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 		(property "Manufacturer" "ONPOW"
 			(at 0 0 0)
 			(layer "F.Fab")
@@ -709,18 +721,6 @@
 			(effects
 				(font
 					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "ONPOW GQ16F-10E/J/x/12V/A"
-			(at 0 0 0)
-			(layer "F.Fab")
-			(hide yes)
-			(uuid "48608840-8765-42ed-8588-7fc05b2f4b1b")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
 				)
 			)
 		)
@@ -841,6 +841,19 @@
 				)
 			)
 		)
+		(property "Description" "JST S8B-PH-K-S"
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "fe82ae40-860e-40b1-b7a1-cb2632477dbd")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
 		(property "Manufacturer" "JST"
 			(at 0 0 0)
 			(layer "F.Fab")
@@ -916,19 +929,6 @@
 				(font
 					(size 1.27 1.27)
 				)
-			)
-		)
-		(property "Description" "JST S8B-PH-K-S"
-			(at 0 0 0)
-			(layer "B.Fab")
-			(hide yes)
-			(uuid "fe82ae40-860e-40b1-b7a1-cb2632477dbd")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-				(justify mirror)
 			)
 		)
 		(path "/7e5f774b-059f-5ba5-86ee-f02bfc9a09e5")
@@ -1153,7 +1153,7 @@
 			)
 		)
 	)
-	(gr_text "DragonBridge lid r2"
+	(gr_text "CabBridge lid r2"
 		(at 138.5 113.45 0)
 		(layer "F.SilkS")
 		(uuid "1ea5050e-183e-5106-8ca0-0e3899f5cabe")

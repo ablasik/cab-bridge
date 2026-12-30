@@ -1,6 +1,6 @@
 {
     "$schema": "schema/cable-order.json",
-    "title": "DragonBridge desk, cables to order",
+    "title": "CabBridge desk, cables to order",
     "size": [297, 210],
     "colors": {
         "red": "#c0262b",
@@ -37,7 +37,7 @@
         {
             "kind": "text",
             "at": [15, 10],
-            "text": "DragonBridge desk, cable order. Every cable is tested for continuity and shorts, all contacts, before shipping.",
+            "text": "CabBridge desk, cable order. Every cable is tested for continuity and shorts, all contacts, before shipping.",
             "size": 8
         }
     ],

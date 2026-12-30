@@ -2294,5 +2294,5 @@
 (text "Three buttons" (at 25.4 457.2 0) (effects (font (size 2.0 2.0) (thickness 0.220) (italic yes)) (justify left)) (uuid "b2f52d0a-4053-4ba4-8459-c9fe36259e60"))
 (text "Motor chip, control" (at 370.84 309.88 0) (effects (font (size 2.0 2.0) (thickness 0.220) (italic yes)) (justify left)) (uuid "88133398-1629-4410-912d-d4b570baf93b"))
 (text "Lamps of the buttons and their glow" (at 528.32 309.88 0) (effects (font (size 2.0 2.0) (thickness 0.220) (italic yes)) (justify left)) (uuid "cb433ba0-cee3-4372-b303-371598f5542b"))
-(text "Diagram 2. DragonBridge. Lever module, motor drive, encoder and buttons" (at 825.5 579.12 0) (effects (font (size 3.0 3.0) (thickness 0.540) (italic yes)) (justify right)) (uuid "d950b0a7-2cc4-4b78-bfab-84c135cb49d1"))
+(text "Diagram 2. CabBridge. Lever module, motor drive, encoder and buttons" (at 825.5 579.12 0) (effects (font (size 3.0 3.0) (thickness 0.540) (italic yes)) (justify right)) (uuid "d950b0a7-2cc4-4b78-bfab-84c135cb49d1"))
 (sheet_instances (path "/" (page "1"))))

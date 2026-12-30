@@ -775,7 +775,7 @@ impl Sheet {
             Name::Knobs => 4,
             Name::Lid => 5,
         };
-        let text = format!("Diagram {number}. DragonBridge. {}", self.title);
+        let text = format!("Diagram {number}. CabBridge. {}", self.title);
         let at = xy(f64::from(self.w - 6), f64::from(self.h - 5));
         let font = font(3.0, Align::Right);
         self.decor.bold_text(at, &text, font);

@@ -29,7 +29,7 @@ pub fn now() -> Duration {
     Duration::new(time.tv_sec.cast_unsigned(), time.tv_nsec as u32)
 }
 
-/// QueryPerformanceCounter behind `Instant` counts "the time when the machine was in a sleep state":
+/// `QueryPerformanceCounter` behind `Instant` counts "the time when the machine was in a sleep state":
 /// learn.microsoft.com/windows/win32/sysinfo/acquiring-high-resolution-time-stamps
 #[cfg(windows)]
 pub fn now() -> Duration {

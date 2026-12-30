@@ -4733,7 +4733,7 @@
 		(layer "Edge.Cuts")
 		(uuid "8a8549f5-9055-59ad-9c1d-01b15f9048eb")
 	)
-	(gr_text "DragonBridge knobs r3"
+	(gr_text "CabBridge knobs r3"
 		(at 111.15 119.6 0)
 		(layer "F.SilkS")
 		(uuid "36b3adef-ce82-5e34-8bc2-d9d9f0db0209")

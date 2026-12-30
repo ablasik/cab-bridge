@@ -3,10 +3,12 @@
 fn main() {
     println!("cargo::rerun-if-changed=icons/icon.ico");
     #[cfg(windows)]
-    winresource::WindowsResource::new()
+    if let Err(e) = winresource::WindowsResource::new()
         .set_icon("icons/icon.ico")
         .set("ProductName", "CabBridge")
         .set("FileDescription", "CabBridge")
         .compile()
-        .expect("the resources of the program file");
+    {
+        println!("cargo::error=The resources of the program file: {e}");
+    }
 }

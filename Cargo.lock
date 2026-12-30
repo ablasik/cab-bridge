@@ -690,6 +690,7 @@ dependencies = [
  "serde",
  "serde_json",
  "tracing",
+ "wgpu",
  "winit",
  "winresource",
 ]
@@ -3358,6 +3359,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "lhash"
+version = "1.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ab873da07ef84ecfcd1b180c080ed2481bcc4c1c8a6c006e4829ec080e38b1fc"
+
+[[package]]
 name = "libbz2-rs-sys"
 version = "0.2.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3481,6 +3488,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "77b1ef24c57b441d91c7f70c72848ba55b1cf17838843d0a4ea75a9115284221"
 dependencies = [
  "sha2 0.11.3",
+]
+
+[[package]]
+name = "mach-dxcompiler-rs"
+version = "0.1.9+2026.10.26-141dd7f.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "85a8a67a93b27398b1ea5c8ac573adfd0281e8237ecca38935066825dd6e40b6"
+dependencies = [
+ "lhash",
 ]
 
 [[package]]
@@ -6776,6 +6792,7 @@ dependencies = [
  "libc",
  "libloading",
  "log",
+ "mach-dxcompiler-rs",
  "naga",
  "naga-types",
  "ndk-sys",

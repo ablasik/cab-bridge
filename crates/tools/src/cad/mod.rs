@@ -45,8 +45,8 @@ Reads cad/input/COMMAND.json, or FILE in its place
   pictures         the pictures of the desk in review/
   print STEP [NAME...]  the print files: raw, export, verify, check, table, see docs/6-design.mdx
   boards NAME...   the part files of these boards from their files for the maker, then `links`
-  drawings         sections, exploded views and the drawing of the desk in the model, drawings/dragonbridge-desk.pdf
-  publish          dragonbridge-desk-public.sc, the model that may be passed on
+  drawings         sections, exploded views and the drawing of the desk in the model, drawings/cabbridge-desk.pdf
+  publish          cabbridge-desk-public.sc, the model that may be passed on
   guide            the 3D model of the website, from the public model
   twin             the 3D model of the app, from the public model
   cables [NAME...]  the cables as solids and their lengths, cad/lengths.json

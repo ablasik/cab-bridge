@@ -129,5 +129,5 @@
 (polyline (pts (xy 45.72 71.12) (xy 96.52 71.12) (xy 96.52 111.76) (xy 45.72 111.76) (xy 45.72 71.12)) (stroke (width 0.2) (type dash)) (fill (type none)) (uuid "3edf1054-cbaa-4da2-9ed4-dbc11debcd82"))
 (text "PRZOD" (at 71.12 154.686 0) (effects (font (size 1.6 1.6) (thickness 0.176) (italic yes))) (uuid "db8e3553-6a25-4a29-9c20-ed0719eaef2d"))
 (polyline (pts (xy 45.72 116.84) (xy 96.52 116.84) (xy 96.52 157.48) (xy 45.72 157.48) (xy 45.72 116.84)) (stroke (width 0.2) (type dash)) (fill (type none)) (uuid "2be00a58-bef7-4207-aefc-3ea41f744668"))
-(text "Diagram 5. DragonBridge. Lever module, three buttons on the slope" (at 279.4 195.58 0) (effects (font (size 3.0 3.0) (thickness 0.540) (italic yes)) (justify right)) (uuid "26cb49d5-a67a-4d38-8c0d-f88ba4665415"))
+(text "Diagram 5. CabBridge. Lever module, three buttons on the slope" (at 279.4 195.58 0) (effects (font (size 3.0 3.0) (thickness 0.540) (italic yes)) (justify right)) (uuid "26cb49d5-a67a-4d38-8c0d-f88ba4665415"))
 (sheet_instances (path "/" (page "1"))))

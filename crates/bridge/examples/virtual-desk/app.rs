@@ -167,6 +167,10 @@ impl Read for Cable {
             std::thread::sleep(Duration::from_millis(5));
         }
         let n = self.inside.read(buf)?;
+        // Without the cable a serial port fails. The socket that stands for it on Windows just ends.
+        if cfg!(windows) && n == 0 {
+            return Err(ErrorKind::BrokenPipe.into());
+        }
         let text = String::from_utf8_lossy(&buf[..n]);
         for lever in text.split("$A,").skip(1).filter_map(|f| f.split_once(',')) {
             if self.seen != lever.0 {

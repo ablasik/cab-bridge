@@ -65,7 +65,7 @@ opens to external hardware. None of them has been tried in the game yet.
 
 ## Get started
 
-You need [Rust](https://rustup.rs). The app is made for Windows, where SimRail runs. It is developed on macOS.
+You need [Rust](https://rustup.rs). The app runs on Windows, macOS and Linux. SimRail itself needs Windows.
 
 ```bash
 git clone https://github.com/ablasik/cab-bridge.git

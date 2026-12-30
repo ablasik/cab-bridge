@@ -25,8 +25,8 @@ make firmware             # only after a change of the firmware, installs the Pi
 ```
 
 You need [Rust](https://rustup.rs), `rustup target add wasm32-unknown-unknown` and `cargo install --locked cargo-deny`.
-Linux also needs `pkg-config` and `libudev-dev`. The virtual desk runs on macOS and Linux only. GitHub runs
-the same checks on every pull request.
+Linux also needs `pkg-config` and `libudev-dev`. GitHub runs the same checks on Linux, macOS and
+Windows for every pull request.
 
 ## Rules of the code
 

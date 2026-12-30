@@ -3,6 +3,10 @@
 // No console window beside it on Windows. Its log goes into a file.
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
+// Only for its feature, see Cargo.toml.
+#[cfg(windows)]
+use wgpu as _;
+
 mod about;
 mod auto_connect;
 mod buttons;

@@ -1,8 +1,8 @@
 {
     "$schema": "schema/desk.json",
-    "model": "dragonbridge-desk.sc",
-    "public": "dragonbridge-desk-public.sc",
-    "project": "DragonBridge",
+    "model": "cabbridge-desk.sc",
+    "public": "cabbridge-desk-public.sc",
+    "project": "CabBridge",
     "description": "Modular control desk for train simulators",
     "author": "Andrzej Błasik",
     "email": "andrzej.blasik@icloud.com",

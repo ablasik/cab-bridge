@@ -1,4 +1,4 @@
-//! dragonbridge-desk-public.sc, the model that may be passed on: simple shapes of our own instead of the maker's
+//! cabbridge-desk-public.sc, the model that may be passed on: simple shapes of our own instead of the maker's
 //! encoders, no log with names and addresses.
 
 use std::collections::{BTreeMap, BTreeSet};

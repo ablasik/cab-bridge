@@ -10,8 +10,8 @@ platform/pcb/kicad/.history/
 
 # makers' 3D models without a licence for redistribution
 platform/parts/local/
-# the working model holds those files; `cargo tool cad publish` makes dragonbridge-desk-public.sc, which belongs in git
-platform/dragonbridge-desk.sc
+# the working model holds those files; `cargo tool cad publish` makes cabbridge-desk-public.sc, which belongs in git
+platform/cabbridge-desk.sc
 
 # data sheets belong to their makers; docs/3-parts.mdx lists where they come from
 platform/datasheets/*.pdf

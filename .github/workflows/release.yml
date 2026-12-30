@@ -1,5 +1,5 @@
-# Builds the Windows installer and the firmware. A tag such as v0.1.0 also makes a draft of a release: nobody sees it before
-# the owner publishes it by hand. Started by hand it only builds and keeps the files for some days.
+# Builds the installers for Windows, macOS and Linux, and the firmware. A tag such as v0.1.0 also makes a draft of a release:
+# nobody sees it before the owner publishes it by hand. Started by hand it only builds and keeps the files for some days.
 name: Release
 
 on:
@@ -15,15 +15,14 @@ jobs:
         uses: ./.github/workflows/check.yml
 
     firmware:
-        runs-on: ubuntu-latest
-        timeout-minutes: 75
+        runs-on: ubuntu-26.04
+        timeout-minutes: 45
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-            - run: rustup update stable
+            - uses: ./.github/actions/rust
+            - uses: ./.github/actions/pico
             - run: cargo test --locked -p cab-bridge-tools --test board_prints
-            # bindgen reads the headers of the SDK with libclang.
-            - run: sudo apt-get update && sudo apt-get install -y libclang-dev ninja-build
-            - run: make firmware
+            - run: cargo tool firmware
             # The images with their checksums and the notices that go beside every download.
             - run: cargo tool bundle
             - run: zip -qr ../cabbridge-notices.zip .
@@ -36,23 +35,32 @@ jobs:
                       build/cabbridge-notices.zip
                   if-no-files-found: error
 
-    windows:
-        runs-on: windows-latest
+    app:
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - { name: windows, os: windows-2025, files: 'build/package/*-setup.exe' }
+                    - { name: macos-arm, os: macos-26, files: 'build/package/*.dmg' }
+                    - { name: macos-intel, os: macos-26-intel, files: 'build/package/*.dmg' }
+                    # The older system: what is built there also runs on the newer ones.
+                    - { name: linux, os: ubuntu-24.04, files: "build/package/*.deb\nbuild/package/*.AppImage" }
+        runs-on: ${{ matrix.os }}
         timeout-minutes: 60
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-            - run: rustup update stable
+            - uses: ./.github/actions/rust
             - run: cargo tool package
             - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
               with:
-                  name: windows
-                  path: build/package/*-setup.exe
+                  name: app-${{ matrix.name }}
+                  path: ${{ matrix.files }}
                   if-no-files-found: error
 
     draft:
         if: github.ref_type == 'tag'
-        needs: [check, firmware, windows]
-        runs-on: ubuntu-latest
+        needs: [check, firmware, app]
+        runs-on: ubuntu-slim
         permissions:
             contents: write
         steps:
@@ -60,15 +68,19 @@ jobs:
               with:
                   path: files
                   merge-multiple: true
-            - env:
-                  GH_TOKEN: ${{ github.token }}
-                  GH_REPO: ${{ github.repository }}
-                  TAG: ${{ github.ref_name }}
-                  NOTES: |
-                      The installer is not signed: Windows asks before it starts. "More info", then "Run anyway".
+            - uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
+              with:
+                  draft: true
+                  files: files/**
+                  fail_on_unmatched_files: true
+                  generate_release_notes: true
+                  body: |
+                      The installers are not signed. Windows asks before it starts: "More info", then "Run anyway". macOS refuses the
+                      first start: allow it in System Settings, Privacy & Security, with "Open Anyway".
+
+                      `aarch64` or `arm64` in a name is for Apple silicon, `x64` or `amd64` for Intel and AMD.
 
                       `cabbridge-pico2w.uf2` is for a desk with a Pico 2 W, `cabbridge-pico2.uf2` for a Pico 2.
                       For the modular desk check for BZ1, R83 and C63 before flashing. The pre-buzzer main r8 uses different pins.
 
                       The notices of all included software are in `cabbridge-notices.zip`.
-              run: find files -type f -print0 | xargs -0 gh release create "$TAG" --draft --verify-tag --title "$TAG" --notes "$NOTES" --generate-notes

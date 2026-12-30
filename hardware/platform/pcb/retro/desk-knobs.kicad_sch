@@ -496,5 +496,5 @@
 (text "Display" (at 25.4 20.32 0) (effects (font (size 2.0 2.0) (thickness 0.220) (italic yes)) (justify left)) (uuid "579b8419-69fd-418c-9dfe-69d7aeee57b0"))
 (text "Supply" (at 248.92 30.48 0) (effects (font (size 2.0 2.0) (thickness 0.220) (italic yes)) (justify left)) (uuid "78706271-b307-47c7-ae1e-1f66ea265cdc"))
 (text "Knobs" (at 25.4 127 0) (effects (font (size 2.0 2.0) (thickness 0.220) (italic yes)) (justify left)) (uuid "75f099cc-61f9-48c8-8846-61b52bf36393"))
-(text "Diagram 4. DragonBridge. Control module, knob board" (at 403.86 281.94 0) (effects (font (size 3.0 3.0) (thickness 0.540) (italic yes)) (justify right)) (uuid "e473b2f6-c18e-4667-89a5-b8f8ec3d0f46"))
+(text "Diagram 4. CabBridge. Control module, knob board" (at 403.86 281.94 0) (effects (font (size 3.0 3.0) (thickness 0.540) (italic yes)) (justify right)) (uuid "e473b2f6-c18e-4667-89a5-b8f8ec3d0f46"))
 (sheet_instances (path "/" (page "1"))))

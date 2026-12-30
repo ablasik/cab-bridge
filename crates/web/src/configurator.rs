@@ -286,7 +286,7 @@ fn PlateNote(plate: Memo<usize>) -> impl IntoView {
         let p = drawn(plate.get());
         let drawn = view! {
             " " <strong>{format!("There is no print file for plate {} yet.", p.id)}</strong> " It is drawn in "
-            <a href=format!("{GITHUB}/blob/master/hardware/platform/dragonbridge-desk-public.sc")>
+            <a href=format!("{GITHUB}/blob/master/hardware/platform/cabbridge-desk-public.sc")>
                 "the model of the desk"
             </a> "."
         };

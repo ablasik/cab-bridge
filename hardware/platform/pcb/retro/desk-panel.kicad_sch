@@ -1164,5 +1164,5 @@
 (text "SYRENA 2" (at 528.32 296.926 0) (effects (font (size 1.6 1.6) (thickness 0.176) (italic yes))) (uuid "a7f2ca75-625e-4db7-ac02-046885644b04"))
 (text "ZAMKNIJ" (at 528.32 324.866 0) (effects (font (size 1.6 1.6) (thickness 0.176) (italic yes))) (uuid "9f268a8b-c0b7-4996-969b-bb69273b20a0"))
 (text "TEMPOMAT" (at 528.32 352.806 0) (effects (font (size 1.6 1.6) (thickness 0.176) (italic yes))) (uuid "7aa745b5-a1f6-4a3b-ac7d-2c6b3001044c"))
-(text "Diagram 3. DragonBridge. Control module, panel with all twelve buttons" (at 576.58 406.4 0) (effects (font (size 3.0 3.0) (thickness 0.540) (italic yes)) (justify right)) (uuid "e90f101e-c149-4eda-a654-7c3875e3fb1e"))
+(text "Diagram 3. CabBridge. Control module, panel with all twelve buttons" (at 576.58 406.4 0) (effects (font (size 3.0 3.0) (thickness 0.540) (italic yes)) (justify right)) (uuid "e90f101e-c149-4eda-a654-7c3875e3fb1e"))
 (sheet_instances (path "/" (page "1"))))

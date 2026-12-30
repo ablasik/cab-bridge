@@ -292,7 +292,7 @@ These levers need no parts of their own: the motor makes the feel, so a new leve
 
 | Path                               | Content                                                                                                                                                  |
 | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `dragonbridge-desk-public.sc`      | the whole desk, opens in SolidCraft                                                                                                                      |
+| `cabbridge-desk-public.sc`      | the whole desk, opens in SolidCraft                                                                                                                      |
 | `part-files/`, `module-housing.sc` | every part in its own file. The desk only links them                                                                                                     |
 | `print/`                           | print files and test pieces                                                                                                                              |
 | `pcb/`                             | [KiCad 11 projects](5-electronics.mdx#change-a-board), schematics as PDF (`schematics/`), Gerber files, files for JLCPCB (`assembly/`)                 |
@@ -310,7 +310,7 @@ These levers need no parts of their own: the motor makes the feel, so a new leve
 
 Open the models in [SolidCraft](https://solidcraft.io) and the [board projects](5-electronics.mdx#change-a-board) in [KiCad 11](https://www.kicad.org). The commands for the mechanical design use SolidCraft and Bambu Studio on macOS. Those for the boards use KiCad CLI.
 
-The commands work on `dragonbridge-desk.sc`. It is not in git, because it holds models of the makers without a licence to pass them on: copy `dragonbridge-desk-public.sc` to that name.
+The commands work on `cabbridge-desk.sc`. It is not in git, because it holds models of the makers without a licence to pass them on: copy `cabbridge-desk-public.sc` to that name.
 
 ### CAD commands
 
@@ -339,8 +339,8 @@ In `cables.json` a point of a way is `[x, y, z]`. A coordinate can be `"start"` 
 | `service`              | can every module come out without pulling at a cable: free length against needed length                                                                                                    |
 | `print STEP [NAME...]` | the print files `print/*.step`, their test slicing and `cad/slice.json`: `raw`, `export`, `check` (first `verify`: no file older than its part), `table`                                    |
 | `pictures`             | pictures for `review/`                                                                                                                                                                     |
-| `drawings`             | saved sections, saved views, exploded views and the drawing in the model, `drawings/dragonbridge-desk.pdf`; run it after every change of the model. Works in the window when the desk is open there |
-| `publish`              | `dragonbridge-desk-public.sc`: the model that may be passed on, with own simple shapes instead of the maker's encoders                                                                     |
+| `drawings`             | saved sections, saved views, exploded views and the drawing in the model, `drawings/cabbridge-desk.pdf`; run it after every change of the model. Works in the window when the desk is open there |
+| `publish`              | `cabbridge-desk-public.sc`: the model that may be passed on, with own simple shapes instead of the maker's encoders                                                                     |
 | `guide`                | the 3D model of the [website](7-software.mdx#website), one node for each part, from the public model                                                                                       |
 | `twin`                 | the 3D model of the [app](7-software.mdx#digital-twin), from the public model                                                                                                              |
 | `boards [NAME...]`     | the boards as files of their own in `part-files/`, which the desk links: the laminate and its print from the Gerber files, the parts from the models that KiCad shows                      |
