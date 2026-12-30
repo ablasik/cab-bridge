@@ -34,16 +34,35 @@ fn firmware() -> PathBuf {
     let folder = Path::new(env!("CARGO_TARGET_TMPDIR"));
     let (source, program) = (folder.join("lever.cpp"), folder.join("lever"));
     std::fs::write(&source, FIRMWARE).unwrap();
+    let done = compile(&source, &program).status().unwrap();
+    assert!(done.success());
+    program
+}
+
+#[cfg(not(windows))]
+fn compile(source: &Path, program: &Path) -> Command {
     let compiler = std::env::var("CXX").unwrap_or_else(|_| "c++".into());
-    let done = Command::new(compiler)
+    let mut command = Command::new(compiler);
+    command
         .args(["-std=c++17", "-I"])
         .arg(root().join("src-firmware"))
         .arg("-o")
-        .args([&program, &source])
-        .status()
-        .unwrap();
-    assert!(done.success());
-    program
+        .args([program, source]);
+    command
+}
+
+/// Visual Studio is not on the path outside its own prompt, so it is looked up.
+#[cfg(windows)]
+fn compile(source: &Path, program: &Path) -> Command {
+    let compiler = find_msvc_tools::find_tool(std::env::consts::ARCH, "cl.exe");
+    let mut command = compiler.unwrap().to_command();
+    command
+        .current_dir(source.parent().unwrap())
+        .args(["/nologo", "/std:c++17", "/EHsc", "/utf-8", "/I"])
+        .arg(root().join("src-firmware"))
+        .arg(source)
+        .arg(format!("/Fe:{}", program.with_extension("exe").display()));
+    command
 }
 
 /// AS5600: 4096 per turn. The offset makes the wrap from 4095 to 0 lie inside the travel on purpose.

@@ -109,6 +109,8 @@ struct SerialReader {
     missed_until: Option<Instant>,
     /// Counts while the computer sleeps, unlike `Instant`.
     clock: fn() -> Duration,
+    /// `Instant::now`, or the made-up time of a test.
+    now: fn() -> Instant,
 }
 
 /// The language and the profile that things are named in.
@@ -249,6 +251,7 @@ impl SerialReader {
             missed: 0,
             missed_until: None,
             clock: clock::now,
+            now: Instant::now,
         }
     }
 
@@ -282,7 +285,7 @@ impl SerialReader {
             return false;
         }
         self.line_buf.clear();
-        self.heard = Instant::now();
+        self.heard = (self.now)();
         tracing::info!("Serial reader started");
         true
     }
@@ -293,8 +296,8 @@ impl SerialReader {
     }
 
     fn warm_up(&mut self, cancel: &AtomicBool, buf: &mut [u8]) -> std::io::Result<()> {
-        let warmup_end = std::time::Instant::now() + Self::WARMUP;
-        while !cancel.load(Ordering::Relaxed) && std::time::Instant::now() < warmup_end {
+        let warmup_end = (self.now)() + Self::WARMUP;
+        while !cancel.load(Ordering::Relaxed) && (self.now)() < warmup_end {
             match self.port.read(buf) {
                 Ok(_) => {} // discard
                 Err(ref e) if e.kind() == std::io::ErrorKind::TimedOut => {}
@@ -317,7 +320,7 @@ impl SerialReader {
             if self.take_in(read, buf, cancel).is_break() {
                 break;
             }
-            if self.heard.elapsed() > Self::SILENCE {
+            if (self.now)() - self.heard > Self::SILENCE {
                 self.silence(cancel);
             }
         }
@@ -380,7 +383,7 @@ impl SerialReader {
         if !self.silent {
             return Age::Fresh;
         }
-        let now = Instant::now();
+        let now = (self.now)();
         let frames = bytes.split(|b| *b == b'\n').count() - 1;
         // `handle_frame` ends this: a read that decides but holds no whole frame must not start it over.
         let quick = Resumed::count(&mut self.resumed, now, frames, QUICK);
@@ -447,10 +450,9 @@ impl SerialReader {
         if self.missed == 0 {
             return 0;
         }
-        let until = *self
-            .missed_until
-            .get_or_insert_with(|| Instant::now() + PULSE);
-        if Instant::now() >= until {
+        let now = (self.now)();
+        let until = *self.missed_until.get_or_insert(now + PULSE);
+        if now >= until {
             self.missed = 0;
             self.missed_until = None;
             return 0;
@@ -468,7 +470,7 @@ impl SerialReader {
         }
         if let Some(profile) = s.active_profile.as_ref().filter(|_| s.mqtt_connected)
             && let Some(Command { topic, value }) =
-                self.screen.menu.handle(event, profile, Instant::now())
+                self.screen.menu.handle(event, profile, (self.now)())
             && mqtt::send(&mut s, &topic, value)
         {
             mqtt::switched_on_screen(&mut s, &topic, value);
@@ -476,7 +478,7 @@ impl SerialReader {
     }
 
     fn handle_frame(&mut self, frame: &ControllerState) {
-        let now = Instant::now();
+        let now = (self.now)();
         self.heard = now;
         if std::mem::take(&mut self.silent) {
             (self.resumed, self.steady) = (None, None);
@@ -522,10 +524,7 @@ impl SerialReader {
             mqtt::link_lost(&mut s);
         }
         // Functions pressed on the screen would stay pressed without the next frame.
-        let pressed = self
-            .screen
-            .menu
-            .take_releases(Instant::now() + Self::SILENCE);
+        let pressed = self.screen.menu.take_releases((self.now)() + Self::SILENCE);
         for Command { topic, value } in pressed {
             mqtt::send(&mut s, &topic, value);
         }
@@ -749,8 +748,15 @@ mod tests {
     }
 
     thread_local! {
+        /// The time of a test goes on only where the script says so: it must not depend on how busy the computer is.
+        static PASSED: Cell<Duration> = const { Cell::new(Duration::ZERO) };
+        static START: Instant = Instant::now();
         /// How long the computer slept.
         static SLEPT: Cell<Duration> = const { Cell::new(Duration::ZERO) };
+    }
+
+    fn made_up_now() -> Instant {
+        START.with(|start| *start) + PASSED.get()
     }
 
     /// Gives each text after its pause, and closes the connection at the end.
@@ -762,7 +768,7 @@ mod tests {
     }
     impl Read for Script {
         fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
-            let from = self.start.max(Instant::now());
+            let from = self.start.max(made_up_now());
             let step = self.next.take().or_else(|| {
                 let (pause, text) = self.steps.next()?;
                 Some((from + Duration::from_millis(pause), text))
@@ -771,14 +777,14 @@ mod tests {
                 self.cancel.store(true, Ordering::Relaxed);
                 return Err(std::io::ErrorKind::TimedOut.into());
             };
-            let wait = at.saturating_duration_since(Instant::now());
-            std::thread::sleep(wait.min(Duration::from_millis(100)));
+            let wait = at.saturating_duration_since(made_up_now());
+            PASSED.set(PASSED.get() + wait.min(Duration::from_millis(100)));
             if wait > Duration::from_millis(100) {
                 self.next = Some((at, text));
                 return Err(std::io::ErrorKind::TimedOut.into());
             }
             if text == "busy" {
-                std::thread::sleep(Duration::from_millis(120));
+                PASSED.set(PASSED.get() + Duration::from_millis(120));
                 return self.read(buf);
             }
             if text == "sleep" {
@@ -829,18 +835,19 @@ mod tests {
         let seen_too = Arc::clone(&seen);
         app.listen(move |event| {
             if let Event::Controller(all) = event {
-                let (at, buttons) = (Instant::now(), all.state.buttons);
+                let (at, buttons) = (made_up_now(), all.state.buttons);
                 seen_too.lock().unwrap().push(Acted { at, buttons });
             }
         });
         SLEPT.set(Duration::ZERO);
         reader.port = Box::new(Script {
-            start: Instant::now() + SerialReader::WARMUP + Duration::from_millis(50),
+            start: made_up_now() + SerialReader::WARMUP + Duration::from_millis(50),
             steps: steps.into_iter(),
             next: None,
             cancel: Arc::clone(&reader.cancel),
         });
-        reader.clock = || clock::now() + SLEPT.get();
+        reader.clock = || PASSED.get() + SLEPT.get();
+        reader.now = made_up_now;
         reader.run();
         std::mem::take(&mut *seen.lock().unwrap())
     }
@@ -916,7 +923,6 @@ mod tests {
         let pressed = seen.iter().position(|a| a.buttons == STOP).unwrap();
         let after = seen.iter().skip(pressed);
         let released = after.clone().find(|a| a.buttons == 0).unwrap();
-        // By the clock: a busy computer reads fewer frames in that time.
         let long = released.at - seen[pressed].at;
         assert!(long > PULSE.mul_f32(0.9), "{long:?} {seen:?}");
         assert!(long < 4 * PULSE, "{long:?} {seen:?}");

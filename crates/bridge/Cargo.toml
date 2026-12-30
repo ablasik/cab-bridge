@@ -22,6 +22,10 @@ libc = "0.2"
 [dev-dependencies]
 log = "0.4"
 
+# The lever test compiles the firmware with Visual Studio.
+[target.'cfg(windows)'.dev-dependencies]
+find-msvc-tools = "0.1"
+
 # The app side of the virtual desk.
 [[example]]
 name = "virtual-desk"
