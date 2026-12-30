@@ -23,10 +23,5 @@ libc = "0.2"
 cab-bridge-firmware = { path = "../firmware" }
 log = "0.4"
 
-# The app side of the virtual desk.
-[[example]]
-name = "virtual-desk"
-path = "../../prototypes/virtual-desk/main.rs"
-
 [lints]
 workspace = true

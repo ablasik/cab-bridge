@@ -60,7 +60,7 @@ pub struct AppState {
     pub serial_port: Option<String>,
     pub serial_cancel: Option<Arc<AtomicBool>>,
     pub mqtt_connected: bool,
-    /// Fixed in the game. The virtual desk (prototypes/virtual-desk) has a game of its own.
+    /// Fixed in the game. The virtual desk (examples/virtual-desk) has a game of its own.
     pub mqtt_port: u16,
     pub mqtt_client: Option<rumqttc::Client>,
     pub mqtt_cancel: Option<Arc<AtomicBool>>,

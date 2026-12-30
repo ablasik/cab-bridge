@@ -16,7 +16,7 @@ use std::time::{Duration, Instant};
 
 mod app;
 /// The app reads what the desk says about itself with these types, so the real firmware is read with them here.
-#[path = "../../crates/app/src/controller.rs"]
+#[path = "../../../app/src/controller.rs"]
 #[expect(dead_code, reason = "the window needs more of it")]
 mod controller;
 mod damage;

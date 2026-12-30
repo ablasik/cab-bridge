@@ -8,7 +8,7 @@ Everything is Rust, in one workspace. Only the part of the firmware that touches
 | -------------------- | --------------------------------------------------------------------------- |
 | `crates/app`         | the app: its window with egui                                               |
 | `crates/brand`       | the logo and the colours, one source for the app, the website and the desk  |
-| `crates/bridge`      | what it does: serial port, Wi-Fi, MQTT, profiles                            |
+| `crates/bridge`      | serial port, Wi-Fi, MQTT, profiles; the virtual desk is in its `examples`   |
 | `crates/diagnostics` | the log of the app, its last events for the window, and the report for help |
 | `crates/scene`       | the 3D desk, drawn with threers                                             |
 | `crates/ui`          | fonts, controls and texts of the window                                     |
@@ -21,7 +21,6 @@ Everything is Rust, in one workspace. Only the part of the firmware that touches
 | `profiles`           | vehicle profiles                                                            |
 | `hardware/platform`  | the desk: CAD, circuit boards, print files                                  |
 | `docs`               | these chapters, `tables.json` with their tables, `simrail-mqtt-fields.json` |
-| `prototypes`         | the virtual desk and other tests without hardware                           |
 
 ```bash
 make            # the list of all commands

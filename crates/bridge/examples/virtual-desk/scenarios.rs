@@ -293,7 +293,7 @@ fn json(desk: &mut Desk, path: &str) -> serde_json::Value {
 /// Exercise S4 with the real profile conversion, including the first half of the stroke.
 fn cruise_stop() -> String {
     let dragon: ControllerProfile =
-        serde_json::from_str(include_str!("../../profiles/dragon2-desk.json")).unwrap();
+        serde_json::from_str(include_str!("../../../../profiles/dragon2-desk.json")).unwrap();
     let axis = dragon.axes.iter().find(|a| a.index == 2).unwrap();
     assert_eq!(axis.off_below, Some(0.0));
     let mut desk = Desk::new();
