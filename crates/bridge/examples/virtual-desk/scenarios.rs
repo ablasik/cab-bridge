@@ -1191,11 +1191,11 @@ fn motor_fault() -> String {
 /// A motor that gets too hot loses its force and gets it back, and the lever works all the time.
 fn motor_hot() -> String {
     let mut w = world();
-    // When this computer keeps the firmware waiting, the chip stops its motor, and the lever looks for its zero again.
+    // Beside a detent the motor pushes with 43 mA for good. Only the first moment after the move has more.
+    let pushes = |force: Option<u32>| force.is_some_and(|f| f > 30);
     let start = Duration::from_secs(20);
-    // Beside a detent the motor pushes.
     w.desk.drive(0.5);
-    wait("force", start, || w.desk.force()[0].is_some_and(|f| f > 50));
+    wait("force", start, || pushes(w.desk.force()[0]));
     w.desk.tell("heat 0 1");
     wait("end of the force", Duration::from_secs(2), || {
         w.desk.force()[0].is_none_or(|f| f == 0)
@@ -1208,9 +1208,7 @@ fn motor_hot() -> String {
     );
     w.desk.tell("heat 0 0");
     w.desk.drive(0.5);
-    wait("force again", start, || {
-        w.desk.force()[0].is_some_and(|f| f > 50)
-    });
+    wait("force again", start, || pushes(w.desk.force()[0]));
     w.done(String::new())
 }
 
