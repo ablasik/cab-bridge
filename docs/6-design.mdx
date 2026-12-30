@@ -298,7 +298,7 @@ These levers need no parts of their own: the motor makes the feel, so a new leve
 | `pcb/`                             | [KiCad 11 projects](5-electronics.mdx#change-a-board), schematics as PDF (`schematics/`), Gerber files, files for JLCPCB (`assembly/`)                 |
 | `datasheets/`                      | which data sheets the desk is built from and where they come from                                                                                        |
 | `parts/`                           | STEP models of bought parts and where they come from                                                                                                     |
-| `parts.json`                       | what is bought, with order number, shop and price, and the rules for counting it; fields in `schema/parts.json`|
+| `parts.json`                       | what is bought, with order number and shop, and the rules for counting it; fields in `schema/parts.json`|
 | `cad/`                             | input files of the commands that check the model and write the print files, drawings and pictures: [Change the model](#change-the-model)                                     |
 
 ### Step by step
@@ -341,7 +341,6 @@ In `cables.json` a point of a way is `[x, y, z]`. A coordinate can be `"start"` 
 | `pictures`             | pictures for `review/`                                                                                                                                                                     |
 | `drawings`             | saved sections, saved views, exploded views and the drawing in the model, `drawings/cabbridge-desk.pdf`; run it after every change of the model. Works in the window when the desk is open there |
 | `publish`              | `cabbridge-desk-public.sc`: the model that may be passed on, with own simple shapes instead of the maker's encoders                                                                     |
-| `guide`                | the 3D model of the [website](7-software.mdx#website), one node for each part, from the public model                                                                                       |
 | `twin`                 | the 3D model of the [app](7-software.mdx#digital-twin), from the public model                                                                                                              |
 | `boards [NAME...]`     | the boards as files of their own in `part-files/`, which the desk links: the laminate and its print from the Gerber files, the parts from the models that KiCad shows                      |
 | `links PART...`        | takes changed part files into the desk and saves it: in the window when it is open there, else in its file                                                                                                              |

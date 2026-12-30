@@ -1,14 +1,32 @@
 //! The chapters in docs/ as HTML. Beside Markdown they use `<Table name="..." />`, a table out of docs/tables.json.
 
-use cab_bridge_web::bom::Block;
-use cab_bridge_web::data::TABLES;
-use cab_bridge_web::text::{Inline, address, inline};
+use std::collections::HashMap;
+use std::sync::LazyLock;
+
 use comrak::nodes::{NodeHtmlBlock, NodeValue};
 use comrak::{Arena, Options, format_html, parse_document};
 use maud::{Html, html};
 use regex_lite::Regex;
+use serde::Deserialize;
 
 use crate::Error;
+use crate::text::{Inline, address, inline};
+
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum Block {
+    Text(String),
+    Grid {
+        head: Vec<String>,
+        rows: Vec<Vec<String>>,
+    },
+}
+
+type Tables = HashMap<String, Vec<Block>>;
+
+/// docs/tables.json, written by `cargo tool tables`.
+static TABLES: LazyLock<serde_json::Result<Tables>> =
+    LazyLock::new(|| serde_json::from_str(include_str!("../../../docs/tables.json")));
 
 pub struct Chapter {
     pub id: &'static str,
@@ -39,7 +57,7 @@ pub const CHAPTERS: [Chapter; 8] = [
         "Build",
         "Printing, cables, first power-up, assembly"
     ),
-    chapter!("3-parts", "Parts", "Counts, order numbers, shops, prices"),
+    chapter!("3-parts", "Parts", "Counts, order numbers, shops"),
     chapter!(
         "4-use",
         "Use and repair",
@@ -96,7 +114,8 @@ pub fn line(text: &str, root: &str) -> Html {
 }
 
 fn table(name: &str) -> Result<Html, Error> {
-    let blocks = TABLES.0.get(name);
+    let tables = TABLES.as_ref().map_err(ToString::to_string)?;
+    let blocks = tables.get(name);
     let blocks = blocks.ok_or_else(|| format!("no table {name} in docs/tables.json"))?;
     Ok(html! {
         @for block in blocks {
@@ -210,11 +229,8 @@ mod tests {
                         None => path,
                     };
                     assets.contains_key(target)
-                        || target == "web.js"
                         || pages.get(target).is_some_and(|to| {
-                            place.is_empty()
-                                || target == "guide.html"
-                                || to.contains(&format!("id=\"{place}\""))
+                            place.is_empty() || to.contains(&format!("id=\"{place}\""))
                         })
                 };
                 if !good {
@@ -249,8 +265,8 @@ mod tests {
     #[test]
     fn every_table_is_shown() {
         let all: String = CHAPTERS.iter().map(|c| c.source).collect();
-        let left = TABLES
-            .0
+        let tables = TABLES.as_ref().unwrap();
+        let left = tables
             .keys()
             .filter(|t| !all.contains(&format!("<Table name=\"{t}\" />")));
         assert_eq!(left.collect::<Vec<_>>(), Vec::<&String>::new());

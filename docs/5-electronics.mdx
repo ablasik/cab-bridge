@@ -243,7 +243,7 @@ A rule with a link comes from that source. **Own** is a rule of this project.
 6. Parts are genuine, in production and in the catalogue of JLCPCB. Stock is checked before the order. Own.
 7. Black solder mask, on every board. Own.
    JLCPCB assembles four layers in black only as Standard PCBA, so `lever` is ordered that way; the others are Economic. The colour is the owner's choice and is not changed to save money.
-8. **Every kind of part outside the [list without feeder fee][basic] costs 3.09 USD more per board type, whatever the piece costs.** Resistors, capacitors, diodes and small protection chips come from that list, and equal parts take one value. With Standard PCBA (`lever`) every kind the machine places costs 1.55 USD, from the list or not. Converters, supply control, fuse, main switch, surge protection and power capacitors are chosen by quality, fee or not. Own, [JLCPCB][basic]
+8. **Every kind of part outside the [list without feeder fee][basic] costs a fee per board type, whatever the piece costs.** Resistors, capacitors, diodes and small protection chips come from that list, and equal parts take one value. With Standard PCBA (`lever`) every kind the machine places costs a smaller fee, from the list or not. Converters, supply control, fuse, main switch, surge protection and power capacitors are chosen by quality, fee or not. Own, [JLCPCB][basic]
 9. Lead-free: finish "LeadFree HASL" or ENIG, and lead-free solder by hand. What is sold in the EU has to be. Own.
 10. The gate of every transistor has a resistor that holds it off while its chip starts or stands in reset: many pins pull up then. Own.
 11. JLCPCB solders everything but the switches and encoders, so every other part must lie in its warehouse. Own.
@@ -407,7 +407,7 @@ Set `KICAD_CLI` if KiCad is outside PATH and the standard macOS location. The ex
 
 The two order files of a board are `desk-NAME-parts.csv` (BOM) and `desk-NAME-placement.csv` (CPL) in `hardware/platform/pcb/assembly/`.
 
-Use the [BOM](https://jlcpcb.com/help/article/bill-of-materials-for-pcb-assembly) and [CPL](https://jlcpcb.com/help/article/pick-place-file-for-pcb-assembly) with the matching board revision. The Pico socket footprint becomes A1A and A1B, two 20-pin parts. The original switches and rotary encoders have `Assembly=Manual` and stay out of both order files. [Quantities and price](3-parts.mdx#boards).
+Use the [BOM](https://jlcpcb.com/help/article/bill-of-materials-for-pcb-assembly) and [CPL](https://jlcpcb.com/help/article/pick-place-file-for-pcb-assembly) with the matching board revision. The Pico socket footprint becomes A1A and A1B, two 20-pin parts. The original switches and rotary encoders have `Assembly=Manual` and stay out of both order files. [Quantities](3-parts.mdx#boards).
 
 ### Catalogue and availability
 
@@ -428,7 +428,7 @@ For a new order number, update the local KiCad library and verify the pin direct
 Use **exactly one** of these BOMs with the [lever CPL](../hardware/platform/pcb/assembly/desk-lever-placement.csv). Each contains U1 once. The [Analog Devices ordering table](https://www.analog.com/media/en/technical-documentation/data-sheets/tmc9660.pdf) lists TMC9660ATB+ and TMC9660ATB+T in the same 64-pin 9 × 9 mm package. T denotes tape and reel.
 
 1. [Reel BOM](../hardware/platform/pcb/assembly/desk-lever-parts.csv) for the public [C46628628](https://jlcpcb.com/partdetail/AnalogDevices-TMC9660ATBT/C46628628) only when available. The old local catalogue is a snapshot.
-2. [Tray BOM](../hardware/platform/pcb/assembly/desk-lever-tray-bom.csv) for TMC9660ATB+. Its U1 order code is blank on purpose. In [JLCPCB Global Sourcing](https://jlcpcb.com/help/article/how-to-use-jlcpcb-global-sourcing-parts-service) search for the full MPN including the plus sign. Request [DigiKey 175-TMC9660ATB+-ND](https://www.digikey.com/en/products/detail/maxim-integrated/TMC9660ATB-/25803460) if offered. On 2026-12-28 DigiKey listed 686 pieces, from one piece at USD 18.80. [ADI direct](https://www.analog.com/en/products/TMC9660/sample-buy.html) rounded a two-piece request up to a full tray of 260.
+2. [Tray BOM](../hardware/platform/pcb/assembly/desk-lever-tray-bom.csv) for TMC9660ATB+. Its U1 order code is blank on purpose. In [JLCPCB Global Sourcing](https://jlcpcb.com/help/article/how-to-use-jlcpcb-global-sourcing-parts-service) search for the full MPN including the plus sign. Request [DigiKey 175-TMC9660ATB+-ND](https://www.digikey.com/en/products/detail/maxim-integrated/TMC9660ATB-/25803460) if offered. On 2026-12-28 DigiKey listed 686 pieces, sold from one piece. [ADI direct](https://www.analog.com/en/products/TMC9660/sample-buy.html) rounded a two-piece request up to a full tray of 260.
 
 Confirm minimum quantity, losses, handling of partial trays and the assembly fee. Wait for receipt in the private parts library, match U1 manually to that inventory, then check the pin-1 dot in the preview. Do not assign the reel code to a tray or pay with U1 omitted. If global sourcing cannot quote this part, ask JLCPCB to confirm [consignment](https://jlcpcb.com/help/article/consignment-part-terms-conditions) before buying. Another option is a local assembler using the tray BOM, the same CPL and a reflow process for the exposed pad.
 

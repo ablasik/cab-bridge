@@ -337,9 +337,13 @@ impl App {
         ui.painter()
             .text(at, Align2::LEFT_CENTER, game_text(v), font.clone(), p.dim);
 
+        // The word ends at the margin, and the background reaches into it like that of a row.
+        let name = tr("Log").to_owned();
+        let name = ui.painter().layout_no_wrap(name, font, p.dim);
+        let left = rect.right() - INSET - name.size().x;
         let at = Rect::from_min_max(
-            pos2(rect.right() - 112.0, rect.top() + 5.0),
-            rect.max - vec2(24.0, 5.0),
+            pos2(left - 22.0 - kit::PADDING, rect.top() + 5.0),
+            pos2(rect.right() - INSET + kit::PADDING, rect.bottom() - 5.0),
         );
         let log = ui.interact(at, ui.scope_id().with("log"), Sense::click());
         let open = self.nav.log_open;
@@ -347,20 +351,9 @@ impl App {
         if open || log.hovered() || log.has_focus() {
             ui.painter().rect_filled(at, kit::RADIUS, p.hover);
         }
-        paint_icon(
-            ui,
-            Lucide::FileText,
-            pos2(at.left() + 14.0, y),
-            kit::ICON,
-            p.dim,
-        );
-        ui.painter().text(
-            pos2(at.left() + 28.0, y),
-            Align2::LEFT_CENTER,
-            tr("Log"),
-            font,
-            p.dim,
-        );
+        paint_icon(ui, Lucide::FileText, pos2(left - 14.0, y), kit::ICON, p.dim);
+        ui.painter()
+            .galley(pos2(left, y - name.size().y / 2.0), name, p.dim);
         if log.clicked() {
             self.nav.log_open = !open;
         }

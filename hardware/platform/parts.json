@@ -1,6 +1,5 @@
 {
     "$schema": "schema/parts.json",
-    "seen": "2026-12-27",
     "desk": { "levers": 2, "one_for_each_lever": ["lid", "motor", "encoder"] },
     "boards": {
         "HP06W2F100JT5E": { "what": "Buzzer series resistor, 10 Ω ±1%, 500 mW, 1206", "shop": "JLCPCB", "life": "fitted by JLCPCB" },
@@ -16,70 +15,62 @@
             "life": "fitted by JLCPCB"
         },
         "ONPOW GQ16F-10E/J/W/12V/A": {
-            "what": "Button 16 mm, black aluminium, white lit ring, 12 V (TME V16-10R-12W-A, 22.08 from 5 pieces, 23.24 below)",
+            "what": "Button 16 mm, black aluminium, white lit ring, 12 V (TME V16-10R-12W-A)",
             "shop": "TME",
-            "price": 22.08,
             "life": "in the TME catalogue"
         },
         "ONPOW GQ16F-10E/J/R/12V/A": {
             "what": "Button 16 mm, black aluminium, red lit ring, 12 V (TME V16-10R-12R-A)",
             "shop": "TME",
-            "price": 23.24,
             "life": "in the TME catalogue"
         },
         "ONPOW GQ16F-10E/J/Y/12V/A": {
             "what": "Button 16 mm, black aluminium, yellow lit ring, 12 V (TME V16-10R-12Y-A)",
             "shop": "TME",
-            "price": 23.24,
             "life": "in the TME catalogue"
         },
         "ONPOW GQ16F-10E/J/B/12V/A": {
             "what": "Button 16 mm, black aluminium, blue lit ring, 12 V (TME V16-10R-12B-A)",
             "shop": "TME",
-            "price": 24.52,
             "life": "in the TME catalogue"
         },
-        "Microchip MCP23017-E/SO": { "what": "I/O expander", "shop": "TME", "price": 5.59, "life": "in production" },
-        "Omron A6T-2104": { "what": "DIP switch, 2 poles", "shop": "TME", "price": 5.14, "life": "in the TME catalogue" },
+        "Microchip MCP23017-E/SO": { "what": "I/O expander", "shop": "TME", "life": "in production" },
+        "Omron A6T-2104": { "what": "DIP switch, 2 poles", "shop": "TME", "life": "in the TME catalogue" },
         "ProTek SRV05-4-P-T7": { "what": "ESD protection of the USB lines and of the card", "shop": "JLCPCB", "life": "fitted by JLCPCB" },
         "Nexperia NX3020NAK": {
             "what": "N-MOSFET of low capacitance, switches a lamp",
             "shop": "TME",
-            "price": 0.68,
             "life": "in production, hard to get at TME"
         },
-        "Amphenol T821110A1S100CEU": { "what": "Ribbon header, 10 pins", "shop": "TME", "price": 2.62, "life": "in the TME catalogue" },
-        "JST B8B-PH-K-S": { "what": "PH header, 8 pins, upright", "shop": "TME", "price": 1.11, "life": "in the TME catalogue" },
-        "JST S8B-PH-K-S": { "what": "PH header, 8 pins, side entry", "shop": "TME", "price": 1.56, "life": "in the TME catalogue" },
+        "Amphenol T821110A1S100CEU": { "what": "Ribbon header, 10 pins", "shop": "TME", "life": "in the TME catalogue" },
+        "JST B8B-PH-K-S": { "what": "PH header, 8 pins, upright", "shop": "TME", "life": "in the TME catalogue" },
+        "JST S8B-PH-K-S": { "what": "PH header, 8 pins, side entry", "shop": "TME", "life": "in the TME catalogue" },
         "hongjiacheng SS34B": { "what": "Schottky diode 3 A, SMB", "shop": "JLCPCB", "life": "fitted by JLCPCB" },
         "Bourns PEC11R-4220K-S0024": {
             "what": "Encoder with push, 24 detents, knurled 6 mm shaft of 20 mm",
             "shop": "TME",
-            "price": 7.27,
             "life": "in the TME catalogue"
         },
         "Harwin M20-7822046": {
             "what": "Pin sockets for the Pico, 20 contacts, two per desk",
             "shop": "TME",
-            "price": 8.25,
             "life": "in the TME catalogue"
         },
         "STMicroelectronics STUSB4500QTR": {
             "what": "USB Power Delivery controller, QFN-24, comes fitted on the board",
             "shop": "JLCPCB",
-            "life": "active, JLCPCB part C2678061, 2.86 USD"
+            "life": "active, JLCPCB part C2678061"
         },
         "Texas Instruments TPS1H200AQDGNRQ1": {
             "what": "Current-limited switch, protects the 12 V of the lamps",
             "shop": "TME",
-            "price": 10.39,
             "life": "active, hard to get at TME"
         },
-        "Vishay SI4435DDY-T1-GE3": { "what": "P-MOSFET, switches the lamp supply", "shop": "TME", "price": 4.52, "life": "in the TME catalogue" },
-        "STMicroelectronics ESDA25L": { "what": "ESD protection of the CC lines", "shop": "TME", "price": 1.35, "life": "in the TME catalogue" },
-        "Bel Fuse 0ZCF0300BF2C": { "what": "Resettable fuse 3 A, 24 V", "shop": "TME", "price": 2.2, "life": "in the TME catalogue" },
-        "Murata GRM32ER71H106KA12L": { "what": "Capacitor 1210, 10 µF 50 V", "shop": "TME", "price": 5.72, "life": "in the TME catalogue" },
-        "Murata GRM32ER71E226KE15L": { "what": "Capacitor 1210, 22 µF 25 V", "shop": "TME", "price": 7.64, "life": "in the TME catalogue" },
+        "Vishay SI4435DDY-T1-GE3": { "what": "P-MOSFET, switches the lamp supply", "shop": "TME", "life": "in the TME catalogue" },
+        "STMicroelectronics ESDA25L": { "what": "ESD protection of the CC lines", "shop": "TME", "life": "in the TME catalogue" },
+        "Bel Fuse 0ZCF0300BF2C": { "what": "Resettable fuse 3 A, 24 V", "shop": "TME", "life": "in the TME catalogue" },
+        "Murata GRM32ER71H106KA12L": { "what": "Capacitor 1210, 10 µF 50 V", "shop": "TME", "life": "in the TME catalogue" },
+        "Murata GRM32ER71E226KE15L": { "what": "Capacitor 1210, 22 µF 25 V", "shop": "TME", "life": "in the TME catalogue" },
         "GCT USB4105-GF-A-060": { "what": "USB-C socket", "shop": "JLCPCB", "life": "fitted by JLCPCB" },
         "Littelfuse SMBJ20A": { "what": "Surge clamp 20 V, SMB", "shop": "JLCPCB", "life": "fitted by JLCPCB" },
         "UNI-ROYAL 4D03WGJ0103T5E": { "what": "Resistor array 4 × 10 kΩ", "shop": "JLCPCB", "life": "fitted by JLCPCB" },
@@ -179,19 +170,19 @@
     "plugs": {
         "ph": {
             "housings": {
-                "2": { "order": "JST PHR-2", "price": 0.26 },
-                "8": { "order": "JST PHR-8", "price": 0.3 },
-                "9": { "order": "JST PHR-9", "price": 0.14, "shop": "LCSC", "life": "C157949, sold from 20" }
+                "2": { "order": "JST PHR-2" },
+                "8": { "order": "JST PHR-8" },
+                "9": { "order": "JST PHR-9", "shop": "LCSC", "life": "C157949, sold from 20" }
             },
-            "contact": { "order": "JST SPH-002T-P0.5S", "price": 0.12 }
+            "contact": { "order": "JST SPH-002T-P0.5S" }
         },
         "xh": {
-            "housings": { "4": {"order": "JST XHP-4", "price": 0.26}, "8": {"order": "JST XHP-8", "price": 0.41} },
-            "contact": { "order": "JST SXH-001T-P0.6", "price": 0.21 }
+            "housings": { "4": {"order": "JST XHP-4"}, "8": {"order": "JST XHP-8"} },
+            "contact": { "order": "JST SXH-001T-P0.6" }
         },
         "ribbon": {
-            "10": { "order": "Amphenol T812110A101CEU", "price": 2.94 },
-            "16": { "order": "Amphenol T812116A101CEU", "price": 1.92 }
+            "10": { "order": "Amphenol T812110A101CEU" },
+            "16": { "order": "Amphenol T812116A101CEU" }
         }
     },
     "bodies": [
@@ -253,39 +244,38 @@
         { "body": "Ballast (box|lid)", "how": "flat, only if the desk needs more weight" }
     ],
     "mech": {
-        "M3\u00d710 DIN 912 socket head": { "order": "M3X10/D912-A2", "shop": "TME", "price": 0.0604, "pack": 100 },
-        "M3\u00d712 DIN 912 socket head": { "order": "M3X12/D912-A4", "shop": "TME", "price": 0.1021, "pack": 100 },
-        "M8\u00d7100 DIN 912": { "order": "M8X100 DIN 912, A2", "shop": "sklep-sruby.pl", "price": 0.8, "pack": 1 },
-        "M3\u00d710 DIN 7991 countersunk": { "order": "B3X10/BN20 Bossard, ISO 10642, black steel 10.9", "shop": "TME", "price": 0.0953, "pack": 100 },
+        "M3\u00d710 DIN 912 socket head": { "order": "M3X10/D912-A2", "shop": "TME", "pack": 100 },
+        "M3\u00d712 DIN 912 socket head": { "order": "M3X12/D912-A4", "shop": "TME", "pack": 100 },
+        "M8\u00d7100 DIN 912": { "order": "M8X100 DIN 912, A2", "shop": "sklep-sruby.pl", "pack": 1 },
+        "M3\u00d710 DIN 7991 countersunk": { "order": "B3X10/BN20 Bossard, ISO 10642, black steel 10.9", "shop": "TME", "pack": 100 },
         "M3\u00d714 DIN 7991 countersunk": { "order": "any brand, black steel 10.9", "shop": "screw shop", "pack": 1 },
-        "M2\u00d76 DIN 912 socket head": { "order": "B2X6/BN610", "shop": "TME", "price": 0.1737, "pack": 100 },
-        "M3\u00d710 DIN 914 set screw, cone point": { "order": "B3X10/BN618 Bossard, DIN 914 cone point, A2", "shop": "TME", "price": 0.2109, "pack": 10 },
-        "M5\u00d725 DIN 933 hexagon head, thread to the head": { "order": "M5X25 DIN 933, A2", "shop": "sklep-sruby.pl", "price": 0.106, "pack": 1 },
-        "M5 DIN 934 nut": { "order": "M5 DIN 934, A2", "shop": "sklep-sruby.pl", "price": 0.033, "pack": 1 },
-        "M2 DIN 125 washer": { "order": "any brand, A2", "shop": "screw shop", "price": 0.0165, "pack": 200 },
-        "M3 DIN 125 washer": { "order": "3.2 x 7 DIN 125, A2", "shop": "sklep-sruby.pl", "price": 0.016, "pack": 1 },
-        "M3 DIN 9021 washer, 9 mm wide": { "order": "3.2 x 9 DIN 9021, A2", "shop": "sklep-sruby.pl", "price": 0.024, "pack": 1 },
-        "M8 DIN 125 washer": { "order": "8.4 x 16 DIN 125, A2", "shop": "sklep-sruby.pl", "price": 0.041, "pack": 1 },
-        "M3 DIN 985 lock nut": { "order": "B3/BN161", "shop": "TME", "price": 0.0625, "pack": 100 },
-        "Heat-set insert M8\u00d712.7, hole 9.6": { "order": "Ruthex RX-M8x12.7", "shop": "3djake.pl", "price": 1.95, "pack": 20 },
-        "Heat-set insert M3\u00d75.7, hole 4.0": { "order": "Ruthex RX-M3x5.7", "shop": "3djake.pl", "price": 0.35, "pack": 100 },
-        "Bearing 608-2RS": { "order": "SKF608-2RSH", "shop": "TME", "price": 17.9, "pack": 1 },
-        "Disc spring DIN 2093, 16\u00d78.2\u00d70.9": { "order": "16×8.2×0.9, phosphated, 5 pieces", "shop": "neronpila.pl", "price": 0.374, "pack": 5 },
-        "Rubber foot 3M SJ5306, 9.5\u00d73.8": { "order": "SJ5306/CL", "shop": "TME", "price": 0.43, "pack": 96 },
-        "Knob Cliff KM15B, 15 mm, for a knurled 6 mm shaft": { "order": "KM15B", "shop": "TME", "price": 8.72, "pack": 1 },
-        "Display Waveshare 29318, 3.5 inch, 480 \u00d7 320": { "order": "29318, 3.5inch Capacitive Touch LCD", "shop": "Kamami", "price": 74.21, "pack": 1 },
-        "M3\u00d714 DIN 912 socket head": { "order": "M3X14/D912-A2", "shop": "TME", "price": 0.068, "pack": 100 },
-        "M3\u00d74 DIN 913 set screw": { "order": "supplied with the pulley", "shop": "Botland", "price": 0.0, "pack": 1 },
-        "M6 DIN 125 washer": { "order": "6.4 x 12 DIN 125, A2", "shop": "sklep-sruby.pl", "price": 0.024, "pack": 1 },
-        "M6 DIN 985 lock nut": { "order": "M6/D985-A2", "shop": "TME", "price": 0.094, "pack": 100 },
-        "Shoulder screw ISO 7379, 8\u00d750, M6, class 12.9": { "order": "ISO 7379-8-M6-50 Elesa+Ganter", "shop": "TME", "price": 7.31, "pack": 1 },
-        "Spring plunger M5\u00d718, steel, hexagon 1.5 mm": { "order": "KIPP K0317.05", "shop": "acc24.pl or kipp.pl", "price": 9.26, "pack": 1 },
-        "Belt Gates PowerGrip GT3 252-2MGT3-6, closed, 126 teeth": { "order": "9400-42179 (Rubix 1160129)", "shop": "Rubix", "price": 31.05, "pack": 1 },
-        "Pulley 2GT, 16 teeth, 6 mm belt, 5 mm bore": { "order": "AMS-18925", "shop": "Botland", "price": 6.42, "pack": 1 },
+        "M2\u00d76 DIN 912 socket head": { "order": "B2X6/BN610", "shop": "TME", "pack": 100 },
+        "M3\u00d710 DIN 914 set screw, cone point": { "order": "B3X10/BN618 Bossard, DIN 914 cone point, A2", "shop": "TME", "pack": 10 },
+        "M5\u00d725 DIN 933 hexagon head, thread to the head": { "order": "M5X25 DIN 933, A2", "shop": "sklep-sruby.pl", "pack": 1 },
+        "M5 DIN 934 nut": { "order": "M5 DIN 934, A2", "shop": "sklep-sruby.pl", "pack": 1 },
+        "M2 DIN 125 washer": { "order": "any brand, A2", "shop": "screw shop", "pack": 200 },
+        "M3 DIN 125 washer": { "order": "3.2 x 7 DIN 125, A2", "shop": "sklep-sruby.pl", "pack": 1 },
+        "M3 DIN 9021 washer, 9 mm wide": { "order": "3.2 x 9 DIN 9021, A2", "shop": "sklep-sruby.pl", "pack": 1 },
+        "M8 DIN 125 washer": { "order": "8.4 x 16 DIN 125, A2", "shop": "sklep-sruby.pl", "pack": 1 },
+        "M3 DIN 985 lock nut": { "order": "B3/BN161", "shop": "TME", "pack": 100 },
+        "Heat-set insert M8\u00d712.7, hole 9.6": { "order": "Ruthex RX-M8x12.7", "shop": "3djake.pl", "pack": 20 },
+        "Heat-set insert M3\u00d75.7, hole 4.0": { "order": "Ruthex RX-M3x5.7", "shop": "3djake.pl", "pack": 100 },
+        "Bearing 608-2RS": { "order": "SKF608-2RSH", "shop": "TME", "pack": 1 },
+        "Disc spring DIN 2093, 16\u00d78.2\u00d70.9": { "order": "16×8.2×0.9, phosphated, 5 pieces", "shop": "neronpila.pl", "pack": 5 },
+        "Rubber foot 3M SJ5306, 9.5\u00d73.8": { "order": "SJ5306/CL", "shop": "TME", "pack": 96 },
+        "Knob Cliff KM15B, 15 mm, for a knurled 6 mm shaft": { "order": "KM15B", "shop": "TME", "pack": 1 },
+        "Display Waveshare 29318, 3.5 inch, 480 \u00d7 320": { "order": "29318, 3.5inch Capacitive Touch LCD", "shop": "Kamami", "pack": 1 },
+        "M3\u00d714 DIN 912 socket head": { "order": "M3X14/D912-A2", "shop": "TME", "pack": 100 },
+        "M3\u00d74 DIN 913 set screw": { "order": "supplied with the pulley", "shop": "Botland", "pack": 1 },
+        "M6 DIN 125 washer": { "order": "6.4 x 12 DIN 125, A2", "shop": "sklep-sruby.pl", "pack": 1 },
+        "M6 DIN 985 lock nut": { "order": "M6/D985-A2", "shop": "TME", "pack": 100 },
+        "Shoulder screw ISO 7379, 8\u00d750, M6, class 12.9": { "order": "ISO 7379-8-M6-50 Elesa+Ganter", "shop": "TME", "pack": 1 },
+        "Spring plunger M5\u00d718, steel, hexagon 1.5 mm": { "order": "KIPP K0317.05", "shop": "acc24.pl or kipp.pl", "pack": 1 },
+        "Belt Gates PowerGrip GT3 252-2MGT3-6, closed, 126 teeth": { "order": "9400-42179 (Rubix 1160129)", "shop": "Rubix", "pack": 1 },
+        "Pulley 2GT, 16 teeth, 6 mm belt, 5 mm bore": { "order": "AMS-18925", "shop": "Botland", "pack": 1 },
         "Stepper motor with encoder StepperOnline 17HS15-1504-ME1K": {
-            "order": "17HS15-1504-ME1K, warehouse Germany, price with its surcharge",
+            "order": "17HS15-1504-ME1K, warehouse Germany",
             "shop": "stepperonline.pl",
-            "price": 88.33,
             "pack": 1
         }
     },
@@ -300,21 +290,18 @@
             "name": "Heat-shrink tube Cellpack CR4.8/2.4-BK, 4.8 mm black, per 1 m",
             "amount": "2 m",
             "shop": "TME",
-            "price": 3.92,
             "usage": "the sleeves of all cables"
         },
         {
             "name": "Heat-shrink tube Cellpack CR2.4/1.2-BK, 2.4 mm black, per 1 m",
             "amount": "1 m",
             "shop": "TME",
-            "price": 1.54,
             "usage": "joints of the display cable, and of the motor leads in way A"
         },
         {
             "name": "Temperature sensor Vishay NTCALUG02A103GA, 10 kΩ, lug, 693 in stock at TME on 2026-12-28",
             "amount": "2",
             "shop": "TME",
-            "price": 5.46,
             "usage": "on the side of each motor"
         },
         {
@@ -345,7 +332,6 @@
             "name": "Cable ties HellermannTyton T18R-BK (111-01910), 100 × 2.5 mm, sold from 100",
             "amount": "1 pack",
             "shop": "TME",
-            "price": 9.1,
             "usage": "cables of the button plates on the bridges of the side walls, the loops of the motor leads"
         },
         {
@@ -358,7 +344,6 @@
             "name": "USB cable GOOBAY-73954, USB-C to USB-C, 2 m, USB 2.0, 60 W",
             "amount": "2",
             "shop": "TME",
-            "price": 34.74,
             "usage": "charger to POWER, computer to DATA"
         },
         {
@@ -383,7 +368,6 @@
             "name": "Filament Creality Hyper PETG-CF, Dusk Blue, 1 kg, with carbon fibre",
             "amount": "2",
             "shop": "noto3d.pl",
-            "price": 65.85,
             "usage": "housings, side covers, upper part with the display, all three panels: about 1.5 kg"
         },
         {
@@ -445,18 +429,5 @@
         { "name": "encoder", "from": "motor", "to": "lever J5", "wires": 8, "housings": "XHP-8 × 1", "count": 2 },
         { "name": "sensor", "from": "motor", "to": "lever J6", "wires": 2, "housings": "PHR-2 × 1", "count": 2 }
     ],
-    "spare": { "usual": 15 },
-    "offer": {
-        "shop": "JLCPCB",
-        "date": "2026-12-28",
-        "desks": 2,
-        "dhl": 52.61,
-        "boards": {
-            "main": { "revision": "r10", "fitted": 2, "bare": 3.3, "fitting": 138.0 },
-            "lever": { "revision": "r5", "fitted": 4, "bare": 33.2, "fitting": 158.24 },
-            "panel": { "revision": "r1", "fitted": 2, "bare": 10.8, "fitting": 36.12 },
-            "knobs": { "revision": "r3", "fitted": 2, "bare": 5.1, "fitting": 21.1 },
-            "lid": { "revision": "r2", "fitted": 5, "bare": 5.1, "fitting": 5.86 }
-        }
-    }
+    "spare": { "usual": 15 }
 }

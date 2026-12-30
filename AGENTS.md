@@ -24,7 +24,7 @@ cargo tool virtual-desk   # firmware, app and a fake game together
 make firmware             # only after a change of the firmware, installs the Pico SDK: docs/7-software.mdx
 ```
 
-You need [Rust](https://rustup.rs), `rustup target add wasm32-unknown-unknown` and `cargo install --locked cargo-deny`.
+You need [Rust](https://rustup.rs) and `cargo install --locked cargo-deny`.
 Linux also needs `pkg-config` and `libudev-dev`. GitHub runs the same checks on Linux, macOS and
 Windows for every pull request.
 

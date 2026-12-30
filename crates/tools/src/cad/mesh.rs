@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use serde_json::{Map, Value, json};
 
 use super::frame::{Bounds, V3};
-use super::solidcraft::{SolidCraft, set};
+use super::solidcraft::SolidCraft;
 use crate::Error;
 
 /// Every corner of three belongs to a triangle.
@@ -186,8 +186,6 @@ pub struct Data {
 /// The type of one number, by its number in glTF.
 #[derive(Clone, Copy)]
 pub enum Number {
-    Signed8 = 5120,
-    Unsigned16 = 5123,
     Unsigned32 = 5125,
     Float = 5126,
 }
@@ -206,8 +204,6 @@ pub struct Entries<'a> {
     pub count: usize,
     pub number: Number,
     pub used_as: Use,
-    /// Bytes from one entry to the next, when there is room between them.
-    pub stride: Option<u32>,
     /// What glTF wants to know besides.
     pub more: Value,
 }
@@ -220,7 +216,6 @@ impl Data {
             count,
             number,
             used_as,
-            stride,
             more,
         } = entries;
         let (target, kind) = match used_as {
@@ -228,10 +223,7 @@ impl Data {
             Use::Corners => (34963, "SCALAR"),
         };
         self.blob.resize(self.blob.len().next_multiple_of(4), 0);
-        let mut view = json!({"buffer": 0, "byteOffset": self.blob.len(), "byteLength": bytes.len(), "target": target});
-        if let Some(stride) = stride {
-            set(&mut view, "byteStride", json!(stride));
-        }
+        let view = json!({"buffer": 0, "byteOffset": self.blob.len(), "byteLength": bytes.len(), "target": target});
         self.blob.extend(bytes);
         let mut accessor = json!({"bufferView": self.views.len(), "componentType": number as u32, "count": count, "type": kind});
         if let (Some(all), Value::Object(more)) = (accessor.as_object_mut(), more) {

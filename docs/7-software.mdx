@@ -12,7 +12,6 @@ Everything is Rust, in one workspace. Only the part of the firmware that touches
 | `crates/diagnostics` | the log of the app, its last events for the window, and the report for help |
 | `crates/scene`       | the 3D desk, drawn with threers                                             |
 | `crates/ui`          | fonts, texts and every component of the window, in `src/components`         |
-| `crates/web`         | data, 3D guide and configurator of the website                              |
 | `crates/site`        | writes the website with these chapters                                      |
 | `crates/firmware`    | the firmware without its hardware: levers, motors, screen, page, network    |
 | `crates/simulator`   | a desk for it: chips, motors, levers and the hands of a driver              |
@@ -37,7 +36,7 @@ In RustRover the run configurations **App**, **Package** and **Check** do the sa
 
 Every warning is an error, of the compiler (`.cargo/config.toml`) and of Clippy. Its rules are in `Cargo.toml`, the limits for the size and the nesting of a function in `clippy.toml`. A tuple as a type has no Clippy lint, `cargo tool types` finds it. An exception is `#[expect(..., reason = "...")]` at the place it is for.
 
-`cargo tool check` needs `rustup target add wasm32-unknown-unknown` once, for the website, and [cargo-deny](https://embarkstudios.github.io/cargo-deny/), such as from `brew install cargo-deny`: it looks up known faults of the crates, so it needs the internet. The app writes its log into `cab-bridge.log` in its data folder: `%APPDATA%\com.cabbridge.app` on Windows, `~/Library/Application Support/com.cabbridge.app` on macOS, `~/.local/share/com.cabbridge.app` on Linux.
+`cargo tool check` needs [cargo-deny](https://embarkstudios.github.io/cargo-deny/), such as from `brew install cargo-deny`: it looks up known faults of the crates, so it needs the internet. The app writes its log into `cab-bridge.log` in its data folder: `%APPDATA%\com.cabbridge.app` on Windows, `~/Library/Application Support/com.cabbridge.app` on macOS, `~/.local/share/com.cabbridge.app` on Linux.
 
 GitHub runs the checks, the virtual desk and the build of the firmware on Linux, macOS and Windows for every pull request ([check.yml](../.github/workflows/check.yml)).
 
@@ -513,31 +512,24 @@ On the simulated hardware, so only an order of magnitude for the real one:
 
 ## Website
 
-The page of the project: the desk, a build guide in 3D, a configurator with parts list and costs, and the way to every document.
+The home page of the project and these chapters, as plain HTML without scripts.
 
-The site is written in Rust. The home page and these chapters are plain HTML. The build guide and the configurator run in the browser as WebAssembly, their 3D view needs WebGPU or WebGL 2.
-
-The chapters in `docs/` are Markdown with one addition: `<Table name="..." />` puts in a table out of `docs/tables.json`. The steps of the 3D guide come from [Build](2-build.mdx), the counts from `tables.json`, the prices from `hardware/platform/parts.json`, the print times from `cad/slice.json`. Change them there and build the page again. GitHub shows the chapters too, without the tables.
+The chapters in `docs/` are Markdown with one addition: `<Table name="..." />` puts in a table out of `docs/tables.json`. Change them there and build the page again. GitHub shows the chapters too, without the tables.
 
 ```bash
-rustup target add wasm32-unknown-unknown    # once
 cargo run --release -p cab-bridge-site   # into build/site
 cargo tool site                             # http://127.0.0.1:1430
-cargo test -p cab-bridge-web -p cab-bridge-site
+cargo test -p cab-bridge-site
 ```
 
-| File                              | Content                                                                                    |
-| --------------------------------- | ------------------------------------------------------------------------------------------ |
-| `crates/web/src/steps.rs`         | which parts come in at which step, from where, and the camera                              |
-| `crates/web/src/bom.rs`           | parts list and costs of a chosen desk                                                      |
-| `crates/web/src/text.rs`          | reads the steps out of the documents                                                       |
-| `crates/web/src/view.rs`          | the 3D view                                                                                |
-| `crates/site/src/documents.rs`    | the chapters as HTML                                                                       |
-| `crates/site/src/pages.rs`        | the home page and the frame of all pages                                                   |
-| `crates/site/assets/guide.glb.gz` | the desk, one node for each part, written by `cargo tool cad guide` |
+| File                            | Content                                                                   |
+| ------------------------------- | ------------------------------------------------------------------------- |
+| `crates/site/src/documents.rs`  | the chapters as HTML                                                      |
+| `crates/site/src/pages.rs`      | the home page and the frame of all pages                                  |
+| `crates/site/src/text.rs`       | bold words, code and links in the cells of a table                        |
 | `crates/site/assets/night.webp` | the desk in a cab at night, drawn by the example `hero` of `crates/scene` |
 
-After a change of the model run `cargo tool cad guide`, after a new step in [Build](2-build.mdx) add its scene to `crates/web/src/steps.rs`. The tests name what is missing, and every link that leads nowhere.
+The tests name every link that leads nowhere.
 
 ## 3D model of the app
 

@@ -23,7 +23,7 @@ regex-lite = "0.1"
 resvg = { version = "0.50", default-features = false }
 rusqlite = { version = "0.44.0", features = ["bundled"] }
 # The schemas of the input files, from the types that read them.
-schemars = { version = "1.2.3", features = ["indexmap2"] }
+schemars = "1.2.3"
 serde = { version = "1", features = ["derive"] }
 # The exact numbers of SolidCraft: without float_roundtrip the last bit may differ.
 serde_json = { version = "1", features = ["float_roundtrip", "preserve_order"] }

@@ -78,14 +78,16 @@ How to go on: [connect the desk and the game](docs/4-use.mdx#connect-the-desk-an
 
 ## Documentation
 
-Everything stands once, in eight chapters. **`cargo run --release -p cab-bridge-site` writes them as a [website](docs/7-software.mdx#website)**, with every step of the assembly in 3D and a
-configurator that adds up parts and costs. On GitHub the chapters can be read too, but without their tables.
+Everything stands once, in eight chapters. **`cargo run --release -p cab-bridge-site` writes them as a [website](docs/7-software.mdx#website)**. On GitHub the
+chapters can be read too, but without their tables. Drawings with sections and exploded views are in
+[cabbridge-desk.pdf](hardware/platform/drawings/cabbridge-desk.pdf), the model for SolidCraft is
+[cabbridge-desk-public.sc](hardware/platform/cabbridge-desk-public.sc).
 
 | Chapter                                  | Content                                                                   |
 | ---------------------------------------- | ------------------------------------------------------------------------- |
 | [1. The desk](docs/1-desk.mdx)           | size, power, limits, what is not tested, safety, licences                 |
 | [2. Build](docs/2-build.mdx)             | printing, cables, first power-up, assembly, first use                     |
-| [3. Parts](docs/3-parts.mdx)             | counts, order numbers, shops, prices, data sheets                         |
+| [3. Parts](docs/3-parts.mdx)             | counts, order numbers, shops, data sheets                                 |
 | [4. Use and repair](docs/4-use.mdx)      | connecting, profiles, firmware, settings, screen, faults, taking it apart |
 | [5. Electronics](docs/5-electronics.mdx) | every pin, every board, rules for the boards, ordering them               |
 | [6. Design](docs/6-design.mdx)           | why the desk is built this way, the real levers, changing the model       |

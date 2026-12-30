@@ -8,7 +8,6 @@ mod cables;
 mod drawings;
 mod fit;
 mod frame;
-mod guide;
 mod input;
 mod label;
 mod layout;
@@ -47,7 +46,6 @@ Reads cad/input/COMMAND.json, or FILE in its place
   boards NAME...   the part files of these boards from their files for the maker, then `links`
   drawings         sections, exploded views and the drawing of the desk in the model, drawings/cabbridge-desk.pdf
   publish          cabbridge-desk-public.sc, the model that may be passed on
-  guide            the 3D model of the website, from the public model
   twin             the 3D model of the app, from the public model
   cables [NAME...]  the cables as solids and their lengths, cad/lengths.json
   service          can every module come out without pulling at a cable
@@ -70,7 +68,6 @@ pub fn schemas() -> Vec<Input> {
         of("desk", schema_for!(input::Desk)),
         of("drawings", schema_for!(drawings::File)),
         of("fit", schema_for!(fit::File)),
-        of("guide", schema_for!(guide::Rules)),
         of("label", schema_for!(label::File)),
         of("overlaps", schema_for!(overlaps::File)),
         of("pictures", schema_for!(pictures::File)),
@@ -116,7 +113,6 @@ pub fn run(args: &[String]) -> Done {
         ("print", rest) => print::run(inputs, rest),
         ("drawings", []) => drawings::run(inputs),
         ("publish", []) => publish::run(inputs),
-        ("guide", []) => guide::write(inputs),
         ("twin", []) => twin::write(inputs),
         ("cables", names) => cables::write(inputs, names),
         ("service", []) => service::run(inputs),

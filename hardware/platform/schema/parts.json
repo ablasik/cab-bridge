@@ -1,17 +1,13 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "parts",
-  "description": "Bought parts with their prices in PLN net, and the rules for counting them. A part without a price is open.",
+  "description": "Bought parts and the rules for counting them.",
   "type": "object",
   "properties": {
     "$schema": {
       "description": "Where this schema lies, for the editor.",
       "type": "string",
       "default": ""
-    },
-    "seen": {
-      "description": "The day on which the prices were seen.",
-      "type": "string"
     },
     "desk": {
       "$ref": "#/$defs/Desk"
@@ -72,7 +68,7 @@
       "description": "Mechanical parts, by `part` of `bodies`.",
       "type": "object",
       "additionalProperties": {
-        "$ref": "#/$defs/Priced"
+        "$ref": "#/$defs/Ordered"
       }
     },
     "small": {
@@ -90,14 +86,10 @@
     },
     "spare": {
       "$ref": "#/$defs/Spare"
-    },
-    "offer": {
-      "$ref": "#/$defs/Offer"
     }
   },
   "additionalProperties": false,
   "required": [
-    "seen",
     "desk",
     "boards",
     "same",
@@ -111,8 +103,7 @@
     "mech",
     "small",
     "cables",
-    "spare",
-    "offer"
+    "spare"
   ],
   "$defs": {
     "Desk": {
@@ -148,13 +139,6 @@
         },
         "shop": {
           "type": "string"
-        },
-        "price": {
-          "type": [
-            "number",
-            "null"
-          ],
-          "format": "double"
         },
         "life": {
           "description": "Where it stands in its life cycle.",
@@ -244,13 +228,6 @@
           "description": "Order number.",
           "type": "string"
         },
-        "price": {
-          "type": [
-            "number",
-            "null"
-          ],
-          "format": "double"
-        },
         "shop": {
           "type": [
             "string",
@@ -305,7 +282,7 @@
         "how"
       ]
     },
-    "Priced": {
+    "Ordered": {
       "type": "object",
       "properties": {
         "order": {
@@ -314,14 +291,6 @@
         },
         "shop": {
           "type": "string"
-        },
-        "price": {
-          "description": "For one.",
-          "type": [
-            "number",
-            "null"
-          ],
-          "format": "double"
         },
         "pack": {
           "description": "Pieces in a pack.",
@@ -350,14 +319,6 @@
         },
         "shop": {
           "type": "string"
-        },
-        "price": {
-          "description": "For one.",
-          "type": [
-            "number",
-            "null"
-          ],
-          "format": "double"
         },
         "usage": {
           "type": "string"
@@ -430,73 +391,6 @@
       "additionalProperties": false,
       "required": [
         "usual"
-      ]
-    },
-    "Offer": {
-      "description": "The quote for the boards, in USD.",
-      "type": "object",
-      "properties": {
-        "shop": {
-          "type": "string"
-        },
-        "date": {
-          "type": "string"
-        },
-        "desks": {
-          "description": "For how many desks.",
-          "type": "integer",
-          "format": "uint32",
-          "minimum": 0
-        },
-        "dhl": {
-          "description": "Shipping of all boards.",
-          "type": "number",
-          "format": "double"
-        },
-        "boards": {
-          "type": "object",
-          "additionalProperties": {
-            "$ref": "#/$defs/Five"
-          }
-        }
-      },
-      "additionalProperties": false,
-      "required": [
-        "shop",
-        "date",
-        "desks",
-        "dhl",
-        "boards"
-      ]
-    },
-    "Five": {
-      "description": "Five boards of one kind.",
-      "type": "object",
-      "properties": {
-        "revision": {
-          "type": "string"
-        },
-        "fitted": {
-          "description": "How many of the five carry parts.",
-          "type": "integer",
-          "format": "uint32",
-          "minimum": 0
-        },
-        "bare": {
-          "type": "number",
-          "format": "double"
-        },
-        "fitting": {
-          "type": "number",
-          "format": "double"
-        }
-      },
-      "additionalProperties": false,
-      "required": [
-        "revision",
-        "fitted",
-        "bare",
-        "fitting"
       ]
     }
   }

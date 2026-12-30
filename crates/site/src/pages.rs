@@ -3,13 +3,14 @@
 use std::collections::BTreeMap;
 
 use cab_bridge_brand::{MARK, WORDMARK};
-use cab_bridge_web::bom::{Choices, Options, cost, pln, printing, rows};
-use cab_bridge_web::data::{GITHUB, PARTS, SLICES, TABLES, USD, figure, safety};
-use cab_bridge_web::steps;
 use maud::{DOCTYPE, Html, html};
 
 use crate::Error;
 use crate::documents::{self, line};
+use crate::text::plain;
+
+const GITHUB: &str = "https://github.com/ablasik/cab-bridge";
+const DESK: &str = include_str!("../../../docs/1-desk.mdx");
 
 /// A link in the head of every page.
 struct Entry {
@@ -17,18 +18,10 @@ struct Entry {
     name: &'static str,
 }
 
-const MENU: [Entry; 4] = [
+const MENU: [Entry; 2] = [
     Entry {
         file: "index.html",
         name: "The desk",
-    },
-    Entry {
-        file: "guide.html",
-        name: "Build guide",
-    },
-    Entry {
-        file: "configure.html",
-        name: "Configurator",
     },
     Entry {
         file: "documents/1-desk.html",
@@ -86,7 +79,7 @@ impl Frame<'_> {
                     meta charset="utf-8";
                     meta name="viewport" content="width=device-width, initial-scale=1";
                     title { (title) }
-                    meta name="description" content="An open, 3D-printable control desk for SimRail: build guide in 3D, configurator with parts list and costs, documentation.";
+                    meta name="description" content="An open, 3D-printable control desk for SimRail: how to build it, parts list, documentation.";
                     link rel="icon" type="image/svg+xml" href={ (root) "favicon.svg" };
                     link rel="stylesheet" href={ (root) "style.css?v=" (version) };
                 }
@@ -101,13 +94,11 @@ impl Frame<'_> {
                         }
                     }
                     (content)
-                    @if *page != "guide.html" {
-                        footer {
-                            p {
-                                "© Andrzej Błasik. An independent project without any connection to the makers of the \
-                                 vehicles or of SimRail. "
-                                a href={ (root) "licences.html" } { "Licences" }
-                            }
+                    footer {
+                        p {
+                            "© Andrzej Błasik. An independent project without any connection to the makers of the \
+                             vehicles or of SimRail. "
+                            a href={ (root) "licences.html" } { "Licences" }
                         }
                     }
                 }
@@ -117,38 +108,25 @@ impl Frame<'_> {
     }
 }
 
-/// A page that crates/web fills. Both files carry the version, so that they fit each other.
-fn live(id: &str, version: &str) -> Html {
-    let start = format!(
-        "const failed = () => {{ document.querySelector('p.wait')?.setAttribute('hidden', ''); \
-         document.getElementById('failed').hidden = false }}\n\
-         import('./web.js?v={version}').then((web) => \
-         web.default({{ module_or_path: './web_bg.wasm?v={version}' }})).catch((e) => {{ console.error(e); failed() }})"
-    );
-    html! {
-        main id=(id) data-version=(version) {
-            p.wait { "Loading" }
-            p.wait #failed hidden {
-                "This page did not load. Try again, or read "
-                a href="documents/2-build.html" { "Build" } " and "
-                a href="documents/3-parts.html" { "Parts" } "."
-            }
-            noscript {
-                p.wait {
-                    "This page needs JavaScript and WebAssembly. All steps and parts are also in "
-                    a href="documents/2-build.html" { "Build" } " and "
-                    a href="documents/3-parts.html" { "Parts" } "."
-                }
-            }
-        }
-        script type="module" { (Html::from_already_escaped(start)) }
-    }
-}
-
 /// A line of "The desk in figures".
 struct Fact {
     name: &'static str,
     value: String,
+}
+
+/// A value out of the tables "In figures".
+fn figure(name: &str) -> Option<String> {
+    let row = DESK
+        .lines()
+        .find(|l| l.starts_with(&format!("| {name} ")))?;
+    Some(plain(row.split('|').nth(2)?.trim()))
+}
+
+/// The rules of the section "Safety".
+fn safety() -> Vec<&'static str> {
+    let section = DESK.lines().skip_while(|l| *l != "## Safety").skip(1);
+    let section = section.take_while(|l| !l.starts_with("## "));
+    section.filter_map(|l| l.strip_prefix("- ")).collect()
 }
 
 fn fact(name: &'static str) -> Result<Fact, Error> {
@@ -158,12 +136,10 @@ fn fact(name: &'static str) -> Result<Fact, Error> {
 
 fn home() -> Result<Html, Error> {
     let facts: Vec<_> = FACTS.into_iter().map(fact).collect::<Result<_, _>>()?;
-    let safety = safety().ok_or("no section Safety in the first chapter")?;
-    let options = Options::default();
-    let list = rows(&TABLES, &PARTS, &SLICES, USD, &options);
-    let total = pln(cost(&list, &Choices::default()).total.round()).replace(".00", "");
-    let hours = (f64::from(printing(&SLICES, &options).minutes) / 60.0).round();
-    let steps: usize = steps::CHAPTERS.iter().map(|c| c.steps.len()).sum();
+    let safety = safety();
+    if safety.is_empty() {
+        return Err("no rules of safety in the first chapter".into());
+    }
     Ok(html! {
         main {
             section.hero {
@@ -175,8 +151,8 @@ fn home() -> Result<Html, Error> {
                          of the lever, the desk gets the lamps and pressures of the train back."
                     }
                     p.links {
-                        a.button.main href="guide.html" { "See how it is built" }
-                        a.button href="configure.html" { "Choose yours and its cost" }
+                        a.button.main href="documents/2-build.html" { "See how it is built" }
+                        a.button href="documents/3-parts.html" { "See the parts" }
                     }
                 }
             }
@@ -188,33 +164,13 @@ fn home() -> Result<Html, Error> {
                     a href="documents/1-desk.html#not-tested-yet" { "What is not tested" }
                 }
             }
-            section.band.three {
-                div {
-                    strong { (steps) }
-                    h3 { "steps in 3D" }
-                    p { "Every part flies to its place. Turn the desk, look inside, tick off what is done." }
-                    a href="guide.html" { "Open the guide" }
-                }
-                div {
-                    strong { (total) }
-                    h3 { "for the parts priced so far" }
-                    p { "With VAT and the delivery of the boards, without other shipping and the parts that have no price yet. The list says which." }
-                    a href="configure.html" { "Open the parts list" }
-                }
-                div {
-                    strong { (hours) " h" }
-                    h3 { "of printing" }
-                    p { "On a printer with a bed of 256 mm. The files are STEP, turned as they lie on the bed." }
-                    a href={ (GITHUB) "/tree/master/hardware/platform/print" } { "Open the print files" }
-                }
-            }
             section.band.facts {
                 h2 { "The desk in figures" }
                 dl { @for f in facts { div { dt { (f.name) } dd { (f.value) } } } }
             }
             section.band.safety {
                 h2 { "Safety" }
-                ul { @for rule in safety { li { (line(&rule, "")) } } }
+                ul { @for rule in safety { li { (line(rule, "")) } } }
             }
         }
     })
@@ -245,36 +201,19 @@ fn chapter(now: &documents::Chapter) -> Result<Html, Error> {
     })
 }
 
-/// The notices of what the browser gets. Written by `cargo tool licenses`.
-fn licences() -> Result<Html, Error> {
-    let list = include_str!("../assets/licenses.json");
-    let list: serde_json::Value = serde_json::from_str(list)?;
-    let missing = |what: &str| Error::from(format!("licenses.json has no {what}"));
-    let text = |v: &serde_json::Value, key: &str| {
-        let found = v.get(key).and_then(serde_json::Value::as_str);
-        found.map(str::to_owned).ok_or_else(|| missing(key))
-    };
-    let entries = list.get("entries").and_then(serde_json::Value::as_array);
-    let entries = entries.ok_or_else(|| missing("entries"))?;
-    let texts = list.get("texts").ok_or_else(|| missing("texts"))?;
-    Ok(html! {
+/// The notice of the font, the one thing of others on the site.
+fn licences() -> Html {
+    html! {
         main.band {
             h1 { "Licences" }
             p {
                 "The code of CabBridge and the hardware have "
                 a href="documents/1-desk.html#licences" { "licences of their own" }
-                ". The guide and the configurator contain these libraries:"
+                ". The letters of this site are IBM Plex Sans:"
             }
-            @for e in entries {
-                details {
-                    summary { (text(e, "name")?) " " (text(e, "version")?) " · " (text(e, "license")?) }
-                    @for id in e.get("texts").and_then(serde_json::Value::as_array).ok_or_else(|| missing("texts"))? {
-                        pre { (text(texts, id.as_str().ok_or_else(|| missing("id of a text"))?)?) }
-                    }
-                }
-            }
+            pre { (include_str!("../../ui/fonts/OFL-Plex-Sans.txt")) }
         }
-    })
+    }
 }
 
 /// The HTML of every page by its file.
@@ -290,13 +229,7 @@ pub fn all(version: &str) -> Result<BTreeMap<String, String>, Error> {
     };
     let single = [
         page("index.html", "", &home()?),
-        page("licences.html", "Licences", &licences()?),
-        page("guide.html", "Build guide", &live("guide", version)),
-        page(
-            "configure.html",
-            "Configurator",
-            &live("configurator", version),
-        ),
+        page("licences.html", "Licences", &licences()),
     ];
     let chapters = documents::CHAPTERS.iter().map(|c| {
         let frame = Frame {

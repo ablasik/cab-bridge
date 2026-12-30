@@ -62,16 +62,16 @@ impl About {
                     close =
                         kit::icon_button(ui, Lucide::X, tr("Close"), Palette::get().ink).clicked();
                 });
+                if self.licences {
+                    self.licences_view(ui, screen.y);
+                    return close;
+                }
                 // Without the minimum the box keeps the height of the view before.
                 egui::ScrollArea::vertical()
                     .max_height(screen.y - 160.0)
                     .min_scrolled_height(screen.y - 160.0)
                     .show(ui, |ui| {
-                        if self.licences {
-                            self.licences_view(ui, screen.y);
-                        } else {
-                            self.about(ui, cx);
-                        }
+                        self.about(ui, cx);
                     });
                 close
             })
@@ -156,30 +156,30 @@ impl About {
     fn licences_view(&mut self, ui: &mut Ui, height: f32) {
         let hint = tr("Licence notices of the libraries in the installer and in the firmware.");
         kit::title(ui, tr("Licences"), Some(hint));
-        egui::ScrollArea::vertical()
-            .id_salt("licences")
-            .max_height(height * 0.6)
-            .auto_shrink([false, true])
-            .show(ui, |ui| {
+        let room = vec2(ui.available_width(), height * 0.6);
+        ui.allocate_ui(room, |ui| {
+            kit::scroll(ui, "licences", |ui| {
                 let id = egui::Id::unique("own licence");
                 kit::folding_row(ui, id, "CabBridge · MIT", |ui| licence_text(ui, OWN));
-                for e in &LIST.entries {
-                    let name = std::format!("{} {}", e.name, e.version);
-                    let title = std::format!("{} · {}", name.trim_end(), e.license);
-                    let texts = e.texts.iter().filter_map(|t| LIST.texts.get(t));
-                    ui.push_id((&e.kind, &e.name, &e.version), |ui| {
-                        let id = ui.scope_id();
-                        kit::folding_row(ui, id, &title, |ui| {
-                            texts.for_each(|text| licence_text(ui, text));
-                        });
-                    });
-                }
+                LIST.entries.iter().for_each(|e| entry(ui, e));
             });
+        });
         ui.add_space(8.0);
         if kit::button(ui, tr("Back"), kit::Button::Normal).clicked() {
             self.licences = false;
         }
     }
+}
+
+/// A library, with its notices below when it is open.
+fn entry(ui: &mut Ui, e: &Entry) {
+    let name = std::format!("{} {}", e.name, e.version);
+    let title = std::format!("{} · {}", name.trim_end(), e.license);
+    let id = egui::Id::unique((&e.kind, &e.name, &e.version));
+    kit::folding_row(ui, id, &title, |ui| {
+        let texts = e.texts.iter().filter_map(|t| LIST.texts.get(t));
+        texts.for_each(|text| licence_text(ui, text));
+    });
 }
 
 fn licence_text(ui: &mut Ui, text: &str) {

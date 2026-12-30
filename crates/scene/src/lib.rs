@@ -1,14 +1,5 @@
 //! The 3D desk: model, lights, camera and picking. It knows no window and no protocol.
 
-// threers wants its materials in an Arc, and in the browser its GPU handles stay on one thread.
-#![cfg_attr(
-    target_arch = "wasm32",
-    expect(
-        clippy::arc_with_non_send_sync,
-        reason = "threers asks for an Arc, a page has one thread"
-    )
-)]
-
 pub mod glb;
 mod painter;
 mod studio;

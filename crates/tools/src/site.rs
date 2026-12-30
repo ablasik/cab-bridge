@@ -1,4 +1,4 @@
-//! Shows the finished website on this computer: a browser loads WebAssembly only from a server.
+//! Shows the finished website on this computer.
 
 use std::path::{Component, Path};
 
@@ -11,13 +11,10 @@ const ADDRESS: &str = "127.0.0.1:1430";
 fn kind(file: &Path) -> &'static str {
     match file.extension().and_then(|e| e.to_str()) {
         Some("html") => "text/html; charset=utf-8",
-        Some("js") => "text/javascript",
         Some("css") => "text/css",
-        Some("wasm") => "application/wasm",
         Some("svg") => "image/svg+xml",
         Some("webp") => "image/webp",
         Some("ttf") => "font/ttf",
-        Some("json") => "application/json",
         _ => "application/octet-stream",
     }
 }
@@ -70,7 +67,7 @@ mod tests {
     fn only_files_of_the_site_are_shown() {
         assert_eq!(inside("/").as_deref(), Some("index.html"));
         assert_eq!(inside("/build/?a=1").as_deref(), Some("build/index.html"));
-        assert_eq!(inside("/web.wasm").as_deref(), Some("web.wasm"));
+        assert_eq!(inside("/style.css").as_deref(), Some("style.css"));
         assert!(inside("/../secret").is_none() && inside("/a/../../b").is_none());
     }
 }

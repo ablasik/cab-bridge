@@ -1,3139 +1,3692 @@
 {
-    "printed": [
-        {
-            "head": [
-                "File in `print/`",
-                "Pieces",
-                "g each",
-                "Time each",
-                "Settings"
-            ],
-            "rows": [
-                ["`housing-x2.step`", "2", "333", "7 h 55", "brim 4 mm"],
-                ["`side-cover-x2.step`", "2", "63", "1 h 33", "brim 4 mm"],
-                ["`control-housing.step`", "1", "442", "10 h 38", "brim 4 mm"],
-                ["`control-side-cover.step`", "1", "66", "1 h 37", "brim 4 mm"],
-                [
-                    "`control-top.step`",
-                    "1",
-                    "97",
-                    "3 h 07",
-                    "brim 4 mm, supports everywhere, 20°"
-                ],
-                ["`end-cheek-r.step`", "1", "78", "1 h 28", "brim 4 mm"],
-                ["`end-cheek-l.step`", "1", "78", "1 h 28", "brim 4 mm"],
-                [
-                    "`frame-x2.step`",
-                    "2",
-                    "192",
-                    "4 h 52",
-                    "brim 5 mm, supports everywhere, 20°, infill 50 %"
-                ],
-                ["`rotor-x2.step`", "2", "205", "3 h 13", "infill 100 %"],
-                ["`guide-x2.step`", "2", "9", "0 h 15", "-"],
-                ["`friction-pad-x2.step`", "2", "0.3", "0 h 03", "-"],
-                ["`spacer-x6.step`", "6", "0.7", "0 h 03", "-"],
-                ["`stem-h60-x2.step`", "2", "13", "1 h 05", "brim 5 mm"],
-                [
-                    "`grip-g3-t.step`",
-                    "1",
-                    "39",
-                    "1 h 04",
-                    "brim 4 mm, supports everywhere, 20°"
-                ],
-                ["`grip-g3-cap.step`", "1", "1", "0 h 05", "-"],
-                ["`grip-g2-ball.step`", "1", "24", "0 h 43", "brim 4 mm"],
-                ["`grip-g2-cap.step`", "1", "1", "0 h 05", "-"],
-                ["`panel-n1-impuls-drive.step`", "1", "33", "0 h 56", "-"],
-                ["`panel-n7-train-brake.step`", "1", "33", "0 h 56", "-"],
-                ["`panel-n8-control.step`", "1", "52", "1 h 29", "-"],
-                ["`direction-plate.step`", "1", "12", "0 h 28", "-"],
-                ["`start-plate.step`", "1", "12", "0 h 28", "-"],
-                ["`alerter-ring.step`", "1", "0.4", "0 h 03", "-"],
-                ["`display-plate.step`", "1", "25", "0 h 53", "-"],
-                ["`display-holder-x4.step`", "4", "0.7", "0 h 04", "-"]
-            ]
-        },
-        "Together 2631 g and 63 h 54 for the desk of three modules, without the time for changing plates.",
-        "Test pieces and the optional ballast box:",
-        {
-            "head": [
-                "File in `print/`",
-                "Pieces",
-                "g each",
-                "Time each",
-                "Settings"
-            ],
-            "rows": [
-                ["`test-t1-bearing-seats.step`", "1", "26", "0 h 51", "-"],
-                ["`test-t2-stem-sockets.step`", "1", "20", "0 h 38", "-"],
-                ["`test-t3-nuts-and-inserts.step`", "1", "25", "0 h 46", "-"],
-                ["`optional-ballast-box.step`", "1", "72", "1 h 52", "-"],
-                ["`optional-ballast-lid.step`", "1", "32", "0 h 39", "-"]
-            ]
-        }
+ "printed": [
+  {
+   "head": [
+    "File in `print/`",
+    "Pieces",
+    "g each",
+    "Time each",
+    "Settings"
+   ],
+   "rows": [
+    [
+     "`housing-x2.step`",
+     "2",
+     "333",
+     "7 h 55",
+     "brim 4 mm"
     ],
-    "pins": [
-        {
-            "head": ["Pin", "Net", "Pin", "Net"],
-            "rows": [
-                ["GP0", "BUZZER", "GP13", "TFT_DC"],
-                ["GP1", "MENU_B", "GP14", "RUN1"],
-                ["GP2", "MENU_A", "GP15", "RUN2"],
-                ["GP3", "DE1", "GP16", "TX0"],
-                ["GP4", "TX1", "GP17", "RX0"],
-                ["GP5", "RX1", "GP18", "DE0"],
-                ["GP6", "LIGHT_SW", "GP19", "TFT_CS"],
-                ["GP7", "LAMP_EN", "GP20", "SDA0"],
-                ["GP8", "LIGHT_B", "GP21", "SCL0"],
-                ["GP9", "LIGHT_A", "GP22", "PANEL_INT"],
-                ["GP10", "TFT_BL", "GP26", "PICO_CLK"],
-                ["GP11", "MENU_SW", "GP27", "PICO_DIN"],
-                ["GP12", "SD_DO", "GP28", "VBUS_SENSE"]
-            ]
-        }
+    [
+     "`side-cover-x2.step`",
+     "2",
+     "63",
+     "1 h 33",
+     "brim 4 mm"
     ],
-    "ribbon": [
-        {
-            "head": ["Pin", "Signal", "Left, main J2", "Right, main J7"],
-            "rows": [
-                ["1", "20V", "+20V_L", "+20V_R"],
-                ["2", "GND", "GND", "GND"],
-                ["3", "12V", "+12 V", "+12 V"],
-                ["4", "GND", "GND", "GND"],
-                ["5", "RUN1", "RUN1_L", "RUN1_R"],
-                ["6", "GND", "GND", "GND"],
-                ["7", "RUN2", "RUN2_L", "RUN2_R"],
-                ["8", "GND", "GND", "GND"],
-                ["9", "A", "RS_A0", "RS_A1"],
-                ["10", "B", "RS_B0", "RS_B1"]
-            ]
-        }
+    [
+     "`control-housing.step`",
+     "1",
+     "442",
+     "10 h 38",
+     "brim 4 mm"
     ],
-    "wide": [
-        {
-            "head": ["Pin", "Signal", "Pin", "Signal"],
-            "rows": [
-                ["1", "+3V3", "9", "TFT_BL"],
-                ["2", "GND", "10", "LIGHT_A"],
-                ["3", "TFT_CLK", "11", "LIGHT_B"],
-                ["4", "GND", "12", "LIGHT_SW"],
-                ["5", "TFT_DIN", "13", "MENU_A"],
-                ["6", "TFT_DC", "14", "MENU_B"],
-                ["7", "TFT_CS", "15", "MENU_SW"],
-                ["8", "TFT_RST", "16", "GND"]
-            ]
-        }
+    [
+     "`control-side-cover.step`",
+     "1",
+     "66",
+     "1 h 37",
+     "brim 4 mm"
     ],
-    "lever": [
-        {
-            "head": ["Plug", "Pin", "Function", "TMC9660"],
-            "rows": [
-                ["BUTTONS (J3)", "1", "contact", "GPIO10"],
-                ["BUTTONS (J3)", "2", "contact", "GPIO15"],
-                ["BUTTONS (J3)", "3", "contact", "GPIO16"],
-                ["BUTTONS (J3)", "4", "lamp", "GPIO2"],
-                ["BUTTONS (J3)", "5", "lamp", "GPIO3"],
-                ["BUTTONS (J3)", "6", "lamp", "GPIO4"],
-                ["ENCODER (J5)", "3, 4", "channel A", "GPIO17"],
-                ["ENCODER (J5)", "5, 6", "channel B", "GPIO13"],
-                ["ENCODER (J5)", "7, 8", "zero mark", "GPIO14"]
-            ]
-        }
+    [
+     "`control-top.step`",
+     "1",
+     "97",
+     "3 h 07",
+     "brim 4 mm, supports everywhere, 20°"
     ],
-    "panel": [
-        {
-            "head": ["Button", "Contact, MCP23017", "Lamp, TLC59108F"],
-            "rows": [
-                ["CRUISE", "GPB0", "U3 OUT7"],
-                ["SHUNT", "GPB1", "U3 OUT0"],
-                ["DOOR_R", "GPB3", "U3 OUT2"],
-                ["DOOR_C", "GPB4", "U3 OUT5"],
-                ["SAND", "GPB5", "U3 OUT3"],
-                ["HORN2", "GPB6", "U3 OUT4"],
-                ["HORN1", "GPA0", "U2 OUT3"],
-                ["ACK", "GPA1", "U2 OUT4"],
-                ["DOOR_L", "GPA2", "U2 OUT2"],
-                ["ETCS", "GPA3", "U2 OUT5"],
-                ["SPRING", "GPA5", "U2 OUT7"],
-                ["RELEASE", "GPA6", "U2 OUT0"]
-            ]
-        }
+    [
+     "`end-cheek-r.step`",
+     "1",
+     "78",
+     "1 h 28",
+     "brim 4 mm"
     ],
-    "boards": [
-        {
-            "head": ["Board", "Size mm", "Module", "Title"],
-            "rows": [
-                [
-                    "`panel`",
-                    "130.0 × 86.0",
-                    "control",
-                    "Control module, panel with all twelve buttons"
-                ],
-                [
-                    "`knobs`",
-                    "25.3 × 57.2",
-                    "control",
-                    "Control module, knob board"
-                ],
-                [
-                    "`lid`",
-                    "77.0 × 20.9",
-                    "lever",
-                    "Lever module, three buttons on the slope"
-                ],
-                [
-                    "`main`",
-                    "90.0 × 85.5",
-                    "control",
-                    "Control module, main board with supply and Pico"
-                ],
-                [
-                    "`lever`",
-                    "80.0 × 56.0",
-                    "lever",
-                    "Lever module, motor drive, encoder and buttons"
-                ]
-            ]
-        }
+    [
+     "`end-cheek-l.step`",
+     "1",
+     "78",
+     "1 h 28",
+     "brim 4 mm"
     ],
-    "placement": [
-        "**panel**",
-        {
-            "head": ["Ref", "Value", "Order number", "Side", "Which way round"],
-            "rows": [
-                [
-                    "C1, C2, C3, C11, C12, C13, C14, C15, C16, C17, C18, C19, C20, C21, C22",
-                    "100n",
-                    "CC0805KRX7R9BB104",
-                    "back",
-                    "either way"
-                ],
-                ["C4", "10u", "CL21A106KAYNNNE", "back", "either way"],
-                [
-                    "D11",
-                    "LED green",
-                    "Kento KT-0805G",
-                    "back",
-                    "bar of the diode at the printed bar"
-                ],
-                [
-                    "J1",
-                    "TO MAIN",
-                    "JST B9B-PH-K-S",
-                    "back",
-                    "pin 1 at the printed dot, the deeper side of the plug at the double line"
-                ],
-                [
-                    "R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12",
-                    "3k3",
-                    "0805W8F3301T5E",
-                    "back",
-                    "either way"
-                ],
-                [
-                    "R21, R22, R23, R24, R25, R26, R27, R28, R29, R30, R31, R32",
-                    "330",
-                    "0805W8F3300T5E",
-                    "back",
-                    "either way"
-                ],
-                ["R71", "1k5", "0805W8F1501T5E", "back", "either way"],
-                [
-                    "SW1",
-                    "CZUWAK/SHP",
-                    "ONPOW GQ16F-10E/J/Y/12V/A",
-                    "front",
-                    "lamp pin + of the button at the printed +"
-                ],
-                [
-                    "SW2",
-                    "SYRENA 1",
-                    "ONPOW GQ16F-10E/J/W/12V/A",
-                    "front",
-                    "lamp pin + of the button at the printed +"
-                ],
-                [
-                    "SW3",
-                    "SYRENA 2",
-                    "ONPOW GQ16F-10E/J/W/12V/A",
-                    "front",
-                    "lamp pin + of the button at the printed +"
-                ],
-                [
-                    "SW4",
-                    "PIASEK",
-                    "ONPOW GQ16F-10E/J/W/12V/A",
-                    "front",
-                    "lamp pin + of the button at the printed +"
-                ],
-                [
-                    "SW5",
-                    "ETCS",
-                    "ONPOW GQ16F-10E/J/B/12V/A",
-                    "front",
-                    "lamp pin + of the button at the printed +"
-                ],
-                [
-                    "SW6",
-                    "DRZWI L",
-                    "ONPOW GQ16F-10E/J/W/12V/A",
-                    "front",
-                    "lamp pin + of the button at the printed +"
-                ],
-                [
-                    "SW7",
-                    "ZAMKNIJ",
-                    "ONPOW GQ16F-10E/J/R/12V/A",
-                    "front",
-                    "lamp pin + of the button at the printed +"
-                ],
-                [
-                    "SW8",
-                    "DRZWI P",
-                    "ONPOW GQ16F-10E/J/W/12V/A",
-                    "front",
-                    "lamp pin + of the button at the printed +"
-                ],
-                [
-                    "SW9",
-                    "HAM. SPR.",
-                    "ONPOW GQ16F-10E/J/W/12V/A",
-                    "front",
-                    "lamp pin + of the button at the printed +"
-                ],
-                [
-                    "SW10",
-                    "ODBL. HAM.",
-                    "ONPOW GQ16F-10E/J/W/12V/A",
-                    "front",
-                    "lamp pin + of the button at the printed +"
-                ],
-                [
-                    "SW11",
-                    "TEMPOMAT",
-                    "ONPOW GQ16F-10E/J/W/12V/A",
-                    "front",
-                    "lamp pin + of the button at the printed +"
-                ],
-                [
-                    "SW12",
-                    "MANEWRY",
-                    "ONPOW GQ16F-10E/J/W/12V/A",
-                    "front",
-                    "lamp pin + of the button at the printed +"
-                ],
-                [
-                    "U1",
-                    "MCP23017-E/SO",
-                    "Microchip MCP23017-E/SO",
-                    "back",
-                    "pin 1 mark of the chip (dot or notch) at the printed dot"
-                ],
-                [
-                    "U2, U3",
-                    "TLC59108F",
-                    "Texas Instruments TLC59108FIPWR",
-                    "back",
-                    "pin 1 mark of the chip at the printed dot"
-                ]
-            ]
-        },
-        "**knobs**",
-        {
-            "head": ["Ref", "Value", "Order number", "Side", "Which way round"],
-            "rows": [
-                [
-                    "C1, C13, C23",
-                    "100n",
-                    "CC0603KRX7R9BB104",
-                    "back",
-                    "either way"
-                ],
-                ["C2", "10u", "CL21A106KAYNNNE", "back", "either way"],
-                [
-                    "C11, C12, C21, C22",
-                    "10n",
-                    "0603B103K500NT",
-                    "back",
-                    "either way"
-                ],
-                [
-                    "D11",
-                    "LED green",
-                    "Kento KT-0805G",
-                    "back",
-                    "bar of the diode at the printed bar"
-                ],
-                [
-                    "J1",
-                    "TO MAIN",
-                    "Amphenol T821116A1S100CEU",
-                    "back",
-                    "slot of the box at the gap in the printed outline"
-                ],
-                [
-                    "J2",
-                    "DISPLAY",
-                    "JST S8B-PH-K-S",
-                    "back",
-                    "pin 1 at the printed dot, the opening at the double line"
-                ],
-                ["R1, R2", "47", "0603WAF470JT5E", "back", "either way"],
-                [
-                    "R11, R12, R13, R21, R22, R23",
-                    "330",
-                    "0603WAF3300T5E",
-                    "back",
-                    "either way"
-                ],
-                ["R71", "1k5", "0805W8F1501T5E", "back", "either way"],
-                [
-                    "SW1",
-                    "HEADLIGHTS",
-                    "Bourns PEC11R-4220K-S0024",
-                    "front",
-                    "fits one way only"
-                ],
-                [
-                    "SW2",
-                    "MENU",
-                    "Bourns PEC11R-4220K-S0024",
-                    "front",
-                    "fits one way only"
-                ],
-                [
-                    "U1",
-                    "74LVC2G17",
-                    "Texas Instruments SN74LVC2G17DBVR",
-                    "back",
-                    "pin 1 mark of the chip at the printed dot"
-                ]
-            ]
-        },
-        "**lid**",
-        {
-            "head": ["Ref", "Value", "Order number", "Side", "Which way round"],
-            "rows": [
-                [
-                    "J1",
-                    "TO LEVER",
-                    "JST S8B-PH-K-S",
-                    "back",
-                    "pin 1 at the printed dot, the opening at the double line"
-                ],
-                [
-                    "SW1",
-                    "TYL",
-                    "ONPOW GQ16F-10E/J/W/12V/A",
-                    "front",
-                    "lamp pin + of the button at the printed +"
-                ],
-                [
-                    "SW2",
-                    "0",
-                    "ONPOW GQ16F-10E/J/W/12V/A",
-                    "front",
-                    "lamp pin + of the button at the printed +"
-                ],
-                [
-                    "SW3",
-                    "PRZOD",
-                    "ONPOW GQ16F-10E/J/W/12V/A",
-                    "front",
-                    "lamp pin + of the button at the printed +"
-                ]
-            ]
-        },
-        "**main**",
-        {
-            "head": ["Ref", "Value", "Order number", "Side", "Which way round"],
-            "rows": [
-                [
-                    "A1",
-                    "Pico 2",
-                    "Harwin M20-7822046",
-                    "front",
-                    "two strips of 20; the USB socket of the Pico at the printed USB"
-                ],
-                [
-                    "BZ1",
-                    "MLT-8530",
-                    "Huaneng MLT-8530",
-                    "front",
-                    "the leg + at the printed dot, the opening for the sound on the side away from it"
-                ],
-                [
-                    "C1, C2, C6, C15, C20, C21, C63",
-                    "1u 50V",
-                    "CL21B105KBFNNNE",
-                    "front",
-                    "either way"
-                ],
-                [
-                    "C3, C4",
-                    "10u 50V",
-                    "Murata GRM32ER71H106KA12L",
-                    "front",
-                    "either way"
-                ],
-                ["C5, C24", "220n", "CL21B224KBFNNNE", "front", "either way"],
-                [
-                    "C7, C8, C10, C11",
-                    "22u 25V",
-                    "Murata GRM32ER71E226KE15L",
-                    "front",
-                    "either way"
-                ],
-                [
-                    "C14, C16, C17, C18, C30, C31, C33, C40, C41",
-                    "100n",
-                    "CC0805KRX7R9BB104",
-                    "front",
-                    "either way"
-                ],
-                ["C19, C36", "10n", "CL21B103KBANNNC", "front", "either way"],
-                ["C28", "2u2 50V", "CL21A225KBQNNNE", "front", "either way"],
-                [
-                    "C32, C34, C61, C62",
-                    "10u",
-                    "CL21A106KAYNNNE",
-                    "front",
-                    "either way"
-                ],
-                [
-                    "C35",
-                    "22u 10V",
-                    "Kyocera AVX TAJA226K010RNJ",
-                    "front",
-                    "bar of the part at the printed +"
-                ],
-                ["C60", "10u 25V", "CL21A106KAYNNNE", "front", "either way"],
-                [
-                    "D1, D6",
-                    "SS34",
-                    "hongjiacheng SS34B",
-                    "front",
-                    "bar of the diode at the printed bar"
-                ],
-                [
-                    "D3",
-                    "SMBJ20A",
-                    "Littelfuse SMBJ20A",
-                    "front",
-                    "bar of the diode at the printed bar"
-                ],
-                [
-                    "D4",
-                    "ESDA25L",
-                    "STMicroelectronics ESDA25L",
-                    "front",
-                    "fits one way only"
-                ],
-                [
-                    "D5",
-                    "SMBJ5.0A",
-                    "hongjiacheng SMBJ5.0A",
-                    "front",
-                    "bar of the diode at the printed bar"
-                ],
-                [
-                    "D7",
-                    "1N4148W",
-                    "ST Semtech 1N4148W",
-                    "front",
-                    "bar at the printed bar"
-                ],
-                [
-                    "D11, D12, D13, D14",
-                    "LED green",
-                    "Kento KT-0805G",
-                    "front",
-                    "bar of the diode at the printed bar"
-                ],
-                [
-                    "F1",
-                    "3A 24V",
-                    "Bel Fuse 0ZCF0300BF2C",
-                    "front",
-                    "either way"
-                ],
-                [
-                    "F2, F3",
-                    "1.1A 33V",
-                    "Littelfuse 1812L110/33MR",
-                    "front",
-                    "either way"
-                ],
-                [
-                    "J1",
-                    "POWER",
-                    "GCT USB4105-GF-A-060",
-                    "front",
-                    "fits one way only"
-                ],
-                [
-                    "J2",
-                    "BUS LEFT",
-                    "Amphenol T821110A1S100CEU",
-                    "front",
-                    "slot of the box at the gap in the printed outline"
-                ],
-                [
-                    "J4",
-                    "DATA",
-                    "GCT USB4105-GF-A-060",
-                    "front",
-                    "fits one way only"
-                ],
-                [
-                    "J5",
-                    "BUTTON PANEL",
-                    "JST B9B-PH-K-S",
-                    "front",
-                    "pin 1 at the printed dot, the deeper side of the plug at the double line"
-                ],
-                [
-                    "J6",
-                    "DISPLAY AND KNOBS",
-                    "Amphenol T821116A1S100CEU",
-                    "front",
-                    "slot of the box at the gap in the printed outline"
-                ],
-                [
-                    "J7",
-                    "BUS RIGHT",
-                    "Amphenol T821110A1S100CEU",
-                    "front",
-                    "slot of the box at the gap in the printed outline"
-                ],
-                [
-                    "J8",
-                    "CARD",
-                    "Hirose DM3AT-SF-PEJM5",
-                    "front",
-                    "the opening for the card at the edge of the board"
-                ],
-                [
-                    "Q2",
-                    "SI4435DDY",
-                    "Vishay SI4435DDY-T1-GE3",
-                    "front",
-                    "pin 1 mark of the chip (dot or notch) at the printed dot"
-                ],
-                [
-                    "Q3",
-                    "AO3400A",
-                    "Alpha Omega AO3400A",
-                    "front",
-                    "fits one way only"
-                ],
-                ["R1", "470", "0805W8F4700T5E", "front", "either way"],
-                ["R2", "1k", "0805W8F1001T5E", "front", "either way"],
-                ["R3", "68k 1%", "0805W8F6802T5E", "front", "either way"],
-                [
-                    "R4, R8, R16, R17, R20, R33",
-                    "10k 1%",
-                    "0805W8F1002T5E",
-                    "front",
-                    "either way"
-                ],
-                [
-                    "R5, R15, R35",
-                    "100k",
-                    "0805W8F1003T5E",
-                    "front",
-                    "either way"
-                ],
-                ["R6, R34", "22k", "0805W8F2202T5E", "front", "either way"],
-                ["R7", "130k 1%", "0603WAF1303T5E", "front", "either way"],
-                ["R9", "100k 1%", "0805W8F1003T5E", "front", "either way"],
-                ["R10", "9k1 1%", "0805W8F9101T5E", "front", "either way"],
-                ["R12", "30k 1%", "0805W8F3002T5E", "front", "either way"],
-                ["R13", "7k5 1%", "0805W8F7501T5E", "front", "either way"],
-                [
-                    "R14, R23, R24, R27, R30, R73, R82",
-                    "3k3",
-                    "0805W8F3301T5E",
-                    "front",
-                    "either way"
-                ],
-                ["R18, R36", "4k7", "0805W8F4701T5E", "front", "either way"],
-                [
-                    "R21, R22, R74",
-                    "1k5",
-                    "0805W8F1501T5E",
-                    "front",
-                    "either way"
-                ],
-                ["R31, R32", "5k1 1%", "0805W8F5101T5E", "front", "either way"],
-                [
-                    "R37, R38, R47, R48, R81",
-                    "150",
-                    "0805W8F1500T5E",
-                    "front",
-                    "either way"
-                ],
-                ["R40, R41", "120", "0805W8F1200T5E", "front", "either way"],
-                [
-                    "R50, R51, R60, R61",
-                    "330",
-                    "0805W8F3300T5E",
-                    "front",
-                    "either way"
-                ],
-                [
-                    "R71, R72, R83, R84",
-                    "10k",
-                    "0805W8F1002T5E",
-                    "front",
-                    "either way"
-                ],
-                ["R80", "10", "HP06W2F100JT5E", "front", "either way"],
-                [
-                    "RN1, RN2",
-                    "4x 10k",
-                    "UNI-ROYAL 4D03WGJ0103T5E",
-                    "front",
-                    "either way"
-                ],
-                [
-                    "U1",
-                    "STUSB4500",
-                    "STMicroelectronics STUSB4500QTR",
-                    "front",
-                    "pin 1 mark of the chip at the printed dot"
-                ],
-                [
-                    "U2, U3",
-                    "TPSM33615",
-                    "Texas Instruments TPSM33615RDNR",
-                    "front",
-                    "pin 1 mark of the module at the printed dot"
-                ],
-                [
-                    "U4",
-                    "TPS1H200A",
-                    "Texas Instruments TPS1H200AQDGNRQ1",
-                    "front",
-                    "pin 1 mark of the chip at the printed dot"
-                ],
-                [
-                    "U5, U10",
-                    "SRV05-4",
-                    "ProTek SRV05-4-P-T7",
-                    "front",
-                    "pin 1 mark of the chip at the printed dot"
-                ],
-                [
-                    "U6, U7",
-                    "SN65HVD75",
-                    "Texas Instruments SN65HVD75DR",
-                    "front",
-                    "pin 1 mark of the chip (dot or notch) at the printed dot"
-                ],
-                [
-                    "U8",
-                    "TCA9534A",
-                    "Texas Instruments TCA9534APWR",
-                    "front",
-                    "pin 1 mark of the chip at the printed dot"
-                ],
-                [
-                    "U9",
-                    "AMS1117-3.3",
-                    "AMS AMS1117-3.3",
-                    "front",
-                    "fits one way only"
-                ],
-                [
-                    "X1",
-                    "USB D+",
-                    "Xinyangze YZP0662-20138-01",
-                    "front",
-                    "either way, the spring side up"
-                ],
-                [
-                    "X2",
-                    "USB D-",
-                    "Xinyangze YZP0662-20138-01",
-                    "front",
-                    "either way, the spring side up"
-                ]
-            ]
-        },
-        "**lever**",
-        {
-            "head": ["Ref", "Value", "Order number", "Side", "Which way round"],
-            "rows": [
-                [
-                    "C1, C24, C25, C34, C35, C36",
-                    "100n",
-                    "CC0603KRX7R9BB104",
-                    "front",
-                    "either way"
-                ],
-                [
-                    "C2, C3, C4, C5, C6, C14, C16, C19",
-                    "1u",
-                    "CL10A105KB8NNNC",
-                    "front",
-                    "either way"
-                ],
-                [
-                    "C7, C8, C12, C15",
-                    "10u 50V",
-                    "Murata GRM32ER71H106KA12L",
-                    "front",
-                    "either way"
-                ],
-                [
-                    "C9, C10",
-                    "10u 25V",
-                    "CL21A106KAYNNNE",
-                    "front",
-                    "either way"
-                ],
-                ["C11", "220n", "CL10B224KA8NNNC", "front", "either way"],
-                [
-                    "C13, C20, C21",
-                    "4u7",
-                    "CL10A475KO8NNNC",
-                    "front",
-                    "either way"
-                ],
-                ["C17, C18", "10u", "CL10A106KP8NNNC", "front", "either way"],
-                [
-                    "C22",
-                    "22u 10V",
-                    "Kyocera AVX TAJA226K010RNJ",
-                    "front",
-                    "bar of the part at the printed +"
-                ],
-                ["C23", "10u", "CL21A106KAYNNNE", "front", "either way"],
-                [
-                    "C26, C30, C31, C32",
-                    "100n",
-                    "CC0805KRX7R9BB104",
-                    "front",
-                    "either way"
-                ],
-                [
-                    "C27",
-                    "100u 35V",
-                    "KNSCHA RVE100UF35V67RV0072",
-                    "front",
-                    "black half of the can on the side away from the printed +"
-                ],
-                ["C28", "10n", "0603B103K500NT", "front", "either way"],
-                ["C29, C33", "12p", "CL10C120JB8NNNC", "front", "either way"],
-                [
-                    "D1",
-                    "SMBJ20A",
-                    "Littelfuse SMBJ20A",
-                    "front",
-                    "bar of the diode at the printed bar"
-                ],
-                [
-                    "D2",
-                    "B5819W",
-                    "JSCJ B5819W SL",
-                    "front",
-                    "bar at the printed bar"
-                ],
-                [
-                    "D3, D4, D5",
-                    "1N4148W",
-                    "ST Semtech 1N4148W",
-                    "front",
-                    "bar at the printed bar"
-                ],
-                [
-                    "D11, D12",
-                    "LED green",
-                    "Kento KT-0805G",
-                    "front",
-                    "bar of the diode at the printed bar"
-                ],
-                [
-                    "D13",
-                    "LED red",
-                    "NationStar NCD0805R1",
-                    "front",
-                    "bar of the diode at the printed bar"
-                ],
-                [
-                    "D14",
-                    "LED yellow",
-                    "Kento KT-0805Y",
-                    "front",
-                    "bar of the diode at the printed bar"
-                ],
-                [
-                    "J1",
-                    "BUS LEFT",
-                    "Amphenol T821110A1S100CEU",
-                    "front",
-                    "slot of the box at the gap in the printed outline"
-                ],
-                [
-                    "J2",
-                    "BUS RIGHT",
-                    "Amphenol T821110A1S100CEU",
-                    "front",
-                    "slot of the box at the gap in the printed outline"
-                ],
-                [
-                    "J3",
-                    "BUTTONS",
-                    "JST B8B-PH-K-S",
-                    "front",
-                    "pin 1 at the printed dot, the deeper side of the plug at the double line"
-                ],
-                [
-                    "J4",
-                    "MOTOR",
-                    "JST B4B-XH-A",
-                    "front",
-                    "pin 1 at the printed dot, the deeper side of the plug at the double line"
-                ],
-                [
-                    "J5",
-                    "ENCODER",
-                    "JST B8B-XH-A",
-                    "front",
-                    "pin 1 at the printed dot, the deeper side of the plug at the double line"
-                ],
-                [
-                    "J6",
-                    "MOTOR TEMP",
-                    "JST B2B-PH-K-S",
-                    "front",
-                    "pin 1 at the printed dot, the deeper side of the plug at the double line"
-                ],
-                [
-                    "L1",
-                    "33u 1.8A",
-                    "Bourns SRN6045TA-330M",
-                    "front",
-                    "either way"
-                ],
-                [
-                    "Q1, Q2, Q3, Q4",
-                    "AO4882",
-                    "Alpha Omega AO4882",
-                    "front",
-                    "pin 1 mark of the chip (dot or notch) at the printed dot"
-                ],
-                [
-                    "Q5, Q6, Q7, Q9",
-                    "NX3020NAK",
-                    "Nexperia NX3020NAK",
-                    "front",
-                    "fits one way only"
-                ],
-                [
-                    "Q8",
-                    "IRLML0060",
-                    "Infineon IRLML0060TRPBF",
-                    "front",
-                    "fits one way only"
-                ],
-                [
-                    "Q10",
-                    "SI2356DS",
-                    "Vishay SI2356DS-T1-GE3",
-                    "front",
-                    "fits one way only"
-                ],
-                [
-                    "R1, R2, R3, R4",
-                    "50m 1%",
-                    "TA-I RLM12FTCMR050",
-                    "front",
-                    "either way"
-                ],
-                ["R6", "130k 1%", "0603WAF1303T5E", "front", "either way"],
-                [
-                    "R7, R34, R35, R36, R40",
-                    "10k 1%",
-                    "0603WAF1002T5E",
-                    "front",
-                    "either way"
-                ],
-                ["R8", "13k 1%", "0603WAF1302T5E", "front", "either way"],
-                ["R9, R71", "10k", "0805W8F1002T5E", "front", "either way"],
-                [
-                    "R20, R21, R22",
-                    "3k3",
-                    "0805W8F3301T5E",
-                    "front",
-                    "either way"
-                ],
-                [
-                    "R23, R24, R25",
-                    "330",
-                    "0805W8F3300T5E",
-                    "front",
-                    "either way"
-                ],
-                [
-                    "R26, R27, R30, R31",
-                    "2k2 1%",
-                    "0603WAF2201T5E",
-                    "front",
-                    "either way"
-                ],
-                ["R33", "1k 1%", "0603WAF1001T5E", "front", "either way"],
-                [
-                    "R37, R38, R39",
-                    "47k 1%",
-                    "0603WAF4702T5E",
-                    "front",
-                    "either way"
-                ],
-                ["R41, R44", "3k3 1%", "0603WAF3301T5E", "front", "either way"],
-                [
-                    "R42, R43, R45",
-                    "33 2W",
-                    "YAGEO RC2512FK-7W33RL",
-                    "front",
-                    "either way"
-                ],
-                [
-                    "R72, R73, R74",
-                    "1k5",
-                    "0805W8F1501T5E",
-                    "front",
-                    "either way"
-                ],
-                [
-                    "SW1",
-                    "MODULE NO",
-                    "Omron A6T-2104",
-                    "front",
-                    "the word ON on the switch on the side away from the dot"
-                ],
-                [
-                    "U1",
-                    "TMC9660",
-                    "Analog Devices TMC9660ATB+T",
-                    "front",
-                    "pin 1 mark of the chip at the printed dot"
-                ],
-                [
-                    "U3",
-                    "AM26LV32E",
-                    "Texas Instruments AM26LV32EIPWR",
-                    "front",
-                    "pin 1 mark of the chip at the printed dot"
-                ],
-                [
-                    "U4",
-                    "SN65HVD75",
-                    "Texas Instruments SN65HVD75DR",
-                    "front",
-                    "pin 1 mark of the chip (dot or notch) at the printed dot"
-                ],
-                [
-                    "U5",
-                    "AMS1117-3.3",
-                    "AMS AMS1117-3.3",
-                    "front",
-                    "fits one way only"
-                ],
-                [
-                    "U6",
-                    "TPS26625",
-                    "Texas Instruments TPS26625DRCR",
-                    "front",
-                    "pin 1 mark of the chip at the printed dot"
-                ],
-                [
-                    "U7",
-                    "74LVC2G17",
-                    "Texas Instruments SN74LVC2G17DBVR",
-                    "front",
-                    "pin 1 mark of the chip at the printed dot"
-                ],
-                [
-                    "U8",
-                    "M24C64",
-                    "STMicroelectronics M24C64-RMN6TP",
-                    "front",
-                    "pin 1 mark of the chip (dot or notch) at the printed dot"
-                ],
-                [
-                    "Y1",
-                    "16 MHz",
-                    "YXC X322516MLB4SI",
-                    "front",
-                    "long side as printed, turned by 180° it is the same"
-                ]
-            ]
-        }
+    [
+     "`frame-x2.step`",
+     "2",
+     "192",
+     "4 h 52",
+     "brim 5 mm, supports everywhere, 20°, infill 50 %"
     ],
-    "electronics": [
-        {
-            "head": [
-                "Part",
-                "Order number",
-                "Control module",
-                "Lever module, each",
-                "Desk",
-                "Two desks",
-                "Fitted by JLCPCB as",
-                "Shop",
-                "PLN net",
-                "Life cycle"
-            ],
-            "rows": [
-                [
-                    "Linear regulator 3.3 V",
-                    "AMS AMS1117-3.3",
-                    "1",
-                    "1",
-                    "3",
-                    "6",
-                    "C6186",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "N-channel MOSFET, 30 V, logic-level gate",
-                    "Alpha Omega AO3400A",
-                    "1",
-                    "",
-                    "1",
-                    "2",
-                    "C20917",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "Two N-MOSFET, 40 V, half bridge of the motor",
-                    "Alpha Omega AO4882",
-                    "",
-                    "4",
-                    "8",
-                    "16",
-                    "C477943",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "Ribbon socket, 10 pins",
-                    "Amphenol T812110A101CEU",
-                    "2",
-                    "1",
-                    "4",
-                    "8",
-                    "",
-                    "TME",
-                    "2.94",
-                    "in the TME catalogue"
-                ],
-                [
-                    "Ribbon socket, 16 pins",
-                    "Amphenol T812116A101CEU",
-                    "2",
-                    "",
-                    "2",
-                    "4",
-                    "",
-                    "TME",
-                    "1.92",
-                    "in the TME catalogue"
-                ],
-                [
-                    "Ribbon header, 10 pins",
-                    "Amphenol T821110A1S100CEU",
-                    "2",
-                    "2",
-                    "6",
-                    "12",
-                    "C7500615",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "Ribbon header, 16 pins",
-                    "Amphenol T821116A1S100CEU",
-                    "2",
-                    "",
-                    "2",
-                    "4",
-                    "C7500633",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "Motor controller and gate driver",
-                    "Analog Devices TMC9660ATB+T",
-                    "",
-                    "1",
-                    "2",
-                    "4",
-                    "C46628628",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "Resettable fuse 3 A, 24 V",
-                    "Bel Fuse 0ZCF0300BF2C",
-                    "1",
-                    "",
-                    "1",
-                    "2",
-                    "C6063387",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "Encoder with push, 24 detents, knurled 6 mm shaft of 20 mm",
-                    "Bourns PEC11R-4220K-S0024",
-                    "2",
-                    "",
-                    "2",
-                    "4",
-                    "by hand",
-                    "TME",
-                    "7.27",
-                    "in the TME catalogue"
-                ],
-                [
-                    "Coil 33 µH, 1.8 A",
-                    "Bourns SRN6045TA-330M",
-                    "",
-                    "1",
-                    "2",
-                    "4",
-                    "C2044311",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "USB-C socket",
-                    "GCT USB4105-GF-A-060",
-                    "2",
-                    "",
-                    "2",
-                    "4",
-                    "C3025063",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "Buzzer series resistor, 10 Ω ±1%, 500 mW, 1206",
-                    "HP06W2F100JT5E",
-                    "1",
-                    "",
-                    "1",
-                    "2",
-                    "C2759213",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "Pin sockets for the Pico, 20 contacts, two per desk",
-                    "Harwin M20-7822046",
-                    "2",
-                    "",
-                    "2",
-                    "4",
-                    "C7509519, DS1023-1x20SF11",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "microSD card socket, push to eject",
-                    "Hirose DM3AT-SF-PEJM5",
-                    "1",
-                    "",
-                    "1",
-                    "2",
-                    "C114218",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "Magnetic buzzer, external drive, 2.7 kHz, side sound port",
-                    "Huaneng MLT-8530",
-                    "1",
-                    "",
-                    "1",
-                    "2",
-                    "C94599",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "N-MOSFET 60 V, holds the upper gate of output Y2 down",
-                    "Infineon IRLML0060TRPBF",
-                    "",
-                    "1",
-                    "2",
-                    "4",
-                    "C67274",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "Schottky diode 1 A, 40 V",
-                    "JSCJ B5819W SL",
-                    "",
-                    "1",
-                    "2",
-                    "4",
-                    "C8598",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "PH header, 2 pins, upright",
-                    "JST B2B-PH-K-S",
-                    "",
-                    "1",
-                    "2",
-                    "4",
-                    "C131337",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "XH header, 4 pins, upright",
-                    "JST B4B-XH-A",
-                    "",
-                    "1",
-                    "2",
-                    "4",
-                    "C144395",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "PH header, 8 pins, upright",
-                    "JST B8B-PH-K-S",
-                    "",
-                    "1",
-                    "2",
-                    "4",
-                    "C157974",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "XH header, 8 pins, upright",
-                    "JST B8B-XH-A",
-                    "",
-                    "1",
-                    "2",
-                    "4",
-                    "C157972",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "PH header, 9 pins, upright",
-                    "JST B9B-PH-K-S",
-                    "2",
-                    "",
-                    "2",
-                    "4",
-                    "C157968",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "PH housing for a cable",
-                    "JST PHR-2",
-                    "",
-                    "1",
-                    "2",
-                    "4",
-                    "",
-                    "TME",
-                    "0.26",
-                    ""
-                ],
-                [
-                    "PH housing for a cable",
-                    "JST PHR-8",
-                    "1",
-                    "2",
-                    "5",
-                    "10",
-                    "",
-                    "TME",
-                    "0.30",
-                    ""
-                ],
-                [
-                    "PH housing for a cable",
-                    "JST PHR-9",
-                    "2",
-                    "",
-                    "2",
-                    "4",
-                    "",
-                    "LCSC",
-                    "0.14",
-                    "C157949, sold from 20"
-                ],
-                [
-                    "PH header, 8 pins, side entry",
-                    "JST S8B-PH-K-S",
-                    "1",
-                    "1",
-                    "3",
-                    "6",
-                    "C157915",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "Crimp contact for the PH housings",
-                    "JST SPH-002T-P0.5S",
-                    "26",
-                    "18",
-                    "62",
-                    "124",
-                    "",
-                    "TME",
-                    "0.12",
-                    "in the TME catalogue"
-                ],
-                [
-                    "Crimp contact for the XH housings",
-                    "JST SXH-001T-P0.6",
-                    "",
-                    "12",
-                    "24",
-                    "48",
-                    "",
-                    "TME",
-                    "0.21",
-                    "in the TME catalogue"
-                ],
-                [
-                    "XH housing for a cable",
-                    "JST XHP-4",
-                    "",
-                    "1",
-                    "2",
-                    "4",
-                    "",
-                    "TME",
-                    "0.26",
-                    ""
-                ],
-                [
-                    "XH housing for a cable",
-                    "JST XHP-8",
-                    "",
-                    "1",
-                    "2",
-                    "4",
-                    "",
-                    "TME",
-                    "0.41",
-                    ""
-                ],
-                [
-                    "Electrolytic capacitor 100 µF, 35 V",
-                    "KNSCHA RVE100UF35V67RV0072",
-                    "",
-                    "1",
-                    "2",
-                    "4",
-                    "C2836437",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "LED green",
-                    "Kento KT-0805G",
-                    "6",
-                    "2",
-                    "10",
-                    "20",
-                    "C2297",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "LED yellow",
-                    "Kento KT-0805Y",
-                    "",
-                    "1",
-                    "2",
-                    "4",
-                    "C2296",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "Tantalum capacitor 22 µF, 10 V",
-                    "Kyocera AVX TAJA226K010RNJ",
-                    "1",
-                    "1",
-                    "3",
-                    "6",
-                    "C11366",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "Resettable fuse 1.1 A, 33 V",
-                    "Littelfuse 1812L110/33MR",
-                    "2",
-                    "",
-                    "2",
-                    "4",
-                    "C142747",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "Surge clamp 20 V, SMB",
-                    "Littelfuse SMBJ20A",
-                    "1",
-                    "1",
-                    "3",
-                    "6",
-                    "C151257",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "I/O expander",
-                    "Microchip MCP23017-E/SO",
-                    "1",
-                    "",
-                    "1",
-                    "2",
-                    "C47023",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "Capacitor 1210, 22 µF 25 V",
-                    "Murata GRM32ER71E226KE15L",
-                    "4",
-                    "",
-                    "4",
-                    "8",
-                    "C21397",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "Capacitor 1210, 10 µF 50 V",
-                    "Murata GRM32ER71H106KA12L",
-                    "2",
-                    "4",
-                    "10",
-                    "20",
-                    "C77102",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "LED red",
-                    "NationStar NCD0805R1",
-                    "",
-                    "1",
-                    "2",
-                    "4",
-                    "C84256",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "N-MOSFET of low capacitance, switches a lamp",
-                    "Nexperia NX3020NAK",
-                    "",
-                    "4",
-                    "8",
-                    "16",
-                    "C551603",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "Button 16 mm, black aluminium, blue lit ring, 12 V (TME V16-10R-12B-A)",
-                    "ONPOW GQ16F-10E/J/B/12V/A",
-                    "1",
-                    "",
-                    "1",
-                    "2",
-                    "by hand",
-                    "TME",
-                    "24.52",
-                    "in the TME catalogue"
-                ],
-                [
-                    "Button 16 mm, black aluminium, red lit ring, 12 V (TME V16-10R-12R-A)",
-                    "ONPOW GQ16F-10E/J/R/12V/A",
-                    "1",
-                    "",
-                    "1",
-                    "2",
-                    "by hand",
-                    "TME",
-                    "23.24",
-                    "in the TME catalogue"
-                ],
-                [
-                    "Button 16 mm, black aluminium, white lit ring, 12 V (TME V16-10R-12W-A, 22.08 from 5 pieces, 23.24 below)",
-                    "ONPOW GQ16F-10E/J/W/12V/A",
-                    "9",
-                    "3",
-                    "15",
-                    "30",
-                    "by hand",
-                    "TME",
-                    "22.08",
-                    "in the TME catalogue"
-                ],
-                [
-                    "Button 16 mm, black aluminium, yellow lit ring, 12 V (TME V16-10R-12Y-A)",
-                    "ONPOW GQ16F-10E/J/Y/12V/A",
-                    "1",
-                    "",
-                    "1",
-                    "2",
-                    "by hand",
-                    "TME",
-                    "23.24",
-                    "in the TME catalogue"
-                ],
-                [
-                    "DIP switch, 2 poles",
-                    "Omron A6T-2104",
-                    "",
-                    "1",
-                    "2",
-                    "4",
-                    "by hand",
-                    "TME",
-                    "5.14",
-                    "in the TME catalogue"
-                ],
-                [
-                    "ESD protection of the USB lines and of the card",
-                    "ProTek SRV05-4-P-T7",
-                    "2",
-                    "",
-                    "2",
-                    "4",
-                    "C85364",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "Switching diode, also used as the flyback clamp on main",
-                    "ST Semtech 1N4148W",
-                    "1",
-                    "3",
-                    "7",
-                    "14",
-                    "C81598",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "ESD protection of the CC lines",
-                    "STMicroelectronics ESDA25L",
-                    "1",
-                    "",
-                    "1",
-                    "2",
-                    "C95343",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "Memory 8 kB, I²C, settings of a lever module",
-                    "STMicroelectronics M24C64-RMN6TP",
-                    "",
-                    "1",
-                    "2",
-                    "4",
-                    "C79988",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "USB Power Delivery controller, QFN-24, comes fitted on the board",
-                    "STMicroelectronics STUSB4500QTR",
-                    "1",
-                    "",
-                    "1",
-                    "2",
-                    "C2678061",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "Current shunt 50 mΩ",
-                    "TA-I RLM12FTCMR050",
-                    "",
-                    "4",
-                    "8",
-                    "16",
-                    "C912768",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "Line receiver for the encoder",
-                    "Texas Instruments AM26LV32EIPWR",
-                    "",
-                    "1",
-                    "2",
-                    "4",
-                    "C404024",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "RS-485 transceiver, 3.3 V",
-                    "Texas Instruments SN65HVD75DR",
-                    "2",
-                    "1",
-                    "4",
-                    "8",
-                    "C57928",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "Buffer with wide threshold: lines of the display, gate of the brake transistor",
-                    "Texas Instruments SN74LVC2G17DBVR",
-                    "1",
-                    "1",
-                    "3",
-                    "6",
-                    "C10429",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "I/O expander, 8 pins, I²C",
-                    "Texas Instruments TCA9534APWR",
-                    "1",
-                    "",
-                    "1",
-                    "2",
-                    "C206010",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "Lamp driver, 8 outputs, I²C",
-                    "Texas Instruments TLC59108FIPWR",
-                    "2",
-                    "",
-                    "2",
-                    "4",
-                    "C2678527",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "Current-limited switch, protects the 12 V of the lamps",
-                    "Texas Instruments TPS1H200AQDGNRQ1",
-                    "1",
-                    "",
-                    "1",
-                    "2",
-                    "C2653785",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "Electronic fuse of one motor",
-                    "Texas Instruments TPS26625DRCR",
-                    "",
-                    "1",
-                    "2",
-                    "4",
-                    "C2862873",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "Step-down module 1.5 A with its coil, 5 V for the Pico and 12 V for the lamps",
-                    "Texas Instruments TPSM33615RDNR",
-                    "2",
-                    "",
-                    "2",
-                    "4",
-                    "C19273364",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "Resistor array 4 × 10 kΩ",
-                    "UNI-ROYAL 4D03WGJ0103T5E",
-                    "2",
-                    "",
-                    "2",
-                    "4",
-                    "C29718",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "N-MOSFET 40 V, switches the brake resistors",
-                    "Vishay SI2356DS-T1-GE3",
-                    "",
-                    "1",
-                    "2",
-                    "4",
-                    "C74127",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "P-MOSFET, switches the lamp supply",
-                    "Vishay SI4435DDY-T1-GE3",
-                    "1",
-                    "",
-                    "1",
-                    "2",
-                    "C10491",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "Spring contact, 11 mm working height, USB of the Pico",
-                    "Xinyangze YZP0662-20138-01",
-                    "2",
-                    "",
-                    "2",
-                    "4",
-                    "C7471742",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "Brake resistor 33 Ω, 2 W",
-                    "YAGEO RC2512FK-7W33RL",
-                    "",
-                    "3",
-                    "6",
-                    "12",
-                    "C723367",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "Crystal 16 MHz, clock of the motor chip",
-                    "YXC X322516MLB4SI",
-                    "",
-                    "1",
-                    "2",
-                    "4",
-                    "C13738",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "Surge clamp 5 V, SMB",
-                    "hongjiacheng SMBJ5.0A",
-                    "1",
-                    "",
-                    "1",
-                    "2",
-                    "C19077558",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "Schottky diode 3 A, SMB",
-                    "hongjiacheng SS34B",
-                    "2",
-                    "",
-                    "2",
-                    "4",
-                    "C7420366",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "resistor or capacitor",
-                    "0603B103K500NT",
-                    "4",
-                    "1",
-                    "6",
-                    "12",
-                    "C57112",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "resistor or capacitor",
-                    "0603WAF1001T5E",
-                    "",
-                    "1",
-                    "2",
-                    "4",
-                    "C21190",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "resistor or capacitor",
-                    "0603WAF1002T5E",
-                    "",
-                    "5",
-                    "10",
-                    "20",
-                    "C25804",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "resistor or capacitor",
-                    "0603WAF1302T5E",
-                    "",
-                    "1",
-                    "2",
-                    "4",
-                    "C22797",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "resistor or capacitor",
-                    "0603WAF1303T5E",
-                    "1",
-                    "1",
-                    "3",
-                    "6",
-                    "C22795",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "resistor or capacitor",
-                    "0603WAF2201T5E",
-                    "",
-                    "4",
-                    "8",
-                    "16",
-                    "C4190",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "resistor or capacitor",
-                    "0603WAF3300T5E",
-                    "6",
-                    "",
-                    "6",
-                    "12",
-                    "C23138",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "resistor or capacitor",
-                    "0603WAF3301T5E",
-                    "",
-                    "2",
-                    "4",
-                    "8",
-                    "C22978",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "resistor or capacitor",
-                    "0603WAF4702T5E",
-                    "",
-                    "3",
-                    "6",
-                    "12",
-                    "C25819",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "resistor or capacitor",
-                    "0603WAF470JT5E",
-                    "2",
-                    "",
-                    "2",
-                    "4",
-                    "C23182",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "resistor or capacitor",
-                    "0805W8F1001T5E",
-                    "1",
-                    "",
-                    "1",
-                    "2",
-                    "C17513",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "resistor or capacitor",
-                    "0805W8F1002T5E",
-                    "10",
-                    "2",
-                    "14",
-                    "28",
-                    "C17414",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "resistor or capacitor",
-                    "0805W8F1003T5E",
-                    "4",
-                    "",
-                    "4",
-                    "8",
-                    "C149504",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "resistor or capacitor",
-                    "0805W8F1200T5E",
-                    "2",
-                    "",
-                    "2",
-                    "4",
-                    "C17437",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "resistor or capacitor",
-                    "0805W8F1500T5E",
-                    "5",
-                    "",
-                    "5",
-                    "10",
-                    "C17471",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "resistor or capacitor",
-                    "0805W8F1501T5E",
-                    "5",
-                    "3",
-                    "11",
-                    "22",
-                    "C4310",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "resistor or capacitor",
-                    "0805W8F2202T5E",
-                    "2",
-                    "",
-                    "2",
-                    "4",
-                    "C17560",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "resistor or capacitor",
-                    "0805W8F3002T5E",
-                    "1",
-                    "",
-                    "1",
-                    "2",
-                    "C17621",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "resistor or capacitor",
-                    "0805W8F3300T5E",
-                    "16",
-                    "3",
-                    "22",
-                    "44",
-                    "C17630",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "resistor or capacitor",
-                    "0805W8F3301T5E",
-                    "19",
-                    "3",
-                    "25",
-                    "50",
-                    "C26010",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "resistor or capacitor",
-                    "0805W8F4700T5E",
-                    "1",
-                    "",
-                    "1",
-                    "2",
-                    "C17710",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "resistor or capacitor",
-                    "0805W8F4701T5E",
-                    "2",
-                    "",
-                    "2",
-                    "4",
-                    "C17673",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "resistor or capacitor",
-                    "0805W8F5101T5E",
-                    "2",
-                    "",
-                    "2",
-                    "4",
-                    "C27834",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "resistor or capacitor",
-                    "0805W8F6802T5E",
-                    "1",
-                    "",
-                    "1",
-                    "2",
-                    "C17801",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "resistor or capacitor",
-                    "0805W8F7501T5E",
-                    "1",
-                    "",
-                    "1",
-                    "2",
-                    "C17807",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "resistor or capacitor",
-                    "0805W8F9101T5E",
-                    "1",
-                    "",
-                    "1",
-                    "2",
-                    "C17855",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "resistor or capacitor",
-                    "CC0603KRX7R9BB104",
-                    "3",
-                    "6",
-                    "15",
-                    "30",
-                    "C14663",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "resistor or capacitor",
-                    "CC0805KRX7R9BB104",
-                    "24",
-                    "4",
-                    "32",
-                    "64",
-                    "C49678",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "resistor or capacitor",
-                    "CL10A105KB8NNNC",
-                    "",
-                    "8",
-                    "16",
-                    "32",
-                    "C15849",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "resistor or capacitor",
-                    "CL10A106KP8NNNC",
-                    "",
-                    "2",
-                    "4",
-                    "8",
-                    "C19702",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "resistor or capacitor",
-                    "CL10A475KO8NNNC",
-                    "",
-                    "3",
-                    "6",
-                    "12",
-                    "C19666",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "resistor or capacitor",
-                    "CL10B224KA8NNNC",
-                    "",
-                    "1",
-                    "2",
-                    "4",
-                    "C21120",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "resistor or capacitor",
-                    "CL10C120JB8NNNC",
-                    "",
-                    "2",
-                    "4",
-                    "8",
-                    "C38523",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "resistor or capacitor",
-                    "CL21A106KAYNNNE",
-                    "7",
-                    "3",
-                    "13",
-                    "26",
-                    "C15850",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "resistor or capacitor",
-                    "CL21A225KBQNNNE",
-                    "1",
-                    "",
-                    "1",
-                    "2",
-                    "C377773",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "resistor or capacitor",
-                    "CL21B103KBANNNC",
-                    "2",
-                    "",
-                    "2",
-                    "4",
-                    "C1710",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "resistor or capacitor",
-                    "CL21B105KBFNNNE",
-                    "7",
-                    "",
-                    "7",
-                    "14",
-                    "C28323",
-                    "JLCPCB",
-                    "",
-                    ""
-                ],
-                [
-                    "resistor or capacitor",
-                    "CL21B224KBFNNNE",
-                    "2",
-                    "",
-                    "2",
-                    "4",
-                    "C5378",
-                    "JLCPCB",
-                    "",
-                    ""
-                ]
-            ]
-        },
-        "Together 427.02 PLN net for the parts of one desk that you buy and solder or plug in yourself, 854.04 PLN for two. What JLCPCB fits is in its own offer. Making the cables yourself needs the housings, contacts and ribbon sockets as well, 31.72 PLN net. Rows marked open are not in the sums."
+    [
+     "`rotor-x2.step`",
+     "2",
+     "205",
+     "3 h 13",
+     "infill 100 %"
     ],
-    "model": [
-        {
-            "head": [
-                "Part",
-                "Desk of three modules",
-                "Two desks",
-                "Order number",
-                "Shop",
-                "PLN net each",
-                "Sold from",
-                "Where"
-            ],
-            "rows": [
-                [
-                    "M3×10 DIN 7991 countersunk",
-                    "50",
-                    "100",
-                    "B3X10/BN20 Bossard, ISO 10642, black steel 10.9",
-                    "TME",
-                    "0.10",
-                    "100",
-                    "Control module 18, Lever module 28, joints between the modules 4"
-                ],
-                [
-                    "Rubber foot 3M SJ5306, 9.5×3.8",
-                    "18",
-                    "36",
-                    "SJ5306/CL",
-                    "TME",
-                    "0.43",
-                    "96",
-                    "Control module 6, Lever module 12"
-                ],
-                [
-                    "Display Waveshare 29318, 3.5 inch, 480 × 320",
-                    "1",
-                    "2",
-                    "29318, 3.5inch Capacitive Touch LCD",
-                    "Kamami",
-                    "74.21",
-                    "",
-                    "Control module 1"
-                ],
-                [
-                    "M3×10 DIN 912 socket head",
-                    "8",
-                    "16",
-                    "M3X10/D912-A2",
-                    "TME",
-                    "0.06",
-                    "100",
-                    "joints between the modules 8"
-                ],
-                [
-                    "M3×12 DIN 912 socket head",
-                    "14",
-                    "28",
-                    "M3X12/D912-A4",
-                    "TME",
-                    "0.10",
-                    "100",
-                    "Lever module 14"
-                ],
-                [
-                    "M8×100 DIN 912",
-                    "2",
-                    "4",
-                    "M8X100 DIN 912, A2",
-                    "sklep-sruby.pl",
-                    "0.80",
-                    "",
-                    "Lever module 2"
-                ],
-                [
-                    "M3×14 DIN 7991 countersunk",
-                    "4",
-                    "8",
-                    "any brand, black steel 10.9",
-                    "screw shop",
-                    "open",
-                    "",
-                    "joints between the modules 4"
-                ],
-                [
-                    "M2×6 DIN 912 socket head",
-                    "38",
-                    "76",
-                    "B2X6/BN610",
-                    "TME",
-                    "0.17",
-                    "100",
-                    "Control module 22, Direction plate 4, Lever module 8, Start plate 4"
-                ],
-                [
-                    "M3×10 DIN 914 set screw, cone point",
-                    "2",
-                    "4",
-                    "B3X10/BN618 Bossard, DIN 914 cone point, A2",
-                    "TME",
-                    "0.21",
-                    "10",
-                    "Lever module 2"
-                ],
-                [
-                    "M5×25 DIN 933 hexagon head, thread to the head",
-                    "2",
-                    "4",
-                    "M5X25 DIN 933, A2",
-                    "sklep-sruby.pl",
-                    "0.11",
-                    "",
-                    "Lever module 2"
-                ],
-                [
-                    "M5 DIN 934 nut",
-                    "2",
-                    "4",
-                    "M5 DIN 934, A2",
-                    "sklep-sruby.pl",
-                    "0.03",
-                    "",
-                    "Lever module 2"
-                ],
-                [
-                    "M3 DIN 9021 washer, 9 mm wide",
-                    "6",
-                    "12",
-                    "3.2 x 9 DIN 9021, A2",
-                    "sklep-sruby.pl",
-                    "0.02",
-                    "",
-                    "Lever module 6"
-                ],
-                [
-                    "M3 DIN 125 washer",
-                    "16",
-                    "32",
-                    "3.2 x 7 DIN 125, A2",
-                    "sklep-sruby.pl",
-                    "0.02",
-                    "",
-                    "Lever module 8, joints between the modules 8"
-                ],
-                [
-                    "M8 DIN 125 washer",
-                    "2",
-                    "4",
-                    "8.4 x 16 DIN 125, A2",
-                    "sklep-sruby.pl",
-                    "0.04",
-                    "",
-                    "Lever module 2"
-                ],
-                [
-                    "M3 DIN 985 lock nut",
-                    "4",
-                    "8",
-                    "B3/BN161",
-                    "TME",
-                    "0.06",
-                    "100",
-                    "Lock nut M3 DIN985 cheek 4"
-                ],
-                [
-                    "Heat-set insert M3×5.7, hole 4.0",
-                    "66",
-                    "132",
-                    "Ruthex RX-M3x5.7",
-                    "3djake.pl",
-                    "0.35",
-                    "100",
-                    "Control module 22, Lever module 44"
-                ],
-                [
-                    "Heat-set insert M8×12.7, hole 9.6",
-                    "2",
-                    "4",
-                    "Ruthex RX-M8x12.7",
-                    "3djake.pl",
-                    "1.95",
-                    "20",
-                    "Lever module 2"
-                ],
-                [
-                    "Bearing 608-2RS",
-                    "4",
-                    "8",
-                    "SKF608-2RSH",
-                    "TME",
-                    "17.90",
-                    "",
-                    "Lever module 4"
-                ],
-                [
-                    "Disc spring DIN 2093, 16×8.2×0.9",
-                    "4",
-                    "8",
-                    "16×8.2×0.9, phosphated, 5 pieces",
-                    "neronpila.pl",
-                    "0.37",
-                    "5",
-                    "Lever module 4"
-                ],
-                [
-                    "Knob Cliff KM15B, 15 mm, for a knurled 6 mm shaft",
-                    "2",
-                    "4",
-                    "KM15B",
-                    "TME",
-                    "8.72",
-                    "",
-                    "Control module 2"
-                ],
-                [
-                    "M3×4 DIN 913 set screw",
-                    "4",
-                    "8",
-                    "supplied with the pulley",
-                    "Botland",
-                    "0.00",
-                    "",
-                    "Lever module 4"
-                ],
-                [
-                    "M6 DIN 125 washer",
-                    "2",
-                    "4",
-                    "6.4 x 12 DIN 125, A2",
-                    "sklep-sruby.pl",
-                    "0.02",
-                    "",
-                    "Lever module 2"
-                ],
-                [
-                    "M6 DIN 985 lock nut",
-                    "2",
-                    "4",
-                    "M6/D985-A2",
-                    "TME",
-                    "0.09",
-                    "100",
-                    "Lever module 2"
-                ],
-                [
-                    "Shoulder screw ISO 7379, 8×50, M6, class 12.9",
-                    "2",
-                    "4",
-                    "ISO 7379-8-M6-50 Elesa+Ganter",
-                    "TME",
-                    "7.31",
-                    "",
-                    "Lever module 2"
-                ],
-                [
-                    "Spring plunger M5×18, steel, hexagon 1.5 mm",
-                    "2",
-                    "4",
-                    "KIPP K0317.05",
-                    "acc24.pl or kipp.pl",
-                    "9.26",
-                    "",
-                    "Lever module 2"
-                ],
-                [
-                    "Belt Gates PowerGrip GT3 252-2MGT3-6, closed, 126 teeth",
-                    "2",
-                    "4",
-                    "9400-42179 (Rubix 1160129)",
-                    "Rubix",
-                    "31.05",
-                    "",
-                    "Lever module 2"
-                ],
-                [
-                    "Pulley 2GT, 16 teeth, 6 mm belt, 5 mm bore",
-                    "2",
-                    "4",
-                    "AMS-18925",
-                    "Botland",
-                    "6.42",
-                    "",
-                    "Lever module 2"
-                ],
-                [
-                    "Stepper motor with encoder StepperOnline 17HS15-1504-ME1K",
-                    "2",
-                    "4",
-                    "17HS15-1504-ME1K, warehouse Germany, price with its surcharge",
-                    "stepperonline.pl",
-                    "88.33",
-                    "",
-                    "Lever module 2"
-                ]
-            ]
-        },
-        "Together 628.46 PLN net for one desk and 1115.72 PLN for two, with whole packs, without shipping. Rows marked open are not in the sum."
+    [
+     "`guide-x2.step`",
+     "2",
+     "9",
+     "0 h 15",
+     "-"
     ],
-    "small": [
-        {
-            "head": ["Part", "Desk", "Shop", "PLN net", "For"],
-            "rows": [
-                [
-                    "Finished cables, made to order: all kinds of `drawings/cable-order.pdf`, see Build, Cables",
-                    "1 set",
-                    "LCSC",
-                    "open",
-                    "cables, way A"
-                ],
-                [
-                    "Heat-shrink tube Cellpack CR4.8/2.4-BK, 4.8 mm black, per 1 m",
-                    "2 m",
-                    "TME",
-                    "3.92",
-                    "the sleeves of all cables"
-                ],
-                [
-                    "Heat-shrink tube Cellpack CR2.4/1.2-BK, 2.4 mm black, per 1 m",
-                    "1 m",
-                    "TME",
-                    "1.54",
-                    "joints of the display cable, and of the motor leads in way A"
-                ],
-                [
-                    "Temperature sensor Vishay NTCALUG02A103GA, 10 kΩ, lug, 693 in stock at TME on 2026-12-28",
-                    "2",
-                    "TME",
-                    "5.46",
-                    "on the side of each motor"
-                ],
-                [
-                    "Cable ties 200 × 2.5 mm",
-                    "2",
-                    "open",
-                    "open",
-                    "hold the temperature sensors on the motors"
-                ],
-                [
-                    "Thread locker, medium strength, a little",
-                    "1",
-                    "open",
-                    "open",
-                    "set screws of the pulleys"
-                ],
-                [
-                    "Foam sheet, EVA, 2 mm thick, self-adhesive",
-                    "1",
-                    "at hand",
-                    "",
-                    "end stops of the levers, four strips of 16 × 8 mm"
-                ],
-                [
-                    "Closed-cell foam tape, 0.5 mm thick, 4 to 5 mm wide, 0.3 m",
-                    "1",
-                    "open",
-                    "open",
-                    "between the glass of the display and its plate"
-                ],
-                [
-                    "Cable ties HellermannTyton T18R-BK (111-01910), 100 × 2.5 mm, sold from 100",
-                    "1 pack",
-                    "TME",
-                    "9.10",
-                    "cables of the button plates on the bridges of the side walls, the loops of the motor leads"
-                ],
-                [
-                    "Grease, a little, for example silicone or lithium grease",
-                    "1",
-                    "at hand",
-                    "",
-                    "holds washers and nuts in place while the lever is put together"
-                ],
-                [
-                    "USB cable GOOBAY-73954, USB-C to USB-C, 2 m, USB 2.0, 60 W",
-                    "2",
-                    "TME",
-                    "34.74",
-                    "charger to POWER, computer to DATA"
-                ],
-                [
-                    "Raspberry Pi Pico 2 W with headers (a Pico 2 with headers works too, without Wi-Fi)",
-                    "1",
-                    "open",
-                    "open",
-                    "main board"
-                ],
-                [
-                    "USB-C charger with Power Delivery, 20 V and 1.5 A or more, 2.25 A for three motor levers (the 20 V must stand in its list of outputs), for example IKEA SJÖSS 65 W",
-                    "1",
-                    "open",
-                    "open",
-                    "the desk"
-                ],
-                [
-                    "Wire 26 AWG in ten colours, 5 m each, instead of the finished cables",
-                    "1 set",
-                    "open",
-                    "open",
-                    "cables, way B only"
-                ],
-                [
-                    "Filament Creality Hyper PETG-CF, Dusk Blue, 1 kg, with carbon fibre",
-                    "2",
-                    "noto3d.pl",
-                    "65.85",
-                    "housings, side covers, upper part with the display, all three panels: about 1.5 kg"
-                ],
-                [
-                    "Nozzle 0.4 mm of hardened steel for the printer, if it has none",
-                    "1",
-                    "open",
-                    "open",
-                    "the carbon fibre of the blue filament wears out an ordinary nozzle"
-                ],
-                [
-                    "Filament PETG, black, 1 kg",
-                    "1",
-                    "open",
-                    "open",
-                    "all other printed parts but the frame, and the test pieces T2 and T3: about 0.75 kg"
-                ],
-                [
-                    "Filament ASA, black, 1 kg",
-                    "1",
-                    "open",
-                    "open",
-                    "frame of both levers, and the test pieces T1 and T3"
-                ],
-                [
-                    "Filament PETG, a little white, red and yellow",
-                    "1 each",
-                    "open",
-                    "open",
-                    "letters, the cap of the T grip and the ring round CZUWAK"
-                ],
-                [
-                    "Label 70 × 40 mm, polyester film for laser printers, print `drawings/label.pdf` at 100 %",
-                    "1",
-                    "open",
-                    "open",
-                    "underside of the control module"
-                ],
-                [
-                    "Solder, lead-free, flux, isopropanol",
-                    "1 each",
-                    "open",
-                    "open",
-                    "switches and encoders"
-                ],
-                [
-                    "Steel balls, 1.2 kg",
-                    "1",
-                    "open",
-                    "open",
-                    "only for the optional ballast box"
-                ]
-            ]
-        },
-        "Together 230.58 PLN net. Rows marked open are not in the sum."
+    [
+     "`friction-pad-x2.step`",
+     "2",
+     "0.3",
+     "0 h 03",
+     "-"
     ],
-    "cuts": [
-        {
-            "head": [
-                "Cable",
-                "From",
-                "To",
-                "Wires",
-                "Housings",
-                "Cables",
-                "Route in the model mm",
-                "Cut to mm"
-            ],
-            "rows": [
-                [
-                    "panel",
-                    "main J5",
-                    "panel J1",
-                    "9",
-                    "PHR-9 × 2",
-                    "1",
-                    "134",
-                    "150"
-                ],
-                [
-                    "display",
-                    "knobs J2",
-                    "display",
-                    "8",
-                    "PHR-8 × 1",
-                    "1",
-                    "52",
-                    "70"
-                ],
-                [
-                    "lid",
-                    "lever J3",
-                    "lid J1",
-                    "8",
-                    "PHR-8 × 2",
-                    "2",
-                    "182",
-                    "200"
-                ],
-                [
-                    "ribbon",
-                    "main J2 or J7",
-                    "lever J2 or J1",
-                    "10",
-                    "T812110A101CEU × 2",
-                    "2",
-                    "94",
-                    "110"
-                ],
-                [
-                    "knobs",
-                    "main J6",
-                    "knobs J1",
-                    "16",
-                    "T812116A101CEU × 2",
-                    "1",
-                    "222",
-                    "240"
-                ],
-                [
-                    "motor",
-                    "motor",
-                    "lever J4",
-                    "4",
-                    "XHP-4 × 1",
-                    "2",
-                    "213",
-                    "230"
-                ],
-                [
-                    "encoder",
-                    "motor",
-                    "lever J5",
-                    "8",
-                    "XHP-8 × 1",
-                    "2",
-                    "238",
-                    "260"
-                ],
-                [
-                    "sensor",
-                    "motor",
-                    "lever J6",
-                    "2",
-                    "PHR-2 × 1",
-                    "2",
-                    "181",
-                    "200"
-                ]
-            ]
-        }
+    [
+     "`spacer-x6.step`",
+     "6",
+     "0.7",
+     "0 h 03",
+     "-"
     ],
-    "cables": [
-        "**panel**, main J5 → panel J1, 134 mm along the wires",
-        {
-            "head": ["Pin", "1", "2", "3", "4", "5", "6", "7", "8", "9"],
-            "rows": [
-                [
-                    "Wire",
-                    "red",
-                    "black",
-                    "orange",
-                    "black",
-                    "white",
-                    "black",
-                    "green",
-                    "black",
-                    "yellow"
-                ],
-                [
-                    "Signal",
-                    "+12 V",
-                    "GND",
-                    "+3.3 V",
-                    "GND",
-                    "SDA0",
-                    "GND",
-                    "SCL0",
-                    "GND",
-                    "PANEL_INT"
-                ]
-            ]
-        },
-        "**display**, knobs J2 → display socket, 52 mm along the wires",
-        {
-            "head": ["Pin", "1", "2", "3", "4", "5", "6", "7", "8"],
-            "rows": [
-                [
-                    "Wire",
-                    "red",
-                    "black",
-                    "yellow",
-                    "blue",
-                    "green",
-                    "orange",
-                    "white",
-                    "violet"
-                ],
-                [
-                    "Signal",
-                    "+3.3 V",
-                    "GND",
-                    "LCD_CLK",
-                    "LCD_DIN",
-                    "TFT_DC",
-                    "TFT_CS",
-                    "TFT_RST",
-                    "TFT_BL"
-                ]
-            ]
-        },
-        "**lid**, lever J3 → lid J1, 182 mm along the wires",
-        {
-            "head": ["Pin", "1", "2", "3", "4", "5", "6", "7", "8"],
-            "rows": [
-                [
-                    "Wire",
-                    "white",
-                    "yellow",
-                    "green",
-                    "blue",
-                    "orange",
-                    "violet",
-                    "black",
-                    "red"
-                ],
-                [
-                    "Signal",
-                    "IN1",
-                    "IN2",
-                    "IN3",
-                    "OUT1",
-                    "OUT2",
-                    "OUT3",
-                    "GND",
-                    "+12 V"
-                ]
-            ]
-        }
+    [
+     "`stem-h60-x2.step`",
+     "2",
+     "13",
+     "1 h 05",
+     "brim 5 mm"
     ],
-    "faults": [
-        {
-            "head": ["On the display", "What it means", "What to do"],
-            "rows": [
-                [
-                    "moduł nie odpowiada / module is silent",
-                    "The lever board does not answer.",
-                    "Unplug the desk. Check the ribbon, with its red wire on pin 1, and the switch MODULE NO of the lever board: first module 1 on and 2 off, second module 1 off and 2 on. Without the green lamps 20V and 3V3 on the board it has no supply."
-                ],
-                [
-                    "zakłócenia na taśmie / errors on the ribbon",
-                    "The answers of the lever board are damaged.",
-                    "Two lever boards on one side with the same number answer together: check the switch MODULE NO of both. With one board check the plugs of the ribbon."
-                ],
-                [
-                    "układ silnika odmawia / motor chip refuses",
-                    "The motor chip does not take a setting.",
-                    "Restart the desk. If this stays, note the number behind it: it names the setting."
-                ],
-                [
-                    "zwarcie silnika / motor is shorted",
-                    "The motor chip found a short circuit at the motor. The lever has no force until the desk starts again.",
-                    "Unplug the desk. Check the plug MOTOR and its four wires: about 2.3 ohms between red and black and between yellow and blue, nothing between the pairs."
-                ],
-                [
-                    "silnik jest za gorący / motor is too hot",
-                    "The motor is too hot, so the lever has no force. The angle still counts.",
-                    "Let it cool down. If this comes back, something rubs: move the lever with the desk unplugged."
-                ],
-                [
-                    "układ za gorący / motor chip is too hot",
-                    "The motor chip is too hot, so the lever has no force.",
-                    "Let the desk cool down, then start it again."
-                ],
-                [
-                    "czujnik temp. odłączony / temp. sensor is open",
-                    "The wire of the temperature sensor is broken, so the lever has no force. The angle still counts.",
-                    "Unplug the desk. Check the plug MOTOR TEMP: 8 to 15 kilohms between its two wires."
-                ],
-                [
-                    "zwarty czujnik temp. / temp. sensor is shorted",
-                    "The temperature sensor is shorted, or the motor is far too hot. The lever has no force.",
-                    "Unplug the desk and let the motor cool down. Then check the plug MOTOR TEMP: 8 to 15 kilohms between its two wires."
-                ],
-                [
-                    "brak znaku zera / no zero mark",
-                    "The lever went from stop to stop without passing the zero mark of its encoder.",
-                    "Unplug the desk. Move the belt by one tooth on the small pulley, either way: then the mark lies in the travel. Store the range of the lever again afterwards. If that does not help, check the plug ENCODER."
-                ],
-                [
-                    "puść dźwignię / let go of the lever",
-                    "Something held the lever while it looked for its zero.",
-                    "Let go of it: it tries again after ten seconds. If nobody touched it, unplug the desk and check the plugs MOTOR and ENCODER."
-                ],
-                [
-                    "ruch w złą stronę / moves the wrong way",
-                    "The lever moved against its motor.",
-                    "Let go of it: it tries again after ten seconds. If nobody touched it, unplug the desk and check the plugs MOTOR and ENCODER."
-                ],
-                [
-                    "zły zakres, kalibruj / wrong range, calibrate",
-                    "The stored range is not the travel between the two hard stops, so the lever has no force.",
-                    "Store both ends again, right at the stops."
-                ],
-                [
-                    "szuka zera od nowa / looks for zero again",
-                    "The motor chip lost the angle and starts again.",
-                    "If this comes back, check the plugs ENCODER and MOTOR and the ribbon."
-                ],
-                [
-                    "za słaba ładowarka / charger too weak",
-                    "The charger is too weak for one more motor.",
-                    "Three motors need a USB-C charger with 20 V and 2.25 A (45 W), four need 3 A (60 W)."
-                ]
-            ]
-        }
+    [
+     "`grip-g3-t.step`",
+     "1",
+     "39",
+     "1 h 04",
+     "brim 4 mm, supports everywhere, 20°"
     ],
-    "order": [
-        {
-            "head": [
-                "Board",
-                "Parts from JLCPCB",
-                "Size mm",
-                "Layers",
-                "Side of the parts",
-                "The desk needs"
-            ],
-            "rows": [
-                ["`panel`", "46", "130.0 × 86.0", "2", "back", "1"],
-                ["`knobs`", "21", "25.3 × 57.2", "2", "back", "1"],
-                ["`lid`", "1", "77.0 × 20.9", "2", "back", "2"],
-                ["`main`", "121", "90.0 × 85.5", "2", "front", "1"],
-                ["`lever`", "105", "80.0 × 56.0", "4", "front", "2"]
-            ]
-        }
+    [
+     "`grip-g3-cap.step`",
+     "1",
+     "1",
+     "0 h 05",
+     "-"
     ],
-    "offer": [
-        "JLCPCB, 2026-12-28, boards for two desks, five bare boards of each. Without the motor chips, customs and VAT.",
-        {
-            "head": [
-                "Board",
-                "Fitted",
-                "Five boards",
-                "Fitting and parts",
-                "Together"
-            ],
-            "rows": [
-                ["`main` r10", "2", "3.30 USD", "138.00 USD", "141.30 USD"],
-                ["`lever` r5", "4", "33.20 USD", "158.24 USD", "191.44 USD"],
-                ["`panel` r1", "2", "10.80 USD", "36.12 USD", "46.92 USD"],
-                ["`knobs` r3", "2", "5.10 USD", "21.10 USD", "26.20 USD"],
-                ["`lid` r2", "5", "5.10 USD", "5.86 USD", "10.96 USD"],
-                ["all", "", "57.50 USD", "359.32 USD", "416.82 USD"]
-            ]
-        },
-        "DHL Express for all of them is 52.61 USD more."
+    [
+     "`grip-g2-ball.step`",
+     "1",
+     "24",
+     "0 h 43",
+     "brim 4 mm"
+    ],
+    [
+     "`grip-g2-cap.step`",
+     "1",
+     "1",
+     "0 h 05",
+     "-"
+    ],
+    [
+     "`panel-n1-impuls-drive.step`",
+     "1",
+     "33",
+     "0 h 56",
+     "-"
+    ],
+    [
+     "`panel-n7-train-brake.step`",
+     "1",
+     "33",
+     "0 h 56",
+     "-"
+    ],
+    [
+     "`panel-n8-control.step`",
+     "1",
+     "52",
+     "1 h 29",
+     "-"
+    ],
+    [
+     "`direction-plate.step`",
+     "1",
+     "12",
+     "0 h 28",
+     "-"
+    ],
+    [
+     "`start-plate.step`",
+     "1",
+     "12",
+     "0 h 28",
+     "-"
+    ],
+    [
+     "`alerter-ring.step`",
+     "1",
+     "0.4",
+     "0 h 03",
+     "-"
+    ],
+    [
+     "`display-plate.step`",
+     "1",
+     "25",
+     "0 h 53",
+     "-"
+    ],
+    [
+     "`display-holder-x4.step`",
+     "4",
+     "0.7",
+     "0 h 04",
+     "-"
     ]
+   ]
+  },
+  "Together 2631 g and 63 h 54 for the desk of three modules, without the time for changing plates.",
+  "Test pieces and the optional ballast box:",
+  {
+   "head": [
+    "File in `print/`",
+    "Pieces",
+    "g each",
+    "Time each",
+    "Settings"
+   ],
+   "rows": [
+    [
+     "`test-t1-bearing-seats.step`",
+     "1",
+     "26",
+     "0 h 51",
+     "-"
+    ],
+    [
+     "`test-t2-stem-sockets.step`",
+     "1",
+     "20",
+     "0 h 38",
+     "-"
+    ],
+    [
+     "`test-t3-nuts-and-inserts.step`",
+     "1",
+     "25",
+     "0 h 46",
+     "-"
+    ],
+    [
+     "`optional-ballast-box.step`",
+     "1",
+     "72",
+     "1 h 52",
+     "-"
+    ],
+    [
+     "`optional-ballast-lid.step`",
+     "1",
+     "32",
+     "0 h 39",
+     "-"
+    ]
+   ]
+  }
+ ],
+ "pins": [
+  {
+   "head": [
+    "Pin",
+    "Net",
+    "Pin",
+    "Net"
+   ],
+   "rows": [
+    [
+     "GP0",
+     "BUZZER",
+     "GP13",
+     "TFT_DC"
+    ],
+    [
+     "GP1",
+     "MENU_B",
+     "GP14",
+     "RUN1"
+    ],
+    [
+     "GP2",
+     "MENU_A",
+     "GP15",
+     "RUN2"
+    ],
+    [
+     "GP3",
+     "DE1",
+     "GP16",
+     "TX0"
+    ],
+    [
+     "GP4",
+     "TX1",
+     "GP17",
+     "RX0"
+    ],
+    [
+     "GP5",
+     "RX1",
+     "GP18",
+     "DE0"
+    ],
+    [
+     "GP6",
+     "LIGHT_SW",
+     "GP19",
+     "TFT_CS"
+    ],
+    [
+     "GP7",
+     "LAMP_EN",
+     "GP20",
+     "SDA0"
+    ],
+    [
+     "GP8",
+     "LIGHT_B",
+     "GP21",
+     "SCL0"
+    ],
+    [
+     "GP9",
+     "LIGHT_A",
+     "GP22",
+     "PANEL_INT"
+    ],
+    [
+     "GP10",
+     "TFT_BL",
+     "GP26",
+     "PICO_CLK"
+    ],
+    [
+     "GP11",
+     "MENU_SW",
+     "GP27",
+     "PICO_DIN"
+    ],
+    [
+     "GP12",
+     "SD_DO",
+     "GP28",
+     "VBUS_SENSE"
+    ]
+   ]
+  }
+ ],
+ "ribbon": [
+  {
+   "head": [
+    "Pin",
+    "Signal",
+    "Left, main J2",
+    "Right, main J7"
+   ],
+   "rows": [
+    [
+     "1",
+     "20V",
+     "+20V_L",
+     "+20V_R"
+    ],
+    [
+     "2",
+     "GND",
+     "GND",
+     "GND"
+    ],
+    [
+     "3",
+     "12V",
+     "+12 V",
+     "+12 V"
+    ],
+    [
+     "4",
+     "GND",
+     "GND",
+     "GND"
+    ],
+    [
+     "5",
+     "RUN1",
+     "RUN1_L",
+     "RUN1_R"
+    ],
+    [
+     "6",
+     "GND",
+     "GND",
+     "GND"
+    ],
+    [
+     "7",
+     "RUN2",
+     "RUN2_L",
+     "RUN2_R"
+    ],
+    [
+     "8",
+     "GND",
+     "GND",
+     "GND"
+    ],
+    [
+     "9",
+     "A",
+     "RS_A0",
+     "RS_A1"
+    ],
+    [
+     "10",
+     "B",
+     "RS_B0",
+     "RS_B1"
+    ]
+   ]
+  }
+ ],
+ "wide": [
+  {
+   "head": [
+    "Pin",
+    "Signal",
+    "Pin",
+    "Signal"
+   ],
+   "rows": [
+    [
+     "1",
+     "+3V3",
+     "9",
+     "TFT_BL"
+    ],
+    [
+     "2",
+     "GND",
+     "10",
+     "LIGHT_A"
+    ],
+    [
+     "3",
+     "TFT_CLK",
+     "11",
+     "LIGHT_B"
+    ],
+    [
+     "4",
+     "GND",
+     "12",
+     "LIGHT_SW"
+    ],
+    [
+     "5",
+     "TFT_DIN",
+     "13",
+     "MENU_A"
+    ],
+    [
+     "6",
+     "TFT_DC",
+     "14",
+     "MENU_B"
+    ],
+    [
+     "7",
+     "TFT_CS",
+     "15",
+     "MENU_SW"
+    ],
+    [
+     "8",
+     "TFT_RST",
+     "16",
+     "GND"
+    ]
+   ]
+  }
+ ],
+ "lever": [
+  {
+   "head": [
+    "Plug",
+    "Pin",
+    "Function",
+    "TMC9660"
+   ],
+   "rows": [
+    [
+     "BUTTONS (J3)",
+     "1",
+     "contact",
+     "GPIO10"
+    ],
+    [
+     "BUTTONS (J3)",
+     "2",
+     "contact",
+     "GPIO15"
+    ],
+    [
+     "BUTTONS (J3)",
+     "3",
+     "contact",
+     "GPIO16"
+    ],
+    [
+     "BUTTONS (J3)",
+     "4",
+     "lamp",
+     "GPIO2"
+    ],
+    [
+     "BUTTONS (J3)",
+     "5",
+     "lamp",
+     "GPIO3"
+    ],
+    [
+     "BUTTONS (J3)",
+     "6",
+     "lamp",
+     "GPIO4"
+    ],
+    [
+     "ENCODER (J5)",
+     "3, 4",
+     "channel A",
+     "GPIO17"
+    ],
+    [
+     "ENCODER (J5)",
+     "5, 6",
+     "channel B",
+     "GPIO13"
+    ],
+    [
+     "ENCODER (J5)",
+     "7, 8",
+     "zero mark",
+     "GPIO14"
+    ]
+   ]
+  }
+ ],
+ "panel": [
+  {
+   "head": [
+    "Button",
+    "Contact, MCP23017",
+    "Lamp, TLC59108F"
+   ],
+   "rows": [
+    [
+     "CRUISE",
+     "GPB0",
+     "U3 OUT7"
+    ],
+    [
+     "SHUNT",
+     "GPB1",
+     "U3 OUT0"
+    ],
+    [
+     "DOOR_R",
+     "GPB3",
+     "U3 OUT2"
+    ],
+    [
+     "DOOR_C",
+     "GPB4",
+     "U3 OUT5"
+    ],
+    [
+     "SAND",
+     "GPB5",
+     "U3 OUT3"
+    ],
+    [
+     "HORN2",
+     "GPB6",
+     "U3 OUT4"
+    ],
+    [
+     "HORN1",
+     "GPA0",
+     "U2 OUT3"
+    ],
+    [
+     "ACK",
+     "GPA1",
+     "U2 OUT4"
+    ],
+    [
+     "DOOR_L",
+     "GPA2",
+     "U2 OUT2"
+    ],
+    [
+     "ETCS",
+     "GPA3",
+     "U2 OUT5"
+    ],
+    [
+     "SPRING",
+     "GPA5",
+     "U2 OUT7"
+    ],
+    [
+     "RELEASE",
+     "GPA6",
+     "U2 OUT0"
+    ]
+   ]
+  }
+ ],
+ "boards": [
+  {
+   "head": [
+    "Board",
+    "Size mm",
+    "Module",
+    "Title"
+   ],
+   "rows": [
+    [
+     "`panel`",
+     "130.0 × 86.0",
+     "control",
+     "Control module, panel with all twelve buttons"
+    ],
+    [
+     "`knobs`",
+     "25.3 × 57.2",
+     "control",
+     "Control module, knob board"
+    ],
+    [
+     "`lid`",
+     "77.0 × 20.9",
+     "lever",
+     "Lever module, three buttons on the slope"
+    ],
+    [
+     "`main`",
+     "90.0 × 85.5",
+     "control",
+     "Control module, main board with supply and Pico"
+    ],
+    [
+     "`lever`",
+     "80.0 × 56.0",
+     "lever",
+     "Lever module, motor drive, encoder and buttons"
+    ]
+   ]
+  }
+ ],
+ "placement": [
+  "**panel**",
+  {
+   "head": [
+    "Ref",
+    "Value",
+    "Order number",
+    "Side",
+    "Which way round"
+   ],
+   "rows": [
+    [
+     "C1, C2, C3, C11, C12, C13, C14, C15, C16, C17, C18, C19, C20, C21, C22",
+     "100n",
+     "CC0805KRX7R9BB104",
+     "back",
+     "either way"
+    ],
+    [
+     "C4",
+     "10u",
+     "CL21A106KAYNNNE",
+     "back",
+     "either way"
+    ],
+    [
+     "D11",
+     "LED green",
+     "Kento KT-0805G",
+     "back",
+     "bar of the diode at the printed bar"
+    ],
+    [
+     "J1",
+     "TO MAIN",
+     "JST B9B-PH-K-S",
+     "back",
+     "pin 1 at the printed dot, the deeper side of the plug at the double line"
+    ],
+    [
+     "R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12",
+     "3k3",
+     "0805W8F3301T5E",
+     "back",
+     "either way"
+    ],
+    [
+     "R21, R22, R23, R24, R25, R26, R27, R28, R29, R30, R31, R32",
+     "330",
+     "0805W8F3300T5E",
+     "back",
+     "either way"
+    ],
+    [
+     "R71",
+     "1k5",
+     "0805W8F1501T5E",
+     "back",
+     "either way"
+    ],
+    [
+     "SW1",
+     "CZUWAK/SHP",
+     "ONPOW GQ16F-10E/J/Y/12V/A",
+     "front",
+     "lamp pin + of the button at the printed +"
+    ],
+    [
+     "SW2",
+     "SYRENA 1",
+     "ONPOW GQ16F-10E/J/W/12V/A",
+     "front",
+     "lamp pin + of the button at the printed +"
+    ],
+    [
+     "SW3",
+     "SYRENA 2",
+     "ONPOW GQ16F-10E/J/W/12V/A",
+     "front",
+     "lamp pin + of the button at the printed +"
+    ],
+    [
+     "SW4",
+     "PIASEK",
+     "ONPOW GQ16F-10E/J/W/12V/A",
+     "front",
+     "lamp pin + of the button at the printed +"
+    ],
+    [
+     "SW5",
+     "ETCS",
+     "ONPOW GQ16F-10E/J/B/12V/A",
+     "front",
+     "lamp pin + of the button at the printed +"
+    ],
+    [
+     "SW6",
+     "DRZWI L",
+     "ONPOW GQ16F-10E/J/W/12V/A",
+     "front",
+     "lamp pin + of the button at the printed +"
+    ],
+    [
+     "SW7",
+     "ZAMKNIJ",
+     "ONPOW GQ16F-10E/J/R/12V/A",
+     "front",
+     "lamp pin + of the button at the printed +"
+    ],
+    [
+     "SW8",
+     "DRZWI P",
+     "ONPOW GQ16F-10E/J/W/12V/A",
+     "front",
+     "lamp pin + of the button at the printed +"
+    ],
+    [
+     "SW9",
+     "HAM. SPR.",
+     "ONPOW GQ16F-10E/J/W/12V/A",
+     "front",
+     "lamp pin + of the button at the printed +"
+    ],
+    [
+     "SW10",
+     "ODBL. HAM.",
+     "ONPOW GQ16F-10E/J/W/12V/A",
+     "front",
+     "lamp pin + of the button at the printed +"
+    ],
+    [
+     "SW11",
+     "TEMPOMAT",
+     "ONPOW GQ16F-10E/J/W/12V/A",
+     "front",
+     "lamp pin + of the button at the printed +"
+    ],
+    [
+     "SW12",
+     "MANEWRY",
+     "ONPOW GQ16F-10E/J/W/12V/A",
+     "front",
+     "lamp pin + of the button at the printed +"
+    ],
+    [
+     "U1",
+     "MCP23017-E/SO",
+     "Microchip MCP23017-E/SO",
+     "back",
+     "pin 1 mark of the chip (dot or notch) at the printed dot"
+    ],
+    [
+     "U2, U3",
+     "TLC59108F",
+     "Texas Instruments TLC59108FIPWR",
+     "back",
+     "pin 1 mark of the chip at the printed dot"
+    ]
+   ]
+  },
+  "**knobs**",
+  {
+   "head": [
+    "Ref",
+    "Value",
+    "Order number",
+    "Side",
+    "Which way round"
+   ],
+   "rows": [
+    [
+     "C1, C13, C23",
+     "100n",
+     "CC0603KRX7R9BB104",
+     "back",
+     "either way"
+    ],
+    [
+     "C2",
+     "10u",
+     "CL21A106KAYNNNE",
+     "back",
+     "either way"
+    ],
+    [
+     "C11, C12, C21, C22",
+     "10n",
+     "0603B103K500NT",
+     "back",
+     "either way"
+    ],
+    [
+     "D11",
+     "LED green",
+     "Kento KT-0805G",
+     "back",
+     "bar of the diode at the printed bar"
+    ],
+    [
+     "J1",
+     "TO MAIN",
+     "Amphenol T821116A1S100CEU",
+     "back",
+     "slot of the box at the gap in the printed outline"
+    ],
+    [
+     "J2",
+     "DISPLAY",
+     "JST S8B-PH-K-S",
+     "back",
+     "pin 1 at the printed dot, the opening at the double line"
+    ],
+    [
+     "R1, R2",
+     "47",
+     "0603WAF470JT5E",
+     "back",
+     "either way"
+    ],
+    [
+     "R11, R12, R13, R21, R22, R23",
+     "330",
+     "0603WAF3300T5E",
+     "back",
+     "either way"
+    ],
+    [
+     "R71",
+     "1k5",
+     "0805W8F1501T5E",
+     "back",
+     "either way"
+    ],
+    [
+     "SW1",
+     "HEADLIGHTS",
+     "Bourns PEC11R-4220K-S0024",
+     "front",
+     "fits one way only"
+    ],
+    [
+     "SW2",
+     "MENU",
+     "Bourns PEC11R-4220K-S0024",
+     "front",
+     "fits one way only"
+    ],
+    [
+     "U1",
+     "74LVC2G17",
+     "Texas Instruments SN74LVC2G17DBVR",
+     "back",
+     "pin 1 mark of the chip at the printed dot"
+    ]
+   ]
+  },
+  "**lid**",
+  {
+   "head": [
+    "Ref",
+    "Value",
+    "Order number",
+    "Side",
+    "Which way round"
+   ],
+   "rows": [
+    [
+     "J1",
+     "TO LEVER",
+     "JST S8B-PH-K-S",
+     "back",
+     "pin 1 at the printed dot, the opening at the double line"
+    ],
+    [
+     "SW1",
+     "TYL",
+     "ONPOW GQ16F-10E/J/W/12V/A",
+     "front",
+     "lamp pin + of the button at the printed +"
+    ],
+    [
+     "SW2",
+     "0",
+     "ONPOW GQ16F-10E/J/W/12V/A",
+     "front",
+     "lamp pin + of the button at the printed +"
+    ],
+    [
+     "SW3",
+     "PRZOD",
+     "ONPOW GQ16F-10E/J/W/12V/A",
+     "front",
+     "lamp pin + of the button at the printed +"
+    ]
+   ]
+  },
+  "**main**",
+  {
+   "head": [
+    "Ref",
+    "Value",
+    "Order number",
+    "Side",
+    "Which way round"
+   ],
+   "rows": [
+    [
+     "A1",
+     "Pico 2",
+     "Harwin M20-7822046",
+     "front",
+     "two strips of 20; the USB socket of the Pico at the printed USB"
+    ],
+    [
+     "BZ1",
+     "MLT-8530",
+     "Huaneng MLT-8530",
+     "front",
+     "the leg + at the printed dot, the opening for the sound on the side away from it"
+    ],
+    [
+     "C1, C2, C6, C15, C20, C21, C63",
+     "1u 50V",
+     "CL21B105KBFNNNE",
+     "front",
+     "either way"
+    ],
+    [
+     "C3, C4",
+     "10u 50V",
+     "Murata GRM32ER71H106KA12L",
+     "front",
+     "either way"
+    ],
+    [
+     "C5, C24",
+     "220n",
+     "CL21B224KBFNNNE",
+     "front",
+     "either way"
+    ],
+    [
+     "C7, C8, C10, C11",
+     "22u 25V",
+     "Murata GRM32ER71E226KE15L",
+     "front",
+     "either way"
+    ],
+    [
+     "C14, C16, C17, C18, C30, C31, C33, C40, C41",
+     "100n",
+     "CC0805KRX7R9BB104",
+     "front",
+     "either way"
+    ],
+    [
+     "C19, C36",
+     "10n",
+     "CL21B103KBANNNC",
+     "front",
+     "either way"
+    ],
+    [
+     "C28",
+     "2u2 50V",
+     "CL21A225KBQNNNE",
+     "front",
+     "either way"
+    ],
+    [
+     "C32, C34, C61, C62",
+     "10u",
+     "CL21A106KAYNNNE",
+     "front",
+     "either way"
+    ],
+    [
+     "C35",
+     "22u 10V",
+     "Kyocera AVX TAJA226K010RNJ",
+     "front",
+     "bar of the part at the printed +"
+    ],
+    [
+     "C60",
+     "10u 25V",
+     "CL21A106KAYNNNE",
+     "front",
+     "either way"
+    ],
+    [
+     "D1, D6",
+     "SS34",
+     "hongjiacheng SS34B",
+     "front",
+     "bar of the diode at the printed bar"
+    ],
+    [
+     "D3",
+     "SMBJ20A",
+     "Littelfuse SMBJ20A",
+     "front",
+     "bar of the diode at the printed bar"
+    ],
+    [
+     "D4",
+     "ESDA25L",
+     "STMicroelectronics ESDA25L",
+     "front",
+     "fits one way only"
+    ],
+    [
+     "D5",
+     "SMBJ5.0A",
+     "hongjiacheng SMBJ5.0A",
+     "front",
+     "bar of the diode at the printed bar"
+    ],
+    [
+     "D7",
+     "1N4148W",
+     "ST Semtech 1N4148W",
+     "front",
+     "bar at the printed bar"
+    ],
+    [
+     "D11, D12, D13, D14",
+     "LED green",
+     "Kento KT-0805G",
+     "front",
+     "bar of the diode at the printed bar"
+    ],
+    [
+     "F1",
+     "3A 24V",
+     "Bel Fuse 0ZCF0300BF2C",
+     "front",
+     "either way"
+    ],
+    [
+     "F2, F3",
+     "1.1A 33V",
+     "Littelfuse 1812L110/33MR",
+     "front",
+     "either way"
+    ],
+    [
+     "J1",
+     "POWER",
+     "GCT USB4105-GF-A-060",
+     "front",
+     "fits one way only"
+    ],
+    [
+     "J2",
+     "BUS LEFT",
+     "Amphenol T821110A1S100CEU",
+     "front",
+     "slot of the box at the gap in the printed outline"
+    ],
+    [
+     "J4",
+     "DATA",
+     "GCT USB4105-GF-A-060",
+     "front",
+     "fits one way only"
+    ],
+    [
+     "J5",
+     "BUTTON PANEL",
+     "JST B9B-PH-K-S",
+     "front",
+     "pin 1 at the printed dot, the deeper side of the plug at the double line"
+    ],
+    [
+     "J6",
+     "DISPLAY AND KNOBS",
+     "Amphenol T821116A1S100CEU",
+     "front",
+     "slot of the box at the gap in the printed outline"
+    ],
+    [
+     "J7",
+     "BUS RIGHT",
+     "Amphenol T821110A1S100CEU",
+     "front",
+     "slot of the box at the gap in the printed outline"
+    ],
+    [
+     "J8",
+     "CARD",
+     "Hirose DM3AT-SF-PEJM5",
+     "front",
+     "the opening for the card at the edge of the board"
+    ],
+    [
+     "Q2",
+     "SI4435DDY",
+     "Vishay SI4435DDY-T1-GE3",
+     "front",
+     "pin 1 mark of the chip (dot or notch) at the printed dot"
+    ],
+    [
+     "Q3",
+     "AO3400A",
+     "Alpha Omega AO3400A",
+     "front",
+     "fits one way only"
+    ],
+    [
+     "R1",
+     "470",
+     "0805W8F4700T5E",
+     "front",
+     "either way"
+    ],
+    [
+     "R2",
+     "1k",
+     "0805W8F1001T5E",
+     "front",
+     "either way"
+    ],
+    [
+     "R3",
+     "68k 1%",
+     "0805W8F6802T5E",
+     "front",
+     "either way"
+    ],
+    [
+     "R4, R8, R16, R17, R20, R33",
+     "10k 1%",
+     "0805W8F1002T5E",
+     "front",
+     "either way"
+    ],
+    [
+     "R5, R15, R35",
+     "100k",
+     "0805W8F1003T5E",
+     "front",
+     "either way"
+    ],
+    [
+     "R6, R34",
+     "22k",
+     "0805W8F2202T5E",
+     "front",
+     "either way"
+    ],
+    [
+     "R7",
+     "130k 1%",
+     "0603WAF1303T5E",
+     "front",
+     "either way"
+    ],
+    [
+     "R9",
+     "100k 1%",
+     "0805W8F1003T5E",
+     "front",
+     "either way"
+    ],
+    [
+     "R10",
+     "9k1 1%",
+     "0805W8F9101T5E",
+     "front",
+     "either way"
+    ],
+    [
+     "R12",
+     "30k 1%",
+     "0805W8F3002T5E",
+     "front",
+     "either way"
+    ],
+    [
+     "R13",
+     "7k5 1%",
+     "0805W8F7501T5E",
+     "front",
+     "either way"
+    ],
+    [
+     "R14, R23, R24, R27, R30, R73, R82",
+     "3k3",
+     "0805W8F3301T5E",
+     "front",
+     "either way"
+    ],
+    [
+     "R18, R36",
+     "4k7",
+     "0805W8F4701T5E",
+     "front",
+     "either way"
+    ],
+    [
+     "R21, R22, R74",
+     "1k5",
+     "0805W8F1501T5E",
+     "front",
+     "either way"
+    ],
+    [
+     "R31, R32",
+     "5k1 1%",
+     "0805W8F5101T5E",
+     "front",
+     "either way"
+    ],
+    [
+     "R37, R38, R47, R48, R81",
+     "150",
+     "0805W8F1500T5E",
+     "front",
+     "either way"
+    ],
+    [
+     "R40, R41",
+     "120",
+     "0805W8F1200T5E",
+     "front",
+     "either way"
+    ],
+    [
+     "R50, R51, R60, R61",
+     "330",
+     "0805W8F3300T5E",
+     "front",
+     "either way"
+    ],
+    [
+     "R71, R72, R83, R84",
+     "10k",
+     "0805W8F1002T5E",
+     "front",
+     "either way"
+    ],
+    [
+     "R80",
+     "10",
+     "HP06W2F100JT5E",
+     "front",
+     "either way"
+    ],
+    [
+     "RN1, RN2",
+     "4x 10k",
+     "UNI-ROYAL 4D03WGJ0103T5E",
+     "front",
+     "either way"
+    ],
+    [
+     "U1",
+     "STUSB4500",
+     "STMicroelectronics STUSB4500QTR",
+     "front",
+     "pin 1 mark of the chip at the printed dot"
+    ],
+    [
+     "U2, U3",
+     "TPSM33615",
+     "Texas Instruments TPSM33615RDNR",
+     "front",
+     "pin 1 mark of the module at the printed dot"
+    ],
+    [
+     "U4",
+     "TPS1H200A",
+     "Texas Instruments TPS1H200AQDGNRQ1",
+     "front",
+     "pin 1 mark of the chip at the printed dot"
+    ],
+    [
+     "U5, U10",
+     "SRV05-4",
+     "ProTek SRV05-4-P-T7",
+     "front",
+     "pin 1 mark of the chip at the printed dot"
+    ],
+    [
+     "U6, U7",
+     "SN65HVD75",
+     "Texas Instruments SN65HVD75DR",
+     "front",
+     "pin 1 mark of the chip (dot or notch) at the printed dot"
+    ],
+    [
+     "U8",
+     "TCA9534A",
+     "Texas Instruments TCA9534APWR",
+     "front",
+     "pin 1 mark of the chip at the printed dot"
+    ],
+    [
+     "U9",
+     "AMS1117-3.3",
+     "AMS AMS1117-3.3",
+     "front",
+     "fits one way only"
+    ],
+    [
+     "X1",
+     "USB D+",
+     "Xinyangze YZP0662-20138-01",
+     "front",
+     "either way, the spring side up"
+    ],
+    [
+     "X2",
+     "USB D-",
+     "Xinyangze YZP0662-20138-01",
+     "front",
+     "either way, the spring side up"
+    ]
+   ]
+  },
+  "**lever**",
+  {
+   "head": [
+    "Ref",
+    "Value",
+    "Order number",
+    "Side",
+    "Which way round"
+   ],
+   "rows": [
+    [
+     "C1, C24, C25, C34, C35, C36",
+     "100n",
+     "CC0603KRX7R9BB104",
+     "front",
+     "either way"
+    ],
+    [
+     "C2, C3, C4, C5, C6, C14, C16, C19",
+     "1u",
+     "CL10A105KB8NNNC",
+     "front",
+     "either way"
+    ],
+    [
+     "C7, C8, C12, C15",
+     "10u 50V",
+     "Murata GRM32ER71H106KA12L",
+     "front",
+     "either way"
+    ],
+    [
+     "C9, C10",
+     "10u 25V",
+     "CL21A106KAYNNNE",
+     "front",
+     "either way"
+    ],
+    [
+     "C11",
+     "220n",
+     "CL10B224KA8NNNC",
+     "front",
+     "either way"
+    ],
+    [
+     "C13, C20, C21",
+     "4u7",
+     "CL10A475KO8NNNC",
+     "front",
+     "either way"
+    ],
+    [
+     "C17, C18",
+     "10u",
+     "CL10A106KP8NNNC",
+     "front",
+     "either way"
+    ],
+    [
+     "C22",
+     "22u 10V",
+     "Kyocera AVX TAJA226K010RNJ",
+     "front",
+     "bar of the part at the printed +"
+    ],
+    [
+     "C23",
+     "10u",
+     "CL21A106KAYNNNE",
+     "front",
+     "either way"
+    ],
+    [
+     "C26, C30, C31, C32",
+     "100n",
+     "CC0805KRX7R9BB104",
+     "front",
+     "either way"
+    ],
+    [
+     "C27",
+     "100u 35V",
+     "KNSCHA RVE100UF35V67RV0072",
+     "front",
+     "black half of the can on the side away from the printed +"
+    ],
+    [
+     "C28",
+     "10n",
+     "0603B103K500NT",
+     "front",
+     "either way"
+    ],
+    [
+     "C29, C33",
+     "12p",
+     "CL10C120JB8NNNC",
+     "front",
+     "either way"
+    ],
+    [
+     "D1",
+     "SMBJ20A",
+     "Littelfuse SMBJ20A",
+     "front",
+     "bar of the diode at the printed bar"
+    ],
+    [
+     "D2",
+     "B5819W",
+     "JSCJ B5819W SL",
+     "front",
+     "bar at the printed bar"
+    ],
+    [
+     "D3, D4, D5",
+     "1N4148W",
+     "ST Semtech 1N4148W",
+     "front",
+     "bar at the printed bar"
+    ],
+    [
+     "D11, D12",
+     "LED green",
+     "Kento KT-0805G",
+     "front",
+     "bar of the diode at the printed bar"
+    ],
+    [
+     "D13",
+     "LED red",
+     "NationStar NCD0805R1",
+     "front",
+     "bar of the diode at the printed bar"
+    ],
+    [
+     "D14",
+     "LED yellow",
+     "Kento KT-0805Y",
+     "front",
+     "bar of the diode at the printed bar"
+    ],
+    [
+     "J1",
+     "BUS LEFT",
+     "Amphenol T821110A1S100CEU",
+     "front",
+     "slot of the box at the gap in the printed outline"
+    ],
+    [
+     "J2",
+     "BUS RIGHT",
+     "Amphenol T821110A1S100CEU",
+     "front",
+     "slot of the box at the gap in the printed outline"
+    ],
+    [
+     "J3",
+     "BUTTONS",
+     "JST B8B-PH-K-S",
+     "front",
+     "pin 1 at the printed dot, the deeper side of the plug at the double line"
+    ],
+    [
+     "J4",
+     "MOTOR",
+     "JST B4B-XH-A",
+     "front",
+     "pin 1 at the printed dot, the deeper side of the plug at the double line"
+    ],
+    [
+     "J5",
+     "ENCODER",
+     "JST B8B-XH-A",
+     "front",
+     "pin 1 at the printed dot, the deeper side of the plug at the double line"
+    ],
+    [
+     "J6",
+     "MOTOR TEMP",
+     "JST B2B-PH-K-S",
+     "front",
+     "pin 1 at the printed dot, the deeper side of the plug at the double line"
+    ],
+    [
+     "L1",
+     "33u 1.8A",
+     "Bourns SRN6045TA-330M",
+     "front",
+     "either way"
+    ],
+    [
+     "Q1, Q2, Q3, Q4",
+     "AO4882",
+     "Alpha Omega AO4882",
+     "front",
+     "pin 1 mark of the chip (dot or notch) at the printed dot"
+    ],
+    [
+     "Q5, Q6, Q7, Q9",
+     "NX3020NAK",
+     "Nexperia NX3020NAK",
+     "front",
+     "fits one way only"
+    ],
+    [
+     "Q8",
+     "IRLML0060",
+     "Infineon IRLML0060TRPBF",
+     "front",
+     "fits one way only"
+    ],
+    [
+     "Q10",
+     "SI2356DS",
+     "Vishay SI2356DS-T1-GE3",
+     "front",
+     "fits one way only"
+    ],
+    [
+     "R1, R2, R3, R4",
+     "50m 1%",
+     "TA-I RLM12FTCMR050",
+     "front",
+     "either way"
+    ],
+    [
+     "R6",
+     "130k 1%",
+     "0603WAF1303T5E",
+     "front",
+     "either way"
+    ],
+    [
+     "R7, R34, R35, R36, R40",
+     "10k 1%",
+     "0603WAF1002T5E",
+     "front",
+     "either way"
+    ],
+    [
+     "R8",
+     "13k 1%",
+     "0603WAF1302T5E",
+     "front",
+     "either way"
+    ],
+    [
+     "R9, R71",
+     "10k",
+     "0805W8F1002T5E",
+     "front",
+     "either way"
+    ],
+    [
+     "R20, R21, R22",
+     "3k3",
+     "0805W8F3301T5E",
+     "front",
+     "either way"
+    ],
+    [
+     "R23, R24, R25",
+     "330",
+     "0805W8F3300T5E",
+     "front",
+     "either way"
+    ],
+    [
+     "R26, R27, R30, R31",
+     "2k2 1%",
+     "0603WAF2201T5E",
+     "front",
+     "either way"
+    ],
+    [
+     "R33",
+     "1k 1%",
+     "0603WAF1001T5E",
+     "front",
+     "either way"
+    ],
+    [
+     "R37, R38, R39",
+     "47k 1%",
+     "0603WAF4702T5E",
+     "front",
+     "either way"
+    ],
+    [
+     "R41, R44",
+     "3k3 1%",
+     "0603WAF3301T5E",
+     "front",
+     "either way"
+    ],
+    [
+     "R42, R43, R45",
+     "33 2W",
+     "YAGEO RC2512FK-7W33RL",
+     "front",
+     "either way"
+    ],
+    [
+     "R72, R73, R74",
+     "1k5",
+     "0805W8F1501T5E",
+     "front",
+     "either way"
+    ],
+    [
+     "SW1",
+     "MODULE NO",
+     "Omron A6T-2104",
+     "front",
+     "the word ON on the switch on the side away from the dot"
+    ],
+    [
+     "U1",
+     "TMC9660",
+     "Analog Devices TMC9660ATB+T",
+     "front",
+     "pin 1 mark of the chip at the printed dot"
+    ],
+    [
+     "U3",
+     "AM26LV32E",
+     "Texas Instruments AM26LV32EIPWR",
+     "front",
+     "pin 1 mark of the chip at the printed dot"
+    ],
+    [
+     "U4",
+     "SN65HVD75",
+     "Texas Instruments SN65HVD75DR",
+     "front",
+     "pin 1 mark of the chip (dot or notch) at the printed dot"
+    ],
+    [
+     "U5",
+     "AMS1117-3.3",
+     "AMS AMS1117-3.3",
+     "front",
+     "fits one way only"
+    ],
+    [
+     "U6",
+     "TPS26625",
+     "Texas Instruments TPS26625DRCR",
+     "front",
+     "pin 1 mark of the chip at the printed dot"
+    ],
+    [
+     "U7",
+     "74LVC2G17",
+     "Texas Instruments SN74LVC2G17DBVR",
+     "front",
+     "pin 1 mark of the chip at the printed dot"
+    ],
+    [
+     "U8",
+     "M24C64",
+     "STMicroelectronics M24C64-RMN6TP",
+     "front",
+     "pin 1 mark of the chip (dot or notch) at the printed dot"
+    ],
+    [
+     "Y1",
+     "16 MHz",
+     "YXC X322516MLB4SI",
+     "front",
+     "long side as printed, turned by 180° it is the same"
+    ]
+   ]
+  }
+ ],
+ "electronics": [
+  {
+   "head": [
+    "Part",
+    "Order number",
+    "Control module",
+    "Lever module, each",
+    "Desk",
+    "Two desks",
+    "Fitted by JLCPCB as",
+    "Shop",
+    "Life cycle"
+   ],
+   "rows": [
+    [
+     "Linear regulator 3.3 V",
+     "AMS AMS1117-3.3",
+     "1",
+     "1",
+     "3",
+     "6",
+     "C6186",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "N-channel MOSFET, 30 V, logic-level gate",
+     "Alpha Omega AO3400A",
+     "1",
+     "",
+     "1",
+     "2",
+     "C20917",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "Two N-MOSFET, 40 V, half bridge of the motor",
+     "Alpha Omega AO4882",
+     "",
+     "4",
+     "8",
+     "16",
+     "C477943",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "Ribbon socket, 10 pins",
+     "Amphenol T812110A101CEU",
+     "2",
+     "1",
+     "4",
+     "8",
+     "",
+     "TME",
+     "in the TME catalogue"
+    ],
+    [
+     "Ribbon socket, 16 pins",
+     "Amphenol T812116A101CEU",
+     "2",
+     "",
+     "2",
+     "4",
+     "",
+     "TME",
+     "in the TME catalogue"
+    ],
+    [
+     "Ribbon header, 10 pins",
+     "Amphenol T821110A1S100CEU",
+     "2",
+     "2",
+     "6",
+     "12",
+     "C7500615",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "Ribbon header, 16 pins",
+     "Amphenol T821116A1S100CEU",
+     "2",
+     "",
+     "2",
+     "4",
+     "C7500633",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "Motor controller and gate driver",
+     "Analog Devices TMC9660ATB+T",
+     "",
+     "1",
+     "2",
+     "4",
+     "C46628628",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "Resettable fuse 3 A, 24 V",
+     "Bel Fuse 0ZCF0300BF2C",
+     "1",
+     "",
+     "1",
+     "2",
+     "C6063387",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "Encoder with push, 24 detents, knurled 6 mm shaft of 20 mm",
+     "Bourns PEC11R-4220K-S0024",
+     "2",
+     "",
+     "2",
+     "4",
+     "by hand",
+     "TME",
+     "in the TME catalogue"
+    ],
+    [
+     "Coil 33 µH, 1.8 A",
+     "Bourns SRN6045TA-330M",
+     "",
+     "1",
+     "2",
+     "4",
+     "C2044311",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "USB-C socket",
+     "GCT USB4105-GF-A-060",
+     "2",
+     "",
+     "2",
+     "4",
+     "C3025063",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "Buzzer series resistor, 10 Ω ±1%, 500 mW, 1206",
+     "HP06W2F100JT5E",
+     "1",
+     "",
+     "1",
+     "2",
+     "C2759213",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "Pin sockets for the Pico, 20 contacts, two per desk",
+     "Harwin M20-7822046",
+     "2",
+     "",
+     "2",
+     "4",
+     "C7509519, DS1023-1x20SF11",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "microSD card socket, push to eject",
+     "Hirose DM3AT-SF-PEJM5",
+     "1",
+     "",
+     "1",
+     "2",
+     "C114218",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "Magnetic buzzer, external drive, 2.7 kHz, side sound port",
+     "Huaneng MLT-8530",
+     "1",
+     "",
+     "1",
+     "2",
+     "C94599",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "N-MOSFET 60 V, holds the upper gate of output Y2 down",
+     "Infineon IRLML0060TRPBF",
+     "",
+     "1",
+     "2",
+     "4",
+     "C67274",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "Schottky diode 1 A, 40 V",
+     "JSCJ B5819W SL",
+     "",
+     "1",
+     "2",
+     "4",
+     "C8598",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "PH header, 2 pins, upright",
+     "JST B2B-PH-K-S",
+     "",
+     "1",
+     "2",
+     "4",
+     "C131337",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "XH header, 4 pins, upright",
+     "JST B4B-XH-A",
+     "",
+     "1",
+     "2",
+     "4",
+     "C144395",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "PH header, 8 pins, upright",
+     "JST B8B-PH-K-S",
+     "",
+     "1",
+     "2",
+     "4",
+     "C157974",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "XH header, 8 pins, upright",
+     "JST B8B-XH-A",
+     "",
+     "1",
+     "2",
+     "4",
+     "C157972",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "PH header, 9 pins, upright",
+     "JST B9B-PH-K-S",
+     "2",
+     "",
+     "2",
+     "4",
+     "C157968",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "PH housing for a cable",
+     "JST PHR-2",
+     "",
+     "1",
+     "2",
+     "4",
+     "",
+     "TME",
+     ""
+    ],
+    [
+     "PH housing for a cable",
+     "JST PHR-8",
+     "1",
+     "2",
+     "5",
+     "10",
+     "",
+     "TME",
+     ""
+    ],
+    [
+     "PH housing for a cable",
+     "JST PHR-9",
+     "2",
+     "",
+     "2",
+     "4",
+     "",
+     "LCSC",
+     "C157949, sold from 20"
+    ],
+    [
+     "PH header, 8 pins, side entry",
+     "JST S8B-PH-K-S",
+     "1",
+     "1",
+     "3",
+     "6",
+     "C157915",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "Crimp contact for the PH housings",
+     "JST SPH-002T-P0.5S",
+     "26",
+     "18",
+     "62",
+     "124",
+     "",
+     "TME",
+     "in the TME catalogue"
+    ],
+    [
+     "Crimp contact for the XH housings",
+     "JST SXH-001T-P0.6",
+     "",
+     "12",
+     "24",
+     "48",
+     "",
+     "TME",
+     "in the TME catalogue"
+    ],
+    [
+     "XH housing for a cable",
+     "JST XHP-4",
+     "",
+     "1",
+     "2",
+     "4",
+     "",
+     "TME",
+     ""
+    ],
+    [
+     "XH housing for a cable",
+     "JST XHP-8",
+     "",
+     "1",
+     "2",
+     "4",
+     "",
+     "TME",
+     ""
+    ],
+    [
+     "Electrolytic capacitor 100 µF, 35 V",
+     "KNSCHA RVE100UF35V67RV0072",
+     "",
+     "1",
+     "2",
+     "4",
+     "C2836437",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "LED green",
+     "Kento KT-0805G",
+     "6",
+     "2",
+     "10",
+     "20",
+     "C2297",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "LED yellow",
+     "Kento KT-0805Y",
+     "",
+     "1",
+     "2",
+     "4",
+     "C2296",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "Tantalum capacitor 22 µF, 10 V",
+     "Kyocera AVX TAJA226K010RNJ",
+     "1",
+     "1",
+     "3",
+     "6",
+     "C11366",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "Resettable fuse 1.1 A, 33 V",
+     "Littelfuse 1812L110/33MR",
+     "2",
+     "",
+     "2",
+     "4",
+     "C142747",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "Surge clamp 20 V, SMB",
+     "Littelfuse SMBJ20A",
+     "1",
+     "1",
+     "3",
+     "6",
+     "C151257",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "I/O expander",
+     "Microchip MCP23017-E/SO",
+     "1",
+     "",
+     "1",
+     "2",
+     "C47023",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "Capacitor 1210, 22 µF 25 V",
+     "Murata GRM32ER71E226KE15L",
+     "4",
+     "",
+     "4",
+     "8",
+     "C21397",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "Capacitor 1210, 10 µF 50 V",
+     "Murata GRM32ER71H106KA12L",
+     "2",
+     "4",
+     "10",
+     "20",
+     "C77102",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "LED red",
+     "NationStar NCD0805R1",
+     "",
+     "1",
+     "2",
+     "4",
+     "C84256",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "N-MOSFET of low capacitance, switches a lamp",
+     "Nexperia NX3020NAK",
+     "",
+     "4",
+     "8",
+     "16",
+     "C551603",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "Button 16 mm, black aluminium, blue lit ring, 12 V (TME V16-10R-12B-A)",
+     "ONPOW GQ16F-10E/J/B/12V/A",
+     "1",
+     "",
+     "1",
+     "2",
+     "by hand",
+     "TME",
+     "in the TME catalogue"
+    ],
+    [
+     "Button 16 mm, black aluminium, red lit ring, 12 V (TME V16-10R-12R-A)",
+     "ONPOW GQ16F-10E/J/R/12V/A",
+     "1",
+     "",
+     "1",
+     "2",
+     "by hand",
+     "TME",
+     "in the TME catalogue"
+    ],
+    [
+     "Button 16 mm, black aluminium, white lit ring, 12 V (TME V16-10R-12W-A)",
+     "ONPOW GQ16F-10E/J/W/12V/A",
+     "9",
+     "3",
+     "15",
+     "30",
+     "by hand",
+     "TME",
+     "in the TME catalogue"
+    ],
+    [
+     "Button 16 mm, black aluminium, yellow lit ring, 12 V (TME V16-10R-12Y-A)",
+     "ONPOW GQ16F-10E/J/Y/12V/A",
+     "1",
+     "",
+     "1",
+     "2",
+     "by hand",
+     "TME",
+     "in the TME catalogue"
+    ],
+    [
+     "DIP switch, 2 poles",
+     "Omron A6T-2104",
+     "",
+     "1",
+     "2",
+     "4",
+     "by hand",
+     "TME",
+     "in the TME catalogue"
+    ],
+    [
+     "ESD protection of the USB lines and of the card",
+     "ProTek SRV05-4-P-T7",
+     "2",
+     "",
+     "2",
+     "4",
+     "C85364",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "Switching diode, also used as the flyback clamp on main",
+     "ST Semtech 1N4148W",
+     "1",
+     "3",
+     "7",
+     "14",
+     "C81598",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "ESD protection of the CC lines",
+     "STMicroelectronics ESDA25L",
+     "1",
+     "",
+     "1",
+     "2",
+     "C95343",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "Memory 8 kB, I²C, settings of a lever module",
+     "STMicroelectronics M24C64-RMN6TP",
+     "",
+     "1",
+     "2",
+     "4",
+     "C79988",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "USB Power Delivery controller, QFN-24, comes fitted on the board",
+     "STMicroelectronics STUSB4500QTR",
+     "1",
+     "",
+     "1",
+     "2",
+     "C2678061",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "Current shunt 50 mΩ",
+     "TA-I RLM12FTCMR050",
+     "",
+     "4",
+     "8",
+     "16",
+     "C912768",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "Line receiver for the encoder",
+     "Texas Instruments AM26LV32EIPWR",
+     "",
+     "1",
+     "2",
+     "4",
+     "C404024",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "RS-485 transceiver, 3.3 V",
+     "Texas Instruments SN65HVD75DR",
+     "2",
+     "1",
+     "4",
+     "8",
+     "C57928",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "Buffer with wide threshold: lines of the display, gate of the brake transistor",
+     "Texas Instruments SN74LVC2G17DBVR",
+     "1",
+     "1",
+     "3",
+     "6",
+     "C10429",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "I/O expander, 8 pins, I²C",
+     "Texas Instruments TCA9534APWR",
+     "1",
+     "",
+     "1",
+     "2",
+     "C206010",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "Lamp driver, 8 outputs, I²C",
+     "Texas Instruments TLC59108FIPWR",
+     "2",
+     "",
+     "2",
+     "4",
+     "C2678527",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "Current-limited switch, protects the 12 V of the lamps",
+     "Texas Instruments TPS1H200AQDGNRQ1",
+     "1",
+     "",
+     "1",
+     "2",
+     "C2653785",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "Electronic fuse of one motor",
+     "Texas Instruments TPS26625DRCR",
+     "",
+     "1",
+     "2",
+     "4",
+     "C2862873",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "Step-down module 1.5 A with its coil, 5 V for the Pico and 12 V for the lamps",
+     "Texas Instruments TPSM33615RDNR",
+     "2",
+     "",
+     "2",
+     "4",
+     "C19273364",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "Resistor array 4 × 10 kΩ",
+     "UNI-ROYAL 4D03WGJ0103T5E",
+     "2",
+     "",
+     "2",
+     "4",
+     "C29718",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "N-MOSFET 40 V, switches the brake resistors",
+     "Vishay SI2356DS-T1-GE3",
+     "",
+     "1",
+     "2",
+     "4",
+     "C74127",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "P-MOSFET, switches the lamp supply",
+     "Vishay SI4435DDY-T1-GE3",
+     "1",
+     "",
+     "1",
+     "2",
+     "C10491",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "Spring contact, 11 mm working height, USB of the Pico",
+     "Xinyangze YZP0662-20138-01",
+     "2",
+     "",
+     "2",
+     "4",
+     "C7471742",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "Brake resistor 33 Ω, 2 W",
+     "YAGEO RC2512FK-7W33RL",
+     "",
+     "3",
+     "6",
+     "12",
+     "C723367",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "Crystal 16 MHz, clock of the motor chip",
+     "YXC X322516MLB4SI",
+     "",
+     "1",
+     "2",
+     "4",
+     "C13738",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "Surge clamp 5 V, SMB",
+     "hongjiacheng SMBJ5.0A",
+     "1",
+     "",
+     "1",
+     "2",
+     "C19077558",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "Schottky diode 3 A, SMB",
+     "hongjiacheng SS34B",
+     "2",
+     "",
+     "2",
+     "4",
+     "C7420366",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "resistor or capacitor",
+     "0603B103K500NT",
+     "4",
+     "1",
+     "6",
+     "12",
+     "C57112",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "resistor or capacitor",
+     "0603WAF1001T5E",
+     "",
+     "1",
+     "2",
+     "4",
+     "C21190",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "resistor or capacitor",
+     "0603WAF1002T5E",
+     "",
+     "5",
+     "10",
+     "20",
+     "C25804",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "resistor or capacitor",
+     "0603WAF1302T5E",
+     "",
+     "1",
+     "2",
+     "4",
+     "C22797",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "resistor or capacitor",
+     "0603WAF1303T5E",
+     "1",
+     "1",
+     "3",
+     "6",
+     "C22795",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "resistor or capacitor",
+     "0603WAF2201T5E",
+     "",
+     "4",
+     "8",
+     "16",
+     "C4190",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "resistor or capacitor",
+     "0603WAF3300T5E",
+     "6",
+     "",
+     "6",
+     "12",
+     "C23138",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "resistor or capacitor",
+     "0603WAF3301T5E",
+     "",
+     "2",
+     "4",
+     "8",
+     "C22978",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "resistor or capacitor",
+     "0603WAF4702T5E",
+     "",
+     "3",
+     "6",
+     "12",
+     "C25819",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "resistor or capacitor",
+     "0603WAF470JT5E",
+     "2",
+     "",
+     "2",
+     "4",
+     "C23182",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "resistor or capacitor",
+     "0805W8F1001T5E",
+     "1",
+     "",
+     "1",
+     "2",
+     "C17513",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "resistor or capacitor",
+     "0805W8F1002T5E",
+     "10",
+     "2",
+     "14",
+     "28",
+     "C17414",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "resistor or capacitor",
+     "0805W8F1003T5E",
+     "4",
+     "",
+     "4",
+     "8",
+     "C149504",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "resistor or capacitor",
+     "0805W8F1200T5E",
+     "2",
+     "",
+     "2",
+     "4",
+     "C17437",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "resistor or capacitor",
+     "0805W8F1500T5E",
+     "5",
+     "",
+     "5",
+     "10",
+     "C17471",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "resistor or capacitor",
+     "0805W8F1501T5E",
+     "5",
+     "3",
+     "11",
+     "22",
+     "C4310",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "resistor or capacitor",
+     "0805W8F2202T5E",
+     "2",
+     "",
+     "2",
+     "4",
+     "C17560",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "resistor or capacitor",
+     "0805W8F3002T5E",
+     "1",
+     "",
+     "1",
+     "2",
+     "C17621",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "resistor or capacitor",
+     "0805W8F3300T5E",
+     "16",
+     "3",
+     "22",
+     "44",
+     "C17630",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "resistor or capacitor",
+     "0805W8F3301T5E",
+     "19",
+     "3",
+     "25",
+     "50",
+     "C26010",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "resistor or capacitor",
+     "0805W8F4700T5E",
+     "1",
+     "",
+     "1",
+     "2",
+     "C17710",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "resistor or capacitor",
+     "0805W8F4701T5E",
+     "2",
+     "",
+     "2",
+     "4",
+     "C17673",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "resistor or capacitor",
+     "0805W8F5101T5E",
+     "2",
+     "",
+     "2",
+     "4",
+     "C27834",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "resistor or capacitor",
+     "0805W8F6802T5E",
+     "1",
+     "",
+     "1",
+     "2",
+     "C17801",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "resistor or capacitor",
+     "0805W8F7501T5E",
+     "1",
+     "",
+     "1",
+     "2",
+     "C17807",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "resistor or capacitor",
+     "0805W8F9101T5E",
+     "1",
+     "",
+     "1",
+     "2",
+     "C17855",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "resistor or capacitor",
+     "CC0603KRX7R9BB104",
+     "3",
+     "6",
+     "15",
+     "30",
+     "C14663",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "resistor or capacitor",
+     "CC0805KRX7R9BB104",
+     "24",
+     "4",
+     "32",
+     "64",
+     "C49678",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "resistor or capacitor",
+     "CL10A105KB8NNNC",
+     "",
+     "8",
+     "16",
+     "32",
+     "C15849",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "resistor or capacitor",
+     "CL10A106KP8NNNC",
+     "",
+     "2",
+     "4",
+     "8",
+     "C19702",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "resistor or capacitor",
+     "CL10A475KO8NNNC",
+     "",
+     "3",
+     "6",
+     "12",
+     "C19666",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "resistor or capacitor",
+     "CL10B224KA8NNNC",
+     "",
+     "1",
+     "2",
+     "4",
+     "C21120",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "resistor or capacitor",
+     "CL10C120JB8NNNC",
+     "",
+     "2",
+     "4",
+     "8",
+     "C38523",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "resistor or capacitor",
+     "CL21A106KAYNNNE",
+     "7",
+     "3",
+     "13",
+     "26",
+     "C15850",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "resistor or capacitor",
+     "CL21A225KBQNNNE",
+     "1",
+     "",
+     "1",
+     "2",
+     "C377773",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "resistor or capacitor",
+     "CL21B103KBANNNC",
+     "2",
+     "",
+     "2",
+     "4",
+     "C1710",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "resistor or capacitor",
+     "CL21B105KBFNNNE",
+     "7",
+     "",
+     "7",
+     "14",
+     "C28323",
+     "JLCPCB",
+     ""
+    ],
+    [
+     "resistor or capacitor",
+     "CL21B224KBFNNNE",
+     "2",
+     "",
+     "2",
+     "4",
+     "C5378",
+     "JLCPCB",
+     ""
+    ]
+   ]
+  }
+ ],
+ "model": [
+  {
+   "head": [
+    "Part",
+    "Desk of three modules",
+    "Two desks",
+    "Order number",
+    "Shop",
+    "Sold from",
+    "Where"
+   ],
+   "rows": [
+    [
+     "M3×10 DIN 7991 countersunk",
+     "50",
+     "100",
+     "B3X10/BN20 Bossard, ISO 10642, black steel 10.9",
+     "TME",
+     "100",
+     "Control module 18, Lever module 28, joints between the modules 4"
+    ],
+    [
+     "Rubber foot 3M SJ5306, 9.5×3.8",
+     "18",
+     "36",
+     "SJ5306/CL",
+     "TME",
+     "96",
+     "Control module 6, Lever module 12"
+    ],
+    [
+     "Display Waveshare 29318, 3.5 inch, 480 × 320",
+     "1",
+     "2",
+     "29318, 3.5inch Capacitive Touch LCD",
+     "Kamami",
+     "",
+     "Control module 1"
+    ],
+    [
+     "M3×10 DIN 912 socket head",
+     "8",
+     "16",
+     "M3X10/D912-A2",
+     "TME",
+     "100",
+     "joints between the modules 8"
+    ],
+    [
+     "M3×12 DIN 912 socket head",
+     "14",
+     "28",
+     "M3X12/D912-A4",
+     "TME",
+     "100",
+     "Lever module 14"
+    ],
+    [
+     "M8×100 DIN 912",
+     "2",
+     "4",
+     "M8X100 DIN 912, A2",
+     "sklep-sruby.pl",
+     "",
+     "Lever module 2"
+    ],
+    [
+     "M3×14 DIN 7991 countersunk",
+     "4",
+     "8",
+     "any brand, black steel 10.9",
+     "screw shop",
+     "",
+     "joints between the modules 4"
+    ],
+    [
+     "M2×6 DIN 912 socket head",
+     "38",
+     "76",
+     "B2X6/BN610",
+     "TME",
+     "100",
+     "Control module 22, Direction plate 4, Lever module 8, Start plate 4"
+    ],
+    [
+     "M3×10 DIN 914 set screw, cone point",
+     "2",
+     "4",
+     "B3X10/BN618 Bossard, DIN 914 cone point, A2",
+     "TME",
+     "10",
+     "Lever module 2"
+    ],
+    [
+     "M5×25 DIN 933 hexagon head, thread to the head",
+     "2",
+     "4",
+     "M5X25 DIN 933, A2",
+     "sklep-sruby.pl",
+     "",
+     "Lever module 2"
+    ],
+    [
+     "M5 DIN 934 nut",
+     "2",
+     "4",
+     "M5 DIN 934, A2",
+     "sklep-sruby.pl",
+     "",
+     "Lever module 2"
+    ],
+    [
+     "M3 DIN 9021 washer, 9 mm wide",
+     "6",
+     "12",
+     "3.2 x 9 DIN 9021, A2",
+     "sklep-sruby.pl",
+     "",
+     "Lever module 6"
+    ],
+    [
+     "M3 DIN 125 washer",
+     "16",
+     "32",
+     "3.2 x 7 DIN 125, A2",
+     "sklep-sruby.pl",
+     "",
+     "Lever module 8, joints between the modules 8"
+    ],
+    [
+     "M8 DIN 125 washer",
+     "2",
+     "4",
+     "8.4 x 16 DIN 125, A2",
+     "sklep-sruby.pl",
+     "",
+     "Lever module 2"
+    ],
+    [
+     "M3 DIN 985 lock nut",
+     "4",
+     "8",
+     "B3/BN161",
+     "TME",
+     "100",
+     "Lock nut M3 DIN985 cheek 4"
+    ],
+    [
+     "Heat-set insert M3×5.7, hole 4.0",
+     "66",
+     "132",
+     "Ruthex RX-M3x5.7",
+     "3djake.pl",
+     "100",
+     "Control module 22, Lever module 44"
+    ],
+    [
+     "Heat-set insert M8×12.7, hole 9.6",
+     "2",
+     "4",
+     "Ruthex RX-M8x12.7",
+     "3djake.pl",
+     "20",
+     "Lever module 2"
+    ],
+    [
+     "Bearing 608-2RS",
+     "4",
+     "8",
+     "SKF608-2RSH",
+     "TME",
+     "",
+     "Lever module 4"
+    ],
+    [
+     "Disc spring DIN 2093, 16×8.2×0.9",
+     "4",
+     "8",
+     "16×8.2×0.9, phosphated, 5 pieces",
+     "neronpila.pl",
+     "5",
+     "Lever module 4"
+    ],
+    [
+     "Knob Cliff KM15B, 15 mm, for a knurled 6 mm shaft",
+     "2",
+     "4",
+     "KM15B",
+     "TME",
+     "",
+     "Control module 2"
+    ],
+    [
+     "M3×4 DIN 913 set screw",
+     "4",
+     "8",
+     "supplied with the pulley",
+     "Botland",
+     "",
+     "Lever module 4"
+    ],
+    [
+     "M6 DIN 125 washer",
+     "2",
+     "4",
+     "6.4 x 12 DIN 125, A2",
+     "sklep-sruby.pl",
+     "",
+     "Lever module 2"
+    ],
+    [
+     "M6 DIN 985 lock nut",
+     "2",
+     "4",
+     "M6/D985-A2",
+     "TME",
+     "100",
+     "Lever module 2"
+    ],
+    [
+     "Shoulder screw ISO 7379, 8×50, M6, class 12.9",
+     "2",
+     "4",
+     "ISO 7379-8-M6-50 Elesa+Ganter",
+     "TME",
+     "",
+     "Lever module 2"
+    ],
+    [
+     "Spring plunger M5×18, steel, hexagon 1.5 mm",
+     "2",
+     "4",
+     "KIPP K0317.05",
+     "acc24.pl or kipp.pl",
+     "",
+     "Lever module 2"
+    ],
+    [
+     "Belt Gates PowerGrip GT3 252-2MGT3-6, closed, 126 teeth",
+     "2",
+     "4",
+     "9400-42179 (Rubix 1160129)",
+     "Rubix",
+     "",
+     "Lever module 2"
+    ],
+    [
+     "Pulley 2GT, 16 teeth, 6 mm belt, 5 mm bore",
+     "2",
+     "4",
+     "AMS-18925",
+     "Botland",
+     "",
+     "Lever module 2"
+    ],
+    [
+     "Stepper motor with encoder StepperOnline 17HS15-1504-ME1K",
+     "2",
+     "4",
+     "17HS15-1504-ME1K, warehouse Germany",
+     "stepperonline.pl",
+     "",
+     "Lever module 2"
+    ]
+   ]
+  }
+ ],
+ "small": [
+  {
+   "head": [
+    "Part",
+    "Desk",
+    "Shop",
+    "For"
+   ],
+   "rows": [
+    [
+     "Finished cables, made to order: all kinds of `drawings/cable-order.pdf`, see Build, Cables",
+     "1 set",
+     "LCSC",
+     "cables, way A"
+    ],
+    [
+     "Heat-shrink tube Cellpack CR4.8/2.4-BK, 4.8 mm black, per 1 m",
+     "2 m",
+     "TME",
+     "the sleeves of all cables"
+    ],
+    [
+     "Heat-shrink tube Cellpack CR2.4/1.2-BK, 2.4 mm black, per 1 m",
+     "1 m",
+     "TME",
+     "joints of the display cable, and of the motor leads in way A"
+    ],
+    [
+     "Temperature sensor Vishay NTCALUG02A103GA, 10 kΩ, lug, 693 in stock at TME on 2026-12-28",
+     "2",
+     "TME",
+     "on the side of each motor"
+    ],
+    [
+     "Cable ties 200 × 2.5 mm",
+     "2",
+     "open",
+     "hold the temperature sensors on the motors"
+    ],
+    [
+     "Thread locker, medium strength, a little",
+     "1",
+     "open",
+     "set screws of the pulleys"
+    ],
+    [
+     "Foam sheet, EVA, 2 mm thick, self-adhesive",
+     "1",
+     "at hand",
+     "end stops of the levers, four strips of 16 × 8 mm"
+    ],
+    [
+     "Closed-cell foam tape, 0.5 mm thick, 4 to 5 mm wide, 0.3 m",
+     "1",
+     "open",
+     "between the glass of the display and its plate"
+    ],
+    [
+     "Cable ties HellermannTyton T18R-BK (111-01910), 100 × 2.5 mm, sold from 100",
+     "1 pack",
+     "TME",
+     "cables of the button plates on the bridges of the side walls, the loops of the motor leads"
+    ],
+    [
+     "Grease, a little, for example silicone or lithium grease",
+     "1",
+     "at hand",
+     "holds washers and nuts in place while the lever is put together"
+    ],
+    [
+     "USB cable GOOBAY-73954, USB-C to USB-C, 2 m, USB 2.0, 60 W",
+     "2",
+     "TME",
+     "charger to POWER, computer to DATA"
+    ],
+    [
+     "Raspberry Pi Pico 2 W with headers (a Pico 2 with headers works too, without Wi-Fi)",
+     "1",
+     "open",
+     "main board"
+    ],
+    [
+     "USB-C charger with Power Delivery, 20 V and 1.5 A or more, 2.25 A for three motor levers (the 20 V must stand in its list of outputs), for example IKEA SJÖSS 65 W",
+     "1",
+     "open",
+     "the desk"
+    ],
+    [
+     "Wire 26 AWG in ten colours, 5 m each, instead of the finished cables",
+     "1 set",
+     "open",
+     "cables, way B only"
+    ],
+    [
+     "Filament Creality Hyper PETG-CF, Dusk Blue, 1 kg, with carbon fibre",
+     "2",
+     "noto3d.pl",
+     "housings, side covers, upper part with the display, all three panels: about 1.5 kg"
+    ],
+    [
+     "Nozzle 0.4 mm of hardened steel for the printer, if it has none",
+     "1",
+     "open",
+     "the carbon fibre of the blue filament wears out an ordinary nozzle"
+    ],
+    [
+     "Filament PETG, black, 1 kg",
+     "1",
+     "open",
+     "all other printed parts but the frame, and the test pieces T2 and T3: about 0.75 kg"
+    ],
+    [
+     "Filament ASA, black, 1 kg",
+     "1",
+     "open",
+     "frame of both levers, and the test pieces T1 and T3"
+    ],
+    [
+     "Filament PETG, a little white, red and yellow",
+     "1 each",
+     "open",
+     "letters, the cap of the T grip and the ring round CZUWAK"
+    ],
+    [
+     "Label 70 × 40 mm, polyester film for laser printers, print `drawings/label.pdf` at 100 %",
+     "1",
+     "open",
+     "underside of the control module"
+    ],
+    [
+     "Solder, lead-free, flux, isopropanol",
+     "1 each",
+     "open",
+     "switches and encoders"
+    ],
+    [
+     "Steel balls, 1.2 kg",
+     "1",
+     "open",
+     "only for the optional ballast box"
+    ]
+   ]
+  }
+ ],
+ "cuts": [
+  {
+   "head": [
+    "Cable",
+    "From",
+    "To",
+    "Wires",
+    "Housings",
+    "Cables",
+    "Route in the model mm",
+    "Cut to mm"
+   ],
+   "rows": [
+    [
+     "panel",
+     "main J5",
+     "panel J1",
+     "9",
+     "PHR-9 × 2",
+     "1",
+     "134",
+     "150"
+    ],
+    [
+     "display",
+     "knobs J2",
+     "display",
+     "8",
+     "PHR-8 × 1",
+     "1",
+     "52",
+     "70"
+    ],
+    [
+     "lid",
+     "lever J3",
+     "lid J1",
+     "8",
+     "PHR-8 × 2",
+     "2",
+     "182",
+     "200"
+    ],
+    [
+     "ribbon",
+     "main J2 or J7",
+     "lever J2 or J1",
+     "10",
+     "T812110A101CEU × 2",
+     "2",
+     "94",
+     "110"
+    ],
+    [
+     "knobs",
+     "main J6",
+     "knobs J1",
+     "16",
+     "T812116A101CEU × 2",
+     "1",
+     "222",
+     "240"
+    ],
+    [
+     "motor",
+     "motor",
+     "lever J4",
+     "4",
+     "XHP-4 × 1",
+     "2",
+     "213",
+     "230"
+    ],
+    [
+     "encoder",
+     "motor",
+     "lever J5",
+     "8",
+     "XHP-8 × 1",
+     "2",
+     "238",
+     "260"
+    ],
+    [
+     "sensor",
+     "motor",
+     "lever J6",
+     "2",
+     "PHR-2 × 1",
+     "2",
+     "181",
+     "200"
+    ]
+   ]
+  }
+ ],
+ "cables": [
+  "**panel**, main J5 → panel J1, 134 mm along the wires",
+  {
+   "head": [
+    "Pin",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+   ],
+   "rows": [
+    [
+     "Wire",
+     "red",
+     "black",
+     "orange",
+     "black",
+     "white",
+     "black",
+     "green",
+     "black",
+     "yellow"
+    ],
+    [
+     "Signal",
+     "+12 V",
+     "GND",
+     "+3.3 V",
+     "GND",
+     "SDA0",
+     "GND",
+     "SCL0",
+     "GND",
+     "PANEL_INT"
+    ]
+   ]
+  },
+  "**display**, knobs J2 → display socket, 52 mm along the wires",
+  {
+   "head": [
+    "Pin",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8"
+   ],
+   "rows": [
+    [
+     "Wire",
+     "red",
+     "black",
+     "yellow",
+     "blue",
+     "green",
+     "orange",
+     "white",
+     "violet"
+    ],
+    [
+     "Signal",
+     "+3.3 V",
+     "GND",
+     "LCD_CLK",
+     "LCD_DIN",
+     "TFT_DC",
+     "TFT_CS",
+     "TFT_RST",
+     "TFT_BL"
+    ]
+   ]
+  },
+  "**lid**, lever J3 → lid J1, 182 mm along the wires",
+  {
+   "head": [
+    "Pin",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8"
+   ],
+   "rows": [
+    [
+     "Wire",
+     "white",
+     "yellow",
+     "green",
+     "blue",
+     "orange",
+     "violet",
+     "black",
+     "red"
+    ],
+    [
+     "Signal",
+     "IN1",
+     "IN2",
+     "IN3",
+     "OUT1",
+     "OUT2",
+     "OUT3",
+     "GND",
+     "+12 V"
+    ]
+   ]
+  }
+ ],
+ "faults": [
+  {
+   "head": [
+    "On the display",
+    "What it means",
+    "What to do"
+   ],
+   "rows": [
+    [
+     "moduł nie odpowiada / module is silent",
+     "The lever board does not answer.",
+     "Unplug the desk. Check the ribbon, with its red wire on pin 1, and the switch MODULE NO of the lever board: first module 1 on and 2 off, second module 1 off and 2 on. Without the green lamps 20V and 3V3 on the board it has no supply."
+    ],
+    [
+     "zakłócenia na taśmie / errors on the ribbon",
+     "The answers of the lever board are damaged.",
+     "Two lever boards on one side with the same number answer together: check the switch MODULE NO of both. With one board check the plugs of the ribbon."
+    ],
+    [
+     "układ silnika odmawia / motor chip refuses",
+     "The motor chip does not take a setting.",
+     "Restart the desk. If this stays, note the number behind it: it names the setting."
+    ],
+    [
+     "zwarcie silnika / motor is shorted",
+     "The motor chip found a short circuit at the motor. The lever has no force until the desk starts again.",
+     "Unplug the desk. Check the plug MOTOR and its four wires: about 2.3 ohms between red and black and between yellow and blue, nothing between the pairs."
+    ],
+    [
+     "silnik jest za gorący / motor is too hot",
+     "The motor is too hot, so the lever has no force. The angle still counts.",
+     "Let it cool down. If this comes back, something rubs: move the lever with the desk unplugged."
+    ],
+    [
+     "układ za gorący / motor chip is too hot",
+     "The motor chip is too hot, so the lever has no force.",
+     "Let the desk cool down, then start it again."
+    ],
+    [
+     "czujnik temp. odłączony / temp. sensor is open",
+     "The wire of the temperature sensor is broken, so the lever has no force. The angle still counts.",
+     "Unplug the desk. Check the plug MOTOR TEMP: 8 to 15 kilohms between its two wires."
+    ],
+    [
+     "zwarty czujnik temp. / temp. sensor is shorted",
+     "The temperature sensor is shorted, or the motor is far too hot. The lever has no force.",
+     "Unplug the desk and let the motor cool down. Then check the plug MOTOR TEMP: 8 to 15 kilohms between its two wires."
+    ],
+    [
+     "brak znaku zera / no zero mark",
+     "The lever went from stop to stop without passing the zero mark of its encoder.",
+     "Unplug the desk. Move the belt by one tooth on the small pulley, either way: then the mark lies in the travel. Store the range of the lever again afterwards. If that does not help, check the plug ENCODER."
+    ],
+    [
+     "puść dźwignię / let go of the lever",
+     "Something held the lever while it looked for its zero.",
+     "Let go of it: it tries again after ten seconds. If nobody touched it, unplug the desk and check the plugs MOTOR and ENCODER."
+    ],
+    [
+     "ruch w złą stronę / moves the wrong way",
+     "The lever moved against its motor.",
+     "Let go of it: it tries again after ten seconds. If nobody touched it, unplug the desk and check the plugs MOTOR and ENCODER."
+    ],
+    [
+     "zły zakres, kalibruj / wrong range, calibrate",
+     "The stored range is not the travel between the two hard stops, so the lever has no force.",
+     "Store both ends again, right at the stops."
+    ],
+    [
+     "szuka zera od nowa / looks for zero again",
+     "The motor chip lost the angle and starts again.",
+     "If this comes back, check the plugs ENCODER and MOTOR and the ribbon."
+    ],
+    [
+     "za słaba ładowarka / charger too weak",
+     "The charger is too weak for one more motor.",
+     "Three motors need a USB-C charger with 20 V and 2.25 A (45 W), four need 3 A (60 W)."
+    ]
+   ]
+  }
+ ],
+ "order": [
+  {
+   "head": [
+    "Board",
+    "Parts from JLCPCB",
+    "Size mm",
+    "Layers",
+    "Side of the parts",
+    "The desk needs"
+   ],
+   "rows": [
+    [
+     "`panel`",
+     "46",
+     "130.0 × 86.0",
+     "2",
+     "back",
+     "1"
+    ],
+    [
+     "`knobs`",
+     "21",
+     "25.3 × 57.2",
+     "2",
+     "back",
+     "1"
+    ],
+    [
+     "`lid`",
+     "1",
+     "77.0 × 20.9",
+     "2",
+     "back",
+     "2"
+    ],
+    [
+     "`main`",
+     "121",
+     "90.0 × 85.5",
+     "2",
+     "front",
+     "1"
+    ],
+    [
+     "`lever`",
+     "105",
+     "80.0 × 56.0",
+     "4",
+     "front",
+     "2"
+    ]
+   ]
+  }
+ ]
 }

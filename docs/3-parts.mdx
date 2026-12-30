@@ -1,21 +1,19 @@
 # Parts
 
-One desk = drive lever with direction buttons, control module, brake lever. The counts come from the boards and the model, the prices from `hardware/platform/parts.json`. Prices only show the size of the bill, look them up again before an order. The configurator of the website adds them up for the desk you choose.
+One desk = drive lever with direction buttons, control module, brake lever. The counts come from the boards and the model, the order numbers and shops from `hardware/platform/parts.json`. There are no prices here, they would soon be wrong: ask the shops.
 
 ## Boards
 
 How to order them: [Order the boards](5-electronics.mdx#order-the-boards). The counts are for one board.
 
-JLCPCB, 1.6 mm, **black**, 1 oz copper, surface "LeadFree HASL", for `lever` ENIG (the legs of its motor chip stand 0.5 mm apart and need a flat surface), five pieces of each, one order for every board, all in one parcel. Assembly: **Standard PCBA for `lever`**, because JLCPCB makes four layers in black only there (about 38 USD more per order than Economic, prices of 2026-12-27), Economic PCBA for the others. `main` has legs 0.5 mm apart as well, but JLCPCB fits a black board with ENIG only as Standard PCBA: 207.66 USD instead of 141.30 USD, so it stays with HASL.
+JLCPCB, 1.6 mm, **black**, 1 oz copper, surface "LeadFree HASL", for `lever` ENIG (the legs of its motor chip stand 0.5 mm apart and need a flat surface), five pieces of each, one order for every board, all in one parcel. Assembly: **Standard PCBA for `lever`**, because JLCPCB makes four layers in black only there (dearer than Economic), Economic PCBA for the others. `main` has legs 0.5 mm apart as well, but JLCPCB fits a black board with ENIG only as Standard PCBA, which is much dearer, so it stays with HASL.
 
 <Table name="order" />
-
-<Table name="offer" />
 
 - **Before ordering**, check all 121 placements on `main`, especially both Pico sockets (C7509519), both USB-C sockets (C3025063) and fuse F1 (C6063387). All parts of the five boards but the TMC9660 were in stock on 2026-12-28, F1 too. Confirm the preview against the pin-1 dots and the key of each ribbon header. The preview shows no body for the ribbon headers: ask JLCPCB to confirm their direction.
 - **Secure U1 before releasing the lever boards.** The reel part TMC9660ATB+T (C46628628) was unavailable at JLCPCB on 2026-12-28. [DigiKey 175-TMC9660ATB+-ND](https://www.digikey.com/en/products/detail/maxim-integrated/TMC9660ATB-/25803460) offered the tray part TMC9660ATB+ individually. Use one per lever, two per standard desk, plus the assembler's attrition allowance. Follow the [instructions for the motor chip](5-electronics.mdx#motor-controller). The assembler must confirm supply and placement before payment.
 - Buy **the parts of one lever mechanism first**, with one motor, for the [trial](2-build.mdx#build-order). Order the parts of the other levers only when the chip is there.
-- **JLCPCB fits two or five pieces, nothing between, with Economic PCBA;** Standard (`lever`) takes any number from two to five. Boards that are not fitted come along bare.
+- **JLCPCB fits two or five pieces, nothing between, with Economic PCBA;** Standard (`lever`) takes any number from two to five. Boards that are not fitted come along bare. For two desks that is 2 `main`, 4 `lever`, 2 `panel`, 2 `knobs` and all 5 `lid`.
 
 ## Electronics
 
@@ -36,11 +34,11 @@ Eight of the M3×10 screws and eight of the inserts are only for the optional ba
 <Table name="small" />
 
 - **Shops: TME first.** What TME does not have: sklep-sruby.pl for the other screws and washers (single pieces, stainless), StepperOnline for the motors (warehouse Germany, no customs), Rubix for the belts, Botland for the pulleys, acc24.pl or KIPP for the spring plungers, 3DJake for the inserts, neronpila.pl for the disc springs, Kamami for the display.
-- Extra costs: shipping, small materials marked open. A crimping tool only for cables you make yourself.
+- Small materials marked open have no shop yet. A crimping tool only for cables you make yourself.
 - Countersunk screws are black steel without plating: wipe them with a little oil against rust.
 - Axle: a shoulder screw ISO 7379, shoulder 8 × 50 mm, thread M6. Both bearings sit on the shoulder.
-- **Motor: only with the `-ME1K` at the end.** That is the one with the encoder of 4000 steps. A used one (`-USED`) is good enough for a trial on the bench, not for the desk. The price is the one shown in the shop.
-- Making the cables yourself also needs flat ribbon of 28 AWG with 1.27 mm pitch: Connfly DS1057-10A282R and DS1057-16A282R, rolls of 30.5 m, 166.41 PLN together at TME. They are not in the sum.
+- **Motor: only with the `-ME1K` at the end.** That is the one with the encoder of 4000 steps. A used one (`-USED`) is good enough for a trial on the bench, not for the desk.
+- Making the cables yourself also needs flat ribbon of 28 AWG with 1.27 mm pitch: Connfly DS1057-10A282R and DS1057-16A282R, rolls of 30.5 m, from TME. They are not in the tables.
 - White buttons: 11 in stock at TME, 15 needed, the next 80 come on 2027-01-19 (seen on 2026-12-27).
 - The belt at Rubix is the right one (126 teeth, 2 mm, 6 mm, Gates 9400-42179, read on its page). The delivery time is only given on request: ask first.
 - Pulley: 16 teeth of 2 mm, bore 5 mm, for a belt 6 mm wide, 13 mm wide and 14.5 mm long, two set screws in its hub. The shop calls them M2, its drawing shows a hole for M3: measure them when it arrives.
@@ -50,21 +48,21 @@ Eight of the M3×10 screws and eight of the inserts are only for the optional ba
 
 ## One lever as a trial
 
-Everything for the [trial](2-build.mdx#build-order), without boards. Prices with VAT, without shipping, seen on 2026-12-28.
+Everything for the [trial](2-build.mdx#build-order), without boards.
 
-| Part                                                                                                                                                  | Pieces      | Shop             | PLN     |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | ---------------- | ------- |
-| Motor 17HS15-1504-ME1K, warehouse Germany                                                                                                             | 1           | stepperonline.pl | 88.33   |
-| Belt Gates 252-2MGT3-6, Rubix 1160129                                                                                                                 | 1           | Rubix            | 38.19   |
-| Pulley AMS-18925                                                                                                                                      | 1           | Botland          | 7.90    |
-| Bearing SKF608-2RSH                                                                                                                                   | 2           | TME              | 44.03   |
-| Axle ISO 7379-8-M6-50                                                                                                                                 | 1           | TME              | 8.99    |
-| Spring plunger K0317.05                                                                                                                               | 1           | acc24.pl         | 9.26    |
-| Heat-set inserts Ruthex M8, 20 pieces, and M3, 100 pieces (enough for the whole desk)                                                                 | 1 pack each | 3DJake           | 90.98   |
-| Disc springs 16×8.2×0.9, 5 pieces                                                                                                                     | 1 pack      | neronpila.pl     | 2.30    |
-| Screws M8×100, M5×25 with nut, 3 × M3×12, set screw M3×10 DIN 914, 3 washers M3 DIN 9021, washer M8, washer and lock nut M6, countersunk M3×10 for T3 | 1 set       | sklep-sruby.pl   | about 2 |
+| Part                                                                                                                                                  | Pieces      | Shop             |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | ---------------- |
+| Motor 17HS15-1504-ME1K, warehouse Germany                                                                                                             | 1           | stepperonline.pl |
+| Belt Gates 252-2MGT3-6, Rubix 1160129                                                                                                                 | 1           | Rubix            |
+| Pulley AMS-18925                                                                                                                                      | 1           | Botland          |
+| Bearing SKF608-2RSH                                                                                                                                   | 2           | TME              |
+| Axle ISO 7379-8-M6-50                                                                                                                                 | 1           | TME              |
+| Spring plunger K0317.05                                                                                                                               | 1           | acc24.pl         |
+| Heat-set inserts Ruthex M8, 20 pieces, and M3, 100 pieces (enough for the whole desk)                                                                 | 1 pack each | 3DJake           |
+| Disc springs 16×8.2×0.9, 5 pieces                                                                                                                     | 1 pack      | neronpila.pl     |
+| Screws M8×100, M5×25 with nut, 3 × M3×12, set screw M3×10 DIN 914, 3 washers M3 DIN 9021, washer M8, washer and lock nut M6, countersunk M3×10 for T3 | 1 set       | sklep-sruby.pl   |
 
-Together about 292 PLN. The foam sheet is at hand. Thread locker, an M5 tap and a spring scale up to 5 N are needed as well.
+The foam sheet is at hand. Thread locker, an M5 tap and a spring scale up to 5 N are needed as well.
 
 ## Data sheets
 

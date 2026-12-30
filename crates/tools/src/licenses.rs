@@ -1,4 +1,4 @@
-//! Collects the licence notices of everything that an installer, a firmware image or the website contains. Fails on a
+//! Collects the licence notices of everything that an installer or a firmware image contains. Fails on a
 //! licence that is unknown or copyleft and has no decision in license-decisions.json.
 //!
 //! Needs the crates (cargo fetch) and the Pico SDK.
@@ -20,7 +20,6 @@ use crate::{Done, Error, command, root};
 
 /// What the app shows, and the notices of a release are made from: the app and the firmware.
 pub const APP: &str = "crates/app/assets/licenses.json";
-const SITE: &str = "crates/site/assets/licenses.json";
 
 /// A system that something is built for.
 #[derive(Clone, Copy)]
@@ -28,7 +27,6 @@ enum Target {
     Windows,
     Mac,
     Linux,
-    Browser,
     Pico,
 }
 
@@ -38,7 +36,6 @@ impl Target {
             Self::Windows => "x86_64-pc-windows-msvc",
             Self::Mac => "aarch64-apple-darwin",
             Self::Linux => "x86_64-unknown-linux-gnu",
-            Self::Browser => "wasm32-unknown-unknown",
             Self::Pico => "thumbv8m.main-none-eabi",
         }
     }
@@ -65,35 +62,13 @@ const FIRMWARE: Product = Product {
     features: "radio",
     targets: &[Target::Pico],
 };
-const WEBSITE: Product = Product {
-    manifest: "Cargo.toml",
-    package: "cab-bridge-web",
-    features: "",
-    targets: &[Target::Browser],
-};
-
-/// A list of licences, and what it is about.
-struct Shipment {
-    list: &'static str,
-    products: &'static [Product],
-}
-
-const SHIPMENTS: [Shipment; 2] = [
-    Shipment {
-        list: APP,
-        products: &[DESKTOP, FIRMWARE],
-    },
-    Shipment {
-        list: SITE,
-        products: &[WEBSITE],
-    },
-];
+const PRODUCTS: &[Product] = &[DESKTOP, FIRMWARE];
 const STANDARD: &str = "Rust standard library";
 const NOTICES: &str = "crates/tools/notices";
 /// Names the version of htmx in its address.
 const WEB: &str = "crates/firmware/src/web.rs";
 
-/// Everything the lists are made from. A change in one of them makes the lists stale.
+/// Everything the list is made from. A change in one of them makes the list stale.
 const INPUTS: [&str; 6] = [
     "Cargo.lock",
     "crates/pico/Cargo.lock",
@@ -211,26 +186,18 @@ fn decisions() -> Result<HashMap<String, Decision>, Error> {
     )?)?)
 }
 
-/// Stops a release when a dependency changed and the lists were not made again.
+/// Stops a release when a dependency changed and the list was not made again.
 pub fn check() -> Done {
     let now = inputs()?;
-    let decisions = decisions()?;
-    for Shipment {
-        list: file,
-        products,
-    } in SHIPMENTS
-    {
-        let list: List = serde_json::from_str(&read(file)?)?;
-        if list.inputs != now {
-            return Err(format!(
-                "{file} is out of date: a lock file, the tools of the firmware or the decisions changed. Run cargo tool licenses."
-            )
-            .into());
-        }
-        complete(&list, &decisions, &used(products, SHIPPED)?)
-            .map_err(|e| format!("{file}: {e}. Run cargo tool licenses."))?;
+    let list: List = serde_json::from_str(&read(APP)?)?;
+    if list.inputs != now {
+        return Err(format!(
+            "{APP} is out of date: a lock file, the tools of the firmware or the decisions changed. Run cargo tool licenses."
+        )
+        .into());
     }
-    Ok(())
+    complete(&list, &decisions()?, &used(PRODUCTS, SHIPPED)?)
+        .map_err(|e| format!("{APP}: {e}. Run cargo tool licenses.").into())
 }
 
 /// Nothing is missing in a list: a digest of the inputs does not see that.
@@ -603,21 +570,11 @@ fn rust_text(file: &str) -> Result<String, Error> {
 }
 
 pub fn write() -> Done {
-    for Shipment { list, products } in SHIPMENTS {
-        let mut all = Collector::new()?;
-        if list == APP {
-            all.own_copies()?;
-        }
-        if list == SITE {
-            all.font("IBM Plex Sans", "OFL-Plex-Sans.txt")?;
-        }
-        all.crates(products)?;
-        if list == APP {
-            all.firmware()?;
-        }
-        all.write(list)?;
-    }
-    Ok(())
+    let mut all = Collector::new()?;
+    all.own_copies()?;
+    all.crates(PRODUCTS)?;
+    all.firmware()?;
+    all.write(APP)
 }
 
 #[cfg(test)]
@@ -627,7 +584,7 @@ mod tests {
     #[test]
     fn a_list_without_entries_or_texts_is_refused() {
         let decisions = decisions().unwrap();
-        let used = used(&[DESKTOP, FIRMWARE], SHIPPED).unwrap();
+        let used = used(PRODUCTS, SHIPPED).unwrap();
         let refused = |change: fn(&mut List)| {
             let mut list: List = serde_json::from_str(&read(APP).unwrap()).unwrap();
             change(&mut list);

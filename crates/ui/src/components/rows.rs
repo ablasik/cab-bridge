@@ -49,14 +49,8 @@ impl<'a> Row<'a> {
     pub fn show(&self, ui: &mut Ui) -> Placed {
         let p = Palette::get();
         let width = ui.available_width();
-        // Without a background the text stands in line with the texts above and below the list.
-        let inset = if self.sense.is_some() || self.picture.is_some() {
-            PADDING
-        } else {
-            0.0
-        };
-        let left = inset + self.picture.map_or(0.0, |_| 30.0);
-        let room = (width - left - inset - self.end).max(20.0);
+        let left = self.picture.map_or(0.0, |_| 30.0);
+        let room = (width - left - self.end).max(20.0);
         let text = |text: &str, font, ink, lines| {
             let mut job = LayoutJob::simple(text.to_owned(), font, ink, room);
             job.wrap.max_rows = lines;
@@ -99,7 +93,7 @@ impl<'a> Row<'a> {
             .hline(rect.x_range(), rect.bottom(), Stroke::new(1.0, p.line));
         let middle = rect.center().y;
         if let Some(picture) = self.picture {
-            let at = pos2(rect.left() + inset + 9.0, middle);
+            let at = pos2(rect.left() + 9.0, middle);
             paint_icon(ui, picture, at, 18.0, p.dim);
         }
         let mut at = pos2(rect.left() + left, middle - written / 2.0);
@@ -109,10 +103,9 @@ impl<'a> Row<'a> {
             at.y += below;
             ui.painter().galley(at, detail, p.dim);
         }
-        let end = rect.with_max_x(rect.right() - inset);
         Placed {
             response,
-            end: end.with_min_x(end.right() - self.end),
+            end: rect.with_min_x(rect.right() - self.end),
         }
     }
 }
@@ -124,7 +117,8 @@ pub struct Placed {
     pub end: Rect,
 }
 
-/// Behind a row under the pointer, and behind the chosen one.
+/// Behind a row under the pointer, and behind the chosen one. It reaches into the margin, so that the text of every row
+/// stands in line with what is above and below the list.
 pub fn row_back(ui: &Ui, rect: Rect, row: &Response, chosen: bool) {
     let p = Palette::get();
     let fill = if chosen {
@@ -134,7 +128,8 @@ pub fn row_back(ui: &Ui, rect: Rect, row: &Response, chosen: bool) {
     } else {
         return;
     };
-    ui.painter().rect_filled(rect, RADIUS, fill);
+    ui.painter()
+        .rect_filled(rect.expand2(vec2(PADDING, 0.0)), RADIUS, fill);
 }
 
 /// A word at the end of a row, with an icon before it.

@@ -145,4 +145,13 @@ mod tests {
         places.dedup();
         assert_eq!(places.len(), 1, "{places:?}");
     }
+
+    /// The head of an editor reaches into the margin, but moves nothing below it there.
+    #[test]
+    fn an_editor_keeps_the_margin_of_the_page() {
+        let window = window(Language::English, Page::Editor);
+        let role = egui::accesskit::Role::Label;
+        let profiles = window.get_by_role_and_label(role, "Profiles").rect();
+        assert_eq!(profiles.left(), cab_bridge_ui::INSET);
+    }
 }

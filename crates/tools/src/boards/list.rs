@@ -1,29 +1,24 @@
-//! hardware/platform/parts.json: what is bought, what it costs and what the tables have to know beside the boards and the
-//! model. The website reads the same file.
+//! hardware/platform/parts.json: what is bought and what the tables have to know beside the boards and the
+//! model.
 
 use std::collections::BTreeMap;
 
-use indexmap::IndexMap;
 use schemars::JsonSchema;
 use serde::Deserialize;
 
-use super::kicad::Name;
 use crate::{Error, root};
 
-/// Bought parts with their prices in PLN net, and the rules for counting them. A part without a price is open.
+/// Bought parts and the rules for counting them.
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 #[expect(
     clippy::partial_pub_fields,
-    reason = "the tables do not read all of them"
+    reason = "the tables do not read the schema"
 )]
 pub struct List {
     /// Where this schema lies, for the editor.
     #[serde(default, rename = "$schema")]
     _schema: String,
-    /// The day on which the prices were seen.
-    #[serde(rename = "seen")]
-    _seen: String,
     pub desk: Desk,
     /// Parts of the boards by their order number.
     pub boards: BTreeMap<String, Bought>,
@@ -42,12 +37,11 @@ pub struct List {
     pub elsewhere: String,
     pub printed: Vec<Printed>,
     /// Mechanical parts, by `part` of `bodies`.
-    pub mech: BTreeMap<String, Priced>,
+    pub mech: BTreeMap<String, Ordered>,
     pub small: Vec<Small>,
     /// Cables that do not run from one board to another.
     pub cables: Vec<Cable>,
     pub spare: Spare,
-    pub offer: Offer,
 }
 
 /// The desk that is counted.
@@ -66,7 +60,6 @@ pub struct Desk {
 pub struct Bought {
     pub what: String,
     pub shop: String,
-    pub price: Option<f64>,
     /// Where it stands in its life cycle.
     pub life: String,
 }
@@ -103,7 +96,6 @@ pub struct Series {
 pub struct Stocked {
     /// Order number.
     pub order: String,
-    pub price: Option<f64>,
     pub shop: Option<String>,
     pub life: Option<String>,
 }
@@ -133,12 +125,10 @@ pub struct Printed {
 
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub struct Priced {
+pub struct Ordered {
     /// Order number.
     pub order: String,
     pub shop: String,
-    /// For one.
-    pub price: Option<f64>,
     /// Pieces in a pack.
     pub pack: u32,
 }
@@ -151,8 +141,6 @@ pub struct Small {
     /// A number with its unit, such as "2 m".
     pub amount: String,
     pub shop: String,
-    /// For one.
-    pub price: Option<f64>,
     pub usage: String,
 }
 
@@ -179,44 +167,11 @@ pub struct Spare {
     pub cables: BTreeMap<String, i64>,
 }
 
-/// The quote for the boards, in USD.
-#[derive(Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-#[expect(
-    clippy::partial_pub_fields,
-    reason = "the tables do not read all of them"
-)]
-pub struct Offer {
-    pub shop: String,
-    pub date: String,
-    /// For how many desks.
-    #[serde(rename = "desks")]
-    _desks: u32,
-    /// Shipping of all boards.
-    pub dhl: f64,
-    pub boards: IndexMap<String, Five>,
-}
-
-/// Five boards of one kind.
-#[derive(Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct Five {
-    pub revision: String,
-    /// How many of the five carry parts.
-    pub fitted: u32,
-    pub bare: f64,
-    pub fitting: f64,
-}
-
 pub const FILE: &str = "hardware/platform/parts.json";
 
 impl List {
     pub fn read() -> Result<Self, Error> {
         let text = std::fs::read(root().join(FILE)).map_err(|e| format!("{FILE}: {e}"))?;
-        let list: Self = serde_json::from_slice(&text).map_err(|e| format!("{FILE}: {e}"))?;
-        for board in list.offer.boards.keys() {
-            board.parse::<Name>().map_err(|e| format!("{FILE}: {e}"))?;
-        }
-        Ok(list)
+        Ok(serde_json::from_slice(&text).map_err(|e| format!("{FILE}: {e}"))?)
     }
 }

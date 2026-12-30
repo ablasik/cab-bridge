@@ -51,11 +51,6 @@ impl std::fmt::Display for Module {
     }
 }
 
-/// `5.2`, or `open` when the price is not known yet.
-fn money(price: Option<f64>) -> String {
-    price.map_or_else(|| "open".into(), |p| format!("{p:.2}"))
-}
-
 /// Nothing instead of 0.
 fn some(n: usize) -> String {
     if n == 0 { String::new() } else { n.to_string() }
@@ -488,13 +483,11 @@ impl Project {
         out
     }
 
-    /// Adds what the cables and the motor take, and gives back their order numbers.
-    fn on_cables(&self, count: &mut Tally) -> Result<BTreeSet<String>, Error> {
+    /// Adds what the cables and the motor take.
+    fn on_cables(&self, count: &mut Tally) -> Done {
         let plugs = &self.parts.plugs;
         let housing = |n: usize| plugs.ph.housings.get(&n).ok_or("no such housing");
-        let mut crimped = BTreeSet::new(); // only for cables made at home
         let mut crimp = |part: &Stocked, module: Module, n: usize| {
-            crimped.insert(part.order.clone());
             count.add(&part.order, module, n);
         };
         for c in self.cables.iter() {
@@ -516,7 +509,7 @@ impl Project {
             crimp(socket, Module::Control, control);
             crimp(socket, Module::Lever, lever);
         }
-        Ok(crimped)
+        Ok(())
     }
 
     /// What parts.json says about each order number.
@@ -528,7 +521,6 @@ impl Project {
             let bought = Bought {
                 what,
                 shop: v.shop.clone().unwrap_or_else(|| "TME".into()),
-                price: v.price,
                 life,
             };
             known.insert(v.order.clone(), bought);
@@ -553,12 +545,11 @@ impl Project {
             fitted,
             passive,
         } = self.on_boards();
-        let crimped = self.on_cables(&mut count)?;
+        self.on_cables(&mut count)?;
         let known = self.known();
 
         let mut numbers: Vec<&String> = count.0.keys().collect();
         numbers.sort_by_key(|n| !known.contains_key(*n));
-        let (mut solder, mut cable) = (0.0, 0.0);
         let (mut rows, mut faults) = (vec![], vec![]);
         for number in numbers {
             if !known.contains_key(number) && !passive.contains(number) {
@@ -569,13 +560,11 @@ impl Project {
             let other = || Bought {
                 what: "resistor or capacitor".into(),
                 shop: "TME".into(),
-                price: None,
                 life: String::new(),
             };
             let Bought {
                 what,
                 mut shop,
-                price,
                 mut life,
             } = known.get(number).cloned().unwrap_or_else(other);
             let (control, lever) = (
@@ -585,18 +574,8 @@ impl Project {
             let desk = control + self.parts.desk.levers * lever;
             let fit = fitted.get(number);
             let machine = matches!(fit, Some(Some(Fitted { code, .. })) if code.starts_with('C'));
-            let mut cost = String::new();
             if machine {
-                // its price is in the offer of JLCPCB
                 (shop, life) = ("JLCPCB".into(), String::new());
-            } else {
-                cost = money(price);
-                let sum = if crimped.contains(number) {
-                    &mut cable
-                } else {
-                    &mut solder
-                };
-                *sum += desk as f64 * price.unwrap_or(0.0);
             }
             let fit = match fit {
                 None => String::new(),
@@ -613,12 +592,22 @@ impl Project {
                 2 * desk,
                 fit,
                 shop,
-                cost,
                 life
             ]);
         }
         self.faults.extend(faults);
-        Ok(bom_table(rows, solder, cable))
+        let head = row![
+            "Part",
+            "Order number",
+            "Control module",
+            "Lever module, each",
+            "Desk",
+            "Two desks",
+            "Fitted by JLCPCB as",
+            "Shop",
+            "Life cycle"
+        ];
+        Ok(vec![table(head, rows)])
     }
 
     /// The bought parts of the model with their places, and the bodies that no list knows.
@@ -687,7 +676,6 @@ impl Project {
             faults.push(text);
         }
 
-        let mut cost = [0.0, 0.0]; // one desk, two desks
         let mut rows = vec![];
         for (i, Known { part, .. }) in bought.iter().enumerate() {
             let Some(of) = count.get(part) else { continue };
@@ -703,16 +691,7 @@ impl Project {
             };
             let number = v.map_or("", |v| v.order.as_str());
             let shop = v.map_or(owned, |v| v.shop.as_str());
-            let price = v.and_then(|v| v.price);
-            let pack = usize::try_from(v.map_or(1, |v| v.pack))?;
-            for (desks, sum) in cost.iter_mut().enumerate() {
-                *sum += ((desks + 1) * pieces).next_multiple_of(pack.max(1)) as f64
-                    * price.unwrap_or(0.0);
-            }
-            let each = match price {
-                None if shop == "at hand" => String::new(),
-                price => money(price),
-            };
+            let pack = v.map_or(1, |v| v.pack);
             let pack = if pack > 1 {
                 pack.to_string()
             } else {
@@ -725,32 +704,27 @@ impl Project {
                 2 * pieces,
                 number,
                 shop,
-                each,
                 pack,
                 places.join(", ")
             ]);
         }
         self.faults.extend(faults);
-        Ok(model_table(rows, cost))
+        let head = row![
+            "Part",
+            "Desk of three modules",
+            "Two desks",
+            "Order number",
+            "Shop",
+            "Sold from",
+            "Where"
+        ];
+        Ok(vec![table(head, rows)])
     }
 
-    fn small(&self) -> Vec<Value> {
-        let (mut rows, mut cost) = (vec![], 0.0);
-        for v in &self.parts.small {
-            let amount = &v.amount;
-            let digits = amount.split(|c: char| !c.is_ascii_digit()).next();
-            let pieces: f64 = digits.unwrap_or_default().parse().unwrap_or(1.0);
-            let price = v.price;
-            cost += pieces * price.unwrap_or(0.0);
-            let price = match v.shop.as_str() {
-                "at hand" => String::new(),
-                _ => money(price),
-            };
-            rows.push(row![v.name, amount, v.shop, price, v.usage]);
-        }
-        let sums = format!("Together {cost:.2} PLN net. Rows marked open are not in the sum.");
-        let head = row!["Part", "Desk", "Shop", "PLN net", "For"];
-        vec![table(head, rows), json!(sums)]
+    fn small(&self) -> Value {
+        let small = self.parts.small.iter();
+        let rows = small.map(|v| row![v.name, v.amount, v.shop, v.usage]);
+        table(row!["Part", "Desk", "Shop", "For"], rows.collect())
     }
 
     fn cuts(&mut self) -> Result<Value, Error> {
@@ -939,49 +913,6 @@ impl Project {
         Ok(table(head, rows))
     }
 
-    fn offer(&self) -> Vec<Value> {
-        let offer = &self.parts.offer;
-        let usd = |x: f64| format!("{x:.2} USD");
-        let (mut rows, mut all) = (vec![], [0.0, 0.0]);
-        for (name, v) in &offer.boards {
-            let (bare, fitting) = (v.bare, v.fitting);
-            let board = format!("`{name}` {}", v.revision);
-            rows.push(row![
-                board,
-                v.fitted,
-                usd(bare),
-                usd(fitting),
-                usd(bare + fitting)
-            ]);
-            all = [all[0] + bare, all[1] + fitting];
-        }
-        rows.push(row![
-            "all",
-            "",
-            usd(all[0]),
-            usd(all[1]),
-            usd(all[0] + all[1])
-        ]);
-        let head = row![
-            "Board",
-            "Fitted",
-            "Five boards",
-            "Fitting and parts",
-            "Together"
-        ];
-        let (shop, date) = (&offer.shop, &offer.date);
-        vec![
-            json!(format!(
-                "{shop}, {date}, boards for two desks, five bare boards of each. Without the motor chips, customs and VAT."
-            )),
-            table(head, rows),
-            json!(format!(
-                "DHL Express for all of them is {} more.",
-                usd(offer.dhl)
-            )),
-        ]
-    }
-
     fn tables(&mut self) -> Result<Map<String, Value>, Error> {
         let mut out = Map::new();
         let mut add = |name: &str, tables: Vec<Value>| out.insert(name.into(), tables.into());
@@ -995,54 +926,13 @@ impl Project {
         add("placement", self.placement());
         add("electronics", self.electronics()?);
         add("model", self.model()?);
-        add("small", self.small());
+        add("small", vec![self.small()]);
         add("cuts", vec![self.cuts()?]);
         add("cables", self.cables()?);
         add("faults", vec![Self::messages()]);
         add("order", vec![self.order()?]);
-        add("offer", self.offer());
         Ok(out)
     }
-}
-
-/// The bought electronics with what you pay for them yourself.
-fn bom_table(rows: Vec<Row>, solder: f64, cable: f64) -> Vec<Value> {
-    let head = row![
-        "Part",
-        "Order number",
-        "Control module",
-        "Lever module, each",
-        "Desk",
-        "Two desks",
-        "Fitted by JLCPCB as",
-        "Shop",
-        "PLN net",
-        "Life cycle"
-    ];
-    let sums = format!(
-        "Together {solder:.2} PLN net for the parts of one desk that you buy and solder or plug in yourself, {:.2} PLN for two. What JLCPCB fits is in its own offer. Making the cables yourself needs the housings, contacts and ribbon sockets as well, {cable:.2} PLN net. Rows marked open are not in the sums.",
-        2.0 * solder
-    );
-    vec![table(head, rows), json!(sums)]
-}
-
-/// The bought parts of the model. `cost`: of one desk and of two.
-fn model_table(rows: Vec<Row>, cost: [f64; 2]) -> Vec<Value> {
-    let head = row![
-        "Part",
-        "Desk of three modules",
-        "Two desks",
-        "Order number",
-        "Shop",
-        "PLN net each",
-        "Sold from",
-        "Where"
-    ];
-    let sums = format!(
-        "Together {:.2} PLN net for one desk and {:.2} PLN for two, with whole packs, without shipping. Rows marked open are not in the sum.",
-        cost[0], cost[1]
-    );
-    vec![table(head, rows), json!(sums)]
 }
 
 /// What differs from the usual settings of the slicer for one print file.

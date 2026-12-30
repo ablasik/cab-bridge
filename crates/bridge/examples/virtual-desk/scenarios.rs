@@ -1484,26 +1484,31 @@ fn nobody_reads() -> String {
             sleep(250);
         }
     };
-    let events = |port: &mut UsbPort| {
+    // The presses of half a second, and longer until there are `least`: a busy computer is slow.
+    let events = |port: &mut UsbPort, least: usize| {
         let (mut all, mut buf, start) = (Vec::new(), [0; 4096], Instant::now());
-        while start.elapsed() < Duration::from_millis(500) {
+        loop {
             let n = port.read(&mut buf).unwrap_or(0);
             all.extend_from_slice(&buf[..n]);
+            let count = String::from_utf8_lossy(&all).matches("$E,0,P").count();
+            let passed = start.elapsed().as_millis();
+            if passed >= 500 && (count >= least || passed >= 5000) {
+                return count;
+            }
         }
-        String::from_utf8_lossy(&all).matches("$E,0,P").count()
     };
     pause(&mut port, 500);
-    events(&mut port);
+    events(&mut port, 0);
     shows(&mut desk, "Test");
     desk.push();
     // All buffers are full after this.
     pause(&mut port, 3000);
     desk.push();
     pause(&mut port, 2000);
-    let old = events(&mut port);
+    let old = events(&mut port, 0);
     pause(&mut port, 250);
     desk.push();
-    let new = events(&mut port);
+    let new = events(&mut port, 1);
     assert_eq!((old, new), (0, 1), "old and new presses");
     desk.check();
     String::new()

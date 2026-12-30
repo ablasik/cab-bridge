@@ -69,7 +69,6 @@ pub fn command(program: &str) -> Command {
 
 fn check() -> Done {
     let cargo = |args: &str| run(command("cargo").args(args.split(' ')));
-    let web = "--target wasm32-unknown-unknown";
     cargo("fmt --all -- --check")?;
     licenses::check()?;
     types::check()?;
@@ -80,9 +79,6 @@ fn check() -> Done {
         "deny --locked {pico} --config deny.toml check advisories bans sources"
     ))?;
     cargo("clippy --locked --workspace --all-targets -- -D warnings")?;
-    cargo(&format!(
-        "clippy --locked -p cab-bridge-web {web} -- -D warnings"
-    ))?;
     // What only the Pico has is not a member of the workspace. `cargo tool firmware --lint` looks at the rest of it.
     cargo(&format!("fmt {pico} -- --check"))?;
     cargo("test --locked --workspace")

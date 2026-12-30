@@ -2,9 +2,5 @@
 [build]
 warnings = "deny"
 
-# The website draws with threers from Rust. Its bindings for JavaScript would double the size of the file.
-[target.wasm32-unknown-unknown]
-rustflags = ["--cfg", "threers_no_js_bindings"]
-
 [alias]
 tool = "run --quiet --release -p cab-bridge-tools --"

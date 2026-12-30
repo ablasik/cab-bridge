@@ -1,15 +1,13 @@
 //! Writes the website: `cargo run --release -p cab-bridge-site [folder]`, else into build/site.
-//!
-//! The pages and the documentation are plain HTML. Only the build guide and the configurator run in the browser, from
-//! crates/web.
+//! Plain HTML, nothing runs in the browser.
 
 mod documents;
 mod pages;
+mod text;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::hash::{DefaultHasher, Hash as _, Hasher as _};
 use std::path::{Component, Path, PathBuf};
-use std::process::Command;
 use std::{env, fs};
 
 use cab_bridge_brand::{CAB, DARK, LIGHT, MARK};
@@ -26,14 +24,10 @@ struct Asset {
     folder: &'static str,
 }
 
-const ASSETS: [Asset; 3] = [
+const ASSETS: [Asset; 2] = [
     Asset {
         name: "IBMPlexSans-Variable.ttf",
         folder: "crates/ui/fonts",
-    },
-    Asset {
-        name: "guide.glb.gz",
-        folder: "crates/site/assets",
     },
     Asset {
         name: "night.webp",
@@ -65,56 +59,6 @@ fn assets() -> Result<BTreeMap<String, Vec<u8>>, Error> {
 
 /// The names of the files this program wrote into the folder of the site.
 const LIST: &str = ".generated";
-
-/// The part that runs in the browser, as name and content.
-fn web() -> Result<BTreeMap<String, Vec<u8>>, Error> {
-    // A folder of its own: this program can itself be started by a cargo that holds the other one.
-    let target = Path::new(ROOT).join("target/web");
-    let done = Command::new(env::var_os("CARGO").unwrap_or_else(|| "cargo".into()))
-        .current_dir(ROOT)
-        .args(["build", "--locked", "--package", "cab-bridge-web"])
-        .args(["--target", "wasm32-unknown-unknown", "--profile", "web"])
-        .arg("--target-dir")
-        .arg(&target)
-        .status()?;
-    if !done.success() {
-        return Err("the part for the browser did not build, see above".into());
-    }
-    let made = target.join("wasm32-unknown-unknown/web/cab_bridge_web.wasm");
-    let folder = target.join("site");
-    if folder.exists() {
-        fs::remove_dir_all(&folder)?;
-    }
-    wasm_bindgen_cli_support::Bindgen::new()
-        .input_path(made)
-        .out_name("web")
-        .web(true)?
-        .typescript(false)
-        .remove_name_section(true)
-        .remove_producers_section(true)
-        .generate(&folder)?;
-    read_all(&folder)
-}
-
-/// Every file below a folder, by its address.
-fn read_all(folder: &Path) -> Result<BTreeMap<String, Vec<u8>>, Error> {
-    let mut files = BTreeMap::new();
-    let mut folders = vec![folder.to_path_buf()];
-    while let Some(inner) = folders.pop() {
-        for entry in fs::read_dir(inner)? {
-            let path = entry?.path();
-            if path.is_dir() {
-                folders.push(path);
-            } else {
-                // With slashes on every system: these are addresses.
-                let parts = path.strip_prefix(folder)?.iter();
-                let name: Vec<_> = parts.map(|p| p.to_string_lossy()).collect();
-                files.insert(name.join("/"), fs::read(&path)?);
-            }
-        }
-    }
-    Ok(files)
-}
 
 /// Changes with the content, so that a browser never mixes files of two versions.
 fn version<'a>(files: impl Iterator<Item = &'a Vec<u8>>) -> String {
@@ -171,12 +115,11 @@ fn publish(out: &Path, files: &BTreeMap<String, Vec<u8>>) -> Result<(), Error> {
 }
 
 fn main() -> Result<(), Error> {
-    cab_bridge_web::data::check()?;
+    text::check()?;
     let out = env::args_os()
         .nth(1)
         .map_or_else(|| Path::new(ROOT).join("build/site"), PathBuf::from);
-    let mut files = web()?;
-    files.append(&mut assets()?);
+    let mut files = assets()?;
     let version = version(files.values());
     for (name, html) in pages::all(&version)? {
         files.insert(name, html.into_bytes());
@@ -228,18 +171,18 @@ mod tests {
         let out = env::temp_dir().join(format!("cabbridge-site-{}", std::process::id()));
         publish(
             &out,
-            &site(&["web_bg.wasm", "index.html", "documents/old.html"]),
+            &site(&["style.css", "index.html", "documents/old.html"]),
         )
         .unwrap();
         fs::write(out.join("notes.txt"), "mine").unwrap();
-        publish(&out, &site(&["web_bg.wasm", "index.html"])).unwrap();
+        publish(&out, &site(&["style.css", "index.html"])).unwrap();
         assert!(!out.join("documents").exists(), "a page of the old version");
         assert_eq!(fs::read_to_string(out.join("notes.txt")).unwrap(), "mine");
 
         // A file of someone else with a name of ours stays, and nothing else is touched.
         assert!(publish(&out, &site(&["index.html", "notes.txt"])).is_err());
         assert_eq!(fs::read_to_string(out.join("notes.txt")).unwrap(), "mine");
-        assert!(out.join("web_bg.wasm").exists());
+        assert!(out.join("style.css").exists());
 
         // A list that points out of the folder removes nothing there.
         let outside = out.with_extension("txt");

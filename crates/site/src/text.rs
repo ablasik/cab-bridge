@@ -1,4 +1,4 @@
-//! The little of Markdown that a step of the guide or a cell of a table uses. Whole chapters go through comrak.
+//! The little of Markdown that a cell of a table uses. Whole chapters go through comrak.
 
 use std::sync::LazyLock;
 
@@ -6,24 +6,12 @@ use regex_lite::Regex;
 
 const REPO: &str = "https://github.com/ablasik/cab-bridge/blob/master/";
 
-/// An expression of the program. A broken one fits nothing, and [`crate::data::check`] tells of it.
-#[derive(Clone, Debug)]
-pub struct Pattern(Result<Regex, regex_lite::Error>);
+/// An expression of the program. A broken one fits nothing, and [`check`] tells of it.
+struct Pattern(Result<Regex, regex_lite::Error>);
 
 impl Pattern {
-    pub fn new(source: &str) -> Self {
+    fn new(source: &str) -> Self {
         Self(Regex::new(source))
-    }
-
-    pub fn is_match(&self, text: &str) -> bool {
-        self.regex().is_some_and(|r| r.is_match(text))
-    }
-
-    /// # Errors
-    ///
-    /// Fails when the pattern is no regular expression.
-    pub fn check(&self) -> Result<(), regex_lite::Error> {
-        self.0.as_ref().map(drop).map_err(Clone::clone)
     }
 
     fn regex(&self) -> Option<&Regex> {
@@ -31,10 +19,17 @@ impl Pattern {
     }
 }
 
-pub(crate) static MARKS: LazyLock<Pattern> =
+static MARKS: LazyLock<Pattern> =
     LazyLock::new(|| Pattern::new(r"\*\*(.+?)\*\*|`([^`]+)`|\[([^\]]+)\]\(([^)]+)\)"));
-pub(crate) static LINK: LazyLock<Pattern> =
-    LazyLock::new(|| Pattern::new(r"\[([^\]]+)\]\([^)]+\)"));
+static LINK: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r"\[([^\]]+)\]\([^)]+\)"));
+
+/// Whether the expressions above can be read. The site is not written without this.
+pub fn check() -> Result<(), regex_lite::Error> {
+    for pattern in [&MARKS, &LINK] {
+        pattern.0.as_ref().map_err(Clone::clone)?;
+    }
+    Ok(())
+}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Inline {
@@ -103,55 +98,13 @@ pub fn plain(text: &str) -> String {
     text.replace("**", "").replace('`', "")
 }
 
-#[derive(Default)]
-pub struct Section {
-    pub title: String,
-    pub intro: Vec<String>,
-    pub steps: Vec<String>,
-}
-
-/// The chapters of a document, each with its numbered steps. Lines below a step belong to it.
-pub fn sections(markdown: &str) -> Vec<Section> {
-    let mut out: Vec<Section> = Vec::new();
-    for raw in markdown.lines() {
-        if let Some(title) = raw.strip_prefix("## ") {
-            out.push(Section {
-                title: title.into(),
-                ..Default::default()
-            });
-            continue;
-        }
-        let line = raw.trim();
-        let Some(section) = out.last_mut() else {
-            continue;
-        };
-        if line.is_empty() || line.starts_with(['<', '|']) {
-            continue;
-        }
-        let step = raw
-            .split_once(". ")
-            .filter(|(n, _)| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()));
-        if let Some((_, text)) = step {
-            section.steps.push(text.into());
-        } else if let Some(last) = section.steps.last_mut() {
-            // A line that ends inside a sentence goes on in the next one.
-            let ended = last.trim_end_matches('*').ends_with(['.', ':']);
-            last.push(if ended { '\n' } else { ' ' });
-            last.push_str(line);
-        } else {
-            let line = line.strip_prefix("- ").unwrap_or(line);
-            section.intro.push(line.into());
-        }
-    }
-    out
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn the_marks_of_a_step_are_read() {
+    fn the_marks_of_a_cell_are_read() {
+        check().unwrap();
         assert_eq!(
             inline("a **b** `c`", ""),
             [

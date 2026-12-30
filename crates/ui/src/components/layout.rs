@@ -65,15 +65,20 @@ pub fn column<R>(ui: &mut Ui, side: Rect, salt: &str, add: impl FnOnce(&mut Ui) 
 /// The rest of a column, scrolled when it is too long. Its bar stands in the margin, not over the content.
 pub fn scroll<R>(ui: &mut Ui, salt: impl egui::AsIdSalt, add: impl FnOnce(&mut Ui) -> R) -> R {
     let room = ui.available_rect_before_wrap();
-    let wide = room.with_max_x(room.right() + BAR);
+    // At the left side as well: the background of a row reaches into the margin.
+    let wide = room.expand2(vec2(BAR, 0.0));
     // The bar takes no part in the width of the column.
     let mut inside = ui.new_child(UiBuilder::new().max_rect(wide).id_salt("scroll"));
     let shown = ScrollArea::vertical()
         .id_salt(salt)
         .auto_shrink(false)
         .show(&mut inside, |ui| {
-            ui.set_max_width(room.width());
-            add(ui)
+            let content = ui
+                .max_rect()
+                .with_min_x(room.left())
+                .with_max_x(room.right());
+            ui.scope_builder(UiBuilder::new().max_rect(content), add)
+                .inner
         });
     ui.advance_cursor_after_rect(room);
     shown.inner
@@ -123,25 +128,30 @@ pub struct EditorHead<'a> {
 
 /// True when the driver goes back. `actions` come from the right.
 pub fn editor_head(ui: &mut Ui, head: &EditorHead<'_>, actions: impl FnOnce(&mut Ui)) -> bool {
-    let back = ui
-        .horizontal(|ui| {
-            ui.set_height(48.0);
-            let arrow = Some(egui_lucide::Lucide::ArrowLeft);
-            let back = action(ui, arrow, tr("Back"), Button::Ghost, true).clicked();
-            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                actions(ui);
-                ui.with_layout(Layout::top_down(Align::Min), |ui| {
-                    ui.spacing_mut().item_spacing.y = 0.0;
-                    let title = egui::RichText::new(head.title).font(heading(size::TITLE));
-                    let title = title.color(Palette::get().ink);
-                    ui.add(egui::Label::new(title).truncate());
-                    ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Truncate);
-                    note(ui, head.note);
-                });
+    let room = ui.available_rect_before_wrap();
+    let room = room.with_max_y(room.top() + 48.0);
+    // The arrow stands in line with what is below it, the background of the button reaches into the margin.
+    let wide = room.with_min_x(room.left() - ui.spacing().button_padding.x);
+    let layout = Layout::left_to_right(Align::Center);
+    let mut line_of_head = ui.new_child(UiBuilder::new().max_rect(wide).layout(layout));
+    let back = {
+        let ui = &mut line_of_head;
+        let arrow = Some(egui_lucide::Lucide::ArrowLeft);
+        let back = action(ui, arrow, tr("Back"), Button::Ghost, true).clicked();
+        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            actions(ui);
+            ui.with_layout(Layout::top_down(Align::Min), |ui| {
+                ui.spacing_mut().item_spacing.y = 0.0;
+                let title = egui::RichText::new(head.title).font(heading(size::TITLE));
+                let title = title.color(Palette::get().ink);
+                ui.add(egui::Label::new(title).truncate());
+                ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Truncate);
+                note(ui, head.note);
             });
-            back
-        })
-        .inner;
+        });
+        back
+    };
+    ui.advance_cursor_after_rect(room);
     ui.add_space(8.0);
     line(ui);
     ui.add_space(8.0);

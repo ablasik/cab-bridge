@@ -371,7 +371,6 @@ pub fn write(inputs: &Inputs) -> Done {
                 count: all.len(),
                 number: Number::Float,
                 used_as: Use::Points,
-                stride: None,
                 more: if with_bounds { bounds } else { json!({}) },
             })
         };
@@ -383,7 +382,6 @@ pub fn write(inputs: &Inputs) -> Done {
             count: whole.corners.len(),
             number: Number::Unsigned32,
             used_as: Use::Corners,
-            stride: None,
             more: json!({}),
         });
         let own = all.materials.get(key);
