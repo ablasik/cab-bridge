@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 
 use cab_bridge::models::MAX_BUTTONS;
 use egui::{
-    Button, Color32, Rect, RichText, Sense, Stroke, StrokeKind, UiBuilder, pos2,
+    Button, Color32, Rect, Sense, Stroke, StrokeKind, UiBuilder, pos2,
     text::{LayoutJob, TextWrapping},
     vec2,
 };

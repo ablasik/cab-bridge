@@ -72,6 +72,10 @@ fn corners(top: f64, bottom: f64, f: impl Fn(f64, f64) -> f64) -> Range {
 }
 
 /// What the firmware lets a motor take.
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "some amperes and volts in thousandths"
+)]
 fn watts(volt: f64, amps: f64, levers: u8) -> f64 {
     let current = Milliamps((amps * 1000.0).round() as i32);
     let voltage = Millivolts((volt * 1000.0).round() as i32);

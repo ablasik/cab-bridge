@@ -1130,6 +1130,9 @@ fn write(path: &Path, tables: &Map<String, Value>) -> Done {
 
 #[cfg(test)]
 mod tests {
+    use super::super::kicad::Kind;
+    use super::*;
+
     /// The lid counts its buttons from the other side, but a button on a lamp would be a wrong cable.
     #[test]
     fn a_button_meets_a_button() {
@@ -1151,6 +1154,6 @@ mod tests {
 
     #[test]
     fn the_tables_of_the_documents_match_the_project() {
-        super::run(true).unwrap();
+        run(true).unwrap();
     }
 }
