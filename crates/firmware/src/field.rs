@@ -1,4 +1,4 @@
-//! The wires of the desk, with what cannot wait for the end of a round.
+//! The wires of the desk, and what cannot wait until the end of a round.
 
 use crate::contacts::{Encoder, Phase};
 use crate::hardware::{Hardware, Pin, Silent, desk};
@@ -47,8 +47,8 @@ impl<H: Hardware, W: MotorWires> Field<H, W> {
         }
     }
 
-    /// The clicks of both knobs, and the motors, whose answers and targets have to go on. Called before every transfer and
-    /// as often as possible between the rounds.
+    /// Updates both knobs and polls the motors, whose answers and targets have to keep flowing. Called before every
+    /// transfer and as often as possible between the rounds.
     pub fn meanwhile(&mut self) {
         let Some(knobs) = &mut self.knobs else {
             return;

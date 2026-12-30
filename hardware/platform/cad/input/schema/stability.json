@@ -15,7 +15,7 @@
       "format": "double"
     },
     "friction": {
-      "description": "Of the feet on the table.",
+      "description": "Friction of the feet on the table.",
       "type": "array",
       "items": {
         "type": "number",

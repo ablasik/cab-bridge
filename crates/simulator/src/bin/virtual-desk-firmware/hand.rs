@@ -91,8 +91,8 @@ fn obey(line: &str, now: &Now, tasks: &Sender<Task>) {
     tasks.send(task).expect("core 0 works");
 }
 
-/// "@host" is the name a browser asked for, "@foreign" a form of another site, which cannot add our header, "@home" a visit
-/// over the home network, "@key" and "@login" what it says to be let in.
+/// "@host" is the name a browser asked for. "@foreign" marks a form of another site, which cannot add our header.
+/// "@home" marks a visit over the home network. "@key" and "@login" hold what the visitor says to be let in with.
 fn visit(path: &str, form: &str) -> Visit {
     const READ: [&str; 7] = [
         "/",
@@ -144,7 +144,7 @@ fn visit(path: &str, form: &str) -> Visit {
     Visit { text, ends }
 }
 
-/// Leave a pin as it is for so many looks of core 1. A busy computer can keep that thread waiting for longer than a click
+/// Keep a pin at its level for so many looks of core 1. A busy computer can keep that thread waiting longer than a click
 /// takes, which nothing on the Pico does, so a time would not do.
 fn hold(now: &Now, pin: usize, looks: u32) {
     let seen = || now.bench().world().looks.get(pin).copied().unwrap_or(0);

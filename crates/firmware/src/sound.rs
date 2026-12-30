@@ -162,8 +162,8 @@ impl Player {
         self.tune == Some(tune)
     }
 
-    /// The pitch now, or nothing for silence. The safety systems end what else plays. By the time since the start: a slow
-    /// moment of the desk shortens a note, but the song keeps its beat.
+    /// The pitch now, or nothing for silence. The safety systems end what else plays. Counted by the time since the start,
+    /// so a slow moment of the desk shortens a note, but the song keeps its beat.
     pub fn pitch(&mut self, now: Instant, safety: Safety) -> Option<u16> {
         if safety.shp || safety.ca {
             self.pending_fault |= self.playing(Tune::Fault);
@@ -200,7 +200,7 @@ bitflags! {
     }
 }
 
-/// Notices a fault once, after it lasted: levers that find their zero and modules that start are none.
+/// Notices a fault once, after it lasted: levers that find their zero and modules that start are not faults.
 #[derive(Debug, Clone, Copy)]
 pub struct FaultWatch {
     seen: Faults,

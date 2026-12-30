@@ -17,7 +17,7 @@ use crate::{Done, Error};
 /// Keys and values as Bambu Studio writes them.
 pub type Settings = BTreeMap<String, String>;
 
-/// With what is sliced.
+/// The slicer and the profiles it uses.
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Profile {

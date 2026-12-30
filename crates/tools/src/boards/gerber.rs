@@ -21,8 +21,8 @@ use crate::Error;
 /// Arcs become chords that are this far off at the most, in mm.
 const CHORD: f64 = 0.002;
 
-/// Shared area in mm² that is only the grid of the polygon library, which is about 1e-7 mm fine. A track that cuts across
-/// a corner had 9e-4.
+/// Shared area in mm² that is only the grid of the polygon library, which is precise to about 1e-7 mm. A track that
+/// cuts across a corner had 9e-4.
 const NOISE: f64 = 1e-5;
 
 struct Layer {
@@ -368,7 +368,7 @@ fn layer(text: &[u8]) -> Result<Layer, Error> {
 
 /// A hole, or a slot.
 pub struct Drill {
-    /// Way of the tool.
+    /// The path of the tool.
     pub path: Line,
     /// Diameter of the tool.
     pub d: f64,

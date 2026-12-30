@@ -75,7 +75,7 @@ impl Pulse {
         Self { pin, divider }
     }
 
-    /// Steps of a period with so many Hz.
+    /// Steps of a period at this frequency in Hz.
     pub fn period(self, hz: u32) -> u32 {
         // SAFETY: only reads the clock tree.
         let clock = unsafe { sdk::clock_get_hz(sdk::clock_num_rp2350::clk_sys) };

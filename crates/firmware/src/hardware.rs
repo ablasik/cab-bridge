@@ -106,7 +106,7 @@ pub trait Hardware {
     fn wait(&mut self, length: Duration);
     /// Whether a pin is at 3.3 V.
     fn high(&self, pin: Pin) -> bool;
-    /// 12 bits of 3.3 V.
+    /// A 12-bit reading across 3.3 V.
     fn sample(&mut self, input: Analog) -> u16;
     /// # Errors
     /// The chip did not answer.
@@ -117,7 +117,8 @@ pub trait Hardware {
     /// Whether a chip has this address.
     fn probe(&mut self, chip: u8) -> bool;
     fn lamp_power(&mut self, power: LampPower);
-    /// To the PC over the cable. Left out when it does not fit: a PC that stopped reading must not stall the controls.
+    /// Sends to the PC over the cable. A frame that does not fit is left out: a PC that stopped reading must not stall
+    /// the controls.
     fn send_frame(&mut self, frame: &str);
     fn gamepad(&self) -> GamepadPort;
     fn send_gamepad(&mut self, report: &Gamepad);

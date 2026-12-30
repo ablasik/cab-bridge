@@ -55,7 +55,7 @@ pub enum RadioLink {
 
 pub trait Platform {
     type Shared: Exchange;
-    /// Of the board, for the page.
+    /// Name of the board, for the page.
     const NAME: &'static str;
     const HAS_RADIO: bool;
 
@@ -64,7 +64,7 @@ pub trait Platform {
     fn random(&mut self) -> u32;
     fn high(&self, pin: Pin) -> bool;
     fn memory(&self) -> Memory;
-    /// Why it runs.
+    /// Why the Pico started.
     fn restarted(&self) -> Restart;
 
     // ---- Flash

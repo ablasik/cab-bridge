@@ -15,7 +15,7 @@ pub enum Source {
     Angle,
     /// The encoder of a lever module, by the place of the module.
     Module(u8),
-    /// Of a newer firmware.
+    /// From a newer firmware.
     Unknown,
 }
 
@@ -79,7 +79,7 @@ pub enum LeverStatus {
     /// A lever with a motor does not know its angle yet.
     Searching,
     NoPower,
-    /// Of a newer firmware.
+    /// From a newer firmware.
     Unknown(u8),
 }
 
@@ -131,7 +131,7 @@ pub struct Config {
     pub version: String,
     #[serde(default)]
     pub gamepad: Option<u8>,
-    /// Of the screen: 0 dark, 1 light. Older firmware has only the dark one.
+    /// Of the screen: 0 is dark, 1 is light. Older firmware has only the dark one.
     #[serde(default)]
     pub theme: u8,
     pub layout: u8,
@@ -161,7 +161,7 @@ pub struct Reading {
 }
 
 impl Reading {
-    /// Its motor gives force and has no fault.
+    /// Its motor gives force, and it has no fault.
     pub fn is_driven(&self) -> bool {
         const RUNNING: u32 = 3;
         self.motor == Some(RUNNING) && self.fault == 0
@@ -276,12 +276,12 @@ fn has_bit(mask: u32, lever: usize) -> bool {
 }
 
 impl Live {
-    /// A force curve of its own is on this lever.
+    /// This lever has a force curve of its own.
     pub fn has_custom_curve(&self, lever: usize) -> bool {
         has_bit(self.custom_mask, lever)
     }
 
-    /// A curve is only tried on this lever.
+    /// This lever only tries a curve.
     pub fn has_trial(&self, lever: usize) -> bool {
         has_bit(self.trial_mask, lever)
     }

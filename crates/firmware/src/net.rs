@@ -1,4 +1,4 @@
-//! The networks of the desk: the one inside the USB cable, the home network, and the one it opens itself to be set up. The
+//! The networks of the desk: the one inside the USB cable, the home network, and the network it opens for setup. The
 //! board only carries their frames.
 
 mod frames;
@@ -281,5 +281,5 @@ impl Net {
     }
 }
 
-/// Of the stream.
+/// The port of the stream.
 const DOOR: u16 = STREAM_PORT;

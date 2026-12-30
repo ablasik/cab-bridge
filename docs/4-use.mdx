@@ -9,7 +9,7 @@
 
 Use **Settings → Virtual desk → Start** to try everything without a desk: the real firmware runs in the window. Click the buttons
 of the picture and work the levers and knobs below it. Take a knob with the mouse and turn it, or use the wheel or the arrows beside
-it. Click MENU to press it, and keep the mouse button down to hold it. On the keyboard the arrow keys turn MENU and Enter presses it. Its simple game can be switched off, for the calibration and the tests.
+it. Click MENU to press it, and keep the mouse button down to hold it. On the keyboard the arrow keys turn MENU and Enter presses it. The window's simple game can be switched off, for the calibration and the tests.
 
 Vehicle assignments and LCD visibility or order are saved together. Calibration belongs to the controller. Apply a haptic curve separately with the game closed.
 A new force profile brings its own emergency zone. Check it before driving.
@@ -42,7 +42,7 @@ Firmware for Raspberry Pi Pico 2 and Pico 2 W. It reads levers and buttons and s
 over Wi-Fi on the Pico 2 W. It runs on the Arm cores of the RP2350: one core only reads the controls, the other one
 does the screen and the network. The first Pico (RP2040) is not supported.
 
-Needs Rust, CMake and Ninja, and installs the Pico SDK and the compiler of Arm by itself: [what to set](7-software.mdx#build-of-the-firmware).
+Needs Rust, CMake and Ninja, and installs the Pico SDK and the Arm compiler by itself: [what to set](7-software.mdx#build-of-the-firmware).
 
 ```bash
 make firmware   # build/firmware/cabbridge-<board>.uf2, without make: cargo tool firmware
@@ -63,19 +63,19 @@ The controller is also a small network adapter, so its settings page needs no ex
 A desk with a Pico 2 W and no saved network opens a network called `CabBridge`. Its password is on the screen and
 changes at every start. Join it with a phone, open the address above, choose your network from the list and enter
 its password. The page shows whether it worked, and why not: a wrong password, a network out of range or one that does
-not answer. Only a network that works is stored. The controller then ends its own network. Settings, Set up Wi-Fi on the
+not answer. Only a network that works is stored. The controller then ends its own network. Settings → Set up Wi-Fi on the
 screen opens it again. Over the USB cable the same list works without that network, and nothing restarts. The button panel has no screen, so its first setup needs the cable.
 
-It shows every lever and button live, picks the sensor of each lever, calibrates, and sets the wiring,
+The settings page shows every lever and button live, picks the sensor of each lever, calibrates, and sets the wiring,
 screen, gamepad and Wi-Fi. The controller makes the HTML itself, in Polish or English, and
-[htmx](https://htmx.org) swaps the parts that change. The library is in the firmware, so the page needs no internet. Leave the gamepad off in SimRail: CabBridge sends the controls already, and the game would get every input twice. It is for other games such as the simulator MaSzyna. It has buttons 0 to 31 only, so the start plate and the back row of the desk do not reach MaSzyna. The range, zones and type of a lever can also be set in CabBridge, under
+[htmx](https://htmx.org) swaps the parts that change. The library is in the firmware, so the page needs no internet. Leave the gamepad off in SimRail: CabBridge sends the controls already, and the game would get every input twice. The gamepad is for other games, such as the simulator MaSzyna. It has buttons 0 to 31 only, so the start plate and the back row of the desk do not reach MaSzyna. The range, zones and type of a lever can also be set in CabBridge, under
 **Desk → Drive lever or Train brake → Calibration**. Windows 11 has the driver for the USB network built in, Windows 10
 does not. The controls themselves work on both.
 
 The tab **Tests** of the settings page helps with a freshly soldered desk: it names the part that does not work and what to do about it, and
 lists what still has to be tried, such as every button, lamp and lever. [How sure each verdict is](7-software.mdx#finding-faults-of-a-new-desk).
 
-Over Wi-Fi the page asks for a name and a password. The name is `cabbridge`, the password is on the page Status of the
+Over Wi-Fi the page asks for a name and a password. The name is `cabbridge`, the password is on the Status page of the
 screen, and on the Wi-Fi page over the cable, where you can also make a new one. CabBridge needs no typing: it learns the
 password when the DATA cable is plugged in once. The connection is not encrypted, so do not use the desk in a network of
 strangers. The page never shows the saved password of your Wi-Fi.
@@ -100,7 +100,7 @@ After losing the sensor, return the lever to OFF before setting a speed again.
 
 Changing a drive module's feel keeps the two stops. S1 and S6 recalculate neutral immediately if
 the stops are valid. Otherwise neutral is cleared. The motor can still produce its detent with both
-stops stored, but the desk withholds the axis of any drive requiring neutral until that point is
+stops stored, but the desk withholds the axis of any drive requiring neutral until neutral is
 valid. Store the new neutral with the game closed, then verify zero at rest.
 
 The type matters when a sensor fails: a drive lever then gives no power, a brake stays where it was. Lever 1 starts as
@@ -109,7 +109,7 @@ a drive lever, all others with two ends. Changing the type clears the calibratio
 Verify that the drive lever gives zero at rest. The web page shows the distance and direction back
 to the stored neutral point, even inside the dead zone. Set the neutral zone as wide as the detent,
 so that power starts at its edge. For a
-detent of 5.5 degrees to each side on 88.6 degrees of travel that is 6.2 %.
+detent of 5.5 degrees to each side on 88.6 degrees of travel that is 6.2 % per side.
 
 A drive lever of the desk can have the emergency brake at its end, as the Impuls has behind a ridge. Set
 the share of the travel past full service: the lever then reaches full service there, and in the last 60 % of that
@@ -150,7 +150,7 @@ pole 1 on for the first, pole 2 on for the second. The Pico keeps every motor ch
 gives each its address and settings, and then talks to all of them at 1 Mbit/s, both sides at the same time.
 
 At the first start with 20 V every module found becomes a lever, counted from the left, and the first one has
-the direction buttons. Settings on the screen or on the settings page change that. Another module for a lever means another range, so
+the direction buttons. Settings on the screen or on the settings page change that. Changing the module of a lever gives it another range, so
 calibrate that lever again.
 
 **After every start a lever looks for its zero.** It does not know its angle before the zero mark of its encoder has passed once, so it
@@ -160,9 +160,9 @@ On the way it learns the pull of the magnets in its motor. When it stands close 
 
 **The zero mark comes once in a turn of the motor, that is every 90 degrees of the lever**, and the travel has 88.6. So on one of the
 16 teeth of the small pulley the mark can lie outside the travel. The lever then goes from stop to stop, gives up after three tries and the screen
-says "no zero mark": move the belt by one tooth, and store the range of the lever again, because it counts from the mark. That is 5.6 degrees, more than the gap of 1.4, so it is always enough. The travel stays below 90 degrees on purpose: with two marks in it the angle could be 90 degrees off. Stored ends 90 degrees apart or more count for nothing: the lever then gives no position until it is calibrated again.
+says "no zero mark": move the belt by one tooth, and store the range of the lever again, because it counts from the mark. One tooth is 5.6 degrees, more than the gap of 1.4, so one tooth is always enough. The travel stays below 90 degrees on purpose: with two marks in it the angle could be 90 degrees off. Stored ends 90 degrees apart or more are ignored: the lever then gives no position until it is calibrated again.
 
-**The force** follows a table of points for each feel, S1 to S10, and is chosen for each lever in the settings. Choosing one also sets the share for the emergency brake: 14.5 % for S1 and S8, 0 for the others. It can be changed afterwards, until another feel is chosen. The spring that
+**The force** follows a table of points for each feel, S1 to S10, and is chosen for each lever in the settings. Choosing a feel also sets the share for the emergency brake: 14.5 % for S1 and S8, 0 for the others. It can be changed afterwards, until another feel is chosen. The spring that
 holds the lever runs in the motor chip, 20000 times a second. The Pico only moves its other end, about every millisecond, and takes the weight of the lever off. Limits:
 8 N at the grip, 7 W for copper and push together, 2 W in the copper on average over a minute, and less force from 60 to 70 degrees of the
 motor. The belt has 64 and 16 teeth: both numbers stand in `crates/firmware/src/lever.rs`, and current, speed, power and angle follow from them.
@@ -185,8 +185,8 @@ comes back is started again by itself, unless another one runs on the same side,
 restarted.
 
 **Known limit:** an encoder that dies or loses its plug while the desk runs is not noticed. The game keeps the last position of the lever, and
-the force is wrong but within its limits. To the motor chip this looks like a lever that stands still: it has no error flag for the encoder, and a
-zero mark that is there all the time is also right for a lever that rests on its mark. Start the desk again if a lever stops counting.
+the force is wrong but within its limits. To the motor chip this looks like a lever that stands still: it has no error flag for the encoder. A
+zero mark that is always there also fits a lever that rests on its mark. Start the desk again if a lever stops counting.
 
 When a drive lever was lost, it gives power again only after it was at neutral.
 
@@ -212,7 +212,7 @@ Selecting a vehicle, opening a file or editing a point never activates the motor
 
 The physical test needs a calibrated module using the matching factory feel, no active game or sweep, gamepad mode off, a live connection, healthy power and motor feedback, and a lever at neutral, OFF or released.
 Keep the whole travel clear. The physical test applies 25 % of the custom table for up to five seconds.
-**Stop and restore preset** (Esc or Space in the editor) cancels the overlay. It restores the previous factory feel and can therefore restore force.
+**Stop and restore preset** (Esc or Space in the editor) cancels the overlay. It restores the previous factory feel, and that can bring back force.
 It is not a hardware emergency stop. There has been no validation on a physical desk.
 
 **Apply for session** is a separate confirmation. The applied curve remains on that lever even when you change vehicle in the app.
@@ -220,12 +220,12 @@ Restore it before changing vehicles. It is not stored in flash. Disconnecting th
 
 ## Screen and MENU knob
 
-The 480 × 320 screen starts on Home: the vehicle of CabBridge, whether you can drive, the levers, and the links to CabBridge and
+The 480 × 320 screen starts on Home: the vehicle set in CabBridge, whether you can drive, the levers, and the links to CabBridge and
 the game. A fault stands there in a red frame with what helps against it. Press MENU on Home to go straight to the functions.
 
-The bar on the left shows the six pages, the current one in amber. Turn MENU to go through them, and press to enter a page. Then the icon of the page is no longer filled, and turning moves the highlight in the
+The bar on the left shows the six pages, the current one in amber. Turn MENU to go through them, and press to enter a page. After you press, the icon of the page is no longer filled, and turning moves the highlight through the
 list. The line at the bottom says what the knob does now: turn (arrows), press (concentric circles) and hold (clock). Beside it
-stands the place in the list. The signs beside the title are green while CabBridge and the home network are connected.
+is the position in the list. The signs beside the title are green while CabBridge and the home network are connected.
 
 Set opens a value selector. Toggle switches a function on or off. Press sends a momentary command.
 Once set, the displayed value is the last command from CabBridge. SimRail does not report it back.
@@ -236,22 +236,22 @@ the same.
 
 For a choice, turn to change the proposed value and press to send it. Some commands require another
 press on a separate confirmation screen. Hold MENU for 0.7 seconds to cancel a pending command.
-Hold again to leave the list. Outside a list, turn to change pages or hold to return to Home.
-Turn while pressing to adjust brightness. Close SimRail before calibration, module changes or restart.
+Hold MENU again to leave the list. Outside a list, turn to change pages or hold to return to Home.
+Turn the knob while you press it to adjust brightness. Close SimRail before calibration, module changes or restart.
 
-Ten minutes without a game and without a hand on the desk switch the screen off. Any control wakes it, the first
-step of the menu knob only does that.
+Ten minutes without a game and without a hand on the desk switch the screen off. Any control wakes it. The first
+step of the menu knob does only that.
 
 The functions on the Controls page are set in the CabBridge editor under Screen. Decoupling and
 switching off a safety system ask first. Emergency brake and SHP/CA acknowledge are not there on
 purpose: they need a real button.
 
-Cab gauges and lamps stay on the simulator monitor. On the other pages desk faults temporarily replace the title, short messages do it on all of them.
+Cab gauges and lamps stay on the simulator monitor. On the other pages, desk faults temporarily replace the title. Short messages do this on all pages.
 Physical button lamps still follow the profile. The buzzer sounds a steady tone for SHP and a broken one for CA.
 Four short notes report
 a new fault once after three seconds. Each input has its own timer. If SHP or CA takes priority, the fault tone
 starts again when both signals stop. Several pending faults share one tone. The screen still identifies the faults. The volume is in the settings, 0 is silent. "Play Merry
-Christmas" and "Play Jingle Bells" stand there too, SHP and CA end a song. More songs go into `crates/firmware/src/sound.rs`.
+Christmas" and "Play Jingle Bells" are there too, and SHP and CA end a song. More songs go into `crates/firmware/src/sound.rs`.
 
 | Page     | Shows                                                                                                                                        |
 | -------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -283,7 +283,7 @@ drive lever goes to zero, pressed buttons are released, and brakes and the emerg
 online the train does not pull until the drive lever was at zero once. The app keeps looking for a controller on
 Wi-Fi until it is back.
 
-What was pressed on the desk during such a break, or while the app hung, is not done later. A press in a shorter gap is. Only an
+What was pressed on the desk during such a break, or while the app hung, is not done later. A press in a shorter gap is done later. Only an
 emergency brake that the app finds in the waiting data is sent late, for half a second.
 
 The same holds for every start of the game: power comes only after the drive lever was at zero. An emergency brake that
@@ -301,7 +301,7 @@ Off = fine, slow blink = a lever has no angle, no power or no calibration, fast 
 
 ## Faults
 
-Unplug the desk before you open it. What has to come off for which part: [Take it apart](#take-it-apart). The values to measure: [first power-up](2-build.mdx#first-power-up).
+Unplug the desk before you open it. For what has to come off for each part, see [Take it apart](#take-it-apart). For the values to measure, see [first power-up](2-build.mdx#first-power-up).
 
 The desk names most faults itself, on its display and on its settings page. A new fault also sounds the buzzer. When the reason is gone, the message goes too.
 
@@ -335,7 +335,7 @@ The words of the display on the left, in Polish and English.
 
 ### Ask for help
 
-Open an [issue](https://github.com/ablasik/cab-bridge/issues). Say which boards (the revision is printed on them), which firmware (the page of the desk in the browser shows it) and what the display says. In CabBridge open Service, Diagnostics, and press "Save report": the file holds the log, the settings, the chosen vehicle, the state of the desk and its last lines, but not its password. "Details" in an error message leads to the same place. Look through it before you post it.
+Open an [issue](https://github.com/ablasik/cab-bridge/issues). Say which boards (the revision is printed on them), which firmware (the page of the desk in the browser shows it) and what the display says. In CabBridge open Service, then Diagnostics, and press "Save report": the file holds the log, the settings, the chosen vehicle, the state of the desk and its last lines, but not its password. "Details" in an error message leads to the same place. Look through it before you post it.
 
 ## Take it apart
 

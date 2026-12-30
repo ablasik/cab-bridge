@@ -268,7 +268,7 @@ impl<'a> Diagnosis<'a> {
             .collect()
     }
 
-    /// Says when nothing can be known about the chips on the bus, because a line stays low.
+    /// Reports when the chips on the bus cannot be checked, because a line stays low.
     fn line_is_low(&mut self, bus: &BusScan, fix: &'static str) -> bool {
         if bus.held() {
             let line = if bus.sda_low() {
@@ -322,7 +322,8 @@ impl<'a> Diagnosis<'a> {
                 text: "The chip for the lamps of the right half does not answer.",
             },
         ];
-        /// Those above, and the ones all TLC59108F listen to: for all of them until they are set up, and for a reset.
+        /// The chips above, and the addresses that all TLC59108F chips listen to: for all of them until they are
+        /// set up, and for a reset.
         const KNOWN: [u8; 7] = [CONTACTS, PORT, SUPPLY_PINS, 0x44, 0x45, 0x48, 0x4B];
         if PANEL_CHIPS.iter().all(|chip| !bus.has(chip.address)) {
             let fix = "Check the cable between BUTTON PANEL of the main board and the panel. Its green lamp D11 shows whether it has 3.3 V.";

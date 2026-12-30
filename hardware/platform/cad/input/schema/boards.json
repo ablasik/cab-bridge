@@ -28,7 +28,7 @@
       }
     },
     "only": {
-      "description": "Footprints of whose model only these solids are taken.",
+      "description": "Footprints with a model of which only these solids are taken.",
       "type": "object",
       "additionalProperties": {
         "type": "array",

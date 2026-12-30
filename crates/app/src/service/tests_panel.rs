@@ -51,13 +51,13 @@ struct Request {
 #[derive(Clone, Copy, Default, PartialEq)]
 struct Desk {
     connected: bool,
-    /// Of its settings.
+    /// The revision of its settings.
     revision: Option<u32>,
 }
 
 #[derive(Default)]
 pub struct Panel {
-    /// The panel starts over with another one.
+    /// The panel starts over when the desk changes.
     of: Desk,
     /// The desk was asked to test its lamps and not yet to stop.
     pub(super) lamps_on: bool,

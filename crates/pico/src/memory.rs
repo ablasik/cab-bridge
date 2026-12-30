@@ -37,7 +37,8 @@ unsafe impl GlobalAlloc for Heap {
         memory.cast()
     }
 
-    /// Without a copy where there is room behind it. A growing page would need its memory twice otherwise.
+    /// Grows in place, without a copy, where there is room behind it. Otherwise a growing page would need its
+    /// memory twice.
     unsafe fn realloc(&self, memory: *mut u8, layout: Layout, size: usize) -> *mut u8 {
         // SAFETY: the memory is from malloc, which guarantees the same alignment again.
         let grown = unsafe { realloc(memory.cast(), size) };

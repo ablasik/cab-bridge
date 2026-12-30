@@ -37,7 +37,7 @@ pub struct EventId(u64);
 #[derive(Clone, Debug)]
 pub struct Event {
     pub id: EventId,
-    /// Of the last time, when it came several times in a row.
+    /// The time of the last one, when it came several times in a row.
     pub time: ZonedDateTime,
     pub times: u32,
     pub level: Level,
@@ -234,7 +234,7 @@ fn last_crash(folder: &Path) -> Option<EventId> {
     tracing::error!(cause = %panic, "The last run had an internal error");
     let event = last_event();
     if let Err(e) = std::fs::remove_file(file) {
-        tracing::warn!(cause = %e, "The note about the last run stays");
+        tracing::warn!(cause = %e, "The note about the last run could not be removed");
     }
     event
 }

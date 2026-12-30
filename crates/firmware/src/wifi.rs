@@ -96,7 +96,7 @@ pub fn is_for(address: Ipv4Addr, packet: &[u8]) -> bool {
     packet.get(12..14) == Some(&[0x08, 0x00]) && packet.get(30..34) == Some(&address.octets())
 }
 
-/// Without an early end, so that the time does not tell how much was right. An empty key fits nothing.
+/// The comparison runs to the end, so that the time does not tell how much was right. An empty key fits nothing.
 pub fn same_key(key: &[u8], given: &[u8]) -> bool {
     if key.is_empty() || key.len() != given.len() {
         return false;

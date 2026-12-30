@@ -16,7 +16,7 @@ pub fn index(v: f64) -> usize {
     v as usize
 }
 
-/// For drawing, which needs no more digits.
+/// For drawing, where fewer digits are needed.
 #[expect(clippy::cast_possible_truncation, reason = "as described")]
 pub fn narrow(v: f64) -> f32 {
     v as f32

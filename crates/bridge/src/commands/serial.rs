@@ -41,7 +41,7 @@ pub fn find_controller() -> Option<String> {
 /// One connect or disconnect at a time: a second reader could not be stopped any more.
 static CHANGING: Mutex<()> = Mutex::new(());
 
-/// Looking up a controller on Wi-Fi can take seconds: not for the thread of the window.
+/// Looking up a controller on Wi-Fi can take seconds, so it must not block the window thread.
 ///
 /// # Errors
 ///
@@ -68,7 +68,7 @@ pub fn serial_connect(port: String, baud: u32, app: &Bridge) -> Result {
     attach(opened?, port, baud, app)
 }
 
-/// Looks for a lost controller without holding up what the driver does meanwhile. `wanted` is asked again once the port is open.
+/// Looks for a lost controller without holding up the driver meanwhile. `wanted` is asked again once the port is open.
 ///
 /// # Errors
 ///
@@ -141,8 +141,9 @@ type Port = serialport::TTYPort;
 #[cfg(windows)]
 type Port = serialport::COMPort;
 
-/// A controller that does not read must not stop the reader, or the game would keep the last lever: serialport waits only until
-/// there is some room, and then writes everything, however long that takes. Reading waits by itself before. Windows has a timeout.
+/// A controller that does not read must not stop the reader, or the game would keep the last lever.
+/// serialport waits only until there is some room, then writes everything, however long that takes.
+/// Reading already waits by itself. Windows has a timeout.
 #[cfg(unix)]
 fn never_block(port: &Port) {
     use std::os::fd::AsRawFd as _;
@@ -159,7 +160,7 @@ fn never_block(port: &Port) {
 }
 
 fn open_serial(port: &str, baud: u32) -> Result<Port> {
-    // Validate port exists
+    // Check that the port exists
     if !list_serial_ports()?.iter().any(|p| p == port) {
         return Err(BridgeError::NoPort(port.into()));
     }
@@ -180,7 +181,7 @@ fn open_serial(port: &str, baud: u32) -> Result<Port> {
     // Clear OS buffer. The reader thread does its own warmup flush
     // to discard stale CDC data (see reader::SerialReader::run).
     if let Err(e) = serial_port.clear(serialport::ClearBuffer::Input) {
-        tracing::warn!(cause = %e, "Old data of the controller was not thrown away");
+        tracing::warn!(cause = %e, "Old data from the controller could not be discarded");
     }
 
     Ok(serial_port)

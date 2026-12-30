@@ -6,7 +6,7 @@ A modular control desk for SimRail, made for 3D printing: a lever module on the 
 
 ## In figures
 
-The column on the right says where a value comes from: _model_ is measured in the CAD model, _calculated_ and _simulated_ have not been confirmed on a real desk, _part_ is the data sheet of the maker.
+The column on the right says where a value comes from: _model_ is measured in the CAD model, _calculated_ and _simulated_ have not been confirmed on a real desk, _part_ is taken from the maker's data sheet.
 
 ### Size and weight
 
@@ -64,8 +64,8 @@ The serial protocol: [Protocol](7-software.mdx#protocol). Every pin: [Electronic
 
 - Fits and feel of the levers, and whether the desk slides on a real table.
 - The supply on `main` with a real charger, the currents and the heat of the lamps. Follow the order of the [first power-up](2-build.mdx#first-power-up).
-- The motor levers: calculated and simulated only. The firmware for them and for these boards is written, it has not run on a real board.
-- The picture of the display at 15 MHz, the most its controller allows, over 24 cm of ribbon and the buffer on the knob board.
+- The motor levers: calculated and simulated only. The firmware for them and for these boards is written, but it has not run on a real board.
+- The picture of the display at 15 MHz, the maximum its controller allows, over 24 cm of ribbon and the buffer on the knob board.
 - USB through the spring contacts under the Pico.
 - Colours and direction of the display, range of the Wi-Fi in the closed housing.
 - Whether a hand reaches everything during assembly.
@@ -76,19 +76,19 @@ Limits of this version:
 - A third or fourth lever module has no plate for its rear window yet.
 - Levers that are not drawn yet: train brake of the Dragon, local brake, cruise control of the Dragon, EN57.
 
-Did you build a part of it? Please tell how it went in an [issue](https://github.com/ablasik/cab-bridge/issues).
+If you built a part of it, please tell us how it went in an [issue](https://github.com/ablasik/cab-bridge/issues).
 
 ## Safety
 
 - Whoever builds a desk checks it before use, with the [first power-up](2-build.mdx#first-power-up) and the [first use](2-build.mdx#first-use), step by step. The licence gives no warranty.
 - Unplug both USB cables before you open the desk or touch a board.
 - **Never plug a ribbon the wrong way round.** Look at the slot of both headers first: a header soldered half a turn round puts 20 V on the data lines and destroys boards.
-- **The levers move by themselves** when the desk starts and looks for their zero, and again whenever a lever module restarts, also while you drive: after a loose ribbon, a short loss of the 20 V or a fault of its motor. Keep hands and things away until they stand still. A motor pushes with 8 N at most.
+- **The levers move by themselves** when the desk starts and looks for their zero. They do the same again whenever a lever module restarts, also while you drive: after a loose ribbon, a short loss of the 20 V or a fault of its motor. Keep hands and things away until they stand still. A motor pushes with 8 N at most.
 - If the desk got wet, smells or gets hot: unplug it and look for the reason before you use it again.
-- Never leave the desk in the sun behind a window. The panel gets to about 62 °C, with all lamps lit 68 °C (calculated). Plain PETG turns soft at 66 °C, for the blue PETG-CF the maker names no value we know.
+- Never leave the desk in the sun behind a window. The panel gets to about 62 °C, and to 68 °C (calculated) with all lamps lit. Plain PETG turns soft at 66 °C. For the blue PETG-CF the maker gives no value that we know of.
 - Take a charger with Power Delivery from a known maker. The desk never asks for more than 20 V.
-- Heat-set inserts and solder burn the skin. Solder in moving air, and print ASA in an aired room.
-- The filament of the housings holds carbon fibre. Sand it wet and wear a mask.
+- Heat-set inserts and solder burn the skin. Solder in moving air, and print ASA in a well-ventilated room.
+- The filament of the housings contains carbon fibre. Sand the housings wet and wear a mask.
 - Keep small parts and the open housing away from children.
 - It is a game controller for use indoors. It is not made to control a real vehicle or machine.
 - An old desk does not go into the household waste: boards, motors, display and cables belong to a collection point for electrical equipment.
@@ -120,7 +120,7 @@ The desk is under [CC BY-NC-SA 4.0](../LICENSE-HARDWARE), the app and the firmwa
 | ------------ | -------------------------------------------- | --------------------------------------------------------------------------------- | --------------------------------------------------------- |
 | `608ZZ.step` | Bearing 8 × 22 × 7 mm, two on the lever axle | [FreeCAD-library](https://github.com/FreeCAD/FreeCAD-library), added by Normand C | [CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 
-The files are unchanged, also where they are inside the desk model. In the desk model the covers are black, because the bearings used are the sealed 2RS type. ZZ and 2RS have the same outside dimensions.
+The files are unchanged, also where they sit inside the desk model. In the desk model the covers are black, because the bearings used are the sealed 2RS type. ZZ and 2RS have the same outside dimensions.
 
 #### Models that stay on your own machine
 

@@ -20,14 +20,14 @@ pub struct ForceCurve {
     settings: CurveSettings,
 }
 
-/// What comes with the points of a curve.
+/// The settings that come with the points of a curve.
 #[derive(Debug, Clone, Copy)]
 pub struct CurveSettings {
     /// The feel it was made from.
     pub base: Feel,
     pub strength: Percent,
     pub damping: Percent,
-    /// Only a quarter of the force, for some seconds.
+    /// A trial gives only a quarter of the force, for some seconds.
     pub trial: bool,
 }
 

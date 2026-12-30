@@ -38,7 +38,7 @@ pub struct State {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Gate {
     Open,
-    /// With the reason as a text of the catalogue, when the driver can do something about it.
+    /// With the reason as a text from the catalogue, when the driver can act on it.
     Closed(Option<&'static str>),
 }
 

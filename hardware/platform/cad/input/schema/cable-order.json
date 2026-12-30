@@ -95,7 +95,7 @@
               "$ref": "#/$defs/Side"
             },
             "then": {
-              "description": "Drawn behind the text: 0, 0 is where it ends.",
+              "description": "Drawn behind the text, with 0, 0 where the text ends.",
               "type": "array",
               "items": {
                 "$ref": "#/$defs/Element"
@@ -335,7 +335,7 @@
       ]
     },
     "Ends": {
-      "description": "Of the lines.",
+      "description": "How the ends of the lines look.",
       "type": "string",
       "enum": [
         "flat",
@@ -352,7 +352,7 @@
       ]
     },
     "Rows": {
-      "description": "The wires below each other.",
+      "description": "The wires, one below the other.",
       "type": "object",
       "properties": {
         "top": {
@@ -371,7 +371,7 @@
           "format": "double"
         },
         "many": {
-          "description": "So many are many.",
+          "description": "From this many wires on, the page uses `step_many`.",
           "type": "integer",
           "format": "uint",
           "minimum": 0
@@ -438,7 +438,7 @@
       ]
     },
     "Notes": {
-      "description": "The notes of a cable below each other.",
+      "description": "The notes of a cable, one below the other.",
       "type": "object",
       "properties": {
         "top": {

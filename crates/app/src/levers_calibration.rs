@@ -174,7 +174,7 @@ struct Percent<'a> {
     range: std::ops::RangeInclusive<f64>,
 }
 
-/// A slider in percent. The value to store, once it is let go.
+/// A slider in percent. Returns the value to store, once the slider is let go.
 fn percent(ui: &mut Ui, of: &Percent<'_>, slide: &mut Slide) -> Option<f64> {
     let &Percent {
         title,

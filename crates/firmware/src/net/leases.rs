@@ -11,7 +11,7 @@ use smoltcp::wire::{IpAddress, IpEndpoint};
 
 const SERVER: u16 = 67;
 const CLIENT: u16 = 68;
-/// Of a DHCP message.
+/// The longest DHCP message.
 const LONGEST: usize = 576;
 
 /// Which addresses a network gives.

@@ -8,7 +8,7 @@ use crc::{CRC_16_IBM_3740, Crc};
 pub const FRAME_SIZE: usize = 96;
 pub type Line = heapless::String<FRAME_SIZE>;
 
-/// Of every line.
+/// The checksum used for every line.
 pub const CRC: Crc<u16> = Crc::<u16>::new(&CRC_16_IBM_3740);
 
 /// A line with its checksum and its end. Nothing when it does not fit.

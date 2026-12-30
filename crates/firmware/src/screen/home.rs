@@ -18,9 +18,9 @@ use alloc::vec::Vec;
 const STATE: Area = area(LEFT, TOP + EDGE, WIDE, 56);
 const LEVERS: Area = area(LEFT, STATE.y + STATE.h + GAP, WIDE, 104);
 const TILES: Area = area(LEFT, LEVERS.y + LEVERS.h + GAP, WIDE, 62);
-/// Between cards beside each other.
+/// Space between cards that sit side by side.
 const SPACE: i32 = 8;
-/// More levers do not fit beside each other. Their own page has them all.
+/// More levers do not fit side by side. Their own page has them all.
 const MOST: usize = 4;
 
 /// Whether the train can go, and if not, why.

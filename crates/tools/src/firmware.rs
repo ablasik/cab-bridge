@@ -142,7 +142,7 @@ impl Place {
     }
 }
 
-/// Of the flash of both boards.
+/// Size of the flash of both boards, in bytes.
 const FLASH: usize = 4 * 1024 * 1024;
 /// Two sectors for the settings, and one that an update may erase: crates/pico/src/flash.rs.
 const RESERVED: usize = 3 * 4096;

@@ -11,7 +11,7 @@ use crate::motors::MotorWires;
 use crate::state::{CurveUse, LeverState, LeverStatus};
 use crate::time::{Duration, Instant, millis, seconds, since};
 
-/// 16 readings of 12 bits as 14 bits.
+/// The sum of 16 readings of 12 bits, shifted down to 14 bits.
 pub fn oversampled(hardware: &mut impl Hardware, input: Analog) -> u16 {
     let sum: u32 = (0..16).map(|_| u32::from(hardware.sample(input))).sum();
     u16::try_from(sum >> 2).unwrap_or(u16::MAX)

@@ -80,7 +80,7 @@
               "$ref": "#/$defs/Side"
             },
             "then": {
-              "description": "Drawn behind the text: 0, 0 is where it ends.",
+              "description": "Drawn behind the text, with 0, 0 where the text ends.",
               "type": "array",
               "items": {
                 "$ref": "#/$defs/Element"
@@ -320,7 +320,7 @@
       ]
     },
     "Ends": {
-      "description": "Of the lines.",
+      "description": "How the ends of the lines look.",
       "type": "string",
       "enum": [
         "flat",

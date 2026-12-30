@@ -42,8 +42,8 @@ the train back.
 - **Sets up levers in the app.** Range, neutral zone and an emergency brake at the end of the travel, with a live preview.
 - **Lights the lamps** of the buttons with the train: SHP, CA, doors, ETCS.
 - **Organizes the LCD menu.** Drag vehicle functions into order or use the arrow buttons. Hide any you do not need.
-- **Checks the hardware.** Service shows the supply, motor temperatures, faults and diagnostic tests. The page of the desk shows the driving instruments.
-- **Takes the power off when the connection is lost.** It comes back only after the lever was at zero.
+- **Checks the hardware.** Service shows the supply, motor temperatures, faults and diagnostic tests. The desk page shows the driving instruments.
+- **Takes the power off when the connection is lost.** Power comes back only after the lever was at zero.
 - **Works over USB**, or over Wi-Fi with a Pico 2 W.
 - **Speaks English and Polish**, in the app and on the desk.
 
@@ -81,7 +81,7 @@ How to go on: [connect the desk and the game](docs/4-use.mdx#connect-the-desk-an
 
 ## Documentation
 
-Everything stands once, in eight chapters. **`cargo run --release -p cab-bridge-site` writes them as a [website](docs/7-software.mdx#website)**. On GitHub the
+Every fact is written once, in eight chapters. **`cargo run --release -p cab-bridge-site` writes them as a [website](docs/7-software.mdx#website)**. On GitHub the
 chapters can be read too, but without their tables. Drawings with sections and exploded views are in
 [cabbridge-desk.pdf](hardware/platform/drawings/cabbridge-desk.pdf), the model for SolidCraft is
 [cabbridge-desk-public.sc](hardware/platform/cabbridge-desk-public.sc).
@@ -101,7 +101,7 @@ chapters can be read too, but without their tables. Drawings with sections and e
 
 The most useful help right now is a test of a profile in the game or with real hardware. Please open an
 [issue](https://github.com/ablasik/cab-bridge/issues) and say which board and which vehicle you use.
-Pull requests are welcome, [AGENTS.md](AGENTS.md) has the rules and the checks.
+Pull requests are welcome. [AGENTS.md](AGENTS.md) has the rules and the checks.
 
 ## License
 

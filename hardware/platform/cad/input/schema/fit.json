@@ -172,7 +172,7 @@
       ]
     },
     "Clips": {
-      "description": "The two outer bends of the spring clips of an encoder in the edges of their holes.",
+      "description": "The two outer bends of the spring clips of an encoder, in the edges of their holes.",
       "type": "object",
       "properties": {
         "beside": {

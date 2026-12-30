@@ -70,7 +70,7 @@ impl Page<'_> {
             .flatten()
     }
 
-    /// The form shows the lever as the desk uses it.
+    /// Whether the form shows the lever as the desk uses it.
     fn is_used(&self, i: usize) -> bool {
         let same = |config: &Config| config.lever(i).map(|lever| (lever.source, lever.kind));
         same(self.saved).is_some() && same(self.saved) == same(self.shown)

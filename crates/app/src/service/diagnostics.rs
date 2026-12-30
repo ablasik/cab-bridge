@@ -39,7 +39,7 @@ impl Filter {
 #[derive(Default)]
 pub struct Diagnostics {
     filter: Filter,
-    /// The event that shows all it has.
+    /// The event whose details are shown.
     open: Option<EventId>,
     /// Bring that one into view.
     scroll: bool,
@@ -66,7 +66,7 @@ impl Diagnostics {
             ),
         );
         ui.add_space(8.0);
-        // What the desk sends, over the page.
+        // Shows the data from the desk over the page.
         if kit::wide_button(ui, tr("Data from the desk"), kit::Button::Normal).clicked() {
             cx.nav.log_open = !cx.nav.log_open;
         }

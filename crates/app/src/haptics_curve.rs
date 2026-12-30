@@ -124,7 +124,7 @@ impl Profile {
     }
 }
 
-/// The factory feel of a number, the first one for a number there is none of.
+/// The factory feel of a number, or the nearest one for a number that has none.
 #[expect(
     clippy::indexing_slicing,
     reason = "clamped into the feels, and the firmware has some"
@@ -156,7 +156,7 @@ pub fn from_preset(f: &Feel, name: &str) -> Profile {
     }
 }
 
-/// Rounds a half upwards, as the wire format was always made.
+/// Rounds half upwards, as the wire format has always done.
 fn round(v: f64) -> i32 {
     whole((v + 0.5).floor())
 }
@@ -257,7 +257,7 @@ pub fn protected_range(f: &Feel, lever: Option<&Lever>) -> Guard {
 
 pub struct Compiled {
     pub points: Vec<Knot>,
-    /// Why it may not drive the motor, as a text of the catalogue.
+    /// The reason it may not drive the motor, as a text from the catalogue.
     pub error: Option<&'static str>,
 }
 
@@ -492,7 +492,7 @@ fn is_named(value: &Value, name: &str) -> bool {
     (value.get("name").and_then(Value::as_str)).is_some_and(|n| n.trim() == name)
 }
 
-/// Stores a curve, in the place of one with its name. False when it is invalid or the library is full.
+/// Stores a curve in place of one with the same name. False when it is invalid or the library is full.
 pub fn upsert(saved: &mut Vec<Value>, p: &Profile) -> bool {
     let Some(value) = p.checked().and_then(|p| serde_json::to_value(p).ok()) else {
         return false;

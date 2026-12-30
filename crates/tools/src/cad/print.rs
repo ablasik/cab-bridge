@@ -28,7 +28,7 @@ pub struct File {
     slicer: Profile,
     /// Print settings that differ from the profile.
     settings: Settings,
-    /// More of them for a part with supports.
+    /// Extra settings for a part with supports.
     support: Settings,
     parts: Vec<Part>,
 }
@@ -36,7 +36,7 @@ pub struct File {
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 struct Part {
-    /// Of the print file: small letters, digits and hyphens.
+    /// Name of the print file: small letters, digits and hyphens.
     name: String,
     design: Option<Design>,
     desk: Option<Bodies>,
@@ -103,7 +103,7 @@ impl File {
     fn read(inputs: &Inputs) -> Result<Self, Error> {
         let file: Self = inputs.read("print")?;
         for part in &file.parts {
-            // It becomes the name of files and stands in the project for the slicer.
+            // It becomes the name of files and the name the slicer knows the part by.
             let plain = |b: u8| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-';
             if part.name.is_empty() || !part.name.bytes().all(plain) {
                 return Err(
@@ -340,7 +340,7 @@ fn export(bed: [f64; 2], parts: &[Part]) -> Done {
             "file.export",
             json!({"path": check_file(part, "stl"), "bodies": bodies, "chord": chord}),
         )?;
-        // What was sliced from the mesh before must not get into the table.
+        // Results of an earlier slice must not reach the table.
         for old in ["json", "3mf"] {
             let old = check_file(part, old);
             if old.exists() {

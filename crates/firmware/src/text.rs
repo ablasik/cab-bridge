@@ -5,7 +5,7 @@ use heapless::Vec;
 /// The letters of a text as the screen knows them.
 pub type Glyphs<const N: usize> = Vec<u8, N>;
 
-/// On the screen a Polish letter is one byte, this plus its place in the list.
+/// On the screen a Polish letter is one byte: this value plus its place in the list.
 pub const POLISH: u8 = 0x80;
 pub const POLISH_LETTERS: [char; 18] = [
     'ą', 'ć', 'ę', 'ł', 'ń', 'ó', 'ś', 'ź', 'ż', 'Ą', 'Ć', 'Ę', 'Ł', 'Ń', 'Ó', 'Ś', 'Ź', 'Ż',

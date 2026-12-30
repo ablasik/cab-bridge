@@ -63,7 +63,7 @@ impl About {
                     self.licences_view(ui, screen.y);
                     return close;
                 }
-                // Without the minimum the box keeps the height of the view before.
+                // Without the minimum, the box keeps the height of the previous view.
                 egui::ScrollArea::vertical()
                     .max_height(screen.y - 160.0)
                     .min_scrolled_height(screen.y - 160.0)
@@ -143,7 +143,7 @@ fn licence_text(ui: &mut Ui, text: &str) {
     ui.add(egui::Label::new(text).wrap());
 }
 
-/// A row in the middle, by its width of the frame before.
+/// A row centred on the width it had in the previous frame.
 fn centred(ui: &mut Ui, id: &str, add: impl FnOnce(&mut Ui)) {
     let id = ui.scope_id().with(id);
     let known: f32 = ui.data(|d| d.get_temp(id)).unwrap_or(0.0);

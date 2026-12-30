@@ -12,7 +12,7 @@ use crate::state::{InputState, LeverStatus};
 use crate::telemetry::Telemetry;
 use crate::time::{Duration, Instant, Rhythm, millis, seconds, since};
 
-/// Of the firmware. The app looks here for what it was made for.
+/// Version of the firmware. The app looks here for what it was made for.
 pub const VERSION: &str = "3.3.0";
 
 /// Why a point of a lever was not stored.
@@ -33,7 +33,7 @@ pub enum Start {
     UsbDrive,
 }
 
-/// `CabBridge` at the other end.
+/// Connections to `CabBridge` at the other end.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Links {
     pub cable: bool,
@@ -401,7 +401,7 @@ impl<P: Platform> Desk<P> {
         self.revise();
     }
 
-    /// The socket DATA reports a computer through the main board, the own socket of the Pico through the 5 V in it.
+    /// The DATA socket on the main board reports a computer. The own socket of the Pico does so through the 5 V in it.
     fn find_computer(&mut self) {
         let now = self.now();
         if !self.notes.looks.due(now) {
@@ -446,7 +446,7 @@ impl<P: Platform> Desk<P> {
         self.status_lamp();
     }
 
-    /// What `CabBridge` sends.
+    /// Reads what `CabBridge` sends.
     fn listen(&mut self) {
         let now = self.now();
         while let Some(byte) = self.platform.cable_read() {

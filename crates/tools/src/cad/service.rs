@@ -18,7 +18,7 @@ pub struct File {
     /// Where this schema lies, for the editor.
     #[serde(default, rename = "$schema")]
     _schema: String,
-    /// Of the free length, mm.
+    /// Length to keep spare, mm.
     spare: f64,
     jobs: Vec<Job>,
 }

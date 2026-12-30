@@ -18,7 +18,7 @@ use crate::{Done, Error};
 /// Sessions of SolidCraft that work side by side.
 const SHARES: usize = 4;
 
-/// overlaps.json. All names are regular expressions, those of `meant` from the start of the name.
+/// overlaps.json. All names are regular expressions. Those of `meant` match from the start of the name.
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct File {

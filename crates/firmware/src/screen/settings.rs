@@ -42,7 +42,7 @@ enum Item {
     Restart,
 }
 
-/// What belongs together in the list. The title of the page names it while the knob is there.
+/// What belongs together in the list. The page title names it while the knob is there.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Section {
     Lever(usize),
@@ -184,7 +184,7 @@ pub(super) struct Menu {
 
 const CLOSE_GAME: [&str; 2] = ["Najpierw zamknij SimRail", "Close SimRail first"];
 
-/// Both stops first. Only then can a motor produce its detents.
+/// Both stops come first. Only then can a motor produce its detents.
 const POINTS: [CalPoint; 3] = [CalPoint::Low, CalPoint::High, CalPoint::Neutral];
 
 fn steps_of(lever: &LeverConfig) -> usize {
@@ -200,7 +200,7 @@ fn module_of(config: &Config, item: Item) -> Option<ModuleId> {
     }
 }
 
-/// `steps` further in the list: none, those found at the start, and the one that is set.
+/// Moves `steps` further in the list: none, those found at the start, and the one that is set.
 fn step_module(
     from: Option<ModuleId>,
     steps: i32,
@@ -214,7 +214,7 @@ fn step_module(
     list.get(moved(at, steps, list.len())).copied().flatten()
 }
 
-/// `steps` further among those that fit the lever.
+/// Moves `steps` further among those that fit the lever.
 fn step_feel(lever: &LeverConfig, from: Option<Feel>, steps: i32) -> Option<Feel> {
     let feels = Feel::ALL.into_iter().map(Some);
     let list: Vec<_> = core::iter::once(None)
@@ -635,7 +635,7 @@ impl Screen {
     }
 }
 
-/// The next value, `steps` further.
+/// The value `steps` further on.
 fn turn<P: Platform>(
     desk: &mut Desk<P>,
     sounder: &mut Sounder,

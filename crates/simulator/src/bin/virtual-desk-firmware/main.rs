@@ -1,5 +1,5 @@
-//! The firmware as a program of this computer, with a desk around it that lines on standard input move. The virtual desk
-//! starts it: `virtual-desk-firmware <flash file> [<first milliseconds>]`, see docs/7-software.mdx.
+//! The firmware as a program of this computer, with a desk around it. Lines on standard input move the desk. The
+//! virtual desk starts it: `virtual-desk-firmware <flash file> [<first milliseconds>]`, see docs/7-software.mdx.
 #![expect(
     clippy::exit,
     clippy::expect_used,
@@ -79,7 +79,7 @@ impl Now {
     /// Whether core 0 has not fed the watchdog in time.
     pub fn hangs(&self) -> bool {
         const LIMIT: u64 = 15_000;
-        // First: core 0 may feed it right now, and the clock must not be the older one.
+        // Read the feed time first. Core 0 may feed the watchdog at any moment, and the clock must be read after it.
         let fed = self.fed.load(Ordering::SeqCst);
         (self.bench().now() / 1000).saturating_sub(fed) > LIMIT
     }

@@ -48,7 +48,7 @@ pub enum Theme {
 /// The lamps of the button panel.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Lamps {
-    /// They get their 12 V only a part of the time.
+    /// They get 12 V only part of the time.
     pub dim: bool,
     /// Idle ones glow faintly.
     pub glow: bool,
@@ -57,7 +57,7 @@ pub struct Lamps {
 /// The home network, and what the desk itself asks for on it.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Network {
-    /// Need not be a text.
+    /// It need not be text.
     pub name: Vec<u8, 32>,
     pub password: String<63>,
     /// Made at the first start with a radio.
@@ -68,17 +68,17 @@ pub struct Network {
 pub struct Config {
     pub layout: Layout,
     pub gamepad: bool,
-    /// Of the screen.
+    /// Brightness of the screen.
     pub brightness: Percent,
     pub theme: Theme,
     pub lamps: Lamps,
-    /// Of the buzzer, 0 = silent.
+    /// Volume of the buzzer, 0 = silent.
     pub volume: Percent,
     pub language: Language,
     pub levers: [Option<LeverConfig>; LEVERS],
     /// Lever module with the direction buttons.
     pub direction: Option<ModuleId>,
-    /// The levers know their modules.
+    /// The levers have been assigned to their modules.
     pub assigned: bool,
     pub network: Network,
 }
@@ -180,8 +180,8 @@ impl Config {
         }
     }
 
-    /// Defaults, but with what has nothing to do with the levers: a value this firmware does not know, or another wiring,
-    /// must not cost the user the network.
+    /// Defaults for the levers, but the rest stays: a value this firmware does not know, or another wiring, must not
+    /// cost the user the network.
     #[must_use]
     pub fn repaired(self, layout: Layout) -> Self {
         let new = Self::new(layout);
@@ -198,7 +198,7 @@ impl Config {
         self.levers.get(number)?.as_ref()
     }
 
-    /// Another sensor needs another calibration, and nothing else of the lever stays but its kind and its neutral zone.
+    /// A new sensor needs its own calibration. Of the old lever only its kind and its neutral zone stay.
     pub fn set_source(&mut self, number: usize, source: Option<Source>) {
         if let Some(lever) = self.levers.get_mut(number) {
             *lever = source.map(|source| {
@@ -228,7 +228,7 @@ impl Config {
         matches!(layout, Layout::Platform) == source.is_module()
     }
 
-    /// First problem as text.
+    /// The first problem, as text.
     pub fn problem(&self) -> Option<&'static str> {
         let levers = self.used().find_map(|used| self.lever_problem(&used));
         let lost = self.direction.is_some() && self.layout == Layout::Panel;

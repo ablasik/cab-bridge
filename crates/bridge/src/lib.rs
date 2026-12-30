@@ -38,7 +38,7 @@ pub fn start(data: PathBuf, bundled: PathBuf) -> Bridge {
 
 fn make_folder(folder: &std::path::Path) {
     if let Err(e) = std::fs::create_dir_all(folder) {
-        tracing::warn!(cause = %e, "The settings folder was not made");
+        tracing::warn!(cause = %e, "The settings folder could not be created");
     }
 }
 
@@ -47,7 +47,7 @@ pub fn stop(bridge: &Bridge) {
     let mut s = bridge.lock();
     if let Some(cancel) = s.serial_cancel.take() {
         cancel.store(true, Ordering::Relaxed);
-        tracing::info!("Serial reader stopped on app exit");
+        tracing::info!("Serial reader stopped when the app closed");
         mqtt::link_lost(&mut s);
     }
     s.serial_connected = false;

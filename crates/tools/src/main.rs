@@ -79,7 +79,7 @@ fn check() -> Done {
         "deny --locked {pico} --config deny.toml check advisories bans sources"
     ))?;
     cargo("clippy --locked --workspace --all-targets -- -D warnings")?;
-    // What only the Pico has is not a member of the workspace. `cargo tool firmware --lint` looks at the rest of it.
+    // What only the Pico has is not a member of the workspace. `cargo tool firmware --lint` runs Clippy on it.
     cargo(&format!("fmt {pico} -- --check"))?;
     cargo("test --locked --workspace")
 }

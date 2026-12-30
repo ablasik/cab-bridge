@@ -473,7 +473,7 @@ struct Output {
     topic: String,
     value: f32,
     is_axis: bool,
-    /// A button gives the value.
+    /// Whether a button gives the value.
     pressed: bool,
     emergency: bool,
     /// Value of the pressed button, on the topic of a lever that is not there.

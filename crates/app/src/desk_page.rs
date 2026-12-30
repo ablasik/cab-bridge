@@ -1,4 +1,4 @@
-//! The page round the 3D desk: the picture, its parts, and the panel of the chosen part.
+//! The page around the 3D desk: the picture, its parts, and the panel of the chosen part.
 
 use cab_bridge::commands::bridge::get_bridge_mode;
 use cab_bridge::commands::controller::{CurveRequest, set_curve};
@@ -20,7 +20,7 @@ use crate::widgets::side_name;
 use crate::{desk_stage, screen, signals, twin, viewport};
 use cab_bridge_ui::{INSET, Panels, heading, note, paint_icon, split_panel, title};
 
-/// `panel` is the page beside the desk, None for the first page.
+/// `panel` is the page beside the desk.
 pub fn show(ui: &mut egui::Ui, cx: &mut Cx<'_>, desk: &mut VirtualDesk, panel: &mut dyn Content) {
     let Panels {
         page: stage,

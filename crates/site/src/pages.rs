@@ -12,7 +12,7 @@ use crate::text::plain;
 const GITHUB: &str = "https://github.com/ablasik/cab-bridge";
 const DESK: &str = include_str!("../../../docs/1-desk.mdx");
 
-/// A link in the head of every page.
+/// A link in the header of every page.
 struct Entry {
     file: &'static str,
     name: &'static str,
@@ -201,7 +201,7 @@ fn chapter(now: &documents::Chapter) -> Result<Html, Error> {
     })
 }
 
-/// The notice of the font, the one thing of others on the site.
+/// The licences page. The font is the one thing on the site that is not ours.
 fn licences() -> Html {
     html! {
         main.band {

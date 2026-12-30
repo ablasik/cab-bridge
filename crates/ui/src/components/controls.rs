@@ -27,7 +27,7 @@ pub enum Button {
 }
 
 impl Button {
-    /// None is that of the style.
+    /// None: the colours of the style apply.
     fn colors(self) -> Option<Colors> {
         let p = Palette::get();
         match self {
@@ -210,7 +210,7 @@ pub fn named_dropdown(ui: &mut Ui, id: &str, label: &str, chosen: &mut usize, op
     menu.widget_info(|| WidgetInfo::labeled(Role::ComboBox, true, &name));
 }
 
-/// The same with content of its own.
+/// The same, with content of its own.
 pub fn dropdown_menu(
     ui: &mut Ui,
     id: impl AsIdSalt,
@@ -406,7 +406,7 @@ pub fn segmented<T: Copy + PartialEq>(ui: &mut Ui, chosen: &mut T, tabs: &[Choic
     *chosen != before
 }
 
-/// The names in a form.
+/// Width of the label column in a form.
 const COLUMN: f32 = 124.0;
 
 /// The label of the row that is being drawn, for the controls in it.

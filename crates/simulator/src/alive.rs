@@ -120,7 +120,7 @@ impl AliveDesk {
         })
     }
 
-    /// Of its line. The page is one port higher.
+    /// The address of its line. The page is one port higher.
     pub const fn address(&self) -> SocketAddr {
         self.address
     }

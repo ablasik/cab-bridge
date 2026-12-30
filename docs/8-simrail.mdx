@@ -28,7 +28,7 @@ The wiki does not give the byte order. The bridge written by a SimRail developer
 ## Topics
 
 - A topic is `{category}/{field}`. The wiki prints categories in mixed case; the game uses
-  lowercase, e.g. `physics_input_general/main_brake` (seen in the bridge above).
+  lowercase, e.g. `physics_input_general/main_brake` (seen in the bridge linked under Payloads).
 - `physics_input_*` topics are written by the client, `physics_output_*` and `trainset/*` are read.
 - `trainset/name` and `trainset/vehicle_designation` identify the vehicle.
 - To discover topics, subscribe to `request_topics_response`, then publish to
@@ -95,7 +95,7 @@ so read it as a guide; the exact lists are in the JSON.
 | [EN76 / EN96 Elf](https://wiki.simrail.eu/en/MQTT/Trains/Elf)       | ✔            | ✔           | –           | ✔         | ✔    | ✔       | ✔          | ✔           | ✔        | ◌     | ✔      | ✔      | ✔              | –    | –     | ✔          | ✔              | ✔         |
 | [36WEd Impuls 2](https://wiki.simrail.eu/en/MQTT/Trains/Impuls2)    | ✔            | ✔           | –           | ✔         | ✔    | ✔       | ✔          | ✔           | ✔        | –     | ✔      | ✔      | ✔              | ✔    | –     | ✔          | –              | ✔         |
 
-Gaps that are not a choice of the desk but missing in the wiki:
+Gaps in the wiki, not a choice of the desk:
 
 - **Speed**: only the EU07 (`velocity`, `hasler_speed`) and ČD 163 (`speedometer`) have a speed output.
 - **ETCS**: outputs exist only on the EU07, Dragon 2, ED250 and Impuls 2 pages; the `/fields` page says only "output only".
@@ -112,7 +112,7 @@ Gaps that are not a choice of the desk but missing in the wiki:
 | ED250 sanding  | -1 disabled, 1 enabled                        | sends 1, releases with -1     |
 
 The E186 page, same family as BR 285, does give 0 for released horn and 0 = neutral for sanding, so 0 is likely right. It
-is a guess from a sibling page and not documented, so the test lists the three zero values as undocumented and fails when the wiki
+is a guess from a sibling page and not documented. The test therefore lists the three zero values as undocumented, and it fails when the wiki
 documents them or a new one appears.
 
 ### What somebody has to try in the game

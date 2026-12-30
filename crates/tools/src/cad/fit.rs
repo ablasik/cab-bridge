@@ -75,7 +75,7 @@ struct Encoder {
     travel: Vec<f64>,
 }
 
-/// The two outer bends of the spring clips of an encoder in the edges of their holes.
+/// The two outer bends of the spring clips of an encoder, in the edges of their holes.
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 struct Clips {
@@ -218,7 +218,7 @@ fn clips(limit: &Clips, name: &str, [x, y]: [f64; 2], hits: &Map<String, Value>)
     Ok(())
 }
 
-/// The board leans: copies are laid flat, x and y as those of the board and its front on z 0.
+/// The board leans: copies are laid flat, with x and y as on the board and its front on z 0.
 fn encoder(desk: &Desk, limit: &Clips, e: &Encoder) -> Result<String, Error> {
     let mut sc = SolidCraft::open(&desk.model())?;
     let reference = &e.reference;

@@ -41,7 +41,7 @@ impl Scale {
         }
     }
 
-    /// A line through points, their force times `gain`.
+    /// A line through the points, with their force times `gain`.
     fn line(self, knots: &[Knot], way: Way, gain: f64) -> Vec<Pos2> {
         let at = |k: &Knot| self.knot(f64::from(k.x), f64::from(k.force(way)) * gain);
         knots.iter().map(at).collect()

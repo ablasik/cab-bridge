@@ -1,16 +1,16 @@
 //! The magnets of the motor pull the lever from step to step, 200 times in a turn of the motor. While the lever looks for
 //! its zero this learns how strong they are and where, and afterwards the motor pushes against them.
 //!
-//! A model of the lever runs beside the real one. Where the two part, a pull is missing in the model: how much of that is
-//! a wave with the pitch of the magnets goes into the push. With the right push the lever moves evenly, so what
-//! else is wrong in the model matters less and less.
+//! A model of the lever runs beside the real one. Where the two drift apart, the model lacks a pull. The part of that
+//! pull which is a wave with the pitch of the magnets goes into the push. With the right push the lever moves evenly,
+//! so what else is wrong in the model matters less and less.
 
 use crate::haptic::{ChipPosition, DAMPER, INERTIA, RAD, SPRING, UNITS_PER_RAD};
 use crate::time::{Duration, millis};
 use crate::units::{NewtonMetres, Radians};
 use crate::whole;
 
-/// Of `ACTUAL_POSITION`, from one step of the magnets to the next: four in a pole pair.
+/// Length of one magnet step in `ACTUAL_POSITION` units: four steps per pole pair.
 const STEP: i32 = 65536 / 4;
 /// kg m2 of the model. Lighter than calculated: a lever heavier than its model is learned well, a lighter one is not. In the
 /// simulation this is right from 0.6 to 1.5 times the calculated inertia.
@@ -21,8 +21,8 @@ const FOLLOW: f32 = 300.0;
 const GAIN: f32 = 0.03;
 /// Nm at the lever. The magnets have 0.05 to 0.08.
 const MOST: f32 = 0.12;
-/// Nm. What has not come to rest by then was a hand, not the magnets. They are not the same all round the motor either, so
-/// a little is left.
+/// Nm. What has not come to rest by then was a hand, not the magnets. The magnets are not equal all round the motor
+/// either, so a little is left.
 const RESTLESS: f32 = 0.03;
 /// Rad of travel until the push is right.
 const ENOUGH: f32 = 12.0 * RAD;
@@ -31,7 +31,7 @@ const STANDS_S: f32 = 4e-3;
 /// rad/s at the lever: from here on the push comes too late, at twice that there is none.
 const FAST: f32 = 1.5;
 
-/// Sine of a part of a turn, 0.2 % off. The one of `libm` takes too long for every round.
+/// Sine of a part of a turn, 0.2 % off. The one from `libm` takes too long on every round.
 fn sine(turn: f32) -> f32 {
     let turn = turn - libm::floorf(turn);
     let (half, sign) = if turn < 0.5 {
@@ -51,7 +51,7 @@ struct Wave {
 }
 
 impl Wave {
-    /// Of height 1, at its phase in this place.
+    /// A wave of height 1, at its phase in this place.
     fn at(place: ChipPosition) -> Self {
         let turn = place.0.rem_euclid(STEP) as f32 / STEP as f32;
         Self {
@@ -64,7 +64,7 @@ impl Wave {
         self.sine * other.sine + self.cosine * other.cosine
     }
 
-    /// Goes a part of the way to another one.
+    /// Moves part of the way towards another one.
     fn follow(&mut self, other: Self, part: f32) {
         self.sine += part * (other.sine - self.sine);
         self.cosine += part * (other.cosine - self.cosine);
@@ -133,7 +133,7 @@ impl Cogging {
             return;
         }
         let moved = at.angle(last).0;
-        // In the middle of the way, or the push would be learned too late.
+        // Use the middle of the way, or the push would be learned too late.
         self.predict(last.turned(Radians(moved / 2.0)), target, passed);
         self.model.ahead -= moved;
         self.correct();
@@ -142,7 +142,7 @@ impl Cogging {
             .follow(self.pull, (moved.abs() / (2.0 * RAD)).min(1.0));
     }
 
-    /// The search turns round, and its friction with it.
+    /// The search reverses direction, and the friction reverses with it.
     pub fn turn_round(&mut self) {
         self.steady = -self.steady;
         self.model = Model::default();
@@ -185,7 +185,7 @@ impl Cogging {
         }
     }
 
-    /// The zero mark has passed: places have other numbers from now on, and the lever is `at` now.
+    /// The zero mark has passed, so places get other numbers from now on. The lever is at `at` now.
     pub fn renumber(&mut self, at: ChipPosition, target: ChipPosition, passed: Duration) {
         let Some(last) = self.last.replace(at) else {
             return;
@@ -206,7 +206,7 @@ impl Cogging {
         self.learned >= ENOUGH
     }
 
-    /// The search is over. What a hand has disturbed counts for nothing: then the lever is as it would be without this.
+    /// The search is over. When a hand disturbed it, what was learned is not used and the motor gives no push.
     pub fn finish(&mut self) {
         let left = Wave {
             sine: self.pull.sine - self.before.sine,

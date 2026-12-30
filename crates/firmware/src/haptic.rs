@@ -14,11 +14,11 @@ pub const GRIP: f32 = 0.105;
 pub const RATIO: f32 = ROTOR_TEETH as f32 / MOTOR_TEETH as f32;
 /// Nm per A of current vector: 0.45 Nm with 1.5 A in both coils.
 pub const KT: f32 = 0.212;
-/// Of a coil, 75 degrees warmer than its data sheet says.
+/// Resistance of a coil, 75 degrees warmer than its data sheet says.
 pub const OHM: f32 = 1.3 * 2.3;
 /// kg m2 at the axle: the lever, and the motor through the belt.
 pub const INERTIA: f32 = 8.6e-4 + 57e-7 * RATIO * RATIO;
-/// Nm, the lever lying flat.
+/// Nm of the weight of the lever, when it lies flat.
 pub const WEIGHT: f32 = 0.094;
 /// Pole pairs.
 pub const POLES: i32 = 50;
@@ -42,7 +42,7 @@ pub const WEAK: f32 = 2.5 * GRIP;
 pub const SPRING: f32 = 15.0;
 /// Nms/rad at the lever.
 pub const DAMPER: f32 = 0.03;
-/// Nm/rad, steepest flank a feel may have.
+/// Nm/rad: the steepest flank a feel may have.
 const FLANK_MAX: f32 = 15.0;
 const ZETA: f32 = 0.4;
 const DAMPING_MIN: f32 = 0.01;
@@ -113,7 +113,7 @@ impl Temperature {
     /// 75 degrees, where no motor gets that was stopped at 70.
     pub const SHORTED: Self = Self(32500);
 
-    /// Of the force a motor this warm may give.
+    /// The share of the force a motor this warm may give.
     pub fn share(self) -> f32 {
         if self <= Self::FADE {
             1.0
@@ -166,7 +166,7 @@ pub struct Haptic {
     knots: [Knot; FEEL_POINTS],
     count: usize,
     line: usize,
-    /// Nm that make `HEAT_MAX` in the copper.
+    /// Nm that give `HEAT_MAX` in the copper.
     held: f32,
     /// W, averaged.
     heat: f32,
@@ -279,8 +279,8 @@ impl Haptic {
         }
     }
 
-    /// From the angle now to the place of the target of the spring in the chip. `magnets` is the push
-    /// against those of the motor at an angle and a speed.
+    /// From the angle now to the place of the target of the spring in the chip. `magnets` gives the push
+    /// against the magnets of the motor at an angle and a speed.
     pub fn step(
         &mut self,
         sample: Sample,

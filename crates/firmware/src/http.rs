@@ -7,7 +7,7 @@ use alloc::vec::Vec;
 use core::fmt::Write as _;
 use core::net::Ipv4Addr;
 
-/// Of a whole request. The longest one is a force curve.
+/// The limit for a whole request. The longest one is a force curve.
 pub const LIMIT: usize = 6 * 1024;
 const HEADERS: usize = 40;
 
@@ -38,7 +38,7 @@ pub struct Request {
     fields: Vec<Field>,
 }
 
-/// What the bytes that came so far are.
+/// What the bytes received so far amount to.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Received {
     /// The rest is still missing.
@@ -113,7 +113,7 @@ impl Request {
         header.map(|header| header.value.as_str())
     }
 
-    /// A field of the form or of the address.
+    /// A field from the form or from the address.
     pub fn field(&self, name: &str) -> Option<&str> {
         let field = self.fields.iter().find(|field| field.name == name);
         field.map(|field| field.value.as_str())
@@ -218,7 +218,7 @@ impl Response {
             self.kind
         );
         for header in &self.headers {
-            // A String takes everything.
+            // Writing to a String cannot fail.
             writeln!(head, "{header}\r").unwrap_or_default();
         }
         head + "\r\n"

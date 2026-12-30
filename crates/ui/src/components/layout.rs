@@ -101,7 +101,7 @@ pub fn controls_wrapped<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
     in_line(ui, |ui| ui.horizontal_wrapped(add).inner)
 }
 
-/// egui puts a text in the middle only of a line that is known to be high.
+/// egui centres a text in a line only when the height of the line is known.
 fn in_line<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
     ui.scope(|ui| {
         ui.spacing_mut().interact_size.y = HEIGHT;

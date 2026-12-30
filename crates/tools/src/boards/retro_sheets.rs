@@ -132,7 +132,7 @@ fn rows_high(leads: usize) -> i32 {
     std::iter::repeat_n(2, leads).sum()
 }
 
-/// Columns of the numbers next to the leads: how long a lead must be for them.
+/// How long a lead must be to fit the numbers beside it.
 fn lead(least: i32, numbers: &str) -> i32 {
     let chars = numbers.chars().count() as f64;
     least.max((chars * SMALL * 0.95 / 2.54 + 0.4).ceil() as i32)
@@ -425,7 +425,7 @@ impl Sheet {
         });
     }
 
-    /// The lamp in a button, a on the left.
+    /// The lamp in a button, with lead `a` on the left.
     fn lamp(&mut self, r: &str, at: Cell, leads: [&str; 2]) {
         let m = if self.name_of(r, leads[0]) == "LED+" {
             1.0
@@ -706,7 +706,7 @@ impl Sheet {
         self.unit(r, at, symbol, true);
     }
 
-    /// A screening can.
+    /// A dashed frame around parts.
     fn frame(&mut self, x0: i32, y0: i32, x1: i32, y1: i32) {
         let area = [x0, y0, x1, y1].map(f64::from);
         self.decor().rect(area, 0.2, Style::Dashed);

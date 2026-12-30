@@ -3,10 +3,10 @@
 use crate::motor::MotorFault;
 
 pub struct MotorText {
-    /// Of the screen, 25 letters at most.
+    /// For the screen: 25 letters at most.
     pub polish: &'static str,
     pub english: &'static str,
-    /// Of the web page, translated in `texts`.
+    /// For the web page, translated in `texts`.
     pub text: &'static str,
     /// What to do about it.
     pub fix: &'static str,

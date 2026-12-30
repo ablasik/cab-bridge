@@ -49,7 +49,7 @@ pub struct Viewport {
     shot: Shot,
     /// None until the size of the picture is known.
     orbit: Option<Orbit>,
-    /// To the view of `shot`.
+    /// The flight towards the view of `shot`, while it is under way.
     flight: Option<Flight>,
     /// The view that the page asked for last.
     asked: Option<Shot>,

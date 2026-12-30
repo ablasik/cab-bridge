@@ -94,7 +94,7 @@ fn publish(out: &Path, files: &BTreeMap<String, Vec<u8>>) -> Result<(), Error> {
         if file.exists() {
             fs::remove_file(&file)?;
         }
-        // Folders that are empty now go too, the first one with something in it ends this.
+        // Folders that are now empty go too. The first one with something in it stops this.
         let folders = file.ancestors().skip(1).take_while(|f| *f != out);
         for folder in folders {
             if fs::remove_dir(folder).is_err() {

@@ -25,7 +25,7 @@ impl<T: Read + Write + Send> Link for T {}
 
 /// Spawn serial reader on a dedicated OS thread.
 ///
-/// Returns cancel flag — set to `true` to stop the thread gracefully.
+/// Returns the cancel flag: set it to `true` to stop the thread gracefully.
 /// The thread checks the flag on each read timeout (~100ms worst case).
 ///
 /// # Errors

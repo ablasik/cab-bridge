@@ -27,7 +27,7 @@ struct KnobEvent {
     at: Instant,
 }
 
-/// Lights lamps without the game.
+/// Lights the lamps without the game.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LampTest {
     /// The first lamps of the desk. The port still limits them.
@@ -241,7 +241,7 @@ impl Shared {
         }
     }
 
-    /// Takes over a curve only when it is another one: it is half a kilobyte.
+    /// Takes over a curve only when it is another one, since a curve is half a kilobyte.
     pub fn copy_curves(&self, to: &mut [Option<ActiveCurve>; LEVERS]) {
         for (to, session) in to.iter_mut().zip(&self.curves) {
             let new = session.as_ref().map(|session| &session.curve);

@@ -22,7 +22,7 @@ pub struct File {
     _schema: String,
     /// Middle of the grip above the table, mm.
     grip_height: f64,
-    /// Of the feet on the table.
+    /// Friction of the feet on the table.
     friction: Vec<f64>,
     feet: String,
     ballast: Ballast,

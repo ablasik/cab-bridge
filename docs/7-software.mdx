@@ -34,7 +34,7 @@ They start `cargo tool`, which has more commands and also works without make: `c
 
 In RustRover the run configurations **App**, **Package** and **Check** do the same with one click. An installer is made on the system it is for: `.exe` on Windows, `.dmg` on macOS, `.deb` and `.AppImage` on Linux. A release has all of them.
 
-Every warning is an error, of the compiler (`.cargo/config.toml`) and of Clippy. Its rules are in `Cargo.toml`, the limits for the size and the nesting of a function in `clippy.toml`. A tuple as a type has no Clippy lint, `cargo tool types` finds it. An exception is `#[expect(..., reason = "...")]` at the place it is for.
+Every warning is an error, of the compiler (`.cargo/config.toml`) and of Clippy. The Clippy rules are in `Cargo.toml`, the limits for the size and the nesting of a function are in `clippy.toml`. A tuple as a type has no Clippy lint, `cargo tool types` finds it. An exception is `#[expect(..., reason = "...")]` at the place it is for.
 
 `cargo tool check` needs [cargo-deny](https://embarkstudios.github.io/cargo-deny/), such as from `brew install cargo-deny`: it looks up known faults of the crates, so it needs the internet. The app writes its log into `cab-bridge.log` in its data folder: `%APPDATA%\com.cabbridge.app` on Windows, `~/Library/Application Support/com.cabbridge.app` on macOS, `~/.local/share/com.cabbridge.app` on Linux.
 
@@ -42,7 +42,7 @@ For every pull request and every push to `master`, GitHub runs the checks, the v
 
 ### Release
 
-Versions follow [SemVer](https://semver.org). The app has its version in `Cargo.toml`, the firmware its own in `VERSION` of `crates/firmware/src/desk.rs`.
+Versions follow [SemVer](https://semver.org). The app has its version in `Cargo.toml`, the firmware has its own in `VERSION` of `crates/firmware/src/desk.rs`.
 
 1. Set the new version in `Cargo.toml`, run `cargo check`, then `cargo tool licenses` and `cargo tool check`.
 2. Commit it as `build: release 0.2.0`, push it and wait until the checks passed: the tag does not repeat them.
@@ -50,7 +50,7 @@ Versions follow [SemVer](https://semver.org). The app has its version in `Cargo.
 4. Install the draft on each system, start the app, and flash the firmware.
 5. Read the notes of the draft, name what is not tested, and publish it. A published version is never replaced: a fault gets a new version.
 
-Started by hand, the workflow only builds and keeps the files for some days.
+When you start the workflow by hand, it only builds and keeps the files for some days.
 
 ### Build of the firmware
 
@@ -58,7 +58,7 @@ Started by hand, the workflow only builds and keeps the files for some days.
 
 Install these programs yourself. macOS: `xcode-select --install` and `brew install cmake ninja`, Python comes with the first. Debian and Ubuntu: `sudo apt install git cmake ninja-build libclang-dev python3`. Windows: `winget install Git.Git Kitware.CMake Ninja-build.Ninja LLVM.LLVM ezwinports.make`. CMake has to be 3.24 or newer.
 
-The Pico SDK 2.3.1 and the Arm GNU Toolchain 16.2.rel1 are installed by `make sdk`, which `make firmware` starts by itself. They take 1.3 GB and serve all checkouts. The usual folders are those of the [Pico extension of VS Code](https://github.com/raspberrypi/pico-vscode): each uses what the other has installed in the same version. What is already there stays as it is. The package of the compiler stays beside its folder and may be deleted.
+The Pico SDK 2.3.1 and the Arm GNU Toolchain 16.2.rel1 are installed by `make sdk`, which `make firmware` starts by itself. They take 1.3 GB and serve all checkouts. The default folders are those of the [Pico extension of VS Code](https://github.com/raspberrypi/pico-vscode): each uses what the other has installed in the same version. Anything already there stays as it is. The compiler package stays beside its folder and can be deleted.
 
 | Variable              | Meaning                                                | Without it                     |
 | --------------------- | ------------------------------------------------------ | ------------------------------ |
@@ -72,9 +72,9 @@ Set them in the environment, for one run (`make firmware PICO_DIR=/opt/pico`), o
 PICO_DIR = /opt/pico
 ```
 
-`cargo tool firmware` works without make: it takes the two paths from the environment or looks into `~/.pico-sdk`, and installs nothing. The build stops at another version, because the lists of licences name these. A new version is set in `crates/tools/src/firmware.rs`, with its checksums in the `Makefile`.
+`cargo tool firmware` works without make: it takes the two paths from the environment or looks into `~/.pico-sdk`, and installs nothing. The build stops at another version, because the licence lists name these versions. A new version is set in `crates/tools/src/firmware.rs`, with its checksums in the `Makefile`.
 
-No path of the computer gets into an image, but built in another folder its functions stand in another order.
+No path of your computer gets into an image, but an image built in another folder has its functions in another order.
 
 ## Files of the firmware
 
@@ -106,7 +106,7 @@ No path of the computer gets into an image, but built in another folder its func
 
 The settings API reports the two encoder phases, knob switches, lamp output mask, supply faults and available drive temperatures.
 Only the settings page can request the bounded lamp test or save haptics. A haptics write requires the current settings revision and an idle game.
-The motor must be ready to enable a curve. Selecting a different numbered curve applies its emergency
+The motor must be ready to enable a curve. Selecting a different numbered curve applies that curve's emergency
 zone. Adjusting strength or damping alone keeps
 the stored neutral and any custom emergency zone.
 Strength scales the table to 25–100%. Extra damping withholds 0–100% of speed compensation. The drive still limits heat, torque and power.
@@ -220,8 +220,8 @@ modules, so the other bits stay 0.
 
 A lever with an emergency brake zone sets bit 9 while it is pushed into that zone. The desk has no button for it.
 
-Microchip lists GPA7 and GPB7 of the MCP23017 as outputs only, so they are not used. The module of the button
-panel without a desk takes bits 16–29 in the order GPA0–GPA6, GPB0–GPB6.
+Microchip lists GPA7 and GPB7 of the MCP23017 as outputs only, so they are not used. On a button
+panel without a desk, bits 16–29 follow the order GPA0–GPA6, GPB0–GPB6.
 
 All buttons: active LOW, internal pull-up, 20ms debounce.
 3-pos rotary (M22-WRK3): 2 GPIOs, center = both bits 0.
@@ -247,7 +247,7 @@ value out of range, or not exactly 16 digits for the buttons.
 ### Bridge → Pico
 
 CabBridge sends up to three gauges and eight lamp slots. The firmware uses lamp slots 0 and 1 for the SHP and CA
-signals of the buzzer. They stay empty on vehicles without them.
+signals of the buzzer. Slots 0 and 1 stay empty on vehicles without those signals.
 
 ```
 $G,<slot>,<fill>,<severity>,<value>,<name>|C,<checksum>\n
@@ -278,7 +278,7 @@ $B,<buttons_hex>|C,<checksum>\n
 $K,<positions>|C,<checksum>\n
 ```
 
-`$B` has one bit per button, numbered as in the frames from the controller, and 1 lights the lamp in it. The
+`$B` has one bit per button, numbered as in the frames from the controller, and 1 lights the lamp of that button. The
 profile names the button of a lamp in `leds[].button`. The lamps go dark when nothing came for three seconds.
 `$K` tells how many settings the headlight knob has, which is the number of step labels of axis 8.
 
@@ -294,8 +294,8 @@ it, so the screen stays in that language without CabBridge.
 $W,<text>|C,<checksum>\n
 ```
 
-Every desk with a radio makes a password at its first start. Over the cable it sends it every two seconds, so CabBridge
-learns it by itself. On port 7070 it is the first line that CabBridge sends, and the desk answers:
+Every desk with a radio makes a password at its first start. Over the cable the desk sends the password every two seconds, so CabBridge
+learns it by itself. On port 7070 the password is the first line that CabBridge sends, and the desk answers:
 
 | Answer | Meaning                                                                       |
 | ------ | ----------------------------------------------------------------------------- |
@@ -304,7 +304,7 @@ learns it by itself. On port 7070 it is the first line that CabBridge sends, and
 | `busy` | another CabBridge is connected and was heard within the last three seconds |
 
 The web server wants the same password on Wi-Fi: in the header `X-CabBridge-Key`, or as HTTP basic authentication with the
-name `cabbridge`. Neither link is encrypted: the password keeps other people in the same network out, not somebody who can
+name `cabbridge`. Neither link is encrypted. The password keeps other people in the same network out, but not somebody who can
 record its traffic.
 
 #### Game
@@ -344,7 +344,7 @@ $E,<slot>,<action>[,<steps>]|C,<checksum>\n
 | `P`    | pressed: act, or send the chosen value       |
 | `B`    | cancelled, nothing is sent                   |
 
-A push function sends its second value and 0.5 s later the first.
+A push function sends its second value, and 0.5 s later its first value.
 
 ## Finding faults of a new desk
 
@@ -407,17 +407,17 @@ When U1 and U8 of the main board are both silent, a new desk starts as a button 
 
 ### Sources
 
-- TMC9660 data sheet rev 4 and its parameter mode manual rev 1: the pages stand beside every constant in `tmc.rs` and `motor.rs`.
+- TMC9660 data sheet rev 4 and its parameter mode manual rev 1: the manual pages are noted beside every constant in `tmc.rs` and `motor.rs`.
 - AS5600 data sheet v1-06: the gain range of 0 to 128 at 3.3 V.
 - STUSB4500 data sheet DS12499 rev 8: VSYS is a supply of its own for 3.3 V or 5 V (2.2.14), and without a valid voltage at the socket it does not
   attach, or goes back to unattached (3.4.1). VSYS is on the 3.3 V of the Pico (`pcb/kicad/desk-main.kicad_sch`), so the chip has power without a charger.
-  That it answers on I2C then follows from this, the data sheet pages read do not say it in words. The verdict is right in both cases.
-- `crates/pico/src/board.rs` (the search reads one byte from every address) and `pico.rs` (the registers with the reason of a restart).
+  The data sheet pages read do not say in words that it answers on I2C, but it follows from the power on VSYS. The verdict is right in both cases.
+- `crates/pico/src/board.rs` (the search reads one byte from every address) and `pico.rs` (the registers that give the reason for a restart).
 - Names and places of the parts: [Electronics](5-electronics.mdx) and [Cables](2-build.mdx#cables).
 
 ### Open points
 
-- All assumed limits stand together in `limits` in `diagnosis.rs`. Set them from the first finished desk.
+- All assumed limits are kept together in `limits` in `diagnosis.rs`. Set them from the first finished desk.
 - The lamp current cannot be checked by the firmware: the board has no input that measures it.
 
 ## Virtual desk
@@ -496,18 +496,18 @@ On the simulated hardware, so only an order of magnitude for the real one:
 
 ### What it cannot prove
 
-- A real sleep of the computer: the test moves the clock. The clocks are chosen after the documentation of macOS, Linux
+- A real sleep of the computer: the test moves the clock. The clocks follow the documentation of macOS, Linux
   and Windows.
 - An emergency brake that is pulled and released while the link itself takes nothing. The desk sends states, not a
   history, so nobody has seen it.
-- That a chip, a cable or a solder joint works. The models answer as the data sheets say. Noise, bounce of the real
+- That a chip, a cable or a solder joint works. The models answer as the data sheets say. Noise, the bounce of the real
   buttons, slow edges on the ribbon and a chip that answers wrongly are not in them.
-- Timing on the Pico. A Mac core is much faster, only the bus transfers and one flash erase of 45 ms take real time.
-  Threads of macOS stand for the two cores.
+- Timing on the Pico. A Mac core is much faster. Only the bus transfers and one flash erase of 45 ms take real time.
+  Threads of macOS stand in for the two cores.
 - Memory of the Pico. The 4 KB stack of core 0 and the heap have no limit here.
 - USB enumeration, the USB network, the gamepad, the DHCP server, the Wi-Fi radio and the web server's parsing.
-- The picture on the screen: only its texts are kept, not pixels, colors or the SPI transfer.
-- The window of the app. It starts the reconnects in real life, here the scenarios do.
+- The picture on the screen: only its texts are kept, not pixels, colours or the SPI transfer.
+- The window of the app. In real life it starts the reconnects; here the scenarios do.
 - SimRail itself: that the topics and values are right, that its broker behaves like this one, and what the game does
   with a held button or a changed cab.
 - A broken wire of a potentiometer on the button panel: the pin floats, and the firmware cannot tell it from a lever.
@@ -571,7 +571,7 @@ The saved report also contains the firmware version, settings revision, hardware
 
 The 480 × 320 screen uses an RGB565 framebuffer. The banner and the three lever positions
 are rasterized at their final size. The proportional text and line icons use four bits of coverage
-per pixel, packed two per byte. A normal firmware build only reads what is generated.
+per pixel, packed two per byte. A normal firmware build reads only what is generated.
 
 The colours and the logo come from `crates/brand`, the letters from the IBM Plex Sans of the app in `crates/ui/fonts/`.
 In a drawing, a name in braces such as `{live}` stands for a colour of the brand.
@@ -583,7 +583,7 @@ cargo tool firmware
 cargo tool virtual-desk screen knob-order lamp-supply buzzer nobody-reads
 ```
 
-The sizes, letters, icons and pictures stand in `crates/firmware/art/art.json`, with the schema beside it in `schema/`.
+The sizes, letters, icons and pictures are in `crates/firmware/art/art.json`, with the schema beside it in `schema/`.
 
 The glyph order follows `crates/firmware/src/text.rs`. Keep the ASCII and Polish tables in sync. The renderer measures
 the full string and uses a smaller face if a translation needs more room. Icons follow the wording

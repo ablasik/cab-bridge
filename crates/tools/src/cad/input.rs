@@ -11,7 +11,7 @@ use serde::de::DeserializeOwned;
 use super::solidcraft::platform;
 use crate::Error;
 
-/// Where the files are, and the one that stands in for that of the command.
+/// Where the files are, and the file given for the command in place of its own.
 #[derive(Default)]
 pub struct Inputs {
     own: Option<Own>,
@@ -22,7 +22,7 @@ struct Own {
     file: PathBuf,
 }
 
-/// The arguments of a command, sorted.
+/// The arguments of a command, without the `--input` file.
 pub struct Taken {
     pub inputs: Inputs,
     pub rest: Vec<String>,

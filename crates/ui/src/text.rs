@@ -58,7 +58,7 @@ fn known(tag: &str) -> Option<&'static str> {
     ids.find(|id| id.eq_ignore_ascii_case(base)).copied()
 }
 
-/// The language that a preference means: itself, or for `SYSTEM` the first one of the system that there is.
+/// The language that a preference means: itself, or for `SYSTEM` the first system language that is known.
 pub fn chosen(preference: &str) -> &'static str {
     static OF_THE_SYSTEM: OnceLock<&str> = OnceLock::new();
     if preference != SYSTEM {

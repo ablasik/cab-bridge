@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "overlaps",
-  "description": "overlaps.json. All names are regular expressions, those of `meant` from the start of the name.",
+  "description": "overlaps.json. All names are regular expressions. Those of `meant` match from the start of the name.",
   "type": "object",
   "properties": {
     "$schema": {

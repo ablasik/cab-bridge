@@ -10,7 +10,7 @@
       "default": ""
     },
     "spare": {
-      "description": "Of the free length, mm.",
+      "description": "Length to keep spare, mm.",
       "type": "number",
       "format": "double"
     },

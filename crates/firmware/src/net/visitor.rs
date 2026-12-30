@@ -50,7 +50,7 @@ impl Visitor {
         let socket = sockets.get_mut::<Socket<'_>>(self.socket);
         if !socket.is_open() {
             self.stage = Stage::Waiting;
-            // Only an address of 0 is refused.
+            // Only a port of 0 is refused.
             socket.listen(WEB_PORT).unwrap_or_default();
         }
         if matches!(self.stage, Stage::Waiting) {
@@ -105,7 +105,7 @@ impl Visitor {
         self.stage = Stage::Leaving;
     }
 
-    /// Its question, once.
+    /// Gives out its question, once.
     pub fn question(&mut self, sockets: &SocketSet<'static>) -> Option<Question> {
         if !matches!(self.stage, Stage::Asked(_)) {
             return None;
@@ -120,12 +120,12 @@ impl Visitor {
         Some(Question { request, ends })
     }
 
-    /// The next one can come in here.
+    /// The next visitor can come in here.
     pub fn is_free(&self, sockets: &SocketSet<'static>) -> bool {
         sockets.get::<Socket<'_>>(self.socket).is_listening()
     }
 
-    /// An answer of it is on its way.
+    /// Its answer is on its way.
     pub const fn is_served(&self) -> bool {
         matches!(self.stage, Stage::Sending(..))
     }

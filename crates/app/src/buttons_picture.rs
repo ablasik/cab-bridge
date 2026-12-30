@@ -61,7 +61,7 @@ impl Buttons {
     }
 }
 
-/// The buttons that the 3D desk does not have, below it. Returns the space for the desk, None when there is none.
+/// Shows the buttons that the 3D desk does not have, below it. Returns the space for the desk, None when there is none.
 pub fn show(ui: &mut egui::Ui, cx: &mut Cx<'_>, chosen: &Buttons) -> Option<Rect> {
     let whole = ui.max_rect();
     if chosen.desk && chosen.others.is_empty() {

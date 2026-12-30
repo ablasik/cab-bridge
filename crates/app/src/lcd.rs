@@ -278,7 +278,7 @@ struct Painted {
 }
 
 impl Monitor {
-    /// The screen in its case, in the middle of the place. `margin` is what the heads and bars there cover.
+    /// The screen in its case, centred in the place. `margin` is the height that the heads and bars there cover.
     pub fn glass(&mut self, ui: &mut egui::Ui, lcd: Lcd, margin: f32) {
         let stage = ui.max_rect();
         let width = (stage.width() * 0.85)
@@ -360,7 +360,7 @@ mod tests {
         }
     }
 
-    /// The desk names five functions around the chosen one, the profile knows all of them.
+    /// The desk names only some functions around the chosen one, the profile knows all of them.
     #[test]
     fn the_copy_has_the_whole_list() {
         let controls = profile().screen_controls;

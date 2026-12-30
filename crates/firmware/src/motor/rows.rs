@@ -49,12 +49,12 @@ const fn sgp(global: Global, value: i32) -> Row {
     }
 }
 
-/// 1 when the encoder counts against the phases of the motor: to be found out on the first motor, docs/5-electronics.mdx.
+/// 1 when the encoder counts against the phases of the motor. Find out on the first motor, see docs/5-electronics.mdx.
 const ENCODER_INVERTED: i32 = 0;
 
-/// Gains that make the position loop of the chip a spring with SPRING and DAMPER at the lever. A speed of 1 rad/s at the
+/// Gains that make the chip's position loop a spring with SPRING and DAMPER at the lever. A speed of 1 rad/s at the
 /// lever is 218741 internal steps for each 1:1 of the belt (PM p. 64), a current of 1 mA is 1024 / 78 raw ones (PM p.
-/// 40). That the speed loop works in raw current is read from PM figure 13 and 15, not written there: check the
+/// 40). The speed loop works in raw current: this is read from PM figures 13 and 15, not written there, so check the
 /// stiffness on the first motor.
 const SPEED_UNITS: f32 = 218_741.0 * RATIO;
 const RAW_PER_MA: f32 = 1024.0 / 78.0;
@@ -62,8 +62,8 @@ const POSITION_GAIN: i32 = whole(SPRING / DAMPER * SPEED_UNITS / UNITS_PER_RAD +
 const VELOCITY_GAIN: i32 =
     whole(DAMPER / (RATIO * KT) * 1000.0 * RAW_PER_MA / SPEED_UNITS * 16_777_216.0 + 0.5);
 
-/// The boot settings, DS p. 88 to 92 and PM p. 12 to 16, and the way round erratum EDS-3 (DS p. 104) for the pins that
-/// start as something else.
+/// The boot settings, DS p. 88 to 92 and PM p. 12 to 16, and the workaround for erratum EDS-3 (DS p. 104) for the pins
+/// that start as something else.
 pub const BOOT: [BootRow; 28] = [
     b(BootCommand::SetBank, tmc::BANK_CONFIG),
     b(BootCommand::SetAddress, tmc::CONFIG + 24),
@@ -121,7 +121,7 @@ pub const GO: BootRow = b(BootCommand::Write16, 2 | (1 << 3) | (1 << 12));
 
 pub const SETTINGS: [Row; 34] = [
     sgp(Global::HeartbeatTimeout, HEARTBEAT_MS),
-    // of the UART
+    // for the UART
     sgp(Global::HeartbeatConfig, 1),
     sap(P::CommutationMode, tmc::MODE_OFF),
     sap(P::ExternalTemperatureShutdown, Temperature::CHIP.0 as i32),

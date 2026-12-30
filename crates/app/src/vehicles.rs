@@ -116,7 +116,7 @@ impl Vehicles {
                 let detail = same.then_some(s.name.as_str());
                 if vehicle_row(ui, s, detail, marks).clicked() {
                     self.chosen = Some(s.name.clone());
-                    // The panel beside the list is laid out from the choice of the frame before.
+                    // The panel beside the list is laid out from the choice made in the previous frame.
                     ui.ctx().request_repaint();
                 }
             }

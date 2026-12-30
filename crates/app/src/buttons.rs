@@ -20,7 +20,7 @@ pub struct Buttons {
     search: String,
     /// The button the panel shows.
     shown: Option<u8>,
-    /// Buttons held at the last frame, to see a new press.
+    /// Buttons held in the last frame, to see a new press.
     before: u64,
     /// Scroll the list to the function of the button.
     reveal: bool,

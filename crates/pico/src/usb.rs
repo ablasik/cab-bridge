@@ -36,7 +36,7 @@ fn board() -> [u8; 8] {
     id.id
 }
 
-/// Of the network in the cable: one for the desk and one for the computer, which belong to nobody else.
+/// The addresses of the network in the cable: one for the desk and one for the computer, which belong to nobody else.
 #[derive(Debug, Clone, Copy)]
 pub struct Ends {
     pub desk: [u8; 6],

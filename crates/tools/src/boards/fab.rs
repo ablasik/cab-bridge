@@ -371,7 +371,8 @@ pub fn save(name: Name) -> Done {
     replace(&files)?;
     println!("saved {name}");
 
-    // The same board in 3D. It can fail alone, for example while SolidCraft is closed: the production files are good then.
+    // The same board in 3D. It can fail on its own, for example while SolidCraft is closed.
+    // The production files are still good then.
     if let Err(e) = crate::cad::update_board(name) {
         println!(
             "3D model of {name} not updated: {e}\nLater: cargo tool cad boards {name}, then cargo tool cad links"

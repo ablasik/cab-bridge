@@ -36,8 +36,8 @@ pull request, and Clippy, the tests and the virtual desk on macOS and Windows to
   the emergency brake always works.
 - No new dependency for a few lines. New ones come from crates.io in their newest stable version. Run
   `cargo tool licenses` after every change of a dependency.
-- Texts of the window are English in the code and Polish in `crates/app/locales/pl.json`.
-- Interactions in the pages of the desk go through htmx, without own scripts.
+- The texts of the window are English in the code and Polish in `crates/app/locales/pl.json`.
+- Interactions in the pages of the desk go through htmx, without scripts of their own.
 - Tools are written in Rust and run with `cargo tool`. No Python and no Node.
 
 ## Rules of the hardware and the documents
@@ -45,7 +45,7 @@ pull request, and Clippy, the tests and the virtual desk on macOS and Windows to
 - The KiCad projects in `hardware/platform/pcb/kicad/` are the source of the boards. Change them in KiCad, never as text,
   and read the [rules for the boards](docs/5-electronics.mdx#rules-for-the-boards) before.
 - Do not edit what a command writes: Gerber files, `docs/tables.json`, the licence lists, the schemas.
-- No models or data sheets of makers who do not allow to pass them on.
+- Do not add models or data sheets from makers who do not allow them to be passed on.
 - All documentation is in the chapters of `docs/`, in English. Change them together with the code.
 
 ## Commits and pull requests

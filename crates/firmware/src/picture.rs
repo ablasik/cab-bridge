@@ -24,7 +24,7 @@ pub struct Area {
 
 #[derive(Debug, Clone, Copy, Default)]
 struct Tile {
-    /// A sum of what the display shows. Nothing was sent yet.
+    /// A checksum of what the display shows. None until the first send.
     sent: Option<NonZeroU32>,
     changed: bool,
 }
@@ -89,7 +89,7 @@ impl ChangedTiles {
                 break;
             }
             for (c, tile) in (first..).zip(tiles) {
-                // Of what goes out now, not of what `scan` saw.
+                // The checksum of what goes out now, not of what `scan` saw.
                 tile.sent = Some(sum(picture, r, c));
                 tile.changed = false;
             }

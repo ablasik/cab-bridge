@@ -10,7 +10,7 @@ use super::frame::{Bounds, V3};
 use super::solidcraft::SolidCraft;
 use crate::Error;
 
-/// Every corner of three belongs to a triangle.
+/// Each set of three corners makes one triangle.
 #[derive(Debug, Clone, Default)]
 pub struct Shape {
     pub points: Vec<V3>,
@@ -137,7 +137,7 @@ pub fn read(text: &str) -> Result<Vec<Body>, Error> {
     Ok(out)
 }
 
-/// Writes bodies as OBJ files of 50 each. `chord`: how far a chord may lie beside its arc, mm.
+/// Writes bodies to OBJ files, 50 bodies in each. `chord`: how far a chord may lie beside its arc, mm.
 pub fn export(
     sc: &mut SolidCraft,
     folder: &Path,
@@ -165,7 +165,7 @@ pub fn empty(folder: &Path) -> Result<(), Error> {
     Ok(std::fs::create_dir_all(folder)?)
 }
 
-/// glTF has linear colours, SolidCraft the bytes of the screen.
+/// glTF has linear colours; SolidCraft gives bytes as on the screen.
 pub fn linear(byte: u8) -> f64 {
     let c = f64::from(byte) / 255.0;
     if c <= 0.04045 {
@@ -204,12 +204,12 @@ pub struct Entries<'a> {
     pub count: usize,
     pub number: Number,
     pub used_as: Use,
-    /// What glTF wants to know besides.
+    /// Further fields that glTF expects for them.
     pub more: Value,
 }
 
 impl Data {
-    /// Returns the number of the entries in the file.
+    /// Returns the index of the new accessor in the file.
     pub fn put(&mut self, entries: Entries) -> usize {
         let Entries {
             bytes,

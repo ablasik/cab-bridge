@@ -40,7 +40,7 @@ fn carry_cable(port: &mut Port, world: &mut World) {
             cable.incoming.extend(bytes.iter().take(got));
         }
     }
-    // What the PC takes leaves the 256 bytes of the USB library.
+    // What the PC takes is removed from the 256-byte buffer of the USB library.
     let waiting = cable.outgoing.make_contiguous();
     if !waiting.is_empty()
         && let Ok(gone) = port.write(waiting)

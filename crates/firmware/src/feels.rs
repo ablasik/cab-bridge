@@ -1,6 +1,6 @@
-//! The feels S1 to S10 of docs/6-design.mdx: angle in 0.01 degrees, positive away from the driver, and force at the grip in
-//! 0.01 N, positive towards larger angles, straight lines in between. The points were taken from the printed detents, with
-//! the angles stretched by 1.1 from 40 to 44 degrees of travel to each side.
+//! The feels S1 to S10 of docs/6-design.mdx. The angle is in 0.01 degrees, positive away from the driver. The force at
+//! the grip is in 0.01 N, positive towards larger angles. Straight lines lie between the points. The points were taken
+//! from the printed detents, with the angles stretched by 1.1 from 40 to 44 degrees of travel to each side.
 
 use crate::lever::{Emergency, LeverKind};
 
@@ -62,7 +62,7 @@ impl Feel {
         Self::ALL.into_iter().find(|feel| feel.number() == number)
     }
 
-    /// The levers of the Impuls, as in docs/6-design.mdx.
+    /// The feel of an Impuls lever of this kind, as in docs/6-design.mdx.
     pub const fn usual(kind: LeverKind) -> Self {
         match kind {
             LeverKind::Drive => Self::S1,

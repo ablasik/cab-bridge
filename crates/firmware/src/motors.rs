@@ -147,7 +147,7 @@ impl Ribbon {
         if let Some(rest) = question.answer.get_mut(question.got..length) {
             question.got += wires.receive(self.side, rest);
         }
-        // Only now: the time of the question can be old when its frame goes out.
+        // Start the clock only now: the time of the question can be old when its frame goes out.
         let asked = *question.since.get_or_insert(now);
         if question.got < length && since(now, asked) < Talk::WAIT {
             return false;
@@ -337,7 +337,7 @@ impl<W: MotorWires> Motors<W> {
         }
     }
 
-    /// Gives the modules at this place of the sides that start their address.
+    /// Lets the modules at this place on the sides that start take their address.
     fn join(&mut self, place: Place, now: Instant) {
         let (only, found) = (self.only, self.found);
         for ribbon in [&mut self.left, &mut self.right] {

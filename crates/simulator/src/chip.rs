@@ -56,7 +56,7 @@ struct Inside {
     born: f64,
     aligned_from: f64,
     aligned: bool,
-    /// What it says about its alignment: for a millisecond still the old answer.
+    /// What it says about its alignment. For a millisecond it still gives the old answer.
     done: bool,
     driver: u32,
     noise: i32,
@@ -104,7 +104,7 @@ pub struct Chip {
     pub target: Target,
     /// Degrees the encoder has seen.
     pub counted: f64,
-    /// A, what it wants from its motor.
+    /// In A: the current it wants from its motor.
     pub asked: f64,
     pub errors: u32,
     /// Closed ones.
@@ -158,7 +158,7 @@ impl Answer {
 const OK: u8 = 100;
 const REFUSED: u8 = 3;
 
-/// The last byte of a bootloader frame, as the firmware itself makes it: the examples of the manual prove that one.
+/// The last byte of a bootloader frame, as the firmware itself makes it. The examples in the manual prove this.
 fn boot_answer(address: u8, value: u32) -> Vec<u8> {
     let [a, b, c, d] = value.to_be_bytes();
     let head = [255, address, 0, a, b, c, d];

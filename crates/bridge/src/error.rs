@@ -81,7 +81,7 @@ pub enum BridgeError {
 }
 
 impl BridgeError {
-    /// Whether the desk refused the connection until something is done with the cable: trying again does not help.
+    /// Whether the desk refused the connection until something is done with the cable. Trying again does not help.
     pub fn needs_cable(&self) -> bool {
         matches!(self, Self::NeedsCable | Self::OldFirmware)
     }
@@ -94,7 +94,7 @@ impl BridgeError {
         }
     }
 
-    /// What lies under it, the nearest first. Empty when it says all itself.
+    /// The causes below it, nearest first. Empty when the message says all of it.
     pub fn causes(&self) -> String {
         let first = std::error::Error::source(self);
         let causes = std::iter::successors(first, |e| e.source());

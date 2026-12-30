@@ -59,7 +59,7 @@ pub(crate) const fn low16(value: i32) -> u16 {
     u16::from_le_bytes([a, b])
 }
 
-/// Towards zero, and the nearest end for what does not fit.
+/// Truncates towards zero; values out of range go to the nearest end.
 #[expect(clippy::cast_possible_truncation, reason = "that is what it is for")]
 pub(crate) const fn whole(value: f32) -> i32 {
     value as i32

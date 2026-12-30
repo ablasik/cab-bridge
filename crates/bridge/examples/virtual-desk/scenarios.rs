@@ -91,7 +91,7 @@ pub fn world() -> World {
     game.expect(BRAKE, 0.0, 2000);
     game.expect(HANDLE, 0.0, 1000);
     // The game has this 0 from the start. The first reading of the drive lever can come some frames after the brake lever's,
-    // and power needs one at neutral.
+    // and power needs a reading at neutral.
     sleep(100);
     // Most of them use the functions, the second page.
     desk.turn(1);
@@ -149,8 +149,7 @@ fn drive() -> String {
     w.done(format!("lever to its end {lever:.0?}, button {button:.0?}"))
 }
 
-/// Wait for a text on the screen.
-/// What the app sends stands in the trace.
+/// A game for a scenario. Each message the app sends it goes to the trace.
 fn new_game() -> Game {
     let heard = |topic: &str, value| crate::trace::add(format!("game: {topic} {value}"));
     Game::new().heard_by(std::sync::Arc::new(heard))
@@ -386,7 +385,7 @@ fn feel_change() -> String {
     "USB blocked without neutral, preset emergency and midpoint restored".into()
 }
 
-/// The first lever after the feel was changed on the web page.
+/// Changes the feel of lever 0 as the web page does, and returns the lever after the change.
 fn change_feel(desk: &mut Desk, feel: u8) -> serde_json::Value {
     let form = format!(
         "lever=0&feel={feel}&strength=80&damping=40&revision={}",
@@ -700,7 +699,7 @@ fn game_locks_tuning() {
     );
 }
 
-/// The lamps have a brightness of their own, and a short of their supply is named only while several of them are lit.
+/// The lamps have a brightness of their own, and a short in their supply is named only while several of them are lit.
 fn lamp_supply() -> String {
     let mut w = world();
     w.desk.tell("short 1");
@@ -983,7 +982,7 @@ fn game_start() -> String {
     w.game.expect(STOP, 1.0, 1000);
     w.game.expect(HANDLE, -1.0, 1000);
 
-    // The controller is connected only when the game runs already.
+    // The controller is connected only once the game is already running.
     w.app.disconnect();
     w.game.stop();
     w.desk.drive(1.0);
@@ -1023,7 +1022,7 @@ fn game_restart() -> String {
     w.done(String::new())
 }
 
-/// The game stops reading for a while. The last word it gets has to be the true one.
+/// The game stops reading for a while. The last value it gets has to be the true one.
 fn game_hangs() -> String {
     let mut w = world();
     w.full_power();
@@ -1498,7 +1497,7 @@ fn nobody_reads() -> String {
             sleep(250);
         }
     };
-    // The presses of half a second, and longer until there are `least`: a busy computer is slow.
+    // Reading lasts at least half a second, and longer until there are `least` presses: a busy computer is slow.
     let events = |port: &mut UsbPort, least: usize| {
         let (mut all, mut buf, start) = (Vec::new(), [0; 4096], Instant::now());
         loop {

@@ -1,5 +1,5 @@
 //! The printed look of a board from the files the maker gets: copper under black solder mask, tinned pads, white print,
-//! all holes left open. Both sides as seen from above their side.
+//! all holes left open. Both sides, each seen from above that side.
 
 use crate::Error;
 use crate::boards::{Drill, Face, Look, Name, pcb};

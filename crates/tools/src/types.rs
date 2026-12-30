@@ -8,7 +8,7 @@ use syn::visit::{self, Visit};
 
 use crate::{Done, Error, root};
 
-/// A tuple of the code.
+/// A tuple in the code.
 struct Found {
     file: PathBuf,
     line: usize,

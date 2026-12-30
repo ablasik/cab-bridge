@@ -4,12 +4,12 @@ use super::{CARD, EDGE, FOOT, GAP, H, LEFT, Page, RADIUS, RAIL, RIGHT, TOP, W, W
 use crate::assets::{ARROW_20, LINK_24, WIFI_24};
 use crate::drawing::{Area, Canvas, Color, Mask, Size, area, label};
 
-/// Beside the title of a page.
+/// Signs shown beside the title of a page.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) struct Signs {
     /// CabBridge is connected.
     pub(super) link: bool,
-    /// The home network is.
+    /// The home network is connected.
     pub(super) wifi: bool,
 }
 

@@ -87,7 +87,7 @@ impl Outputs {
         if glow { lamps.union(Self::GLOW) } else { lamps }
     }
 
-    /// GPIO of the chip.
+    /// GPIO pin of the chip for this output.
     const fn pin(self) -> u8 {
         match self {
             Self::LAMP_1 => 2,
@@ -108,9 +108,9 @@ pub struct ActiveCurve {
 /// What the rest of the firmware wants from a module.
 #[derive(Debug, Clone, Copy)]
 pub struct MotorOrders {
-    /// Of the haptics editor, instead of the table of the feel.
+    /// The curve of the haptics editor, used instead of the table of the feel.
     pub curve: Option<ActiveCurve>,
-    /// A lever in the settings uses it.
+    /// A lever in the settings uses this module.
     pub wanted: bool,
     /// The charger is strong enough for this motor too.
     pub power: bool,
@@ -140,7 +140,7 @@ impl Default for MotorOrders {
 pub struct MotorView {
     pub state: MotorState,
     pub fault: MotorFault,
-    /// Number of the setting the chip did not take, or its `GDRV_ERROR_FLAGS` folded.
+    /// Number of the setting the chip refused, or its folded `GDRV_ERROR_FLAGS`.
     pub refused: Option<u16>,
     pub temperature: Option<Temperature>,
     pub reads: u32,
@@ -168,7 +168,7 @@ impl Talk {
     }
 }
 
-/// In the order of a start. Up to Go the bootloader answers, from Contact on the parameter mode.
+/// In the order of a start. Up to Go the bootloader answers; from Contact on, the chip answers in parameter mode.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default)]
 enum Stage {
     #[default]
@@ -290,7 +290,7 @@ struct Blocked {
     latched: bool,
 }
 
-/// Without an answer: the chip has stopped its motor by then, see `HEARTBEAT_MS`.
+/// No answer for this long: by then the chip has stopped its motor, see `HEARTBEAT_MS`.
 const LOST: Duration = millis(25);
 /// A chip that answers has its clock and its converter ready long before that.
 const READY_MOST: Duration = millis(300);
@@ -339,7 +339,7 @@ pub struct LeverModule {
     at: usize,
     operation: Operation,
     asked: u16,
-    /// Of the last `READ_32` or `ERROR_FLAGS`.
+    /// The last `READ_32` or `ERROR_FLAGS` value.
     last: u32,
     misses: u32,
     heard: Instant,
@@ -472,7 +472,7 @@ impl LeverModule {
         self.farewell = 0;
     }
 
-    /// The question that keeps the chip awake for the time core 1 has to stand still, without a force once it had one.
+    /// The question that keeps the chip awake while core 1 stands still. A motor that had a force loses it.
     pub fn stand_still(&self) -> Option<tmc::Frame> {
         if self.stage < Stage::Set {
             return None;
@@ -581,8 +581,8 @@ impl LeverModule {
         match self.stage {
             Stage::Probe | Stage::Contact => Some(self.get(P::StatusFlags)),
             Stage::Name => {
-                // Byte 0 the pin (1 = GPIO8), byte 1 the pause around an answer, then who asks and the new address, DS
-                // p. 86
+                // Byte 0 is the pin (1 = GPIO8), byte 1 the pause around an answer, then who asks and the new
+                // address, DS p. 86
                 let name = u32::from_be_bytes([self.address.get(), Address::HOST.get(), PAUSE, 1]);
                 Some(self.boot(Address::NEW, BootCommand::BootstrapRs485, name, false))
             }
@@ -945,7 +945,7 @@ impl LeverModule {
             s.mark(at, now);
             return false;
         }
-        // First of all: the chip calls its alignment done even when a hand kept the motor from turning, and then the force
+        // Checked first: the chip calls its alignment done even when a hand kept the motor from turning, and then the force
         // has the wrong sign. Only a lever that has followed its motor may get the full force.
         let why = if wrong {
             MotorFault::WrongWay

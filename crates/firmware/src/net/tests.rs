@@ -222,7 +222,8 @@ fn many_visits_leave_no_connection_behind() {
     }
 }
 
-/// Browsers open connections for later and leave them, and somebody could do it on purpose. One too many waits for its turn.
+/// Browsers open connections for later and leave them, and somebody could do it on purpose.
+/// One too many waits for its turn.
 #[test]
 fn silent_visitors_make_room_again() {
     let mut rig = Rig::connected(Link::Cable);

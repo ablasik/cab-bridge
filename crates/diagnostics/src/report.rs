@@ -40,7 +40,7 @@ impl Log {
                 Err(e) => add(&name, &format!("cannot be read: {e}")),
             }
         }
-        // The folder of the user has the name of the user in it.
+        // Paths in the home folder carry the user's name: show them as `~` instead.
         match home.and_then(Path::to_str).filter(|h| h.len() > 1) {
             Some(home) => out.replace(home, "~"),
             None => out,

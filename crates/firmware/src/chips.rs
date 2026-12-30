@@ -73,7 +73,7 @@ pub struct ButtonPanel {
 }
 
 impl ButtonPanel {
-    /// Also without a word on the line for changes, whose wire may be broken.
+    /// Read at least this often without a change signal, because that wire may be broken.
     const LOOK: Duration = millis(20);
     const MISSES: u8 = 5;
     /// The registers 0x00 to 0x0D of the MCP23017: all pins are inputs but GPA7 and GPB7, which may only be outputs. Every
@@ -337,18 +337,18 @@ pub fn prepare_supply(hardware: &mut impl Hardware) -> bool {
     pins.and(port).is_ok()
 }
 
-/// Once in the life of a main board: makes it ask for 20 V and 1.5 A, then starts its USB-C side again with the new values.
-/// The charger switches off for a moment, so a desk without another supply restarts here. When it fails,
-/// `PortRegisters::is_set_up` keeps lamps and motors off.
-///
-/// # Errors
-/// The chip does not answer, or does not keep the settings.
 /// Of the memory of the STUSB4500.
 struct Sector {
     number: u8,
     data: &'static [u8; 8],
 }
 
+/// Once in the life of a main board: makes it ask for 20 V and 1.5 A, then starts its USB-C side again with the new
+/// values. The charger switches off for a moment, so a desk without another supply restarts here. When it fails,
+/// `PortRegisters::is_set_up` keeps lamps and motors off.
+///
+/// # Errors
+/// The chip does not answer, or does not keep the settings.
 fn set_up_port(hardware: &mut impl Hardware) -> Result<(), Silent> {
     let mut memory = PortMemory(hardware);
     let known = (0..5).find_map(|_| {

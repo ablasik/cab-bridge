@@ -120,7 +120,8 @@ impl Lever {
         self.passed(before)
     }
 
-    /// What pulls at the motor without a current, in Nm. Both angles in rad: of the motor, and electrical.
+    /// What pulls at the motor without a current, in Nm.
+    /// Both angles are in rad: the mechanical angle of the motor and the electrical one.
     fn pull(&self, turn: f64, pair: f64) -> f64 {
         let Flaws {
             once,

@@ -35,7 +35,7 @@ impl Bridge {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
-    /// Called on the thread the event comes from, some with the state locked: a listener only passes it on.
+    /// Called on the thread the event comes from, some of them with the state locked: a listener only passes it on.
     pub fn listen(&self, listener: impl Fn(&Event) + Send + Sync + 'static) {
         let mut all = self.0.listeners.write().unwrap_or_else(|e| e.into_inner());
         all.push(Box::new(listener));

@@ -90,7 +90,7 @@ impl Tuning {
         }
     }
 
-    /// True asks for the calibration.
+    /// True when the calibration is asked for.
     pub fn show(&mut self, ui: &mut Ui, cx: &mut Cx<'_>, of: &Tuned<'_>) -> bool {
         let p = Palette::get();
         self.settle();
@@ -197,7 +197,7 @@ impl Tuning {
     }
 }
 
-/// True asks for the calibration.
+/// True when the calibration is asked for.
 fn asks_for_neutral(ui: &mut Ui) -> bool {
     ui.add_space(8.0);
     ui.label(tr(

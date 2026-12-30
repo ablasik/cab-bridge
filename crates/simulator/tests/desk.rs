@@ -577,7 +577,7 @@ fn a_button_panel_works_without_the_desk() {
         3
     );
 
-    // Its calibration button, held for three seconds, follows the levers for five.
+    // Its calibration button, held for three seconds, follows the levers for five seconds.
     panel.world().pots[0] = 2000;
     panel.world().pins[17] = false;
     panel.go(3100);

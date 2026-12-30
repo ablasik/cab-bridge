@@ -35,7 +35,7 @@ pub struct File {
     sheets: Vec<Sheet>,
 }
 
-/// The wires below each other.
+/// The wires, one below the other.
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 struct Rows {
@@ -45,7 +45,7 @@ struct Rows {
     step: f64,
     /// The same on a page with many wires.
     step_many: f64,
-    /// So many are many.
+    /// From this many wires on, the page uses `step_many`.
     many: usize,
     /// Around the contacts of all wires.
     plugs: Vec<Plug>,
@@ -66,7 +66,7 @@ struct Plug {
     below: f64,
 }
 
-/// The notes of a cable below each other.
+/// The notes of a cable, one below the other.
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 struct Notes {

@@ -10,7 +10,7 @@ pub struct ButtonExtra {
     /// "Switch": what the game reports about this function, above 0.5 is on.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub state_topic: String,
-    /// "Switch": topic that gets `value_off`, when it is another one.
+    /// "Switch": the topic that gets `value_off`, when it is another one.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub off_topic: String,
     /// "Switch": value sent when the button is let go.
@@ -51,7 +51,7 @@ pub struct ButtonMapping {
     pub extra: ButtonExtra,
 }
 
-/// What a button can do in the game, without a button.
+/// A function of the vehicle that no button is assigned to yet.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ButtonFunction {

@@ -266,7 +266,7 @@ impl Way {
 /// Two directions at a right angle to a third one and to each other.
 #[derive(Debug, PartialEq)]
 pub struct Across {
-    /// As near to what was wished as it can be.
+    /// As close to the wish as possible.
     pub first: V3,
     pub second: V3,
 }

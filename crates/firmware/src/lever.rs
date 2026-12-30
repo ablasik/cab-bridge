@@ -9,7 +9,7 @@ use crate::units::{Percent, Permille};
 /// Teeth of the belt wheels of a lever module. Everything about force, speed and angle follows from these two.
 pub const ROTOR_TEETH: i32 = 64;
 pub const MOTOR_TEETH: i32 = 16;
-/// Of the encoder in the motor.
+/// Steps of the encoder in the motor.
 pub const ENCODER_STEPS: i32 = 4000;
 /// Raw steps in one turn of the lever.
 pub const MODULE_TURN: i32 = ENCODER_STEPS * ROTOR_TEETH / MOTOR_TEETH;
@@ -178,9 +178,9 @@ const EMERGENCY_SHARE: i32 = 60;
 pub struct Haptics {
     /// Without one the lever has no force.
     pub feel: Option<Feel>,
-    /// Of the curve, at least `MIN_STRENGTH`.
+    /// Strength of the curve, at least `MIN_STRENGTH`.
     pub strength: Percent,
-    /// Of the damper compensation withheld.
+    /// Share of the damper compensation withheld.
     pub damping: Percent,
 }
 
@@ -298,8 +298,8 @@ impl LeverConfig {
         lever
     }
 
-    /// Another sensor or kind of lever: the points mean something else, so it has to be calibrated again. The neutral zone
-    /// stays, and the emergency zone where no feel brings one.
+    /// Another sensor or kind of lever: the points mean something else, so it must be calibrated again. The neutral zone
+    /// stays. The emergency zone stays too, unless the feel of a module brings its own.
     #[must_use]
     pub fn replaced(&self, source: Source, kind: LeverKind) -> Self {
         let new = Self::new(source, kind);
@@ -397,8 +397,8 @@ impl LeverConfig {
         way * self.source.steps(ends.low, ends.high).signum()
     }
 
-    /// Nothing for a lever that may not reach the game: the motor needs both stops to produce the detent, and a module
-    /// that drives also a usable neutral.
+    /// No travel for a lever that may not reach the game. The motor needs both stops to make the detent, and a driving
+    /// module needs a usable neutral too.
     fn travel(&self) -> Option<Travel> {
         let ends = self.range()?;
         let span = self.steps_up(ends, ends.high);
@@ -524,7 +524,7 @@ struct Smooth {
 
 impl Smooth {
     const ONE: i32 = 1 << 16;
-    /// Of the old value each millisecond, about 12 ms in all.
+    /// The share of the old value kept each millisecond, about 12 ms in all.
     const KEEP: i32 = Self::ONE * 92 / 100;
 
     const fn new(sample: Raw) -> Self {
@@ -835,7 +835,7 @@ mod tests {
         assert!(!angle.center_drive());
     }
 
-    /// Between levers with neutral in the middle and those with their own place for it.
+    /// Feels that centre the neutral take the middle of the travel. The others ask for their own neutral.
     #[test]
     fn another_feel_asks_for_its_own_neutral() {
         for [low, high] in [[6414, 10236], [10236, 6414]] {

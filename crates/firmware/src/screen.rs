@@ -95,7 +95,7 @@ impl Page {
         }
     }
 
-    /// `steps` further, but not past the ends.
+    /// Moves `steps` further, but not past the ends.
     fn turned(self, steps: i32) -> Self {
         let here = Self::ALL.iter().position(|page| *page == self);
         let to = moved(here.unwrap_or(0), steps, Self::ALL.len());
@@ -103,7 +103,7 @@ impl Page {
     }
 }
 
-/// A place in a list of `count`, `steps` further.
+/// The place `steps` further on in a list of `count` items, but not past its ends.
 fn moved(from: usize, steps: i32, count: usize) -> usize {
     let steps = isize::try_from(steps).unwrap_or(0);
     from.saturating_add_signed(steps)
@@ -207,7 +207,7 @@ pub struct Screen {
     language: Unsaved,
     language_saved: Option<Instant>,
     brightness: Unsaved,
-    /// The own network was closed: the home network needs a restart, which waits for the end of the game.
+    /// The own network was closed. The home network needs a restart, which waits for the end of the game.
     setup_left: bool,
 }
 
@@ -295,7 +295,7 @@ impl Screen {
         &mut self.canvas
     }
 
-    /// Show a picture that makes faults of the cable visible, for a minute or until a knob is used.
+    /// Show a picture that makes cable faults visible, for a minute or until a knob is used.
     pub const fn show_test_picture(&mut self) {
         self.test = Test::Wanted;
     }
@@ -522,7 +522,7 @@ impl Screen {
         self.top = Some(line);
     }
 
-    /// Colours in a known order, a line along each edge, and fine patterns that show errors on the cable.
+    /// Colours in a known order, a line along each edge, and fine patterns that show cable faults.
     fn draw_test_picture(&mut self, language: Language) {
         const BARS: i32 = 120;
         const MIDDLE: i32 = 210;

@@ -56,7 +56,8 @@ pub fn set_active_profile(name: &str, app: &Bridge) -> Result<ControllerProfile>
 
     let mut s = app.lock();
     mqtt::link_lost(&mut s);
-    // Until the restart below: a frame in between would send the lever to the new vehicle without its pass through zero.
+    // Holds until the restart below: otherwise a frame in between would send the lever to the new vehicle without its
+    // pass through zero.
     s.mqtt_connected = false;
     s.stepped_last_step.clear();
     s.active_profile = Some(p.clone());
@@ -134,7 +135,7 @@ pub fn delete_profile(name: &str, app: &Bridge) -> Result {
     if gone && s.user_settings.calibrations.remove(name).is_some() {
         s.try_save_settings();
     }
-    // If deleted profile was active, clear it
+    // If the deleted profile was active, clear it
     if s.active_profile.as_ref().is_some_and(|p| p.name == name) {
         mqtt::link_lost(&mut s);
         s.mqtt_connected = false;

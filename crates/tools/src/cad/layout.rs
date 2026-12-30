@@ -34,7 +34,7 @@ pub struct Text {
     weight: Thickness,
     #[serde(default)]
     align: Side,
-    /// Drawn behind the text: 0, 0 is where it ends.
+    /// Drawn behind the text, with 0, 0 where the text ends.
     #[serde(default)]
     then: Vec<Element>,
 }
@@ -115,7 +115,7 @@ fn whole() -> f64 {
     1.0
 }
 
-/// Of the lines.
+/// How the ends of the lines look.
 #[derive(Deserialize, JsonSchema, Default, Clone, Copy)]
 #[serde(rename_all = "snake_case")]
 enum Ends {

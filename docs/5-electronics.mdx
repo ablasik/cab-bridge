@@ -23,11 +23,11 @@ One 10-wire ribbon, 1.27 mm pitch, red wire on pin 1. The same pinout on every b
 
 - **20 V** feed the motor and everything on the lever board. Each side has its own resettable fuse on `main` (F2 left, F3 right, 1.1 A at 23 °C, about 0.8 A in a warm housing). It protects the ribbon against a lasting overload. A hard short is faster than the fuse: the charger switches off then, and the whole desk with it.
 - **12 V** are only for the lamps. `main` switches and dims them.
-- **A and B** carry RS-485, the only signals between the modules. Each side has its own transceiver on `main` (U6 left, U7 right), so a fault on one side leaves the other one alone. The Pico asks, a module answers only then.
+- **A and B** carry RS-485, the only signals between the modules. Each side has its own transceiver on `main` (U6 left, U7 right), so a fault on one side leaves the other one alone. The Pico asks, and a module answers only then.
 - **RUN1 and RUN2** are the reset lines of the first and the second module on a side. A module without a high line stands still, and only the Pico makes a line high: resistors on `main` hold both at ground.
 - A ribbon goes from the main board to the first lever board. From there the second plug of the lever board leads on to the next one.
 
-DIP switch MODULE NO (SW1, Omron A6T-2104) on every lever board. **Exactly one pole is on**, and two boards on one ribbon never the same one:
+DIP switch MODULE NO (SW1, Omron A6T-2104) on every lever board. **Exactly one pole is on**, and two boards on one ribbon never have the same pole on:
 
 | Module, counted from the control module | Pole 1 | Pole 2 | Line |
 | --------------------------------------- | ------ | ------ | ---- |
@@ -55,23 +55,23 @@ U1 on `main` (STUSB4500) talks to the charger. It needs no Pico for that and car
 | charger with 20 V, 2.25 A     | 2.56 V  | on, three motors                                                                                  |
 | weaker charger, or a computer | 0.64 V  | off, the screen names the charger. Screen, knobs and button panel work, the lever boards are dead |
 
-- **The main switch Q2** connects the board only while U1 sees a charger, and opens slowly. In front of it are the resettable fuse F1 (3 A) and the surge clamp D3.
-- **5 V** for the Pico comes from U2, a step-down module with its coil inside, the display and the knobs take their 3.3 V from the Pico. Its output V5_OK (R84 pulls it up to 3.3 V) goes low when the 5 V sag, and the display names it as long as the Pico still runs. Without any 5 V the Pico is dark: then the lamp 5V on the board tells.
-- **12 V** for the lamps comes from U3, the same circuit. R7 and R8 let it start only above 15.9 to 18.5 V, so there is no 12 V from a weaker supply. Once running it stops at 10.4 to 14.6 V, the program switches the lamps off before. Its output V20_OK reports it. When the charger is pulled out, D6 lets its output capacitors empty into the 20 V.
+- **The main switch Q2** connects the board only while U1 sees a charger, and opens slowly. On its input side are the resettable fuse F1 (3 A) and the surge clamp D3.
+- **5 V** for the Pico comes from U2, a step-down module with its coil inside. The display and the knobs take their 3.3 V from the Pico. Its output V5_OK (R84 pulls it up to 3.3 V) goes low when the 5 V sags, and the display names it as long as the Pico still runs. Without any 5 V the Pico is dark: then the lamp 5V on the board tells.
+- **12 V** for the lamps comes from U3, the same circuit. R7 and R8 let it start only above 15.9 to 18.5 V, so there is no 12 V from a weaker supply. Once running, it stops at 10.4 to 14.6 V; the program switches the lamps off before that point. Its output V20_OK reports it. When the charger is pulled out, D6 lets its output capacitors discharge into the 20 V.
 - **A short of the 12 V** ends at U4 (TPS1H200A): it limits the current to 0.68 to 0.94 A, then switches off and tries again about every second. The display names it once at least four lamps are lit and not dimmed: with fewer or dim lamps the switch reports the same as without a load, so the last answer stays. Everything else keeps running.
 - **Dim lamps:** the Pico switches U4 on and off 200 times a second with LAMP_EN (GP7). All 24 lamps get darker together.
 - **U8** (TCA9534A) carries the signals that need no pin of the Pico: P0 selects the microSD card (an input like the others as long as the firmware does not use the card: RN1 holds the line high from the supply of the card), P1 V20_OK, P3 LAMP_FAULT (low: U4 limits the current or misses its load), P4 "a computer is at DATA", P5 V5_OK.
 - **The microSD card** (J8, between POWER and DATA) has its own 3.3 V from U9 and shares SPI1 with the display: clock and data behind R47 and R48, data back on GP12. RN1 holds its lines, U10 protects them. The firmware does not use it yet. When it does: the card only with 20 V, and never while a picture is on its way to the screen.
-- **Each lever board** takes its 20 V through U6 (TPS26625), an electronic fuse: 0.51 A at most, on only above 17 V. The motor chip makes 5.8 V for itself, U5 makes 3.3 V out of them.
-- **What a pushed lever sends back** is burned on the lever board: from about 22.5 V on the motor chip switches R45, R42 and R43 on through U7 and Q10 (brake chopper), D1 is the second line behind it.
-- `cargo tool board power` calculates the limits of `main`, nothing is measured yet.
+- **Each lever board** takes its 20 V through U6 (TPS26625), an electronic fuse: 0.51 A at most, and it switches on only above 17 V. The motor chip makes 5.8 V for itself, and U5 makes 3.3 V from that.
+- **What a pushed lever sends back** is burned off on the lever board: from about 22.5 V on the motor chip switches R45, R42 and R43 on through U7 and Q10 (brake chopper), D1 is the second line behind it.
+- `cargo tool board power` calculates the limits of `main`. Nothing is measured yet.
 - D1 keeps the voltage of a cable in the socket of the Pico away from the desk.
 
 ### USB of the Pico
 
 **DATA** (J4) carries only the two data lines, through the protection chip U5, to two spring contacts under the Pico. **X1 presses on its test point TP3 (D+), X2 on TP2 (D-).** Raspberry Pi names these points for this use, and they lie at the same place on the Pico 2 and the Pico 2 W. No cable and no plug is needed.
 
-- The contacts work at 11 mm, the height at which the sockets hold the Pico (10.7 to 11.4 mm). **So push the Pico down until it sits on its sockets all along.** A Pico that stands higher has no USB.
+- The contacts work when the Pico stands at 11 mm, the height at which its sockets hold it (10.7 to 11.4 mm). **So push the Pico down until it sits on its sockets all along.** A Pico that stands higher has no USB.
 - The pins of the Pico need headers with a plastic strip of 2.54 mm, the usual ones.
 - **Never use DATA and the socket on the Pico at the same time:** both lead to the same two lines.
 - The 5 V of the computer feed nothing.
@@ -80,7 +80,7 @@ U1 on `main` (STUSB4500) talks to the charger. It needs no Pico for that and car
 
 <Table name="pins" />
 
-**For the program:** pull-ups on GP5, GP17 and GP22, never a pull-down on any pin (erratum E9 of the RP2350), and the digital input of GP28 off. The watchdog of the RP2350 runs always. In every motor chip the first settings are the RS-485 driver (`BOOTSTRAP_RS485`, `BL_UART_TXEN`), then the heartbeat of 20 to 30 ms, the crystal of 16 MHz, the temperature input AIN3 and the brake chopper at GPIO18.
+**For the program:** pull-ups on GP5, GP17 and GP22, never a pull-down on any pin (erratum E9 of the RP2350), and the digital input of GP28 off. The watchdog of the RP2350 always runs. For every motor chip, the first settings are the RS-485 driver (`BOOTSTRAP_RS485`, `BL_UART_TXEN`), then the heartbeat of 20 to 30 ms, the crystal of 16 MHz, the temperature input AIN3 and the brake chopper at GPIO18.
 
 GP1, GP2, GP6, GP8, GP9 and GP11 read the knobs. GP0 gives the tone of the buzzer BZ1 as PWM. The display gets its reset pulse from R83 and C63 at power-up, not from the Pico. GP4, GP5 and GP3 are the RS-485 of the right side, GP16 to GP18 of the left side. RUN1 and RUN2 go to both sides.
 
@@ -96,7 +96,7 @@ The same board in every lever module, on its rear wall. U1 (TMC9660) drives the 
 
 <Table name="lever" />
 
-- **Encoder:** three pairs of wires into the line receiver U3. Its 5 V come from the motor chip (VEXT1), the program switches them on.
+- **Encoder:** three pairs of wires into the line receiver U3. The 5 V of the encoder come from the motor chip (VEXT1), and the program switches them on.
 - **Motor temperature (J6, MOTOR TEMP):** a sensor on the motor, 10 kΩ, two wires, it does not matter which is which. The motor chip reads it at AIN3, lowers the force in time and stops a motor that gets too hot. A broken wire looks like a cold motor, a shorted one like a hot motor: the program must report both.
 - **Memory (U8):** room for zero, settings and programs of the module. The firmware does not use it yet and keeps them in the Pico.
 - **Night glow:** the program can let the idle lamps glow faintly (Q9), a setting on the display. The diodes D3 to D5 keep a lit lamp from lighting its neighbours.
@@ -106,7 +106,7 @@ The same board in every lever module, on its rear wall. U1 (TMC9660) drives the 
 
 The ribbons to the levers pass straight through the slots between the modules and run along the side walls of the control module for a few centimetres, too short to need a tie. The wide ribbon leaves the main board to the front and goes back high above the Pico, so the Pico stays free. The cable of the button panel hangs in a loop behind it. In a lever module the cable of the button plate is tied to the right wall, the leads of the motor lie in a loop above the motor.
 
-Which plugs can be mixed up: only the two of the ribbons on `main`, left and right, and the two on a lever board. Every other plug has another number of contacts, another pitch or another shape. **But a small plug can be pushed into a larger header of its kind:** MOTOR (4 contacts) goes only into the header with 4 pins, not into ENCODER, and MOTOR TEMP (2 contacts) only into the one with 2 pins, not into BUTTONS. The lid cable has eight contacts like the display cable, but its plugs are in another module.
+Only the two ribbons on `main`, left and right, and the two on a lever board can be mixed up. Every other plug has another number of contacts, another pitch or another shape. **But a small plug can be pushed into a larger header of its kind:** MOTOR (4 contacts) goes only into the header with 4 pins, not into ENCODER, and MOTOR TEMP (2 contacts) only into the one with 2 pins, not into BUTTONS. The lid cable has eight contacts like the display cable, but its plugs are in another module.
 
 ## Boards
 
@@ -180,7 +180,7 @@ A rule with a link comes from that source. **Own** is a rule of this project.
 6. Hot parts have copper round them and stand away from parts that mind heat. [42 checks][forty]
 7. Ceramic capacitors and sensors keep away from screws and board edges, where the board bends. [JLCPCB][place], [azonenberg][azon]
 8. Room for a finger at every plug, for its cable, for a screwdriver at every screw, and for the iron at every joint soldered by hand: at least 2 mm to plastic. [azonenberg][azon]; the 2 mm are our own.
-9. No part under or in another one. Parts stand in rows and columns, neighbours exactly on one line, a group on the middle line of its plug or chip: `cargo tool board spacing` names those that miss it by a little. Own.
+9. No part stands under or in another one. Parts stand in rows and columns, with neighbours exactly on one line and each group on the middle line of its plug or chip. `cargo tool board spacing` names those that miss it by a little. Own.
 10. The antenna of the Pico 2 W: no copper under and beside it, on both sides, to the edge of the board, and no plug, cable or metal within 15 mm. [42 checks][forty], own.
 11. **The placement is agreed with the author before routing.** Own.
 12. **No part within 3 mm of the board edge while there is room further in.** Only plugs, sockets and what the housing fixes stand at the edge. The free area is shared out between the groups, not left in one piece beside a crowded corner: small parts keep 1 mm or more from each other, and only those that must stand at the legs of a chip come closer. `cargo tool board spacing` lists them. Own.
@@ -209,16 +209,16 @@ A rule with a link comes from that source. **Own** is a rule of this project.
 1. Critical lines are drawn by hand before the router runs: converters, USB, display, supply. [JLCPCB][guide]
 2. Tracks and gaps at least 0.2 mm, rings round holes at least 0.254 mm, so that every board can be made with 1 or 2 oz copper. No board needs more. Drawn wider where there is room. Own, limits of JLCPCB.
 3. The width fits the current, with room to spare: signals 0.2 to 0.3 mm, **a supply that feeds something 1.0 mm or more**, branches that only measure or pull up 0.5 mm. Narrower only for the last millimetres at a narrow pin. By IPC-2221 a track of 1.0 mm warms by 10 °C at 2.4 A (1 oz, outer side), and no supply track carries more than 1 A; more than that runs in copper areas. Own, [Bogatin][seven]
-4. Signals keep apart where there is room, that lowers what one puts into the next. [Bogatin][seven]
+4. Keep signals apart where there is room. That lowers what one puts into the next. [Bogatin][seven]
 5. Corners at 45 degrees, few of them, tracks side by side on common lines. Own.
 6. No copper within 3 mm of the middle of a screw, on both sides. Own.
 7. Copper keeps at least 0.3 mm from the board edge. Own, checked by KiCad DRC.
-8. **As few vias as possible.** First the pins of chips, plugs and the Pico are given out in the order in which their tracks arrive, so that nothing crosses; then the board is routed, and every net is laid once more with expensive vias. Small ground pads side by side share one. Vias stay where they carry heat or the current of a converter or motor. Own.
+8. **As few vias as possible.** First the pins of chips, plugs and the Pico are assigned in the order in which their tracks arrive, so that nothing crosses; then the board is routed, and every net is laid once more with expensive vias. Small ground pads side by side share one. Vias stay where they carry heat or the current of a converter or motor. Own.
 
 ### 6. Converters
 
-1. The loop of input capacitor, VIN and GND is the smallest on the board: the capacitor right at the two pins, on the same side, ground whole beneath. [Texas Instruments][ti], [Analog Devices][an139]
-2. The capacitor of VCC and the one of BOOT stand at their pins, with short wide tracks. [Texas Instruments][ti]
+1. The loop of input capacitor, VIN and GND is the smallest on the board: the capacitor right at the two pins, on the same side, with the ground beneath it whole. [Texas Instruments][ti], [Analog Devices][an139]
+2. The VCC and BOOT capacitors stand at their pins, with short wide tracks. [Texas Instruments][ti]
 3. The divider of FB stands at the FB pin. Its line to the output keeps away from SW and the coil. [Texas Instruments][ti]
 4. The copper of SW is as small as the current allows. VIN, output and ground are wide. [Texas Instruments][ti]
 5. No signal under or beside a coil, on either side. The ground beneath stays whole. [Analog Devices][coil]
@@ -227,9 +227,9 @@ A rule with a link comes from that source. **Own** is a rule of this project.
 
 ### 7. USB, static charge, buttons
 
-1. D+ and D- side by side, equally long, over whole ground. 90 Ω: Raspberry Pi uses 0.8 mm lines 0.15 mm apart on a 1 mm board. Thicker boards do not reach it, there the slow USB of the Pico is forgiving. [Raspberry Pi][rp]
-2. The protection chip stands at the plug, under 10 mm away. The line runs **through its pad**, no branch, no via before it. [JLCPCB][tvs], [Texas Instruments][esd]
-3. Its ground pin has a short wide way and its own via to ground. [JLCPCB][tvs]
+1. D+ and D- side by side, equally long, over whole ground. 90 Ω: Raspberry Pi uses 0.8 mm lines 0.15 mm apart on a 1 mm board. Thicker boards do not reach it; on them the slow USB of the Pico is forgiving. [Raspberry Pi][rp]
+2. The protection chip stands less than 10 mm from the plug. The line runs **through its pad**, no branch, no via before it. [JLCPCB][tvs], [Texas Instruments][esd]
+3. Its ground pin has a short, wide track and its own via to ground. [JLCPCB][tvs]
 4. No unprotected line runs beside the piece between plug and protection. [Texas Instruments][esd]
 5. Everything a hand touches has protection: each contact has a series resistor and a capacitor to ground. Own.
 
@@ -245,7 +245,7 @@ A rule with a link comes from that source. **Own** is a rule of this project.
 8. **Every kind of part outside the [list without feeder fee][basic] costs a fee per board type, whatever the piece costs.** Resistors, capacitors, diodes and small protection chips come from that list, and equal parts take one value. With Standard PCBA (`lever`) every kind the machine places costs a smaller fee, from the list or not. Converters, supply control, fuse, main switch, surge protection and power capacitors are chosen by quality, fee or not. Own, [JLCPCB][basic]
 9. Lead-free: finish "LeadFree HASL" or ENIG, and lead-free solder by hand. What is sold in the EU has to be. Own.
 10. The gate of every transistor has a resistor that holds it off while its chip starts or stands in reset: many pins pull up then. Own.
-11. JLCPCB solders everything but the switches and encoders, so every other part must lie in its warehouse. Own.
+11. JLCPCB solders everything but the switches and encoders, so every other part must be in stock at JLCPCB. Own.
 
 ### 9. Print
 
@@ -275,11 +275,11 @@ A rule with a link comes from that source. **Own** is a rule of this project.
 
 ### Exceptions
 
-What says "Stays" is meant.
+Each entry marked "Stays" is intended.
 
 | Board   | Rule     | What is wrong                                                                                                                                                                                                 |
 | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `main`  | 4.3      | supplies and slow lines cross below D+ and D- on the ground side, about a third of their way lies over a gap: the pair divides the board from edge to edge. USB runs at 12 Mbit/s here and forgives it. Stays |
+| `main`  | 4.3      | supplies and slow lines cross below D+ and D- on the ground side, about a third of their route lies over a gap: the pair divides the board from edge to edge. USB runs at 12 Mbit/s here and forgives it. Stays |
 | `main`  | 7.1      | D+ and D- are 0.3 mm wide and 0.2 mm apart: 90 Ω needs more than a 1.6 mm board has room for. Stays                                                                                                           |
 | `main`  | 6.6      | the modules U2 and U3 have four ground holes each, one of them below the chip: rings for 2 oz copper do not fit between its pads. Stays                                                                       |
 | `main`  | 5.3      | supplies 0.7 mm wide outside the copper areas: at 2.2 A for the whole desk they get about 15 °C warmer with the 1 oz copper of the order. Stays                                                                                             |
@@ -314,7 +314,7 @@ What says "Stays" is meant.
 
 Open a project of `hardware/platform/pcb/kicad/` in [KiCad 11](https://www.kicad.org), then open its Schematic Editor or PCB Editor from the project manager.
 
-The projects are linked in the [overview](#overview). Engineers who learned on valves find the same circuits drawn their way in [retro](#the-schematics-the-old-way).
+The projects are linked in the [overview](#overview). Engineers who learned on valves find the same circuits, drawn in the old style, in [retro](#the-schematics-the-old-way).
 
 Keep this directory together. The library tables use `${KIPRJMOD}` for the local symbol libraries, footprints and the STEP models in `3dmodels/`. Some footprints have placement-specific artwork and pad orientation. Open the 3D Viewer with Alt+3 and use the board stackup colours.
 
@@ -334,16 +334,16 @@ The order fields are `LCSC`, `Manufacturer`, `MPN`, `Datasheet`, `Package` and `
 
 `cargo tool board` reads the projects, checks them and writes the production files. None of its commands changes a project, and without a command it lists them all. Working files go to `hardware/platform/pcb/build/` and are not in git.
 
-The code is in `crates/tools/src/boards/`: `kicad.rs` reads the projects for all the others, the documents and the desk model, and holds the cables.
+The code is in `crates/tools/src/boards/`: `kicad.rs` reads the projects for the other tools, the documents and the desk model, and holds the cables.
 
 #### Step by step
 
 1. Change the schematic in KiCad 11 and bring the change to the board with "Update PCB from Schematic". Place, route and save.
 2. `cargo tool board spacing`. A new footprint with a body larger than its pads needs a line in `BODY` of `spacing.rs`.
-3. `cargo tool board save NAME`. KiCad may stay open, only what is saved counts.
+3. `cargo tool board save NAME`. KiCad may stay open; only saved changes count.
 4. `cargo tool tables` fills the tables of the documents.
 
-A new assembled part needs a matching entry in `JLCPCB.kicad_sym` and a verified orientation in `zero` of `jlc.rs` for polar or asymmetric parts, its mounting direction in `mounting` of `hardware/platform/parts.json`, and a 3D model in `hardware/platform/pcb/kicad/3dmodels/` (see [CAD commands](6-design.mdx#cad-commands)), whose name is the name of the footprint for the tools. They take parts at right angles only.
+A new assembled part needs a matching entry in `JLCPCB.kicad_sym` and a verified orientation in `zero` of `jlc.rs` for polar or asymmetric parts, its mounting direction in `mounting` of `hardware/platform/parts.json`, and a 3D model in `hardware/platform/pcb/kicad/3dmodels/` (see [CAD commands](6-design.mdx#cad-commands)), whose name is the name of the footprint for the tools. The tools take parts at right angles only.
 
 #### Run the checks
 
@@ -362,19 +362,19 @@ cargo tool board save main
 
 The [rules](#rules-for-the-boards) also stand in the project of each board (Board Setup).
 
-**Print:** letters are 1 mm high, the least JLCPCB prints readably. A part number without a clear place beside its own part is left out.
+**Print:** letters are 1 mm high, the smallest size JLCPCB prints readably. A part number without a clear place beside its own part is left out.
 
-**Copper up to 2 oz:** JLCPCB makes it from 0.16 mm tracks and gaps and 0.254 mm rings round plated holes. The two-layer boards keep one rule: tracks and gaps at least 0.2 mm, rings at least 0.254 mm. KiCad checks it as the design rule, and `cargo tool board save` measures it in the Gerber files. No copper lies within 3 mm of the middle of a screw: the areas named SCREW keep it free. `main` has vias of 0.82 mm with a 0.3 mm hole, because some stand in the soldered pads of its chips and carry their heat away. Pads stand at least 0.2 mm apart, the web of mask 2 oz needs: `main` therefore has windows as large as its pads. The areas named CUT take the ground pour away where it would leave a finer gap between two of its own pieces.
+**Copper up to 2 oz:** JLCPCB makes it from 0.16 mm tracks and gaps and 0.254 mm rings round plated holes. The two-layer boards keep one rule: tracks and gaps at least 0.2 mm, rings at least 0.254 mm. KiCad checks it as the design rule, and `cargo tool board save` measures it in the Gerber files. No copper lies within 3 mm of the middle of a screw: the areas named SCREW keep it free. `main` has vias of 0.82 mm with a 0.3 mm hole, because some stand in the soldered pads of its chips and carry their heat away. Pads stand at least 0.2 mm apart, the web of solder mask that 2 oz copper needs. `main` therefore has mask windows as large as its pads. The areas named CUT take the ground pour away where it would leave a finer gap between two of its own pieces.
 
-**`lever`** has four layers, both inner ones are ground without tracks. Order it with 1 oz copper.
+**`lever`** has four layers, both inner layers are ground, without tracks. Order it with 1 oz copper.
 
 **Choosing a part:** `cargo tool board parts 0805 22uF 25V` searches the parts catalogue of JLCPCB on this computer, those without the feeder fee first. Without words it goes through the order files of all boards and names every part that costs the fee, and a free one of the same value if there is one; `save` does that for its board by itself. The catalogue (0.5 GB) is fetched at the first use and renewed after a week. It leaves some parts out and its stock numbers are not exact: whether a part is in stock shows on its page.
 
 ## Order the boards
 
-JLCPCB makes and fits them: five pieces of each board, one order for every board, all in one parcel. Surface "LeadFree HASL", for `lever` ENIG, because the legs of its motor chip stand 0.5 mm apart and need a flat surface. `main` has such legs as well, but JLCPCB fits a black board with ENIG only as Standard PCBA, which is much dearer, so it stays with HASL.
+JLCPCB makes and fits them: five pieces of each board, one order for every board, all in one parcel. Choose "LeadFree HASL" as the surface finish, but ENIG for `lever`, because the legs of its motor chip stand 0.5 mm apart and need a flat surface. `main` has such legs as well, but JLCPCB fits a black board with ENIG only as Standard PCBA, which is much dearer, so it stays with HASL.
 
-Assembly: **Standard PCBA for `lever`**, because JLCPCB makes four layers in black only there, Economic PCBA for the others. Economic fits two or five pieces, nothing between, Standard any number from two to five. Boards that are not fitted come along bare. For two desks that is 2 `main`, 4 `lever`, 2 `panel`, 2 `knobs` and all 5 `lid`.
+Assembly: **Standard PCBA for `lever`**, because JLCPCB makes four-layer boards in black only with Standard PCBA. Use Economic PCBA for the others. Economic fits two or five pieces, nothing between, Standard any number from two to five. Boards that are not fitted come along bare. For two desks that is 2 `main`, 4 `lever`, 2 `panel`, 2 `knobs` and all 5 `lid`.
 
 Save the project in KiCad first. In the project manager open [JLCPCB.kicad_jobset](../hardware/platform/pcb/kicad/JLCPCB.kicad_jobset) and run **JLCPCB assembly**. This job calls `cargo tool board jlc` and `kicad-cli` locally. Its output log is in `../build/jlc-job/`. No upload or order is made.
 
@@ -400,15 +400,15 @@ Export works offline. If `hardware/platform/pcb/build/jlc-db/parts.sqlite3` exis
 
 ### Angles
 
-`jlc.rs` compares our pads with the footprint that JLCPCB places at 0° and stops when they do not meet at one angle. A part on the back is counted as seen from the back. The footprints are read from the part viewer of JLCPCB, one by one, also for the upright plugs, the sockets of the Pico and every diode: `zero` names them by order number, because JLCPCB turns two parts of one package differently. Diodes go by the names K and A. A part with two unlike ends and without an entry stops the export.
+`jlc.rs` compares our pads with the footprint that JLCPCB places at 0° and stops when they do not meet at one angle. A part on the back is counted as seen from the back. The footprints are read from the part viewer of JLCPCB, one by one, also for the upright plugs, the sockets of the Pico and every diode: `zero` names them by order number, because JLCPCB turns two parts of one package differently. Diodes are matched by their pad names K and A. A part with two unlike ends and without an entry stops the export.
 
-**Three parts have no footprint there: the ribbon headers C7500615 and C7500633 and the motor chip C46628628.** Their angles are taken as in the KiCad library. Look at them and at the plus of C27 on `lever` with special care. In the preview pin 1 must lie at the printed dot, and the slot of its box at the gap in the printed line. If not, turn it by 180°.
+**Three parts have no footprint there: the ribbon headers C7500615 and C7500633 and the motor chip C46628628.** Their angles are taken as in the KiCad library. Look at them and at the plus of C27 on `lever` with special care. In the preview, pin 1 must lie at the printed dot and the slot of its box must line up with the gap in the printed line. If not, turn it by 180°.
 
 For a new order number, update the local KiCad library and verify the pin directions in `zero`. Only packages with interchangeable ends use the symmetric fallback.
 
 ### Motor controller
 
-**Secure U1 before releasing the lever boards.** One per lever, two per standard desk, plus the attrition allowance of the assembler. Order the parts of the other levers only when the chip is there.
+**Secure U1 before releasing the lever boards.** One per lever, two per standard desk, plus the assembler's attrition allowance. Order the parts of the other levers only when the chip is there.
 
 Use **exactly one** of these BOMs with the [lever CPL](../hardware/platform/pcb/assembly/desk-lever-placement.csv). Each contains U1 once. The [Analog Devices ordering table](https://www.analog.com/media/en/technical-documentation/data-sheets/tmc9660.pdf) lists TMC9660ATB+ and TMC9660ATB+T in the same 64-pin 9 × 9 mm package. T denotes tape and reel.
 
@@ -429,7 +429,7 @@ Confirm minimum quantity, losses, handling of partial trays and the assembly fee
 
 The five boards drawn like the diagram of a television set of the fifties: one sheet for each board, the signal from left to right, transistors in their bulbs, real lines instead of net names. Only ground, +3V3 and +12V end in a symbol.
 
-The diagrams are linked in the [overview](#overview). They are for reading. The source of the boards stays in [../kicad](#change-a-board), so change nothing here: the next run overwrites it. The sheets also open in KiCad 11. For the paper and the ink there, copy `retro.json` to the `colors` folder of the KiCad settings and choose the theme **Retro** in the preferences of the Schematic Editor.
+The diagrams are linked in the [overview](#overview). They are for reading. The source of the boards stays in [../kicad](#change-a-board), so change nothing here: the next run overwrites it. The sheets also open in KiCad 11. To show the paper and ink colours of the sheets, copy `retro.json` to the `colors` folder of the KiCad settings and choose the theme **Retro** in the preferences of the Schematic Editor.
 
 After a change of a schematic:
 

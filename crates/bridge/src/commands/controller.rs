@@ -4,8 +4,8 @@ use crate::error::{BridgeError, Result};
 use crate::serial::settings_page;
 use crate::state::Bridge;
 
-/// Asks the settings page of the desk. A form changes something there. It may take a moment: not for the thread of the
-/// window.
+/// Asks the settings page of the desk. A form changes something there. It may take a moment, so it must not block
+/// the window thread.
 fn ask(app: &Bridge, path: &str, form: Option<&str>) -> Result<String> {
     let (port, key) = {
         let s = app.lock();

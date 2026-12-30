@@ -34,7 +34,7 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 
 #[derive(Debug)]
 enum Clock {
-    /// Of this computer, from a first value on.
+    /// The time of this computer, from a first value on.
     Real {
         start: std::time::Instant,
         first: u64,

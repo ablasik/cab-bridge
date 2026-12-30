@@ -92,7 +92,7 @@ impl ScreenMenu {
         self.sync(profile);
         let controls = profile.visible_controls().take(MAX_CONTROLS);
         controls
-            // As long as the controls, `sync` saw to it.
+            // The count matches the controls: `sync` saw to it.
             .zip(&self.chosen)
             .enumerate()
             .map(|(i, (c, chosen))| {

@@ -10,7 +10,7 @@ use crate::Error;
 
 /// Points in a mm.
 const POINTS: f64 = 72.0 / 25.4;
-/// A size in points as mm.
+/// Converts a size in points to mm.
 pub fn millimetres(points: f64) -> f64 {
     points / POINTS
 }
@@ -185,7 +185,7 @@ impl<'a> Page<'a> {
         self.fonts.width(text, size, weight)
     }
 
-    /// Of all lines after it: red, green and blue from 0 to 255.
+    /// Sets the colour of all lines after it: red, green and blue from 0 to 255.
     pub fn color(&mut self, [r, g, b]: [u8; 3]) {
         let part = |v: u8| f64::from(v) / 255.0;
         let color = format!("{:.4} {:.4} {:.4}", part(r), part(g), part(b));

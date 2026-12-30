@@ -6,7 +6,7 @@ use regex_lite::Regex;
 
 const REPO: &str = "https://github.com/ablasik/cab-bridge/blob/master/";
 
-/// An expression of the program. A broken one fits nothing, and [`check`] tells of it.
+/// A regular expression of the program. A broken one matches nothing, and [`check`] reports it.
 struct Pattern(Result<Regex, regex_lite::Error>);
 
 impl Pattern {

@@ -21,7 +21,7 @@
       "type": "string"
     },
     "allowed": {
-      "description": "The end of the one address that may.",
+      "description": "The ending of the one address that may stay.",
       "type": "string"
     }
   },

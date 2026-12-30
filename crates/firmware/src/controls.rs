@@ -24,7 +24,7 @@ use crate::state::{
 use crate::time::{Duration, Instant, Rhythm, millis, since};
 use crate::tmc;
 
-/// One address in every round, so the controls do not wait for it.
+/// One address in every round, so the controls do not wait for the whole scan.
 #[derive(Debug, Clone, Copy, Default)]
 struct Scanner {
     running: Option<Scan>,
@@ -59,7 +59,7 @@ pub struct Controls<H, W> {
     field: Field<H, W>,
     on_main_board: bool,
     with_gamepad: bool,
-    /// Of the button panel.
+    /// The button panel.
     module: ButtonModule,
     desk: Option<DeskParts>,
     levers: [LeverInput; LEVERS],

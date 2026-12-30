@@ -18,7 +18,7 @@ use crate::firmware::{COMPILER, SDK, sdk};
 use crate::policy::{Verdict, judge, normalize};
 use crate::{Done, Error, command, root};
 
-/// What the app shows, and the notices of a release are made from: the app and the firmware.
+/// The list the app shows and the release notices are made from: the app and the firmware.
 pub const APP: &str = "crates/app/assets/licenses.json";
 
 /// A system that something is built for.
@@ -200,7 +200,7 @@ pub fn check() -> Done {
         .map_err(|e| format!("{APP}: {e}. Run cargo tool licenses.").into())
 }
 
-/// Nothing is missing in a list: a digest of the inputs does not see that.
+/// Checks that nothing is missing from a list: a digest of the inputs does not see that.
 fn complete(list: &List, decisions: &HashMap<String, Decision>, used: &BTreeSet<CrateId>) -> Done {
     let crates = list.entries.iter().filter(|e| e.kind == Kind::Crate);
     let listed: BTreeSet<_> = crates
@@ -250,7 +250,7 @@ fn texts_in(folder: &Path) -> Result<Vec<String>, Error> {
 }
 
 /// Everything in the tree of a product, also macros that only run in the compiler. Those and what they need are built for the
-/// computer at hand, so this list is another one on Windows.
+/// computer at hand, so this list differs on Windows.
 const ALL: &str = "normal";
 /// What ends up in the product, the same on every computer.
 const SHIPPED: &str = "normal,no-proc-macro";

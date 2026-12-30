@@ -164,7 +164,7 @@ pub fn bundle() -> Done {
 fn notices() -> Result<String, Error> {
     let list: List = serde_json::from_slice(&fs::read(root().join(APP))?)?;
     let mut out = format!("CabBridge {VERSION}: notices of the software it contains\n");
-    // The first that has a text, by the number of the text.
+    // The entry that first showed each text, by the number of the text.
     let mut shown: HashMap<&str, String> = HashMap::new();
     for e in &list.entries {
         let title = format!("{} {}", e.name, e.version);

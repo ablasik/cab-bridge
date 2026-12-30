@@ -22,7 +22,7 @@ const WAITING: usize = 4;
 /// The desk is in the home network.
 static UP: AtomicBool = AtomicBool::new(false);
 static FOUND: Mutex<Vec<WifiNetwork>> = Mutex::new(Vec::new());
-/// Of a search. The strongest ones come out of it.
+/// Networks kept from a search. The strongest ones come out of it.
 const MOST: usize = 40;
 
 const HOME: c_int = sdk::BoardRadio::RADIO_HOME.cast_signed();
@@ -139,8 +139,8 @@ impl Radio {
         }
         // SAFETY: only reads the state of the driver.
         let status = unsafe { sdk::cyw43_wifi_link_status(driver(), HOME) };
-        // The numbers of cyw43.h, where the errors are in brackets, which bindgen does not read. It says 1 all the time while
-        // it joins.
+        // The numbers of cyw43.h, where the errors are in brackets, which bindgen does not read. The status says 1 all the
+        // time while the desk joins.
         match status {
             -1 => Joined::No(RadioLink::Failed(WifiProblem::NoAnswer)),
             -2 => Joined::No(RadioLink::Failed(WifiProblem::NotFound)),

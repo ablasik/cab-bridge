@@ -28,7 +28,7 @@ pub fn text(ui: &mut Ui, value: &mut String, hint: &str, max: Option<usize>) -> 
     response
 }
 
-/// A labelled text field, as a row of a tab.
+/// A labelled text field, as a row in a tab.
 pub fn text_row(ui: &mut Ui, label: &str, value: &mut String, hint: &str) {
     row(ui, label, |ui| text(ui, value, hint, None));
 }

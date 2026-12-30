@@ -521,7 +521,7 @@ impl Drawing<'_> {
         Ok(())
     }
 
-    /// A corner of the part on its outer side, as near to the front edge as there is one.
+    /// A corner of the part on its outer side, as close to the front edge as there is one.
     fn outer_corner(&mut self, body: &str, side: Side) -> Result<V3, Error> {
         let edges = self.edges(body)?;
         let ends = edges.iter().flat_map(|e| [&e["start"], &e["end"]]);

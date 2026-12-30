@@ -14,7 +14,7 @@
       "format": "double"
     },
     "colors": {
-      "title": "rrggbb by their names. Every ribbon has the wires red and grey and sockets of the colour \"socket\".",
+      "title": "rrggbb by their names. Every ribbon uses \"red\" and \"grey\" for its wires, \"socket\" for its sockets.",
       "type": "object",
       "additionalProperties": {
         "type": "string"
@@ -518,7 +518,7 @@
           "maxItems": 3
         },
         "x": {
-          "description": "Takes this one from elsewhere.",
+          "description": "Takes the x coordinate from elsewhere.",
           "anyOf": [
             {
               "$ref": "#/$defs/Coordinate"

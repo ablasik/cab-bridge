@@ -1,4 +1,4 @@
-//! What the app reads, crates/app/src/controller.rs.
+//! What the app reads. See crates/app/src/controller.rs.
 
 use super::letters;
 use crate::config::{Config, Theme};

@@ -1,14 +1,14 @@
 # Parts
 
-One desk = drive lever with direction buttons, control module, brake lever. The counts come from the boards and the model, the order numbers and shops from `hardware/platform/parts.json`. Look up price and stock before you order. For the boards: [Order the boards](5-electronics.mdx#order-the-boards).
+One desk = a drive lever with direction buttons, a control module and a brake lever. The counts come from the boards and the model, the order numbers and shops from `hardware/platform/parts.json`. Look up price and stock before you order. For the boards: [Order the boards](5-electronics.mdx#order-the-boards).
 
 ## Electronics
 
-What you buy yourself. The parts that JLCPCB fits are in its order files, `hardware/platform/pcb/assembly/desk-NAME-parts.csv`.
+What you buy yourself. The parts that JLCPCB fits are in the order files for assembly, `hardware/platform/pcb/assembly/desk-NAME-parts.csv`.
 
 <Table name="electronics" />
 
-Buttons: 18 in the desk, 15 white, 1 red (doors close), 1 yellow (CZUWAK/SHP), 1 blue (ETCS). `/A` in the maker's number is the black aluminium body. TME often has only a few white ones, check that first.
+The desk has 18 buttons: 15 white, 1 red (doors close), 1 yellow (CZUWAK/SHP) and 1 blue (ETCS). `/A` in the maker's number is the black aluminium body. TME often has only a few white ones, check that first.
 
 If you [make the cables yourself](2-build.mdx#what-to-buy), order some more crimp contacts than the table counts. Finished cables need none of them. LCSC has the PHR-9 housing as C157949, from 20 pieces.
 
@@ -22,16 +22,16 @@ Eight of the M3×10 screws and eight of the inserts are only for the optional ba
 
 <Table name="small" />
 
-- **Shops: TME first.** What TME does not have: sklep-sruby.pl for the other screws and washers (single pieces, stainless), StepperOnline for the motors (warehouse Germany, no customs), Rubix for the belts, Botland for the pulleys, acc24.pl or KIPP for the spring plungers, 3DJake for the inserts, neronpila.pl for the disc springs, Kamami for the display.
-- Small materials marked open have no shop yet. A crimping tool only for cables you make yourself.
+- **Shops: TME first.** If TME does not have a part, use sklep-sruby.pl for the other screws and washers (single pieces, stainless), StepperOnline for the motors (warehouse Germany, no customs), Rubix for the belts, Botland for the pulleys, acc24.pl or KIPP for the spring plungers, 3DJake for the inserts, neronpila.pl for the disc springs, Kamami for the display.
+- Small materials marked open have no shop yet. You need a crimping tool only for cables you make yourself.
 - Countersunk screws are black steel without plating: wipe them with a little oil against rust.
 - Axle: a shoulder screw ISO 7379, shoulder 8 × 50 mm, thread M6. Both bearings sit on the shoulder.
 - **Motor: only with the `-ME1K` at the end.** That is the one with the encoder of 4000 steps. A used one (`-USED`) is good enough for a trial on the bench, not for the desk.
 - Making the cables yourself also needs flat ribbon of 28 AWG with 1.27 mm pitch: Connfly DS1057-10A282R and DS1057-16A282R, rolls of 30.5 m, from TME. They are not in the tables.
-- The belt at Rubix is the right one (126 teeth, 2 mm, 6 mm, Gates 9400-42179). The delivery time is only given on request: ask first.
+- The belt at Rubix is the right one (126 teeth, 2 mm, 6 mm, Gates 9400-42179). Rubix gives the delivery time only on request, so ask first.
 - Pulley: 16 teeth of 2 mm, bore 5 mm, for a belt 6 mm wide, 13 mm wide and 14.5 mm long, two set screws in its hub. The shop calls them M2, its drawing shows a hole for M3: measure them when it arrives.
 - Disc springs: plain or phosphated, not zinc plated, stacked the same way round in pairs. A pair gives about 2000 N at three quarters of its travel (DIN 2093 table).
-- Filament: PETG-CF, Dusk Blue, for the housings and panels, PETG, black, for the rest, and ASA, black, for the frame (keeps its shape up to 100 °C, Bambu Lab). A little white and red for the letters, yellow for the cap of the T grip and the alerter ring. Weights are in the [print table](2-build.mdx#weight-time-and-settings).
+- Filament: PETG-CF, Dusk Blue, for the housings and panels, PETG, black, for the rest, and ASA, black, for the frame (keeps its shape up to 100 °C, Bambu Lab). Use a little white and red for the letters, and yellow for the cap of the T grip and the alerter ring. Weights are in the [print table](2-build.mdx#weight-time-and-settings).
 - **Computer without USB-C:** any USB-A to USB-C cable that carries data fits DATA as well.
 
 ## One lever as a trial
@@ -54,7 +54,7 @@ A sheet of 2 mm EVA foam, thread locker, an M5 tap and a spring scale up to 5 N 
 
 ## Data sheets
 
-The documents the desk is built from. They belong to their makers, so the files are not in git: `hardware/platform/datasheets/` is a place for your own copies, under the names of this list. A part that is new on a board gets a line here.
+The documents the desk is built from. They belong to their makers, so the files are not in git: `hardware/platform/datasheets/` is a place for your own copies, under the names in this list. Add a line here for each new part on a board.
 
 | Name                     | What it is for                                                               | Source                                                                                                                                                                                     |
 | ------------------------ | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |

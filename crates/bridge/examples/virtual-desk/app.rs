@@ -78,7 +78,7 @@ impl App {
         self.connect_wifi(desk);
     }
 
-    /// Port 7070 with some password.
+    /// Logs in on the stream port of the desk with a password.
     pub fn knock(desk: &Desk, key: &str) -> cab_bridge::error::Result<WifiStream> {
         let socket = TcpStream::connect(("127.0.0.1", desk.stream())).unwrap();
         let mut stream = WifiStream::new(socket).unwrap();

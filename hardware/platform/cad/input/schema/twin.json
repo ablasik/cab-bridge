@@ -20,7 +20,7 @@
       "format": "double"
     },
     "finish": {
-      "description": "Of materials without one in the design.",
+      "description": "Finishes of materials that have none in the design.",
       "type": "array",
       "items": {
         "$ref": "#/$defs/Finish"

@@ -716,7 +716,7 @@ impl Project {
         let slices = load("cad/slice.json")?;
         let (mut rows, mut optional, mut grams, mut minutes) = (vec![], vec![], 0.0, 0);
         for (name, v) in object(&slices, "slice.json")? {
-            let test = name.starts_with("test-"); // a test piece may show a warning, it stands in the table
+            let test = name.starts_with("test-"); // a test piece may show a warning; it still goes in the table
             let warning = v.pointer("/warn/0").and_then(Value::as_str);
             let (g, solid) = (v["g"].as_f64(), v["solid"].as_bool() == Some(true));
             let g = match g {

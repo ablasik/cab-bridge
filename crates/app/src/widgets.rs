@@ -8,7 +8,8 @@ use egui::Ui;
 use crate::i18n::{self, Value, tr};
 use crate::live::View;
 
-/// Wiring, Wi-Fi and updates restart the controller, so they stay on its own page. What the button to it says.
+/// Wiring, Wi-Fi and updates restart the controller, so they stay on its own page.
+/// This is the hint for the button to it.
 pub fn controller_hint(v: &View) -> String {
     let config = v.config.as_ref().filter(|_| v.port.is_some());
     let mut hint = config.map_or_else(String::new, |config| {
@@ -101,7 +102,7 @@ mod tests {
         .unwrap();
         let mut strange = Vec::new();
         for [name, code] in pages() {
-            // The display has the sizes of the display, and the case round it is a picture too.
+            // The display has the sizes of the display, and the case around it is a picture too.
             if ["lcd.rs", "screen.rs", "log_drawer.rs"].contains(&name.as_str()) {
                 continue;
             }

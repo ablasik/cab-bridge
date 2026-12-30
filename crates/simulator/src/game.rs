@@ -21,7 +21,7 @@ struct Session {
     newest: usize,
     /// Everything the app sent in this session.
     received: Vec<Sent>,
-    /// Topic that must not get more than 0 now, and what it got anyway.
+    /// Topic that must not get a value above 0 from now on, and the values it got anyway.
     forbidden: Option<String>,
     violations: Vec<f32>,
     /// What the game reports, sent again to a client that subscribes.
@@ -250,7 +250,7 @@ impl Game {
     }
 }
 
-/// A vehicle that is good enough to see its lamps and gauges move: it follows the levers and the direction, and knows its
+/// A vehicle that is good enough to see its lamps and gauges move. It follows the levers and the direction, and knows its
 /// values by the ends of their names, so it fits most vehicles.
 impl Game {
     /// Reports what changed since the last call.

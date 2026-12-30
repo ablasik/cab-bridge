@@ -32,7 +32,7 @@ pub struct File {
     boards: Vec<Place>,
     /// Footprints that are files of their own in the desk.
     own_files: Vec<String>,
-    /// Footprints of whose model only these solids are taken.
+    /// Footprints with a model of which only these solids are taken.
     only: BTreeMap<String, Vec<String>>,
     /// Blocks for the plugs in the headers. The first whose footprint fits.
     plugs: Vec<PlugShape>,
@@ -331,7 +331,7 @@ fn canvas(sc: &mut SolidCraft, name: &str, png: &Path, at: &Frame, width: f64) -
     Ok(())
 }
 
-/// The laminate with its holes, from the archive for the maker. Returns the body.
+/// The laminate with its holes, from the archive for the maker.
 fn laminate(
     sc: &mut SolidCraft,
     thick: f64,

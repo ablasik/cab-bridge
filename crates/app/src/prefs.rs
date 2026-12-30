@@ -54,7 +54,7 @@ impl Prefs {
             read => read.and_then(|bytes| Ok(serde_json::from_slice(&bytes)?)),
         };
         let values = read.unwrap_or_else(|e| {
-            tracing::error!(cause = %e, "The settings of the window are not readable and start over");
+            tracing::error!(cause = %e, "The window settings cannot be read and start over");
             // The next change would write over it, with all the curves in it.
             if let Err(e) = std::fs::rename(&file, file.with_extension("json.bak")) {
                 tracing::warn!(cause = %e, "The unreadable settings were not kept");

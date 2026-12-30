@@ -100,7 +100,7 @@ impl Names {
         parts.collect::<Vec<_>>().join("/")
     }
 
-    /// What a body is: a part of the library is called Body168, its component says more.
+    /// What a body is: a library part is called Body168, and its component says more.
     pub fn real(&self, body: &str) -> String {
         if self.number.is_match(plain(body)) {
             plain(&self.name(plain(body))).to_owned()

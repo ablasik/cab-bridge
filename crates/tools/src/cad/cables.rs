@@ -1,5 +1,5 @@
 //! The cables of the desk as solids: single wires in a sleeve, or a flat ribbon with its sockets. The ends follow the
-//! plugs of the KiCad projects, the way between them stands in cad/input/cables.json. Writes cad/build/cable_*.step and
+//! plugs of the KiCad projects, the way between them is set in cad/input/cables.json. Writes cad/build/cable_*.step and
 //! the lengths into cad/lengths.json.
 
 use std::collections::BTreeMap;
@@ -26,7 +26,7 @@ pub struct File {
     _schema: String,
     /// Diameter of a single wire.
     wire: f64,
-    /// #rrggbb by their names. Every ribbon has the wires red and grey and sockets of the colour "socket".
+    /// #rrggbb by their names. Every ribbon uses "red" and "grey" for its wires, "socket" for its sockets.
     colors: BTreeMap<String, String>,
     ribbon: Section,
     socket: SocketShape,
@@ -229,7 +229,7 @@ struct Moved {
     at: Side,
     #[serde(rename = "move")]
     by: V3,
-    /// Takes this one from elsewhere.
+    /// Takes the x coordinate from elsewhere.
     x: Option<Coordinate>,
 }
 
@@ -719,7 +719,7 @@ impl<'a> Sheet<'a> {
     }
 }
 
-/// From a contact into the sleeve: the curve nearest to the usual one that does not fold over itself.
+/// From a contact into the sleeve: the curve closest to the usual one that does not fold over itself.
 fn bent(points: [V3; 3], out: V3, into: V3, wire: f64) -> Option<Way> {
     const STIFF: [f64; 7] = [1.0, 0.7, 1.4, 2.0, 0.45, 3.0, 4.0];
     let all = || STIFF.into_iter().enumerate();

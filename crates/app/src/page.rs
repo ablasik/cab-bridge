@@ -71,7 +71,7 @@ impl Default for CurveStart {
     }
 }
 
-/// The part of the lever page that it opens at.
+/// The part that the lever page opens at.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum LeverView {
     #[default]
@@ -83,7 +83,7 @@ pub enum LeverView {
 #[derive(Debug, Default)]
 pub struct Nav {
     pub page: Page,
-    /// A page that was asked for. The window goes there after the current page agreed.
+    /// A page that was asked for. The window goes there once the current page agrees.
     pub wanted: Option<Page>,
     /// The chosen lever, by its number on the controller.
     pub lever: usize,
@@ -190,7 +190,7 @@ impl Nav {
     }
 }
 
-/// The active vehicle with changes that are not saved yet. The desk pages share it.
+/// The active vehicle with unsaved changes. The desk pages share it.
 #[derive(Default)]
 pub struct Draft(Option<ControllerProfile>);
 
@@ -211,7 +211,7 @@ impl Draft {
         }
     }
 
-    /// The names in it follow the language, the changes stay.
+    /// The names follow the language; the changes stay.
     pub fn localize(&mut self, language: crate::i18n::Language) {
         self.0 = self.0.take().map(|p| p.localized(language.id()));
     }
@@ -234,7 +234,7 @@ impl Draft {
     }
 }
 
-/// What a page draws with. Pages keep their own state in themselves.
+/// What a page draws with. Pages keep their own state.
 pub struct Cx<'a> {
     pub v: &'a View,
     pub link: &'a Link,
@@ -248,7 +248,7 @@ pub struct Cx<'a> {
 }
 
 impl Cx<'_> {
-    /// Runs slow or refusable work beside the window. An error is reported by itself.
+    /// Runs slow work that can fail beside the window. An error is reported on its own.
     pub fn run(&self, job: impl FnOnce(&cab_bridge::state::Bridge) -> Result + Send + 'static) {
         self.link.run(job);
     }

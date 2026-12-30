@@ -96,12 +96,12 @@ pub fn read_lever(
     }
 }
 
-/// Half goes up.
+/// Rounds half up.
 fn round(x: f64) -> f64 {
     (x + 0.5).floor()
 }
 
-/// A number in the way of the language.
+/// A number written the way the language writes it.
 pub fn decimal(number: String, lang: Language) -> String {
     if lang == Language::Polish {
         number.replace('.', ",")

@@ -332,7 +332,7 @@ impl Haptics {
         }
     }
 
-    /// True when the curve is to be saved, once the fields below took what is typed in them.
+    /// True when the curve is to be saved, after the focused field has taken what was typed in it.
     fn keys(&mut self, ui: &Ui) -> bool {
         if self.question.is_some() {
             return false;

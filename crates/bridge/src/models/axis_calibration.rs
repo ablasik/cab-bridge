@@ -152,7 +152,7 @@ mod tests {
 
     #[test]
     fn stepped_rate_limiter() {
-        // 6 steps, no hysteresis — test that we can't jump more than 1 step
+        // 6 steps, no hysteresis: test that we can't jump more than 1 step
         let cal = stepped_cal(vec![0, 3000, 6000, 9000, 12000, 16383], 0);
         // From step 0, raw at step 4 position
         let s = cal.step_at(12500, Some(0));

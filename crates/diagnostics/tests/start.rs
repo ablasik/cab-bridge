@@ -1,4 +1,4 @@
-//! The whole way of the log, once for a process: the start takes the log and the panics for itself.
+//! The whole path of the log, run once per process: the start takes the log and the panics for itself.
 
 use std::path::Path;
 

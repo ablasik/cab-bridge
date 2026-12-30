@@ -250,7 +250,7 @@ fn what_moves_is_sent_again() {
     );
 }
 
-/// As numbers, whatever was sent.
+/// The answer to a change shows numbers, whatever was sent.
 #[test]
 fn a_change_answers_with_the_numbers_of_the_sliders() {
     let field = |name: &str| match name {

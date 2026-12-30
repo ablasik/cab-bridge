@@ -93,7 +93,7 @@ impl Rig {
         Instant::from_ticks(now)
     }
 
-    /// `pause` microseconds is core 1 away between two rounds.
+    /// Core 1 is away for `pause` microseconds between two rounds.
     fn go_with(&mut self, seconds: f64, pause: usize) {
         let end = self.ribbons().now() + seconds * 1e6;
         while self.ribbons().now() < end {

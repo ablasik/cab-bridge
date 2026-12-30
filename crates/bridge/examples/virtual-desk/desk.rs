@@ -74,7 +74,7 @@ impl Desk {
         Self::with_flash(&[], 0, true)
     }
 
-    /// A desk at its first start, nothing is calibrated.
+    /// A desk at its first start, with nothing calibrated.
     pub fn fresh() -> Self {
         Self::with_flash(&[], 0, false)
     }
@@ -173,7 +173,7 @@ impl Desk {
         });
         self.heard("usb ").unwrap()
     }
-    /// Opens it as a program of the PC does. Reading waits so long.
+    /// Opens it the way a program on the PC does. Reading waits this long.
     pub fn open_usb(&self, wait: Duration) -> UsbPort {
         #[cfg(unix)]
         return serialport::new(self.usb(), 0)

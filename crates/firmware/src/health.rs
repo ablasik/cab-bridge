@@ -33,7 +33,7 @@ bitflags! {
 #[derive(Debug, Clone, Copy, Default)]
 pub struct LeverWatch {
     last: Option<Raw>,
-    /// Way since the start and its ends, in raw steps.
+    /// Distance travelled since the start, and its ends, in raw steps.
     at: i32,
     low: i32,
     high: i32,
@@ -289,7 +289,7 @@ mod tests {
         Instant::from_ticks(ms * 1000)
     }
 
-    /// Noise is the quietest second, so a hand on the lever does no harm. The way goes across 4095/0.
+    /// Noise is the quietest second, so a hand on the lever does no harm. The way crosses the wrap at 4095/0.
     #[test]
     fn noise_is_that_of_the_quietest_second() {
         let mut watch = LeverWatch::default();

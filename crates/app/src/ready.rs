@@ -43,7 +43,7 @@ fn step(text: &'static str, action: Action) -> Step {
     Step { text, action }
 }
 
-/// Something that the driver does without the window.
+/// A step that the driver does outside the window, with no button to press.
 fn say(text: &'static str) -> Step {
     Step { text, action: None }
 }

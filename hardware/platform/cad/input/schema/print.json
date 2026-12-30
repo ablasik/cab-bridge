@@ -20,7 +20,7 @@
       }
     },
     "support": {
-      "description": "More of them for a part with supports.",
+      "description": "Extra settings for a part with supports.",
       "type": "object",
       "additionalProperties": {
         "type": "string"
@@ -42,7 +42,7 @@
   ],
   "$defs": {
     "Profile": {
-      "description": "With what is sliced.",
+      "description": "The slicer and the profiles it uses.",
       "type": "object",
       "properties": {
         "app": {
@@ -91,7 +91,7 @@
       "type": "object",
       "properties": {
         "name": {
-          "description": "Of the print file: small letters, digits and hyphens.",
+          "description": "Name of the print file: small letters, digits and hyphens.",
           "type": "string"
         },
         "design": {

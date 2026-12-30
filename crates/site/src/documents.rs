@@ -95,7 +95,7 @@ pub struct Heading {
 
 pub struct Text {
     pub html: Html,
-    /// Those of the second level.
+    /// The headings of the second level.
     pub headings: Vec<Heading>,
 }
 

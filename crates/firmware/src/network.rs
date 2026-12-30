@@ -54,12 +54,12 @@ pub struct Wifi {
     announced: bool,
 }
 
-/// The text of a network name, which need not be one.
+/// The text of a network name, which need not be valid text.
 fn text(name: &[u8]) -> String {
     String::from_utf8_lossy(name).into_owned()
 }
 
-/// Without letters that look alike.
+/// A random password without letters that look alike.
 fn random_password(platform: &mut impl Platform) -> ShortPassword {
     const LETTERS: &[u8] = b"abcdefghjkmnpqrstuvwxyz23456789";
     let letter = |_| {
@@ -184,7 +184,7 @@ impl<P: Platform> Desk<P> {
         if self.wifi.setup.is_some() {
             return true;
         }
-        // Another one at every start.
+        // A new password at every start.
         let password = random_password(&mut self.platform);
         self.wifi.attempt = None;
         let open = self.platform.radio_open_setup(SETUP_NAME, &password);
@@ -195,7 +195,7 @@ impl<P: Platform> Desk<P> {
         open
     }
 
-    /// Of the own network, while it is on. The screen shows it.
+    /// The password of the own network, while it is on. The screen shows it.
     pub fn setup_password(&self) -> Option<&str> {
         self.wifi
             .setup
@@ -334,14 +334,14 @@ impl<P: Platform> Desk<P> {
     }
 }
 
-/// Lines for `CabBridge`. Frames may be skipped, what the driver did on the screen may not. But after a second it is too
+/// Lines for `CabBridge`. Frames may be skipped, what the driver did on the screen may not. After a second it is too
 /// old to be done: the link counts as lost then. All of them go, the new ones too: "start choosing", "turn" and "press"
-/// belong together, and the rest of them could choose another value than the screen showed.
+/// belong together, and sending only part of them could choose another value than the screen showed.
 #[derive(Debug, Clone, Default)]
 struct Queue {
     /// What the USB library takes at once, with room for a frame.
     text: heapless::Vec<u8, { 256 - FRAME_SIZE }>,
-    /// Of the first one.
+    /// The time of the first one.
     since: Option<Instant>,
 }
 

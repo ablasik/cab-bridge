@@ -42,7 +42,7 @@ enum Tab {
     Screen,
 }
 
-/// What may first have to ask about changes that would get lost.
+/// What to do next, once the question about changes that would get lost is answered.
 #[derive(Clone, Debug)]
 enum Then {
     New,

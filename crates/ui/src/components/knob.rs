@@ -8,7 +8,7 @@ use crate::theme::Palette;
 const CLICKS: f32 = 24.0;
 /// How long the hand rests on the knob before it counts as held, in seconds.
 const REST: f64 = 0.3;
-/// So far the hand may slip and still press, in points.
+/// How far the hand may slip and still press, in points.
 const SLIP: f32 = 6.0;
 /// The way of the wheel for one click, in points.
 const NOTCH: f32 = 36.0;

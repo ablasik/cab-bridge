@@ -19,7 +19,7 @@ pub struct Supply {
     lamp_short: LampShort,
     weak_five: WeakFive,
     vbus: Millivolts,
-    /// Of the last good reading.
+    /// From the last good reading.
     offered: Offer,
     /// Only a main board that answers can say so.
     board: BoardWords,
@@ -74,7 +74,7 @@ impl Supply {
         self.charger.on()
     }
 
-    /// Nothing that would make a force of the haptics editor unsafe.
+    /// True when no fault would make a force of the haptics editor unsafe.
     pub const fn sound(&self) -> bool {
         self.on() && !self.lamp_short.on() && !self.weak_five.on()
     }

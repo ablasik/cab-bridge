@@ -3,7 +3,7 @@
 // No console window beside it on Windows. Its log goes into a file.
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
-// Only for its feature, see Cargo.toml.
+// Only for its feature. See Cargo.toml.
 #[cfg(windows)]
 use wgpu as _;
 
@@ -126,7 +126,7 @@ struct App {
     /// The language the bridge knows.
     language: Language,
     notice: Option<Said>,
-    /// The window was asked to close while something is not saved.
+    /// The window was asked to close while something was unsaved.
     closing: bool,
 }
 
@@ -310,7 +310,7 @@ impl App {
         }
     }
 
-    /// Appears under every page as long as the vehicle has changes that are not saved.
+    /// Appears under every page as long as the vehicle has unsaved changes.
     fn save_bar(&mut self, ui: &mut egui::Ui, rect: Rect, v: &View) {
         let Some(profile) = self.draft.profile(v) else {
             return;
@@ -586,7 +586,7 @@ impl eframe::App for App {
     }
 
     fn on_exit(&mut self) {
-        // Also the pages that are not open: a force curve stays on the desk behind another page.
+        // Also the pages that are not open: a force curve stays on the desk while another page is open.
         let bridge = self.link.bridge();
         self.pages.haptics.follow(&self.link.view());
         self.pages.haptics.quit(bridge);
@@ -615,7 +615,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let dirs = directories::BaseDirs::new().ok_or("no home folder")?;
     let data = data_folder(dirs.data_dir());
     std::fs::create_dir_all(&data)?;
-    // Two running apps would take the connection to the game from each other. The system frees the file with the process.
+    // Two running apps would take the connection to the game from each other. The system frees the file
+    // when the process ends.
     let running = std::fs::File::create(data.join("running.lock"))?;
     if let Err(std::fs::TryLockError::WouldBlock) = running.try_lock() {
         i18n::install();
@@ -684,7 +685,7 @@ mod testing {
             // Without OpenGL, which only one thread may use.
             new.instance_descriptor.backends = Backends::PRIMARY;
             if cfg!(windows) {
-                // A graphics card where there is one: what Windows 11 24H2 draws with instead crashes at the scene.
+                // Use a graphics card where there is one: the fallback of Windows 11 24H2 crashes at the scene.
                 new.native_adapter_selector = None;
                 new.power_preference = PowerPreference::HighPerformance;
             }

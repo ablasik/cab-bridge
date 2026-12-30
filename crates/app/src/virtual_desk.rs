@@ -32,7 +32,7 @@ pub struct VirtualDesk {
     down: bool,
     /// The knob was on the page in the last frame.
     seen: bool,
-    /// Its screen on the screen page.
+    /// Shows the screen of the desk on the screen page.
     monitor: Monitor,
 }
 
@@ -86,7 +86,7 @@ impl VirtualDesk {
         (!pixels.is_empty()).then(|| Lcd::screen(pixels))
     }
 
-    /// Its screen as big as there is room.
+    /// The screen, as big as there is room.
     pub fn show_screen(&mut self, ui: &mut Ui, lcd: Lcd) {
         self.monitor.glass(ui, lcd, 0.0);
     }

@@ -30,7 +30,7 @@ pub struct Settings {
     chosen: String,
     /// A connect or disconnect is under way.
     busy: Arc<AtomicBool>,
-    /// The editor waits for the answer whether to discard the changes of the vehicle.
+    /// The box about the app, while it is open.
     about: Option<About>,
 }
 

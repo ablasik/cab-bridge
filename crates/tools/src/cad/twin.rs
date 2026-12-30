@@ -26,7 +26,7 @@ pub struct Rules {
     lean: f64,
     /// How far a facet may lie off the surface, mm.
     chord: f64,
-    /// Of materials without one in the design.
+    /// Finishes of materials that have none in the design.
     finish: Vec<Finish>,
     buttons: Buttons,
     /// Meshes that turn about their own axis on the display.
@@ -120,7 +120,7 @@ fn axis(ring: &Shape) -> V3 {
             *row = add(*row, times(d, along));
         }
     }
-    // Repeated, the thin direction grows against the wide ones.
+    // Repeating the step turns `out` towards the thinnest direction.
     let all = spread[0][0] + spread[1][1] + spread[2][2];
     let mut out = [0.3, 0.5, 0.8];
     for _ in 0..200 {

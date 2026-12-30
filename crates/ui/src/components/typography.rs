@@ -46,19 +46,19 @@ pub fn subtitle(ui: &mut Ui, text: &str) {
     ui.label(RichText::new(text).font(heading(size::NAME)).color(ink));
 }
 
-/// Quiet explaining text.
+/// Quiet text that explains something.
 pub fn note(ui: &mut Ui, text: impl Into<String>) {
     let text = RichText::new(text).size(size::NOTE);
     ui.label(text.color(Palette::get().dim));
 }
 
-/// A value or a word that counts more than the text round it.
+/// A value or word that stands out from the text round it.
 pub fn strong(text: impl Into<String>) -> RichText {
     let text = RichText::new(text).font(heading(size::BODY));
     text.color(Palette::get().ink)
 }
 
-/// How a part from 0 to 1 is written everywhere.
+/// How a share from 0 to 1 is written everywhere.
 pub fn percent(part: f32) -> String {
     format!("{:.0} %", part * 100.0)
 }

@@ -7,7 +7,7 @@ use smoltcp::phy::{Device, DeviceCapabilities, Medium, RxToken, TxToken};
 use smoltcp::time::Instant;
 use smoltcp::wire::{EthernetFrame, EthernetProtocol, IpProtocol, Ipv4Packet, TcpPacket};
 
-/// With the header of Ethernet.
+/// Including the Ethernet header.
 pub const FRAME: usize = 1514;
 /// Waiting ones in each direction. The other end sends a lost one again.
 const WAITING: usize = 4;
@@ -56,7 +56,7 @@ impl Frames {
         self.outgoing.pop_front();
     }
 
-    /// Nobody listens.
+    /// Nobody listens any more: drops what waits to be sent.
     pub fn forget(&mut self) {
         self.outgoing.clear();
     }

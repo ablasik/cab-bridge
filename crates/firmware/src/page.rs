@@ -28,7 +28,7 @@ pub struct PageInfo {
     pub board: &'static str,
     /// `CabBridge` is connected.
     pub app: bool,
-    /// Nothing on a board without a radio.
+    /// No Wi-Fi view on a board without a radio.
     pub wifi: Option<WifiView>,
     pub revision: u32,
     pub tab: Tab,
@@ -36,7 +36,7 @@ pub struct PageInfo {
     pub view: usize,
 }
 
-/// Their numbers are in the style sheet.
+/// The tab numbers are used in the style sheet.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Tab {
     #[default]
@@ -151,7 +151,7 @@ fn output(name: &str, value: &str, way: Way) -> Html {
     html! { output id={ "out-" (name) } hx-swap-oob=[way.swap()] class="num" { (value) } }
 }
 
-/// The save bar shows after it while something is not saved.
+/// The marker that shows while something is not saved. It sits before the save bar.
 fn dirty(is: bool, way: Way) -> Html {
     html! { i id="dirty" hx-swap-oob=[way.swap()] class=[is.then_some("dirty")] {} }
 }

@@ -29,7 +29,7 @@ pub struct File {
     break_links: String,
     /// What must not leave this computer. Three letters and more: shorter ones turn up by chance in packed pictures.
     private: String,
-    /// The end of the one address that may.
+    /// The ending of the one address that may stay.
     allowed: String,
 }
 
@@ -120,7 +120,7 @@ fn remove(sc: &mut SolidCraft, parts: &[String]) -> Done {
     // A step that also moves a part that stays, such as the slope of the display, stays too.
     let gone: Vec<_> = gone.difference(&kept).collect();
     sc.run("timeline.delete", json!({"features": gone}))?;
-    // Such a step now names deleted bodies: drop them from its list, or the step when nothing is left.
+    // Such a step now names deleted bodies: drop them from its list, or delete the step when nothing is left.
     for _ in 0..9 {
         let bad = faulty(sc)?;
         if bad.is_empty() {
@@ -202,7 +202,7 @@ fn private(rule: &File, files: &BTreeMap<String, Vec<u8>>) -> Result<Vec<String>
     let private = Regex::new(&rule.private)?;
     let mut out = vec![];
     for (name, data) in files {
-        // Every byte a letter of its own, so that packed pictures can be searched too.
+        // Each byte becomes one character, so that packed pictures can be searched too.
         let text: String = data
             .iter()
             .map(|b| if b.is_ascii() { char::from(*b) } else { ' ' })

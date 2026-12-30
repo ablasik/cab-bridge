@@ -35,8 +35,8 @@ impl Place {
     }
 }
 
-/// A place the main board has reset lines for. In the settings, the profiles and the protocol the modules of the left side
-/// are 0 to 3 and those of the right side 4 to 7, of which the first two of each exist.
+/// A place the main board has reset lines for. In the settings, the profiles and the protocol, the modules of the left
+/// side are numbered 0 to 3 and those of the right side 4 to 7. Of each side only the first two exist.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ModuleId {
     pub side: Side,
@@ -94,7 +94,7 @@ impl ModuleSet {
         self.contains(module.into())
     }
 
-    /// From the left.
+    /// The modules in the set, from the left.
     pub fn modules(self) -> impl Iterator<Item = ModuleId> + Clone {
         ModuleId::ALL
             .into_iter()

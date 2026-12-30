@@ -20,7 +20,7 @@ impl Color {
         Self((red << 11 | green << 5 | blue).to_be())
     }
 
-    /// `a` of 15 parts of `over` on this one, without a second picture.
+    /// Mixes `a` parts of 15 of `over` into this colour, without a second picture.
     fn blend(self, over: Self, a: u8) -> Self {
         /// Green in the upper half, red and blue in the lower one, each with room to grow.
         const CHANNELS: u32 = 0x07E0_F81F;
@@ -38,7 +38,7 @@ impl Color {
     }
 }
 
-/// Red, green and blue of a pixel of the picture, for its copies on a computer.
+/// Red, green and blue of a pixel, for the copies of the picture on a computer.
 pub fn channels(pixel: u16) -> [u8; 3] {
     let pixel = u16::from_be(pixel);
     let scaled = |value: u16, most: u16| u8::try_from(value * 255 / most).unwrap_or(u8::MAX);
@@ -64,7 +64,7 @@ pub struct Look {
     /// What is live or chosen on the desk, as an area or a line.
     pub accent: Color,
     pub on_accent: Color,
-    /// The same as a text or an icon.
+    /// The same colour, as a text or an icon.
     pub live: Color,
     pub ink: Color,
     pub secondary: Color,
@@ -109,7 +109,7 @@ impl Look {
 /// A letter or an icon: four bits for each pixel, two in a byte.
 #[derive(Debug, Clone, Copy)]
 pub struct Mask {
-    /// In `COVERAGE`.
+    /// Where its coverage starts, in `COVERAGE`.
     pub offset: usize,
     pub w: u8,
     pub h: u8,
@@ -140,7 +140,7 @@ impl Font {
     }
 }
 
-/// From the smallest.
+/// From the smallest to the largest.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Size {
     S16,
@@ -304,7 +304,7 @@ impl Canvas {
         self.trace.0 = Some(Vec::new());
     }
 
-    /// Only for the tests: what the driver sees as colour.
+    /// Only for the tests: records a text the driver would see.
     pub fn note(&mut self, text: &str, x: i32, y: i32) {
         if let Some(written) = &mut self.trace.0 {
             let text = text.as_bytes().to_vec();
@@ -372,7 +372,7 @@ impl Canvas {
         }
     }
 
-    /// `part` of 15 parts of a colour on a pixel.
+    /// Mixes `part` of 15 parts of a colour into a pixel.
     fn mix(&mut self, x: i32, y: i32, color: Color, part: u8) {
         if part == 0 {
             return;
@@ -384,7 +384,7 @@ impl Canvas {
         }
     }
 
-    /// A switch of a setting, `y` is its middle.
+    /// Draws a switch of a setting. `y` is the middle.
     pub fn switch(&mut self, x: i32, y: i32, on: bool) {
         let look = self.look;
         let back = if on { look.accent } else { look.quiet };

@@ -101,7 +101,7 @@ impl View {
         self.port.as_deref() == Some(wifi::HOST)
     }
 
-    /// Another number after every loss of the desk.
+    /// The number changes after every loss of the desk.
     pub fn connection(&self) -> u64 {
         self.loss
     }
@@ -124,10 +124,10 @@ type Job = Box<dyn FnOnce(&Bridge) -> Result + Send>;
 pub struct Link {
     bridge: Bridge,
     view: Arc<Mutex<View>>,
-    /// Only the window keeps the worker going, so that all ends with it.
+    /// Only the window keeps the worker running, so that everything ends with it.
     jobs: Arc<mpsc::Sender<Job>>,
     problems: mpsc::Receiver<BridgeError>,
-    /// The driver connected or disconnected: the automatic connection of the start steps back.
+    /// The driver connected or disconnected by hand: the automatic connection at the start backs off.
     manual: Arc<AtomicBool>,
 }
 
@@ -255,7 +255,7 @@ impl Link {
         self.problems.try_iter()
     }
 
-    /// Slow or refusable work beside the window. An error shows up in `problems`.
+    /// Slow work that can fail runs beside the window. An error shows up in `problems`.
     pub fn run(&self, job: impl FnOnce(&Bridge) -> Result + Send + 'static) {
         // The worker ends only with the window.
         drop(self.jobs.send(Box::new(job)));
@@ -362,7 +362,7 @@ pub fn there(port: &str) -> bool {
         || serial::list_serial_ports().is_ok_and(|all| all.iter().any(|p| p == port))
 }
 
-/// Whether the window looks different after it. The desk sends 125 frames a second, most of them like the one before, and the poll
+/// Whether the window looks different after it. The desk sends 125 frames a second, most of them alike, and the poll
 /// repaints often enough for the log and for a desk that went quiet.
 fn changes(view: &Mutex<View>, event: &Event) -> bool {
     let v = lock(view);
