@@ -5,18 +5,20 @@
 # `make firmware PICO_DIR=/opt/pico` do the same.
 -include Makefile.local
 
-# Where the Pico SDK and the compiler are installed. Who has them already names their folders instead.
-PICO_DIR ?= $(HOME)/pico
-PICO_SDK_PATH ?= $(PICO_DIR)/pico-sdk-$(SDK)
-PICO_TOOLCHAIN_PATH ?= $(PICO_DIR)/arm-gnu-toolchain-$(COMPILER)
+# Where the Pico SDK and the compiler are installed: the folders of the Pico extension of VS Code, so both share them. Who
+# has them elsewhere names their folders instead.
+PICO_DIR ?= $(HOME)/.pico-sdk
+PICO_SDK_PATH ?= $(PICO_DIR)/sdk/$(SDK)
+PICO_TOOLCHAIN_PATH ?= $(PICO_DIR)/toolchain/$(subst .,_,$(COMPILER))
 export PICO_SDK_PATH PICO_TOOLCHAIN_PATH
 
 # The versions stand in the tool that builds with them.
-version = $(shell sed -n 's/^pub const $(1): &str = "\(.*\)";/\1/p' crates/tools/src/firmware.rs | tr A-Z a-z)
+version = $(shell sed -n 's/^pub const $(1): &str = "\(.*\)";/\1/p' crates/tools/src/firmware.rs)
 SDK := $(call version,SDK)
 COMPILER := $(call version,COMPILER)
+RELEASE := $(subst Rel,rel,$(COMPILER))
 SDK_URL ?= https://github.com/raspberrypi/pico-sdk
-COMPILER_URL ?= https://gitlab.arm.com/api/v4/projects/tooling%2Fgnu-toolchains-for-arm/packages/generic/gnu-toolchain/$(COMPILER)
+COMPILER_URL ?= https://gitlab.arm.com/api/v4/projects/tooling%2Fgnu-toolchains-for-arm/packages/generic/gnu-toolchain/$(RELEASE)
 # The package of the compiler for this system, and its checksum. A new version needs new ones.
 HOST := $(shell uname -sm | tr ' ' -)
 PACKAGE_Darwin-arm64 := darwin-arm64
@@ -60,7 +62,7 @@ sdk: ## installs the Pico SDK and the compiler into PICO_DIR, if they are not th
 	  [ -n "$$name" ] || { echo "Arm has no compiler $(COMPILER) for $(HOST): set PICO_TOOLCHAIN_PATH"; exit 1; }; \
 	  echo "Arm GNU Toolchain $(COMPILER) -> $$to"; mkdir -p "$$to.part"; \
 	  echo "$(SHA256_$(HOST))  $$to.tar.xz" | shasum -a 256 --check --status 2>/dev/null || \
-	    curl -fL --progress-bar -o "$$to.tar.xz" "$(COMPILER_URL)/arm-gnu-toolchain-$(COMPILER)-$$name-arm-none-eabi.tar.xz"; \
+	    curl -fL --progress-bar -o "$$to.tar.xz" "$(COMPILER_URL)/arm-gnu-toolchain-$(RELEASE)-$$name-arm-none-eabi.tar.xz"; \
 	  echo "$(SHA256_$(HOST))  $$to.tar.xz" | shasum -a 256 --check; \
 	  tar -xf "$$to.tar.xz" --strip-components 1 -C "$$to.part"; \
 	  mv "$$to.part" "$$to"; fi

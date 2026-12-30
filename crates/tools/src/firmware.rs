@@ -14,20 +14,20 @@ pub const COMPILER: &str = "16.2.Rel1";
 const PARTS: [&str; 3] = ["lib/cyw43-driver", "lib/lwip", "lib/tinyusb"];
 const HELP: &str = "run make sdk, or see \"Build of the firmware\" in docs/7-software.mdx";
 
-/// Where the variable says, or where the Makefile puts it when nobody chose another place.
+/// Where the variable says, or the place that the Pico extension of VS Code uses as well.
 fn installed(variable: &str, usual: &str) -> Result<PathBuf, Error> {
     if let Some(folder) = env::var_os(variable) {
         return Ok(folder.into());
     }
     Ok(env::home_dir()
         .ok_or("no home folder")?
-        .join("pico")
+        .join(".pico-sdk")
         .join(usual))
 }
 
 /// The Pico SDK, in the right version and with its parts.
 pub fn sdk() -> Result<PathBuf, Error> {
-    let folder = installed("PICO_SDK_PATH", &format!("pico-sdk-{SDK}"))?;
+    let folder = installed("PICO_SDK_PATH", &format!("sdk/{SDK}"))?;
     let place = folder.display();
     let versions = fs::read_to_string(folder.join("pico_sdk_version.cmake"))
         .map_err(|e| format!("no Pico SDK {SDK} in {place} ({e}): {HELP}"))?;
@@ -39,14 +39,14 @@ pub fn sdk() -> Result<PathBuf, Error> {
     for part in PARTS {
         // git leaves an empty folder for a part that was not asked for.
         if fs::read_dir(folder.join(part)).map_or(0, Iterator::count) == 0 {
-            return Err(format!("{place} lacks {part}: {HELP}").into());
+            return Err(format!("no {part}: git -C {place} submodule update --init {part}").into());
         }
     }
     Ok(folder)
 }
 
 fn compiler() -> Result<PathBuf, Error> {
-    let usual = format!("arm-gnu-toolchain-{}", COMPILER.to_lowercase());
+    let usual = format!("toolchain/{}", COMPILER.replace('.', "_"));
     let folder = installed("PICO_TOOLCHAIN_PATH", &usual)?;
     let program = folder.join("bin/arm-none-eabi-gcc");
     let said = command(&program.to_string_lossy())
