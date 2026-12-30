@@ -1,5 +1,5 @@
-# Every pull request and every push to master, on all three systems. A release runs it too. A fork gets no secrets and may
-# only read.
+# Every pull request and every push to master, on Linux. A release and a start by hand run it on all three systems: in a
+# private repository a minute of Windows counts twice and one of macOS ten times. A fork gets no secrets and may only read.
 name: Check
 
 on:
@@ -7,23 +7,25 @@ on:
     push:
         branches: [master]
     workflow_call:
+    workflow_dispatch:
 
 permissions:
     contents: read
 
+# Only the newest state counts, and an older run would use up minutes.
 concurrency:
-    group: check-${{ github.workflow }}-${{ github.ref }}
-    cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    group: check-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+    cancel-in-progress: true
 
 jobs:
     check:
-        strategy:
+        strategy: &systems
             fail-fast: false
             matrix:
-                include:
-                    - { os: ubuntu-26.04, image: 'rust:1-trixie' }
-                    - { os: macos-26 }
-                    - { os: windows-2025 }
+                include: >-
+                    ${{ fromJSON((github.event_name == 'workflow_dispatch' || github.ref_type == 'tag')
+                    && '[{"os":"ubuntu-26.04","image":"rust:1-trixie"},{"os":"macos-26"},{"os":"windows-2025"}]'
+                    || '[{"os":"ubuntu-26.04","image":"rust:1-trixie"}]') }}
         runs-on: ${{ matrix.os }}
         container: ${{ matrix.image }}
         timeout-minutes: 90
@@ -43,15 +45,12 @@ jobs:
                       cp build/warp/*/build/native/bin/x64/d3d10warp.dll "$tests"
                   done
             - run: cargo tool check
+            # A crash of the graphics driver takes the captured output along.
+            - if: failure() && runner.os == 'Windows'
+              run: cargo test --locked -p cab-bridge-app -- --no-capture --test-threads=1
 
     desk:
-        strategy:
-            fail-fast: false
-            matrix:
-                include:
-                    - { os: ubuntu-26.04, image: 'rust:1-trixie' }
-                    - { os: macos-26 }
-                    - { os: windows-2025 }
+        strategy: *systems
         runs-on: ${{ matrix.os }}
         container: ${{ matrix.image }}
         timeout-minutes: 45
@@ -61,13 +60,7 @@ jobs:
             - run: cargo tool virtual-desk
 
     firmware:
-        strategy:
-            fail-fast: false
-            matrix:
-                include:
-                    - { os: ubuntu-26.04, image: 'rust:1-trixie' }
-                    - { os: macos-26 }
-                    - { os: windows-2025 }
+        strategy: *systems
         runs-on: ${{ matrix.os }}
         container: ${{ matrix.image }}
         timeout-minutes: 45

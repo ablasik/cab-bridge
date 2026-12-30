@@ -38,7 +38,7 @@ Every warning is an error, of the compiler (`.cargo/config.toml`) and of Clippy.
 
 `cargo tool check` needs [cargo-deny](https://embarkstudios.github.io/cargo-deny/), such as from `brew install cargo-deny`: it looks up known faults of the crates, so it needs the internet. The app writes its log into `cab-bridge.log` in its data folder: `%APPDATA%\com.cabbridge.app` on Windows, `~/Library/Application Support/com.cabbridge.app` on macOS, `~/.local/share/com.cabbridge.app` on Linux.
 
-GitHub runs the checks, the virtual desk and the build of the firmware on Linux, macOS and Windows for every pull request ([check.yml](../.github/workflows/check.yml)).
+GitHub runs the checks, the virtual desk and the build of the firmware on Linux for every pull request and every push to `master` ([check.yml](../.github/workflows/check.yml)). Before a release, and when it is started by hand with `gh workflow run check.yml`, it does so on macOS and Windows too: their minutes cost more while the repository is private.
 
 ### Release
 
