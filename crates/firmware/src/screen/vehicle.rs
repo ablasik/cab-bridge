@@ -1,6 +1,6 @@
 //! The functions of the vehicle that `DragonBridge` offers.
 
-use super::{Action, FOOT, PlaceInList, ROWS, Screen, first_row, moved, row_y};
+use super::{Action, CARD, FOOT, PlaceInList, Screen, Scrolled, TOP, moved};
 use crate::assets::{
     ADJUST_24, ADJUST_48, ALERT_24, ALERT_48, ARROW_20, BRAKE_24, BRAKE_48, CAB_24, CAB_48,
     DIAL_24, DIAL_48, HOLD_20, LIGHT_24, LIGHT_48, LINK_48, PANTO_24, PANTO_48, PULSE_24, PULSE_48,
@@ -29,6 +29,9 @@ pub(super) struct Menu {
     selected: usize,
     step: Step,
 }
+
+/// How many functions the copy of the screen in the app gets: two on each side of the chosen one.
+const ROWS: usize = 5;
 
 /// One line of the vehicle page, for the copy of the screen in the app.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -167,13 +170,17 @@ impl Screen {
             }
             self.vehicle.step = Step::Browse;
         }
-        let first = first_row(at, count);
-        let selected = self.in_menu.then(|| at - first);
-        for (row, control) in desk.telemetry.controls().skip(first).take(ROWS).enumerate() {
-            self.row_back(row, selected);
-            self.draw_control(desk, control, row, selected == Some(row));
+        let list = Scrolled::new(at, count);
+        self.canvas.between(TOP, FOOT);
+        for (row, control) in desk.telemetry.controls().enumerate() {
+            if let Some(y) = list.top(row) {
+                let chosen = self.in_menu && row == at;
+                self.card(y, chosen);
+                self.draw_control(desk, control, y + CARD / 2, chosen);
+            }
         }
-        self.scroll_thumb(first, count);
+        self.canvas.everywhere();
+        self.scroll_thumb(list);
         let place = Some(PlaceInList { at, count });
         if self.in_menu {
             let act = if current.choice {
@@ -196,17 +203,15 @@ impl Screen {
         &mut self,
         desk: &Desk<P>,
         control: &Control,
-        row: usize,
+        y: i32,
         selected: bool,
     ) {
-        let y = 86 + row_y(row);
         let ui = &mut self.canvas;
         if selected {
-            ui.round(area(10, y - 11, 4, 22), 2, ACCENT);
             ui.note(">", 59, y);
         }
         let color = if selected { ACCENT } else { SECONDARY };
-        ui.draw(symbol_of(control).small, 23, y - 12, color);
+        ui.draw(symbol_of(control).small, 25, y - 12, color);
         ui.glyphs(&control.label, &label(61, y, 248, Size::S22, INK));
         let words = if control.value.is_empty() {
             Some(desk.say("Impuls", "Pulse"))
@@ -319,7 +324,8 @@ impl Screen {
         if hidden || count == 0 {
             return VehicleRows::default();
         }
-        let first = first_row(self.vehicle.selected, count);
+        let first = self.vehicle.selected.saturating_sub(2);
+        let first = first.min(count.saturating_sub(ROWS));
         let shown = desk.telemetry.controls().skip(first).take(ROWS);
         let rows: Vec<_, ROWS> = shown
             .map(|control| VehicleRow {

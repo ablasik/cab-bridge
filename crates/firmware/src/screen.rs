@@ -6,8 +6,8 @@ use crate::buttons::Buttons;
 use crate::config::Language;
 use crate::desk::Desk;
 use crate::drawing::{
-    ACCENT, Area, BLACK, Canvas, Color, DANGER, INK, PAPER, QUIET, SECONDARY, SURFACE, Size,
-    WARNING, WHITE, area, label,
+    ACCENT, Area, BLACK, BORDER, Canvas, Color, DANGER, FOCUS, INK, PAPER, QUIET, SECONDARY,
+    SURFACE, Size, WARNING, WHITE, area, label,
 };
 use crate::lever::Position;
 use crate::picture::{ChangedTiles, HEIGHT, WIDTH};
@@ -33,9 +33,13 @@ const TOP: i32 = 62;
 const FOOT: i32 = 282;
 const W: i32 = 480;
 const H: i32 = 320;
-/// Distance of the rows of a list, and how many there are.
+/// Distance of the lines of a page.
 const ROW: i32 = 43;
-const ROWS: usize = 5;
+/// A card of a list, and how far it is to the next one.
+const CARD: i32 = 46;
+const STEP: i32 = CARD + 6;
+/// Between the first card and the line on top, and below the last one.
+const EDGE: i32 = 4;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 enum Page {
@@ -85,9 +89,33 @@ fn moved(from: usize, steps: i32, count: usize) -> usize {
         .min(count.saturating_sub(1))
 }
 
-/// The first row to draw. The highlight moves within a group before the list is replaced.
-fn first_row(selected: usize, count: usize) -> usize {
-    (selected / ROWS * ROWS).min(count.saturating_sub(ROWS))
+/// A part of a list on the screen: the chosen card stands in the middle, as far as the ends of the list allow.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Scrolled {
+    /// How far the list is moved up.
+    by: i32,
+    count: usize,
+}
+
+impl Scrolled {
+    const ROOM: i32 = FOOT - TOP;
+
+    fn new(chosen: usize, count: usize) -> Self {
+        let step = |n: usize| i32::try_from(n).unwrap_or(0) * STEP;
+        let most = (Self::long(count) - Self::ROOM).max(0);
+        let by = (EDGE + step(chosen) + CARD / 2 - Self::ROOM / 2).clamp(0, most);
+        Self { by, count }
+    }
+
+    fn long(count: usize) -> i32 {
+        i32::try_from(count).unwrap_or(0) * STEP - (STEP - CARD) + 2 * EDGE
+    }
+
+    /// The upper edge of a card on the screen, None when nothing of it can be seen.
+    fn top(self, row: usize) -> Option<i32> {
+        let y = TOP + EDGE + i32::try_from(row).unwrap_or(0) * STEP - self.by;
+        (y + CARD > TOP && y < FOOT).then_some(y)
+    }
 }
 
 fn row_y(row: usize) -> i32 {
@@ -562,30 +590,31 @@ impl Screen {
         self.actions(turn, hold, None);
     }
 
-    /// The row the knob is on, or the line between two others.
-    fn row_back(&mut self, row: usize, selected: Option<usize>) {
-        let y = 86 + row_y(row);
-        if selected == Some(row) {
-            self.canvas
-                .round(area(9, y - 20, 456, 40), 9, crate::drawing::FOCUS);
-        } else if row > 0 && selected != Some(row - 1) {
-            let line = area(60, y - 22, 400, 1);
-            self.canvas.fill(line, crate::drawing::BORDER);
+    /// A card of a list. The one the knob is on has an edge.
+    fn card(&mut self, y: i32, chosen: bool) {
+        let ui = &mut self.canvas;
+        if chosen {
+            ui.round(area(10, y, 456, CARD), 9, ACCENT);
+            ui.round(area(12, y + 2, 452, CARD - 4), 7, FOCUS);
+        } else {
+            ui.round(area(10, y, 456, CARD), 9, SURFACE);
         }
     }
 
-    fn scroll_thumb(&mut self, first: usize, count: usize) {
-        const TRACK: i32 = FOOT - TOP - 14;
-        if count <= ROWS {
+    /// Where the part on the screen lies in a list that is longer.
+    fn scroll_thumb(&mut self, list: Scrolled) {
+        const TRACK: i32 = Scrolled::ROOM - 2 * EDGE;
+        let long = Scrolled::long(list.count);
+        if long <= Scrolled::ROOM {
             return;
         }
-        let of = |n: usize| {
-            let share = usize::try_from(TRACK).unwrap_or(0) * n / count;
-            i32::try_from(share).unwrap_or(0)
-        };
+        let of = |length: i32| TRACK * length / long;
         let ui = &mut self.canvas;
-        ui.fill(area(473, TOP + 7, 3, TRACK), crate::drawing::BORDER);
-        ui.fill(area(473, TOP + 7 + of(first), 3, of(ROWS)), ACCENT);
+        ui.fill(area(472, TOP + EDGE, 4, TRACK), BORDER);
+        ui.fill(
+            area(472, TOP + EDGE + of(list.by), 4, of(Scrolled::ROOM)),
+            SECONDARY,
+        );
     }
 
     /// How a phone reaches the own network of the desk.

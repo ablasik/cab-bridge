@@ -150,12 +150,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "dragon-bridge-brand"
+version = "0.1.0"
+
+[[package]]
 name = "dragon-bridge-firmware"
 version = "0.1.0"
 dependencies = [
  "base64",
  "bitflags 2.13.3",
  "crc",
+ "dragon-bridge-brand",
  "edge-dhcp",
  "edge-mdns",
  "form_urlencoded",

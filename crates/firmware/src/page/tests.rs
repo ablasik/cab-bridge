@@ -359,7 +359,7 @@ fn texts() -> Vec<String> {
 #[test]
 fn every_sentence_has_a_translation() {
     /// Names, and what programs say to each other.
-    const SAME: [&str; 26] = [
+    const SAME: [&str; 27] = [
         "Polski",
         "English",
         "OK",
@@ -369,6 +369,7 @@ fn every_sentence_has_a_translation() {
         "HX-",
         "X-DragonBridge",
         "DragonBridge",
+        "CabBridge",
         "Use the configurator page",
         "SW",
         "GP",

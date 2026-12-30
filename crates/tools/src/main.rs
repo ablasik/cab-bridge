@@ -24,7 +24,7 @@ cargo tool <command>
   check               format, lints, dependencies, tests and licence list of everything
   package             installer of the app for this system, into build/package
   firmware [--lint]   firmware for the Pico 2 and the Pico 2 W, into build/firmware
-  art <folder>        the artwork of the firmware again, with the Roboto fonts of that folder
+  art                   the letters, icons and drawings of the firmware again
   virtual-desk [name] firmware, app logic and a fake game together
   settings-page [scene] the page of a simulated desk: fresh, good, faults or panel
   board <command>     the circuit boards: checks and production files, without a command: help

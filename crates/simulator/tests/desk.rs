@@ -162,6 +162,50 @@ fn a_function_is_chosen_and_confirmed_on_the_screen() {
 }
 
 #[test]
+fn a_long_list_scrolls_with_the_chosen_function() {
+    let mut desk = ready();
+    let names = [
+        "Pantograph front",
+        "Cab activation",
+        "Signal lights",
+        "Reset converter",
+        "Cruise control",
+        "Brake regime",
+        "Window heating",
+        "ETCS isolation",
+    ];
+    // The game says it again and again, else the desk takes it for ended.
+    let tell = |desk: &mut Whole| {
+        for (i, name) in names.iter().enumerate() {
+            let value = ["on", "off", "Low", "?"][i % 4];
+            desk.hear(&format!("$M,{i},e,0,{value},{name}"));
+        }
+        desk.hear(&format!("$S,{}", names.len() - 1));
+    };
+    tell(&mut desk);
+    desk.go(100);
+    desk.push_menu(60);
+    let shown = |desk: &mut Whole| -> Vec<usize> {
+        let screen = desk.screen();
+        (0..names.len())
+            .filter(|i| screen.contains(names[*i]))
+            .collect()
+    };
+    assert_eq!(shown(&mut desk), [0, 1, 2, 3], "{}", desk.screen());
+    for (at, name) in names.iter().enumerate().skip(1) {
+        tell(&mut desk);
+        desk.turn_menu(1);
+        desk.go(100);
+        let screen = desk.screen();
+        assert!(screen.contains(&format!(">{name}")), "{at}: {screen}");
+        if at == 4 {
+            assert_eq!(shown(&mut desk), [2, 3, 4, 5, 6], "{screen}");
+        }
+    }
+    assert_eq!(shown(&mut desk), [4, 5, 6, 7], "{}", desk.screen());
+}
+
+#[test]
 fn a_lever_is_calibrated_on_the_screen() {
     let mut desk = ready();
     desk.turn_menu(4);

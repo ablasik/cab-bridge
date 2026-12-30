@@ -75,7 +75,7 @@ pub const DARK: Palette = Palette {
     line: 0x3d_3f_43,
     edge: 0x5d_5f_65,
     hover: 0x38_3a_3e,
-    chosen: 0x48_4a_50,
+    chosen: 0x48_4a_4d,
     primary: 0xf1_f1_ef,
     on_primary: 0x17_18_1a,
     success: 0x5c_d0_8d,
@@ -92,13 +92,14 @@ pub const DARK: Palette = Palette {
 pub const CAB: u32 = 0x0c_0d_0e;
 
 /// A colour with its name in a style sheet.
-struct Named {
-    name: &'static str,
-    color: u32,
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Named {
+    pub name: &'static str,
+    pub color: u32,
 }
 
 impl Palette {
-    fn named(&self) -> [Named; 19] {
+    pub fn named(&self) -> [Named; 19] {
         let named = |name, color| Named { name, color };
         [
             named("ink", self.ink),

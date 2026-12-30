@@ -565,17 +565,13 @@ The copied report contains the firmware version, settings revision, hardware rea
 
 The 480 × 320 screen uses the existing RGB565 framebuffer. The banner and the three lever positions
 are rasterized at their final size. The proportional text and line icons use four bits of coverage
-per pixel, packed two per byte. The generated header lives in flash. A normal firmware build does
-not need them again.
+per pixel, packed two per byte. A normal firmware build only reads what is generated.
 
-To rebuild the header, download
-[Roboto Medium](https://raw.githubusercontent.com/googlefonts/roboto-2/main/src/hinted/Roboto-Medium.ttf)
-and [Roboto Bold](https://raw.githubusercontent.com/googlefonts/roboto-2/main/src/hinted/Roboto-Bold.ttf)
-from the hinted Roboto 2 sources into one directory. The generator verifies both source hashes.
-The [Apache 2.0 notice](../crates/tools/notices/roboto.txt) accompanies the generated subset.
+The colours and the logo come from `crates/brand`, the letters from the IBM Plex Sans of the app in `crates/ui/fonts/`.
+In a drawing, a name in braces such as `{live}` stands for a colour of the brand.
 
 ```sh
-cargo tool art /path/to/ttf-directory
+cargo tool art
 cargo test -p dragon-bridge-firmware
 cargo tool firmware
 cargo tool virtual-desk screen knob-order lamp-supply buzzer nobody-reads
@@ -594,7 +590,14 @@ checks command order and text. It cannot measure viewing angles, display latency
 
 ### Offline web configurator
 
-The configurator uses the same SVG files and Roboto faces. `cargo tool art`
-writes `page.css` too, with the subsets of the fonts beside the drawings in `crates/firmware/art/`.
-The web server sends the subset fonts, the artwork and `desk.css` as one stylesheet from flash.
+The configurator has the same drawings, colours and letters. `cargo tool art` writes `page.css` too. The part of
+IBM Plex Sans that the page needs is `crates/firmware/art/IBMPlexSans-Subset.ttf`, made with `hb-subset` of HarfBuzz:
+
+```sh
+hb-subset crates/ui/fonts/IBMPlexSans-Variable.ttf --no-hinting --layout-features=kern,tnum \
+  --variations="wght=400:700,wdth=100" --output-file=crates/firmware/art/IBMPlexSans-Subset.ttf \
+  --unicodes=20-7e,a0,b0,b7,d7,f3,d3,104-107,118,119,141-144,15a,15b,179-17c,2013,2014,2018-201e,2022,2026,2192,2212,2713
+```
+
+The web server sends the font, the artwork and `desk.css` as one stylesheet from flash.
 Run `cargo tool settings-page` to preview it locally with simulated sensor values.

@@ -13,6 +13,7 @@ workspace = true
 base64 = { version = "0.23.1", default-features = false, features = ["alloc"] }
 bitflags = "2.13.3"
 crc = "3.4.0"
+dragon-bridge-brand = { path = "../brand" }
 edge-dhcp = { version = "0.8.1", default-features = false }
 edge-mdns = { version = "0.9.0", default-features = false }
 form_urlencoded = { version = "1.2.3", default-features = false, features = ["alloc"] }

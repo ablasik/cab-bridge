@@ -9,13 +9,6 @@
       "type": "string",
       "default": ""
     },
-    "fonts": {
-      "description": "The hinted Roboto 2 sources, see docs/7-software.mdx: weight and SHA-256.",
-      "type": "object",
-      "additionalProperties": {
-        "type": "string"
-      }
-    },
     "sizes": {
       "type": "array",
       "items": {
@@ -44,7 +37,6 @@
   },
   "additionalProperties": false,
   "required": [
-    "fonts",
     "sizes",
     "letters",
     "pictures",
@@ -61,14 +53,15 @@
           "minimum": 0,
           "maximum": 65535
         },
-        "font": {
-          "type": "string"
+        "weight": {
+          "type": "number",
+          "format": "float"
         }
       },
       "additionalProperties": false,
       "required": [
         "pixels",
-        "font"
+        "weight"
       ]
     },
     "Picture": {
@@ -110,15 +103,9 @@
       "description": "Of the settings page.",
       "type": "object",
       "properties": {
-        "weights": {
-          "description": "Weight in CSS and the font.",
-          "type": "object",
-          "additionalProperties": false,
-          "patternProperties": {
-            "^\\d+$": {
-              "type": "string"
-            }
-          }
+        "font": {
+          "description": "The part of IBM Plex Sans that the page needs, made with hb-subset, see docs/7-software.mdx.",
+          "type": "string"
         },
         "night": {
           "type": "string"
@@ -129,7 +116,7 @@
       },
       "additionalProperties": false,
       "required": [
-        "weights",
+        "font",
         "night",
         "lever"
       ]

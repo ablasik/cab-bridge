@@ -1418,6 +1418,7 @@ dependencies = [
  "base64 0.23.1",
  "bitflags 2.13.3",
  "crc",
+ "dragon-bridge-brand",
  "edge-dhcp",
  "edge-mdns",
  "form_urlencoded",
@@ -1472,6 +1473,7 @@ name = "dragon-bridge-tools"
 version = "0.1.0"
 dependencies = [
  "csv",
+ "dragon-bridge-brand",
  "dragon-bridge-firmware",
  "dragon-bridge-simulator",
  "fancy-regex",

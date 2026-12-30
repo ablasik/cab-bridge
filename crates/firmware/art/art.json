@@ -1,16 +1,12 @@
 {
     "$schema": "schema/art.json",
-    "fonts": {
-        "Medium": "2879a5ecb7fbfa13a7fc3e2cdd7fecbf73aa45e91b541dfdfa2c442eed0aac21",
-        "Bold": "61f89f8db49261c2f6106e8dccc35df7b2f7ed909020db40a3fc905e95f99334"
-    },
     "sizes": [
-        { "pixels": 16, "font": "Medium" },
-        { "pixels": 19, "font": "Medium" },
-        { "pixels": 22, "font": "Medium" },
-        { "pixels": 26, "font": "Bold" },
-        { "pixels": 32, "font": "Bold" },
-        { "pixels": 48, "font": "Bold" }
+        { "pixels": 16, "weight": 500 },
+        { "pixels": 19, "weight": 500 },
+        { "pixels": 22, "weight": 500 },
+        { "pixels": 26, "weight": 600 },
+        { "pixels": 32, "weight": 600 },
+        { "pixels": 48, "weight": 600 }
     ],
     "letters": "ąćęłńóśźżĄĆĘŁŃÓŚŹŻ",
     "pictures": [
@@ -19,7 +15,7 @@
         { "name": "lever1", "file": "lever.svg", "angle": 0, "size": [160, 152] },
         { "name": "lever2", "file": "lever.svg", "angle": 44, "size": [160, 152] }
     ],
-    "page": { "weights": {"400": "Medium", "700": "Bold"}, "night": "night.svg", "lever": "lever.svg" },
+    "page": { "font": "IBMPlexSans-Subset.ttf", "night": "night.svg", "lever": "lever.svg" },
     "icons": [
         {
             "name": "Dial",

@@ -98,7 +98,7 @@ const INPUTS: [&str; 6] = [
     "Cargo.lock",
     "crates/pico/Cargo.lock",
     "crates/tools/license-decisions.json",
-    "crates/tools/notices/roboto.txt",
+    "crates/ui/fonts/OFL-Plex-Sans.txt",
     "crates/tools/notices/solidcraft.txt",
     "crates/tools/notices/sources.json",
 ];
@@ -539,14 +539,14 @@ impl Collector {
 
     /// What our own sources hold.
     fn carried(&mut self) -> Done {
-        // Two faces, drawn into crates/firmware/assets/coverage.bin.
-        let roboto = read(Path::new(NOTICES).join("roboto.txt"))?;
+        // Drawn into crates/firmware/assets/coverage.bin, and a part of it in page.css.
+        let plex = read(Path::new("crates/ui/fonts/OFL-Plex-Sans.txt"))?;
         self.add(Found {
             kind: Kind::Firmware,
-            name: "Roboto",
-            version: "2.001047",
-            license: "Apache-2.0",
-            texts: vec![roboto],
+            name: "IBM Plex Sans (letters of the display and the settings page)",
+            version: "",
+            license: "OFL-1.1",
+            texts: vec![plex],
         })?;
         let web = read(WEB)?;
         let version = Regex::new(r"/htmx-(\d[\d.]*)\.js")?.captures(&web);

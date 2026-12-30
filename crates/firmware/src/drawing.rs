@@ -4,6 +4,7 @@ use crate::assets::{COVERAGE, FONT_16, FONT_19, FONT_22, FONT_26, FONT_32, FONT_
 use crate::picture::{HEIGHT, WIDTH};
 use crate::text::{POLISH, POLISH_LETTERS, glyphs};
 use alloc::vec::Vec;
+use dragon_bridge_brand::DARK;
 
 /// RGB565, high byte first.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -37,17 +38,18 @@ impl Color {
 
 pub const BLACK: Color = Color::rgb(0);
 pub const WHITE: Color = Color::rgb(0xFF_FFFF);
-pub const PAPER: Color = Color::rgb(0x0B_1421);
-pub const SURFACE: Color = Color::rgb(0x14_2436);
-pub const BORDER: Color = Color::rgb(0x26_394C);
-pub const FOCUS: Color = Color::rgb(0x12_435B);
-pub const ACCENT: Color = Color::rgb(0x5D_E4E5);
-pub const INK: Color = Color::rgb(0xF1_F6FC);
-pub const SECONDARY: Color = Color::rgb(0xB1_C6D9);
-pub const QUIET: Color = Color::rgb(0x90_A9C0);
-pub const WARNING: Color = Color::rgb(0xFF_C56B);
-pub const DANGER: Color = Color::rgb(0xFF_786F);
-pub const SUCCESS: Color = Color::rgb(0x72_E5AA);
+pub const PAPER: Color = Color::rgb(DARK.page);
+pub const SURFACE: Color = Color::rgb(DARK.card);
+pub const BORDER: Color = Color::rgb(DARK.line);
+pub const FOCUS: Color = Color::rgb(DARK.chosen);
+/// What is live or chosen on the desk.
+pub const ACCENT: Color = Color::rgb(DARK.live);
+pub const INK: Color = Color::rgb(DARK.ink);
+pub const SECONDARY: Color = Color::rgb(DARK.dim);
+pub const QUIET: Color = Color::rgb(DARK.edge);
+pub const WARNING: Color = Color::rgb(DARK.warning);
+pub const DANGER: Color = Color::rgb(DARK.danger);
+pub const SUCCESS: Color = Color::rgb(DARK.success);
 
 /// A letter or an icon: four bits for each pixel, two in a byte.
 #[derive(Debug, Clone, Copy)]
@@ -203,6 +205,8 @@ pub struct Trace(Option<Vec<Written>>);
 pub struct Canvas {
     pixels: Vec<u16>,
     trace: Trace,
+    /// The lines that can be drawn on: a list goes on above and below its place.
+    lines: core::ops::Range<usize>,
 }
 
 /// The part of `from..from + length` that lies within `0..end`.
@@ -220,7 +224,23 @@ impl Canvas {
         Some(Self {
             pixels,
             trace: Trace::default(),
+            lines: 0..HEIGHT,
         })
+    }
+
+    /// Draws only between two lines, until [`Self::everywhere`].
+    pub fn between(&mut self, top: i32, end: i32) {
+        self.lines = clip(top, end - top, HEIGHT);
+    }
+
+    pub fn everywhere(&mut self) {
+        self.lines = 0..HEIGHT;
+    }
+
+    /// The part of `from..from + length` that can be drawn on.
+    fn rows(&self, from: i32, length: i32) -> core::ops::Range<usize> {
+        let rows = clip(from, length, self.lines.end);
+        rows.start.max(self.lines.start)..rows.end
     }
 
     pub fn follow(&mut self) {
@@ -251,7 +271,7 @@ impl Canvas {
 
     pub fn fill(&mut self, Area { x, y, w, h }: Area, color: Color) {
         let columns = clip(x, w, WIDTH);
-        for line in clip(y, h, HEIGHT) {
+        for line in self.rows(y, h) {
             self.line(line, columns.clone()).fill(color.0);
         }
         if let Some(written) = &mut self.trace.0 {
@@ -261,7 +281,7 @@ impl Canvas {
     }
 
     pub fn dot(&mut self, x: i32, y: i32, color: Color) {
-        for line in clip(y, 1, HEIGHT) {
+        for line in self.rows(y, 1) {
             self.line(line, clip(x, 1, WIDTH)).fill(color.0);
         }
     }
@@ -288,7 +308,10 @@ impl Canvas {
         let columns = clip(x, w.try_into().unwrap_or(0), WIDTH);
         let skipped = usize::try_from(-x).unwrap_or(0);
         for (row, line) in (0..h).zip(y..) {
-            let Some(line) = usize::try_from(line).ok().filter(|line| *line < HEIGHT) else {
+            let Some(line) = usize::try_from(line)
+                .ok()
+                .filter(|line| self.lines.contains(line))
+            else {
                 continue;
             };
             let pixels = self.line(line, columns.clone());
@@ -328,7 +351,8 @@ impl Canvas {
                 Align::Middle => rest / 2,
                 Align::Right => rest,
             };
-        if let Some(written) = &mut self.trace.0 {
+        let shown = !self.rows(label.y, 1).is_empty();
+        if let Some(written) = self.trace.0.as_mut().filter(|_| shown) {
             let text = text.to_vec();
             written.push(Written {
                 x,

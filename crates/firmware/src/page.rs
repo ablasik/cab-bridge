@@ -11,6 +11,7 @@ use crate::wifi::WifiView;
 use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
+use dragon_bridge_brand::{MARK, WORDMARK};
 use maud::{Html, html};
 
 mod checks;
@@ -444,7 +445,7 @@ impl Page<'_> {
         let pages = Tab::ALL.into_iter().enumerate();
         let shown = pages.filter(|(_, tab)| *tab != Tab::Wifi || self.info.wifi.is_some());
         html! {
-            header { h1 { "DragonBridge" } (self.link(Way::Whole)) }
+            header { h1 aria-label="CabBridge" { (Html::from_already_escaped_const(MARK)) (Html::from_already_escaped_const(WORDMARK)) } (self.link(Way::Whole)) }
             nav .tabs {
                 @for (number, tab) in shown {
                     label .tab {

@@ -1,6 +1,6 @@
 //! Settings on the screen, for a desk without a phone or a computer beside it.
 
-use super::{Action, PlaceInList, ROWS, Screen, Sounder, first_row, moved, row_y};
+use super::{Action, CARD, FOOT, PlaceInList, Screen, Scrolled, Sounder, TOP, moved};
 use crate::assets::{
     ADJUST_24, GRID_24, LEVER_24, LEVER0, LEVER1, LEVER2, LIGHT_24, LINK_24, POWER_24, SOUND_24,
     TURN_20, WIFI_24,
@@ -399,27 +399,31 @@ impl Screen {
         let count = items.len();
         self.settings.selected = self.settings.selected.min(count.saturating_sub(1));
         let at = self.settings.selected;
-        let first = first_row(at, count);
-        let selected = self.in_menu.then(|| at - first);
+        let list = Scrolled::new(at, count);
         let edited = match self.settings.mode {
             Mode::Edit(choice) => Some(choice),
             Mode::Browse | Mode::Calibrate(_) | Mode::Setup => None,
         };
-        for (row, item) in items.iter().skip(first).take(ROWS).enumerate() {
-            self.row_back(row, selected);
-            let here = selected == Some(row);
+        self.canvas.between(TOP, FOOT);
+        for (row, item) in items.iter().enumerate() {
+            let Some(top) = list.top(row) else {
+                continue;
+            };
+            let here = self.in_menu && row == at;
+            self.card(top, here);
             let choice = edited.filter(|_| here);
             let text = item_text(desk, sounder, *item, choice);
-            let y = 86 + row_y(row);
+            let y = top + CARD / 2;
             let icon = if here { ACCENT } else { SECONDARY };
             let ink = if choice.is_some() { ACCENT } else { INK };
-            self.canvas.draw(item.icon(), 22, y - 12, icon);
+            self.canvas.draw(item.icon(), 25, y - 12, icon);
             if here {
                 self.canvas.note("> ", 48, y);
             }
-            self.canvas.text(&text, &label(60, y, 396, Size::S19, ink));
+            self.canvas.text(&text, &label(61, y, 390, Size::S19, ink));
         }
-        self.scroll_thumb(first, count);
+        self.canvas.everywhere();
+        self.scroll_thumb(list);
         let place = Some(PlaceInList { at, count });
         let (first, second) = if let Some([polish, english]) = self.settings.notice {
             return self.footer(desk.say(polish, english), WARNING);
