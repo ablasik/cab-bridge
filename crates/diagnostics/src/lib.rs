@@ -73,6 +73,9 @@ impl Log {
 
     /// Takes the events of this thread until the guard drops, for a test.
     pub fn listen(&self) -> tracing::subscriber::DefaultGuard {
+        // With a single listener an event that another thread meets first is off for good, also here. So there are two.
+        let deaf = tracing_subscriber::registry().with(filter());
+        let _set_before = tracing::subscriber::set_global_default(deaf);
         let all = tracing_subscriber::registry()
             .with(filter())
             .with(self.clone());
