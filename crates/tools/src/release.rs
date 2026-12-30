@@ -24,7 +24,9 @@ pub fn package() -> Done {
             .args(["--locked", "--root"])
             .arg(&tools))?;
     }
-    run(command("cargo").args(["build", "--release", "--locked", "-p", "cab-bridge-app"]))?;
+    run(command("cargo")
+        .args(["build", "--profile", "installer", "--locked"])
+        .args(["-p", "cab-bridge-app"]))?;
     let formats = match std::env::consts::OS {
         "windows" => "nsis",
         "macos" => "app,dmg",

@@ -71,6 +71,12 @@ str_to_string = "deny"
 undocumented_unsafe_blocks = "deny"
 
 # They simulate minutes of a desk in their tests.
+# What `cargo tool package` builds. A third smaller, for minutes more. The names of the functions stay for the crash reports.
+[profile.installer]
+inherits = "release"
+lto = true
+codegen-units = 1
+
 [profile.dev.package.cab-bridge-firmware]
 opt-level = 2
 
