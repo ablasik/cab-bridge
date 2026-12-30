@@ -53,8 +53,8 @@ jobs:
             matrix:
                 include:
                     - { name: windows, os: windows-2025, files: 'build/package/*-setup.exe' }
-                    - { name: macos-arm, os: macos-26, files: 'build/package/*.dmg' }
-                    - { name: macos-intel, os: macos-26-intel, files: 'build/package/*.dmg' }
+                    # For Apple silicon and Intel.
+                    - { name: macos, os: macos-26, files: 'build/package/*.dmg' }
                     # The older Debian: what is built there also runs on newer systems.
                     - { name: linux, os: ubuntu-26.04, image: 'rust:1-bookworm', files: "build/package/*.deb\nbuild/package/*.AppImage" }
         runs-on: ${{ matrix.os }}

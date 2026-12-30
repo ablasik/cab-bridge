@@ -24,20 +24,37 @@ pub fn package() -> Done {
             .args(["--locked", "--root"])
             .arg(&tools))?;
     }
-    run(command("cargo")
-        .args(["build", "--profile", "installer", "--locked"])
-        .args(["-p", "cab-bridge-app"]))?;
-    let formats = match std::env::consts::OS {
-        "windows" => "nsis",
-        "macos" => "app,dmg",
-        _ => "deb,appimage",
-    };
-    if formats.contains("appimage") {
-        app_run()?;
+    if std::env::consts::OS == "macos" {
+        // One Mac builds for both kinds of processor.
+        for target in ["aarch64-apple-darwin", "x86_64-apple-darwin"] {
+            run(command("rustup").args(["target", "add", target]))?;
+            installer(&program, "app,dmg", Some(target))?;
+        }
+        return Ok(());
     }
-    run(command(&program.to_string_lossy())
-        .args(["--release", "--packages", "cab-bridge-app"])
-        .args(["--formats", formats]))
+    if std::env::consts::OS == "windows" {
+        return installer(&program, "nsis", None);
+    }
+    app_run()?;
+    installer(&program, "deb,appimage", None)
+}
+
+/// Builds the app and packs it, for this computer or for another `target`.
+fn installer(program: &Path, formats: &str, target: Option<&str>) -> Done {
+    let mut build = command("cargo");
+    build
+        .args(["build", "--profile", "installer", "--locked"])
+        .args(["-p", "cab-bridge-app"]);
+    let mut pack = command(&program.to_string_lossy());
+    pack.args(["--release", "--packages", "cab-bridge-app"])
+        .args(["--formats", formats]);
+    if let Some(target) = target {
+        build.args(["--target", target]);
+        pack.args(["--target", target, "--binaries-dir"])
+            .arg(root().join("target").join(target).join("installer"));
+    }
+    run(&mut build)?;
+    run(&mut pack)
 }
 
 /// Fetches the start program of an `AppImage` before cargo-packager does: that one gives it a mode with which only its owner may
