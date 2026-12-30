@@ -124,7 +124,7 @@
 			(outputdirectory "")
 		)
 	)
-	(footprint "dragon-lid:H1"
+	(footprint "cabbridge-lid:H1"
 		(layer "F.Cu")
 		(uuid "1cfe62d9-d80f-59e8-b0fc-d615e204461a")
 		(transform
@@ -188,7 +188,7 @@
 		)
 		(embedded_fonts no)
 	)
-	(footprint "dragon-lid:SW3"
+	(footprint "cabbridge-lid:SW3"
 		(layer "F.Cu")
 		(uuid "210181b6-027e-5737-897e-66bb13e45288")
 		(transform
@@ -370,7 +370,7 @@
 			)
 		)
 	)
-	(footprint "dragon-lid:H2"
+	(footprint "cabbridge-lid:H2"
 		(layer "F.Cu")
 		(uuid "38bd0ea4-a8a2-5f21-8dde-e0d6d16e6c8a")
 		(transform
@@ -434,7 +434,7 @@
 		)
 		(embedded_fonts no)
 	)
-	(footprint "dragon-lid:SW2"
+	(footprint "cabbridge-lid:SW2"
 		(layer "F.Cu")
 		(uuid "81dd7ec3-717c-5b14-a941-6e7e2a7c43e0")
 		(transform
@@ -616,7 +616,7 @@
 			)
 		)
 	)
-	(footprint "dragon-lid:SW1"
+	(footprint "cabbridge-lid:SW1"
 		(layer "F.Cu")
 		(uuid "cc0e3822-9add-5c39-ad2d-86d063df368d")
 		(transform
@@ -798,7 +798,7 @@
 			)
 		)
 	)
-	(footprint "dragon-lid:J1"
+	(footprint "cabbridge-lid:J1"
 		(layer "B.Cu")
 		(uuid "7b744f3a-fbb5-57b4-911f-ba9f65bebaee")
 		(transform

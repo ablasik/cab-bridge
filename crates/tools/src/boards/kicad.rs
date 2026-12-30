@@ -1018,7 +1018,7 @@ mod tests {
             let file = format!("desk-lid.kicad_{kind}");
             let mut text = std::fs::read_to_string(projects().join(&file)).unwrap();
             if kind == "pcb" {
-                let start = text.find("(footprint \"dragon-lid:J1\"").unwrap();
+                let start = text.find("(footprint \"cabbridge-lid:J1\"").unwrap();
                 let rest = text.get(start..).unwrap();
                 let end = rest
                     .find("\n\t(footprint")

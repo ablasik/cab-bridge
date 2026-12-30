@@ -1,0 +1,6 @@
+(footprint "D1" (version 20240108) (generator "dragon") (layer "F.Cu") (property "Reference" "REF**" (at 0 -2.25 0) (layer "F.SilkS") (effects (font (size 1.0 1.0) (thickness 0.15)))) (property "Value" "SS34" (at 0 2.9 0) (layer "F.Fab") (effects (font (size 1 1) (thickness 0.15)))) (property "Footprint" "cabbridge-main:D1" (at 0 0 0) (layer "F.Fab") (effects (font (size 1 1) (thickness 0.15)) hide)) (property "Description" "hongjiacheng SS34B" (at 0 0 0) (layer "F.Fab") (effects (font (size 1 1) (thickness 0.15)) hide)) (attr smd)
+(fp_rect (start -2.95 -1.8) (end 2.95 1.8) (stroke (width 0.1) (type default)) (fill none) (layer "F.Fab"))
+(pad "1" smd rect (at -2.15 0) (size 2.1 2.3) (layers "F.Cu" "F.Paste" "F.Mask"))
+(pad "2" smd rect (at 2.15 0) (size 2.1 2.3) (layers "F.Cu" "F.Paste" "F.Mask"))
+(fp_line (start -3.75 1.3) (end -3.75 -1.3) (stroke (width 0.15) (type default)) (layer "F.SilkS"))
+(model "${KIPRJMOD}/3dmodels/SMB.step" (offset (xyz 0 0 0)) (scale (xyz 1 1 1)) (rotate (xyz 0 0 -180))))

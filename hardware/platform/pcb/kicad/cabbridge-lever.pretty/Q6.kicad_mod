@@ -1,0 +1,7 @@
+(footprint "Q6" (version 20240108) (generator "dragon") (layer "F.Cu") (property "Reference" "REF**" (at 2 -0.75 0) (layer "F.SilkS") (effects (font (size 1.0 1.0) (thickness 0.15)))) (property "Value" "NX3020NAK" (at 0 3.35 0) (layer "F.Fab") (effects (font (size 1 1) (thickness 0.15)))) (property "Footprint" "cabbridge-lever:Q6" (at 0 0 0) (layer "F.Fab") (effects (font (size 1 1) (thickness 0.15)) hide)) (property "Description" "Nexperia NX3020NAK" (at 0 0 0) (layer "F.Fab") (effects (font (size 1 1) (thickness 0.15)) hide)) (attr smd)
+(fp_rect (start -2.15 -2.25) (end 2.15 2.25) (stroke (width 0.1) (type default)) (fill none) (layer "F.Fab"))
+(pad "1" smd rect (at -0.95 1.05) (size 0.9 1.1) (layers "F.Cu" "F.Paste" "F.Mask"))
+(pad "2" smd rect (at 0.95 1.05) (size 0.9 1.1) (layers "F.Cu" "F.Paste" "F.Mask") (zone_connect 2))
+(pad "3" smd rect (at 0 -1.05) (size 0.9 1.1) (layers "F.Cu" "F.Paste" "F.Mask"))
+(fp_circle (center -1.9753 2.0753) (end -1.8253 2.0753) (stroke (width 0.3) (type default)) (fill none) (layer "F.SilkS"))
+(model "${KIPRJMOD}/3dmodels/SOT23.step" (offset (xyz 0 0 0)) (scale (xyz 1 1 1)) (rotate (xyz 0 0 0))))

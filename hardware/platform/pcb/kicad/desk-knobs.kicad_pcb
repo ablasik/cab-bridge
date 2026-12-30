@@ -124,7 +124,7 @@
 			(outputdirectory "")
 		)
 	)
-	(footprint "dragon-knobs:H1"
+	(footprint "cabbridge-knobs:H1"
 		(layer "F.Cu")
 		(uuid "08e19c6a-b159-57b9-90a7-10999d18af93")
 		(transform
@@ -188,7 +188,7 @@
 		)
 		(embedded_fonts no)
 	)
-	(footprint "dragon-knobs:SW1"
+	(footprint "cabbridge-knobs:SW1"
 		(layer "F.Cu")
 		(uuid "27e7c7c0-0759-54a0-b97a-4414bc8571a9")
 		(transform
@@ -400,7 +400,7 @@
 			)
 		)
 	)
-	(footprint "dragon-knobs:H2"
+	(footprint "cabbridge-knobs:H2"
 		(layer "F.Cu")
 		(uuid "c48c0cc8-111d-571e-9ee0-0a2f702515bc")
 		(transform
@@ -464,7 +464,7 @@
 		)
 		(embedded_fonts no)
 	)
-	(footprint "dragon-knobs:SW2"
+	(footprint "cabbridge-knobs:SW2"
 		(layer "F.Cu")
 		(uuid "fa92447a-efb0-5f39-a9a4-5a080994b90c")
 		(transform
@@ -676,7 +676,7 @@
 			)
 		)
 	)
-	(footprint "dragon-knobs:R12"
+	(footprint "cabbridge-knobs:R12"
 		(layer "B.Cu")
 		(uuid "108f5e5e-32d3-53c1-9978-220b7490c8ec")
 		(transform
@@ -850,7 +850,7 @@
 			)
 		)
 	)
-	(footprint "dragon-knobs:C21"
+	(footprint "cabbridge-knobs:C21"
 		(layer "B.Cu")
 		(uuid "17088eeb-61de-573c-aeee-71e008d0275a")
 		(transform
@@ -1024,7 +1024,7 @@
 			)
 		)
 	)
-	(footprint "dragon-knobs:R23"
+	(footprint "cabbridge-knobs:R23"
 		(layer "B.Cu")
 		(uuid "234a0e92-8607-5285-aeef-e98c3e1a17dd")
 		(transform
@@ -1198,7 +1198,7 @@
 			)
 		)
 	)
-	(footprint "dragon-knobs:R13"
+	(footprint "cabbridge-knobs:R13"
 		(layer "B.Cu")
 		(uuid "27b99623-a9b6-5120-9429-e9e17b7c7bbe")
 		(transform
@@ -1372,7 +1372,7 @@
 			)
 		)
 	)
-	(footprint "dragon-knobs:C23"
+	(footprint "cabbridge-knobs:C23"
 		(layer "B.Cu")
 		(uuid "3bb742f6-7769-575e-b026-1dec16b2efeb")
 		(transform
@@ -1546,7 +1546,7 @@
 			)
 		)
 	)
-	(footprint "dragon-knobs:C13"
+	(footprint "cabbridge-knobs:C13"
 		(layer "B.Cu")
 		(uuid "3d301e79-b17a-56a9-8fd1-0421d0d29428")
 		(transform
@@ -1720,7 +1720,7 @@
 			)
 		)
 	)
-	(footprint "dragon-knobs:R21"
+	(footprint "cabbridge-knobs:R21"
 		(layer "B.Cu")
 		(uuid "3d998dc3-1d30-5eb5-8717-a500d788c1cf")
 		(transform
@@ -1894,7 +1894,7 @@
 			)
 		)
 	)
-	(footprint "dragon-knobs:R22"
+	(footprint "cabbridge-knobs:R22"
 		(layer "B.Cu")
 		(uuid "5b8b94fd-be69-5bad-b70c-21b34a7d49b5")
 		(transform
@@ -2068,7 +2068,7 @@
 			)
 		)
 	)
-	(footprint "dragon-knobs:C11"
+	(footprint "cabbridge-knobs:C11"
 		(layer "B.Cu")
 		(uuid "5ecf9b02-4d4b-5b92-bbc5-32b6b7080b13")
 		(transform
@@ -2242,7 +2242,7 @@
 			)
 		)
 	)
-	(footprint "dragon-knobs:J1"
+	(footprint "cabbridge-knobs:J1"
 		(layer "B.Cu")
 		(uuid "620bfc36-a02f-566e-9242-45054b614717")
 		(transform
@@ -2589,7 +2589,7 @@
 			)
 		)
 	)
-	(footprint "dragon-knobs:R71"
+	(footprint "cabbridge-knobs:R71"
 		(layer "B.Cu")
 		(uuid "8809e880-dffc-5179-b40f-f40c5214d456")
 		(transform
@@ -2763,7 +2763,7 @@
 			)
 		)
 	)
-	(footprint "dragon-knobs:R1"
+	(footprint "cabbridge-knobs:R1"
 		(layer "B.Cu")
 		(uuid "92013121-e34f-5767-9a6b-9679c3b3ce7e")
 		(transform
@@ -2937,7 +2937,7 @@
 			)
 		)
 	)
-	(footprint "dragon-knobs:C1"
+	(footprint "cabbridge-knobs:C1"
 		(layer "B.Cu")
 		(uuid "97c57284-7679-5235-9bc6-ee27e914725b")
 		(transform
@@ -3111,7 +3111,7 @@
 			)
 		)
 	)
-	(footprint "dragon-knobs:R2"
+	(footprint "cabbridge-knobs:R2"
 		(layer "B.Cu")
 		(uuid "ad628a04-53d2-55da-a606-6a364d8e570e")
 		(transform
@@ -3285,7 +3285,7 @@
 			)
 		)
 	)
-	(footprint "dragon-knobs:R11"
+	(footprint "cabbridge-knobs:R11"
 		(layer "B.Cu")
 		(uuid "b97e4743-0790-574b-bcba-72299d7cfe92")
 		(transform
@@ -3459,7 +3459,7 @@
 			)
 		)
 	)
-	(footprint "dragon-knobs:C22"
+	(footprint "cabbridge-knobs:C22"
 		(layer "B.Cu")
 		(uuid "be014aee-238b-552d-a8d7-935a225c8c53")
 		(transform
@@ -3633,7 +3633,7 @@
 			)
 		)
 	)
-	(footprint "dragon-knobs:C2"
+	(footprint "cabbridge-knobs:C2"
 		(layer "B.Cu")
 		(uuid "c7a87874-309d-592d-8188-86b0b259e650")
 		(transform
@@ -3807,7 +3807,7 @@
 			)
 		)
 	)
-	(footprint "dragon-knobs:U1"
+	(footprint "cabbridge-knobs:U1"
 		(layer "B.Cu")
 		(uuid "cbc5ab14-6ee8-5dc2-90f5-d91b3c4ca3df")
 		(transform
@@ -4021,7 +4021,7 @@
 			)
 		)
 	)
-	(footprint "dragon-knobs:D11"
+	(footprint "cabbridge-knobs:D11"
 		(layer "B.Cu")
 		(uuid "d54de7f1-5cf5-5697-9040-836ad2ddf9a1")
 		(transform
@@ -4226,7 +4226,7 @@
 			)
 		)
 	)
-	(footprint "dragon-knobs:C12"
+	(footprint "cabbridge-knobs:C12"
 		(layer "B.Cu")
 		(uuid "d667f968-c188-58d3-852d-c594c417f6c5")
 		(transform
@@ -4400,7 +4400,7 @@
 			)
 		)
 	)
-	(footprint "dragon-knobs:J2"
+	(footprint "cabbridge-knobs:J2"
 		(layer "B.Cu")
 		(uuid "e4996923-f052-5792-b451-9f22ea37057d")
 		(transform

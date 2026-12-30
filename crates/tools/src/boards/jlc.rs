@@ -812,7 +812,7 @@ mod tests {
     fn the_libraries_and_all_boards_agree() {
         for name in Name::ALL {
             let inputs = Inputs::new(name);
-            let file = kicad::projects().join(format!("dragon-{name}.kicad_sym"));
+            let file = kicad::projects().join(format!("cabbridge-{name}.kicad_sym"));
             let own = Node::read(&file).unwrap();
             for Entry { reference, line } in &inputs.symbols {
                 let master = own.every("symbol").find(|s| s.at(1) == reference).unwrap();
