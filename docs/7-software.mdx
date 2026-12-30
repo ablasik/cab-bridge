@@ -44,7 +44,7 @@ For every pull request and every push to `master`, GitHub runs the checks, the v
 
 Versions follow [SemVer](https://semver.org). The app has its version in `Cargo.toml`, the firmware has its own in `VERSION` of `crates/firmware/src/desk.rs`.
 
-1. Set the new version in `Cargo.toml`, run `cargo check`, then `cargo tool licenses` and `cargo tool check`.
+1. Set the new version in `Cargo.toml`, run `cargo check`, and `cargo update --workspace` in `crates/pico`, which has a lock file of its own. Then `cargo tool licenses` and `cargo tool check`.
 2. Commit it as `build: release 0.2.0`, push it and wait until the checks passed: the tag does not repeat them.
 3. `git tag v0.2.0 && git push origin v0.2.0`. The tag starts [release.yml](../.github/workflows/release.yml): it builds the installers for Windows, macOS (Apple silicon and Intel) and Linux and the firmware, and puts everything into a draft. A tag that differs from the version stops it before anything is built.
 4. Install the draft on each system, start the app, and flash the firmware.
