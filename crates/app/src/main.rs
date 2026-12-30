@@ -716,8 +716,9 @@ mod testing {
     use cab_bridge::state::{AppState, Bridge};
     use egui_kittest::Harness;
     use egui_kittest::wgpu::{create_render_state, default_wgpu_setup};
+    use egui_wgpu::wgpu::{Backends, PollType, PowerPreference};
     use egui_wgpu::{RendererOptions, WgpuSetup, WgpuSetupExisting};
-    use std::sync::LazyLock;
+    use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
 
     use super::*;
 
@@ -726,7 +727,17 @@ mod testing {
     /// The app opens the graphics driver once, so all tests share one too. Vulkan on Linux crashes when several come and go
     /// at the same time.
     static GRAPHICS: LazyLock<WgpuSetup> = LazyLock::new(|| {
-        let state = create_render_state(default_wgpu_setup(), RendererOptions::PREDICTABLE);
+        let mut setup = default_wgpu_setup();
+        if let WgpuSetup::CreateNew(new) = &mut setup {
+            // Without OpenGL, which only one thread may use.
+            new.instance_descriptor.backends = Backends::PRIMARY;
+            if cfg!(windows) {
+                // A graphics card where there is one: what Windows 11 24H2 draws with instead crashes at the scene.
+                new.native_adapter_selector = None;
+                new.power_preference = PowerPreference::HighPerformance;
+            }
+        }
+        let state = create_render_state(setup, RendererOptions::PREDICTABLE);
         WgpuSetup::Existing(WgpuSetupExisting {
             instance: state.instance,
             adapter: state.adapter,
@@ -735,8 +746,24 @@ mod testing {
         })
     });
 
+    /// Without a graphics card a processor draws all windows, and many at once take too much time and memory.
+    static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
+    thread_local! {
+        /// Until the end of the test, which has a thread of its own.
+        static TURN: MutexGuard<'static, ()> =
+            ONE_AT_A_TIME.lock().unwrap_or_else(PoisonError::into_inner);
+    }
+
+    /// Waits for all frames so far. A processor may need longer for them than the ten seconds that a picture waits.
+    fn finish_drawing() {
+        if let WgpuSetup::Existing(graphics) = &*GRAPHICS {
+            graphics.device.poll(PollType::wait_indefinitely()).unwrap();
+        }
+    }
+
     /// The Impuls at the desk, driving: connected, calibrated and with the game.
     pub fn window(language: Language, page: Page) -> Window {
+        TURN.with(|_| ());
         let mut prefs = Prefs::default();
         prefs.values.language = Some(language);
         let mut window = Harness::builder()
@@ -776,6 +803,7 @@ mod testing {
 
     /// Draws the window, and saves the picture into the folder `PICTURES` when that is set.
     pub fn picture(window: &mut Window, name: &str) -> image::RgbaImage {
+        finish_drawing();
         let picture = window.render().unwrap();
         if let Some(folder) = std::env::var_os("PICTURES") {
             let file = std::path::Path::new(&folder).join(format!("{name}.png"));
