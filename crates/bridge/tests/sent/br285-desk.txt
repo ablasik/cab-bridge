@@ -97,7 +97,7 @@ let go: physics_input_general/brake_releaser 0
 let go: nothing
 62 Hold speed pressed: physics_input_general/speed_ctrl 0
 let go: nothing
-all pressed at once: physics_input_general/security_system_button 1, physics_input_general/sanding_button 1, physics_input_general/horn_signal 1, physics_input_general/emergency_brake_button_flag 1, physics_input_general/brake_releaser 1, physics_input_general/direction_rq 1, physics_input_general/direction_rq 0, physics_input_general/direction_rq -1, physics_input_general/main_switch 1, physics_input_general/pantograph_set_rq 1, physics_input_traxx_e186/activation_handle 2, physics_input_general/spring_brake_rq 1, physics_input_general/speed_ctrl 2
+all pressed at once: physics_input_general/security_system_button 1, physics_input_general/sanding_button 1, physics_input_general/horn_signal 1, physics_input_general/emergency_brake_button_flag 1, physics_input_general/brake_releaser 1, physics_input_general/direction_rq 1, physics_input_general/direction_rq 0, physics_input_general/direction_rq -1, physics_input_general/main_switch 1, physics_input_general/pantograph_set_rq 1, physics_input_traxx_e186/activation_handle 2, physics_input_general/spring_brake_rq 1
 let go: physics_input_general/security_system_button -1, physics_input_general/sanding_button 0, physics_input_general/horn_signal 0, physics_input_general/emergency_brake_button_flag -1, physics_input_general/brake_releaser 0
 
 ## every function on the screen
@@ -108,7 +108,7 @@ Cruise mode Keep: physics_input_general/speed_ctrl 2
 Cruise mode Speed +: physics_input_general/speed_ctrl 3
 Cruise mode Vmax: physics_input_general/speed_ctrl 4
 a second later: physics_input_general/drive_handle 3, physics_input_general/main_brake 3, physics_input_general/light_pos 6
-Cab activation Off: physics_input_traxx_e186/activation_handle 0
+Cab activation Off: physics_input_traxx_e186/activation_handle 0, physics_input_general/speed_ctrl 0
 Cab activation Inactive: physics_input_traxx_e186/activation_handle 1
 Cab activation Cab A: physics_input_traxx_e186/activation_handle 2
 Cab activation Cab B: physics_input_traxx_e186/activation_handle 3
@@ -189,15 +189,15 @@ Local brake Full: physics_input_general/local_brake 4
 Wiper Mode 3: physics_input_general/wiper 3
 Cab light Desk: physics_input_general/cabin_light 2
 Signal lights High: physics_input_general/lights_power 4
-the desk goes silent: nothing
+the desk goes silent: physics_input_general/speed_ctrl 0
 
 ## the screen while the power is held
 levers in power: physics_input_general/drive_handle 3, physics_input_general/main_brake 3, physics_input_general/light_pos 6
 Cruise mode Off: physics_input_general/speed_ctrl 0
-Cruise mode Speed -: physics_input_general/speed_ctrl 1
-Cruise mode Keep: physics_input_general/speed_ctrl 2
-Cruise mode Speed +: physics_input_general/speed_ctrl 3
-Cruise mode Vmax: physics_input_general/speed_ctrl 4
+Cruise mode Speed -: nothing
+Cruise mode Keep: nothing
+Cruise mode Speed +: nothing
+Cruise mode Vmax: nothing
 a second later: physics_input_general/drive_handle 3, physics_input_general/main_brake 3, physics_input_general/light_pos 6
 Cab activation Off: physics_input_traxx_e186/activation_handle 0
 Cab activation Inactive: physics_input_traxx_e186/activation_handle 1

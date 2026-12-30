@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use super::{
     AxisMapping, ButtonFunction, ButtonMapping, ControlRole, DashboardGauge, LedMapping,
-    ScreenControl,
+    ScreenControl, to_game,
 };
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -48,6 +48,32 @@ impl ControllerProfile {
     /// The functions on the controller's screen, in the order of their slots.
     pub fn visible_controls(&self) -> impl Iterator<Item = &ScreenControl> {
         self.screen_controls.iter().filter(|c| !c.hidden)
+    }
+
+    /// What to send on this topic to take the power away. None where nothing gives power. A lever decides for its topic, without
+    /// one the values of the cruise control do.
+    pub fn power_off(&self, topic: &str) -> Option<f64> {
+        if let Some(lever) = self.axes.iter().find(|a| a.mqtt_topic == topic) {
+            return lever.power_off();
+        }
+        let cruise = Some(ControlRole::Cruise);
+        let buttons = self
+            .buttons
+            .iter()
+            .filter(|b| b.topics().any(|t| t == topic) && b.role_on(topic) == cruise);
+        let controls = self.screen_controls.iter();
+        let controls = controls.filter(|c| c.mqtt_topic == topic && c.role() == cruise);
+        let options = controls.flat_map(|c| &c.options).map(|o| o.value);
+        let values = buttons.flat_map(|b| [b.value_off, b.value_on]);
+        values.chain(options).reduce(f64::min)
+    }
+
+    /// Whether a value sent on this topic asks for power, or holds the power there is.
+    pub fn has_power(&self, topic: &str, sent: f32) -> bool {
+        if let Some(lever) = self.axes.iter().find(|a| a.mqtt_topic == topic) {
+            return lever.has_power(sent);
+        }
+        self.power_off(topic).is_some_and(|off| sent > to_game(off))
     }
 
     /// Whether a command on this topic changes the cab, wherever it comes from.

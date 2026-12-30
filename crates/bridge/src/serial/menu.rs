@@ -1,6 +1,6 @@
 //! Vehicle functions on the controller's screen. The profile lists them, the controller shows them
 //! and reports the knob, and the values are kept here because the game does not report inputs.
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap};
 use std::time::{Duration, Instant};
 
 use super::protocol::ScreenEvent;
@@ -87,16 +87,17 @@ impl ScreenMenu {
     }
 
     /// Power that was refused or taken away again is not shown: the control is off. `given` has the topics with power from here.
-    pub fn follow_power(&mut self, profile: &ControllerProfile, given: &HashSet<String>) {
+    pub fn follow_power(&mut self, profile: &ControllerProfile, given: &BTreeSet<String>) {
         self.sync(profile);
         for (control, chosen) in profile.visible_controls().zip(&mut self.chosen) {
             let topic = &control.mqtt_topic;
-            let lever = profile.axes.iter().find(|a| a.mqtt_topic == *topic);
-            let Some((lever, off)) = lever.and_then(|a| Some((a, a.power_off()?))) else {
+            let Some(off) = profile.power_off(topic) else {
                 continue;
             };
             let option = chosen.and_then(|o| control.options.get(o));
-            if option.is_some_and(|o| lever.has_power(to_game(o.value))) && !given.contains(topic) {
+            if option.is_some_and(|o| profile.has_power(topic, to_game(o.value)))
+                && !given.contains(topic)
+            {
                 *chosen = (control.options.iter()).position(|o| same_value(o.value, off));
             }
         }
@@ -262,7 +263,7 @@ mod tests {
         m.handle(event(slot, ScreenAction::Turn(6)), &p, now);
         let sent = m.handle(event(slot, ScreenAction::Press), &p, now);
         assert_eq!(sent, Some(send(&topic, 60.0)));
-        for (given, shown) in [(HashSet::from([topic]), "50%"), (HashSet::new(), "Off")] {
+        for (given, shown) in [(BTreeSet::from([topic]), "50%"), (BTreeSet::new(), "Off")] {
             m.follow_power(&p, &given);
             let line = m.lines(&p)[slot].clone();
             assert!(
