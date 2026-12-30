@@ -97,6 +97,5 @@ jobs:
                       `aarch64` or `arm64` in a name is for Apple silicon, `x64` or `amd64` for Intel and AMD.
 
                       `cabbridge-pico2w.uf2` is for a desk with a Pico 2 W, `cabbridge-pico2.uf2` for a Pico 2.
-                      For the modular desk check for BZ1, R83 and C63 before flashing. The pre-buzzer main r8 uses different pins.
 
                       The notices of all included software are in `cabbridge-notices.zip`.
