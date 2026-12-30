@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 use cab_bridge::models::ControllerProfile;
 
 use crate::app::App;
-use crate::desk::{Desk, memory};
+use crate::desk::{Desk, UsbPort, memory};
 use crate::game::Game;
 use crate::{sleep, wait};
 
@@ -396,10 +396,7 @@ fn manual_feel_blocks_usb(desk: &mut Desk) {
     assert_eq!(state["levers"][0]["status"], 4);
     assert_eq!(state["levers"][0]["value"], 8192);
     // Verify the actual USB frames as well. The HTTP view substitutes 8192 for a missing axis.
-    let mut port = serialport::new(desk.usb(), 0)
-        .timeout(Duration::from_millis(100))
-        .open_native()
-        .unwrap();
+    let mut port = desk.open_usb(Duration::from_millis(100));
     let mut data = [0; 4096];
     let mut frames = String::new();
     wait("drive axis withheld", Duration::from_secs(2), || {
@@ -508,7 +505,7 @@ fn custom_curve() -> String {
     desk.drive(0.0);
     desk.brake(0.0);
     desk.wait_levers(1);
-    let link = serialport::new(desk.usb(), 0).open_native().unwrap();
+    let link = desk.open_usb(Duration::from_millis(100));
     sleep(120);
     let before = config(&mut desk);
     let trial = curve_form(&mut desk, "trial");
@@ -587,7 +584,7 @@ fn new_feel_drops_curve(desk: &mut Desk) {
     assert_eq!(json(desk, "/api/state")["customMask"], 0);
 }
 
-fn closed_link_drops_curve(desk: &mut Desk, link: serialport::TTYPort) {
+fn closed_link_drops_curve(desk: &mut Desk, link: UsbPort) {
     let apply = curve_form(desk, "apply");
     assert_eq!(desk.ask(CURVE, &apply), "200 OK");
     sleep(120);
@@ -1478,17 +1475,16 @@ fn press_in_a_long_stall() -> String {
 /// A program keeps the USB port open and stops reading. The firmware alone has to forget a press.
 fn nobody_reads() -> String {
     let mut desk = Desk::new();
-    let port = serialport::new(desk.usb(), 0).timeout(Duration::from_millis(50));
-    let mut port = port.open_native().unwrap();
+    let mut port = desk.open_usb(Duration::from_millis(50));
     let function = cab_bridge::serial::protocol::with_checksum("$M,0,p,0,?,Test");
     // The screen forgets a function after three seconds.
-    let pause = |port: &mut serialport::TTYPort, ms: u64| {
+    let pause = |port: &mut UsbPort, ms: u64| {
         for _ in 0..ms / 250 {
             port.write_all(function.as_bytes()).unwrap();
             sleep(250);
         }
     };
-    let events = |port: &mut serialport::TTYPort| {
+    let events = |port: &mut UsbPort| {
         let (mut all, mut buf, start) = (Vec::new(), [0; 4096], Instant::now());
         while start.elapsed() < Duration::from_millis(500) {
             let n = port.read(&mut buf).unwrap_or(0);

@@ -100,7 +100,8 @@ pub fn build(lint: bool) -> Done {
                 .map(|p| format!("{flag}={}={}", p.here, p.there));
             maps.collect::<Vec<_>>().join(" ")
         };
-        let c = maps("-ffile-prefix-map");
+        // CMake writes the paths of Windows with this slash too.
+        let c = maps("-ffile-prefix-map").replace('\\', "/");
         run(command("cmake")
             // Forgets the places of an SDK that was there before.
             .args(["--fresh", "-G", "Ninja", "-S", FOLDER, "-B"])
@@ -198,7 +199,9 @@ pub fn virtual_desk(names: &[String]) -> Done {
     fs::create_dir_all(&out)?;
     let target =
         env::var_os("CARGO_TARGET_DIR").map_or_else(|| root().join("target"), PathBuf::from);
-    fs::copy(target.join("debug").join(PROGRAM), out.join("firmware"))?;
+    let named = |path: PathBuf| path.with_extension(env::consts::EXE_EXTENSION);
+    let built = named(target.join("debug").join(PROGRAM));
+    fs::copy(built, named(out.join("firmware")))?;
     run(command("cargo")
         .args(["run", "--quiet", "--locked", "-p", "cab-bridge"])
         .args(["--example", "virtual-desk", "--"])

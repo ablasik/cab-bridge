@@ -7,6 +7,9 @@
     reason = "a test ends at the first thing that no desk does"
 )]
 
+#[cfg_attr(unix, path = "cable_unix.rs")]
+#[cfg_attr(windows, path = "cable_windows.rs")]
+mod cable;
 mod hand;
 mod links;
 

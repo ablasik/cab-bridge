@@ -1,16 +1,11 @@
 //! The cable and the network of the desk: a serial port and a socket of this computer.
 
+use crate::cable::Port;
 use crate::say;
 use cab_bridge_simulator::bench::{Bench, StreamOrder, World};
-use rustix::event::{PollFd, PollFlags, Timespec, poll};
-use rustix::fs::{OFlags, fcntl_getfl, fcntl_setfl};
-use rustix::io::{FdFlags, fcntl_setfd};
-use rustix::pty::{OpenptFlags, grantpt, openpt, ptsname, unlockpt};
-use rustix::termios::{OptionalActions, tcgetattr, tcsetattr};
 use std::collections::VecDeque;
 use std::io::{ErrorKind, Read, Write};
 use std::net::{Ipv4Addr, Shutdown, TcpListener, TcpStream};
-use std::os::fd::OwnedFd;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
@@ -27,7 +22,7 @@ pub fn carry(bench: &Bench, ended: &AtomicBool) {
                 world.cable.incoming.clear();
                 world.cable.outgoing.clear();
             } else {
-                let port = port.get_or_insert_with(|| plug_in().expect("a serial port"));
+                let port = port.get_or_insert_with(|| Port::plug_in().expect("a serial port"));
                 carry_cable(port, &mut world);
             }
             network.carry(&mut world);
@@ -36,49 +31,19 @@ pub fn carry(bench: &Bench, ended: &AtomicBool) {
     }
 }
 
-fn plug_in() -> rustix::io::Result<OwnedFd> {
-    let port = openpt(OpenptFlags::RDWR | OpenptFlags::NOCTTY)?;
-    grantpt(&port)?;
-    unlockpt(&port)?;
-    fcntl_setfd(&port, FdFlags::CLOEXEC)?;
-    fcntl_setfl(&port, fcntl_getfl(&port)? | OFlags::NONBLOCK)?;
-    // On macOS a port nobody has opened yet has no settings. The app makes them when it opens the port.
-    if let Ok(mut raw) = tcgetattr(&port) {
-        raw.make_raw();
-        tcsetattr(&port, OptionalActions::Now, &raw)?;
-    }
-    say(&format!(
-        "usb {}",
-        ptsname(&port, vec![])?.to_string_lossy()
-    ));
-    Ok(port)
-}
-
-/// Whether somebody has the port open.
-fn is_open(port: &OwnedFd) -> bool {
-    let mut asked = [PollFd::new(port, PollFlags::IN | PollFlags::OUT)];
-    let now = Timespec {
-        tv_sec: 0,
-        tv_nsec: 0,
-    };
-    let [state] = &mut asked;
-    poll(std::slice::from_mut(state), Some(&now)).is_ok()
-        && !state.revents().intersects(PollFlags::HUP | PollFlags::NVAL)
-}
-
-fn carry_cable(port: &OwnedFd, world: &mut World) {
+fn carry_cable(port: &mut Port, world: &mut World) {
     let cable = &mut world.cable;
-    cable.open = is_open(port);
+    cable.open = port.is_open();
     if cable.incoming.is_empty() {
         let mut bytes = [0; 256];
-        if let Ok(got) = rustix::io::read(port, &mut bytes) {
+        if let Ok(got) = port.read(&mut bytes) {
             cable.incoming.extend(bytes.iter().take(got));
         }
     }
     // What the PC takes leaves the 256 bytes of the USB library.
     let waiting = cable.outgoing.make_contiguous();
     if !waiting.is_empty()
-        && let Ok(gone) = rustix::io::write(port, waiting)
+        && let Ok(gone) = port.write(waiting)
     {
         cable.outgoing.drain(..gone);
     }

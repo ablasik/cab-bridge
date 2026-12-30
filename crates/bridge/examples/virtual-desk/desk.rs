@@ -19,6 +19,12 @@ fn file(name: &str) -> PathBuf {
     PathBuf::from(dir).join(name)
 }
 
+/// The cable to the desk. Windows has no serial port without a driver, so it is a socket there.
+#[cfg(unix)]
+pub type UsbPort = serialport::TTYPort;
+#[cfg(windows)]
+pub type UsbPort = std::net::TcpStream;
+
 pub struct Desk {
     process: Child,
     panel: bool,
@@ -93,7 +99,8 @@ impl Desk {
     }
 
     fn start(flash: &PathBuf, clock: u32, panel: bool) -> Child {
-        let mut command = Command::new(file("firmware"));
+        let mut command =
+            Command::new(file("firmware").with_extension(std::env::consts::EXE_EXTENSION));
         command
             .arg(flash)
             .arg(clock.to_string())
@@ -165,6 +172,29 @@ impl Desk {
             self.heard("usb ").is_some()
         });
         self.heard("usb ").unwrap()
+    }
+    /// Opens it as a program of the PC does. Reading waits so long.
+    pub fn open_usb(&self, wait: Duration) -> UsbPort {
+        #[cfg(unix)]
+        return serialport::new(self.usb(), 0)
+            .timeout(wait)
+            .open_native()
+            .unwrap();
+        #[cfg(windows)]
+        {
+            use socket2::{Domain, Socket, Type};
+            let socket = Socket::new(Domain::IPV4, Type::STREAM, None).unwrap();
+            socket.set_recv_buffer_size(1024).unwrap();
+            socket.set_send_buffer_size(4096).unwrap();
+            let place: std::net::SocketAddr = self.usb().parse().unwrap();
+            socket.connect(&place.into()).unwrap();
+            socket.set_tcp_nodelay(true).unwrap();
+            socket.set_read_timeout(Some(wait)).unwrap();
+            socket
+                .set_write_timeout(Some(Duration::from_millis(100)))
+                .unwrap();
+            socket.into()
+        }
     }
     pub fn forget_usb(&self) {
         self.lines
@@ -291,6 +321,17 @@ impl Desk {
 
 pub fn memory(process: u32) -> u64 {
     let _one = crate::START.lock().unwrap();
+    if cfg!(windows) {
+        // "firmware.exe","1234","Console","1","3,696 K", and the numbers as the country writes them.
+        let out = Command::new("tasklist")
+            .args(["/nh", "/fo", "csv", "/fi", &format!("PID eq {process}")])
+            .output()
+            .unwrap();
+        let line = String::from_utf8_lossy(&out.stdout);
+        let size = line.trim().rsplit("\",\"").next().unwrap();
+        let digits: String = size.chars().filter(char::is_ascii_digit).collect();
+        return digits.parse().unwrap();
+    }
     let out = Command::new("ps")
         .args(["-o", "rss=", "-p", &process.to_string()])
         .output()

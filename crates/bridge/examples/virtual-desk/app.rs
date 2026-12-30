@@ -61,8 +61,7 @@ impl App {
     }
 
     pub fn connect_usb(&self, desk: &Desk) {
-        let port = serialport::new(desk.usb(), 0).timeout(Duration::from_millis(100));
-        let port = port.open_native().unwrap();
+        let port = desk.open_usb(Duration::from_millis(100));
         self.attach(Box::new(port), "usb");
     }
 

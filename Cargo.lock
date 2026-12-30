@@ -660,6 +660,7 @@ dependencies = [
  "serde",
  "serde_json",
  "serialport",
+ "socket2",
  "thiserror 2.0.27",
  "tracing",
  "zerocopy",
@@ -749,6 +750,7 @@ dependencies = [
  "cab-bridge-firmware",
  "rustix 1.1.7",
  "serde_json",
+ "socket2",
 ]
 
 [[package]]

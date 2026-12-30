@@ -17,5 +17,8 @@ cab-bridge-firmware = { path = "../firmware" }
 [target.'cfg(unix)'.dependencies]
 rustix = { version = "1.1.7", features = ["pty", "termios", "fs", "event", "stdio"] }
 
+[target.'cfg(windows)'.dependencies]
+socket2 = { version = "0.6", features = ["all"] }
+
 [dev-dependencies]
 serde_json = "1.0.157"
