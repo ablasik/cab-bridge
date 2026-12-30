@@ -32,9 +32,31 @@ pub fn package() -> Done {
         "macos" => "app,dmg",
         _ => "deb,appimage",
     };
+    if formats.contains("appimage") {
+        app_run()?;
+    }
     run(command(&program.to_string_lossy())
         .args(["--release", "--packages", "cab-bridge-app"])
         .args(["--formats", formats]))
+}
+
+/// Fetches the start program of an `AppImage` before cargo-packager does: that one gives it a mode with which only its owner may
+/// run it, and appimagetool refuses such a file.
+fn app_run() -> Done {
+    let cache = std::env::var_os("XDG_CACHE_HOME").map_or_else(
+        || PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".cache"),
+        PathBuf::from,
+    );
+    let name = format!("AppRun-{}", std::env::consts::ARCH);
+    let file = cache.join(".cargo-packager/AppImage").join(&name);
+    run(command("curl")
+        .args(["--fail", "--silent", "--show-error", "--location"])
+        .args(["--create-dirs", "--output"])
+        .arg(&file)
+        .arg(format!(
+            "https://github.com/tauri-apps/binary-releases/releases/download/apprun-old/{name}"
+        )))?;
+    run(command("chmod").arg("755").arg(&file))
 }
 
 /// What a release passes on, in alphabetical order.
