@@ -1,12 +1,11 @@
 //! Vehicle functions on the controller's screen. The profile lists them, the controller shows them
 //! and reports the knob, and the values are kept here because the game does not report inputs.
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::time::{Duration, Instant};
 
 use super::protocol::ScreenEvent;
 use super::telemetry::plain;
-use crate::models::same_value;
-use crate::models::{ControlType, ControllerProfile, ScreenControl};
+use crate::models::{ControlType, ControllerProfile, ScreenControl, same_value, to_game};
 use crate::mqtt::unreported;
 
 /// What the firmware keeps (crates/firmware/src/telemetry.rs).
@@ -79,11 +78,26 @@ impl ScreenMenu {
             if control.control_type != ControlType::Momentary
                 && unreported(profile).any(|b| b.topics().any(|t| t == topic))
                 && let Some(value) = sent.get(topic)
-                && let Some(option) = (control.options.iter()).position(|o| {
-                    same_value(crate::models::to_game(o.value).into(), (*value).into())
-                })
+                && let Some(option) = (control.options.iter())
+                    .position(|o| same_value(to_game(o.value).into(), (*value).into()))
             {
                 *chosen = Some(option);
+            }
+        }
+    }
+
+    /// Power that was refused or taken away again is not shown: the control is off. `given` has the topics with power from here.
+    pub fn follow_power(&mut self, profile: &ControllerProfile, given: &HashSet<String>) {
+        self.sync(profile);
+        for (control, chosen) in profile.visible_controls().zip(&mut self.chosen) {
+            let topic = &control.mqtt_topic;
+            let lever = profile.axes.iter().find(|a| a.mqtt_topic == *topic);
+            let Some((lever, off)) = lever.and_then(|a| Some((a, a.power_off()?))) else {
+                continue;
+            };
+            let option = chosen.and_then(|o| control.options.get(o));
+            if option.is_some_and(|o| lever.has_power(to_game(o.value))) && !given.contains(topic) {
+                *chosen = (control.options.iter()).position(|o| same_value(o.value, off));
             }
         }
     }
@@ -232,6 +246,29 @@ mod tests {
         for (value, shown) in [(1.0, "On"), (-1.0, "Off")] {
             m.follow_buttons(&p, &HashMap::from([("a/active_cab".into(), value)]));
             assert_eq!(m.lines(&p)[0], format!("$M,0,p,0,{shown},Heating"));
+        }
+    }
+
+    #[test]
+    fn power_that_was_taken_away_is_shown_as_off() {
+        let json = include_str!("../../../../profiles/dragon2-desk.json");
+        let p: ControllerProfile = serde_json::from_str(json).unwrap();
+        let cruise = |c: &&ScreenControl| c.label == "Cruise control";
+        let topic = p.visible_controls().find(cruise).unwrap();
+        let topic = topic.mqtt_topic.clone();
+        let slot = p.visible_controls().position(|c| cruise(&c)).unwrap();
+        let (mut m, now) = (ScreenMenu::default(), Instant::now());
+        m.handle(event(slot, ScreenAction::Edit), &p, now);
+        m.handle(event(slot, ScreenAction::Turn(6)), &p, now);
+        let sent = m.handle(event(slot, ScreenAction::Press), &p, now);
+        assert_eq!(sent, Some(send(&topic, 60.0)));
+        for (given, shown) in [(HashSet::from([topic]), "50%"), (HashSet::new(), "Off")] {
+            m.follow_power(&p, &given);
+            let line = m.lines(&p)[slot].clone();
+            assert!(
+                line.ends_with(&format!(",{shown},Cruise control")),
+                "{line}"
+            );
         }
     }
 

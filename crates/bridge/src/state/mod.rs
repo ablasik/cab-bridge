@@ -73,6 +73,8 @@ pub struct AppState {
     pub switched_on: HashSet<String>,
     /// Drive levers that stay without power after a lost link, until they pass through zero.
     pub drive_held: HashSet<String>,
+    /// Topics of the levers that got power from the desk's screen. `mqtt_sent` knows only what the levers gave.
+    pub screen_power: HashSet<String>,
     /// When to send every lever again, because another cab is active.
     pub resend_levers: Option<std::time::Instant>,
     pub bridge_mode: BridgeMode,
@@ -121,6 +123,7 @@ impl Default for AppState {
             last_buttons: None,
             switched_on: HashSet::new(),
             drive_held: HashSet::new(),
+            screen_power: HashSet::new(),
             resend_levers: None,
             bridge_mode: BridgeMode::default(),
             language: Language::default(),

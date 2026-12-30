@@ -157,6 +157,7 @@ impl Screen {
                 let own = mqtt::own_lamps(s);
                 lines.extend(telemetry::lines(profile, &s.simulator_state, own));
                 self.menu.follow_buttons(profile, &s.mqtt_sent);
+                self.menu.follow_power(profile, &s.screen_power);
                 lines.extend(self.menu.lines(profile));
                 positions = telemetry::positions(profile, controls);
             }
@@ -477,7 +478,7 @@ impl SerialReader {
         if let Some(profile) = s.active_profile.as_ref().filter(|_| s.mqtt_connected)
             && let Some(Command { topic, value }) =
                 self.screen.menu.handle(event, profile, (self.now)())
-            && mqtt::send(&mut s, &topic, value)
+            && mqtt::send_from_screen(&mut s, &topic, value)
         {
             mqtt::switched_on_screen(&mut s, &topic, value);
         }

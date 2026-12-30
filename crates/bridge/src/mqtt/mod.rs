@@ -56,6 +56,7 @@ pub fn restart(app: &Bridge) {
     s.last_buttons = None;
     s.switched_on.clear();
     s.drive_held.clear();
+    s.screen_power.clear();
     s.resend_levers = None;
     s.simulator_state = SimulatorState::default();
     emit_connected(app, false);
@@ -182,6 +183,7 @@ fn connected(s: &mut AppState) {
     });
     s.last_buttons = None;
     s.switched_on.clear();
+    s.screen_power.clear();
     cab_changed(s);
     s.mqtt_connected = true;
 }
@@ -241,6 +243,7 @@ pub fn publish(s: &mut AppState, controls: &ControllerState) {
             && try_send(client, &axis.mqtt_topic, to_game(off))
         {
             s.mqtt_sent.insert(axis.mqtt_topic.clone(), to_game(off));
+            s.screen_power.remove(&axis.mqtt_topic);
         }
     }
     let mut cab = false;
@@ -359,6 +362,22 @@ pub fn send(s: &mut AppState, topic: &str, value: f64) -> bool {
     sent
 }
 
+/// Send what the driver chose on the desk's screen. No power while a lever still has to go to zero.
+pub fn send_from_screen(s: &mut AppState, topic: &str, value: f64) -> bool {
+    let mut axes = s.active_profile.iter().flat_map(|p| &p.axes);
+    let power = axes.any(|a| a.mqtt_topic == topic && a.has_power(to_game(value)));
+    if power && waits_for_zero(s, &s.controller_state) {
+        return false;
+    }
+    let sent = send(s, topic, value);
+    if sent && power {
+        s.screen_power.insert(topic.to_owned());
+    } else if sent {
+        s.screen_power.remove(topic);
+    }
+    sent
+}
+
 /// Whether a button is an emergency brake on this topic. On some vehicles that is a position of a lever.
 fn brakes(profile: &ControllerProfile, button: &ButtonMapping, topic: &str) -> bool {
     let mut levers = profile.axes.iter().filter(|a| a.mqtt_topic == topic);
@@ -388,7 +407,8 @@ pub fn link_lost(s: &mut AppState) {
         };
         s.drive_held.insert(axis.mqtt_topic.clone());
         let sent = s.mqtt_sent.get(&axis.mqtt_topic);
-        if sent.is_some_and(|v| axis.has_power(*v)) {
+        let from_screen = s.screen_power.remove(&axis.mqtt_topic);
+        if from_screen || sent.is_some_and(|v| axis.has_power(*v)) {
             changes.push((axis.mqtt_topic.clone(), off));
         }
     }
@@ -1150,6 +1170,57 @@ mod tests {
         assert_eq!(s.mqtt_sent[&drive], 43.0);
         link_lost(&mut s);
         assert_eq!(s.mqtt_sent[&drive], 0.0);
+    }
+
+    /// Dragon 2 with the lever `drive`, and the cruise control only on the screen.
+    fn cruising(drive: i32) -> ControllerState {
+        frame(drive, 0)
+    }
+    const CRUISE: &str = "physics_input_general/speed_ctrl";
+
+    #[test]
+    fn the_screen_gives_no_power_before_the_lever_was_at_zero() {
+        let (mut s, _connection) = playing("dragon2-desk");
+        connected(&mut s);
+        s.controller_state = cruising(16383);
+        publish(&mut s, &cruising(16383));
+        assert!(!send_from_screen(&mut s, CRUISE, 60.0));
+        // Off is no power.
+        assert!(send_from_screen(&mut s, CRUISE, -1.0));
+        s.controller_state = cruising(8192);
+        publish(&mut s, &cruising(8192));
+        assert!(send_from_screen(&mut s, CRUISE, 60.0));
+    }
+
+    #[test]
+    fn a_lost_link_takes_back_the_power_from_the_screen() {
+        let (mut s, _connection) = playing("dragon2-desk");
+        s.controller_state = cruising(8192);
+        publish(&mut s, &cruising(8192));
+        assert!(send_from_screen(&mut s, CRUISE, 60.0));
+        // There is no lever for it, and that alone does not switch it off.
+        publish(&mut s, &cruising(8192));
+        assert!(s.screen_power.contains(CRUISE));
+        assert_eq!(s.mqtt_sent.get(CRUISE), None);
+        link_lost(&mut s);
+        assert_eq!(s.mqtt_sent.get(CRUISE), Some(&-1.0));
+        assert!(s.screen_power.is_empty());
+    }
+
+    #[test]
+    fn the_screen_works_the_brakes_while_the_power_is_held() {
+        let (mut s, _connection) = playing("elf-desk");
+        connected(&mut s);
+        s.controller_state = frame(16383, 0);
+        publish(&mut s, &frame(16383, 0));
+        assert!(waits_for_zero(&s, &s.controller_state));
+        assert!(send_from_screen(
+            &mut s,
+            "physics_input_general/main_brake",
+            4.0
+        ));
+        link_lost(&mut s);
+        assert_eq!(s.mqtt_sent.get("physics_input_general/main_brake"), None);
     }
 
     /// What every desk needs to stop, whatever the vehicle calls it.
