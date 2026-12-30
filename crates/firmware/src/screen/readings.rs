@@ -68,7 +68,7 @@ impl Screen {
         };
         let link = StatusLine {
             icon: &LINK_24,
-            title: "DragonBridge",
+            title: "CabBridge",
             value,
             color: if links.any() { SUCCESS } else { WARNING },
         };

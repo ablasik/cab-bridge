@@ -7,11 +7,11 @@ mod tests_panel;
 pub use tests_panel::Panel;
 
 use crate::i18n::Value;
-use dragon_bridge::serial::wifi;
-use dragon_bridge::state::Bridge;
-use dragon_bridge_scene::Side;
-use dragon_bridge_ui as kit;
-use dragon_bridge_ui::Choice;
+use cab_bridge::serial::wifi;
+use cab_bridge::state::Bridge;
+use cab_bridge_scene::Side;
+use cab_bridge_ui as kit;
+use cab_bridge_ui::Choice;
 use egui::{RichText, Sense, Stroke, Ui, UiBuilder, pos2, vec2};
 use egui_lucide::Lucide;
 
@@ -20,7 +20,7 @@ use crate::live::{Link, View};
 use crate::page::{Content, Cx, Page};
 use crate::twin;
 use crate::widgets::{Panels, heading, icon, jump, note, side_name, split_panel};
-use dragon_bridge_ui::Palette;
+use cab_bridge_ui::Palette;
 
 /// The margin the window leaves round a page.
 const MARGIN: f32 = 28.0;
@@ -112,7 +112,7 @@ fn controller_row(ui: &mut Ui, v: &View) {
     if v.wireless() {
         hint += " ";
         hint += tr(
-            "It asks for a name and a password: dragonbridge, and what the desk shows on its page Status.",
+            "It asks for a name and a password: cabbridge, and what the desk shows on its page Status.",
         );
     }
     let row = ui.horizontal(|ui| {

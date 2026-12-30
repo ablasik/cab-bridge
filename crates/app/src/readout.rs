@@ -2,7 +2,7 @@
 
 use crate::i18n::Language;
 use crate::number::index;
-use dragon_bridge::models::{AXIS_CENTER, AxisMapping, ControllerProfile, place_on_axis};
+use cab_bridge::models::{AXIS_CENTER, AxisMapping, ControllerProfile, place_on_axis};
 
 use crate::lever::travel;
 
@@ -25,7 +25,7 @@ pub struct Step {
     pub count: usize,
 }
 
-/// `raw` is 0 to [`dragon_bridge::models::AXIS_MAX`], or -1 without a calibrated lever.
+/// `raw` is 0 to [`cab_bridge::models::AXIS_MAX`], or -1 without a calibrated lever.
 pub fn read_lever(
     axis: Option<&AxisMapping>,
     raw: i32,

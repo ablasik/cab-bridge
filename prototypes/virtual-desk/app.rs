@@ -1,15 +1,15 @@
-//! DragonBridge without its window, and the cable to the desk, which can be bad.
+//! CabBridge without its window, and the cable to the desk, which can be bad.
 use std::io::{Error, ErrorKind, Read, Write};
 use std::net::TcpStream;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, MutexGuard};
 use std::time::Duration;
 
-use dragon_bridge::commands::{bridge, profile, serial};
-use dragon_bridge::profile::ProfileDirs;
-use dragon_bridge::serial::reader::Link;
-use dragon_bridge::serial::wifi::WifiStream;
-use dragon_bridge::state::{AppState, Bridge};
+use cab_bridge::commands::{bridge, profile, serial};
+use cab_bridge::profile::ProfileDirs;
+use cab_bridge::serial::reader::Link;
+use cab_bridge::serial::wifi::WifiStream;
+use cab_bridge::state::{AppState, Bridge};
 
 use crate::desk::Desk;
 use crate::wait;
@@ -35,7 +35,7 @@ impl App {
             mqtt_port: game_port,
             profile_dirs: ProfileDirs {
                 user: settings.join("profiles"),
-                bundled: dragon_bridge::profile::profiles_dir(),
+                bundled: cab_bridge::profile::profiles_dir(),
             },
             settings_dir: settings.clone(),
             ..Default::default()
@@ -80,7 +80,7 @@ impl App {
     }
 
     /// Port 7070 with some password.
-    pub fn knock(desk: &Desk, key: &str) -> dragon_bridge::error::Result<WifiStream> {
+    pub fn knock(desk: &Desk, key: &str) -> cab_bridge::error::Result<WifiStream> {
         let socket = TcpStream::connect(("127.0.0.1", desk.stream())).unwrap();
         let mut stream = WifiStream::new(socket).unwrap();
         stream.log_in(key).map(|()| stream)
@@ -136,7 +136,7 @@ impl Drop for App {
         // Ends the threads.
         self.disconnect();
         // The test is over: what cannot be switched off or removed changes no result.
-        bridge::set_bridge_mode(dragon_bridge::settings::BridgeMode::Disabled, &self.bridge);
+        bridge::set_bridge_mode(cab_bridge::settings::BridgeMode::Disabled, &self.bridge);
         drop(std::fs::remove_dir_all(&self.settings));
     }
 }

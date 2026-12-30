@@ -76,7 +76,7 @@ impl Page<'_> {
         html! {
             h3 { (self.t("Password of the desk")) }
             p { (self.t("Name")) ": " b { (HOST) } ", " (self.t("password")) ": " b { (self.saved.network.key) } }
-            (self.hint("A browser on your Wi-Fi asks for both. DragonBridge learns the password by itself when the DATA cable is plugged in once."))
+            (self.hint("A browser on your Wi-Fi asks for both. CabBridge learns the password by itself when the DATA cable is plugged in once."))
             p { button type="button" hx-post="/wifi/key" hx-target="#wifi" hx-swap="outerHTML" hx-confirm=(self.t("Make a new password? Every computer that uses Wi-Fi then needs the DATA cable once more.")) { (self.t("New password")) } }
         }
     }
@@ -158,12 +158,12 @@ impl Page<'_> {
                 " " span .hint.num { (address) }
             }
             @if view.setup {
-                p .warn { (self.t("Done. Connect this phone to the same network and open http://dragonbridge.local. The desk now ends its own network.")) }
+                p .warn { (self.t("Done. Connect this phone to the same network and open http://cabbridge.local. The desk now ends its own network.")) }
             } @else {
-                (self.hint("This page is now also at http://dragonbridge.local, and DragonBridge can connect without a cable."))
+                (self.hint("This page is now also at http://cabbridge.local, and CabBridge can connect without a cable."))
                 p .row {
                     button type="button" hx-get="/wifi?choose=1" hx-target="#wifi" hx-swap="outerHTML" { (self.t("Change the network")) }
-                    button type="button" hx-post="/wifi/forget" hx-target="#wifi" hx-swap="outerHTML" hx-confirm=(self.t("Forget this network? DragonBridge then needs the cable.")) { (self.t("Forget")) }
+                    button type="button" hx-post="/wifi/forget" hx-target="#wifi" hx-swap="outerHTML" hx-confirm=(self.t("Forget this network? CabBridge then needs the cable.")) { (self.t("Forget")) }
                 }
             }
         }

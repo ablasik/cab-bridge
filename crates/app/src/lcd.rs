@@ -3,9 +3,9 @@
 use std::fmt::Write as _;
 use std::sync::{Arc, LazyLock};
 
-use dragon_bridge_brand::DARK;
-use dragon_bridge_ui::fonts::{PLEX_MONO, PLEX_SANS};
-use dragon_bridge_ui::rgb;
+use cab_bridge_brand::DARK;
+use cab_bridge_ui::fonts::{PLEX_MONO, PLEX_SANS};
+use cab_bridge_ui::rgb;
 use egui::Color32;
 use resvg::{tiny_skia, usvg};
 

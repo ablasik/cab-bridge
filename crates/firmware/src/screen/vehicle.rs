@@ -1,4 +1,4 @@
-//! The functions of the vehicle that `DragonBridge` offers.
+//! The functions of the vehicle that `CabBridge` offers.
 
 use super::{Action, CARD, FOOT, PlaceInList, Screen, Scrolled, TOP, moved};
 use crate::assets::{
@@ -109,7 +109,7 @@ impl Screen {
         self.vehicle.step = Step::Browse;
     }
 
-    /// Tells `DragonBridge` what the driver did: E = start choosing, T = turn, P = press, B = cancel.
+    /// Tells `CabBridge` what the driver did: E = start choosing, T = turn, P = press, B = cancel.
     pub(super) fn use_vehicle<P: Platform>(&mut self, desk: &mut Desk<P>, action: KnobAction) {
         let at = self.vehicle.selected;
         let count = desk.telemetry.controls().count();
@@ -144,7 +144,7 @@ impl Screen {
                 }
             }
             KnobAction::Held => {
-                // A choice that waits for its confirmation is still open in DragonBridge.
+                // A choice that waits for its confirmation is still open in CabBridge.
                 if choosing || (confirming && control.choice) {
                     desk.send_line(format_args!("$E,{at},B"));
                 }
@@ -240,10 +240,7 @@ impl Screen {
         let (title, hint) = if playing {
             (
                 desk.say("Brak funkcji", "No controls"),
-                desk.say(
-                    "Sprawdź Ekran w DragonBridge",
-                    "Check Screen in DragonBridge",
-                ),
+                desk.say("Sprawdź Ekran w CabBridge", "Check Screen in CabBridge"),
             )
         } else if desk.links().any() {
             (
@@ -255,7 +252,7 @@ impl Screen {
             )
         } else {
             (
-                desk.say("Czekam na DragonBridge", "Waiting for DragonBridge"),
+                desk.say("Czekam na CabBridge", "Waiting for CabBridge"),
                 desk.say("Połącz pulpit w aplikacji", "Connect the desk in the app"),
             )
         };

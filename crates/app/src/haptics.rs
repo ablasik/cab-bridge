@@ -2,14 +2,14 @@
 
 use std::ops::RangeInclusive;
 
-use dragon_bridge_ui as kit;
+use cab_bridge_ui as kit;
 use egui::{Align, Event, Key, Layout, Modifiers, RichText, Ui, UiBuilder};
 use egui_lucide::Lucide;
 
-use dragon_bridge::commands::controller::{Curve, CurveCommand, CurveRequest, export_curve};
-use dragon_bridge::error::BridgeError;
-use dragon_bridge::state::Bridge;
-use dragon_bridge_scene::Side;
+use cab_bridge::commands::controller::{Curve, CurveCommand, CurveRequest, export_curve};
+use cab_bridge::error::BridgeError;
+use cab_bridge::state::Bridge;
+use cab_bridge_scene::Side;
 
 use crate::haptics_controls::{self as controls, numeric};
 use crate::haptics_curve::{
@@ -23,7 +23,7 @@ use crate::i18n::tr;
 use crate::live::{Link, View};
 use crate::page::{Content, CurveStart, Cx};
 use crate::{feels, twin, widgets};
-use dragon_bridge_ui::Palette;
+use cab_bridge_ui::Palette;
 
 #[path = "haptics_sheet.rs"]
 mod sheet;

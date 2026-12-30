@@ -4,7 +4,7 @@ use crate::assets::{COVERAGE, FONT_16, FONT_19, FONT_22, FONT_26, FONT_32, FONT_
 use crate::picture::{HEIGHT, WIDTH};
 use crate::text::{POLISH, POLISH_LETTERS, glyphs};
 use alloc::vec::Vec;
-use dragon_bridge_brand::DARK;
+use cab_bridge_brand::DARK;
 
 /// RGB565, high byte first.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

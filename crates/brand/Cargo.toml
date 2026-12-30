@@ -1,5 +1,5 @@
 [package]
-name = "dragon-bridge-brand"
+name = "cab-bridge-brand"
 description = "The logo and the colours, one source for the app, the website and the desk"
 version.workspace = true
 edition.workspace = true

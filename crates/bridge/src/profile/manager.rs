@@ -13,11 +13,7 @@ pub fn profiles_dir() -> PathBuf {
     let mut dir = exe.parent().map_or_default(Path::to_path_buf);
     for _ in 0..6 {
         // Beside the program on Windows, then the places in an app of macOS and in a package of Linux.
-        for place in [
-            "profiles",
-            "Resources/profiles",
-            "lib/dragon-bridge/profiles",
-        ] {
+        for place in ["profiles", "Resources/profiles", "lib/cab-bridge/profiles"] {
             let candidate = dir.join(place);
             if candidate.is_dir() {
                 return candidate;
@@ -197,7 +193,7 @@ mod tests {
 
     #[test]
     fn an_edited_copy_hides_the_bundled_profile() {
-        let root = std::env::temp_dir().join(format!("dragonbridge-test-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("cabbridge-test-{}", std::process::id()));
         let dirs = ProfileDirs {
             user: root.join("user"),
             bundled: root.join("bundled"),

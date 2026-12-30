@@ -1,4 +1,4 @@
-//! Writes the website: `cargo run --release -p dragon-bridge-site [folder]`, else into build/site.
+//! Writes the website: `cargo run --release -p cab-bridge-site [folder]`, else into build/site.
 //!
 //! The pages and the documentation are plain HTML. Only the build guide and the configurator run in the browser, from
 //! crates/web.
@@ -12,7 +12,7 @@ use std::path::{Component, Path, PathBuf};
 use std::process::Command;
 use std::{env, fs};
 
-use dragon_bridge_brand::{CAB, DARK, LIGHT, MARK};
+use cab_bridge_brand::{CAB, DARK, LIGHT, MARK};
 
 type Error = Box<dyn std::error::Error>;
 
@@ -72,7 +72,7 @@ fn web() -> Result<BTreeMap<String, Vec<u8>>, Error> {
     let target = Path::new(ROOT).join("target/web");
     let done = Command::new(env::var_os("CARGO").unwrap_or_else(|| "cargo".into()))
         .current_dir(ROOT)
-        .args(["build", "--locked", "--package", "dragon-bridge-web"])
+        .args(["build", "--locked", "--package", "cab-bridge-web"])
         .args(["--target", "wasm32-unknown-unknown", "--profile", "web"])
         .arg("--target-dir")
         .arg(&target)
@@ -80,7 +80,7 @@ fn web() -> Result<BTreeMap<String, Vec<u8>>, Error> {
     if !done.success() {
         return Err("the part for the browser did not build, see above".into());
     }
-    let made = target.join("wasm32-unknown-unknown/web/dragon_bridge_web.wasm");
+    let made = target.join("wasm32-unknown-unknown/web/cab_bridge_web.wasm");
     let folder = target.join("site");
     if folder.exists() {
         fs::remove_dir_all(&folder)?;
@@ -171,7 +171,7 @@ fn publish(out: &Path, files: &BTreeMap<String, Vec<u8>>) -> Result<(), Error> {
 }
 
 fn main() -> Result<(), Error> {
-    dragon_bridge_web::data::check()?;
+    cab_bridge_web::data::check()?;
     let out = env::args_os()
         .nth(1)
         .map_or_else(|| Path::new(ROOT).join("build/site"), PathBuf::from);
@@ -225,7 +225,7 @@ mod tests {
 
     #[test]
     fn a_new_version_replaces_only_the_files_of_the_last_one() {
-        let out = env::temp_dir().join(format!("dragon-site-{}", std::process::id()));
+        let out = env::temp_dir().join(format!("cabbridge-site-{}", std::process::id()));
         publish(
             &out,
             &site(&["web_bg.wasm", "index.html", "documents/old.html"]),

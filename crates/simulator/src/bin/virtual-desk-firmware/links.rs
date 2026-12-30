@@ -1,7 +1,7 @@
 //! The cable and the network of the desk: a serial port and a socket of this computer.
 
 use crate::say;
-use dragon_bridge_simulator::bench::{Bench, StreamOrder, World};
+use cab_bridge_simulator::bench::{Bench, StreamOrder, World};
 use rustix::event::{PollFd, PollFlags, Timespec, poll};
 use rustix::fs::{OFlags, fcntl_getfl, fcntl_setfl};
 use rustix::io::{FdFlags, fcntl_setfd};

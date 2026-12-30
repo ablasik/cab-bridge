@@ -5,17 +5,17 @@
     reason = "a test ends at its first fault"
 )]
 
-use dragon_bridge_firmware::feels::Feel;
-use dragon_bridge_firmware::haptic::{ChipPosition, FORCE_MAX, GRIP, RATIO, Temperature, WEAK};
-use dragon_bridge_firmware::lever::{Ends, LeverKind, MOTOR_TEETH, ROTOR_TEETH, Raw};
-use dragon_bridge_firmware::module::{ModuleId, ModuleSet, Place, Side};
-use dragon_bridge_firmware::motor::{MotorFault, MotorOrders, MotorState, Outputs};
-use dragon_bridge_firmware::motors::Motors;
-use dragon_bridge_firmware::time::Instant;
-use dragon_bridge_firmware::tmc::{ErrorFlags, Parameter};
-use dragon_bridge_simulator::chip::Chip;
-use dragon_bridge_simulator::lever::{COGGING, Hand, Lever, MARKS, STOP, UNITS};
-use dragon_bridge_simulator::ribbons::Ribbons;
+use cab_bridge_firmware::feels::Feel;
+use cab_bridge_firmware::haptic::{ChipPosition, FORCE_MAX, GRIP, RATIO, Temperature, WEAK};
+use cab_bridge_firmware::lever::{Ends, LeverKind, MOTOR_TEETH, ROTOR_TEETH, Raw};
+use cab_bridge_firmware::module::{ModuleId, ModuleSet, Place, Side};
+use cab_bridge_firmware::motor::{MotorFault, MotorOrders, MotorState, Outputs};
+use cab_bridge_firmware::motors::Motors;
+use cab_bridge_firmware::time::Instant;
+use cab_bridge_firmware::tmc::{ErrorFlags, Parameter};
+use cab_bridge_simulator::chip::Chip;
+use cab_bridge_simulator::lever::{COGGING, Hand, Lever, MARKS, STOP, UNITS};
+use cab_bridge_simulator::ribbons::Ribbons;
 
 const LEFT: ModuleId = ModuleId::LEFT_FIRST;
 const BESIDE: ModuleId = ModuleId::new(Side::Left, Place::Second);
@@ -386,7 +386,7 @@ fn a_chip_without_the_pico_lets_go() {
 /// While the flash is written core 1 only sends the prepared frames: no force, but the chips stay awake.
 #[test]
 fn the_vigil_keeps_the_chips_awake_without_a_force() {
-    use dragon_bridge_firmware::motors::MotorWires as _;
+    use cab_bridge_firmware::motors::MotorWires as _;
     let mut rig = Rig::started(Some(Feel::S1));
     rig.lever(LEFT).hand = Hand::Holds(2.0);
     rig.go(0.5);

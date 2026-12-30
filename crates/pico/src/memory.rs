@@ -1,9 +1,9 @@
 //! The heap of the C library. The SDK puts a lock around it for both cores.
 
+use cab_bridge_firmware::platform::Memory;
 use core::alloc::{GlobalAlloc, Layout};
 use core::ffi::c_void;
 use core::sync::atomic::{AtomicUsize, Ordering};
-use dragon_bridge_firmware::platform::Memory;
 
 unsafe extern "C" {
     fn malloc(size: usize) -> *mut c_void;

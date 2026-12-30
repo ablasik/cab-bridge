@@ -3,8 +3,8 @@
 use crate::pins::{self, wait_micros};
 use crate::sdk;
 use alloc::boxed::Box;
-use dragon_bridge_firmware::hardware::desk;
-use dragon_bridge_firmware::picture::{Area, BUFFER};
+use cab_bridge_firmware::hardware::desk;
+use cab_bridge_firmware::picture::{Area, BUFFER};
 
 /// The ST7796S takes one bit every 66 ns.
 const SPEED_HZ: u32 = 15_000_000;

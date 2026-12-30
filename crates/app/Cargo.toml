@@ -1,5 +1,5 @@
 [package]
-name = "dragon-bridge-app"
+name = "cab-bridge-app"
 description = "Bridge between self-built train controllers and SimRail"
 version.workspace = true
 edition.workspace = true
@@ -7,25 +7,25 @@ license.workspace = true
 publish.workspace = true
 
 [[bin]]
-name = "dragon-bridge"
+name = "cab-bridge"
 path = "src/main.rs"
 
 [dependencies]
+cab-bridge = { version = "0.1.0", path = "../bridge" }
+cab-bridge-brand = { path = "../brand" }
+cab-bridge-diagnostics = { path = "../diagnostics" }
+cab-bridge-firmware = { path = "../firmware" }
+cab-bridge-scene = { path = "../scene" }
+cab-bridge-ui = { path = "../ui" }
 directories = "6.0.0"
-dragon-bridge-brand = { path = "../brand" }
-dragon-bridge = { version = "0.1.0", path = "../bridge" }
-dragon-bridge-firmware = { path = "../firmware" }
-dragon-bridge-diagnostics = { path = "../diagnostics" }
-dragon-bridge-scene = { path = "../scene" }
-dragon-bridge-ui = { path = "../ui" }
+eframe = { version = "0.38", default-features = false, features = ["wgpu", "accesskit", "wayland", "x11", "clipboard", "links"] }
 egui = { version = "0.38", default-features = false }
 egui-lucide = "0.2.10"
 egui-wgpu = "0.38"
 image = { version = "0.25", default-features = false, features = ["png", "webp"] }
-eframe = { version = "0.38", default-features = false, features = ["wgpu", "accesskit", "wayland", "x11", "clipboard", "links"] }
 jiff = "1.1.1"
-rfd = "0.18.0"
 resvg = { version = "0.50", default-features = false, features = ["text"] }
+rfd = "0.18.0"
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
 tracing = "0.1"
@@ -43,11 +43,11 @@ egui_kittest = { version = "0.38", features = ["wgpu", "eframe", "snapshot"] }
 
 # The installers, made by `cargo tool package`. Paths start at this folder.
 [package.metadata.packager]
-product-name = "DragonBridge"
-identifier = "com.dragonbridge.app"
+product-name = "CabBridge"
+identifier = "com.cabbridge.app"
 publisher = "Andrzej Błasik"
 copyright = "Copyright (c) 2026 Andrzej Błasik"
-homepage = "https://github.com/ablasik/dragon-bridge"
+homepage = "https://github.com/ablasik/cab-bridge"
 license-file = "../../LICENSE"
 category = "Utility"
 out-dir = "../../build/package"

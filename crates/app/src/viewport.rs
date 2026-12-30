@@ -2,8 +2,8 @@
 
 use std::sync::Arc;
 
-use dragon_bridge_scene::{Backdrop, Desk, Orbit, Painter, Part, Pose, Shot};
-use dragon_bridge_ui::Palette;
+use cab_bridge_scene::{Backdrop, Desk, Orbit, Painter, Part, Pose, Shot};
+use cab_bridge_ui::Palette;
 
 use crate::lcd::Lcd;
 use crate::twin;
@@ -63,7 +63,7 @@ pub struct Viewport {
 }
 
 impl Viewport {
-    pub fn new() -> Result<Self, dragon_bridge_scene::SceneError> {
+    pub fn new() -> Result<Self, cab_bridge_scene::SceneError> {
         Ok(Self {
             desk: Desk::new()?,
             picture: None,

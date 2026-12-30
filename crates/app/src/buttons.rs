@@ -1,6 +1,6 @@
 //! What every button does.
 
-use dragon_bridge_ui as kit;
+use cab_bridge_ui as kit;
 use egui::{Atom, AtomExt as _, Button, IdSalt, RichText, Stroke, vec2};
 
 use crate::buttons_picture::{self, Buttons as Chosen};
@@ -10,7 +10,7 @@ use crate::i18n::tr;
 use crate::page::{Content, Cx};
 use crate::twin;
 use crate::widgets::{heading, note};
-use dragon_bridge_ui::Palette;
+use cab_bridge_ui::Palette;
 
 /// Below this height the whole panel scrolls, not only the list.
 const SHORT: f32 = 540.0;
@@ -179,7 +179,7 @@ fn order(name: &str) -> String {
 
 /// The button whose function is chosen from the list.
 struct Functions<'a> {
-    profile: &'a dragon_bridge::models::ControllerProfile,
+    profile: &'a cab_bridge::models::ControllerProfile,
     button: u8,
     /// It is on the desk.
     desk: bool,

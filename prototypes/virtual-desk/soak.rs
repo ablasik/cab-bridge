@@ -4,7 +4,7 @@
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
-use dragon_bridge::models::same_value;
+use cab_bridge::models::same_value;
 
 use crate::damage::Random;
 use crate::desk::{Desk, memory};

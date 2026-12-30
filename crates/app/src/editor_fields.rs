@@ -1,14 +1,14 @@
 //! Small controls of the profile editor that several tabs use.
 
 use crate::i18n::Value;
-use dragon_bridge_ui as kit;
-use dragon_bridge_ui::Choice;
+use cab_bridge_ui as kit;
+use cab_bridge_ui::Choice;
 use egui::{Align2, Color32, FontId, Response, Sense, Stroke, Ui, pos2, vec2};
 use egui_lucide::Lucide;
 
 use crate::i18n::{self, tr};
 use crate::widgets::{heading, icon, note};
-use dragon_bridge_ui::Palette;
+use cab_bridge_ui::Palette;
 
 pub fn icon_button(ui: &mut Ui, picture: Lucide, name: &str) -> Response {
     colored_button(ui, picture, name, Palette::get().ink)

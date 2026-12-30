@@ -2,11 +2,9 @@
 
 use crate::i18n::Value;
 use crate::number::byte;
-use dragon_bridge::models::{
-    ButtonExtra, ButtonMapping, ButtonType, ControllerProfile, MAX_BUTTONS,
-};
-use dragon_bridge_ui as kit;
-use dragon_bridge_ui::Choice;
+use cab_bridge::models::{ButtonExtra, ButtonMapping, ButtonType, ControllerProfile, MAX_BUTTONS};
+use cab_bridge_ui as kit;
+use cab_bridge_ui::Choice;
 use egui::Ui;
 
 use super::fields::{

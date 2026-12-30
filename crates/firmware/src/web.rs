@@ -1,4 +1,4 @@
-//! The settings page and the interface of the DragonBridge app, over HTTP.
+//! The settings page and the interface of the CabBridge app, over HTTP.
 
 use crate::buttons::{Buttons, MAX_LAMPS};
 use crate::config::{Config, LEVERS, Language, Layout};
@@ -88,13 +88,14 @@ pub fn answer<P: Platform>(
         return Response::text(Status::Forbidden, "Open the desk by its own address");
     }
     if !desk.trusts(ends.local, ends.remote) && !knows_key(desk, request) {
-        let text = "The name is dragonbridge. The password is on the screen of the desk, on the page Status.";
+        let text =
+            "The name is cabbridge. The password is on the screen of the desk, on the page Status.";
         let text = translate(text, desk.config.language);
         return Response::text(Status::Unauthorized, text)
-            .with("WWW-Authenticate: Basic realm=\"DragonBridge\"");
+            .with("WWW-Authenticate: Basic realm=\"CabBridge\"");
     }
     // Another site open in the browser can post a form here, but it cannot add this header.
-    if request.method() == Method::Post && request.header("X-DragonBridge") != Some("1") {
+    if request.method() == Method::Post && request.header("X-CabBridge") != Some("1") {
         // Without the first line this text would take the place of the page.
         return Response::text(Status::Forbidden, "Use the configurator page")
             .with("HX-Reswap: none");
@@ -128,7 +129,7 @@ fn is_our_name<P: Platform>(desk: &Desk<P>, request: &Request) -> bool {
 /// The app sends the password in a header of its own, a browser asks the user.
 fn knows_key<P>(desk: &Desk<P>, request: &Request) -> bool {
     let key = desk.config.network.key.as_bytes();
-    let given = request.header("X-DragonBridge-Key").unwrap_or_default();
+    let given = request.header("X-CabBridge-Key").unwrap_or_default();
     if same_key(key, given.as_bytes()) {
         return true;
     }
@@ -352,7 +353,7 @@ impl<P: Platform> Visit<'_, P> {
 
     fn live(&mut self) -> Response {
         let answer = self.show(false, |page| maud::html! { (page.live()) });
-        // Changed on the screen or in DragonBridge: the page draws itself again, unless something in it is not saved yet.
+        // Changed on the screen or in CabBridge: the page draws itself again, unless something in it is not saved yet.
         if self.is_current() {
             answer
         } else {
@@ -518,7 +519,7 @@ impl<P: Platform> Visit<'_, P> {
             return self.message(text, Look::Bad);
         }
         if !self.is_current() {
-            let text = "The settings were changed on the screen or in DragonBridge. Reload the page and try again.";
+            let text = "The settings were changed on the screen or in CabBridge. Reload the page and try again.";
             return self.message(text, Look::Bad);
         }
         let Form {

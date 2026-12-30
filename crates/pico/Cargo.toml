@@ -1,5 +1,5 @@
 [package]
-name = "dragon-bridge-pico"
+name = "cab-bridge-pico"
 description = "The firmware on the hardware of the Pico 2, linked with the Pico SDK by CMake"
 version = "0.1.0"
 edition = "2024"
@@ -14,7 +14,7 @@ crate-type = ["staticlib"]
 radio = []
 
 [dependencies]
-dragon-bridge-firmware = { path = "../firmware" }
+cab-bridge-firmware = { path = "../firmware" }
 heapless = "0.9.4"
 spin = { version = "0.12.3", default-features = false, features = ["mutex", "once", "spin_mutex"] }
 

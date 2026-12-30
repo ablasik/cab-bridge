@@ -2,12 +2,12 @@
 
 use crate::pins::{self, Pulse, now, wait_micros};
 use crate::{sdk, usb};
-use dragon_bridge_firmware::config::Layout;
-use dragon_bridge_firmware::hardware::{
+use cab_bridge_firmware::config::Layout;
+use cab_bridge_firmware::hardware::{
     Analog, GamepadPort, Hardware, LampPower, Pin, SCL, SDA, Silent, desk, panel,
 };
-use dragon_bridge_firmware::state::Gamepad;
-use dragon_bridge_firmware::time::{Duration, Instant};
+use cab_bridge_firmware::state::Gamepad;
+use cab_bridge_firmware::time::{Duration, Instant};
 
 const BUS_HZ: u32 = 400_000;
 /// A chip answers in a fraction of it.

@@ -143,8 +143,7 @@ mod tests {
 
     #[test]
     fn damaged_settings_are_kept_as_a_copy() {
-        let dir =
-            std::env::temp_dir().join(format!("dragonbridge-settings-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("cabbridge-settings-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         for damaged in [&b"{"[..], &b"{\"lastProfile\": \"\xff\"}"[..]] {
             std::fs::write(dir.join("settings.json"), damaged).unwrap();

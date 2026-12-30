@@ -8,7 +8,7 @@ use crate::error::{BridgeError, Result};
 use super::protocol::{parse_key, with_checksum};
 
 /// Name the controller announces over mDNS. The UI passes it in place of a serial port.
-pub const HOST: &str = "dragonbridge.local";
+pub const HOST: &str = "cabbridge.local";
 const PORT: u16 = 7070;
 /// The controller sends 125 frames a second, so silence means the link is gone.
 const SILENCE: Duration = Duration::from_secs(3);

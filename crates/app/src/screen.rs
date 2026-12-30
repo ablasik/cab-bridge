@@ -1,8 +1,8 @@
 //! The functions on the screen of the desk: their order and which of them are shown.
 
-use dragon_bridge::models::{ControlType, ScreenControl};
-use dragon_bridge_brand::DARK;
-use dragon_bridge_ui as kit;
+use cab_bridge::models::{ControlType, ScreenControl};
+use cab_bridge_brand::DARK;
+use cab_bridge_ui as kit;
 use egui::{Rect, Sense, Stroke, Ui, UiBuilder, pos2, vec2};
 use egui_lucide::Lucide;
 
@@ -12,7 +12,7 @@ use crate::lcd::{Lcd, Monitor};
 use crate::page::{Content, Cx};
 use crate::twin;
 use crate::widgets::{self, heading, icon, note};
-use dragon_bridge_ui::Palette;
+use cab_bridge_ui::Palette;
 
 const ROW: f32 = 56.0;
 

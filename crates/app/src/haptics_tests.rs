@@ -3,8 +3,8 @@
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use dragon_bridge::commands::controller::{CurveCommand, CurveRequest};
-use dragon_bridge_scene::Side;
+use cab_bridge::commands::controller::{CurveCommand, CurveRequest};
+use cab_bridge_scene::Side;
 use egui::{Event, Key, Modifiers, vec2};
 use egui_kittest::kittest::Queryable as _;
 
@@ -107,13 +107,13 @@ fn a_trial_is_sent_only_after_the_question_with_the_revision_of_the_click() {
     );
     assert_eq!(
         sent(&log, 0),
-        [] as [dragon_bridge::commands::controller::CurveRequest; 0]
+        [] as [cab_bridge::commands::controller::CurveRequest; 0]
     );
     press(&mut window, Key::Escape);
     assert!(haptics(&window).question.is_none());
     assert_eq!(
         sent(&log, 0),
-        [] as [dragon_bridge::commands::controller::CurveRequest; 0]
+        [] as [cab_bridge::commands::controller::CurveRequest; 0]
     );
     confirm(&mut window, TEST);
     let requests = sent(&log, 1);
@@ -137,7 +137,7 @@ fn a_desk_that_changed_or_a_game_that_started_refuses_the_confirmed_curve() {
     window.get_by_label("Write rejected. Check drive and connection.");
     assert_eq!(
         sent(&log, 0),
-        [] as [dragon_bridge::commands::controller::CurveRequest; 0]
+        [] as [cab_bridge::commands::controller::CurveRequest; 0]
     );
 
     click(&mut window, APPLY);
@@ -149,7 +149,7 @@ fn a_desk_that_changed_or_a_game_that_started_refuses_the_confirmed_curve() {
     click(&mut window, APPLY);
     assert_eq!(
         sent(&log, 0),
-        [] as [dragon_bridge::commands::controller::CurveRequest; 0]
+        [] as [cab_bridge::commands::controller::CurveRequest; 0]
     );
     // While the game runs the button does not even ask.
     click(&mut window, APPLY);
@@ -164,7 +164,7 @@ fn escape_and_space_stop_a_curve_on_the_desk_and_nothing_else_takes_them() {
     press(&mut window, Key::Space);
     assert_eq!(
         sent(&log, 0),
-        [] as [dragon_bridge::commands::controller::CurveRequest; 0]
+        [] as [cab_bridge::commands::controller::CurveRequest; 0]
     );
     active(&mut window, 1, 0);
     window.get_by_label("Custom curve active on this lever");
@@ -254,7 +254,7 @@ fn a_stop_that_failed_can_be_sent_again_and_is_when_the_app_closes() {
         .send_with(Arc::new(move |_, r| {
             calls.lock().unwrap().push(r.clone());
             match r.command {
-                CurveCommand::Stop => Err(dragon_bridge::error::BridgeError::NotConnected),
+                CurveCommand::Stop => Err(cab_bridge::error::BridgeError::NotConnected),
                 CurveCommand::Trial(_) | CurveCommand::Apply(_) => Ok(()),
             }
         }));
@@ -271,11 +271,11 @@ fn a_stop_that_failed_can_be_sent_again_and_is_when_the_app_closes() {
 
 #[test]
 fn a_lost_desk_has_no_curve_to_stop() {
-    use dragon_bridge::events::Event::Serial;
+    use cab_bridge::events::Event::Serial;
     let (mut window, log) = desk(Language::English);
     confirm(&mut window, APPLY);
     assert_eq!(modes(&log, 1), ["apply"]);
-    let gone = dragon_bridge::events::SerialConnectionPayload {
+    let gone = cab_bridge::events::SerialConnectionPayload {
         connected: false,
         port: None,
     };
@@ -296,12 +296,12 @@ fn a_question_about_the_motor_goes_away_with_the_desk() {
     let (mut window, _) = desk(Language::English);
     click(&mut window, APPLY);
     assert!(haptics(&window).question.is_some());
-    let gone = dragon_bridge::events::SerialConnectionPayload {
+    let gone = cab_bridge::events::SerialConnectionPayload {
         connected: false,
         port: None,
     };
     let bridge = &window.state().link.bridge();
-    bridge.emit(&dragon_bridge::events::Event::Serial(gone));
+    bridge.emit(&cab_bridge::events::Event::Serial(gone));
     window.run();
     assert!(haptics(&window).question.is_none());
 }
@@ -346,7 +346,7 @@ fn a_question_about_the_motor_goes_away_with_the_focus() {
     assert!(haptics(&window).question.is_none());
     assert_eq!(
         sent(&log, 0),
-        [] as [dragon_bridge::commands::controller::CurveRequest; 0]
+        [] as [cab_bridge::commands::controller::CurveRequest; 0]
     );
 }
 
@@ -455,7 +455,7 @@ fn a_released_lever_swings_back_and_a_file_goes_out_and_comes_in() {
     window.get_by_label("Pause").click();
     window.run();
 
-    let file = std::env::temp_dir().join(format!("dragon-curve-{}.json", std::process::id()));
+    let file = std::env::temp_dir().join(format!("cabbridge-curve-{}.json", std::process::id()));
     let mut other = haptics(&window).p.clone();
     other.name = "Mine".into();
     std::fs::write(&file, serde_json::to_string(&other).unwrap()).unwrap();

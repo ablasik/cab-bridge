@@ -1,6 +1,6 @@
 //! The one thing that is missing before you can drive.
 
-use dragon_bridge::models::ControllerProfile;
+use cab_bridge::models::ControllerProfile;
 
 use crate::controller::Problem;
 use crate::i18n::tr;
@@ -50,7 +50,7 @@ fn say(text: &'static str) -> Step {
 
 fn update_firmware() -> Step {
     let text = tr(
-        "The desk has an older firmware than this DragonBridge. Update it: Settings, Modules, Wi-Fi and updates.",
+        "The desk has an older firmware than this CabBridge. Update it: Settings, Modules, Wi-Fi and updates.",
     );
     step(text, Action::Settings)
 }
@@ -162,7 +162,7 @@ fn remark(problem: Option<Problem>) -> Option<Step> {
         ))),
         Problem::OldFirmware => Some(update_firmware()),
         Problem::OldApp => Some(say(tr(
-            "You can drive, but the desk has a newer firmware than this DragonBridge. Get the newer DragonBridge.",
+            "You can drive, but the desk has a newer firmware than this CabBridge. Get the newer CabBridge.",
         ))),
         Problem::PowerBoard
         | Problem::SupplyFault

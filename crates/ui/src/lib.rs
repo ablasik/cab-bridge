@@ -1,4 +1,4 @@
-//! The look, the controls and the texts of DragonBridge. The controls are those of egui, styled once in `theme`:
+//! The look, the controls and the texts of CabBridge. The controls are those of egui, styled once in `theme`:
 //! what egui lacks (switch, segments, notice) is drawn here.
 
 mod controls;

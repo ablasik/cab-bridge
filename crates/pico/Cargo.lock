@@ -55,6 +55,41 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "34fb07aac3b9f547c7af8dc897dfe73c10847b6c71130c364bdd7891d979c816"
 
 [[package]]
+name = "cab-bridge-brand"
+version = "0.1.0"
+
+[[package]]
+name = "cab-bridge-firmware"
+version = "0.1.0"
+dependencies = [
+ "base64",
+ "bitflags 2.13.3",
+ "cab-bridge-brand",
+ "crc",
+ "edge-dhcp",
+ "edge-mdns",
+ "form_urlencoded",
+ "fugit",
+ "heapless",
+ "httparse",
+ "libm",
+ "maud",
+ "serde",
+ "serde_json",
+ "smoltcp",
+]
+
+[[package]]
+name = "cab-bridge-pico"
+version = "0.1.0"
+dependencies = [
+ "bindgen",
+ "cab-bridge-firmware",
+ "heapless",
+ "spin",
+]
+
+[[package]]
 name = "cexpr"
 version = "0.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -147,41 +182,6 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 2.0.119",
-]
-
-[[package]]
-name = "dragon-bridge-brand"
-version = "0.1.0"
-
-[[package]]
-name = "dragon-bridge-firmware"
-version = "0.1.0"
-dependencies = [
- "base64",
- "bitflags 2.13.3",
- "crc",
- "dragon-bridge-brand",
- "edge-dhcp",
- "edge-mdns",
- "form_urlencoded",
- "fugit",
- "heapless",
- "httparse",
- "libm",
- "maud",
- "serde",
- "serde_json",
- "smoltcp",
-]
-
-[[package]]
-name = "dragon-bridge-pico"
-version = "0.1.0"
-dependencies = [
- "bindgen",
- "dragon-bridge-firmware",
- "heapless",
- "spin",
 ]
 
 [[package]]

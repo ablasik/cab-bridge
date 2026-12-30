@@ -1,11 +1,11 @@
 # Links the firmware in Rust with the Pico SDK. Started by `cargo tool firmware`.
 cmake_minimum_required(VERSION 3.20)
 include($ENV{PICO_SDK_PATH}/pico_sdk_init.cmake)
-project(dragon-bridge C CXX ASM)
+project(cab-bridge C CXX ASM)
 pico_sdk_init()
 
 set(RUST_TARGET thumbv8m.main-none-eabi)
-set(RUST_LIB ${CMAKE_BINARY_DIR}/cargo/${RUST_TARGET}/release/libdragon_bridge_pico.a)
+set(RUST_LIB ${CMAKE_BINARY_DIR}/cargo/${RUST_TARGET}/release/libcab_bridge_pico.a)
 set(WRAPPERS ${CMAKE_BINARY_DIR}/wrappers.c)
 
 # What the firmware uses of the SDK.

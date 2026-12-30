@@ -2,7 +2,7 @@
 
 use std::collections::BTreeSet;
 
-use dragon_bridge::models::MAX_BUTTONS;
+use cab_bridge::models::MAX_BUTTONS;
 use egui::{
     Button, Color32, Rect, RichText, Sense, Stroke, StrokeKind, UiBuilder, pos2,
     text::{LayoutJob, TextWrapping},
@@ -15,7 +15,7 @@ use crate::number::byte;
 use crate::page::Cx;
 use crate::twin;
 use crate::widgets::heading;
-use dragon_bridge_ui::Palette;
+use cab_bridge_ui::Palette;
 
 const INSET: f32 = 24.0;
 /// The window draws the name of the vehicle above and the parts of the desk below.

@@ -26,13 +26,13 @@ impl Own {
     pub fn new(language: Language, name: &str) -> Self {
         let window = window(language, Page::Desk);
         let folder =
-            std::env::temp_dir().join(format!("dragon-editor-{}-{name}", std::process::id()));
+            std::env::temp_dir().join(format!("cabbridge-editor-{}-{name}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
         {
             let mut s = window.state().link.bridge().lock();
             s.profile_dirs.user = folder.join("profiles");
             s.settings_dir = folder.clone();
-            s.bridge_mode = dragon_bridge::settings::BridgeMode::Disabled;
+            s.bridge_mode = cab_bridge::settings::BridgeMode::Disabled;
         }
         Self { window, folder }
     }
@@ -214,18 +214,18 @@ fn the_active_vehicle_follows_its_saved_profile_and_shared_changes_are_asked_abo
 }
 
 /// A gauge with a zone, so that its fields are in the picture.
-fn with_a_gauge(d: &mut dragon_bridge::models::ControllerProfile) {
+fn with_a_gauge(d: &mut cab_bridge::models::ControllerProfile) {
     if d.gauges.is_empty() {
-        d.gauges.push(dragon_bridge::models::DashboardGauge {
+        d.gauges.push(cab_bridge::models::DashboardGauge {
             name: "Speed".into(),
             mqtt_topic: "physics_output_eu07/hasler_speed".into(),
             unit: "km/h".into(),
             min: 0.0,
             max: 160.0,
             decimals: 0,
-            zones: vec![dragon_bridge::models::GaugeZone {
+            zones: vec![cab_bridge::models::GaugeZone {
                 hi: 160.0,
-                severity: dragon_bridge::models::Severity::Warning,
+                severity: cab_bridge::models::Severity::Warning,
             }],
         });
     }

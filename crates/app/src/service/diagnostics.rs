@@ -1,12 +1,12 @@
 //! What happened in the app, and the report for help.
 
-use dragon_bridge_ui::Choice;
+use cab_bridge_ui::Choice;
 use std::time::SystemTime;
 
-use dragon_bridge::error::BridgeError;
-use dragon_bridge_diagnostics::{Event, EventId, Section};
-use dragon_bridge_ui as kit;
-use dragon_bridge_ui::Palette;
+use cab_bridge::error::BridgeError;
+use cab_bridge_diagnostics::{Event, EventId, Section};
+use cab_bridge_ui as kit;
+use cab_bridge_ui::Palette;
 use egui::{Align, Layout, RichText, Sense, Stroke, Ui, WidgetInfo, vec2};
 use egui_lucide::Lucide;
 use tracing::Level;
@@ -161,7 +161,7 @@ fn save(cx: &mut Cx<'_>, tests: &Panel) {
     let today = jiff::ZonedDateTime::now().strftime("%Y-%m-%d");
     let dialog = rfd::FileDialog::new()
         .add_filter("TXT", &["txt"])
-        .set_file_name(format!("dragon-bridge-{today}.txt"));
+        .set_file_name(format!("cab-bridge-{today}.txt"));
     let Some(path) = dialog.save_file() else {
         return;
     };

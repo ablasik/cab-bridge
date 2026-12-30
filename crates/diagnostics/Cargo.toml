@@ -1,5 +1,5 @@
 [package]
-name = "dragon-bridge-diagnostics"
+name = "cab-bridge-diagnostics"
 description = "The log of the app, its last events for the window, and the report for help"
 version.workspace = true
 edition.workspace = true

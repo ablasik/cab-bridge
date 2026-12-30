@@ -4,7 +4,7 @@ use std::sync::LazyLock;
 
 use regex_lite::Regex;
 
-const REPO: &str = "https://github.com/ablasik/dragon-bridge/blob/master/";
+const REPO: &str = "https://github.com/ablasik/cab-bridge/blob/master/";
 
 /// An expression of the program. A broken one fits nothing, and [`crate::data::check`] tells of it.
 #[derive(Clone, Debug)]

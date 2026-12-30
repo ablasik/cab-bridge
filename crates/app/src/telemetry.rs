@@ -1,9 +1,9 @@
 //! Live values of the levers, lamps and gauges, with the quick haptics and checks of the desk in tabs.
 
-use dragon_bridge::state::Bridge;
-use dragon_bridge_scene::{Light, Rgb, Side};
-use dragon_bridge_ui::Choice;
-use dragon_bridge_ui::{self as kit, Palette};
+use cab_bridge::state::Bridge;
+use cab_bridge_scene::{Light, Rgb, Side};
+use cab_bridge_ui::Choice;
+use cab_bridge_ui::{self as kit, Palette};
 use egui::{Color32, Sense, Stroke, Ui, vec2};
 
 use crate::controller::{Lever, Source};
@@ -241,7 +241,7 @@ mod tests {
         for (language, theme) in [(Language::English, "light"), (Language::Polish, "dark")] {
             let mut window = window(language, Page::Telemetry);
             let name = |en: &'static str| {
-                let _language = dragon_bridge_ui::text::scope(language.id());
+                let _language = cab_bridge_ui::text::scope(language.id());
                 crate::i18n::tr(en).to_owned()
             };
             if theme == "dark" {

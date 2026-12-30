@@ -1,6 +1,6 @@
 use std::time::{Duration, Instant};
 
-use dragon_bridge_scene::Side;
+use cab_bridge_scene::Side;
 use egui::accesskit::Role;
 use egui_kittest::kittest::Queryable as _;
 

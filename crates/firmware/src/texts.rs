@@ -99,8 +99,8 @@ static TEXTS: &[Text] = &[
     text("Wiring", "Okablowanie"),
     text("Language", "Język"),
     text(
-        "DragonBridge sets the language of the screen while it is connected.",
-        "Gdy DragonBridge jest połączony, to on ustawia język ekranu.",
+        "CabBridge sets the language of the screen while it is connected.",
+        "Gdy CabBridge jest połączony, to on ustawia język ekranu.",
     ),
     text("Screen brightness", "Jasność ekranu"),
     text("Button lamps", "Lampki przycisków"),
@@ -112,8 +112,8 @@ static TEXTS: &[Text] = &[
     text("Name", "Nazwa"),
     text("password", "hasło"),
     text(
-        "A browser on your Wi-Fi asks for both. DragonBridge learns the password by itself when the DATA cable is plugged in once.",
-        "Przeglądarka w Twojej sieci Wi-Fi zapyta o jedno i drugie. DragonBridge pozna hasło sam, gdy raz podłączysz kabel DATA.",
+        "A browser on your Wi-Fi asks for both. CabBridge learns the password by itself when the DATA cable is plugged in once.",
+        "Przeglądarka w Twojej sieci Wi-Fi zapyta o jedno i drugie. CabBridge pozna hasło sam, gdy raz podłączysz kabel DATA.",
     ),
     text(
         "Make a new password? Every computer that uses Wi-Fi then needs the DATA cable once more.",
@@ -121,14 +121,14 @@ static TEXTS: &[Text] = &[
     ),
     text("New password", "Nowe hasło"),
     text(
-        "The name is dragonbridge. The password is on the screen of the desk, on the page Status.",
-        "Nazwa to dragonbridge. Hasło jest na ekranie pulpitu, na stronie Stan.",
+        "The name is cabbridge. The password is on the screen of the desk, on the page Status.",
+        "Nazwa to cabbridge. Hasło jest na ekranie pulpitu, na stronie Stan.",
     ),
     text("firmware", "oprogramowanie"),
     text("Firmware update", "Aktualizacja oprogramowania"),
     text(
-        "The Pico restarts as a USB drive. Copy the new file onto it: dragonbridge-pico2w.uf2 for a Pico 2 W, dragonbridge-pico2.uf2 for a Pico 2. This needs a USB cable to a computer. To cancel, unplug the desk. If the desk stays dead because copying broke off: unplug the charger, leave the cable to the computer in DATA, open the desk, hold BOOTSEL on the Pico while you plug the charger into POWER, and copy the file again.",
-        "Pico uruchomi się jako dysk USB. Skopiuj na niego nowy plik: dragonbridge-pico2w.uf2 dla Pico 2 W, dragonbridge-pico2.uf2 dla Pico 2. Potrzebny jest kabel USB do komputera. Aby anulować, odłącz pulpit. Jeśli kopiowanie się przerwało i pulpit nie działa: odłącz ładowarkę, zostaw kabel do komputera w DATA, otwórz pulpit, przytrzymaj BOOTSEL na Pico, podłączając ładowarkę do POWER, i skopiuj plik jeszcze raz.",
+        "The Pico restarts as a USB drive. Copy the new file onto it: cabbridge-pico2w.uf2 for a Pico 2 W, cabbridge-pico2.uf2 for a Pico 2. This needs a USB cable to a computer. To cancel, unplug the desk. If the desk stays dead because copying broke off: unplug the charger, leave the cable to the computer in DATA, open the desk, hold BOOTSEL on the Pico while you plug the charger into POWER, and copy the file again.",
+        "Pico uruchomi się jako dysk USB. Skopiuj na niego nowy plik: cabbridge-pico2w.uf2 dla Pico 2 W, cabbridge-pico2.uf2 dla Pico 2. Potrzebny jest kabel USB do komputera. Aby anulować, odłącz pulpit. Jeśli kopiowanie się przerwało i pulpit nie działa: odłącz ładowarkę, zostaw kabel do komputera w DATA, otwórz pulpit, przytrzymaj BOOTSEL na Pico, podłączając ładowarkę do POWER, i skopiuj plik jeszcze raz.",
     ),
     text("Save and restart", "Zapisz i uruchom ponownie"),
     text("Not used", "Nieużywane"),
@@ -217,8 +217,8 @@ static TEXTS: &[Text] = &[
     ),
     text("not found", "nie znaleziono"),
     text(
-        "The settings were changed on the screen or in DragonBridge. Reload the page and try again.",
-        "Ustawienia zmieniły się na ekranie albo w DragonBridge. Odśwież stronę i spróbuj jeszcze raz.",
+        "The settings were changed on the screen or in CabBridge. Reload the page and try again.",
+        "Ustawienia zmieniły się na ekranie albo w CabBridge. Odśwież stronę i spróbuj jeszcze raz.",
     ),
     text(
         "The settings of the desk have just changed. Try again.",
@@ -241,18 +241,18 @@ static TEXTS: &[Text] = &[
     text("Connecting to", "Łączę z siecią"),
     text("Connected to", "Połączono z siecią"),
     text(
-        "Done. Connect this phone to the same network and open http://dragonbridge.local. The desk now ends its own network.",
-        "Gotowe. Połącz telefon z tą samą siecią i otwórz http://dragonbridge.local. Pulpit wyłącza teraz swoją sieć.",
+        "Done. Connect this phone to the same network and open http://cabbridge.local. The desk now ends its own network.",
+        "Gotowe. Połącz telefon z tą samą siecią i otwórz http://cabbridge.local. Pulpit wyłącza teraz swoją sieć.",
     ),
     text(
-        "This page is now also at http://dragonbridge.local, and DragonBridge can connect without a cable.",
-        "Ta strona jest teraz też pod adresem http://dragonbridge.local, a DragonBridge połączy się bez kabla.",
+        "This page is now also at http://cabbridge.local, and CabBridge can connect without a cable.",
+        "Ta strona jest teraz też pod adresem http://cabbridge.local, a CabBridge połączy się bez kabla.",
     ),
     text("Change the network", "Zmień sieć"),
     text("Forget", "Zapomnij"),
     text(
-        "Forget this network? DragonBridge then needs the cable.",
-        "Zapomnieć tę sieć? DragonBridge będzie wtedy potrzebował kabla.",
+        "Forget this network? CabBridge then needs the cable.",
+        "Zapomnieć tę sieć? CabBridge będzie wtedy potrzebował kabla.",
     ),
     text("Wrong password for", "Złe hasło do sieci"),
     text("Not in range:", "Poza zasięgiem jest sieć"),
@@ -284,8 +284,8 @@ static TEXTS: &[Text] = &[
     text("Settings", "Ustawienia"),
     text("USB gamepad", "Gamepad USB"),
     text(
-        "For MaSzyna. Leave it off in SimRail: DragonBridge already controls the train there, and the game would get every input twice.",
-        "Dla MaSzyny. W SimRailu zostaw wyłączony: pociągiem steruje tam DragonBridge, a gra dostałaby każdy ruch dwa razy.",
+        "For MaSzyna. Leave it off in SimRail: CabBridge already controls the train there, and the game would get every input twice.",
+        "Dla MaSzyny. W SimRailu zostaw wyłączony: pociągiem steruje tam CabBridge, a gra dostałaby każdy ruch dwa razy.",
     ),
     text("Restart", "Uruchom ponownie"),
     text("Unsaved changes", "Niezapisane zmiany"),

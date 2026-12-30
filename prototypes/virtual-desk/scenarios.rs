@@ -4,7 +4,7 @@ use std::io::{Read, Write};
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
-use dragon_bridge::models::ControllerProfile;
+use cab_bridge::models::ControllerProfile;
 
 use crate::app::App;
 use crate::desk::{Desk, memory};
@@ -890,10 +890,10 @@ fn wifi_drop() -> String {
 
 /// The password of the desk: learned over the cable, wanted by port 7070 and by the web server.
 fn wifi_password() -> String {
-    use dragon_bridge::error::BridgeError;
+    use cab_bridge::error::BridgeError;
     let mut w = world();
     let key = w.app.learned();
-    let refused = |r: dragon_bridge::error::Result<_>| r.err().expect("refused");
+    let refused = |r: cab_bridge::error::Result<_>| r.err().expect("refused");
     assert!(matches!(
         refused(App::knock(&w.desk, "abcdefghjkmn")),
         BridgeError::NeedsCable
@@ -918,12 +918,12 @@ fn wifi_password() -> String {
         assert!(w.desk.ask(path, "@home=1").starts_with("401"), "{path}");
         let wrong = w
             .desk
-            .ask(path, "@home=1&@key=abcdefghjkmn&@login=dragonbridge:x");
+            .ask(path, "@home=1&@key=abcdefghjkmn&@login=cabbridge:x");
         assert!(wrong.starts_with("401") && !wrong.contains(&key), "{path}");
     }
     let ask = |w: &mut World, form: String| w.desk.ask("/api/config", &form);
     assert!(ask(&mut w, format!("@home=1&@key={key}")).starts_with("200"));
-    assert!(ask(&mut w, format!("@home=1&@login=dragonbridge:{key}")).starts_with("200"));
+    assert!(ask(&mut w, format!("@home=1&@login=cabbridge:{key}")).starts_with("200"));
     assert!(
         ask(&mut w, String::new()).starts_with("200"),
         "over the cable"
@@ -1494,7 +1494,7 @@ fn nobody_reads() -> String {
     let mut desk = Desk::new();
     let port = serialport::new(desk.usb(), 0).timeout(Duration::from_millis(50));
     let mut port = port.open_native().unwrap();
-    let function = dragon_bridge::serial::protocol::with_checksum("$M,0,p,0,?,Test");
+    let function = cab_bridge::serial::protocol::with_checksum("$M,0,p,0,?,Test");
     // The screen forgets a function after three seconds.
     let pause = |port: &mut serialport::TTYPort, ms: u64| {
         for _ in 0..ms / 250 {
@@ -1804,7 +1804,7 @@ fn vehicles() -> String {
         mut desk,
     } = w;
     let mut count = 0;
-    for entry in std::fs::read_dir(dragon_bridge::profile::profiles_dir()).unwrap() {
+    for entry in std::fs::read_dir(cab_bridge::profile::profiles_dir()).unwrap() {
         let text = std::fs::read_to_string(entry.unwrap().path()).unwrap();
         let Ok(profile) = serde_json::from_str::<ControllerProfile>(&text) else {
             continue;

@@ -1,6 +1,6 @@
-//! Draws the desk into a PNG: `cargo run --release -p dragon-bridge-scene --example picture -- out.png`
+//! Draws the desk into a PNG: `cargo run --release -p cab-bridge-scene --example picture -- out.png`
 
-use dragon_bridge_scene::{Desk, Light, Orbit, Painter, Pose, Rgb, Shot, threers};
+use cab_bridge_scene::{Desk, Light, Orbit, Painter, Pose, Rgb, Shot, threers};
 use std::sync::Arc;
 use threers::renderer::HeadlessRenderer;
 use threers::renderer::readback::texture_bytes;

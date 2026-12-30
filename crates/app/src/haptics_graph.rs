@@ -7,7 +7,7 @@ use egui::{
 use crate::haptics_curve::{END, Guard, Knot, Profile, Spot, Way, Ways, force_at, move_point};
 use crate::i18n::tr;
 use crate::number::{narrow, whole};
-use dragon_bridge_ui::Palette;
+use cab_bridge_ui::Palette;
 
 /// The chart is drawn in a picture of this size and scaled into the window.
 const SIZE: egui::Vec2 = vec2(760.0, 326.0);

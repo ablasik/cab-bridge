@@ -7,4 +7,4 @@ warnings = "deny"
 rustflags = ["--cfg", "threers_no_js_bindings"]
 
 [alias]
-tool = "run --quiet --release -p dragon-bridge-tools --"
+tool = "run --quiet --release -p cab-bridge-tools --"

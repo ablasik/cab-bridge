@@ -1,11 +1,11 @@
 //! The travel of a lever, as crates/firmware/src/lever.rs has it.
 
-use dragon_bridge::commands::controller::LeverPoint;
+use cab_bridge::commands::controller::LeverPoint;
 
 use crate::controller::{Lever, Source};
 use crate::feels;
 use crate::number::whole;
-use dragon_bridge::models::{AXIS_CENTER, AXIS_MAX};
+use cab_bridge::models::{AXIS_CENTER, AXIS_MAX};
 
 /// The whole travel of a lever in degrees.
 pub const TRAVEL: f32 = 88.6;

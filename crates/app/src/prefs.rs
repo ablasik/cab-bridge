@@ -111,8 +111,7 @@ impl Prefs {
     /// The language to show.
     pub fn language(&self) -> Language {
         self.values.language.unwrap_or_else(|| {
-            Language::from_id(dragon_bridge_ui::text::chosen(crate::i18n::SYSTEM))
-                .unwrap_or_default()
+            Language::from_id(cab_bridge_ui::text::chosen(crate::i18n::SYSTEM)).unwrap_or_default()
         })
     }
 
@@ -140,7 +139,8 @@ mod tests {
 
     #[test]
     fn a_change_survives_and_a_broken_file_does_not_stop_the_app() {
-        let file = std::env::temp_dir().join(format!("dragon-prefs-{}.json", std::process::id()));
+        let file =
+            std::env::temp_dir().join(format!("cabbridge-prefs-{}.json", std::process::id()));
         let mut prefs = Prefs::load(file.clone());
         prefs.values.theme = Theme::Dark;
         prefs.save_changes();

@@ -20,7 +20,7 @@ fn a_failed_check_leaves_the_saved_files_alone() {
     let before = saved(&pcb);
     assert!(before.len() > 20);
     let board = |args: &[&str]| {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_dragon-bridge-tools"));
+        let mut command = Command::new(env!("CARGO_BIN_EXE_cab-bridge-tools"));
         let out = command.arg("board").args(args).env("KICAD_CLI", "false");
         let out = out.output().unwrap();
         assert!(!out.status.success(), "{args:?}");

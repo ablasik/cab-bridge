@@ -2,7 +2,7 @@
 
 use std::collections::HashSet;
 
-use dragon_bridge::models::{
+use cab_bridge::models::{
     ButtonExtra, ButtonFunction, ButtonMapping, ButtonType, ControllerProfile,
 };
 
@@ -26,7 +26,7 @@ fn from_screen(profile: &ControllerProfile) -> impl Iterator<Item = ButtonFuncti
     let momentary = profile
         .screen_controls
         .iter()
-        .filter(|c| c.control_type == dragon_bridge::models::ControlType::Momentary);
+        .filter(|c| c.control_type == cab_bridge::models::ControlType::Momentary);
     momentary.filter_map(|c| {
         let [off, on, ..] = &c.options[..] else {
             return None;

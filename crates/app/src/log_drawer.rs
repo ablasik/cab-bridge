@@ -8,7 +8,7 @@ use egui_lucide::Lucide;
 use crate::i18n::tr;
 use crate::live::LogLine;
 use crate::page::Cx;
-use dragon_bridge_ui::Palette;
+use cab_bridge_ui::Palette;
 
 const LINES: usize = 400;
 const HEIGHT: f32 = 208.0;

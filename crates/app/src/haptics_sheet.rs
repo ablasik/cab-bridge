@@ -1,7 +1,7 @@
 //! The left side of the editor: the document, the chart, the points and the detents.
 
-use dragon_bridge_ui as kit;
-use dragon_bridge_ui::Choice;
+use cab_bridge_ui as kit;
+use cab_bridge_ui::Choice;
 use egui::{Align, Layout, RichText, Ui, vec2};
 use egui_lucide::Lucide;
 
@@ -17,7 +17,7 @@ use crate::live::View;
 use crate::number::whole;
 use crate::page::Cx;
 use crate::{feels, widgets};
-use dragon_bridge_ui::Palette;
+use cab_bridge_ui::Palette;
 
 impl Haptics {
     /// The name, the library and the link to the vehicle.

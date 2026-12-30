@@ -1,14 +1,14 @@
 //! The whole firmware: a driver uses the desk, the app and the page ask it.
 #![expect(clippy::indexing_slicing, reason = "a test ends at its first fault")]
 
-use dragon_bridge_firmware::config::Layout;
-use dragon_bridge_firmware::hardware::LampPower;
-use dragon_bridge_firmware::http::Status;
-use dragon_bridge_firmware::lever::{LeverKind, Position};
-use dragon_bridge_firmware::module::{ModuleId, ModuleSet, Place, Side};
-use dragon_bridge_firmware::state::LeverStatus;
-use dragon_bridge_simulator::bench::World;
-use dragon_bridge_simulator::whole::{Whole, body};
+use cab_bridge_firmware::config::Layout;
+use cab_bridge_firmware::hardware::LampPower;
+use cab_bridge_firmware::http::Status;
+use cab_bridge_firmware::lever::{LeverKind, Position};
+use cab_bridge_firmware::module::{ModuleId, ModuleSet, Place, Side};
+use cab_bridge_firmware::state::LeverStatus;
+use cab_bridge_simulator::bench::World;
+use cab_bridge_simulator::whole::{Whole, body};
 
 const DRIVE: ModuleId = ModuleId::LEFT_FIRST;
 const BRAKE: ModuleId = ModuleId::new(Side::Right, Place::First);
@@ -22,7 +22,7 @@ fn status(desk: &mut Whole, lever: usize) -> LeverStatus {
     desk.station.desk().state().levers[lever].status
 }
 
-/// A desk whose levers were calibrated as the owner does it, with English texts and DragonBridge on the cable.
+/// A desk whose levers were calibrated as the owner does it, with English texts and CabBridge on the cable.
 fn ready() -> Whole {
     let mut desk = Whole::new(World::new(true));
     desk.world().cable.open = true;
@@ -293,14 +293,14 @@ fn only_the_app_and_the_page_may_change_something() {
     desk.go(1000);
     let key = desk.station.desk().config.network.key.clone();
     assert_eq!(key.len(), 12);
-    let home = "GET /api/config HTTP/1.1\r\nHost: dragonbridge.local\r\n";
+    let home = "GET /api/config HTTP/1.1\r\nHost: cabbridge.local\r\n";
     assert_eq!(
         desk.send(&format!("{home}\r\n"), true).status(),
         Status::Unauthorized
     );
-    let with_key = format!("{home}X-DragonBridge-Key: {key}\r\n\r\n");
+    let with_key = format!("{home}X-CabBridge-Key: {key}\r\n\r\n");
     assert_eq!(desk.send(&with_key, true).status(), Status::Ok);
-    let wrong = format!("{home}X-DragonBridge-Key: {}\r\n\r\n", key.to_uppercase());
+    let wrong = format!("{home}X-CabBridge-Key: {}\r\n\r\n", key.to_uppercase());
     assert_eq!(desk.send(&wrong, true).status(), Status::Unauthorized);
 }
 
@@ -332,7 +332,7 @@ fn the_stream_opens_for_the_password_only() {
         desk.world().visitor = true;
         desk.go(5);
         let content = format!("$W,{key}");
-        let sum = dragon_bridge_firmware::protocol::CRC.checksum(content.as_bytes());
+        let sum = cab_bridge_firmware::protocol::CRC.checksum(content.as_bytes());
         let line = format!("{content}|C,{sum:04X}\n");
         desk.world().stream.incoming.extend(line.bytes());
         desk.go(50);

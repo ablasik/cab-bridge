@@ -1,14 +1,14 @@
 //! The texts of the window. A message is named by its English text, so English needs no catalogue of its own.
 //! `tr` and `format` come from crates/ui and follow the language of the thread.
 
-pub use dragon_bridge::models::Language;
-use dragon_bridge_ui::text::Catalogue;
-pub use dragon_bridge_ui::text::{SYSTEM, Value, format, tr};
+pub use cab_bridge::models::Language;
+use cab_bridge_ui::text::Catalogue;
+pub use cab_bridge_ui::text::{SYSTEM, Value, format, tr};
 
 const POLISH: &str = include_str!("../locales/pl.json");
 
 pub fn install() {
-    dragon_bridge_ui::text::install(&[Catalogue {
+    cab_bridge_ui::text::install(&[Catalogue {
         language: Language::Polish.id(),
         json: POLISH,
     }]);
@@ -16,7 +16,7 @@ pub fn install() {
 
 /// The language of this thread.
 pub fn language() -> Language {
-    Language::from_id(dragon_bridge_ui::text::language()).unwrap_or_default()
+    Language::from_id(cab_bridge_ui::text::language()).unwrap_or_default()
 }
 
 #[cfg(test)]
@@ -29,7 +29,7 @@ mod tests {
     fn a_text_follows_the_language() {
         install();
         assert_eq!(tr("Vehicles"), "Vehicles");
-        let _polish = dragon_bridge_ui::text::scope("pl");
+        let _polish = cab_bridge_ui::text::scope("pl");
         assert_eq!(tr("Vehicles"), "Pojazdy");
         assert_eq!(
             format("Unsaved changes: {name}", &[Value::new("name", "EU07")]),

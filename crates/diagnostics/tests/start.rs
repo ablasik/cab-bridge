@@ -2,15 +2,15 @@
 
 use std::path::Path;
 
-use dragon_bridge_diagnostics::{Log, Section, Started, start};
+use cab_bridge_diagnostics::{Log, Section, Started, start};
 
 #[test]
 fn events_and_a_panic_reach_the_file_the_window_and_the_report() {
-    let folder = std::env::temp_dir().join(format!("dragon-start-{}", std::process::id()));
+    let folder = std::env::temp_dir().join(format!("cabbridge-start-{}", std::process::id()));
     std::fs::create_dir_all(&folder).unwrap();
     let Started { log, crash } = start(&folder);
     assert!(crash.is_none());
-    tracing::warn!(target: "dragon_bridge::mqtt", cause = "no data", "Lost");
+    tracing::warn!(target: "cab_bridge::mqtt", cause = "no data", "Lost");
     tracing::info!(target: "wgpu_core", "too much");
     let thread = std::thread::spawn(|| panic!("a fault in a thread"));
     assert!(thread.join().is_err());

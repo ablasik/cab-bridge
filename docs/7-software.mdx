@@ -32,13 +32,13 @@ make desk       # firmware, app logic and a fake game together
 make all        # check, firmware and desk
 ```
 
-They start `cargo tool`, which has more commands and also works without make, as on Windows: `cargo run -p dragon-bridge-tools` lists them.
+They start `cargo tool`, which has more commands and also works without make, as on Windows: `cargo run -p cab-bridge-tools` lists them.
 
 In RustRover the run configurations **App**, **Package** and **Check** do the same with one click. An installer is made on the system it is for: the one for Windows comes from Windows or from the release on GitHub.
 
 Every warning is an error, of the compiler (`.cargo/config.toml`) and of Clippy. Its rules are in `Cargo.toml`, the limits for the size and the nesting of a function in `clippy.toml`. A tuple as a type has no Clippy lint, `cargo tool types` finds it. An exception is `#[expect(..., reason = "...")]` at the place it is for.
 
-`cargo tool check` needs `rustup target add wasm32-unknown-unknown` once, for the website, and [cargo-deny](https://embarkstudios.github.io/cargo-deny/), such as from `brew install cargo-deny`: it looks up known faults of the crates, so it needs the internet. The app writes its log into `dragon-bridge.log` in its data folder: `%APPDATA%\com.dragonbridge.app` on Windows, `~/Library/Application Support/com.dragonbridge.app` on macOS, `~/.local/share/com.dragonbridge.app` on Linux.
+`cargo tool check` needs `rustup target add wasm32-unknown-unknown` once, for the website, and [cargo-deny](https://embarkstudios.github.io/cargo-deny/), such as from `brew install cargo-deny`: it looks up known faults of the crates, so it needs the internet. The app writes its log into `cab-bridge.log` in its data folder: `%APPDATA%\com.cabbridge.app` on Windows, `~/Library/Application Support/com.cabbridge.app` on macOS, `~/.local/share/com.cabbridge.app` on Linux.
 
 GitHub runs the checks on every pull request ([check.yml](../.github/workflows/check.yml)).
 
@@ -92,12 +92,12 @@ No path of the computer gets into an image, but built in another folder its func
 | `tmc.rs`                                | frames and numbers of the motor chip, with the pages of its manuals                                                |
 | `motor_text.rs`                         | what the user reads about a motor                                                                                  |
 | `station.rs`, `desk.rs`                 | core 0: everything else                                                                                            |
-| `net.rs`, `network.rs`, `wifi.rs`       | USB network and Wi-Fi with smoltcp, the stream to DragonBridge, the list of networks                               |
+| `net.rs`, `network.rs`, `wifi.rs`       | USB network and Wi-Fi with smoltcp, the stream to CabBridge, the list of networks                               |
 | `http.rs`, `web.rs`, `web/api.rs`       | requests, the settings page, and the interface for the app                                                         |
 | `page.rs`, `texts.rs`                   | the settings page as HTML, and its Polish texts. No scripts: every interaction goes through htmx, a test checks it |
 | `health.rs`, `diagnosis.rs`             | what both cores note, and the verdicts and advice from it                                                          |
 | `screen.rs`, `drawing.rs`, `picture.rs` | screen and menu, and which parts of the picture go out                                                             |
-| `telemetry.rs`, `protocol.rs`           | gauges and lamps from DragonBridge, and the lines to it                                                            |
+| `telemetry.rs`, `protocol.rs`           | gauges and lamps from CabBridge, and the lines to it                                                            |
 | `sound.rs`                              | the buzzer                                                                                                         |
 | `usb.rs`                                | what the desk says about itself to a computer                                                                      |
 | `assets`                                | styles, htmx 4.0.2 unchanged (Zero-Clause BSD), and what [the artwork tool](#artwork-of-the-screen) makes          |
@@ -131,15 +131,15 @@ The configurator posts a numeric table to `/api/curve` with the lever number, cu
 
 ## Protocol
 
-Version 2.0, between the controller and DragonBridge.
+Version 2.0, between the controller and CabBridge.
 
 ### Overview
 
-Text lines from the controller (`crates/firmware`) to DragonBridge. Easy to read with any serial
+Text lines from the controller (`crates/firmware`) to CabBridge. Easy to read with any serial
 monitor. The same lines arrive in two ways:
 
 - USB CDC serial, on every Pico
-- TCP port 7070 at `dragonbridge.local`, on a Pico 2 W with Wi-Fi set up. One client at a
+- TCP port 7070 at `cabbridge.local`, on a Pico 2 W with Wi-Fi set up. One client at a
   time, and only with the password of the desk, see [Password on Wi-Fi](#password-on-wi-fi). Frames are dropped when the link is slow.
 
 ### Pico → Bridge (every 8ms)
@@ -159,7 +159,7 @@ $A,<axis0>,<axis1>,...|B,<buttons_hex>|C,<checksum>\n
 
 Already calibrated: 0 = full brake, 8192 = neutral, 16383 = full throttle. A lever with two ends, such as a
 train brake, has no neutral: 0 = brake released, 16383 = emergency brake. The sensor of each lever is chosen in the
-web configurator. -1 means that the lever is not there or not calibrated, and DragonBridge then sends nothing for it,
+web configurator. -1 means that the lever is not there or not calibrated, and CabBridge then sends nothing for it,
 so one profile fits desks with and without a lever. After the start a lever with a motor also gives -1 until it has found its zero.
 Drive modules that require neutral report -1 and status 4 until the neutral point is valid.
 S1 and S6 derive it from two valid end stops. Other drive curves with a neutral detent require the driver to store it.
@@ -245,12 +245,12 @@ for byte in "$A,8192,4096,-1|B,08000000FFFF0000":
 # 7F72, and 29B1 for "123456789"
 ```
 
-A line with a wrong checksum is ignored. DragonBridge also drops a frame with another number of values than 3 or 9, a
+A line with a wrong checksum is ignored. CabBridge also drops a frame with another number of values than 3 or 9, a
 value out of range, or not exactly 16 digits for the buttons.
 
 ### Bridge → Pico
 
-DragonBridge still sends up to three gauges and eight lamp slots for compatibility. The IPS menu
+CabBridge still sends up to three gauges and eight lamp slots for compatibility. The IPS menu
 uses the vehicle controls below. The monitor shows cab gauges and indicators. The firmware uses
 lamp slots 0 and 1 for the SHP and CA buzzer signals. They stay empty on vehicles without them.
 
@@ -289,9 +289,9 @@ profile names the button of a lamp in `leds[].button`. The lamps go dark when no
 
 #### Language
 
-`$T,<language>|C,<checksum>\n` with `pl` or `en` sets the language of the screen. DragonBridge sends it
+`$T,<language>|C,<checksum>\n` with `pl` or `en` sets the language of the screen. CabBridge sends it
 once a second, also without the game, and sends every name in the same language. The controller keeps
-it, so the screen stays in that language without DragonBridge.
+it, so the screen stays in that language without CabBridge.
 
 #### Password on Wi-Fi
 
@@ -299,27 +299,27 @@ it, so the screen stays in that language without DragonBridge.
 $W,<text>|C,<checksum>\n
 ```
 
-Every desk with a radio makes a password at its first start. Over the cable it sends it every two seconds, so DragonBridge
-learns it by itself. On port 7070 it is the first line that DragonBridge sends, and the desk answers:
+Every desk with a radio makes a password at its first start. Over the cable it sends it every two seconds, so CabBridge
+learns it by itself. On port 7070 it is the first line that CabBridge sends, and the desk answers:
 
 | Answer | Meaning                                                                       |
 | ------ | ----------------------------------------------------------------------------- |
 | `ok`   | the frames follow                                                             |
 | `no`   | wrong password, the desk closes the connection                                |
-| `busy` | another DragonBridge is connected and was heard within the last three seconds |
+| `busy` | another CabBridge is connected and was heard within the last three seconds |
 
-The web server wants the same password on Wi-Fi: in the header `X-DragonBridge-Key`, or as HTTP basic authentication with the
-name `dragonbridge`. Neither link is encrypted: the password keeps other people in the same network out, not somebody who can
+The web server wants the same password on Wi-Fi: in the header `X-CabBridge-Key`, or as HTTP basic authentication with the
+name `cabbridge`. Neither link is encrypted: the password keeps other people in the same network out, not somebody who can
 record its traffic.
 
 #### Game
 
-`$S,1|C,<checksum>\n` says that DragonBridge is connected to the game. It comes once a second. While it does, the desk refuses to
-calibrate a lever, to change its type and to switch its emergency brake zone on or off, from a browser or from DragonBridge. The settings page then saves nothing at all, because the desk restarts after that.
+`$S,1|C,<checksum>\n` says that CabBridge is connected to the game. It comes once a second. While it does, the desk refuses to
+calibrate a lever, to change its type and to switch its emergency brake zone on or off, from a browser or from CabBridge. The settings page then saves nothing at all, because the desk restarts after that.
 
 #### Vehicle functions on the screen
 
-DragonBridge also sends the `screenControls` of the profile, up to 32, and keeps their values, because
+CabBridge also sends the `screenControls` of the profile, up to 32, and keeps their values, because
 the game does not report inputs back:
 
 ```
@@ -433,7 +433,7 @@ cargo tool virtual-desk soak            # three hours, not part of the normal ru
 ```
 
 It has been run on macOS on Apple silicon only. Every scenario
-has its own desk, app and game on free ports, so a running SimRail or DragonBridge is not touched.
+has its own desk, app and game on free ports, so a running SimRail or CabBridge is not touched.
 
 ### What is real
 
@@ -522,9 +522,9 @@ The chapters in `docs/` are Markdown with one addition: `<Table name="..." />` p
 
 ```bash
 rustup target add wasm32-unknown-unknown    # once
-cargo run --release -p dragon-bridge-site   # into build/site
+cargo run --release -p cab-bridge-site   # into build/site
 cargo tool site                             # http://127.0.0.1:1430
-cargo test -p dragon-bridge-web -p dragon-bridge-site
+cargo test -p cab-bridge-web -p cab-bridge-site
 ```
 
 | File                              | Content                                                                                    |
@@ -572,7 +572,7 @@ In a drawing, a name in braces such as `{live}` stands for a colour of the brand
 
 ```sh
 cargo tool art
-cargo test -p dragon-bridge-firmware
+cargo test -p cab-bridge-firmware
 cargo tool firmware
 cargo tool virtual-desk screen knob-order lamp-supply buzzer nobody-reads
 ```

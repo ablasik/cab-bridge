@@ -7,7 +7,7 @@ too-many-arguments-threshold = 5
 too-many-lines-threshold = 80
 type-complexity-threshold = 150
 
-doc-valid-idents = ["DragonBridge", "KiCad", "SimRail", "SolidCraft", "WebP", ".."]
+doc-valid-idents = ["CabBridge", "KiCad", "SimRail", "SolidCraft", "WebP", ".."]
 
 # A test ends at its first fault. The rule for all other code is in Cargo.toml.
 allow-dbg-in-tests = false

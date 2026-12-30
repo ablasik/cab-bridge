@@ -65,7 +65,7 @@ pub fn restart(app: &Bridge) {
     if s.bridge_mode != BridgeMode::Mqtt {
         return;
     }
-    let mut options = MqttOptions::new("dragon-bridge", HOST, s.mqtt_port);
+    let mut options = MqttOptions::new("cab-bridge", HOST, s.mqtt_port);
     options.set_keep_alive(Duration::from_secs(5));
     let (client, connection) = Client::new(options, 256);
     let cancel = Arc::new(AtomicBool::new(false));

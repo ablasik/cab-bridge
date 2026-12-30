@@ -192,7 +192,7 @@ mod tests {
     /// An own copy of a bundled vehicle comes and goes: the bundled one keeps its stops and takes over again.
     #[test]
     fn a_bundled_vehicle_outlives_its_changed_copy() {
-        let dir = std::env::temp_dir().join(format!("dragon-bundled-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("cabbridge-bundled-{}", std::process::id()));
         let dirs = ProfileDirs {
             user: dir.join("user"),
             bundled: dir.join("bundled"),
@@ -232,7 +232,7 @@ mod tests {
 
     #[test]
     fn refusing_a_manually_edited_profile_preserves_the_active_vehicle() {
-        let dir = std::env::temp_dir().join(format!("dragon-invalid-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("cabbridge-invalid-{}", std::process::id()));
         std::fs::create_dir(&dir).unwrap();
         let current: ControllerProfile =
             serde_json::from_str(include_str!("../../../../profiles/impuls2-desk.json")).unwrap();

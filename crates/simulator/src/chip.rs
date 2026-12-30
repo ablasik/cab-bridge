@@ -1,8 +1,8 @@
 //! The motor chip of a lever module, a TMC9660.
 
 use crate::lever::{Lever, UNITS};
-use dragon_bridge_firmware::haptic::RATIO;
-use dragon_bridge_firmware::tmc::{
+use cab_bridge_firmware::haptic::RATIO;
+use cab_bridge_firmware::tmc::{
     self, ErrorFlags, Global, INIT_DONE, Operation, Parameter, StatusFlags,
 };
 use std::collections::BTreeMap;

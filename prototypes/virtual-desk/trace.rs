@@ -30,7 +30,7 @@ impl log::Log for Logger {
         true
     }
     fn log(&self, record: &log::Record) {
-        if record.target().starts_with("dragon_bridge") {
+        if record.target().starts_with("cab_bridge") {
             add(format!("app: {}", record.args()));
         }
     }

@@ -42,10 +42,10 @@ fn exchange(
 
     let method = if form.is_some() { "POST" } else { "GET" };
     let body = form.unwrap_or_default();
-    let key = key.map_or(String::new(), |k| format!("X-DragonBridge-Key: {k}\r\n"));
+    let key = key.map_or(String::new(), |k| format!("X-CabBridge-Key: {k}\r\n"));
     write!(
         socket,
-        "{method} {path} HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\nX-DragonBridge: 1\r\n{key}\
+        "{method} {path} HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\nX-CabBridge: 1\r\n{key}\
          Content-Type: application/x-www-form-urlencoded\r\nContent-Length: {}\r\n\r\n{body}",
         body.len()
     )?;
@@ -124,7 +124,7 @@ mod tests {
         assert!(
             requests[1].starts_with("POST /api/lever") && requests[1].ends_with("\r\n\r\nlever=1")
         );
-        assert!(requests[1].contains("X-DragonBridge: 1\r\nX-DragonBridge-Key: abc\r\n"));
+        assert!(requests[1].contains("X-CabBridge: 1\r\nX-CabBridge-Key: abc\r\n"));
         assert!(!requests[0].contains("Key"));
         let refused = parse(b"HTTP/1.1 401 Unauthorized\r\nWWW-Authenticate: x\r\n\r\n");
         assert!(matches!(refused, Some(Err(BridgeError::NeedsCable))));

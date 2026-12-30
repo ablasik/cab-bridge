@@ -1,6 +1,6 @@
 //! A lever with its motor.
 
-use dragon_bridge_firmware::haptic::{
+use cab_bridge_firmware::haptic::{
     GRIP, INERTIA, KT, OHM, POLES, RAD, RATIO, UNITS_PER_DEGREE, WEIGHT,
 };
 

@@ -1,4 +1,4 @@
-# Working on DragonBridge
+# Working on CabBridge
 
 For everyone who changes this repository, by hand or with an AI tool. If `AGENTS.local.md` exists, read it too: it holds
 the notes of this computer.
@@ -11,7 +11,7 @@ every folder and command.
 
 ## Before you start
 
-- Open an [issue](https://github.com/ablasik/dragon-bridge/issues) first for a new feature, a change of the protocol or
+- Open an [issue](https://github.com/ablasik/cab-bridge/issues) first for a new feature, a change of the protocol or
   anything in `hardware/`. A fix can come straight as a pull request.
 - What the driver sees, hears or feels at the lever is a decision of the author: ask in the issue.
 - Tests in the game or on a real desk help most. Say which board, which vehicle and which version you used.

@@ -6,10 +6,10 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-use dragon_bridge::commands::controller::{CurveCommand, CurveRequest, set_curve};
-use dragon_bridge::models::AXIS_CENTER;
-use dragon_bridge::state::Bridge;
-use dragon_bridge_ui as kit;
+use cab_bridge::commands::controller::{CurveCommand, CurveRequest, set_curve};
+use cab_bridge::models::AXIS_CENTER;
+use cab_bridge::state::Bridge;
+use cab_bridge_ui as kit;
 use egui::RichText;
 
 use crate::controller::{LeverStatus, version_parts};
@@ -18,14 +18,14 @@ use crate::haptics_controls as controls;
 use crate::i18n::tr;
 use crate::live::View;
 use crate::widgets;
-use dragon_bridge_ui::Palette;
+use cab_bridge_ui::Palette;
 
 /// The first firmware with force curves.
 const CURVES_SINCE: [u32; 3] = [3, 3, 0];
 /// The desk ends a trial after 5 s. Until then, and a bit longer, leaving sends a stop.
 const TRIAL: Duration = Duration::from_secs(7);
 
-pub type Sender = Arc<dyn Fn(&Bridge, &CurveRequest) -> dragon_bridge::error::Result + Send + Sync>;
+pub type Sender = Arc<dyn Fn(&Bridge, &CurveRequest) -> cab_bridge::error::Result + Send + Sync>;
 
 /// What the desk and the curve allow now.
 #[derive(Clone, Copy, Debug, Default)]

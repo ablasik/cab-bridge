@@ -1,4 +1,4 @@
-//! The home network, the own network for setting it up, and the protocol stream for `DragonBridge`.
+//! The home network, the own network for setting it up, and the protocol stream for `CabBridge`.
 
 use crate::config::{Language, Layout};
 use crate::desk::{Desk, Start};
@@ -10,8 +10,8 @@ use alloc::string::{String, ToString as _};
 use core::net::Ipv4Addr;
 
 /// `.local`, and the name a browser asks for with the password.
-pub const HOST: &str = "dragonbridge";
-pub const SETUP_NAME: &str = "DragonBridge";
+pub const HOST: &str = "cabbridge";
+pub const SETUP_NAME: &str = "CabBridge";
 pub const SETUP_ADDRESS: Ipv4Addr = Ipv4Addr::new(192, 168, 4, 1);
 pub const CABLE_ADDRESS: Ipv4Addr = Ipv4Addr::new(192, 168, 7, 1);
 pub const STREAM_PORT: u16 = 7070;
@@ -334,7 +334,7 @@ impl<P: Platform> Desk<P> {
     }
 }
 
-/// Lines for `DragonBridge`. Frames may be skipped, what the driver did on the screen may not. But after a second it is too
+/// Lines for `CabBridge`. Frames may be skipped, what the driver did on the screen may not. But after a second it is too
 /// old to be done: the link counts as lost then. All of them go, the new ones too: "start choosing", "turn" and "press"
 /// belong together, and the rest of them could choose another value than the screen showed.
 #[derive(Debug, Clone, Default)]
@@ -400,7 +400,7 @@ impl<P: Platform> Desk<P> {
         self.stream.door.is() == Door::Open && self.platform.stream_open()
     }
 
-    /// Send one line to `DragonBridge`, wherever it is connected. It waits up to a second while the link is busy.
+    /// Send one line to `CabBridge`, wherever it is connected. It waits up to a second while the link is busy.
     pub fn send_line(&mut self, content: core::fmt::Arguments<'_>) {
         let now = self.now();
         if let Some(line) = protocol::line(content) {
@@ -449,7 +449,7 @@ impl<P: Platform> Desk<P> {
         let now = self.now();
         let long_ago = |then: Option<Instant>| then.is_none_or(|then| since(now, then) >= LOST);
         if self.platform.stream_waits() {
-            // One DragonBridge at a time: another program in the network must not take its place. One that is gone is silent.
+            // One CabBridge at a time: another program in the network must not take its place. One that is gone is silent.
             if self.stream_connected() && !long_ago(self.stream.heard) {
                 let busy = protocol::line(format_args!("$W,busy")).unwrap_or_default();
                 return self.platform.stream_refuse(busy.as_bytes());
@@ -478,7 +478,7 @@ impl<P: Platform> Desk<P> {
         }
     }
 
-    /// The next byte from `DragonBridge` over the network, once it has shown the password.
+    /// The next byte from `CabBridge` over the network, once it has shown the password.
     pub fn stream_byte(&mut self) -> Option<u8> {
         while let Some(byte) = self.platform.stream_read() {
             self.stream.heard = Some(self.now());

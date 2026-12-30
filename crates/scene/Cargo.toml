@@ -1,5 +1,5 @@
 [package]
-name = "dragon-bridge-scene"
+name = "cab-bridge-scene"
 description = "The 3D desk: model, lights, camera and picking"
 version.workspace = true
 edition.workspace = true
@@ -14,7 +14,7 @@ thiserror = "2"
 zerocopy = { version = "0.8", features = ["derive"] }
 
 [dev-dependencies]
-dragon-bridge-brand = { path = "../brand" }
+cab-bridge-brand = { path = "../brand" }
 
 [lints]
 workspace = true

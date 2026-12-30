@@ -3,7 +3,7 @@ use egui_kittest::kittest::Queryable as _;
 use crate::page::Page;
 use crate::testing::{Language, Window, picture, window};
 
-fn draft(window: &Window) -> Option<dragon_bridge::models::ControllerProfile> {
+fn draft(window: &Window) -> Option<cab_bridge::models::ControllerProfile> {
     let app = window.state();
     app.draft
         .dirty()

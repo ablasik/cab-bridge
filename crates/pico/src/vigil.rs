@@ -3,9 +3,9 @@
 
 use crate::sdk;
 use crate::wires::{Talk, Talks, Wires};
+use cab_bridge_firmware::controls::Vigil;
 use core::hint::spin_loop;
 use core::sync::atomic::{AtomicBool, Ordering};
-use dragon_bridge_firmware::controls::Vigil;
 
 /// Core 1 has begun its work.
 static RUNS: AtomicBool = AtomicBool::new(false);
@@ -94,7 +94,7 @@ unsafe extern "C" fn stand(talks: *const Talk, count: usize, registers: *const R
                 let uart = (*talk).uart;
                 pins_high.write_volatile((*talk).drive);
                 let mut byte = 0;
-                while byte < size_of::<dragon_bridge_firmware::tmc::Frame>() {
+                while byte < size_of::<cab_bridge_firmware::tmc::Frame>() {
                     while (&raw const (*uart).fr).read_volatile() & sdk::BoardUart::UART_FULL != 0 {
                     }
                     let value = (&raw const (*talk).frame)

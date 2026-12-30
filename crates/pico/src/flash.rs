@@ -1,8 +1,8 @@
 //! The two copies of the settings.
 
 use crate::{sdk, vigil};
-use dragon_bridge_firmware::platform::Slot;
-use dragon_bridge_firmware::settings::{Image, SIZE};
+use cab_bridge_firmware::platform::Slot;
+use cab_bridge_firmware::settings::{Image, SIZE};
 
 const SECTOR: u32 = sdk::FLASH_SECTOR_SIZE;
 const _: () = assert!(

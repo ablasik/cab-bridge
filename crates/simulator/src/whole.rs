@@ -2,15 +2,15 @@
 //! is the same.
 
 use crate::bench::{Bench, Core0, Core1, Memo, World};
-use dragon_bridge_firmware::chips::find_desk;
-use dragon_bridge_firmware::controls::Controls;
-use dragon_bridge_firmware::desk::{Desk, Start};
-use dragon_bridge_firmware::drawing::Canvas;
-use dragon_bridge_firmware::http::{Ends, Received, Request, Response};
-use dragon_bridge_firmware::network::CABLE_ADDRESS;
-use dragon_bridge_firmware::protocol::CRC;
-use dragon_bridge_firmware::station::Station;
-use dragon_bridge_firmware::text::letter;
+use cab_bridge_firmware::chips::find_desk;
+use cab_bridge_firmware::controls::Controls;
+use cab_bridge_firmware::desk::{Desk, Start};
+use cab_bridge_firmware::drawing::Canvas;
+use cab_bridge_firmware::http::{Ends, Received, Request, Response};
+use cab_bridge_firmware::network::CABLE_ADDRESS;
+use cab_bridge_firmware::protocol::CRC;
+use cab_bridge_firmware::station::Station;
+use cab_bridge_firmware::text::letter;
 use std::net::Ipv4Addr;
 use std::sync::{Arc, MutexGuard};
 
@@ -32,7 +32,7 @@ struct Started {
 fn start(bench: &Arc<Bench>, seed: u32) -> Started {
     let mut core1 = Core1(Arc::clone(bench));
     let on_main_board = find_desk(&mut core1);
-    let memo = Memo::new(&dragon_bridge_firmware::config::Config::default());
+    let memo = Memo::new(&cab_bridge_firmware::config::Config::default());
     let mut desk = Desk::new(
         Core0::new(Arc::clone(bench), memo.clone(), seed),
         on_main_board,
@@ -40,7 +40,7 @@ fn start(bench: &Arc<Bench>, seed: u32) -> Started {
     memo.renew(&desk.config);
     let wires = core1.clone();
     let controls = Controls::new(core1, wires, &desk.config, on_main_board);
-    desk.wifi = dragon_bridge_firmware::network::Wifi::default();
+    desk.wifi = cab_bridge_firmware::network::Wifi::default();
     let mut station = Station::new(desk);
     if let Some(screen) = station.screen() {
         screen.canvas().follow();
@@ -90,7 +90,7 @@ impl Whole {
     }
 
     fn station_memo(&mut self) -> Memo {
-        use dragon_bridge_firmware::platform::Platform as _;
+        use cab_bridge_firmware::platform::Platform as _;
         self.station.desk().platform.shared().clone()
     }
 
@@ -118,7 +118,7 @@ impl Whole {
         screen.map_or_else(String::new, |screen| screen_text(screen.canvas()))
     }
 
-    /// A line of DragonBridge over the cable.
+    /// A line of CabBridge over the cable.
     pub fn hear(&mut self, content: &str) {
         let line = format!("{content}|C,{:04X}\n", CRC.checksum(content.as_bytes()));
         self.world().cable.incoming.extend(line.bytes());
@@ -137,7 +137,7 @@ impl Whole {
     pub fn ask(&mut self, method: &str, path: &str, form: &str) -> Response {
         let length = form.len();
         let text = format!(
-            "{method} {path} HTTP/1.1\r\nHost: 192.168.7.1\r\nX-DragonBridge: 1\r\nContent-Length: {length}\r\n\r\n{form}"
+            "{method} {path} HTTP/1.1\r\nHost: 192.168.7.1\r\nX-CabBridge: 1\r\nContent-Length: {length}\r\n\r\n{form}"
         );
         self.send(&text, false)
     }

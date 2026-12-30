@@ -2,10 +2,10 @@
 
 use std::collections::BTreeMap;
 
-use dragon_bridge_brand::{MARK, WORDMARK};
-use dragon_bridge_web::bom::{Choices, Options, cost, pln, printing, rows};
-use dragon_bridge_web::data::{GITHUB, PARTS, SLICES, TABLES, USD, figure, safety};
-use dragon_bridge_web::steps;
+use cab_bridge_brand::{MARK, WORDMARK};
+use cab_bridge_web::bom::{Choices, Options, cost, pln, printing, rows};
+use cab_bridge_web::data::{GITHUB, PARTS, SLICES, TABLES, USD, figure, safety};
+use cab_bridge_web::steps;
 use maud::{DOCTYPE, Html, html};
 
 use crate::Error;
@@ -75,9 +75,9 @@ impl Frame<'_> {
             version,
         } = self;
         let title = if title.is_empty() {
-            "DragonBridge".to_owned()
+            "CabBridge".to_owned()
         } else {
-            format!("{title} – DragonBridge")
+            format!("{title} – CabBridge")
         };
         html! {
             (DOCTYPE)
@@ -171,7 +171,7 @@ fn home() -> Result<Html, Error> {
                 h1 { "Drive SimRail with real levers, buttons and lamps" }
                 div {
                     p {
-                        "DragonBridge is an open control desk you print and build yourself. The game gets the position \
+                        "CabBridge is an open control desk you print and build yourself. The game gets the position \
                          of the lever, the desk gets the lamps and pressures of the train back."
                     }
                     p.links {
@@ -261,7 +261,7 @@ fn licences() -> Result<Html, Error> {
         main.band {
             h1 { "Licences" }
             p {
-                "The code of DragonBridge and the hardware have "
+                "The code of CabBridge and the hardware have "
                 a href="documents/1-desk.html#licences" { "licences of their own" }
                 ". The guide and the configurator contain these libraries:"
             }

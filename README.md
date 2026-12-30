@@ -70,7 +70,7 @@ You need [Rust](https://rustup.rs). The app is made for Windows, where SimRail r
 ```bash
 git clone https://github.com/ablasik/cab-bridge.git
 cd cab-bridge
-cargo run --release -p dragon-bridge-app
+cargo run --release -p cab-bridge-app
 ```
 
 `cargo tool package` makes an installer for the system you are on, `cargo tool` lists [all commands](docs/7-software.mdx#folders-and-commands).
@@ -78,7 +78,7 @@ How to go on: [connect the desk and the game](docs/4-use.mdx#connect-the-desk-an
 
 ## Documentation
 
-Everything stands once, in eight chapters. **`cargo run --release -p dragon-bridge-site` writes them as a [website](docs/7-software.mdx#website)**, with every step of the assembly in 3D and a
+Everything stands once, in eight chapters. **`cargo run --release -p cab-bridge-site` writes them as a [website](docs/7-software.mdx#website)**, with every step of the assembly in 3D and a
 configurator that adds up parts and costs. On GitHub the chapters can be read too, but without their tables.
 
 | Chapter                                  | Content                                                                   |

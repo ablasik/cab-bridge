@@ -1,5 +1,5 @@
 [package]
-name = "dragon-bridge-simulator"
+name = "cab-bridge-simulator"
 description = "A desk in software for the tests of the firmware: chips, motors, levers and their bus"
 version.workspace = true
 edition.workspace = true
@@ -11,7 +11,7 @@ workspace = true
 
 [dependencies]
 base64 = "0.23.1"
-dragon-bridge-firmware = { path = "../firmware" }
+cab-bridge-firmware = { path = "../firmware" }
 
 # The serial port of the virtual desk.
 [target.'cfg(unix)'.dependencies]

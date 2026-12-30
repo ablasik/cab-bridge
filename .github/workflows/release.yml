@@ -20,20 +20,20 @@ jobs:
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
             - run: rustup update stable
-            - run: cargo test --locked -p dragon-bridge-tools --test board_prints
+            - run: cargo test --locked -p cab-bridge-tools --test board_prints
             # bindgen reads the headers of the SDK with libclang.
             - run: sudo apt-get update && sudo apt-get install -y libclang-dev ninja-build
             - run: make firmware
             # The images with their checksums and the notices that go beside every download.
             - run: cargo tool bundle
-            - run: zip -qr ../dragonbridge-notices.zip .
+            - run: zip -qr ../cabbridge-notices.zip .
               working-directory: build/release
             - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
               with:
                   name: firmware
                   path: |
                       build/firmware/*.uf2
-                      build/dragonbridge-notices.zip
+                      build/cabbridge-notices.zip
                   if-no-files-found: error
 
     windows:
@@ -67,8 +67,8 @@ jobs:
                   NOTES: |
                       The installer is not signed: Windows asks before it starts. "More info", then "Run anyway".
 
-                      `dragonbridge-pico2w.uf2` is for a desk with a Pico 2 W, `dragonbridge-pico2.uf2` for a Pico 2.
+                      `cabbridge-pico2w.uf2` is for a desk with a Pico 2 W, `cabbridge-pico2.uf2` for a Pico 2.
                       For the modular desk check for BZ1, R83 and C63 before flashing. The pre-buzzer main r8 uses different pins.
 
-                      The notices of all included software are in `dragonbridge-notices.zip`.
+                      The notices of all included software are in `cabbridge-notices.zip`.
               run: find files -type f -print0 | xargs -0 gh release create "$TAG" --draft --verify-tag --title "$TAG" --notes "$NOTES" --generate-notes

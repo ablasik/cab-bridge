@@ -1,8 +1,8 @@
 //! GPIO, PWM and the clock.
 
 use crate::sdk;
-use dragon_bridge_firmware::hardware::Pin;
-use dragon_bridge_firmware::time::Instant;
+use cab_bridge_firmware::hardware::Pin;
+use cab_bridge_firmware::time::Instant;
 
 /// The timer of the chip, which both cores share.
 pub fn now() -> Instant {

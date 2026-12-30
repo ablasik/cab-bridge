@@ -238,13 +238,13 @@ mod tests {
 
     #[test]
     fn a_form_is_read_from_the_address_and_the_body() {
-        let text = "POST /save?tab=2 HTTP/1.1\r\nHost: 192.168.7.1\r\nx-dragonbridge: 1\r\nContent-Length: 27\r\n\r\nssid=my+net%20%C5%BC&pass=1";
+        let text = "POST /save?tab=2 HTTP/1.1\r\nHost: 192.168.7.1\r\nx-cabbridge: 1\r\nContent-Length: 27\r\n\r\nssid=my+net%20%C5%BC&pass=1";
         let request = whole(text);
         assert_eq!(
             (request.method, request.path.as_str()),
             (Method::Post, "/save")
         );
-        assert_eq!(request.header("X-DragonBridge"), Some("1"));
+        assert_eq!(request.header("X-CabBridge"), Some("1"));
         assert_eq!(request.field("ssid"), Some("my net ż"));
         assert_eq!(
             (request.number("tab"), request.is_on("pass")),

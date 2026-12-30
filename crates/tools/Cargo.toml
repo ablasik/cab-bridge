@@ -1,5 +1,5 @@
 [package]
-name = "dragon-bridge-tools"
+name = "cab-bridge-tools"
 description = "Everything that is run by hand or by CI: `cargo tool`"
 version.workspace = true
 edition.workspace = true
@@ -7,9 +7,9 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
-dragon-bridge-brand = { path = "../brand" }
-dragon-bridge-firmware = { path = "../firmware" }
-dragon-bridge-simulator = { path = "../simulator" }
+cab-bridge-brand = { path = "../brand" }
+cab-bridge-firmware = { path = "../firmware" }
+cab-bridge-simulator = { path = "../simulator" }
 proc-macro2 = { version = "1", features = ["span-locations"] }
 syn = { version = "3", features = ["full", "visit"] }
 csv = "1.4.0"

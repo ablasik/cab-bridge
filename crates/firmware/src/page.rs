@@ -11,7 +11,7 @@ use crate::wifi::WifiView;
 use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
-use dragon_bridge_brand::{MARK, WORDMARK};
+use cab_bridge_brand::{MARK, WORDMARK};
 use maud::{Html, html};
 
 mod checks;
@@ -26,7 +26,7 @@ pub use wireless::{List, password_field};
 #[derive(Debug, Clone)]
 pub struct PageInfo {
     pub board: &'static str,
-    /// `DragonBridge` is connected.
+    /// `CabBridge` is connected.
     pub app: bool,
     /// Nothing on a board without a radio.
     pub wifi: Option<WifiView>,
@@ -329,13 +329,13 @@ impl Page<'_> {
                 h2 { (self.t("Settings")) }
                 (self.hint("These changes take effect after saving and restarting the desk."))
                 p .board { (self.info.board) " · " (self.t("firmware")) " " (VERSION) }
-                (self.item("Language", Some("DragonBridge sets the language of the screen while it is connected."), &Self::redrawing("language", &languages)))
+                (self.item("Language", Some("CabBridge sets the language of the screen while it is connected."), &Self::redrawing("language", &languages)))
                 (self.item("Wiring", None, &Self::redrawing("layout", &layouts)))
                 @if self.desk() { (self.desk_settings()) }
-                (self.item("USB gamepad", Some("For MaSzyna. Leave it off in SimRail: DragonBridge already controls the train there, and the game would get every input twice."), &Self::switch("gamepad", config.gamepad)))
+                (self.item("USB gamepad", Some("For MaSzyna. Leave it off in SimRail: CabBridge already controls the train there, and the game would get every input twice."), &Self::switch("gamepad", config.gamepad)))
                 details .adjust {
                     summary { (self.t("Firmware update")) }
-                    div { (self.hint("The Pico restarts as a USB drive. Copy the new file onto it: dragonbridge-pico2w.uf2 for a Pico 2 W, dragonbridge-pico2.uf2 for a Pico 2. This needs a USB cable to a computer. To cancel, unplug the desk. If the desk stays dead because copying broke off: unplug the charger, leave the cable to the computer in DATA, open the desk, hold BOOTSEL on the Pico while you plug the charger into POWER, and copy the file again.")) }
+                    div { (self.hint("The Pico restarts as a USB drive. Copy the new file onto it: cabbridge-pico2w.uf2 for a Pico 2 W, cabbridge-pico2.uf2 for a Pico 2. This needs a USB cable to a computer. To cancel, unplug the desk. If the desk stays dead because copying broke off: unplug the charger, leave the cable to the computer in DATA, open the desk, hold BOOTSEL on the Pico while you plug the charger into POWER, and copy the file again.")) }
                     button type="button" hx-post="/boot" hx-swap="none" hx-confirm=(self.t("Restart as a USB drive? The controls stop until the new firmware is copied.")) { (self.t("Restart")) }
                 }
             }

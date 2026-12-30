@@ -160,7 +160,7 @@ impl<'a> Wiki<'a> {
             let r = ok(text, v);
             let known = |u: &Undocumented| {
                 u.vehicle == self.vehicle
-                    && dragon_bridge::models::same_value(u.value, v)
+                    && cab_bridge::models::same_value(u.value, v)
                     && u.topic == t
             };
             if UNDOCUMENTED.iter().any(known) {

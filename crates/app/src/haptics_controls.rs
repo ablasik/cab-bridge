@@ -3,7 +3,7 @@
 use std::ops::RangeInclusive;
 
 use crate::number::whole;
-use dragon_bridge_ui as kit;
+use cab_bridge_ui as kit;
 use egui::{Response, Ui};
 use egui_lucide::Lucide;
 

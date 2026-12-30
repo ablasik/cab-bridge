@@ -1,8 +1,8 @@
 //! The RS-485 of both sides with the modules on it.
 
 use crate::chip::{Chip, State};
-use dragon_bridge_firmware::module::{ModuleId, Place, Side};
-use dragon_bridge_firmware::motors::MotorWires;
+use cab_bridge_firmware::module::{ModuleId, Place, Side};
+use cab_bridge_firmware::motors::MotorWires;
 use std::collections::VecDeque;
 
 /// Microseconds of one step.

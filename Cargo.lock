@@ -650,6 +650,183 @@ dependencies = [
 ]
 
 [[package]]
+name = "cab-bridge"
+version = "0.1.0"
+dependencies = [
+ "cab-bridge-firmware",
+ "libc",
+ "log",
+ "rumqttc",
+ "serde",
+ "serde_json",
+ "serialport",
+ "thiserror 2.0.27",
+ "tracing",
+ "zerocopy",
+]
+
+[[package]]
+name = "cab-bridge-app"
+version = "0.1.0"
+dependencies = [
+ "cab-bridge",
+ "cab-bridge-brand",
+ "cab-bridge-diagnostics",
+ "cab-bridge-firmware",
+ "cab-bridge-scene",
+ "cab-bridge-ui",
+ "directories",
+ "eframe",
+ "egui",
+ "egui-lucide",
+ "egui-wgpu",
+ "egui_kittest",
+ "fancy-regex",
+ "image",
+ "jiff 1.1.1",
+ "resvg",
+ "rfd",
+ "serde",
+ "serde_json",
+ "tracing",
+ "winit",
+ "winresource",
+]
+
+[[package]]
+name = "cab-bridge-brand"
+version = "0.1.0"
+
+[[package]]
+name = "cab-bridge-diagnostics"
+version = "0.1.0"
+dependencies = [
+ "jiff 1.1.1",
+ "tracing",
+ "tracing-appender",
+ "tracing-subscriber",
+]
+
+[[package]]
+name = "cab-bridge-firmware"
+version = "0.1.0"
+dependencies = [
+ "base64 0.23.1",
+ "bitflags 2.13.3",
+ "cab-bridge-brand",
+ "crc",
+ "edge-dhcp",
+ "edge-mdns",
+ "form_urlencoded",
+ "fugit",
+ "heapless",
+ "httparse",
+ "libm",
+ "maud",
+ "proc-macro2",
+ "serde",
+ "serde_json",
+ "smoltcp",
+]
+
+[[package]]
+name = "cab-bridge-scene"
+version = "0.1.0"
+dependencies = [
+ "cab-bridge-brand",
+ "flate2",
+ "serde_json",
+ "thiserror 2.0.27",
+ "threers",
+ "zerocopy",
+]
+
+[[package]]
+name = "cab-bridge-simulator"
+version = "0.1.0"
+dependencies = [
+ "base64 0.23.1",
+ "cab-bridge-firmware",
+ "rustix 1.1.7",
+ "serde_json",
+]
+
+[[package]]
+name = "cab-bridge-site"
+version = "0.1.0"
+dependencies = [
+ "cab-bridge-brand",
+ "cab-bridge-web",
+ "comrak",
+ "maud",
+ "regex-lite",
+ "serde_json",
+ "wasm-bindgen-cli-support",
+]
+
+[[package]]
+name = "cab-bridge-tools"
+version = "0.1.0"
+dependencies = [
+ "cab-bridge-brand",
+ "cab-bridge-firmware",
+ "cab-bridge-simulator",
+ "csv",
+ "fancy-regex",
+ "flate2",
+ "geo",
+ "gerber_parser",
+ "image",
+ "indexmap",
+ "proc-macro2",
+ "regex-lite",
+ "resvg",
+ "rusqlite",
+ "schemars",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "skrifa",
+ "syn 3.0.12",
+ "tempfile",
+ "tiny_http",
+ "zip",
+]
+
+[[package]]
+name = "cab-bridge-ui"
+version = "0.1.0"
+dependencies = [
+ "cab-bridge-brand",
+ "egui",
+ "egui-lucide",
+ "egui_extras",
+ "egui_kittest",
+ "serde_json",
+ "sys-locale",
+ "tracing",
+]
+
+[[package]]
+name = "cab-bridge-web"
+version = "0.1.0"
+dependencies = [
+ "cab-bridge-scene",
+ "console_error_panic_hook",
+ "flate2",
+ "js-sys",
+ "leptos",
+ "regex-lite",
+ "serde",
+ "serde_json",
+ "threers",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "wgpu",
+]
+
+[[package]]
 name = "calloop"
 version = "0.13.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1352,183 +1529,6 @@ name = "dpi"
 version = "0.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d8b14ccef22fc6f5a8f4d7d768562a182c04ce9a3b3157b91390b52ddfdf1a76"
-
-[[package]]
-name = "dragon-bridge"
-version = "0.1.0"
-dependencies = [
- "dragon-bridge-firmware",
- "libc",
- "log",
- "rumqttc",
- "serde",
- "serde_json",
- "serialport",
- "thiserror 2.0.27",
- "tracing",
- "zerocopy",
-]
-
-[[package]]
-name = "dragon-bridge-app"
-version = "0.1.0"
-dependencies = [
- "directories",
- "dragon-bridge",
- "dragon-bridge-brand",
- "dragon-bridge-diagnostics",
- "dragon-bridge-firmware",
- "dragon-bridge-scene",
- "dragon-bridge-ui",
- "eframe",
- "egui",
- "egui-lucide",
- "egui-wgpu",
- "egui_kittest",
- "fancy-regex",
- "image",
- "jiff 1.1.1",
- "resvg",
- "rfd",
- "serde",
- "serde_json",
- "tracing",
- "winit",
- "winresource",
-]
-
-[[package]]
-name = "dragon-bridge-brand"
-version = "0.1.0"
-
-[[package]]
-name = "dragon-bridge-diagnostics"
-version = "0.1.0"
-dependencies = [
- "jiff 1.1.1",
- "tracing",
- "tracing-appender",
- "tracing-subscriber",
-]
-
-[[package]]
-name = "dragon-bridge-firmware"
-version = "0.1.0"
-dependencies = [
- "base64 0.23.1",
- "bitflags 2.13.3",
- "crc",
- "dragon-bridge-brand",
- "edge-dhcp",
- "edge-mdns",
- "form_urlencoded",
- "fugit",
- "heapless",
- "httparse",
- "libm",
- "maud",
- "proc-macro2",
- "serde",
- "serde_json",
- "smoltcp",
-]
-
-[[package]]
-name = "dragon-bridge-scene"
-version = "0.1.0"
-dependencies = [
- "dragon-bridge-brand",
- "flate2",
- "serde_json",
- "thiserror 2.0.27",
- "threers",
- "zerocopy",
-]
-
-[[package]]
-name = "dragon-bridge-simulator"
-version = "0.1.0"
-dependencies = [
- "base64 0.23.1",
- "dragon-bridge-firmware",
- "rustix 1.1.7",
- "serde_json",
-]
-
-[[package]]
-name = "dragon-bridge-site"
-version = "0.1.0"
-dependencies = [
- "comrak",
- "dragon-bridge-brand",
- "dragon-bridge-web",
- "maud",
- "regex-lite",
- "serde_json",
- "wasm-bindgen-cli-support",
-]
-
-[[package]]
-name = "dragon-bridge-tools"
-version = "0.1.0"
-dependencies = [
- "csv",
- "dragon-bridge-brand",
- "dragon-bridge-firmware",
- "dragon-bridge-simulator",
- "fancy-regex",
- "flate2",
- "geo",
- "gerber_parser",
- "image",
- "indexmap",
- "proc-macro2",
- "regex-lite",
- "resvg",
- "rusqlite",
- "schemars",
- "serde",
- "serde_json",
- "sha2 0.11.3",
- "skrifa",
- "syn 3.0.12",
- "tempfile",
- "tiny_http",
- "zip",
-]
-
-[[package]]
-name = "dragon-bridge-ui"
-version = "0.1.0"
-dependencies = [
- "dragon-bridge-brand",
- "egui",
- "egui-lucide",
- "egui_extras",
- "egui_kittest",
- "serde_json",
- "sys-locale",
- "tracing",
-]
-
-[[package]]
-name = "dragon-bridge-web"
-version = "0.1.0"
-dependencies = [
- "console_error_panic_hook",
- "dragon-bridge-scene",
- "flate2",
- "js-sys",
- "leptos",
- "regex-lite",
- "serde",
- "serde_json",
- "threers",
- "wasm-bindgen",
- "wasm-bindgen-futures",
- "web-sys",
- "wgpu",
-]
 
 [[package]]
 name = "drain_filter_polyfill"

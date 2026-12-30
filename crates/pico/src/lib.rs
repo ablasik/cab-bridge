@@ -1,4 +1,4 @@
-//! The firmware on the hardware of the Pico 2 and the Pico 2 W. Everything the desk does is in `dragon-bridge-firmware`, here
+//! The firmware on the hardware of the Pico 2 and the Pico 2 W. Everything the desk does is in `cab-bridge-firmware`, here
 //! are only the pins, the USB port and the radio.
 //!
 //! Core 1 has the levers, the buttons and the USB port, a thousand times a second. Core 0 has everything that may take longer:
@@ -25,15 +25,15 @@ mod wires;
 
 use alloc::boxed::Box;
 use board::Board;
+use cab_bridge_firmware::chips::find_desk;
+use cab_bridge_firmware::config::{Config, Layout};
+use cab_bridge_firmware::controls::Controls;
+use cab_bridge_firmware::desk::{Desk, Start};
+use cab_bridge_firmware::module::{Place, Side};
+use cab_bridge_firmware::motors::MotorWires;
+use cab_bridge_firmware::net::Question;
+use cab_bridge_firmware::station::Station;
 use core::cell::UnsafeCell;
-use dragon_bridge_firmware::chips::find_desk;
-use dragon_bridge_firmware::config::{Config, Layout};
-use dragon_bridge_firmware::controls::Controls;
-use dragon_bridge_firmware::desk::{Desk, Start};
-use dragon_bridge_firmware::module::{Place, Side};
-use dragon_bridge_firmware::motors::MotorWires;
-use dragon_bridge_firmware::net::Question;
-use dragon_bridge_firmware::station::Station;
 use pico::{Memo, Pico};
 use spin::Mutex;
 use wires::Wires;

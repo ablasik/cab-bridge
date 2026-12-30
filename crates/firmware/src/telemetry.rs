@@ -1,4 +1,4 @@
-//! What the game reports, sent by `DragonBridge` for the screen. Format: docs/7-software.mdx.
+//! What the game reports, sent by `CabBridge` for the screen. Format: docs/7-software.mdx.
 
 use crate::buttons::Buttons;
 use crate::config::Language;
@@ -150,7 +150,7 @@ impl Telemetry {
         self.knob_positions
     }
 
-    /// Language `DragonBridge` asked for since the last call.
+    /// Language `CabBridge` asked for since the last call.
     pub const fn take_language(&mut self) -> Option<Language> {
         self.language.take()
     }
@@ -165,7 +165,7 @@ impl Telemetry {
         lit.map_or(Buttons::empty(), |lit| lit.value)
     }
 
-    /// Whether a game runs. `DragonBridge` says so every second. When it is silent, the last word counts for a minute.
+    /// Whether a game runs. `CabBridge` says so every second. When it is silent, the last word counts for a minute.
     pub fn playing(&self, now: Instant) -> bool {
         let within = |heard: &Option<Heard<()>>, keep| {
             heard.as_ref().is_some_and(|heard| heard.fresh(now, keep))

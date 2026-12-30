@@ -2,9 +2,9 @@
 
 use std::sync::LazyLock;
 
-use dragon_bridge_firmware::feels as motor;
-use dragon_bridge_firmware::lever::LeverKind;
-use dragon_bridge_scene::Side;
+use cab_bridge_firmware::feels as motor;
+use cab_bridge_firmware::lever::LeverKind;
+use cab_bridge_scene::Side;
 
 /// The number of a lever without force.
 pub const NO_FORCE: u8 = 0;

@@ -1,9 +1,9 @@
 //! The functions operated from the controller's own screen.
 
 use crate::i18n::Value;
-use dragon_bridge::models::{ControlType, ControllerProfile, ScreenControl, ScreenOption};
-use dragon_bridge_ui as kit;
-use dragon_bridge_ui::Choice;
+use cab_bridge::models::{ControlType, ControllerProfile, ScreenControl, ScreenOption};
+use cab_bridge_ui as kit;
+use cab_bridge_ui::Choice;
 use egui::{Ui, vec2};
 use egui_lucide::Lucide;
 

@@ -4,11 +4,11 @@ use crate::sdk;
 use alloc::collections::VecDeque;
 use alloc::string::String;
 use alloc::vec::Vec;
+use cab_bridge_firmware::net::{Frames, GROUP, Link};
+use cab_bridge_firmware::platform::RadioLink;
+use cab_bridge_firmware::wifi::{WifiNetwork, WifiProblem, tidy};
 use core::ffi::{c_int, c_void};
 use core::sync::atomic::{AtomicBool, Ordering};
-use dragon_bridge_firmware::net::{Frames, GROUP, Link};
-use dragon_bridge_firmware::platform::RadioLink;
-use dragon_bridge_firmware::wifi::{WifiNetwork, WifiProblem, tidy};
 use spin::Mutex;
 
 /// A frame from the air.

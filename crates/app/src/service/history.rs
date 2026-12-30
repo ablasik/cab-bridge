@@ -6,7 +6,7 @@ use egui::{Align, Layout, RichText, Sense, Stroke, Ui, pos2, vec2};
 use crate::controller::Live;
 use crate::i18n::{self, tr};
 use crate::widgets::heading;
-use dragon_bridge_ui::Palette;
+use cab_bridge_ui::Palette;
 
 const SAMPLES: usize = 60;
 

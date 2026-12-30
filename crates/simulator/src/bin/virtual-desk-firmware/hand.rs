@@ -3,13 +3,13 @@
 use crate::{Now, Task, Visit, say};
 use base64::Engine as _;
 use base64::prelude::BASE64_STANDARD;
-use dragon_bridge_firmware::haptic::Temperature;
-use dragon_bridge_firmware::hardware::LampPower;
-use dragon_bridge_firmware::http::Ends;
-use dragon_bridge_firmware::module::{ModuleId, Side};
-use dragon_bridge_firmware::network::CABLE_ADDRESS;
-use dragon_bridge_firmware::sound::level;
-use dragon_bridge_simulator::bench::World;
+use cab_bridge_firmware::haptic::Temperature;
+use cab_bridge_firmware::hardware::LampPower;
+use cab_bridge_firmware::http::Ends;
+use cab_bridge_firmware::module::{ModuleId, Side};
+use cab_bridge_firmware::network::CABLE_ADDRESS;
+use cab_bridge_firmware::sound::level;
+use cab_bridge_simulator::bench::World;
 use std::io::BufRead as _;
 use std::net::Ipv4Addr;
 use std::str::FromStr;
@@ -119,10 +119,10 @@ fn visit(path: &str, form: &str) -> Visit {
         fields.len()
     );
     if given("@foreign").is_none() {
-        text += "X-DragonBridge: 1\r\n";
+        text += "X-CabBridge: 1\r\n";
     }
     if let Some(key) = given("@key") {
-        text.extend(["X-DragonBridge-Key: ", key, "\r\n"]);
+        text.extend(["X-CabBridge-Key: ", key, "\r\n"]);
     }
     if let Some(login) = given("@login") {
         let login = BASE64_STANDARD.encode(login);

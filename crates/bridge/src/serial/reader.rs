@@ -602,7 +602,7 @@ mod tests {
 
     #[test]
     fn the_password_comes_over_the_cable_only() {
-        let root = std::env::temp_dir().join(format!("dragonbridge-key-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("cabbridge-key-{}", std::process::id()));
         for (port, learned) in [("COM3", Some("abc".to_owned())), (wifi::HOST, None)] {
             let state = AppState {
                 serial_port: Some(port.into()),

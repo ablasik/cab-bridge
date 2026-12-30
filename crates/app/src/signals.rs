@@ -3,7 +3,7 @@
 use crate::i18n::Value;
 use std::time::Duration;
 
-use dragon_bridge::models::{ControllerProfile, SimulatorState};
+use cab_bridge::models::{ControllerProfile, SimulatorState};
 use egui::{Id, Ui};
 
 use crate::i18n::format;

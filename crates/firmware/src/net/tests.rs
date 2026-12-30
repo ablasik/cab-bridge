@@ -285,7 +285,7 @@ fn the_desk_gets_an_address_of_the_router_and_tells_its_name() {
         let desk = rig.net.frames(Link::Home).unwrap();
         let other = router.frames(Link::Setup).unwrap();
         while let Some(frame) = desk.front() {
-            let name = b"\x0cdragonbridge\x05local";
+            let name = b"\x09cabbridge\x05local";
             let to_all = frame.starts_with(&[1, 0, 0x5E, 0, 0, 0xFB]);
             told += usize::from(to_all && frame.windows(name.len()).any(|part| part == name));
             other.push(frame);
@@ -309,7 +309,7 @@ fn the_name_of_the_desk_is_answered() {
     let asking = rig.guest.sockets.add(udp_socket(40_000, 4, 1024));
     rig.guest.interface.join_multicast_group(GROUP).unwrap();
     let mut question = vec![0, 5, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0];
-    question.extend_from_slice(b"\x0cdragonbridge\x05local\x00\x00\x01\x00\x01");
+    question.extend_from_slice(b"\x09cabbridge\x05local\x00\x00\x01\x00\x01");
     let everybody = IpEndpoint::new(IpAddress::Ipv4(GROUP), 5353);
     let socket = rig.guest.sockets.get_mut::<udp::Socket<'_>>(asking);
     socket.send_slice(&question, everybody).unwrap();

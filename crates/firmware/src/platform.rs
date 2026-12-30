@@ -94,7 +94,7 @@ pub trait Platform {
     /// A device with its own supply may pull up a data line only while a computer is there.
     fn join_computer(&mut self, join: bool);
 
-    // ---- The stream of DragonBridge over the network, one at a time
+    // ---- The stream of CabBridge over the network, one at a time
     /// A visitor waits at the door.
     fn stream_waits(&mut self) -> bool;
     /// Tells the one at the door something and closes it.
@@ -121,6 +121,6 @@ pub trait Platform {
     fn radio_found(&mut self) -> Option<Vec<WifiNetwork>>;
     /// The network of the desk itself. False when it does not start.
     fn radio_open_setup(&mut self, name: &str, password: &str) -> bool;
-    /// Answers to `dragonbridge.local` in the home network.
+    /// Answers to `cabbridge.local` in the home network.
     fn radio_announce(&mut self, name: &str);
 }

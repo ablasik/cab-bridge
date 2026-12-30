@@ -1,7 +1,7 @@
 //! The profiles beside the form, what can be done with one, and the sections of the chosen one.
 
-use dragon_bridge::models::ProfileSummary;
-use dragon_bridge_ui as kit;
+use cab_bridge::models::ProfileSummary;
+use cab_bridge_ui as kit;
 use egui::{Align2, FontId, Response, Sense, Ui, pos2, vec2};
 use egui_lucide::Lucide;
 
@@ -11,7 +11,7 @@ use crate::i18n::tr;
 use crate::page::{Cx, Page};
 use crate::widgets::Marks;
 use crate::widgets::{heading, note};
-use dragon_bridge_ui::Palette;
+use cab_bridge_ui::Palette;
 
 const SECTION: f32 = 29.0;
 
@@ -129,7 +129,7 @@ fn profile_row(ui: &mut Ui, s: &ProfileSummary, marks: Marks) -> Response {
     }
     if s.changed {
         let text = tr(
-            "Changed by you, so updates of DragonBridge leave it as it is. Delete it to get the original back.",
+            "Changed by you, so updates of CabBridge leave it as it is. Delete it to get the original back.",
         );
         lines.push(line(text, 11.0, 4));
     }

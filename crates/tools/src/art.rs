@@ -14,7 +14,7 @@ use skrifa::instance::{LocationRef, Size};
 use skrifa::outline::{DrawSettings, HintingInstance, HintingOptions, OutlinePen};
 use skrifa::{FontRef, MetadataProvider};
 
-use dragon_bridge_brand::{DARK, Named};
+use cab_bridge_brand::{DARK, Named};
 
 use crate::cad::{Inputs, Taken};
 use crate::{Done, Error, root};

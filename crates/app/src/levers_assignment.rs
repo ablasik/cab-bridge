@@ -1,9 +1,9 @@
 //! The function of a lever in the game, and the stored positions of a lever that stops at each.
 
 use crate::i18n::Value;
-use dragon_bridge::commands::serial::save_calibration;
-use dragon_bridge::models::{AxisCalibration, AxisMapping};
-use dragon_bridge_ui as kit;
+use cab_bridge::commands::serial::save_calibration;
+use cab_bridge::models::{AxisCalibration, AxisMapping};
+use cab_bridge_ui as kit;
 use egui::{Align2, Sense, Ui, vec2};
 
 use crate::i18n::{self, tr};
@@ -12,7 +12,7 @@ use crate::levers_widgets::{Setting, setting};
 use crate::page::Cx;
 use crate::readout::assign_lever;
 use crate::widgets::heading;
-use dragon_bridge_ui::Palette;
+use cab_bridge_ui::Palette;
 
 /// A lever that stops at each of its positions.
 pub struct Stepped<'a> {

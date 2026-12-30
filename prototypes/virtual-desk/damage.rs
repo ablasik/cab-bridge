@@ -1,5 +1,5 @@
 //! How many damaged frames get through: `protocol::parse` of the app against millions of them.
-use dragon_bridge::serial::protocol::{parse, with_checksum};
+use cab_bridge::serial::protocol::{parse, with_checksum};
 
 /// The same damage in every run (xorshift).
 pub struct Random(pub u64);

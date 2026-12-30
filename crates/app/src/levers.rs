@@ -1,10 +1,10 @@
 //! The levers: their function in the game, zones, steps and calibration.
 
 use crate::i18n::Value;
-use dragon_bridge::models::{AXIS_CENTER, AXIS_MAX, AxisMapping, KNOB_AXIS, axis_at};
-use dragon_bridge_scene::Side;
-use dragon_bridge_ui as kit;
-use dragon_bridge_ui::Choice;
+use cab_bridge::models::{AXIS_CENTER, AXIS_MAX, AxisMapping, KNOB_AXIS, axis_at};
+use cab_bridge_scene::Side;
+use cab_bridge_ui as kit;
+use cab_bridge_ui::Choice;
 use egui::{RichText, Ui};
 
 use crate::controller::{LeverStatus, Problem, Source};
@@ -22,7 +22,7 @@ use crate::page::{Content, Cx};
 use crate::readout::{Readout, read_lever};
 use crate::twin;
 use crate::widgets::{self, heading, note};
-use dragon_bridge_ui::Palette;
+use cab_bridge_ui::Palette;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 enum Tab {

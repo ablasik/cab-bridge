@@ -3,9 +3,9 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
-use dragon_bridge::commands::controller as desk;
-use dragon_bridge_scene::Side;
-use dragon_bridge_ui as kit;
+use cab_bridge::commands::controller as desk;
+use cab_bridge_scene::Side;
+use cab_bridge_ui as kit;
 use egui::{Align2, FontId, Sense, Stroke, Ui, pos2, vec2};
 
 use crate::controller::{Config, Lever, LeverStatus, Live};
@@ -14,7 +14,7 @@ use crate::i18n::tr;
 use crate::lever::{is_calibrated, needs_manual_neutral};
 use crate::page::{CurveStart, Cx, Page};
 use crate::widgets::note;
-use dragon_bridge_ui::Palette;
+use cab_bridge_ui::Palette;
 
 /// Values that are not on the desk yet.
 #[derive(Clone, Copy, PartialEq)]

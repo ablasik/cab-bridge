@@ -1,9 +1,9 @@
 //! The gauges of a profile with their zones.
 
 use crate::i18n::Value;
-use dragon_bridge::models::{ControllerProfile, DashboardGauge, GaugeZone, Severity};
-use dragon_bridge_ui as kit;
-use dragon_bridge_ui::Choice;
+use cab_bridge::models::{ControllerProfile, DashboardGauge, GaugeZone, Severity};
+use cab_bridge_ui as kit;
+use cab_bridge_ui::Choice;
 use egui::Ui;
 
 use super::fields::{

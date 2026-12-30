@@ -33,7 +33,7 @@ pub enum Start {
     UsbDrive,
 }
 
-/// `DragonBridge` at the other end.
+/// `CabBridge` at the other end.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Links {
     pub cable: bool,
@@ -438,7 +438,7 @@ impl<P: Platform> Desk<P> {
         self.status_lamp();
     }
 
-    /// What `DragonBridge` sends.
+    /// What `CabBridge` sends.
     fn listen(&mut self) {
         let now = self.now();
         while let Some(byte) = self.platform.cable_read() {

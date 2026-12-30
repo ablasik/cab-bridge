@@ -81,7 +81,7 @@ fn check() -> Done {
     ))?;
     cargo("clippy --locked --workspace --all-targets -- -D warnings")?;
     cargo(&format!(
-        "clippy --locked -p dragon-bridge-web {web} -- -D warnings"
+        "clippy --locked -p cab-bridge-web {web} -- -D warnings"
     ))?;
     // What only the Pico has is not a member of the workspace. `cargo tool firmware --lint` looks at the rest of it.
     cargo(&format!("fmt {pico} -- --check"))?;

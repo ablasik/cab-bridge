@@ -32,7 +32,7 @@ jobs:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
             - run: rustup update stable
             # Without the examples: the virtual desk needs the terminals of Unix.
-            - run: cargo test --locked --tests -p dragon-bridge -p dragon-bridge-scene -p dragon-bridge-ui
+            - run: cargo test --locked --tests -p cab-bridge -p cab-bridge-scene -p cab-bridge-ui
 
     firmware:
         runs-on: ubuntu-latest

@@ -4,7 +4,7 @@ use egui::{Align, Color32, Layout, RichText, Stroke, Ui, vec2};
 use egui_lucide::Lucide;
 
 use crate::widgets::{heading, icon, note};
-use dragon_bridge_ui::Palette;
+use cab_bridge_ui::Palette;
 
 /// The head of one setting: its name, and what it means.
 pub struct Setting<'a> {

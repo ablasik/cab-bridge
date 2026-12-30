@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use std::sync::LazyLock;
 use std::time::Duration;
 
-use dragon_bridge_ui as kit;
+use cab_bridge_ui as kit;
 use egui::{Context, OpenUrl, RichText, Ui, vec2};
 use egui_lucide::Lucide;
 
@@ -14,7 +14,7 @@ use crate::log_drawer::tool;
 use crate::logo;
 use crate::page::Cx;
 use crate::widgets::note;
-use dragon_bridge_ui::Palette;
+use cab_bridge_ui::Palette;
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -93,8 +93,8 @@ impl About {
         ui.add_space(12.0);
         let port = v.port.as_deref().unwrap_or("---");
         let mqtt = if v.game { "MQTT" } else { "MQTT: ---" };
-        let sending = dragon_bridge::commands::bridge::get_bridge_mode(cx.link.bridge())
-            == dragon_bridge::settings::BridgeMode::Mqtt;
+        let sending = cab_bridge::commands::bridge::get_bridge_mode(cx.link.bridge())
+            == cab_bridge::settings::BridgeMode::Mqtt;
         centred(ui, "badges", |ui| {
             badge(
                 ui,
@@ -130,7 +130,7 @@ impl About {
         ui.add_space(12.0);
         centred(ui, "links", |ui| {
             for (label, url) in [
-                ("GitHub", "https://github.com/ablasik/dragon-bridge"),
+                ("GitHub", "https://github.com/ablasik/cab-bridge"),
                 ("Discord", "https://discord.gg/simrail"),
             ] {
                 if ui.link(label).clicked() {
@@ -157,7 +157,7 @@ impl About {
             .max_height(height * 0.6)
             .auto_shrink([false, true])
             .show(ui, |ui| {
-                ui.collapsing("DragonBridge · MIT", |ui| licence_text(ui, OWN));
+                ui.collapsing("CabBridge · MIT", |ui| licence_text(ui, OWN));
                 for e in &LIST.entries {
                     let name = std::format!("{} {}", e.name, e.version);
                     let mut title = std::format!("{} · {}", name.trim_end(), e.license);

@@ -3,7 +3,7 @@
 use egui::{Color32, Mesh, Rect, TextureHandle, TextureOptions, Ui, pos2, vec2};
 
 use crate::readout::frame_at;
-use dragon_bridge_ui::Palette;
+use cab_bridge_ui::Palette;
 
 macro_rules! frames {
     ($($name:literal)*) => {

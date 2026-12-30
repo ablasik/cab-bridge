@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::rc::Rc;
 
-use dragon_bridge_firmware::motor::MotorFault;
+use cab_bridge_firmware::motor::MotorFault;
 use fancy_regex::Regex;
 use serde::Serialize;
 use serde_json::{Map, Value, json};

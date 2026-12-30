@@ -36,13 +36,13 @@ help: ## this list
 all: check firmware desk ## everything there is to check, and both images
 
 app: ## starts the app
-	cargo run --release -p dragon-bridge-app
+	cargo run --release -p cab-bridge-app
 
 check: ## format, lints, dependencies, licence list, all tests
 	cargo tool check
 
 test: ## the firmware, with a simulated desk
-	cargo test --locked -p dragon-bridge-firmware -p dragon-bridge-simulator
+	cargo test --locked -p cab-bridge-firmware -p cab-bridge-simulator
 
 lint: ## format and Clippy
 	cargo fmt --all -- --check

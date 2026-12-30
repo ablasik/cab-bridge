@@ -1,4 +1,4 @@
-//! The controls of egui in the sizes of DragonBridge, and the few that egui lacks.
+//! The controls of egui in the sizes of CabBridge, and the few that egui lacks.
 
 use std::ops::RangeInclusive;
 

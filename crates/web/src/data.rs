@@ -9,7 +9,7 @@ use crate::names::{BOUGHT, OWN};
 use crate::steps::CHAPTERS;
 use crate::text::{LINK, MARKS, Section, plain, sections};
 
-pub const GITHUB: &str = "https://github.com/ablasik/dragon-bridge";
+pub const GITHUB: &str = "https://github.com/ablasik/cab-bridge";
 const DESK: &str = include_str!("../../../docs/1-desk.mdx");
 const BUILD: &str = include_str!("../../../docs/2-build.mdx");
 const TABLES_JSON: &str = include_str!("../../../docs/tables.json");

@@ -4,11 +4,11 @@ use std::io::{ErrorKind, Read as _, Write as _};
 use std::net::{Ipv4Addr, TcpListener, TcpStream};
 use std::time::Duration;
 
-use dragon_bridge_firmware::http::{Ends, Received, Request};
-use dragon_bridge_firmware::module::{ModuleId, Place, Side};
-use dragon_bridge_firmware::network::CABLE_ADDRESS;
-use dragon_bridge_simulator::bench::World;
-use dragon_bridge_simulator::whole::Whole;
+use cab_bridge_firmware::http::{Ends, Received, Request};
+use cab_bridge_firmware::module::{ModuleId, Place, Side};
+use cab_bridge_firmware::network::CABLE_ADDRESS;
+use cab_bridge_simulator::bench::World;
+use cab_bridge_simulator::whole::Whole;
 
 use crate::{Done, Error};
 
@@ -111,7 +111,7 @@ pub fn run(scene: &str) -> Done {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use dragon_bridge_simulator::whole::body;
+    use cab_bridge_simulator::whole::body;
 
     #[test]
     fn every_scene_has_a_page() {

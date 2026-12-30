@@ -1,10 +1,10 @@
 //! The steps from a new install to the first drive, on the desk page.
 
 use crate::i18n::Value;
-use dragon_bridge::commands::bridge::get_bridge_mode;
-use dragon_bridge::models::KNOB_AXIS;
-use dragon_bridge::settings::BridgeMode;
-use dragon_bridge_ui as kit;
+use cab_bridge::commands::bridge::get_bridge_mode;
+use cab_bridge::models::KNOB_AXIS;
+use cab_bridge::settings::BridgeMode;
+use cab_bridge_ui as kit;
 use egui::{Frame, RichText, Stroke, Ui};
 
 use crate::desk_buttons::EMERGENCY_BUTTON;
@@ -13,7 +13,7 @@ use crate::live::View;
 use crate::page::{Cx, Page};
 use crate::prefs::FirstRun;
 use crate::widgets::{heading, note};
-use dragon_bridge_ui::Palette;
+use cab_bridge_ui::Palette;
 
 /// In the order they are done.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

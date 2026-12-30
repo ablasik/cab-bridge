@@ -1,10 +1,10 @@
 //! The page round the 3D desk: the picture, its parts, and the panel of the chosen part.
 
-use dragon_bridge::commands::bridge::get_bridge_mode;
-use dragon_bridge::commands::controller::{CurveRequest, set_curve};
-use dragon_bridge::settings::BridgeMode;
-use dragon_bridge_scene::{Part, Shot, Side};
-use dragon_bridge_ui::{self as kit, Palette, rgb};
+use cab_bridge::commands::bridge::get_bridge_mode;
+use cab_bridge::commands::controller::{CurveRequest, set_curve};
+use cab_bridge::settings::BridgeMode;
+use cab_bridge_scene::{Part, Shot, Side};
+use cab_bridge_ui::{self as kit, Palette, rgb};
 use egui::{
     Align, Align2, FontId, Layout, Rect, RichText, Sense, Stroke, StrokeKind, UiBuilder, pos2, vec2,
 };

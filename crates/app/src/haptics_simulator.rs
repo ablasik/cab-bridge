@@ -1,7 +1,7 @@
 //! The lever in the 3D desk, and what it does when it is let go.
 
-use dragon_bridge_scene::{Pose, Shot, Side};
-use dragon_bridge_ui as kit;
+use cab_bridge_scene::{Pose, Shot, Side};
+use cab_bridge_ui as kit;
 use egui::{RichText, Ui, UiBuilder, vec2};
 use egui_lucide::Lucide;
 
@@ -11,7 +11,7 @@ use crate::i18n::tr;
 use crate::page::Cx;
 use crate::viewport::Shown;
 use crate::{viewport, widgets};
-use dragon_bridge_ui::Palette;
+use cab_bridge_ui::Palette;
 
 /// The curve that the lever is let go on.
 pub struct Released<'a> {

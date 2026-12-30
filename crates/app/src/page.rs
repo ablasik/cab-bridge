@@ -1,10 +1,10 @@
 //! What every page of the window gets and gives.
 
-use dragon_bridge::error::{BridgeError, Result};
-use dragon_bridge::models::ControllerProfile;
-use dragon_bridge_diagnostics::{EventId, Log, last_event};
-use dragon_bridge_scene::Side;
-use dragon_bridge_ui::Mood;
+use cab_bridge::error::{BridgeError, Result};
+use cab_bridge::models::ControllerProfile;
+use cab_bridge_diagnostics::{EventId, Log, last_event};
+use cab_bridge_scene::Side;
+use cab_bridge_ui::Mood;
 
 use crate::errors;
 use crate::feels;
@@ -175,7 +175,7 @@ impl Nav {
     /// At the start, with the way to the report.
     pub fn tell_of_a_crash(&mut self, event: Option<EventId>) {
         self.notice = Some(Notice {
-            text: tr("DragonBridge had an internal error the last time. You can save a report.")
+            text: tr("CabBridge had an internal error the last time. You can save a report.")
                 .into(),
             mood: Mood::Bad,
             event,
@@ -229,7 +229,7 @@ impl Draft {
             return Ok(());
         };
         let name = profile.name.clone();
-        dragon_bridge::commands::profile::save_profile(profile, Some(name.clone()), link.bridge())?;
+        cab_bridge::commands::profile::save_profile(profile, Some(name.clone()), link.bridge())?;
         self.0 = None;
         link.choose_vehicle(name);
         link.reload_profiles();
@@ -252,7 +252,7 @@ pub struct Cx<'a> {
 
 impl Cx<'_> {
     /// Runs slow or refusable work beside the window. An error is reported by itself.
-    pub fn run(&self, job: impl FnOnce(&dragon_bridge::state::Bridge) -> Result + Send + 'static) {
+    pub fn run(&self, job: impl FnOnce(&cab_bridge::state::Bridge) -> Result + Send + 'static) {
         self.link.run(job);
     }
 }
@@ -286,5 +286,5 @@ pub trait Content {
     fn leave(&mut self, _link: &Link) {}
 
     /// The app ends. No thread runs later, so this one may wait for the desk.
-    fn quit(&mut self, _bridge: &dragon_bridge::state::Bridge) {}
+    fn quit(&mut self, _bridge: &cab_bridge::state::Bridge) {}
 }

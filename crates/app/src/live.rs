@@ -5,14 +5,14 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, Weak, mpsc};
 use std::time::{Duration, Instant};
 
-use dragon_bridge::commands::{controller as desk, profile, serial};
-use dragon_bridge::error::{BridgeError, Result};
-use dragon_bridge::events::Event;
-use dragon_bridge::models::{
+use cab_bridge::commands::{controller as desk, profile, serial};
+use cab_bridge::error::{BridgeError, Result};
+use cab_bridge::events::Event;
+use cab_bridge::models::{
     ControllerProfile, ControllerState, Language, ProfileSummary, SimulatorState,
 };
-use dragon_bridge::serial::wifi;
-use dragon_bridge::state::Bridge;
+use cab_bridge::serial::wifi;
+use cab_bridge::state::Bridge;
 
 use crate::auto_connect;
 use crate::controller::{Config, Live, Problem, problem};
@@ -326,8 +326,8 @@ impl Link {
 
     pub fn send_to_game(&self) {
         self.run(|bridge| {
-            dragon_bridge::commands::bridge::set_bridge_mode(
-                dragon_bridge::settings::BridgeMode::Mqtt,
+            cab_bridge::commands::bridge::set_bridge_mode(
+                cab_bridge::settings::BridgeMode::Mqtt,
                 bridge,
             );
             Ok(())
@@ -519,14 +519,14 @@ fn parsed<T: serde::de::DeserializeOwned>(answer: Result<serde_json::Value>) -> 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use dragon_bridge::events::SerialConnectionPayload;
+    use cab_bridge::events::SerialConnectionPayload;
 
     #[test]
     fn a_dropped_link_lets_its_threads_and_its_window_go() {
         let window = Arc::new(());
         let held = Arc::clone(&window);
         let link = Link::new(
-            Bridge::new(dragon_bridge::state::AppState::default()),
+            Bridge::new(cab_bridge::state::AppState::default()),
             move || {
                 let _ = &held;
             },
@@ -546,10 +546,7 @@ mod tests {
     /// A lost Wi-Fi is looked for without an end, and what the driver does goes on.
     #[test]
     fn a_lost_desk_does_not_hold_up_other_work() {
-        let link = Link::new(
-            Bridge::new(dragon_bridge::state::AppState::default()),
-            || {},
-        );
+        let link = Link::new(Bridge::new(cab_bridge::state::AppState::default()), || {});
         let lost = SerialConnectionPayload {
             connected: false,
             port: Some("no such port".into()),

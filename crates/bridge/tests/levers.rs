@@ -5,8 +5,8 @@
 
 use std::path::{Path, PathBuf};
 
-use dragon_bridge::models::AxisMapping;
-use dragon_bridge_firmware::lever::{LeverConfig, LeverKind, Raw, Source};
+use cab_bridge::models::AxisMapping;
+use cab_bridge_firmware::lever::{LeverConfig, LeverKind, Raw, Source};
 use serde_json::{Value, json};
 
 fn root() -> PathBuf {

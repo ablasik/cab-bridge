@@ -57,7 +57,7 @@ pub enum Link {
     Setup,
 }
 
-/// Where the stream of `DragonBridge` comes in.
+/// Where the stream of `CabBridge` comes in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct Door {
     link: Link,
@@ -201,7 +201,7 @@ impl Net {
         }
     }
 
-    // ---- The stream of DragonBridge
+    // ---- The stream of CabBridge
 
     fn knocks(&self) -> Option<Door> {
         let links = [Link::Cable, Link::Home, Link::Setup];

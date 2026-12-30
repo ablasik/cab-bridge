@@ -26,7 +26,7 @@ pub use report::Section;
 const KEPT: usize = 500;
 /// Days kept on the disk.
 const DAYS: usize = 7;
-const PREFIX: &str = "dragon-bridge";
+const PREFIX: &str = "cab-bridge";
 const SUFFIX: &str = "log";
 /// Written by a panic, read and deleted by the next start.
 const CRASH: &str = "crash.txt";
@@ -174,7 +174,7 @@ fn clock(to: &mut Writer<'_>) -> fmt::Result {
 fn filter() -> Targets {
     Targets::new()
         .with_default(LevelFilter::WARN)
-        .with_target("dragon_bridge", LevelFilter::INFO)
+        .with_target("cab_bridge", LevelFilter::INFO)
 }
 
 pub struct Started {
@@ -295,7 +295,7 @@ mod tests {
 
     #[test]
     fn a_crash_is_told_once() {
-        let folder = std::env::temp_dir().join(format!("dragon-crash-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("cabbridge-crash-{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
         assert_eq!(last_crash(&folder), None);
         std::fs::write(folder.join(CRASH), "at main.rs:1").unwrap();

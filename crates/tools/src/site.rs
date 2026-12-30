@@ -39,7 +39,7 @@ fn inside(url: &str) -> Option<String> {
 pub fn serve() -> Done {
     let folder = root().join("build/site");
     if !folder.join("index.html").exists() {
-        return Err("no site yet: cargo run --release -p dragon-bridge-site".into());
+        return Err("no site yet: cargo run --release -p cab-bridge-site".into());
     }
     let server = Server::http(ADDRESS).map_err(|e| format!("{ADDRESS}: {e}"))?;
     println!("http://{ADDRESS}, ends with Ctrl+C");

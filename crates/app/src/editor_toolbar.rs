@@ -1,8 +1,8 @@
 //! The bar over the form: what can be done with the profile, and what is wrong with it.
 
 use crate::i18n::Value;
-use dragon_bridge::profile::ValidationResult;
-use dragon_bridge_ui as kit;
+use cab_bridge::profile::ValidationResult;
+use cab_bridge_ui as kit;
 use egui::{RichText, Ui};
 use egui_lucide::Lucide;
 
@@ -11,7 +11,7 @@ use crate::errors;
 use crate::i18n::{self, tr};
 use crate::page::Cx;
 use crate::widgets::heading;
-use dragon_bridge_ui::Palette;
+use cab_bridge_ui::Palette;
 
 fn button(ui: &mut Ui, picture: Lucide, label: &str, kind: kit::Button, enabled: bool) -> bool {
     let label = (kit::icon(picture, 15.0, kind.ink()), label);

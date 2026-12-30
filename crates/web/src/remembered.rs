@@ -6,7 +6,7 @@ use crate::saved::Saved;
 
 pub fn remembered<T: Saved + Send + Sync + 'static>(key: &'static str) -> RwSignal<T> {
     let storage = || window().local_storage().ok().flatten();
-    let name = format!("dragonbridge-{key}");
+    let name = format!("cabbridge-{key}");
     let saved = storage().and_then(|s| s.get_item(&name).ok().flatten());
     let value = saved.as_deref().map(T::read);
     // Kept beside the new state, for a version that can read it.

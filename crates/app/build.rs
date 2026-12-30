@@ -5,8 +5,8 @@ fn main() {
     #[cfg(windows)]
     winresource::WindowsResource::new()
         .set_icon("icons/icon.ico")
-        .set("ProductName", "DragonBridge")
-        .set("FileDescription", "DragonBridge")
+        .set("ProductName", "CabBridge")
+        .set("FileDescription", "CabBridge")
         .compile()
         .expect("the resources of the program file");
 }

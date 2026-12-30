@@ -1,16 +1,16 @@
 //! Small pieces that several pages draw, on top of the controls of the UI kit.
 
-use dragon_bridge_scene::Side;
-use dragon_bridge_ui as kit;
+use cab_bridge_scene::Side;
+use cab_bridge_ui as kit;
 use egui::{
     Align2, Color32, FontId, Pos2, Rect, Response, RichText, Sense, Stroke, Ui, pos2, vec2,
 };
 use egui_lucide::Lucide;
 
 use crate::i18n::tr;
-use dragon_bridge_ui::Palette;
+use cab_bridge_ui::Palette;
 
-pub use dragon_bridge_ui::heading;
+pub use cab_bridge_ui::heading;
 
 pub fn icon(ui: &Ui, icon: Lucide, centre: Pos2, size: f32, color: Color32) {
     let rect = Rect::from_center_size(centre, vec2(size, size));

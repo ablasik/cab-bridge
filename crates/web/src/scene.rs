@@ -4,7 +4,7 @@ use std::cell::RefCell;
 use std::f32::consts::{PI, TAU};
 use std::rc::Rc;
 
-use dragon_bridge_scene::Orbit;
+use cab_bridge_scene::Orbit;
 use leptos::prelude::*;
 use leptos::{ev, html};
 use threers::math::Vector2;

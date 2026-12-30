@@ -1,4 +1,4 @@
-//! The DragonBridge app.
+//! The CabBridge app.
 
 // No console window beside it on Windows. Its log goes into a file.
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
@@ -55,12 +55,12 @@ mod widgets;
 use crate::i18n::Value;
 use std::time::{Duration, Instant};
 
-use dragon_bridge_diagnostics::{EventId, Log, Started};
-use dragon_bridge_ui as kit;
+use cab_bridge_diagnostics::{EventId, Log, Started};
+use cab_bridge_ui as kit;
 use egui::{Align2, Color32, FontId, Key, Rect, Sense, Stroke, UiBuilder, pos2, vec2};
 use egui_lucide::Lucide;
 
-use dragon_bridge_ui::Palette;
+use cab_bridge_ui::Palette;
 use i18n::{Language, tr};
 use live::{Link, View};
 use page::{Content, Cx, Draft, Nav, Notice, Page};
@@ -132,15 +132,15 @@ struct App {
 impl App {
     fn new(
         cc: &eframe::CreationContext<'_>,
-        bridge: dragon_bridge::state::Bridge,
+        bridge: cab_bridge::state::Bridge,
         prefs: Prefs,
         log: Log,
         crash: Option<EventId>,
     ) -> Result<Self, Box<dyn std::error::Error + Send + Sync>> {
-        dragon_bridge_ui::install(&cc.egui_ctx);
+        cab_bridge_ui::install(&cc.egui_ctx);
         i18n::install();
         let language = prefs.language();
-        dragon_bridge::commands::profile::set_language(language, &bridge);
+        cab_bridge::commands::profile::set_language(language, &bridge);
         let ctx = cc.egui_ctx.clone();
         let mut nav = Nav::default();
         if crash.is_some() {
@@ -259,7 +259,7 @@ impl App {
                 button.clicked()
             };
         let mut settings = item(ui, Lucide::Settings, "", tr("Settings"), p.ink);
-        let dark = dragon_bridge_ui::theme::is_dark();
+        let dark = cab_bridge_ui::theme::is_dark();
         let (sun, theme) = if dark {
             (Lucide::Sun, tr("Light theme"))
         } else {
@@ -542,14 +542,14 @@ fn game_text(v: &View) -> &'static str {
 impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
         let language = self.prefs.language();
-        let _language = dragon_bridge_ui::text::scope(language.id());
+        let _language = cab_bridge_ui::text::scope(language.id());
         if language != self.language {
             self.language = language;
             self.draft.localize(language);
             self.link.set_language(language);
         }
         let dark = self.prefs.dark(ui.ctx());
-        dragon_bridge_ui::theme::apply(ui.ctx(), dark);
+        cab_bridge_ui::theme::apply(ui.ctx(), dark);
 
         let real = self.link.view();
         let now = ui.input(|i| i.time);
@@ -617,7 +617,7 @@ impl eframe::App for App {
         self.notices(ui, page);
         if let Some(problem) = self.prefs.save_changes() {
             self.nav
-                .fail(&dragon_bridge::error::BridgeError::SaveSettings(problem));
+                .fail(&cab_bridge::error::BridgeError::SaveSettings(problem));
         }
     }
 
@@ -628,33 +628,48 @@ impl eframe::App for App {
         self.pages.haptics.quit(bridge);
         self.pages.service.quit(bridge);
         self.pages.telemetry.quit(bridge);
-        dragon_bridge::stop(self.link.bridge());
+        cab_bridge::stop(self.link.bridge());
+    }
+}
+
+/// Settings and own vehicles. Takes over the folder of `DragonBridge`, as the app was called before.
+fn data_folder(all: &std::path::Path) -> std::path::PathBuf {
+    let (data, before) = (
+        all.join("com.cabbridge.app"),
+        all.join("com.dragonbridge.app"),
+    );
+    if data.exists() || !before.exists() {
+        return data;
+    }
+    // Windows keeps a folder in its place while the old app runs. Then its lock stops this one.
+    match std::fs::rename(&before, &data) {
+        Ok(()) => data,
+        Err(_) => before,
     }
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    // The same folder as before, so settings and own vehicles stay.
     let dirs = directories::BaseDirs::new().ok_or("no home folder")?;
-    let data = dirs.data_dir().join("com.dragonbridge.app");
+    let data = data_folder(dirs.data_dir());
     std::fs::create_dir_all(&data)?;
     // Two running apps would take the connection to the game from each other. The system frees the file with the process.
     let running = std::fs::File::create(data.join("running.lock"))?;
     if let Err(std::fs::TryLockError::WouldBlock) = running.try_lock() {
         i18n::install();
-        let system = dragon_bridge_ui::text::chosen(i18n::SYSTEM);
-        let _language = dragon_bridge_ui::text::scope(system);
+        let system = cab_bridge_ui::text::chosen(i18n::SYSTEM);
+        let _language = cab_bridge_ui::text::scope(system);
         rfd::MessageDialog::new()
-            .set_title("DragonBridge")
-            .set_description(tr("DragonBridge is already running."))
+            .set_title("CabBridge")
+            .set_description(tr("CabBridge is already running."))
             .show();
         return Ok(());
     }
-    let Started { log, crash } = dragon_bridge_diagnostics::start(&data);
+    let Started { log, crash } = cab_bridge_diagnostics::start(&data);
     let prefs = Prefs::load(data.join("window.json"));
-    let bridge = dragon_bridge::start(data, dragon_bridge::profile::profiles_dir());
+    let bridge = cab_bridge::start(data, cab_bridge::profile::profiles_dir());
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_title("DragonBridge")
+            .with_title("CabBridge")
             .with_icon(eframe::icon_data::from_png_bytes(include_bytes!(
                 "../icons/128x128@2x.png"
             ))?)
@@ -673,19 +688,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         app.link.resume();
         Ok(Box::new(app))
     };
-    Ok(eframe::run_native(
-        "DragonBridge",
-        options,
-        Box::new(create),
-    )?)
+    Ok(eframe::run_native("CabBridge", options, Box::new(create))?)
 }
 
 /// A window with a made-up desk, for the tests of the pages. It opens no port and connects to no game.
 #[cfg(test)]
 mod testing {
     pub use crate::i18n::Language;
-    use dragon_bridge::profile::ProfileDirs;
-    use dragon_bridge::state::{AppState, Bridge};
+    use cab_bridge::profile::ProfileDirs;
+    use cab_bridge::state::{AppState, Bridge};
     use egui_kittest::Harness;
 
     use super::*;
@@ -705,9 +716,9 @@ mod testing {
                 let bundled =
                     std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../profiles");
                 // Nothing is saved: the folder of the user does not exist.
-                let user = std::env::temp_dir().join("dragon-bridge-no-profiles");
+                let user = std::env::temp_dir().join("cab-bridge-no-profiles");
                 let state = AppState {
-                    bridge_mode: dragon_bridge::settings::BridgeMode::Mqtt,
+                    bridge_mode: cab_bridge::settings::BridgeMode::Mqtt,
                     profile_dirs: ProfileDirs { user, bundled },
                     ..Default::default()
                 };
@@ -744,7 +755,7 @@ mod testing {
 
 #[cfg(test)]
 mod tests {
-    use dragon_bridge_scene::Shot;
+    use cab_bridge_scene::Shot;
     use egui_kittest::kittest::Queryable as _;
 
     use super::testing::{picture, window};
@@ -873,5 +884,27 @@ mod tests {
                 assert_eq!(window.state().nav.page, page);
             }
         }
+    }
+
+    #[test]
+    fn the_settings_from_before_the_new_name_stay() {
+        let all = std::env::temp_dir().join(format!("cabbridge-data-{}", std::process::id()));
+        let before = all.join("com.dragonbridge.app");
+        std::fs::create_dir_all(&before).unwrap();
+        std::fs::write(before.join("settings.json"), "mine").unwrap();
+        for _ in 0..2 {
+            let data = super::data_folder(&all);
+            assert_eq!(data, all.join("com.cabbridge.app"));
+            assert_eq!(
+                std::fs::read_to_string(data.join("settings.json")).unwrap(),
+                "mine"
+            );
+            assert!(!before.exists());
+        }
+        // A folder of the new app is never replaced.
+        std::fs::create_dir_all(&before).unwrap();
+        assert_eq!(super::data_folder(&all), all.join("com.cabbridge.app"));
+        assert!(before.exists());
+        std::fs::remove_dir_all(all).unwrap();
     }
 }

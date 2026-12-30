@@ -70,11 +70,11 @@ mod tests {
 
     #[test]
     fn the_report_has_the_logs_in_order_and_no_name_of_the_user() {
-        let folder = std::env::temp_dir().join(format!("dragon-report-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("cabbridge-report-{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
         for (name, text) in [
-            ("dragon-bridge.2026-12-29.log", "second in /Users/anna/x"),
-            ("dragon-bridge.2026-12-28.log", "first"),
+            ("cab-bridge.2026-12-29.log", "second in /Users/anna/x"),
+            ("cab-bridge.2026-12-28.log", "first"),
             ("settings.json", "secret"),
         ] {
             std::fs::write(folder.join(name), text).unwrap();
@@ -91,8 +91,8 @@ mod tests {
         std::fs::remove_dir_all(folder).unwrap();
         assert_eq!(
             report,
-            "==== App ====\n0.1.0\n\n==== dragon-bridge.2026-12-28.log ====\nfirst\n\n\
-             ==== dragon-bridge.2026-12-29.log ====\nsecond in ~/x\n\n"
+            "==== App ====\n0.1.0\n\n==== cab-bridge.2026-12-28.log ====\nfirst\n\n\
+             ==== cab-bridge.2026-12-29.log ====\nsecond in ~/x\n\n"
         );
     }
 }

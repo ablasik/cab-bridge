@@ -299,7 +299,7 @@ impl Live {
 }
 
 /// What this app was made for.
-pub use dragon_bridge_firmware::desk::VERSION as DESK_FIRMWARE;
+pub use cab_bridge_firmware::desk::VERSION as DESK_FIRMWARE;
 
 /// A version as it can be compared.
 pub fn version_parts(version: &str) -> [u32; 3] {

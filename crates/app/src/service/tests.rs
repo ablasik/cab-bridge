@@ -116,7 +116,7 @@ fn leaving_the_page_ends_the_lamp_test() {
             .state()
             .notice
             .as_ref()
-            .is_some_and(|n| n.notice.mood == dragon_bridge_ui::Mood::Bad)
+            .is_some_and(|n| n.notice.mood == cab_bridge_ui::Mood::Bad)
     );
 }
 
@@ -202,9 +202,9 @@ fn with_events(window: &mut Window) {
     log_events();
     let denied = std::io::Error::from(std::io::ErrorKind::PermissionDenied);
     let app = window.state_mut();
-    let _language = dragon_bridge_ui::text::scope(app.prefs.language().id());
+    let _language = cab_bridge_ui::text::scope(app.prefs.language().id());
     app.nav
-        .fail(&dragon_bridge::error::BridgeError::Export(denied));
+        .fail(&cab_bridge::error::BridgeError::Export(denied));
     window.run_steps(3);
 }
 

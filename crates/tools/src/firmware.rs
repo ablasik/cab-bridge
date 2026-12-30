@@ -69,11 +69,11 @@ struct Board {
 const BOARDS: [Board; 2] = [
     Board {
         name: "pico2",
-        image: "dragonbridge-pico2.uf2",
+        image: "cabbridge-pico2.uf2",
     },
     Board {
         name: "pico2_w",
-        image: "dragonbridge-pico2w.uf2",
+        image: "cabbridge-pico2w.uf2",
     },
 ];
 
@@ -193,14 +193,14 @@ pub fn virtual_desk(names: &[String]) -> Done {
     const PROGRAM: &str = "virtual-desk-firmware";
     run(command("cargo")
         .args(["build", "--quiet", "--locked"])
-        .args(["-p", "dragon-bridge-simulator", "--bin", PROGRAM]))?;
+        .args(["-p", "cab-bridge-simulator", "--bin", PROGRAM]))?;
     let out = root().join("build/virtual-desk");
     fs::create_dir_all(&out)?;
     let target =
         env::var_os("CARGO_TARGET_DIR").map_or_else(|| root().join("target"), PathBuf::from);
     fs::copy(target.join("debug").join(PROGRAM), out.join("firmware"))?;
     run(command("cargo")
-        .args(["run", "--quiet", "--locked", "-p", "dragon-bridge"])
+        .args(["run", "--quiet", "--locked", "-p", "cab-bridge"])
         .args(["--example", "virtual-desk", "--"])
         .args(names)
         .env("VIRTUAL_DESK", &out))

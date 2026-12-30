@@ -1,4 +1,4 @@
-//! Answers to `dragonbridge.local`, so that nobody has to type an address.
+//! Answers to `cabbridge.local`, so that nobody has to type an address.
 
 use super::udp_socket;
 use crate::time::{Instant, seconds, since};

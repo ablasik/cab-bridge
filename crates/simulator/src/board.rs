@@ -1,6 +1,6 @@
 //! The chips on the I2C bus of the desk, its pins and its supply.
 
-use dragon_bridge_firmware::supply::PD_MEMORY;
+use cab_bridge_firmware::supply::PD_MEMORY;
 
 /// An MCP23017 with BANK = 0: register A and B by turns.
 #[derive(Debug, Clone)]

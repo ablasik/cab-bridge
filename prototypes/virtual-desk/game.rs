@@ -7,7 +7,7 @@ use std::sync::atomic::{AtomicBool, AtomicU16, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use dragon_bridge::models::same_value;
+use cab_bridge::models::same_value;
 
 /// A value the app sent.
 struct Sent {

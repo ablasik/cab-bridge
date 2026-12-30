@@ -4,10 +4,10 @@ use crate::i18n::Value;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
-use dragon_bridge::commands::{bridge, serial};
-use dragon_bridge::serial::wifi;
-use dragon_bridge::settings::BridgeMode;
-use dragon_bridge_ui as kit;
+use cab_bridge::commands::{bridge, serial};
+use cab_bridge::serial::wifi;
+use cab_bridge::settings::BridgeMode;
+use cab_bridge_ui as kit;
 use egui::{Align, Color32, Layout, OpenUrl, Rect, RichText, Stroke, Ui, UiBuilder, vec2};
 
 use crate::about::{About, VERSION};
@@ -16,7 +16,7 @@ use crate::live::BAUD;
 use crate::page::{Content, Cx, Page};
 use crate::prefs::Theme;
 use crate::widgets::{self, heading, note};
-use dragon_bridge_ui::Palette;
+use cab_bridge_ui::Palette;
 
 /// The page reaches to the edges of the window, past the margin the window leaves.
 const INSET: f32 = 28.0;
@@ -168,7 +168,7 @@ impl Settings {
             }
         });
         let version = std::format!("v{VERSION}");
-        row(ui, "DragonBridge", Some(&version), |ui| {
+        row(ui, "CabBridge", Some(&version), |ui| {
             if kit::button(ui, tr("About"), kit::Button::Normal).clicked() {
                 self.about = Some(About::default());
             }
@@ -345,7 +345,7 @@ fn controller(ui: &mut Ui, cx: &Cx<'_>) {
     if cx.v.wireless() {
         hint += " ";
         hint += tr(
-            "It asks for a name and a password: dragonbridge, and what the desk shows on its page Status.",
+            "It asks for a name and a password: cabbridge, and what the desk shows on its page Status.",
         );
     }
     ui.add_space(14.0);

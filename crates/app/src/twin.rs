@@ -1,11 +1,11 @@
 //! From the readings of the desk to the pose of its 3D model.
 
-use dragon_bridge::models::{
+use cab_bridge::models::{
     AXIS_CENTER, AXIS_MAX, ControllerProfile, DashboardGauge, KNOB_AXIS, LampColor, MAX_AXES,
     Severity, SimulatorState,
 };
-use dragon_bridge_scene::{Light, Pose, Rgb, Side};
-use dragon_bridge_ui::rgb;
+use cab_bridge_scene::{Light, Pose, Rgb, Side};
+use cab_bridge_ui::rgb;
 use egui::Color32;
 
 use crate::controller::{LeverStatus, Live, Source};
@@ -339,7 +339,7 @@ mod tests {
         );
         assert_eq!(
             dashboard(Some(&p), None, None).lights,
-            [] as [dragon_bridge_scene::Light; 0]
+            [] as [cab_bridge_scene::Light; 0]
         );
         assert_eq!(dashboard(Some(&p), None, None).gauges[0].value, "—");
     }

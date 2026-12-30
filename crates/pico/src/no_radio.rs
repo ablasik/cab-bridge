@@ -2,10 +2,10 @@
 
 use crate::{pins, sdk};
 use alloc::vec::Vec;
-use dragon_bridge_firmware::hardware::Pin;
-use dragon_bridge_firmware::net::{Frames, Link};
-use dragon_bridge_firmware::platform::RadioLink;
-use dragon_bridge_firmware::wifi::WifiNetwork;
+use cab_bridge_firmware::hardware::Pin;
+use cab_bridge_firmware::net::{Frames, Link};
+use cab_bridge_firmware::platform::RadioLink;
+use cab_bridge_firmware::wifi::WifiNetwork;
 
 const LAMP: Pin = Pin(25);
 const FIVE_VOLTS: Pin = Pin(24);

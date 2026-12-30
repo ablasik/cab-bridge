@@ -5,12 +5,12 @@ use crate::sdk;
 use alloc::collections::VecDeque;
 use alloc::string::String;
 use alloc::vec::Vec;
+use cab_bridge_firmware::hardware::GamepadPort;
+use cab_bridge_firmware::net::{FRAME, Frames};
+use cab_bridge_firmware::state::Gamepad;
+use cab_bridge_firmware::time::{Instant, millis, since};
+use cab_bridge_firmware::usb::{GAMEPAD, Text, configuration, device, gamepad_report, text};
 use core::fmt::Write as _;
-use dragon_bridge_firmware::hardware::GamepadPort;
-use dragon_bridge_firmware::net::{FRAME, Frames};
-use dragon_bridge_firmware::state::Gamepad;
-use dragon_bridge_firmware::time::{Instant, millis, since};
-use dragon_bridge_firmware::usb::{GAMEPAD, Text, configuration, device, gamepad_report, text};
 use spin::{Mutex, Once};
 
 static GATE: Mutex<()> = Mutex::new(());
@@ -73,7 +73,7 @@ pub fn start(with_gamepad: bool) {
         device: device(),
         configuration: configuration(with_gamepad),
         texts: Text::ALL.map(|which| match which {
-            Text::Maker | Text::Name => text("DragonBridge"),
+            Text::Maker | Text::Name => text("CabBridge"),
             Text::Serial => text(&hex(&board())),
             Text::Card => text(&hex(&ends().computer)),
         }),

@@ -1,4 +1,4 @@
-//! The colours of DragonBridge and the style that gives them to every control of egui.
+//! The colours of CabBridge and the style that gives them to every control of egui.
 
 use std::cell::Cell;
 
@@ -48,11 +48,11 @@ pub const fn rgb(hex: u32) -> Color32 {
     Color32::from_rgb(r, g, b)
 }
 
-const LIGHT: Palette = of(&dragon_bridge_brand::LIGHT);
-const DARK_PALETTE: Palette = of(&dragon_bridge_brand::DARK);
+const LIGHT: Palette = of(&cab_bridge_brand::LIGHT);
+const DARK_PALETTE: Palette = of(&cab_bridge_brand::DARK);
 
 /// The colours of the brand for egui.
-const fn of(brand: &dragon_bridge_brand::Palette) -> Palette {
+const fn of(brand: &cab_bridge_brand::Palette) -> Palette {
     Palette {
         ink: rgb(brand.ink),
         dim: rgb(brand.dim),
@@ -90,7 +90,7 @@ pub fn is_dark() -> bool {
 /// Call it every frame: egui is styled again only after a change.
 pub fn apply(ctx: &egui::Context, dark: bool) {
     DARK.set(dark);
-    let styled = egui::Id::unique("DragonBridge style");
+    let styled = egui::Id::unique("CabBridge style");
     if ctx.data(|d| d.get_temp(styled)) == Some(dark) {
         return;
     }

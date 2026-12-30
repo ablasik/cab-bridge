@@ -20,15 +20,15 @@ mod sidebar;
 mod toolbar;
 
 use crate::i18n::Value;
-use dragon_bridge::commands::profile;
-use dragon_bridge::models::ControllerProfile;
-use dragon_bridge_ui as kit;
+use cab_bridge::commands::profile;
+use cab_bridge::models::ControllerProfile;
+use cab_bridge_ui as kit;
 use egui::{Key, Modifiers, Stroke, Ui, UiBuilder};
 
 use crate::i18n::{self, tr};
 use crate::page::{Content, Cx};
 use crate::widgets::{self, note};
-use dragon_bridge_ui::Palette;
+use cab_bridge_ui::Palette;
 
 const INSET: f32 = 28.0;
 const PADDING: f32 = 20.0;
@@ -83,7 +83,7 @@ pub struct Editor {
 fn empty_profile() -> ControllerProfile {
     ControllerProfile {
         name: String::new(),
-        language: dragon_bridge_ui::text::language().into(),
+        language: cab_bridge_ui::text::language().into(),
         version: "1.0".into(),
         description: String::new(),
         locomotive: String::new(),
@@ -125,7 +125,7 @@ impl Content for Editor {
     fn show(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {
         let p = Palette::get();
         // The names follow the language, also with unsaved changes.
-        let language = dragon_bridge_ui::text::language();
+        let language = cab_bridge_ui::text::language();
         self.draft = self.draft.take().map(|d| d.localized(language));
         if self.dialog.is_none() && ui.input_mut(|i| i.consume_key(Modifiers::COMMAND, Key::N)) {
             self.request(cx, Then::New);

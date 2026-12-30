@@ -3,10 +3,10 @@
 use std::sync::mpsc;
 use std::time::SystemTime;
 
-use dragon_bridge::commands::controller as desk;
-use dragon_bridge::state::Bridge;
-use dragon_bridge_scene::Side;
-use dragon_bridge_ui as kit;
+use cab_bridge::commands::controller as desk;
+use cab_bridge::state::Bridge;
+use cab_bridge_scene::Side;
+use cab_bridge_ui as kit;
 use egui::{Align2, FontId, RichText, Sense, Stroke, Ui, vec2};
 use serde_json::json;
 
@@ -16,7 +16,7 @@ use crate::live::Link;
 use crate::page::Cx;
 use crate::twin::{self, RINGS};
 use crate::widgets::{heading, note, side_name};
-use dragon_bridge_ui::Palette;
+use cab_bridge_ui::Palette;
 
 fn status(of: LeverStatus) -> &'static str {
     match of {

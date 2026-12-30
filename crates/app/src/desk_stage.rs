@@ -1,8 +1,8 @@
 //! What lies over the picture of the desk: the names of its parts and the choice of the camera. And the flat picture
 //! that can take its place.
 
-use dragon_bridge::models::KNOB_AXIS;
-use dragon_bridge_scene::{Pose, Shot, Side};
+use cab_bridge::models::KNOB_AXIS;
+use cab_bridge_scene::{Pose, Shot, Side};
 use egui::{Color32, Rect, Sense, Stroke, StrokeKind, Ui, UiBuilder, Vec2, pos2, vec2};
 
 use crate::desk_page::{Entry, go, lever_number};
@@ -10,8 +10,8 @@ use crate::i18n::tr;
 use crate::page::{Cx, Page};
 use crate::twin;
 use crate::widgets::{heading, jump};
-use dragon_bridge_brand::DARK;
-use dragon_bridge_ui::{self as kit, Palette, rgb};
+use cab_bridge_brand::DARK;
+use cab_bridge_ui::{self as kit, Palette, rgb};
 
 /// Radius of a lever, from its axle to the grip, in millimetres.
 const GRIP: f32 = 114.0;

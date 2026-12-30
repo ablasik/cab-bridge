@@ -1,7 +1,7 @@
 //! The first tab of the editor: what the vehicle is called.
 
-use dragon_bridge::models::ControllerProfile;
-use dragon_bridge_ui as kit;
+use cab_bridge::models::ControllerProfile;
+use cab_bridge_ui as kit;
 use egui::Ui;
 
 use super::fields::{pick, text, text_row};

@@ -1,15 +1,15 @@
 //! The list of the vehicles.
 
-use dragon_bridge::commands::profile;
-use dragon_bridge::models::{ControllerProfile, KNOB_AXIS, ProfileSummary};
-use dragon_bridge_ui as kit;
+use cab_bridge::commands::profile;
+use cab_bridge::models::{ControllerProfile, KNOB_AXIS, ProfileSummary};
+use cab_bridge_ui as kit;
 use egui::{Align2, FontId, Response, RichText, Sense, Stroke, Ui, UiBuilder, pos2, vec2};
 use egui_lucide::Lucide;
 
 use crate::i18n::tr;
 use crate::page::{Content, Cx, Page};
 use crate::widgets::{self, Marks, Panels, eyebrow, heading, icon, note, split_panel};
-use dragon_bridge_ui::Palette;
+use cab_bridge_ui::Palette;
 
 const INSET: f32 = 28.0;
 
@@ -204,7 +204,7 @@ impl Vehicles {
     }
 
     fn load(&mut self, cx: &mut Cx<'_>, name: &str) -> Option<&ControllerProfile> {
-        let language = dragon_bridge_ui::text::language();
+        let language = cab_bridge_ui::text::language();
         let known = |d: &Detail| d.name == name && d.language == language;
         if !self.detail.as_ref().is_some_and(known) {
             let loaded = profile::load_profile(name, cx.link.bridge());

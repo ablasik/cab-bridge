@@ -1,9 +1,9 @@
 //! A desk without a desk: the window shows made-up inputs instead of real ones. Only the view is
 //! replaced, the bridge never hears of it.
 
-use dragon_bridge::models::{AXIS_CENTER, AXIS_MAX, LampColor, axis_at};
-use dragon_bridge_scene::{Knob, Part, Side};
-use dragon_bridge_ui::{self as kit, Palette, rgb};
+use cab_bridge::models::{AXIS_CENTER, AXIS_MAX, LampColor, axis_at};
+use cab_bridge_scene::{Knob, Part, Side};
+use cab_bridge_ui::{self as kit, Palette, rgb};
 use egui::{Color32, RichText, Sense, Stroke, Ui, vec2};
 use serde_json::json;
 

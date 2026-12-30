@@ -58,7 +58,7 @@ struct Heartbeat {
 /// For the curves of the haptics editor.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Situation {
-    /// `DragonBridge` is not connected.
+    /// `CabBridge` is not connected.
     Alone,
     /// A game runs, or the levers are being calibrated.
     Busy,

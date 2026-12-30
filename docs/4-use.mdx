@@ -38,7 +38,7 @@ The profiles follow the [list of MQTT fields](8-simrail.mdx). None of them has b
 
 ## Load the firmware
 
-Firmware for Raspberry Pi Pico 2 and Pico 2 W. It reads levers and buttons and sends them to DragonBridge over USB, or
+Firmware for Raspberry Pi Pico 2 and Pico 2 W. It reads levers and buttons and sends them to CabBridge over USB, or
 over Wi-Fi on the Pico 2 W. It runs on the Arm cores of the RP2350: one core only reads the controls, the other one
 does the screen and the network. The first Pico (RP2040) is not supported.
 
@@ -47,7 +47,7 @@ does the screen and the network. The first Pico (RP2040) is not supported.
 Needs Rust, CMake and Ninja, and installs the Pico SDK and the compiler of Arm by itself: [what to set](7-software.mdx#build-of-the-firmware).
 
 ```bash
-make firmware   # build/firmware/dragonbridge-<board>.uf2, without make: cargo tool firmware
+make firmware   # build/firmware/cabbridge-<board>.uf2, without make: cargo tool firmware
 make test       # its logic, runs on the PC
 ```
 
@@ -59,10 +59,10 @@ Later updates start from the web configurator, without opening the case.
 The controller is also a small network adapter, so its settings page needs no extra software:
 
 - **[http://192.168.7.1](http://192.168.7.1)** over the USB cable, on every board
-- **[http://dragonbridge.local](http://dragonbridge.local)** over Wi-Fi, on the Pico 2 W
+- **[http://cabbridge.local](http://cabbridge.local)** over Wi-Fi, on the Pico 2 W
 - **[http://192.168.4.1](http://192.168.4.1)** in the controller's own network, to choose the home network with a phone
 
-A desk with a Pico 2 W and no saved network opens a network called `DragonBridge`. Its password is on the screen and
+A desk with a Pico 2 W and no saved network opens a network called `CabBridge`. Its password is on the screen and
 changes at every start. Join it with a phone, open the address above, choose your network from the list and enter
 its password. The page shows whether it worked, and why not: a wrong password, a network out of range or one that does
 not answer. Only a network that works is stored. The controller then ends its own network. Settings, Set up Wi-Fi on the
@@ -70,15 +70,15 @@ screen opens it again. Over the USB cable the same list works without that netwo
 
 It shows every lever and button live, picks the sensor of each lever, calibrates, and sets the wiring,
 screen, gamepad and Wi-Fi. The controller makes the HTML itself, in Polish or English, and
-[htmx](https://htmx.org) swaps the parts that change. The library is in the firmware, so the page needs no internet. Leave the gamepad off in SimRail: DragonBridge sends the controls already, and the game would get every input twice. It is for other games such as the simulator MaSzyna. It has buttons 0 to 31 only, so the start plate and the back row of the desk do not reach MaSzyna. The range, zones and type of a lever can also be set in DragonBridge, on the
+[htmx](https://htmx.org) swaps the parts that change. The library is in the firmware, so the page needs no internet. Leave the gamepad off in SimRail: CabBridge sends the controls already, and the game would get every input twice. It is for other games such as the simulator MaSzyna. It has buttons 0 to 31 only, so the start plate and the back row of the desk do not reach MaSzyna. The range, zones and type of a lever can also be set in CabBridge, on the
 Levers page. Windows 11 has the driver for the USB network built in, Windows 10
 does not. The controls themselves work on both.
 
 The page **Diagnosis** helps with a freshly soldered desk: it names the part that does not work and what to do about it, and
 lists what still has to be tried, such as every button, lamp and lever. [How sure each verdict is](7-software.mdx#diagnosis-page).
 
-Over Wi-Fi the page asks for a name and a password. The name is `dragonbridge`, the password is on the page Status of the
-screen, and on the Wi-Fi page over the cable, where you can also make a new one. DragonBridge needs no typing: it learns the
+Over Wi-Fi the page asks for a name and a password. The name is `cabbridge`, the password is on the page Status of the
+screen, and on the Wi-Fi page over the cable, where you can also make a new one. CabBridge needs no typing: it learns the
 password when the DATA cable is plugged in once. The connection is not encrypted, so do not use the desk in a network of
 strangers. The page never shows the saved password of your Wi-Fi.
 
@@ -97,7 +97,7 @@ to an end stop is rejected without replacing the saved calibration.
 
 For Dragon 2 cruise control (S4), store OFF at the low stop and maximum at the opposite stop.
 There is no neutral or emergency zone. Use the profile axis with `offBelow`. The low stop and
-its 1% margin report 0 (OFF). The active stroke reports 8193–16383 because DragonBridge reserves
+its 1% margin report 0 (OFF). The active stroke reports 8193–16383 because CabBridge reserves
 the entire lower half for OFF. Half travel gives about 60 km/h, maximum gives 120 km/h.
 After losing the sensor, return the lever to OFF before setting a speed again.
 
@@ -121,10 +121,10 @@ a little before the ridge, or a lever that rests at it brakes less than fully. T
 with the crest at about 37 and its stops at 44.3: a share of 14.5 % gives full service at 30.6 degrees and the emergency
 brake at 36.6.
 
-The screen and the configurator speak Polish and English. DragonBridge sets the language while it is
+The screen and the configurator speak Polish and English. CabBridge sets the language while it is
 connected, otherwise choose it in the configurator.
 
-One click of the headlight knob is one light setting and a push switches the lights off. DragonBridge tells the
+One click of the headlight knob is one light setting and a push switches the lights off. CabBridge tells the
 controller how many settings the vehicle has. The bundled `impuls2-desk` profile matches this desk.
 
 At the first start the firmware writes this wish, with 5 V as the fallback, into the memory of the STUSB4500 on the main
@@ -196,8 +196,8 @@ Up to 24 lamps are lit at once. Beyond that the ones with the highest bits go da
 
 The first module on the right has three buttons: main switch, pantographs and
 cab, from right to left like the direction buttons. The pantographs and the cab switch on and off by turns. SimRail does not report them, so
-their lamps show what DragonBridge sent last. The cab is also on the Controls page of the screen, and so are single pantographs on most vehicles. Any other function can go on any
-free button: set its number under Buttons in the DragonBridge editor.
+their lamps show what CabBridge sent last. The cab is also on the Controls page of the screen, and so are single pantographs on most vehicles. Any other function can go on any
+free button: set its number under Buttons in the CabBridge editor.
 
 ## Your own force curve
 
@@ -208,7 +208,7 @@ The markers are the underlying table. The solid traces include the force scale, 
 The preview estimates the free response of the grip. The angle slider and **Release lever** only affect the 3D model.
 Simulation is not proof of stability or safe operation on a particular build.
 
-**Save locally** stores a document in this installation of DragonBridge. A vehicle link recalls that document for the selected side when you open the editor.
+**Save locally** stores a document in this installation of CabBridge. A vehicle link recalls that document for the selected side when you open the editor.
 To make a copy, change the name and save. Export JSON to keep a backup or transfer the document.
 Selecting a vehicle, opening a file or editing a point never activates the motor.
 
@@ -228,7 +228,7 @@ the number of available functions. The icons by the hints mean turn (arrows), pr
 circles), and hold (clock). The five marks under the heading show the current page.
 
 Set opens a value selector. Toggle switches a function on or off. Pulse sends a momentary command.
-Once set, the displayed value is the last command from DragonBridge. SimRail does not report it back.
+Once set, the displayed value is the last command from CabBridge. SimRail does not report it back.
 An amber arrow marks a command that needs confirmation.
 
 For a choice, turn to change the proposed value and press to send it. Some commands require another
@@ -239,7 +239,7 @@ Turn while pressing to adjust brightness. Close SimRail before calibration, modu
 Ten minutes without a game and without a hand on the desk switch the screen off. Any control wakes it, the first
 step of the menu knob only does that.
 
-The functions on the Controls page are set in the DragonBridge editor under Screen. Decoupling and
+The functions on the Controls page are set in the CabBridge editor under Screen. Decoupling and
 switching off a safety system ask first. Emergency brake and SHP/CA acknowledge are not there on
 purpose: they need a real button.
 
@@ -253,7 +253,7 @@ Christmas" and "Play Jingle Bells" stand there too, SHP and CA end a song. More 
 | Page     | Shows                                                                                                                                        |
 | -------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | Controls | vehicle functions in profile order, value selection and command confirmation                                                                 |
-| Status   | levers, headlight knob, link to DragonBridge, Wi-Fi, lamp supply                                                                             |
+| Status   | levers, headlight knob, link to CabBridge, Wi-Fi, lamp supply                                                                             |
 | Levers   | state, motor and its temperature for every lever                                                                                             |
 | Buttons  | every button                                                                                                                                 |
 | Settings | calibration, lever types, modules and feels, brightness of the screen, volume, bright or dim lamps, glow, USB gamepad, Wi-Fi, songs, restart |
@@ -274,7 +274,7 @@ copies, written in turn: a power failure while saving costs the last change, not
 
 ## When the link breaks
 
-DragonBridge takes the power away when no frame came for one second, or when it is disconnected or closed. The
+CabBridge takes the power away when no frame came for one second, or when it is disconnected or closed. The
 drive lever goes to zero, pressed buttons are released, and brakes and the emergency brake stay as they are. Back
 online the train does not pull until the drive lever was at zero once. The app keeps looking for a controller on
 Wi-Fi until it is back.
@@ -287,7 +287,7 @@ is already pressed is sent at once.
 
 ## Changing the cab
 
-One second after DragonBridge sends a change of cab, it sends every lever and the headlight knob again, because the
+One second after CabBridge sends a change of cab, it sends every lever and the headlight knob again, because the
 other cab does not know them. Power comes back only after the drive lever was at zero. A change made with the keyboard
 in the game is not noticed.
 
@@ -324,14 +324,14 @@ The words of the display on the left, in Polish and English.
 
 | What you see                                  | Look here first                                                                                                  |
 | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| DragonBridge finds the desk, but not the game | External input in the control options of SimRail, then restart the session: the connection exists only in a game |
+| CabBridge finds the desk, but not the game | External input in the control options of SimRail, then restart the session: the connection exists only in a game |
 | the train gives no power after a break        | move the drive lever to zero once. That is on purpose, see [When the link breaks](#when-the-link-breaks)         |
-| a button does nothing                         | Buttons in DragonBridge shows whether the contact arrives. Then check the profile of the vehicle                 |
+| a button does nothing                         | Buttons in CabBridge shows whether the contact arrives. Then check the profile of the vehicle                 |
 | KABINA or PANTO shows the wrong state         | the game does not report them. The lamp shows what the desk sent last, so a click with the mouse is not seen     |
 
 ### Ask for help
 
-Open an [issue](https://github.com/ablasik/dragon-bridge/issues). Say which boards (the revision is printed on them), which firmware (the page of the desk in the browser shows it) and what the display says. In DragonBridge open Service, Diagnostics, and press "Save report": the file holds the log, the settings, the chosen vehicle, the state of the desk and its last lines, but not its password. "Details" in an error message leads to the same place. Look through it before you post it.
+Open an [issue](https://github.com/ablasik/cab-bridge/issues). Say which boards (the revision is printed on them), which firmware (the page of the desk in the browser shows it) and what the display says. In CabBridge open Service, Diagnostics, and press "Save report": the file holds the log, the settings, the chosen vehicle, the state of the desk and its last lines, but not its password. "Details" in an error message leads to the same place. Look through it before you post it.
 
 ## Take it apart
 

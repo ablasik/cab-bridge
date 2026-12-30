@@ -29,7 +29,7 @@ pub struct Desk {
 /// Flash of a desk with calibrated levers, English texts and Wi-Fi.
 static READY: OnceLock<Vec<u8>> = OnceLock::new();
 
-/// Set a new desk up the way the owner does: DragonBridge and the web page use the same requests.
+/// Set a new desk up the way the owner does: CabBridge and the web page use the same requests.
 pub fn prepare() {
     let mut desk = Desk::fresh();
     desk.tell("angle 0 2000"); // no detail of the desk may depend on where the levers are at the first start

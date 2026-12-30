@@ -1,4 +1,4 @@
-DragonBridge control desk
+CabBridge control desk
 Copyright (c) 2026 Andrzej Błasik <andrzej.blasik@icloud.com>
 
 Everything in this folder (CAD models, print files, drawings, circuit boards,
@@ -24,4 +24,4 @@ The material comes as it is, without any warranty.
 
 Not covered: the bearing models in platform/parts/, also where they are inside
 the desk model, they keep the licences of their authors (see docs/1-desk.mdx). The app and the firmware of
-DragonBridge outside this folder are under the MIT License, see ../LICENSE.
+CabBridge outside this folder are under the MIT License, see ../LICENSE.

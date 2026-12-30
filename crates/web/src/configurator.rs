@@ -451,7 +451,7 @@ fn PartsList(saved: RwSignal<Desk>, list: Memo<Vec<Row>>, choices: Memo<Choices>
                 <button type="button" class="button" on:click=copy>
                     {move || if copied.get() { "Copied" } else { "Copy" }}
                 </button>
-                <a class="button" download="dragonbridge-parts.csv" href=file>"Download CSV"</a>
+                <a class="button" download="cabbridge-parts.csv" href=file>"Download CSV"</a>
                 <button type="button" class="button" on:click=move |_| saved.set(Desk::default())>
                     "Start over"
                 </button>

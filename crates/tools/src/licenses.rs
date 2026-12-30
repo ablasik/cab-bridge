@@ -54,20 +54,20 @@ struct Product {
 
 const DESKTOP: Product = Product {
     manifest: "Cargo.toml",
-    package: "dragon-bridge-app",
+    package: "cab-bridge-app",
     features: "",
     targets: &[Target::Windows, Target::Mac, Target::Linux],
 };
 /// The Pico 2 W has everything of the Pico 2, and the radio.
 const FIRMWARE: Product = Product {
     manifest: "crates/pico/Cargo.toml",
-    package: "dragon-bridge-pico",
+    package: "cab-bridge-pico",
     features: "radio",
     targets: &[Target::Pico],
 };
 const WEBSITE: Product = Product {
     manifest: "Cargo.toml",
-    package: "dragon-bridge-web",
+    package: "cab-bridge-web",
     features: "",
     targets: &[Target::Browser],
 };
@@ -317,7 +317,7 @@ fn used(products: &[Product], edges: &str) -> Result<BTreeSet<CrateId>, Error> {
         for line in tree.lines() {
             let mut words = line.split(' ');
             if let (Some(name), Some(version)) = (words.next(), words.next())
-                && !name.starts_with("dragon-bridge")
+                && !name.starts_with("cab-bridge")
             {
                 found.insert(CrateId {
                     name: name.into(),

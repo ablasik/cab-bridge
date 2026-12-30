@@ -1,7 +1,7 @@
 //! The logo, from crates/brand.
 
-use dragon_bridge_brand::{MARK, WORDMARK, WORDMARK_RATIO};
-use dragon_bridge_ui::Palette;
+use cab_bridge_brand::{MARK, WORDMARK, WORDMARK_RATIO};
+use cab_bridge_ui::Palette;
 use egui::{Image, Rect, Ui, Vec2, vec2};
 
 pub fn mark(ui: &Ui, rect: Rect) {

@@ -1,4 +1,4 @@
-//! Lines between the desk and `DragonBridge`, see docs/7-software.mdx.
+//! Lines between the desk and `CabBridge`, see docs/7-software.mdx.
 
 use crate::buttons::Buttons;
 use crate::lever::Position;

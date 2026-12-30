@@ -1,18 +1,18 @@
 //! Draws the desk in a cab at night for the head of the website:
 //!
-//! `cargo run --release -p dragon-bridge-scene --example hero -- out.png screen.rgba`
+//! `cargo run --release -p cab-bridge-scene --example hero -- out.png screen.rgba`
 //!
 //! The second file has the pixels of the screen, 480 × 320 as RGBA. A test of the app paints that page:
-//! `PICTURES=folder cargo test -p dragon-bridge-app every_face`, then lcd-driving.png.
+//! `PICTURES=folder cargo test -p cab-bridge-app every_face`, then lcd-driving.png.
 
 use std::sync::Arc;
 
-use dragon_bridge_scene::threers::prelude::Vector3;
-use dragon_bridge_scene::threers::renderer::HeadlessRenderer;
-use dragon_bridge_scene::threers::renderer::readback::texture_bytes;
-use dragon_bridge_scene::{Backdrop, Desk, Light, Orbit, Painter, Pose, Rgb, Room, threers};
+use cab_bridge_scene::threers::prelude::Vector3;
+use cab_bridge_scene::threers::renderer::HeadlessRenderer;
+use cab_bridge_scene::threers::renderer::readback::texture_bytes;
+use cab_bridge_scene::{Backdrop, Desk, Light, Orbit, Painter, Pose, Rgb, Room, threers};
 
-const DARK: Rgb = Rgb::hex(dragon_bridge_brand::CAB);
+const DARK: Rgb = Rgb::hex(cab_bridge_brand::CAB);
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let (w, h) = (2880, 1440);

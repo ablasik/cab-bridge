@@ -2,8 +2,8 @@
 
 use crate::i18n::Value;
 use crate::number::{byte, index as index_of};
-use dragon_bridge::models::{ControllerProfile, LampColor, LedMapping, MAX_BUTTONS};
-use dragon_bridge_ui::Choice;
+use cab_bridge::models::{ControllerProfile, LampColor, LedMapping, MAX_BUTTONS};
+use cab_bridge_ui::Choice;
 use egui::{Id, Response, Ui, vec2};
 
 use super::fields::{

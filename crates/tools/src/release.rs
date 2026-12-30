@@ -24,19 +24,19 @@ pub fn package() -> Done {
             .args(["--locked", "--root"])
             .arg(&tools))?;
     }
-    run(command("cargo").args(["build", "--release", "--locked", "-p", "dragon-bridge-app"]))?;
+    run(command("cargo").args(["build", "--release", "--locked", "-p", "cab-bridge-app"]))?;
     let formats = match std::env::consts::OS {
         "windows" => "nsis",
         "macos" => "app,dmg",
         _ => "deb,appimage",
     };
     run(command(&program.to_string_lossy())
-        .args(["--release", "--packages", "dragon-bridge-app"])
+        .args(["--release", "--packages", "cab-bridge-app"])
         .args(["--formats", formats]))
 }
 
 /// What a release passes on, in alphabetical order.
-const IMAGES: [&str; 2] = ["dragonbridge-pico2.uf2", "dragonbridge-pico2w.uf2"];
+const IMAGES: [&str; 2] = ["cabbridge-pico2.uf2", "cabbridge-pico2w.uf2"];
 
 fn said(program: &str, args: &[&str]) -> Result<Vec<u8>, Error> {
     let out = command(program).args(args).output()?;
@@ -118,7 +118,7 @@ fn matching() -> Result<Vec<PathBuf>, Error> {
 pub fn bundle() -> Done {
     licenses::check()?;
     let images = matching()?;
-    let name = format!("dragonbridge-{VERSION}-firmware");
+    let name = format!("cabbridge-{VERSION}-firmware");
     let out = root().join("build/release").join(name);
     if out.exists() {
         fs::remove_dir_all(&out)?;
@@ -139,7 +139,7 @@ pub fn bundle() -> Done {
 /// Every entry of the list, each different text once.
 fn notices() -> Result<String, Error> {
     let list: List = serde_json::from_slice(&fs::read(root().join(APP))?)?;
-    let mut out = format!("DragonBridge {VERSION}: notices of the software it contains\n");
+    let mut out = format!("CabBridge {VERSION}: notices of the software it contains\n");
     // The first that has a text, by the number of the text.
     let mut shown: HashMap<&str, String> = HashMap::new();
     for e in &list.entries {

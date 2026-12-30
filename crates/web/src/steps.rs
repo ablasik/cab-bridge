@@ -644,7 +644,7 @@ mod tests {
         flate2::read::GzDecoder::new(packed)
             .read_to_end(&mut glb)
             .unwrap();
-        crate::names::parts_of(&dragon_bridge_scene::glb::json(&glb).unwrap()).unwrap()
+        crate::names::parts_of(&cab_bridge_scene::glb::json(&glb).unwrap()).unwrap()
     }
 
     #[test]

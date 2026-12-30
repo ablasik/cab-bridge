@@ -1,10 +1,10 @@
 //! The chapters in docs/ as HTML. Beside Markdown they use `<Table name="..." />`, a table out of docs/tables.json.
 
+use cab_bridge_web::bom::Block;
+use cab_bridge_web::data::TABLES;
+use cab_bridge_web::text::{Inline, address, inline};
 use comrak::nodes::{NodeHtmlBlock, NodeValue};
 use comrak::{Arena, Options, format_html, parse_document};
-use dragon_bridge_web::bom::Block;
-use dragon_bridge_web::data::TABLES;
-use dragon_bridge_web::text::{Inline, address, inline};
 use maud::{Html, html};
 use regex_lite::Regex;
 
@@ -191,7 +191,7 @@ mod tests {
             for m in link.captures_iter(html) {
                 let href = &m[1];
                 let on_github = href
-                    .strip_prefix("https://github.com/ablasik/dragon-bridge/")
+                    .strip_prefix("https://github.com/ablasik/cab-bridge/")
                     .and_then(|r| {
                         r.strip_prefix("blob/master/")
                             .or_else(|| r.strip_prefix("tree/master/"))

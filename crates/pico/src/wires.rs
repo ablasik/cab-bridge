@@ -2,11 +2,11 @@
 
 use crate::pins::{self, output, pulled_up};
 use crate::sdk;
-use dragon_bridge_firmware::controls::Vigil;
-use dragon_bridge_firmware::hardware::{Pin, desk};
-use dragon_bridge_firmware::module::{Place, Side};
-use dragon_bridge_firmware::motors::MotorWires;
-use dragon_bridge_firmware::tmc::Frame;
+use cab_bridge_firmware::controls::Vigil;
+use cab_bridge_firmware::hardware::{Pin, desk};
+use cab_bridge_firmware::module::{Place, Side};
+use cab_bridge_firmware::motors::MotorWires;
+use cab_bridge_firmware::tmc::Frame;
 
 /// The bootloader finds out the first one by itself, up to 250000 (tmc9660.pdf p. 73).
 const SLOW_HZ: u32 = 115_200;

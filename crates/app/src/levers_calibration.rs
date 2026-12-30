@@ -4,10 +4,10 @@ use crate::number::{byte, narrow};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use dragon_bridge::commands::controller::{self as desk, LeverPoint, LeverSettings};
-use dragon_bridge::error::{BridgeError, Refusal, Result};
-use dragon_bridge::state::Bridge;
-use dragon_bridge_ui as kit;
+use cab_bridge::commands::controller::{self as desk, LeverPoint, LeverSettings};
+use cab_bridge::error::{BridgeError, Refusal, Result};
+use cab_bridge::state::Bridge;
+use cab_bridge_ui as kit;
 use egui::{Align2, Pos2, Rect, Sense, Ui, pos2, vec2};
 use egui_lucide::Lucide;
 
@@ -18,7 +18,7 @@ use crate::levers_widgets::{Setting, setting};
 use crate::page::Cx;
 use crate::readout::decimal;
 use crate::widgets::{heading, icon, note};
-use dragon_bridge_ui::Palette;
+use cab_bridge_ui::Palette;
 
 /// The ridge of the desk lever, see docs/4-use.mdx.
 const DEFAULT_EMERGENCY: f64 = 14.5;

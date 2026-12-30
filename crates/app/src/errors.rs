@@ -1,7 +1,7 @@
 //! The words of the window for what went wrong in the bridge. A new error does not compile without them.
 
 use crate::i18n::Value;
-use dragon_bridge::error::{BridgeError, Doubt, Fault, Item, Refusal};
+use cab_bridge::error::{BridgeError, Doubt, Fault, Item, Refusal};
 
 use crate::i18n::{format, tr};
 
@@ -23,7 +23,7 @@ pub fn text(error: &BridgeError) -> String {
         )
         .into(),
         BridgeError::OldFirmware => tr(
-            "The desk has an older firmware than this DragonBridge. Connect it with the DATA cable and update it.",
+            "The desk has an older firmware than this CabBridge. Connect it with the DATA cable and update it.",
         )
         .into(),
         BridgeError::Busy => tr("Another computer is connected to the desk.").into(),
@@ -217,7 +217,7 @@ mod tests {
     #[test]
     fn an_error_is_told_in_the_language_of_the_window_without_its_cause() {
         crate::i18n::install();
-        let _polish = dragon_bridge_ui::text::scope("pl");
+        let _polish = cab_bridge_ui::text::scope("pl");
         let silent = BridgeError::WifiSilent(std::io::Error::other("no data"));
         assert_eq!(text(&silent), "Kontroler nie odpowiada przez Wi-Fi");
         let faults = vec![

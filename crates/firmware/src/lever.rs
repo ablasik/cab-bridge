@@ -593,7 +593,7 @@ impl LeverFilter {
         // The next reading counts at once, a glide would pass neutral.
         self.smooth = None;
         if config.neutral.is_none() && !config.cruise_from_stop() {
-            // No safe position: DragonBridge switches the power off.
+            // No safe position: CabBridge switches the power off.
             self.now.position = None;
             return;
         }

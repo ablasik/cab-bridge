@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::io::Read as _;
 use std::sync::Arc;
 
-use dragon_bridge_scene::{Orbit, Rgb, SoftBox, room};
+use cab_bridge_scene::{Orbit, Rgb, SoftBox, room};
 use threers::ToneMapping;
 use threers::core::ObjectKind;
 use threers::loaders::{GltfLoader, gltf_add_to_scene};
@@ -253,7 +253,7 @@ impl View {
     pub async fn open(canvas: HtmlCanvasElement, url: &str, whole: bool) -> Result<Self, JsValue> {
         let glb = fetch(url).await?;
         let model = GltfLoader::parse_glb(&glb).map_err(text)?;
-        let tree = dragon_bridge_scene::glb::json(&glb).map_err(text)?;
+        let tree = cab_bridge_scene::glb::json(&glb).map_err(text)?;
         let names = parts_of(&tree).ok_or("the model has no parts")?;
         drop(glb);
         let mut scene = lit_scene();
