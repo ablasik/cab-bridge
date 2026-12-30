@@ -381,7 +381,10 @@ pub fn send_from_screen(s: &mut AppState, topic: &str, value: f64) -> bool {
 /// Whether a button is an emergency brake on this topic. On some vehicles that is a position of a lever.
 fn brakes(profile: &ControllerProfile, button: &ButtonMapping, topic: &str) -> bool {
     let mut levers = profile.axes.iter().filter(|a| a.mqtt_topic == topic);
-    topic.contains("emergency_brake") || levers.any(|a| !a.has_power(to_game(button.value_on)))
+    // On the older panel the brake has no lever, only the button.
+    topic.contains("emergency_brake")
+        || topic.ends_with("/main_brake")
+        || levers.any(|a| !a.has_power(to_game(button.value_on)))
 }
 
 /// The emergency brakes among these buttons.
@@ -1170,6 +1173,21 @@ mod tests {
         assert_eq!(s.mqtt_sent[&drive], 43.0);
         link_lost(&mut s);
         assert_eq!(s.mqtt_sent[&drive], 0.0);
+    }
+
+    /// The older panel has no brake lever: there only the name of the topic says what the button does.
+    #[test]
+    fn every_emergency_button_is_known_as_a_brake() {
+        let all = crate::models::controller_profile::tests::BUNDLED.iter();
+        for json in all {
+            let profile: ControllerProfile = serde_json::from_str(json).unwrap();
+            let named = profile
+                .buttons
+                .iter()
+                .filter(|b| b.name == "Emergency Stop");
+            let bits = named.fold(0, |all, b| all | 1u64 << b.index);
+            assert_eq!(emergency(&profile, u64::MAX), bits, "{}", profile.name);
+        }
     }
 
     /// Dragon 2 with the lever `drive`, and the cruise control only on the screen.
