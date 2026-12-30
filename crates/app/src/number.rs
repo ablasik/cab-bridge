@@ -22,6 +22,12 @@ pub fn narrow(v: f64) -> f32 {
     v as f32
 }
 
+/// An angle as it is shown, without a minus before a zero.
+pub fn degrees(v: f64) -> String {
+    let tenths = (v * 10.0).round() + 0.0;
+    format!("{:.1}°", tenths / 10.0)
+}
+
 /// Number of a lever, button or lamp. One that does not fit is 255, which the desk refuses.
 pub fn byte(v: usize) -> u8 {
     u8::try_from(v).unwrap_or(u8::MAX)
@@ -38,6 +44,8 @@ mod tests {
             (-3, i32::MAX, 0)
         );
         assert_eq!((index(2.9), index(-1.0), index(f64::NAN)), (2, 0, 0));
+        assert_eq!(degrees(-0.04), "0.0°");
+        assert_eq!(degrees(-1.26), "-1.3°");
         assert_eq!((byte(255), byte(256)), (255, 255));
     }
 }

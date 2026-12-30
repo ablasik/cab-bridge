@@ -43,8 +43,8 @@ pub fn controller_button(ui: &mut Ui, v: &View) {
 /// What the window calls the levers of the desk.
 pub fn side_name(side: Side) -> &'static str {
     match side {
-        Side::Drive => tr("Left lever"),
-        Side::Brake => tr("Right lever"),
+        Side::Drive => tr("Drive lever"),
+        Side::Brake => tr("Train brake"),
     }
 }
 
@@ -116,12 +116,11 @@ mod tests {
         let mut places = Vec::new();
         for (page, title) in [
             (Page::Settings, "Connection"),
-            (Page::Service, "Check the desk"),
+            (Page::Service, "Diagnostics"),
             (Page::Vehicles, "36WEd Impuls 2"),
-            (Page::Telemetry, "Telemetry"),
             (Page::Screen, "Screen"),
             (Page::Buttons, "SHP and CA"),
-            (Page::Levers, "Drive/Brake"),
+            (Page::Levers, "Drive lever"),
         ] {
             let mut window = window(Language::English, page);
             let role = egui::accesskit::Role::Label;
@@ -153,5 +152,30 @@ mod tests {
         let role = egui::accesskit::Role::Label;
         let profiles = window.get_by_role_and_label(role, "Profiles").rect();
         assert_eq!(profiles.left(), cab_bridge_ui::INSET);
+    }
+
+    /// Before a vehicle was chosen every panel says so, below its title.
+    #[test]
+    fn a_panel_without_a_vehicle_leads_to_the_vehicles() {
+        for page in [Page::Levers, Page::Buttons, Page::Screen] {
+            let mut window = window(Language::English, page);
+            window.state().link.change(|v| v.profile = None);
+            window.run();
+            window.get_by_label("First choose the vehicle you drive.");
+        }
+    }
+
+    /// A part of the desk has one name and one menu: the dock. The camera has no parts, only places to look from.
+    #[test]
+    fn a_part_of_the_desk_is_in_one_menu() {
+        for page in [Page::Levers, Page::Buttons, Page::Screen] {
+            let window = window(Language::English, page);
+            for part in ["Drive lever", "Train brake", "Buttons", "Screen"] {
+                let role = egui::accesskit::Role::Button;
+                let ways = window.query_all_by_role_and_label(role, part).count();
+                assert_eq!(ways, 1, "{part}");
+            }
+            assert!(window.query_by_label("Camera").is_none());
+        }
     }
 }

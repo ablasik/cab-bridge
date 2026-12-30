@@ -20,7 +20,6 @@ pub enum Page {
     Levers,
     Buttons,
     Screen,
-    Telemetry,
     Vehicles,
     Editor,
     Haptics,
@@ -29,14 +28,13 @@ pub enum Page {
 }
 
 impl Page {
-    /// The pages behind Ctrl+1 to Ctrl+8.
-    pub const SHORTCUTS: [Self; 8] = [
+    /// The pages behind Ctrl+1 to Ctrl+7.
+    pub const SHORTCUTS: [Self; 7] = [
         Self::Desk,
         Self::Levers,
         Self::Buttons,
         Self::Screen,
         Self::Settings,
-        Self::Telemetry,
         Self::Vehicles,
         Self::Service,
     ];
@@ -45,7 +43,7 @@ impl Page {
     pub fn beside_the_desk(self) -> bool {
         matches!(
             self,
-            Self::Desk | Self::Levers | Self::Buttons | Self::Screen | Self::Telemetry
+            Self::Desk | Self::Levers | Self::Buttons | Self::Screen
         )
     }
 }

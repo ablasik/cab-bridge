@@ -111,7 +111,7 @@ impl Tuning {
         );
 
         ui.add_space(8.0);
-        if kit::button(ui, tr("Edit force curve"), kit::Button::Normal).clicked() {
+        if kit::button(ui, tr("Haptics editor"), kit::Button::Normal).clicked() {
             cx.nav
                 .open_curve(curve_start(shown, brake, of.side, cx.nav.page));
         }
@@ -307,7 +307,7 @@ fn preview(ui: &mut Ui, curve: Option<&Feel>, strength: u8, angle: f32) {
             }
         };
         let force = format!("{} · N", tr("Grip force"));
-        let degrees = format!("{:.1}°", -angle);
+        let degrees = crate::number::degrees((-angle).into());
         line(ui, &[&force, &degrees]);
         let width = ui.available_width();
         let (at, drawing) =

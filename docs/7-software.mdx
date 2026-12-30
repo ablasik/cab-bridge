@@ -508,6 +508,17 @@ On the simulated hardware, so only an order of magnitude for the real one:
   with a held button or a changed cab.
 - A broken wire of a potentiometer on the button panel: the pin floats, and the firmware cannot tell it from a lever.
 
+## Operate the window from the terminal
+
+A debug build takes commands on its standard input, clicks the real window and saves pictures of it. A release has none of this.
+
+```bash
+CABBRIDGE_DRIVE=1 cargo run -p cab-bridge-app
+```
+
+Then for example `list`, `click Settings`, `key Escape`, `size 1024 600` and `shot page.png`. All commands are at the start of
+`crates/app/src/drive.rs`. The app uses your own settings and profiles; on macOS and Linux another `HOME` keeps them apart.
+
 ## Website
 
 The home page of the project and these chapters, as plain HTML without scripts.
@@ -548,7 +559,7 @@ With no desk or simulator connected and no pending profile changes, open Setting
 
 Haptics previews the firmware curves at the grip. Apply sends only the selected preset and the two percentages for the chosen lever.
 Service records travel and button bits while open. The lamp test stops on command or after two minutes.
-The copied report contains the firmware version, settings revision, hardware readings and recorded test results.
+The saved report also contains the firmware version, settings revision, hardware readings and recorded test results.
 
 ## Artwork of the screen
 

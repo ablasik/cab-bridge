@@ -21,7 +21,11 @@ pub fn show(ui: &mut Ui, editor: &mut Editor, cx: &mut Cx<'_>) -> bool {
         Some(name) => name,
     };
     let (saved, dirty) = (editor.selected.is_some(), editor.dirty);
-    let mut note = tr("Profile editor").to_owned();
+    // Without a profile that is the title already.
+    let mut note = name
+        .as_ref()
+        .map_or("", |_| tr("Profile editor"))
+        .to_owned();
     if dirty {
         note = format!("{note} · {}", tr("Unsaved changes"));
     }

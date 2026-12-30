@@ -42,7 +42,7 @@ the train back.
 - **Sets up levers in the app.** Range, neutral zone and an emergency brake at the end of the travel, with a live preview.
 - **Lights the lamps** of the buttons with the train: SHP, CA, doors, ETCS.
 - **Organizes the LCD menu.** Drag vehicle functions into order or use the arrow buttons. Hide any you do not need.
-- **Checks the hardware.** Service shows the supply, motor temperatures, faults and diagnostic tests. Telemetry shows the driving instruments.
+- **Checks the hardware.** Service shows the supply, motor temperatures, faults and diagnostic tests. The page of the desk shows the driving instruments.
 - **Takes the power off when the connection is lost.** It comes back only after the lever was at zero.
 - **Works over USB**, or over Wi-Fi with a Pico 2 W.
 - **Speaks English and Polish**, in the app and on the desk.

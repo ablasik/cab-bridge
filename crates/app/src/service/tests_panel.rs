@@ -127,10 +127,15 @@ impl Panel {
         }
 
         supplies(ui, v.config.as_ref().map(|c| c.version.as_str()), live);
-        for side in Side::ALL {
-            let reading = twin::lever(v, side).and_then(|i| live?.levers.get(i));
-            lever(ui, side, reading, side.of(self.ranges));
-        }
+        ui.add_space(12.0);
+        ui.columns(2, |columns| {
+            for (side, ui) in Side::ALL.into_iter().zip(columns) {
+                let reading = twin::lever(v, side).and_then(|i| live?.levers.get(i));
+                lever(ui, side, reading, side.of(self.ranges));
+            }
+        });
+        ui.add_space(12.0);
+        kit::line(ui);
         ui.add_space(8.0);
         self.rings(ui, &pressed);
         ui.add_space(4.0);
@@ -141,20 +146,9 @@ impl Panel {
         ui.add_space(8.0);
         self.record_button(ui, live);
         ui.add_space(8.0);
-        self.lamp_buttons(ui, cx, live);
+        self.lamp_button(ui, cx, live);
         ui.add_space(8.0);
-        if wide_test(ui, tr("Copy service report"), live.is_some()) {
-            let text = self.report(v.config.as_ref(), live, SystemTime::now());
-            ui.ctx().copy_text(text);
-            self.message = Some(/* tr */ "Report copied");
-        }
-        ui.add_space(8.0);
-        let message = self.message.or_else(|| {
-            (!can_test(live)).then_some(
-                /* tr */ "Connect the desk and close the game before testing.",
-            )
-        });
-        if let Some(message) = message {
+        if let Some(message) = self.message {
             let text = ui.label(
                 RichText::new(tr(message))
                     .size(cab_bridge_ui::size::NOTE)
@@ -181,24 +175,17 @@ impl Panel {
         }
     }
 
-    fn lamp_buttons(&mut self, ui: &mut Ui, cx: &Cx<'_>, live: Option<&Live>) {
-        const HEIGHT: f32 = 36.0;
-        const STOP: f32 = 110.0;
-        let busy = self.request.is_some();
-        ui.horizontal(|ui| {
-            let start = ui.available_width() - STOP - ui.spacing().item_spacing.x;
-            ui.allocate_ui(vec2(start, HEIGHT), |ui| {
-                if wide_test(ui, tr("Test lamps"), can_test(live) && !busy) {
-                    self.lamps(cx, true);
-                }
-            });
-            ui.allocate_ui(vec2(STOP, HEIGHT), |ui| {
-                let answers = live.is_some_and(|l| l.playing.is_some());
-                if wide_test(ui, tr("Stop test"), answers && !busy) {
-                    self.lamps(cx, false);
-                }
-            });
+    /// A test that somebody else began ends by itself after two minutes.
+    fn lamp_button(&mut self, ui: &mut Ui, cx: &Cx<'_>, live: Option<&Live>) {
+        let label = tr(if self.lamps_on {
+            "Stop test"
+        } else {
+            "Test lamps"
         });
+        let free = self.lamps_on || can_test(live);
+        if wide_test(ui, label, free && self.request.is_none()) {
+            self.lamps(cx, !self.lamps_on);
+        }
     }
 
     fn lamps(&mut self, cx: &Cx<'_>, on: bool) {
@@ -333,7 +320,6 @@ fn wide_test(ui: &mut Ui, label: &str, enabled: bool) -> bool {
 /// What the desk says about a lever, and how far it went in a recording.
 fn lever(ui: &mut Ui, side: Side, reading: Option<&Reading>, travel: Option<Travel>) {
     let none = || "—".to_owned();
-    ui.add_space(12.0);
     kit::subtitle(ui, side_name(side));
     let raw = reading.map_or_else(none, |l| l.raw.to_string());
     let temperature = reading
@@ -352,8 +338,6 @@ fn lever(ui: &mut Ui, side: Side, reading: Option<&Reading>, travel: Option<Trav
             kit::percent(high)
         ));
     }
-    ui.add_space(12.0);
-    kit::line(ui);
 }
 
 /// Firmware and the three voltages.
@@ -375,15 +359,12 @@ fn supplies(ui: &mut Ui, version: Option<&str>, live: Option<&Live>) {
         ("5 V", five),
         ("12 V", twelve),
     ];
-    let _p = Palette::get();
-    for pair in cards.chunks(2) {
-        ui.columns(2, |columns| {
-            for (ui, (label, value)) in columns.iter_mut().zip(pair) {
-                kit::frame(ui, |ui| {
-                    note(ui, *label);
-                    ui.label(kit::strong(value));
-                });
-            }
-        });
-    }
+    ui.columns(cards.len(), |columns| {
+        for (ui, (label, value)) in columns.iter_mut().zip(cards) {
+            kit::frame(ui, |ui| {
+                note(ui, label);
+                ui.label(kit::strong(value));
+            });
+        }
+    });
 }

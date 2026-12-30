@@ -125,7 +125,7 @@ fn the_haptics_tab_drafts_a_preset_and_opens_the_curve() {
     window.run();
     answer(&mut window);
     click(&mut window, "Keep my draft");
-    click(&mut window, "Edit force curve");
+    click(&mut window, "Haptics editor");
     let app = window.state();
     assert_eq!(app.nav.page, Page::Haptics);
     assert_eq!((app.nav.curve.side, app.nav.curve.feel), (Side::Drive, 5));

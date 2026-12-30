@@ -5,6 +5,7 @@ use egui_kittest::kittest::Queryable as _;
 use super::tests_panel::{Travel, can_test};
 use super::*;
 use crate::controller::Live;
+use crate::page::Page;
 use crate::testing::{Language, Window, picture, window};
 
 fn said(live: &str) -> Live {
@@ -130,28 +131,8 @@ fn the_game_drives_and_the_lamps_stay_alone() {
     window.get_by_label("Test lamps").click();
     steps(&mut window);
     assert!(!window.state().pages.service.panel.lamps_on);
-    // Under the title and, because no test is possible, under the buttons.
     let why = "Connect the desk and close the game before testing.";
-    assert_eq!(window.get_all_by_label(why).count(), 2);
-}
-
-#[test]
-fn a_lever_leads_to_its_calibration() {
-    let mut window = window(Language::English, Page::Service);
-    steps(&mut window);
-    window
-        .get_by_role_and_label(egui::Role::Button, "Right lever")
-        .click();
-    steps(&mut window);
-    let nav = &window.state().nav;
-    assert_eq!(
-        (
-            nav.page,
-            nav.lever,
-            nav.lever_view == crate::page::LeverView::Calibration
-        ),
-        (Page::Levers, 1, true)
-    );
+    assert_eq!(window.get_all_by_label(why).count(), 1);
 }
 
 #[test]
@@ -239,7 +220,6 @@ fn the_details_of_a_message_lead_to_its_event_and_the_list_is_filtered() {
         .click();
     steps(&mut window);
     window.get_by_label("panicked at crates/app/src/main.rs:1:1");
-    window.get_by_label("Tests").click();
     steps(&mut window);
     window.get_by_label("Test lamps");
 }

@@ -15,15 +15,6 @@ pub enum Theme {
     Dark,
 }
 
-/// What the first start has seen.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(default)]
-pub struct FirstRun {
-    pub hidden: bool,
-    pub buttons: bool,
-    pub done: bool,
-}
-
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Values {
@@ -31,7 +22,6 @@ pub struct Values {
     #[serde(deserialize_with = "language")]
     pub language: Option<Language>,
     pub theme: Theme,
-    pub first_run: FirstRun,
     /// The force curves of the haptics editor.
     pub curves: Vec<serde_json::Value>,
     /// The curve of a lever of a vehicle, by the name of the curve.

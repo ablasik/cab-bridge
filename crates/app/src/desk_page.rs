@@ -17,16 +17,11 @@ use crate::page::{Content, Cx, Page};
 use crate::ready::{Action, next_step};
 use crate::viewport::Shown;
 use crate::widgets::side_name;
-use crate::{desk_stage, first_run, screen, signals, twin, viewport};
-use cab_bridge_ui::{INSET, Panels, heading, jump, note, paint_icon, split_panel, title};
+use crate::{desk_stage, screen, signals, twin, viewport};
+use cab_bridge_ui::{INSET, Panels, heading, note, paint_icon, split_panel, title};
 
 /// `panel` is the page beside the desk, None for the first page.
-pub fn show(
-    ui: &mut egui::Ui,
-    cx: &mut Cx<'_>,
-    demo: &mut Demo,
-    mut panel: Option<&mut dyn Content>,
-) {
+pub fn show(ui: &mut egui::Ui, cx: &mut Cx<'_>, demo: &mut Demo, panel: &mut dyn Content) {
     let Panels {
         page: stage,
         side: right,
@@ -34,18 +29,20 @@ pub fn show(
     ui.scope_builder(UiBuilder::new().max_rect(stage), |ui| {
         let modular = demo.is_on() || twin::is_desk(cx.v);
         // What is left for the 3D desk. The demo has no use for other buttons, and no other page.
-        let free = match panel.as_deref_mut() {
-            Some(page) if !demo.is_on() => page.picture(ui, cx),
-            _ => Some(stage),
+        let free = if demo.is_on() {
+            Some(stage)
+        } else {
+            panel.picture(ui, cx)
         };
         let solid = free.filter(|_| modular);
         if let Some(free) = solid {
             // The demo keeps its controls below the picture, above the dock.
-            let below = if demo.is_on() { 218.0 } else { 0.0 };
+            let below = if demo.is_on() { 230.0 } else { 0.0 };
             let (above, controls) = free.split_top_bottom_at_y(free.bottom() - below);
             ui.scope_builder(UiBuilder::new().max_rect(above), |ui| picture(ui, cx, demo));
             if demo.is_on() {
                 let controls = controls.with_max_y(controls.bottom() - INSET - 62.0);
+                let controls = controls.with_min_y(controls.top() + 12.0);
                 let controls = controls.shrink2(vec2(INSET, 0.0));
                 ui.scope_builder(UiBuilder::new().max_rect(controls), |ui| demo.show(ui));
             }
@@ -65,21 +62,38 @@ pub fn show(
     kit::column(ui, right, "panel", |ui| {
         kit::scroll(ui, salt, |ui| {
             custom_haptics(ui, cx);
-            match panel {
-                Some(_) if demo.is_on() && demo.panel(ui, cx.nav.page) => {}
-                Some(panel) => panel.show(ui, cx),
-                None if demo.is_on() => {
-                    title(ui, tr("Local demo"), None);
-                    parts(ui, cx, true);
-                }
-                None => {
-                    ready(ui, cx);
-                    first_run::show(ui, cx);
-                    parts(ui, cx, false);
-                }
+            let page = cx.nav.page;
+            let brake = cx.nav.lever == lever_number(cx, Side::Brake);
+            let side = if brake { Side::Brake } else { Side::Drive };
+            if demo.is_on() && demo.panel(ui, page, side) {
+                return;
+            }
+            if page != Page::Desk && cx.draft.profile(cx.v).is_none() {
+                return no_vehicle(ui, cx);
+            }
+            if page == Page::Desk && demo.is_on() {
+                let hint = tr("Nothing is sent to the game.");
+                title(ui, tr("Local demo"), Some(hint));
+            } else if page == Page::Desk {
+                ready(ui, cx);
+            }
+            panel.show(ui, cx);
+            if page == Page::Desk && !demo.is_on() {
+                signals::show(ui, cx);
             }
         });
     });
+}
+
+/// Instead of a panel that has nothing to show yet.
+fn no_vehicle(ui: &mut egui::Ui, cx: &mut Cx<'_>) {
+    let entries = entries(cx);
+    let entry = entries.iter().find(|e| e.is_open(cx));
+    let name = entry.map_or("", |e| &e.label);
+    title(ui, name, Some(tr("First choose the vehicle you drive.")));
+    if kit::button(ui, tr("Choose a vehicle"), kit::Button::Primary).clicked() {
+        cx.nav.go(Page::Vehicles);
+    }
 }
 
 /// The number of a lever, also before the desk told it.
@@ -99,7 +113,6 @@ fn shot(cx: &Cx<'_>) -> Shot {
         Page::Buttons => Shot::Buttons,
         Page::Screen => Shot::Screen,
         Page::Desk
-        | Page::Telemetry
         | Page::Vehicles
         | Page::Editor
         | Page::Haptics
@@ -178,7 +191,7 @@ fn custom_haptics(ui: &mut egui::Ui, cx: &Cx<'_>) {
     ui.add_space(16.0);
 }
 
-/// The vehicle, and the way to the telemetry.
+/// The vehicle.
 fn head(ui: &mut egui::Ui, stage: Rect, cx: &mut Cx<'_>, demo: bool) {
     let p = Palette::get();
     let head = Rect::from_min_size(
@@ -205,15 +218,6 @@ fn head(ui: &mut egui::Ui, stage: Rect, cx: &mut Cx<'_>, demo: bool) {
         let at = vehicle.rect.right_center() + vec2(14.0, 2.0);
         paint_icon(ui, Lucide::ChevronDown, at, 18.0, p.ink);
     });
-    let at = controls(stage);
-    let layout = Layout::right_to_left(Align::Center);
-    ui.scope_builder(UiBuilder::new().max_rect(at).layout(layout), |ui| {
-        if cx.nav.page != Page::Telemetry
-            && kit::button(ui, tr("Telemetry"), kit::Button::Normal).clicked()
-        {
-            cx.nav.go(Page::Telemetry);
-        }
-    });
 }
 
 /// The upper right corner of the stage.
@@ -222,13 +226,15 @@ fn controls(stage: Rect) -> Rect {
     Rect::from_min_size(corner, vec2(260.0, 36.0))
 }
 
-/// Where the 3D desk is seen from, below the way to the telemetry.
+/// Where the 3D desk is seen from.
 fn camera(ui: &mut egui::Ui, stage: Rect, cx: &mut Cx<'_>) {
-    let at = controls(stage).translate(vec2(0.0, 44.0));
+    let at = controls(stage);
     let layout = Layout::right_to_left(Align::Center);
     ui.scope_builder(UiBuilder::new().max_rect(at).layout(layout), |ui| {
         let own = shot(cx);
-        ui.allocate_ui(vec2(140.0, 36.0), |ui| desk_stage::camera(ui, cx, own));
+        if own == Shot::Perspective {
+            ui.allocate_ui(vec2(140.0, 36.0), |ui| desk_stage::camera(ui, cx));
+        }
         if cx.desk.turned() && kit::button(ui, tr("Reset view"), kit::Button::Normal).clicked() {
             cx.desk.look(own);
         }
@@ -241,6 +247,12 @@ pub struct Entry {
     pub page: Page,
     /// The lever behind it.
     pub lever: Option<usize>,
+}
+
+impl Entry {
+    fn is_open(&self, cx: &Cx<'_>) -> bool {
+        cx.nav.page == self.page && self.lever.is_none_or(|l| l == cx.nav.lever)
+    }
 }
 
 /// The parts of the controller. One that is not the desk has its own levers.
@@ -256,10 +268,10 @@ fn entries(cx: &Cx<'_>) -> Vec<Entry> {
         let lever = |side| Some(lever_number(cx, side));
         let drive = lever(Side::Drive);
         let picture = Lucide::Joystick;
-        all.push(entry(picture, tr("Drive lever"), Page::Levers, drive));
+        all.push(entry(picture, side_name(Side::Drive), Page::Levers, drive));
         let brake = lever(Side::Brake);
         let picture = Lucide::SlidersVertical;
-        all.push(entry(picture, tr("Train brake"), Page::Levers, brake));
+        all.push(entry(picture, side_name(Side::Brake), Page::Levers, brake));
     } else if let Some(profile) = cx.draft.profile(cx.v) {
         for axis in &profile.axes {
             let lever = Some(axis.index.into());
@@ -303,7 +315,7 @@ fn dock(ui: &egui::Ui, stage: Rect, cx: &mut Cx<'_>) {
         left += width;
         let id = ui.scope_id().with(("dock", &entry.label));
         let button = ui.interact(rect, id, Sense::click());
-        let active = cx.nav.page == entry.page && entry.lever.is_none_or(|l| l == cx.nav.lever);
+        let active = entry.is_open(cx);
         button.widget_info(|| {
             egui::WidgetInfo::selected(egui::Role::Button, true, active, &entry.label)
         });
@@ -336,42 +348,23 @@ fn ready(ui: &mut egui::Ui, cx: &mut Cx<'_>) {
         .as_ref()
         .map_or_else(|| tr("All set. You can drive."), |s| s.text);
     kit::status_title(ui, picture, color, title, hint);
-    if let Some(action) = step.and_then(|s| s.action)
-        && kit::button(ui, action.label(), kit::Button::Primary).clicked()
-    {
-        match action {
-            Action::Stop => cx.link.disconnect(),
-            Action::Connect => {
-                if !cx.link.connect() {
-                    cx.nav.go(Page::Settings);
+    if let Some(action) = step.and_then(|s| s.action) {
+        let clicked = kit::button(ui, action.label(), kit::Button::Primary).clicked();
+        ui.add_space(12.0);
+        if clicked {
+            match action {
+                Action::Stop => cx.link.disconnect(),
+                Action::Connect => {
+                    if !cx.link.connect() {
+                        cx.nav.go(Page::Settings);
+                    }
                 }
+                Action::TurnOn => cx.link.set_bridge_mode(BridgeMode::Mqtt),
+                Action::Calibrate(lever) => cx.nav.calibrate(lever),
+                Action::Settings => cx.nav.go(Page::Settings),
+                Action::Vehicles => cx.nav.go(Page::Vehicles),
+                Action::Service => cx.nav.go(Page::Service),
             }
-            Action::TurnOn => cx.link.set_bridge_mode(BridgeMode::Mqtt),
-            Action::Calibrate(lever) => cx.nav.calibrate(lever),
-            Action::Settings => cx.nav.go(Page::Settings),
-            Action::Vehicles => cx.nav.go(Page::Vehicles),
-            Action::Service => cx.nav.go(Page::Service),
         }
-    }
-    signals::show(ui, cx);
-}
-
-fn parts(ui: &mut egui::Ui, cx: &mut Cx<'_>, demo: bool) {
-    ui.add_space(if demo { 0.0 } else { 12.0 });
-    kit::subtitle(ui, tr("Desk components"));
-    ui.add_space(4.0);
-    for entry in entries(cx).iter().skip(1) {
-        let part = entry.lever.and_then(|lever| twin::position(cx.v, lever));
-        let percent = part.map(kit::percent);
-        if jump(ui, entry.picture, &entry.label, None, percent.as_deref()).clicked() {
-            go(cx, entry);
-        }
-    }
-    if demo {
-        return;
-    }
-    let (check, detail) = (tr("Check the desk"), tr("Tests and diagnostics"));
-    if jump(ui, Lucide::Wrench, check, Some(detail), None).clicked() {
-        cx.nav.go(Page::Service);
     }
 }

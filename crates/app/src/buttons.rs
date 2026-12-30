@@ -69,7 +69,8 @@ impl Content for Buttons {
     fn show(&mut self, ui: &mut egui::Ui, cx: &mut Cx<'_>) {
         let chosen = Chosen::of(cx);
         let (Some(index), Some(profile)) = (chosen.index, cx.draft.profile(cx.v).cloned()) else {
-            note(ui, tr("Press a button on the controller to select it."));
+            let hint = tr("Press a button on the controller to select it.");
+            kit::title(ui, tr("Buttons"), Some(hint));
             return;
         };
         if self.shown != Some(index) {

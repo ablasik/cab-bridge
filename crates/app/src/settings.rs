@@ -31,7 +31,6 @@ pub struct Settings {
     /// A connect or disconnect is under way.
     busy: Arc<AtomicBool>,
     /// The editor waits for the answer whether to discard the changes of the vehicle.
-    leaving: bool,
     about: Option<About>,
 }
 
@@ -52,15 +51,6 @@ impl Content for Settings {
                 controller(ui, cx);
             });
         });
-
-        if self.leaving {
-            let answer = widgets::ask_to_discard(ui.ctx());
-            if answer == Some(true) {
-                cx.draft.discard();
-                open_editor(cx);
-            }
-            self.leaving = answer.is_none();
-        }
         if let Some(about) = &mut self.about
             && !about.show(ui.ctx(), cx)
         {
@@ -129,27 +119,6 @@ impl Settings {
                 cx.link.set_bridge_mode(mode);
             }
         });
-        let hint = tr("Add vehicles, import and share them, and change every detail.");
-        kit::setting_row(ui, None, tr("Profile editor"), Some(hint), |ui| {
-            if kit::button(ui, tr("Open"), kit::Button::Normal).clicked() {
-                if cx.draft.dirty() {
-                    self.leaving = true;
-                } else {
-                    open_editor(cx);
-                }
-            }
-        });
-        let hint = tr("The data from the desk, for when something does not work.");
-        kit::setting_row(ui, None, tr("Log"), Some(hint), |ui| {
-            let label = if cx.nav.log_open {
-                tr("Close")
-            } else {
-                tr("Open")
-            };
-            if kit::button(ui, label, kit::Button::Normal).clicked() {
-                cx.nav.log_open = !cx.nav.log_open;
-            }
-        });
         demo(ui, cx);
         let version = std::format!("v{VERSION}");
         kit::setting_row(ui, None, "CabBridge", Some(&version), |ui| {
@@ -161,7 +130,6 @@ impl Settings {
 
     fn connection(&mut self, ui: &mut Ui, cx: &Cx<'_>) {
         let connected = cx.v.port.is_some();
-        kit::subtitle(ui, tr("Connection to the desk"));
         kit::note(
             ui,
             if connected {
@@ -289,7 +257,7 @@ fn demo(ui: &mut Ui, cx: &mut Cx<'_>) {
         ui.add_enabled_ui(available, |ui| {
             if kit::button(ui, tr("Start demo"), kit::Button::Normal).clicked() {
                 cx.nav.start_demo = true;
-                cx.nav.go(Page::Telemetry);
+                cx.nav.go(Page::Desk);
             }
         });
     });
@@ -320,11 +288,6 @@ fn controller(ui: &mut Ui, cx: &Cx<'_>) {
     line(ui);
 }
 
-fn open_editor(cx: &mut Cx<'_>) {
-    let active = cx.v.profile.as_ref().map(|p| p.name.clone());
-    cx.nav.open_editor(active);
-}
-
 #[cfg(test)]
 mod tests {
     use egui_kittest::kittest::Queryable as _;
@@ -333,7 +296,7 @@ mod tests {
     use crate::testing::{Language, picture, window};
 
     #[test]
-    fn the_theme_and_the_log_are_chosen_here() {
+    fn the_theme_is_chosen_here() {
         let mut window = window(Language::English, Page::Settings);
         window
             .get_by_label("Pico 2 W, firmware 3.3.0. Opens the page of the desk in your browser.");
@@ -350,26 +313,6 @@ mod tests {
         window.run();
         assert_eq!(window.state().prefs.values.theme, Theme::Dark);
         picture(&mut window, "settings-dark");
-        let log = window.get_all_by_label("Open").nth(1).unwrap();
-        log.click();
-        window.run();
-        assert!(window.state().nav.log_open);
-    }
-
-    #[test]
-    fn leaving_with_changes_asks_first() {
-        let mut window = window(Language::Polish, Page::Settings);
-        let app = window.state_mut();
-        let v = app.link.view();
-        app.draft.change(&v, |p| p.locomotive = "Other".into());
-        window.run();
-        picture(&mut window, "settings-pl");
-        window.get_all_by_label("Otwórz").next().unwrap().click();
-        window.run();
-        window.get_by_label("Odrzuć").click();
-        window.run();
-        assert!(!window.state().draft.dirty());
-        assert_eq!(window.state().nav.page, Page::Editor);
     }
 
     #[test]
@@ -443,6 +386,6 @@ mod tests {
         window.get_by_label("Start demo").click();
         window.run();
         assert!(window.state().demo.is_on());
-        assert_eq!(window.state().nav.page, Page::Telemetry);
+        assert_eq!(window.state().nav.page, Page::Desk);
     }
 }

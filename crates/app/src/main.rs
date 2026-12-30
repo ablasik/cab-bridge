@@ -16,10 +16,11 @@ mod demo;
 mod desk_buttons;
 mod desk_page;
 mod desk_stage;
+#[cfg(debug_assertions)]
+mod drive;
 mod editor;
 mod errors;
 mod feels;
-mod first_run;
 mod functions;
 mod haptics;
 mod haptics_controls;
@@ -59,7 +60,7 @@ use std::time::{Duration, Instant};
 
 use cab_bridge_diagnostics::{EventId, Log, Started};
 use cab_bridge_ui as kit;
-use egui::{Align2, Color32, FontId, Key, Rangef, Rect, Sense, Stroke, UiBuilder, pos2, vec2};
+use egui::{Align2, Color32, Key, Rangef, Rect, Sense, Stroke, UiBuilder, pos2, vec2};
 use egui_lucide::Lucide;
 
 use cab_bridge_ui::Palette;
@@ -71,7 +72,6 @@ use prefs::{Prefs, Theme};
 use widgets::ask_to_discard;
 
 const HEADER: f32 = 66.0;
-const FOOTER: f32 = 38.0;
 const SAVE_BAR: f32 = 52.0;
 /// How long a message stays.
 const NOTICE: Duration = Duration::from_secs(6);
@@ -92,19 +92,18 @@ struct Pages {
 
 impl Pages {
     /// None is the first page, which has nothing of its own.
-    fn get(&mut self, page: Page) -> Option<&mut dyn Content> {
-        Some(match page {
-            Page::Desk => return None,
+    fn get(&mut self, page: Page) -> &mut dyn Content {
+        match page {
+            Page::Desk => &mut self.telemetry,
             Page::Levers => &mut self.levers,
             Page::Buttons => &mut self.buttons,
             Page::Screen => &mut self.screen,
-            Page::Telemetry => &mut self.telemetry,
             Page::Vehicles => &mut self.vehicles,
             Page::Editor => &mut self.editor,
             Page::Haptics => &mut self.haptics,
             Page::Service => &mut self.service,
             Page::Settings => &mut self.settings,
-        })
+        }
     }
 }
 
@@ -140,6 +139,8 @@ impl App {
         crash: Option<EventId>,
     ) -> Result<Self, Box<dyn std::error::Error + Send + Sync>> {
         cab_bridge_ui::install(&cc.egui_ctx);
+        #[cfg(debug_assertions)]
+        drive::install(&cc.egui_ctx);
         i18n::install();
         let language = prefs.language();
         cab_bridge::commands::profile::set_language(language, &bridge);
@@ -197,7 +198,6 @@ impl App {
                 Page::Levers
                 | Page::Buttons
                 | Page::Screen
-                | Page::Telemetry
                 | Page::Editor
                 | Page::Haptics
                 | Page::Service
@@ -287,75 +287,25 @@ impl App {
         settings |= item(
             ui,
             Lucide::Activity,
-            "SimRail",
+            if v.game { "SimRail" } else { tr("No SimRail") },
             game_text(v),
             state(v.game),
             false,
         );
         let (plug, port) = match &v.port {
-            None => (Lucide::Unplug, tr("Disconnected")),
+            None => (Lucide::Unplug, tr("No desk")),
             Some(_) if v.wireless() => (Lucide::Wifi, "Wi-Fi"),
             Some(_) => (Lucide::Usb, "USB"),
         };
-        let on = v.port.is_some();
-        let desk = if on {
-            tr("Desk connected")
-        } else {
-            tr("Desk not connected")
+        let (desk, color) = match &v.port {
+            None => (tr("Desk not connected"), p.dim),
+            Some(_) if v.receiving() => (tr("Desk connected"), p.success),
+            Some(_) => (tr("No data from the desk"), p.warning),
         };
-        settings |= item(ui, plug, port, desk, state(on), false);
+        settings |= item(ui, plug, port, desk, color, false);
         // Opening the page again would throw away what is open on it.
         if settings && !here {
             self.nav.go(Page::Settings);
-        }
-    }
-
-    fn footer(&mut self, ui: &egui::Ui, rect: Rect, v: &View) {
-        let p = Palette::get();
-        let y = rect.center().y;
-        ui.painter().rect_filled(rect, 0.0, p.card);
-        let line = Stroke::new(1.0, p.line);
-        ui.painter().hline(rect.x_range(), rect.top(), line);
-        let live = self.demo.is_on() || v.port.is_some() && v.receiving();
-        let dot = if live { p.success } else { p.dim };
-        ui.painter()
-            .circle_filled(pos2(rect.left() + 32.0, y), 4.0, dot);
-        let desk = match &v.port {
-            _ if self.demo.is_on() => tr("Simulated inputs · offline").to_owned(),
-            None => tr("Desk not connected").to_owned(),
-            Some(port) if live => format!("{port} · {}", tr("Desk live")),
-            Some(port) => format!("{port} · {}", tr("No desk frames")),
-        };
-        let font = FontId::proportional(cab_bridge_ui::size::SMALL);
-        let at = pos2(rect.left() + 44.0, y);
-        let end = ui
-            .painter()
-            .text(at, Align2::LEFT_CENTER, desk, font.clone(), p.dim)
-            .right();
-        ui.painter().vline(end + 16.0, y - 8.0..=y + 8.0, line);
-        let at = pos2(end + 32.0, y);
-        ui.painter()
-            .text(at, Align2::LEFT_CENTER, game_text(v), font.clone(), p.dim);
-
-        // The word ends at the margin, and the background reaches into it like that of a row.
-        let name = tr("Log").to_owned();
-        let name = ui.painter().layout_no_wrap(name, font, p.dim);
-        let left = rect.right() - INSET - name.size().x;
-        let at = Rect::from_min_max(
-            pos2(left - 22.0 - kit::PADDING, rect.top() + 5.0),
-            pos2(rect.right() - INSET + kit::PADDING, rect.bottom() - 5.0),
-        );
-        let log = ui.interact(at, ui.scope_id().with("log"), Sense::click());
-        let open = self.nav.log_open;
-        log.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, open, tr("Log")));
-        if open || log.hovered() || log.has_focus() {
-            ui.painter().rect_filled(at, kit::RADIUS, p.hover);
-        }
-        paint_icon(ui, Lucide::FileText, pos2(left - 14.0, y), kit::ICON, p.dim);
-        ui.painter()
-            .galley(pos2(left, y - name.size().y / 2.0), name, p.dim);
-        if log.clicked() {
-            self.nav.log_open = !open;
         }
     }
 
@@ -407,15 +357,15 @@ impl App {
     /// Whether leaving the window or the vehicle would lose something.
     fn dirty(&mut self) -> bool {
         let page = self.nav.page;
-        self.draft.dirty() || self.pages.get(page).is_some_and(|p| p.dirty())
+        self.draft.dirty() || self.pages.get(page).dirty()
     }
 
     /// Goes to the page that was asked for, once nothing gets lost by it.
     fn travel(&mut self, ctx: &egui::Context, v: &View, gpu: Option<&egui_wgpu::RenderState>) {
         let Some(next) = self.nav.wanted else { return };
         let page = self.nav.page;
-        let current = self.pages.get(page).filter(|p| next != page && p.dirty());
-        if let Some(current) = current {
+        let current = self.pages.get(page);
+        if next != page && current.dirty() {
             match ask_to_discard(ctx) {
                 None => return,
                 Some(false) => {
@@ -437,10 +387,8 @@ impl App {
             }
         }
         self.nav.wanted = None;
-        if next != page
-            && let Some(left) = self.pages.get(page)
-        {
-            left.leave(&self.link);
+        if next != page {
+            self.pages.get(page).leave(&self.link);
         }
         self.nav.page = next;
         let mut cx = Cx {
@@ -453,13 +401,11 @@ impl App {
             log: &self.log,
             gpu,
         };
-        if let Some(page) = self.pages.get(next) {
-            page.open(&mut cx);
-        }
+        self.pages.get(next).open(&mut cx);
     }
 
     fn shortcuts(&mut self, ui: &egui::Ui, v: &View, gpu: Option<&egui_wgpu::RenderState>) {
-        const NUMBERS: [Key; 8] = [
+        const NUMBERS: [Key; 7] = [
             Key::Num1,
             Key::Num2,
             Key::Num3,
@@ -467,7 +413,6 @@ impl App {
             Key::Num5,
             Key::Num6,
             Key::Num7,
-            Key::Num8,
         ];
         // The haptics editor has keys of its own, and a question is answered first.
         if self.nav.page == Page::Haptics || ui.memory(|m| m.top_modal_layer().is_some()) {
@@ -495,7 +440,7 @@ impl App {
                 log: &self.log,
                 gpu,
             };
-            if !self.pages.get(page).is_some_and(|p| p.save(&mut cx)) {
+            if !self.pages.get(page).save(&mut cx) {
                 self.save_draft();
             }
         }
@@ -516,9 +461,7 @@ impl App {
                 self.closing = false;
                 self.draft.discard();
                 let page = self.nav.page;
-                if let Some(page) = self.pages.get(page) {
-                    page.discard();
-                }
+                self.pages.get(page).discard();
                 ctx.send_viewport_cmd(egui::ViewportCommand::Close);
             }
         }
@@ -545,7 +488,7 @@ impl App {
             close: tr("Close"),
             left: part,
         };
-        let pressed = kit::notice(ui.ctx(), free.shrink(16.0), &message);
+        let pressed = kit::notice(ui.ctx(), free.shrink(INSET), &message);
         ui.ctx().request_repaint_after(Duration::from_millis(100));
         if pressed == Some(kit::Pressed::Details)
             && let Some(event) = notice.event
@@ -584,9 +527,6 @@ impl eframe::App for App {
             .demo
             .view(real.clone(), now, &mut self.nav, &mut self.draft);
         let gpu = frame.wgpu_render_state();
-        if !self.demo.is_on() {
-            first_run::track(&v, &mut self.prefs.values.first_run);
-        }
         self.pages.haptics.follow(&real);
         // First of all: a question over the window would take the Escape that stops the lever.
         if self.nav.page == Page::Haptics {
@@ -602,7 +542,6 @@ impl eframe::App for App {
 
         let whole = ui.max_rect();
         let (top, rest) = whole.split_top_bottom_at_y(whole.top() + HEADER);
-        let (rest, bottom) = rest.split_top_bottom_at_y(rest.bottom() - FOOTER);
         let bar = if self.draft.dirty() { SAVE_BAR } else { 0.0 };
         let (page, save_bar) = rest.split_top_bottom_at_y(rest.bottom() - bar);
         ui.painter().rect_filled(page, 0.0, Palette::get().card);
@@ -624,7 +563,7 @@ impl eframe::App for App {
             ui.scope_builder(UiBuilder::new().max_rect(page), |ui| {
                 desk_page::show(ui, &mut cx, &mut self.demo, content);
             });
-        } else if let Some(content) = content {
+        } else {
             ui.scope_builder(
                 UiBuilder::new().max_rect(page.shrink(INSET)).id_salt(name),
                 |ui| {
@@ -640,7 +579,6 @@ impl eframe::App for App {
         if bar > 0.0 {
             self.save_bar(ui, save_bar, &v);
         }
-        self.footer(ui, bottom, &real);
         self.notices(ui, page);
         if let Some(problem) = self.prefs.save_changes() {
             self.nav
@@ -654,7 +592,6 @@ impl eframe::App for App {
         self.pages.haptics.follow(&self.link.view());
         self.pages.haptics.quit(bridge);
         self.pages.service.quit(bridge);
-        self.pages.telemetry.quit(bridge);
         cab_bridge::stop(self.link.bridge());
     }
 }

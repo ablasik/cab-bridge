@@ -65,6 +65,11 @@ impl Diagnostics {
                 "The report stays on this computer. It has the log, the settings and the state of the desk, without the Wi-Fi password of the desk.",
             ),
         );
+        ui.add_space(8.0);
+        // What the desk sends, over the page.
+        if kit::wide_button(ui, tr("Data from the desk"), kit::Button::Normal).clicked() {
+            cx.nav.log_open = !cx.nav.log_open;
+        }
         ui.add_space(12.0);
         let filters = [
             Choice::new(Filter::All, tr("All events")),

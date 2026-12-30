@@ -59,7 +59,9 @@ impl LogDrawer {
                 let line = Stroke::new(1.0, p.line);
                 ui.painter().hline(rect.x_range(), rect.top(), line);
                 let inside = egui::UiBuilder::new().max_rect(rect);
-                ui.scope_builder(inside, |ui| self.contents(ui, highest, cx.v.logged));
+                ui.scope_builder(inside, |ui| {
+                    cx.nav.log_open &= !self.contents(ui, highest, cx.v.logged);
+                });
             });
     }
 
@@ -72,15 +74,18 @@ impl LogDrawer {
         self.seen = logged;
     }
 
-    fn contents(&mut self, ui: &mut Ui, highest: f32, logged: u64) {
+    /// True when it is closed.
+    fn contents(&mut self, ui: &mut Ui, highest: f32, logged: u64) -> bool {
         let p = Palette::get();
         ui.spacing_mut().item_spacing.y = 0.0;
         self.handle(ui, highest);
+        let mut close = false;
         ui.allocate_ui_with_layout(
             vec2(ui.available_width(), 36.0),
             Layout::right_to_left(Align::Center),
             |ui| {
                 ui.add_space(kit::INSET);
+                close = kit::icon_button(ui, Lucide::X, tr("Close"), p.ink).clicked();
                 if kit::icon_button(ui, Lucide::Trash, tr("Clear serial log"), p.ink).clicked() {
                     self.lines.clear();
                     // Also what came in while paused.
@@ -140,6 +145,7 @@ impl LogDrawer {
                     }
                 });
         });
+        close
     }
 
     /// Drag, double click or the arrow keys change the height.
@@ -210,9 +216,9 @@ mod tests {
 
     #[test]
     fn the_log_follows_the_desk_pauses_clears_and_closes() {
-        let mut window = window(Language::English, Page::Desk);
+        let mut window = window(Language::English, Page::Service);
         send(&mut window, "before");
-        window.get_by_label("Log").click();
+        window.get_by_label("Data from the desk").click();
         window.run();
         window.get_by_label("No serial data");
         send(&mut window, "one");

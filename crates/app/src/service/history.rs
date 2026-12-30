@@ -1,6 +1,10 @@
 //! The last minute of the supply and the motors.
 
 use crate::i18n::Value;
+use crate::live::View;
+use crate::twin;
+use crate::widgets::side_name;
+use cab_bridge_scene::Side;
 use egui::{RichText, Sense, Stroke, Ui, pos2, vec2};
 
 use crate::controller::Live;
@@ -54,8 +58,8 @@ impl History {
         });
     }
 
-    pub fn show(&mut self, ui: &mut Ui, live: Option<&Live>) {
-        let Some(live) = live else {
+    pub fn show(&mut self, ui: &mut Ui, v: &View) {
+        let Some(live) = twin::live(v) else {
             self.samples.clear();
             return;
         };
@@ -71,7 +75,14 @@ impl History {
         plot(ui, tr("Peak motor temperature"), "°C", &temperatures);
         let mut said = Vec::new();
         for Fault { lever, code } in self.samples.iter().flat_map(|s| &s.faults) {
-            let name = i18n::format("Lever {n}", &[Value::new("n", &(lever + 1).to_string())]);
+            let side = Side::ALL
+                .into_iter()
+                .find(|s| twin::lever(v, *s) == Some(*lever));
+            let number = (lever + 1).to_string();
+            let name = side.map_or_else(
+                || i18n::format("Lever {n}", &[Value::new("n", &number)]),
+                |side| side_name(side).to_owned(),
+            );
             let warning = format!("{name} · {} {code}", tr("Drive fault"));
             if !said.contains(&warning) {
                 ui.label(RichText::new(&warning).color(p.danger));

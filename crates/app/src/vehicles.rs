@@ -151,19 +151,13 @@ impl Vehicles {
             }
         }
         ui.add_space(16.0);
-        let label = if current {
-            tr("Back to desk")
-        } else {
-            tr("Use this profile")
-        };
-        if kit::wide_action(ui, Lucide::Check, label, kit::Button::Primary).clicked() {
-            if current {
-                cx.nav.go(Page::Desk);
-            } else {
+        if !current {
+            let label = tr("Use this vehicle");
+            if kit::wide_action(ui, Lucide::Check, label, kit::Button::Primary).clicked() {
                 self.ask(cx, Then::Use(chosen.name.clone()));
             }
+            ui.add_space(4.0);
         }
-        ui.add_space(4.0);
         if kit::wide_action(
             ui,
             Lucide::FilePenLine,
@@ -264,16 +258,16 @@ mod tests {
     #[test]
     fn a_vehicle_is_found_and_taken_after_its_unsaved_changes_are_given_up() {
         let mut own = listed(Language::English, "take");
-        own.window.get_by_label("Back to desk");
+        assert!(own.window.query_by_label("Use this vehicle").is_none());
         picture(&mut own.window, "vehicles-light");
         let app = own.window.state_mut();
         let v = app.link.view();
         app.draft.change(&v, |p| p.locomotive = "Shared".into());
         own.click(OTHER);
-        own.click("Use this profile");
+        own.click("Use this vehicle");
         own.click("Cancel");
         assert!(own.window.state().draft.dirty());
-        own.click("Use this profile");
+        own.click("Use this vehicle");
         own.click("Discard");
         assert_eq!(own.window.state().nav.page, Page::Desk);
         assert!(!own.window.state().draft.dirty());

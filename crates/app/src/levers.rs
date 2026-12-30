@@ -1,6 +1,7 @@
 //! The levers: their function in the game, zones, steps and calibration.
 
 use crate::i18n::Value;
+use crate::widgets::side_name;
 use cab_bridge::models::{AXIS_CENTER, AXIS_MAX, AxisMapping, KNOB_AXIS, axis_at};
 use cab_bridge_scene::Side;
 use cab_bridge_ui as kit;
@@ -199,7 +200,7 @@ impl Levers {
         );
         kit::bar(ui, chosen.visual.max(0) as f32 / AXIS_MAX as f32);
         let detail = if chosen.visual < 0 {
-            tr("No desk frames").to_owned()
+            tr("No data from the desk").to_owned()
         } else if let Some(step) = r.step {
             let (n, total) = ((step.at + 1).to_string(), step.count.to_string());
             i18n::format(
@@ -307,13 +308,14 @@ impl Content for Levers {
         }
         self.drawn = pass;
         let Some(chosen) = Chosen::of(cx) else {
-            note(
-                ui,
-                tr("This vehicle has no levers. Add them in the profile editor, under Settings."),
-            );
+            let hint = tr("This vehicle has no levers. Add them in the profile editor.");
+            kit::title(ui, tr("Levers"), Some(hint));
             return;
         };
-        kit::title(ui, &chosen.name(chosen.index), None);
+        // The desk has its own names for its levers. What one does in the game is chosen below.
+        let side = chosen.side.filter(|_| twin::is_desk(cx.v));
+        let name = side.map_or_else(|| chosen.name(chosen.index), |s| side_name(s).to_owned());
+        kit::title(ui, &name, None);
         if chosen.indexes.len() > 2 {
             choose_lever(ui, cx, &chosen);
             ui.add_space(12.0);

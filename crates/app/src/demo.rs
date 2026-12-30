@@ -3,8 +3,8 @@
 
 use cab_bridge::models::{AXIS_CENTER, AXIS_MAX, LampColor, axis_at};
 use cab_bridge_scene::{Knob, Part, Side};
-use cab_bridge_ui::{self as kit, Palette, rgb};
-use egui::{Color32, RichText, Sense, Stroke, Ui, vec2};
+use cab_bridge_ui::{self as kit, rgb};
+use egui::{Color32, Stroke, Ui};
 use serde_json::json;
 
 use crate::controller::DESK_FIRMWARE;
@@ -15,7 +15,7 @@ use crate::number;
 use crate::page::{Draft, Nav, Page};
 use crate::twin::{self, RINGS};
 use crate::widgets::side_name;
-use cab_bridge_ui::{heading, note};
+use cab_bridge_ui::note;
 
 /// How often the replay moves, and how long a clicked button stays down.
 const STEP: f64 = 0.08;
@@ -152,7 +152,7 @@ impl Demo {
                 now,
                 ..Self::default()
             };
-            nav.go(Page::Telemetry);
+            nav.go(Page::Desk);
         }
         if !self.on {
             return real;
@@ -294,7 +294,6 @@ impl Demo {
             ui.ctx()
                 .request_repaint_after(std::time::Duration::from_secs_f64(STEP));
         }
-        let _p = Palette::get();
         kit::frame(ui, |ui| {
             note(ui, tr("Click a button or turn a knob · Drag to rotate"));
             ui.columns(2, |columns| {
@@ -336,27 +335,35 @@ impl Demo {
 
     /// Takes the place of the lever and button pages, which would talk to the desk. False leaves
     /// the page.
-    pub fn panel(&mut self, ui: &mut Ui, page: Page) -> bool {
+    pub fn panel(&mut self, ui: &mut Ui, page: Page, side: Side) -> bool {
         let title = match page {
-            Page::Levers => tr("Levers"),
+            Page::Levers => side_name(side),
             Page::Buttons => tr("Buttons"),
+            Page::Screen => tr("Screen"),
             Page::Desk
-            | Page::Screen
-            | Page::Telemetry
             | Page::Vehicles
             | Page::Editor
             | Page::Haptics
             | Page::Service
             | Page::Settings => return false,
         };
-        kit::title(ui, &format!("{title} · {}", tr("Local demo")), None);
+        let turn = tr("Click a button or turn a knob · Drag to rotate");
+        let hint = (page == Page::Screen).then_some(turn);
+        kit::title(ui, &format!("{title} · {}", tr("Local demo")), hint);
+        if page == Page::Screen {
+            return true;
+        }
         if page == Page::Levers {
-            for side in Side::ALL {
-                let part = side.of(self.state.axes);
-                let value = kit::percent(number::narrow(part));
-                kit::subtitle(ui, &format!("{} · {value}", side_name(side)));
-                kit::bar(ui, number::narrow(part));
-            }
+            let part = number::narrow(side.of(self.state.axes));
+            let value = kit::strong(kit::percent(part));
+            kit::ends(
+                ui,
+                |ui| {
+                    ui.label(tr("Position"));
+                },
+                |ui| ui.label(value),
+            );
+            kit::bar(ui, part);
             return true;
         }
         for DeskButton {
@@ -365,27 +372,25 @@ impl Demo {
         } in DESK_BUTTONS
         {
             let lit = self.state.lit.contains(&button);
-            ui.horizontal(|ui| {
-                let (ring, _) = ui.allocate_exact_size(vec2(20.0, 20.0), Sense::hover());
-                let color = if lit {
-                    dot(lamp_color(button))
-                } else {
-                    Palette::get().line
-                };
-                // Dark inside, so a white lamp shows on a light panel too.
-                let dark = rgb(0x1e_29_3b);
-                ui.painter()
-                    .circle(ring.center(), 8.0, dark, Stroke::new(3.0, color));
-                let kind = if lit {
-                    kit::Button::SmallSelected
-                } else {
-                    kit::Button::Small
-                };
-                let label = RichText::new(tr(name)).font(heading(cab_bridge_ui::size::BODY));
-                if kit::button(ui, label, kind).clicked() {
-                    self.input(Part::Button(button));
-                }
-            });
+            let row = kit::Row {
+                end: 24.0,
+                chosen: lit,
+                ..kit::Row::new(tr(name))
+            };
+            let placed = row.show(ui);
+            // On the dark cap of the desk, so a white lamp shows on a light panel too.
+            let dark = cab_bridge_brand::DARK;
+            let color = if lit {
+                dot(lamp_color(button))
+            } else {
+                rgb(dark.edge)
+            };
+            let at = placed.end.center();
+            ui.painter().circle_filled(at, 12.0, rgb(dark.page));
+            ui.painter().circle_stroke(at, 7.0, Stroke::new(3.0, color));
+            if placed.response.clicked() {
+                self.input(Part::Button(button));
+            }
         }
         true
     }

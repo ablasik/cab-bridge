@@ -6,6 +6,7 @@ use egui::{Color32, Rect, Stroke, Ui, UiBuilder, vec2};
 use crate::desk_page::{Entry, go, lever_number};
 use crate::i18n::tr;
 use crate::page::{Cx, Page};
+use crate::widgets::side_name;
 use cab_bridge_brand::DARK;
 use cab_bridge_ui::jump;
 use cab_bridge_ui::{self as kit, Palette, rgb};
@@ -31,8 +32,7 @@ impl Target {
 
     fn name(self) -> &'static str {
         match self {
-            Self::Lever(Side::Drive) => tr("Drive lever"),
-            Self::Lever(Side::Brake) => tr("Train brake"),
+            Self::Lever(side) => side_name(side),
             Self::Buttons => tr("Buttons"),
             Self::Screen => tr("Screen"),
         }
@@ -85,24 +85,10 @@ pub fn labels(ui: &Ui, cx: &mut Cx<'_>, stage: Rect, pose: &Pose) {
     }
 }
 
-/// The views to choose from. The one of the page comes first.
-pub fn camera(ui: &mut Ui, cx: &mut Cx<'_>, own: Shot) {
-    let name = |shot| match shot {
-        Shot::Perspective => tr("Perspective"),
-        Shot::Front => tr("Front view"),
-        Shot::Overhead => tr("Overhead"),
-        Shot::DriveLever => tr("Drive lever"),
-        Shot::TrainBrake => tr("Train brake"),
-        Shot::Buttons => tr("Buttons"),
-        Shot::Screen => "LCD",
-    };
-    let mut shots = vec![own];
-    for shot in [Shot::Perspective, Shot::Front, Shot::Overhead, Shot::Screen] {
-        if shot != own {
-            shots.push(shot);
-        }
-    }
-    let names: Vec<_> = shots.iter().map(|s| name(*s)).collect();
+/// Where the whole desk is seen from. Its parts are in the dock.
+pub fn camera(ui: &mut Ui, cx: &mut Cx<'_>) {
+    let shots = [Shot::Perspective, Shot::Front, Shot::Overhead];
+    let names = [tr("Perspective"), tr("Front view"), tr("Overhead")];
     let before = shots.iter().position(|s| *s == cx.desk.shot());
     let mut chosen = before.unwrap_or(0);
     let menu = kit::dropdown(ui, "camera", &mut chosen, &names);

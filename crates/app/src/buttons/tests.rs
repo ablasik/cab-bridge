@@ -80,7 +80,6 @@ fn a_contact_of_another_module_stands_below_the_desk() {
         .change(|v| v.controller.buttons = 1 << 20);
     window.run();
     assert_eq!(window.state().nav.button, Some(20));
-    window.get_by_label("Kamera");
     window.get_by_label("Na innych modułach");
     window.get_by_label("Nieużywane, Przycisk 20");
     window.state().link.change(|v| v.controller.buttons = 0);

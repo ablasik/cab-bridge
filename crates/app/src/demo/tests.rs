@@ -26,7 +26,7 @@ fn started(nav: &mut Nav, draft: &mut Draft) -> Demo {
     nav.start_demo = true;
     demo.view(View::default(), 100.0, nav, draft);
     assert!(demo.on && !nav.start_demo);
-    assert_eq!(nav.wanted, Some(Page::Telemetry));
+    assert_eq!(nav.wanted, Some(Page::Desk));
     nav.page = nav.wanted.take().unwrap();
     demo
 }
@@ -113,7 +113,7 @@ fn the_window_shows_the_demo_and_leaves_it() {
         window.state_mut().nav.start_demo = true;
         window.run_steps(5);
         assert!(window.state().demo.on);
-        assert_eq!(window.state().nav.page, Page::Telemetry);
+        assert_eq!(window.state().nav.page, Page::Desk);
         let theme = if dark { "dark" } else { "light" };
         if language == Language::English {
             window.get_by_label("Pause demo").click();
@@ -127,7 +127,7 @@ fn the_window_shows_the_demo_and_leaves_it() {
             window.run_steps(3);
             assert_ne!(lit(&window), before);
             picture(&mut window, "demo-buttons");
-            window.set_size(vec2(1024.0, 600.0));
+            window.set_size(egui::vec2(1024.0, 600.0));
             window.state_mut().nav.go(Page::Desk);
             window.run_steps(3);
             picture(&mut window, "demo-small");
