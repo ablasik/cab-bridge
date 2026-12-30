@@ -54,7 +54,10 @@ pub fn show(
             let parts: Vec<_> = entries(cx).into_iter().skip(1).collect();
             desk_stage::list(ui, cx, &parts);
         }
-        head(ui, stage, cx, demo.is_on(), solid.is_some());
+        head(ui, stage, cx, demo.is_on());
+        if solid.is_some() {
+            camera(ui, stage, cx);
+        }
         dock(ui, stage, cx);
     });
     kit::side_panel(ui, right);
@@ -175,8 +178,8 @@ fn custom_haptics(ui: &mut egui::Ui, cx: &Cx<'_>) {
     ui.add_space(16.0);
 }
 
-/// `solid` is whether the desk is shown in 3D.
-fn head(ui: &mut egui::Ui, stage: Rect, cx: &mut Cx<'_>, demo: bool, solid: bool) {
+/// The vehicle, and the way to the telemetry.
+fn head(ui: &mut egui::Ui, stage: Rect, cx: &mut Cx<'_>, demo: bool) {
     let p = Palette::get();
     let head = Rect::from_min_size(
         stage.min + vec2(INSET, INSET),
@@ -202,10 +205,7 @@ fn head(ui: &mut egui::Ui, stage: Rect, cx: &mut Cx<'_>, demo: bool, solid: bool
         let at = vehicle.rect.right_center() + vec2(14.0, 2.0);
         paint_icon(ui, Lucide::ChevronDown, at, 18.0, p.ink);
     });
-    let at = Rect::from_min_size(
-        pos2(stage.right() - INSET - 260.0, stage.top() + INSET),
-        vec2(260.0, 36.0),
-    );
+    let at = controls(stage);
     let layout = Layout::right_to_left(Align::Center);
     ui.scope_builder(UiBuilder::new().max_rect(at).layout(layout), |ui| {
         if cx.nav.page != Page::Telemetry
@@ -214,10 +214,18 @@ fn head(ui: &mut egui::Ui, stage: Rect, cx: &mut Cx<'_>, demo: bool, solid: bool
             cx.nav.go(Page::Telemetry);
         }
     });
-    if !solid {
-        return;
-    }
-    let at = at.translate(vec2(0.0, 44.0));
+}
+
+/// The upper right corner of the stage.
+fn controls(stage: Rect) -> Rect {
+    let corner = pos2(stage.right() - INSET - 260.0, stage.top() + INSET);
+    Rect::from_min_size(corner, vec2(260.0, 36.0))
+}
+
+/// Where the 3D desk is seen from, below the way to the telemetry.
+fn camera(ui: &mut egui::Ui, stage: Rect, cx: &mut Cx<'_>) {
+    let at = controls(stage).translate(vec2(0.0, 44.0));
+    let layout = Layout::right_to_left(Align::Center);
     ui.scope_builder(UiBuilder::new().max_rect(at).layout(layout), |ui| {
         let own = shot(cx);
         ui.allocate_ui(vec2(140.0, 36.0), |ui| desk_stage::camera(ui, cx, own));

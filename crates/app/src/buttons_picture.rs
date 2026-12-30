@@ -71,15 +71,14 @@ pub fn show(ui: &mut egui::Ui, cx: &mut Cx<'_>, chosen: &Buttons) -> Option<Rect
         pos2(whole.left() + INSET, whole.top() + HEAD),
         pos2(whole.right() - INSET, whole.bottom() - DOCK),
     );
-    let mut desk = None;
-    if chosen.desk {
+    let desk = chosen.desk.then(|| {
         // As high as the cards need, the desk gets the rest.
         let rows = chosen.others.len().div_ceil(columns(free.width()));
         let cards = EXTRA.min(TITLE + rows as f32 * (CARD + GAP));
         free.set_top(free.bottom() - cards);
-        desk = Some(whole.with_max_y(free.top() - GAP));
-    }
-    let below = whole.with_min_y(desk.map_or(whole.top(), |d| d.bottom()));
+        whole.with_max_y(free.top() - GAP)
+    });
+    let below = desk.map_or(whole, |desk| whole.with_min_y(desk.bottom()));
     let floor = Palette::get().floor;
     ui.painter().rect_filled(below, 0.0, floor);
     ui.scope_builder(UiBuilder::new().max_rect(free), |ui| {
