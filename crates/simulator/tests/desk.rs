@@ -1,6 +1,7 @@
 //! The whole firmware: a driver uses the desk, the app and the page ask it.
 #![expect(clippy::indexing_slicing, reason = "a test ends at its first fault")]
 
+use cab_bridge_firmware::buttons::Buttons;
 use cab_bridge_firmware::config::Layout;
 use cab_bridge_firmware::hardware::LampPower;
 use cab_bridge_firmware::http::Status;
@@ -111,6 +112,23 @@ fn lever_buttons_and_lamps_go_through() {
     // Three seconds without a word from the app.
     desk.go(3100);
     assert_eq!(desk.world().chips.lit(), 0);
+}
+
+#[test]
+fn a_bouncing_contact_is_one_press() {
+    let mut desk = ready();
+    let mut presses = 0;
+    let mut was = false;
+    for i in 0..121 {
+        // It closes and opens every 3 ms, and stays closed after the last time.
+        desk.world().press(1, i % 2 == 0 || i > 20);
+        desk.go(3);
+        let buttons = desk.station.desk().state().buttons;
+        let is = buttons.contains(Buttons::ACKNOWLEDGE);
+        presses += usize::from(is && !was);
+        was = is;
+    }
+    assert_eq!((presses, was), (1, true));
 }
 
 #[test]
