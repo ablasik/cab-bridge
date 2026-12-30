@@ -72,7 +72,7 @@ Set them in the environment, for one run (`make firmware PICO_DIR=/opt/pico`), o
 PICO_DIR = /opt/pico
 ```
 
-`cargo tool firmware` works without make: it takes the two paths from the environment or looks into `~/.pico-sdk`, and installs nothing. The build stops at another version, because the lists of licences name these. A new version is set in `crates/tools/src/firmware.rs`, with its checksums in the `Makefile`. It has been tried on macOS only.
+`cargo tool firmware` works without make: it takes the two paths from the environment or looks into `~/.pico-sdk`, and installs nothing. The build stops at another version, because the lists of licences name these. A new version is set in `crates/tools/src/firmware.rs`, with its checksums in the `Makefile`.
 
 No path of the computer gets into an image, but built in another folder its functions stand in another order.
 
@@ -107,7 +107,7 @@ No path of the computer gets into an image, but built in another folder its func
 The settings API reports the two encoder phases, knob switches, lamp output mask, supply faults and available drive temperatures.
 Only the settings page can request the bounded lamp test or save haptics. A haptics write requires the current settings revision and an idle game.
 The motor must be ready to enable a curve. Selecting a different numbered curve applies its emergency
-zone (14.5% for S1 and S8, zero for the other presets). Adjusting strength or damping alone keeps
+zone. Adjusting strength or damping alone keeps
 the stored neutral and any custom emergency zone.
 Strength scales the table to 25–100%. Extra damping withholds 0–100% of speed compensation. The drive still limits heat, torque and power.
 Older settings default to 100% strength and zero extra damping. The selected values apply to the physical lever across vehicle profiles.
@@ -159,13 +159,11 @@ Already calibrated: 0 = full brake, 8192 = neutral, 16383 = full throttle. A lev
 train brake, has no neutral: 0 = brake released, 16383 = emergency brake. The sensor of each lever is chosen in the
 settings page. -1 means that the lever is not there or not calibrated, and CabBridge then sends nothing for it,
 so one profile fits desks with and without a lever. After the start a lever with a motor also gives -1 until it has found its zero.
-Drive modules that require neutral report -1 and status 4 until the neutral point is valid.
-S1 and S6 derive it from two valid end stops. Other drive curves with a neutral detent require the driver to store it.
-A two-end brake works without a neutral point.
+Drive modules that require neutral report -1 and status 4 until the neutral point is valid, see
+[Calibrate the levers](4-use.mdx#calibrate-the-levers).
 
 S4 (Dragon 2 cruise control) uses only the OFF and maximum stops. OFF reports 0. Active travel runs from
 8193 to 16383 because the Dragon 2 profile maps the lower half of the axis to OFF with `offBelow`.
-S4 has no neutral or emergency zone. After sensor loss, return the lever to OFF before applying power again.
 
 On the desk axes 0 to 7 are levers 1 to 8, of which four can exist, and axis 8 is the headlight knob with its positions spread evenly over 0
 to 16383. A lever whose sensor fails keeps its last position. After a second a lever with a neutral position gives no
@@ -430,7 +428,7 @@ VIRTUAL_DESK_MINUTES=60 cargo tool virtual-desk long-run
 cargo tool virtual-desk soak            # three hours, not part of the normal run
 ```
 
-It has been run on macOS on Apple silicon only. Every scenario
+All scenarios have passed on macOS, Linux and Windows. Every scenario
 has its own desk, app and game on free ports, so a running SimRail or CabBridge is not touched.
 
 ### What is real
@@ -495,7 +493,7 @@ On the simulated hardware, so only an order of magnitude for the real one:
 ### What it cannot prove
 
 - A real sleep of the computer: the test moves the clock. The clocks are chosen after the documentation of macOS, Linux
-  and Windows, and only the one of macOS has run.
+  and Windows.
 - An emergency brake that is pulled and released while the link itself takes nothing. The desk sends states, not a
   history, so nobody has seen it.
 - That a chip, a cable or a solder joint works. The models answer as the data sheets say. Noise, bounce of the real

@@ -130,12 +130,6 @@ struct Alike<'a> {
     references: Vec<&'a str>,
 }
 
-/// How JLCPCB calls a part.
-struct Fitted {
-    code: String,
-    mpn: String,
-}
-
 /// How many of each order number each module takes.
 #[derive(Default)]
 struct Tally(BTreeMap<String, BTreeMap<Module, usize>>);
@@ -150,16 +144,6 @@ impl Tally {
         let of = self.0.get(number).and_then(|of| of.get(&module));
         of.copied().unwrap_or(0)
     }
-}
-
-/// What stands on the boards, by order number.
-#[derive(Default)]
-struct Mounted {
-    count: Tally,
-    /// None: by hand.
-    fitted: BTreeMap<String, Option<Fitted>>,
-    /// Resistors and capacitors.
-    passive: BTreeSet<String>,
 }
 
 /// A bought part and the names of its bodies in the model.
@@ -405,14 +389,6 @@ impl Project {
         Ok(table(head, rows.collect()))
     }
 
-    fn sizes(&self) -> Value {
-        let rows = self.boards.iter().map(|b| {
-            let name = format!("`{}`", b.name);
-            row![name, size(b), Module::of(b.name), b.title]
-        });
-        table(row!["Board", "Size mm", "Module", "Title"], rows.collect())
-    }
-
     fn order_number(&self, p: &Part) -> String {
         if p.mpn.is_empty() {
             // resistors and capacitors: the part that JLCPCB fits
@@ -461,26 +437,17 @@ impl Project {
         out
     }
 
-    /// How often each module has each part of its boards, and how JLCPCB fits them.
-    fn on_boards(&self) -> Mounted {
-        let mut out = Mounted::default();
+    /// How often each module has each part of its boards that JLCPCB does not fit. Those it fits are in its order files.
+    fn on_boards(&self) -> Tally {
+        let mut count = Tally::default();
         for b in &self.boards {
             for p in &b.parts {
-                let number = self.order_number(p);
-                let pieces = if p.fp == "PICO_SOCKET" { 2 } else { 1 };
-                out.count.add(&number, Module::of(b.name), pieces);
-                let name = || Fitted {
-                    code: p.field("LCSC").to_owned(),
-                    mpn: p.field("MPN").to_owned(),
-                };
-                let machine = p.field("Assembly") != "Manual";
-                out.fitted.insert(number.clone(), machine.then(name));
-                if p.fp.starts_with("R_") || p.fp.starts_with("C_") {
-                    out.passive.insert(number);
+                if p.field("Assembly") == "Manual" || !p.field("LCSC").starts_with('C') {
+                    count.add(&self.order_number(p), Module::of(b.name), 1);
                 }
             }
         }
-        out
+        count
     }
 
     /// Adds what the cables and the motor take.
@@ -516,84 +483,43 @@ impl Project {
     fn known(&self) -> BTreeMap<String, Bought> {
         let plugs = &self.parts.plugs;
         let mut known = self.parts.boards.clone();
-        let mut stocked = |v: &Stocked, what: String, usual: &str| {
-            let life = v.life.clone().unwrap_or_else(|| usual.to_owned());
-            let bought = Bought {
-                what,
-                shop: v.shop.clone().unwrap_or_else(|| "TME".into()),
-                life,
-            };
-            known.insert(v.order.clone(), bought);
+        let mut stocked = |v: &Stocked, what: String| {
+            let shop = v.shop.clone().unwrap_or_else(|| "TME".into());
+            known.insert(v.order.clone(), Bought { what, shop });
         };
-        let catalogue = "in the TME catalogue";
         for (name, series) in [("PH", &plugs.ph), ("XH", &plugs.xh)] {
             for v in series.housings.values() {
-                stocked(v, format!("{name} housing for a cable"), "");
+                stocked(v, format!("{name} housing for a cable"));
             }
             let what = format!("Crimp contact for the {name} housings");
-            stocked(&series.contact, what, catalogue);
+            stocked(&series.contact, what);
         }
         for (pins, v) in &plugs.ribbon {
-            stocked(v, format!("Ribbon socket, {pins} pins"), catalogue);
+            stocked(v, format!("Ribbon socket, {pins} pins"));
         }
         known
     }
 
-    fn electronics(&mut self) -> Result<Vec<Value>, Error> {
-        let Mounted {
-            mut count,
-            fitted,
-            passive,
-        } = self.on_boards();
+    fn electronics(&mut self) -> Result<Value, Error> {
+        let mut count = self.on_boards();
         self.on_cables(&mut count)?;
         let known = self.known();
 
-        let mut numbers: Vec<&String> = count.0.keys().collect();
-        numbers.sort_by_key(|n| !known.contains_key(*n));
         let (mut rows, mut faults) = (vec![], vec![]);
-        for number in numbers {
-            if !known.contains_key(number) && !passive.contains(number) {
+        for number in count.0.keys() {
+            let Some(Bought { what, shop }) = known.get(number) else {
                 faults.push(format!(
                     "Missing BOM description in parts.json for {number}"
                 ));
-            }
-            let other = || Bought {
-                what: "resistor or capacitor".into(),
-                shop: "TME".into(),
-                life: String::new(),
+                continue;
             };
-            let Bought {
-                what,
-                mut shop,
-                mut life,
-            } = known.get(number).cloned().unwrap_or_else(other);
             let (control, lever) = (
                 count.of(number, Module::Control),
                 count.of(number, Module::Lever),
             );
             let desk = control + self.parts.desk.levers * lever;
-            let fit = fitted.get(number);
-            let machine = matches!(fit, Some(Some(Fitted { code, .. })) if code.starts_with('C'));
-            if machine {
-                (shop, life) = ("JLCPCB".into(), String::new());
-            }
-            let fit = match fit {
-                None => String::new(),
-                Some(None) => "by hand".into(),
-                Some(Some(Fitted { code, mpn })) => supplier_name(number, code, mpn),
-            };
             let (control, lever) = (some(control), some(lever));
-            rows.push(row![
-                what,
-                number,
-                control,
-                lever,
-                desk,
-                2 * desk,
-                fit,
-                shop,
-                life
-            ]);
+            rows.push(row![what, number, control, lever, desk, 2 * desk, shop]);
         }
         self.faults.extend(faults);
         let head = row![
@@ -603,11 +529,9 @@ impl Project {
             "Lever module, each",
             "Desk",
             "Two desks",
-            "Fitted by JLCPCB as",
-            "Shop",
-            "Life cycle"
+            "Shop"
         ];
-        Ok(vec![table(head, rows)])
+        Ok(table(head, rows))
     }
 
     /// The bought parts of the model with their places, and the bodies that no list knows.
@@ -922,9 +846,8 @@ impl Project {
         add("wide", vec![self.wide()?]);
         add("lever", vec![self.lever()?]);
         add("panel", vec![self.panel()?]);
-        add("boards", vec![self.sizes()]);
         add("placement", self.placement());
-        add("electronics", self.electronics()?);
+        add("electronics", vec![self.electronics()?]);
         add("model", self.model()?);
         add("small", vec![self.small()]);
         add("cuts", vec![self.cuts()?]);
@@ -960,22 +883,6 @@ fn settings(v: &Value, warning: Option<&str>) -> String {
 fn size(b: &Board) -> String {
     let size = b.size();
     format!("{:.1} × {:.1}", size.width, size.height)
-}
-
-/// The number of JLCPCB, with the name of the part there when it is not the one we order.
-fn supplier_name(number: &str, code: &str, mpn: &str) -> String {
-    let plain = |s: &str| -> String {
-        let s = s.to_uppercase();
-        s.chars().filter(char::is_ascii_alphanumeric).collect()
-    };
-    let start = |s: String| s.chars().take(8).collect::<String>();
-    let last = number.split_whitespace().last().unwrap_or_default();
-    let ours = plain(number).contains(&start(plain(mpn)));
-    if !code.starts_with('C') || ours || plain(mpn).contains(&start(plain(last))) {
-        code.to_owned()
-    } else {
-        format!("{code}, {mpn}")
-    }
 }
 
 /// Writes the file, or fails when it no longer matches the project. A cable that is not 1:1 fails too.

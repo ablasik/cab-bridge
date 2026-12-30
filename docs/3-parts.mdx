@@ -1,27 +1,16 @@
 # Parts
 
-One desk = drive lever with direction buttons, control module, brake lever. The counts come from the boards and the model, the order numbers and shops from `hardware/platform/parts.json`. There are no prices here, they would soon be wrong: ask the shops.
-
-## Boards
-
-How to order them: [Order the boards](5-electronics.mdx#order-the-boards). The counts are for one board.
-
-JLCPCB, 1.6 mm, **black**, 1 oz copper, surface "LeadFree HASL", for `lever` ENIG (the legs of its motor chip stand 0.5 mm apart and need a flat surface), five pieces of each, one order for every board, all in one parcel. Assembly: **Standard PCBA for `lever`**, because JLCPCB makes four layers in black only there (dearer than Economic), Economic PCBA for the others. `main` has legs 0.5 mm apart as well, but JLCPCB fits a black board with ENIG only as Standard PCBA, which is much dearer, so it stays with HASL.
-
-<Table name="order" />
-
-- **Before ordering**, check all 121 placements on `main`, especially both Pico sockets (C7509519), both USB-C sockets (C3025063) and fuse F1 (C6063387). All parts of the five boards but the TMC9660 were in stock on 2026-12-28, F1 too. Confirm the preview against the pin-1 dots and the key of each ribbon header. The preview shows no body for the ribbon headers: ask JLCPCB to confirm their direction.
-- **Secure U1 before releasing the lever boards.** The reel part TMC9660ATB+T (C46628628) was unavailable at JLCPCB on 2026-12-28. [DigiKey 175-TMC9660ATB+-ND](https://www.digikey.com/en/products/detail/maxim-integrated/TMC9660ATB-/25803460) offered the tray part TMC9660ATB+ individually. Use one per lever, two per standard desk, plus the assembler's attrition allowance. Follow the [instructions for the motor chip](5-electronics.mdx#motor-controller). The assembler must confirm supply and placement before payment.
-- Buy **the parts of one lever mechanism first**, with one motor, for the [trial](2-build.mdx#build-order). Order the parts of the other levers only when the chip is there.
-- **JLCPCB fits two or five pieces, nothing between, with Economic PCBA;** Standard (`lever`) takes any number from two to five. Boards that are not fitted come along bare. For two desks that is 2 `main`, 4 `lever`, 2 `panel`, 2 `knobs` and all 5 `lid`.
+One desk = drive lever with direction buttons, control module, brake lever. The counts come from the boards and the model, the order numbers and shops from `hardware/platform/parts.json`. Look up price and stock before you order. For the boards: [Order the boards](5-electronics.mdx#order-the-boards).
 
 ## Electronics
+
+What you buy yourself. The parts that JLCPCB fits are in its order files, `hardware/platform/pcb/assembly/desk-NAME-parts.csv`.
 
 <Table name="electronics" />
 
 Buttons: 18 in the desk, 15 white, 1 red (doors close), 1 yellow (CZUWAK/SHP), 1 blue (ETCS). `/A` in the maker's number is the black aluminium body. TME often has only a few white ones, check that first.
 
-If you [make the cables yourself](2-build.mdx#what-to-buy), order some more crimp contacts than the table counts. Finished cables need none of them.
+If you [make the cables yourself](2-build.mdx#what-to-buy), order some more crimp contacts than the table counts. Finished cables need none of them. LCSC has the PHR-9 housing as C157949, from 20 pieces.
 
 ## Mechanical and bought parts
 
@@ -39,7 +28,6 @@ Eight of the M3×10 screws and eight of the inserts are only for the optional ba
 - Axle: a shoulder screw ISO 7379, shoulder 8 × 50 mm, thread M6. Both bearings sit on the shoulder.
 - **Motor: only with the `-ME1K` at the end.** That is the one with the encoder of 4000 steps. A used one (`-USED`) is good enough for a trial on the bench, not for the desk.
 - Making the cables yourself also needs flat ribbon of 28 AWG with 1.27 mm pitch: Connfly DS1057-10A282R and DS1057-16A282R, rolls of 30.5 m, from TME. They are not in the tables.
-- White buttons: 11 in stock at TME, 15 needed, the next 80 come on 2027-01-19 (seen on 2026-12-27).
 - The belt at Rubix is the right one (126 teeth, 2 mm, 6 mm, Gates 9400-42179, read on its page). The delivery time is only given on request: ask first.
 - Pulley: 16 teeth of 2 mm, bore 5 mm, for a belt 6 mm wide, 13 mm wide and 14.5 mm long, two set screws in its hub. The shop calls them M2, its drawing shows a hole for M3: measure them when it arrives.
 - Disc springs: plain or phosphated, not zinc plated, stacked the same way round in pairs. A pair gives about 2000 N at three quarters of its travel (DIN 2093 table).

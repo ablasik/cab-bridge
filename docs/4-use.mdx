@@ -11,7 +11,6 @@ Use **Settings → Start demo** to try the interface offline. Close SimRail, dis
 The demo shares its simulated inputs between the views and ends when a real connection opens.
 
 Vehicle assignments and LCD visibility or order are saved together. Calibration belongs to the controller. Apply a haptic curve separately with the game closed.
-On motor modules, S1 and S6 derive neutral from both end stops. S4 uses the low end for OFF. For other drive curves, capture neutral at the detent when prompted.
 A new force profile brings its own emergency zone. Check it before driving.
 
 ## Vehicle profiles
@@ -97,8 +96,7 @@ to an end stop is rejected without replacing the saved calibration.
 
 For Dragon 2 cruise control (S4), store OFF at the low stop and maximum at the opposite stop.
 There is no neutral or emergency zone. Use the profile axis with `offBelow`. The low stop and
-its 1% margin report 0 (OFF). The active stroke reports 8193–16383 because CabBridge reserves
-the entire lower half for OFF. Half travel gives about 60 km/h, maximum gives 120 km/h.
+its 1% margin report 0 (OFF). Half travel gives about 60 km/h, maximum gives 120 km/h.
 After losing the sensor, return the lever to OFF before setting a speed again.
 
 Changing a drive module's feel keeps the two stops. S1 and S6 recalculate neutral immediately if
@@ -162,9 +160,9 @@ the game gets nothing from it. A hand that holds it stops it, and it tries again
 
 **The zero mark comes once in a turn of the motor, that is every 90 degrees of the lever**, and the travel has 88.6. So on one of the
 16 teeth of the small pulley the mark can lie outside the travel. The lever then goes from stop to stop, gives up after three tries and the screen
-says "no zero mark": move the belt by one tooth, and store the range of the lever again, because it counts from the mark. That is 5.6 degrees, more than the gap of 1.4, so it is always enough. The travel stays below 90 degrees on purpose: with two marks in it the angle could be 90 degrees off.
+says "no zero mark": move the belt by one tooth, and store the range of the lever again, because it counts from the mark. That is 5.6 degrees, more than the gap of 1.4, so it is always enough. The travel stays below 90 degrees on purpose: with two marks in it the angle could be 90 degrees off. Stored ends 90 degrees apart or more count for nothing: the lever then gives no position until it is calibrated again.
 
-**The force** follows a table of points for each feel, S1 to S10, and is chosen for each lever in the settings. Choosing one also sets the share for the emergency brake: 14.5 % for S1 and S8, 0 for the others. The spring that
+**The force** follows a table of points for each feel, S1 to S10, and is chosen for each lever in the settings. Choosing one also sets the share for the emergency brake: 14.5 % for S1 and S8, 0 for the others. It can be changed afterwards, until another feel is chosen. The spring that
 holds the lever runs in the motor chip, 20000 times a second. The Pico only moves its other end, about every millisecond, and takes the weight of the lever off. Limits:
 8 N at the grip, 7 W for copper and push together, 2 W in the copper on average over a minute, and less force from 60 to 70 degrees of the
 motor. The belt has 64 and 16 teeth: both numbers stand in `crates/firmware/src/lever.rs`, and current, speed, power and angle follow from them.
@@ -264,8 +262,8 @@ The phone layout puts the five tabs at the bottom. The Tests tab opens the diagn
 The page works over the desk network without internet access. Fonts and illustrations come from
 the same artwork as the screen.
 
-On the web page choose Levers and select a lever. Store the numbered calibration points in order.
-Each point takes effect immediately. Open the module and response section for sensor assignment,
+On the web page choose Levers and select a lever. Each stored [calibration point](#calibrate-the-levers) takes effect
+immediately. Open the module and response section for sensor assignment,
 lever type and feel. Save those changes with Save and restart. Undo only discards pending form edits.
 
 A firmware update keeps the settings: calibration, modules, Wi-Fi and the rest. Only from before version 3.0.0, for boards without motors, the range of a desk lever is dropped: it came from another sensor. They are stored as records with a

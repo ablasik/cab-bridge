@@ -13,7 +13,7 @@
       "$ref": "#/$defs/Desk"
     },
     "boards": {
-      "description": "Parts of the boards by their order number.",
+      "description": "Parts of the boards that JLCPCB does not fit, by their order number.",
       "type": "object",
       "additionalProperties": {
         "$ref": "#/$defs/Bought"
@@ -139,17 +139,12 @@
         },
         "shop": {
           "type": "string"
-        },
-        "life": {
-          "description": "Where it stands in its life cycle.",
-          "type": "string"
         }
       },
       "additionalProperties": false,
       "required": [
         "what",
-        "shop",
-        "life"
+        "shop"
       ]
     },
     "Mounting": {
@@ -229,12 +224,6 @@
           "type": "string"
         },
         "shop": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "life": {
           "type": [
             "string",
             "null"

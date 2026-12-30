@@ -471,7 +471,6 @@ pub struct Keepout {
 #[derive(Debug)]
 pub struct Board {
     pub name: Name,
-    pub title: String,
     /// Least clearance of the project.
     pub limit: f64,
     /// No copper closer to the middle of a screw: an M2 washer is 5 mm wide, and a screw wears the solder mask off.
@@ -689,7 +688,6 @@ impl Board {
 
         let mut board = Self {
             name,
-            title: sheet.first("title_block")?.first("title")?.at(1).to_owned(),
             limit,
             near: 3.0,
             inner,

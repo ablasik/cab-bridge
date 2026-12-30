@@ -81,7 +81,7 @@ pub const CHAPTERS: [Chapter; 8] = [
     chapter!(
         "8-simrail",
         "SimRail",
-        "Every field the game takes and reports"
+        "Connection, topics, the profiles against the wiki"
     ),
 ];
 

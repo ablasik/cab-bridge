@@ -92,7 +92,7 @@ chapters can be read too, but without their tables. Drawings with sections and e
 | [5. Electronics](docs/5-electronics.mdx) | every pin, every board, rules for the boards, ordering them               |
 | [6. Design](docs/6-design.mdx)           | why the desk is built this way, the real levers, changing the model       |
 | [7. Software](docs/7-software.mdx)       | folders and commands, protocol, tests without hardware, this website      |
-| [8. SimRail](docs/8-simrail.mdx)         | every field the game takes and reports, the profiles against the wiki     |
+| [8. SimRail](docs/8-simrail.mdx)         | connection, topics, the profiles against the wiki                         |
 
 ## Contributing
 

@@ -2,126 +2,12 @@
     "$schema": "schema/parts.json",
     "desk": { "levers": 2, "one_for_each_lever": ["lid", "motor", "encoder"] },
     "boards": {
-        "HP06W2F100JT5E": { "what": "Buzzer series resistor, 10 Ω ±1%, 500 mW, 1206", "shop": "JLCPCB", "life": "fitted by JLCPCB" },
-        "Huaneng MLT-8530": {
-            "what": "Magnetic buzzer, external drive, 2.7 kHz, side sound port",
-            "shop": "JLCPCB",
-            "life": "fitted by JLCPCB"
-        },
-        "Alpha Omega AO3400A": { "what": "N-channel MOSFET, 30 V, logic-level gate", "shop": "JLCPCB", "life": "fitted by JLCPCB" },
-        "ST Semtech 1N4148W": {
-            "what": "Switching diode, also used as the flyback clamp on main",
-            "shop": "JLCPCB",
-            "life": "fitted by JLCPCB"
-        },
-        "ONPOW GQ16F-10E/J/W/12V/A": {
-            "what": "Button 16 mm, black aluminium, white lit ring, 12 V (TME V16-10R-12W-A)",
-            "shop": "TME",
-            "life": "in the TME catalogue"
-        },
-        "ONPOW GQ16F-10E/J/R/12V/A": {
-            "what": "Button 16 mm, black aluminium, red lit ring, 12 V (TME V16-10R-12R-A)",
-            "shop": "TME",
-            "life": "in the TME catalogue"
-        },
-        "ONPOW GQ16F-10E/J/Y/12V/A": {
-            "what": "Button 16 mm, black aluminium, yellow lit ring, 12 V (TME V16-10R-12Y-A)",
-            "shop": "TME",
-            "life": "in the TME catalogue"
-        },
-        "ONPOW GQ16F-10E/J/B/12V/A": {
-            "what": "Button 16 mm, black aluminium, blue lit ring, 12 V (TME V16-10R-12B-A)",
-            "shop": "TME",
-            "life": "in the TME catalogue"
-        },
-        "Microchip MCP23017-E/SO": { "what": "I/O expander", "shop": "TME", "life": "in production" },
-        "Omron A6T-2104": { "what": "DIP switch, 2 poles", "shop": "TME", "life": "in the TME catalogue" },
-        "ProTek SRV05-4-P-T7": { "what": "ESD protection of the USB lines and of the card", "shop": "JLCPCB", "life": "fitted by JLCPCB" },
-        "Nexperia NX3020NAK": {
-            "what": "N-MOSFET of low capacitance, switches a lamp",
-            "shop": "TME",
-            "life": "in production, hard to get at TME"
-        },
-        "Amphenol T821110A1S100CEU": { "what": "Ribbon header, 10 pins", "shop": "TME", "life": "in the TME catalogue" },
-        "JST B8B-PH-K-S": { "what": "PH header, 8 pins, upright", "shop": "TME", "life": "in the TME catalogue" },
-        "JST S8B-PH-K-S": { "what": "PH header, 8 pins, side entry", "shop": "TME", "life": "in the TME catalogue" },
-        "hongjiacheng SS34B": { "what": "Schottky diode 3 A, SMB", "shop": "JLCPCB", "life": "fitted by JLCPCB" },
-        "Bourns PEC11R-4220K-S0024": {
-            "what": "Encoder with push, 24 detents, knurled 6 mm shaft of 20 mm",
-            "shop": "TME",
-            "life": "in the TME catalogue"
-        },
-        "Harwin M20-7822046": {
-            "what": "Pin sockets for the Pico, 20 contacts, two per desk",
-            "shop": "TME",
-            "life": "in the TME catalogue"
-        },
-        "STMicroelectronics STUSB4500QTR": {
-            "what": "USB Power Delivery controller, QFN-24, comes fitted on the board",
-            "shop": "JLCPCB",
-            "life": "active, JLCPCB part C2678061"
-        },
-        "Texas Instruments TPS1H200AQDGNRQ1": {
-            "what": "Current-limited switch, protects the 12 V of the lamps",
-            "shop": "TME",
-            "life": "active, hard to get at TME"
-        },
-        "Vishay SI4435DDY-T1-GE3": { "what": "P-MOSFET, switches the lamp supply", "shop": "TME", "life": "in the TME catalogue" },
-        "STMicroelectronics ESDA25L": { "what": "ESD protection of the CC lines", "shop": "TME", "life": "in the TME catalogue" },
-        "Bel Fuse 0ZCF0300BF2C": { "what": "Resettable fuse 3 A, 24 V", "shop": "TME", "life": "in the TME catalogue" },
-        "Murata GRM32ER71H106KA12L": { "what": "Capacitor 1210, 10 µF 50 V", "shop": "TME", "life": "in the TME catalogue" },
-        "Murata GRM32ER71E226KE15L": { "what": "Capacitor 1210, 22 µF 25 V", "shop": "TME", "life": "in the TME catalogue" },
-        "GCT USB4105-GF-A-060": { "what": "USB-C socket", "shop": "JLCPCB", "life": "fitted by JLCPCB" },
-        "Littelfuse SMBJ20A": { "what": "Surge clamp 20 V, SMB", "shop": "JLCPCB", "life": "fitted by JLCPCB" },
-        "UNI-ROYAL 4D03WGJ0103T5E": { "what": "Resistor array 4 × 10 kΩ", "shop": "JLCPCB", "life": "fitted by JLCPCB" },
-        "Hirose DM3AT-SF-PEJM5": { "what": "microSD card socket, push to eject", "shop": "JLCPCB", "life": "fitted by JLCPCB" },
-        "Texas Instruments TPSM33615RDNR": {
-            "what": "Step-down module 1.5 A with its coil, 5 V for the Pico and 12 V for the lamps",
-            "shop": "JLCPCB",
-            "life": "fitted by JLCPCB"
-        },
-        "Texas Instruments TCA9534APWR": { "what": "I/O expander, 8 pins, I²C", "shop": "JLCPCB", "life": "fitted by JLCPCB" },
-        "Amphenol T821116A1S100CEU": { "what": "Ribbon header, 16 pins", "shop": "JLCPCB", "life": "fitted by JLCPCB" },
-        "JST B9B-PH-K-S": { "what": "PH header, 9 pins, upright", "shop": "JLCPCB", "life": "fitted by JLCPCB" },
-        "JST B8B-XH-A": { "what": "XH header, 8 pins, upright", "shop": "JLCPCB", "life": "fitted by JLCPCB" },
-        "JST B4B-XH-A": { "what": "XH header, 4 pins, upright", "shop": "JLCPCB", "life": "fitted by JLCPCB" },
-        "Xinyangze YZP0662-20138-01": {
-            "what": "Spring contact, 11 mm working height, USB of the Pico",
-            "shop": "JLCPCB",
-            "life": "fitted by JLCPCB"
-        },
-        "Texas Instruments TLC59108FIPWR": { "what": "Lamp driver, 8 outputs, I²C", "shop": "JLCPCB", "life": "fitted by JLCPCB" },
-        "Texas Instruments SN74LVC2G17DBVR": {
-            "what": "Buffer with wide threshold: lines of the display, gate of the brake transistor",
-            "shop": "JLCPCB",
-            "life": "fitted by JLCPCB"
-        },
-        "Texas Instruments SN65HVD75DR": { "what": "RS-485 transceiver, 3.3 V", "shop": "JLCPCB", "life": "fitted by JLCPCB" },
-        "Texas Instruments AM26LV32EIPWR": { "what": "Line receiver for the encoder", "shop": "JLCPCB", "life": "fitted by JLCPCB" },
-        "Texas Instruments TPS26625DRCR": { "what": "Electronic fuse of one motor", "shop": "JLCPCB", "life": "fitted by JLCPCB" },
-        "Analog Devices TMC9660ATB+T": { "what": "Motor controller and gate driver", "shop": "JLCPCB", "life": "fitted by JLCPCB" },
-        "Alpha Omega AO4882": { "what": "Two N-MOSFET, 40 V, half bridge of the motor", "shop": "JLCPCB", "life": "fitted by JLCPCB" },
-        "AMS AMS1117-3.3": { "what": "Linear regulator 3.3 V", "shop": "JLCPCB", "life": "fitted by JLCPCB" },
-        "Bourns SRN6045TA-330M": { "what": "Coil 33 µH, 1.8 A", "shop": "JLCPCB", "life": "fitted by JLCPCB" },
-        "TA-I RLM12FTCMR050": { "what": "Current shunt 50 mΩ", "shop": "JLCPCB", "life": "fitted by JLCPCB" },
-        "Kyocera AVX TAJA226K010RNJ": { "what": "Tantalum capacitor 22 µF, 10 V", "shop": "JLCPCB", "life": "fitted by JLCPCB" },
-        "KNSCHA RVE100UF35V67RV0072": { "what": "Electrolytic capacitor 100 µF, 35 V", "shop": "JLCPCB", "life": "fitted by JLCPCB" },
-        "Littelfuse 1812L110/33MR": { "what": "Resettable fuse 1.1 A, 33 V", "shop": "JLCPCB", "life": "fitted by JLCPCB" },
-        "Kento KT-0805G": { "what": "LED green", "shop": "JLCPCB", "life": "fitted by JLCPCB" },
-        "NationStar NCD0805R1": { "what": "LED red", "shop": "JLCPCB", "life": "fitted by JLCPCB" },
-        "Kento KT-0805Y": { "what": "LED yellow", "shop": "JLCPCB", "life": "fitted by JLCPCB" },
-        "YXC X322516MLB4SI": { "what": "Crystal 16 MHz, clock of the motor chip", "shop": "JLCPCB", "life": "fitted by JLCPCB" },
-        "STMicroelectronics M24C64-RMN6TP": { "what": "Memory 8 kB, I²C, settings of a lever module", "shop": "JLCPCB", "life": "fitted by JLCPCB" },
-        "Infineon IRLML0060TRPBF": {
-            "what": "N-MOSFET 60 V, holds the upper gate of output Y2 down",
-            "shop": "JLCPCB",
-            "life": "fitted by JLCPCB"
-        },
-        "Vishay SI2356DS-T1-GE3": { "what": "N-MOSFET 40 V, switches the brake resistors", "shop": "JLCPCB", "life": "fitted by JLCPCB" },
-        "JSCJ B5819W SL": { "what": "Schottky diode 1 A, 40 V", "shop": "JLCPCB", "life": "fitted by JLCPCB" },
-        "YAGEO RC2512FK-7W33RL": { "what": "Brake resistor 33 Ω, 2 W", "shop": "JLCPCB", "life": "fitted by JLCPCB" },
-        "hongjiacheng SMBJ5.0A": { "what": "Surge clamp 5 V, SMB", "shop": "JLCPCB", "life": "fitted by JLCPCB" },
-        "JST B2B-PH-K-S": { "what": "PH header, 2 pins, upright", "shop": "JLCPCB", "life": "fitted by JLCPCB" }
+        "ONPOW GQ16F-10E/J/W/12V/A": { "what": "Button 16 mm, black aluminium, white lit ring, 12 V (TME V16-10R-12W-A)", "shop": "TME" },
+        "ONPOW GQ16F-10E/J/R/12V/A": { "what": "Button 16 mm, black aluminium, red lit ring, 12 V (TME V16-10R-12R-A)", "shop": "TME" },
+        "ONPOW GQ16F-10E/J/Y/12V/A": { "what": "Button 16 mm, black aluminium, yellow lit ring, 12 V (TME V16-10R-12Y-A)", "shop": "TME" },
+        "ONPOW GQ16F-10E/J/B/12V/A": { "what": "Button 16 mm, black aluminium, blue lit ring, 12 V (TME V16-10R-12B-A)", "shop": "TME" },
+        "Omron A6T-2104": { "what": "DIP switch, 2 poles", "shop": "TME" },
+        "Bourns PEC11R-4220K-S0024": { "what": "Encoder with push, 24 detents, knurled 6 mm shaft of 20 mm", "shop": "TME" }
     },
     "same": { "2 x socket 1x20 2.54": "Harwin M20-7822046" },
     "button_colours": { "CZUWAK/SHP": "Y", "ETCS": "B", "ZAMKNIJ": "R" },
@@ -172,7 +58,7 @@
             "housings": {
                 "2": { "order": "JST PHR-2" },
                 "8": { "order": "JST PHR-8" },
-                "9": { "order": "JST PHR-9", "shop": "LCSC", "life": "C157949, sold from 20" }
+                "9": { "order": "JST PHR-9", "shop": "LCSC" }
             },
             "contact": { "order": "JST SPH-002T-P0.5S" }
         },
@@ -299,7 +185,7 @@
             "usage": "joints of the display cable, and of the motor leads in way A"
         },
         {
-            "name": "Temperature sensor Vishay NTCALUG02A103GA, 10 kΩ, lug, 693 in stock at TME on 2026-12-28",
+            "name": "Temperature sensor Vishay NTCALUG02A103GA, 10 kΩ, lug",
             "amount": "2",
             "shop": "TME",
             "usage": "on the side of each motor"

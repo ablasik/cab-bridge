@@ -20,7 +20,7 @@ pub struct List {
     #[serde(default, rename = "$schema")]
     _schema: String,
     pub desk: Desk,
-    /// Parts of the boards by their order number.
+    /// Parts of the boards that JLCPCB does not fit, by their order number.
     pub boards: BTreeMap<String, Bought>,
     /// Values in KiCad that stand for an order number.
     pub same: BTreeMap<String, String>,
@@ -60,8 +60,6 @@ pub struct Desk {
 pub struct Bought {
     pub what: String,
     pub shop: String,
-    /// Where it stands in its life cycle.
-    pub life: String,
 }
 
 #[derive(Deserialize, JsonSchema)]
@@ -97,7 +95,6 @@ pub struct Stocked {
     /// Order number.
     pub order: String,
     pub shop: Option<String>,
-    pub life: Option<String>,
 }
 
 #[derive(Deserialize, JsonSchema)]

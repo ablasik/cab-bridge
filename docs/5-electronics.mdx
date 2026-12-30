@@ -4,13 +4,13 @@ Every pin and every board. The tables come from the KiCad projects in `hardware/
 
 ## Overview
 
-| Board                | Place                                       | Joined to                                                                                                                    |
-| -------------------- | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `main` with the Pico | control module, rear wall                   | charger and computer (USB-C), `panel` (9 wires), `knobs` (ribbon, 16 wires), a `lever` board on each side (ribbon, 10 wires) |
-| `panel`              | control module, under the twelve buttons    | `main`                                                                                                                       |
-| `knobs`              | control module, beside the display          | `main`, the display (8 wires)                                                                                                |
-| `lever`              | every lever module, rear wall               | `main` or the next `lever` board, motor with encoder, `lid` (8 wires)                                                        |
-| `lid`                | every lever module, under the three buttons | `lever`                                                                                                                      |
+| Board | Function | Place | Joined to | KiCad | Old style |
+| --- | --- | --- | --- | --- | --- |
+| `main` | Pico, power, USB, microSD and module buses | control module, rear wall | charger and computer (USB-C), `panel` (9 wires), `knobs` (ribbon, 16 wires), a `lever` board on each side (ribbon, 10 wires) | [desk-main](../hardware/platform/pcb/kicad/desk-main.kicad_pro) | [PDF](../hardware/platform/pcb/retro/desk-main.pdf) |
+| `panel` | twelve buttons and their lamps | control module, under the buttons | `main` | [desk-panel](../hardware/platform/pcb/kicad/desk-panel.kicad_pro) | [PDF](../hardware/platform/pcb/retro/desk-panel.pdf) |
+| `knobs` | display interface and two encoders | control module, beside the display | `main`, the display (8 wires) | [desk-knobs](../hardware/platform/pcb/kicad/desk-knobs.kicad_pro) | [PDF](../hardware/platform/pcb/retro/desk-knobs.pdf) |
+| `lever` | motor, encoder, temperature sensor and lever buttons | every lever module, rear wall | `main` or the next `lever` board, motor with encoder, `lid` (8 wires) | [desk-lever](../hardware/platform/pcb/kicad/desk-lever.kicad_pro) | [PDF](../hardware/platform/pcb/retro/desk-lever.pdf) |
+| `lid` | three buttons, no chip | every lever module, on the slope | `lever` | [desk-lid](../hardware/platform/pcb/kicad/desk-lid.kicad_pro) | [PDF](../hardware/platform/pcb/retro/desk-lid.pdf) |
 
 Rules: every cable between two boards has a keyed connector at both ends. Every cable is **1:1, pin 1 to pin 1**. A dot on the board marks pin 1, the function is printed next to the plug.
 No loose wire goes to a button or knob.
@@ -110,9 +110,9 @@ Which plugs can be mixed up: only the two of the ribbons on `main`, left and rig
 
 ## Boards
 
-Black, 1.6 mm. All are plain rectangles, except the `lid` board with its two cut corners. `lever` has four layers, the others two. A desk of three modules needs one `main`, one `panel`, one `knobs`, two `lever` and two `lid` boards. The ZIP files in `pcb/gerber/` go to the maker.
+Black, 1.6 mm. All are plain rectangles, except the `lid` board with its two cut corners. The ZIP files in `pcb/gerber/` go to the maker. The parts are counted for one board.
 
-<Table name="boards" />
+<Table name="order" />
 
 Every board passed the electrical and design rule check with no error. The Gerber files were read back and compared with the net list: no open net, no short, no missing pad.
 
@@ -241,8 +241,7 @@ A rule with a link comes from that source. **Own** is a rule of this project.
 4. Keep the edge of every drill more than 0.2 mm from an SMD pad, including thermal vias near exposed pads. Own.
 5. Ground pads soldered by hand hang on spokes, or they do not get hot. [azonenberg][azon], [42 checks][forty]
 6. Parts are genuine, in production and in the catalogue of JLCPCB. Stock is checked before the order. Own.
-7. Black solder mask, on every board. Own.
-   JLCPCB assembles four layers in black only as Standard PCBA, so `lever` is ordered that way; the others are Economic. The colour is the owner's choice and is not changed to save money.
+7. Black solder mask, on every board. The colour is the owner's choice and is not changed to save money. Own.
 8. **Every kind of part outside the [list without feeder fee][basic] costs a fee per board type, whatever the piece costs.** Resistors, capacitors, diodes and small protection chips come from that list, and equal parts take one value. With Standard PCBA (`lever`) every kind the machine places costs a smaller fee, from the list or not. Converters, supply control, fuse, main switch, surge protection and power capacitors are chosen by quality, fee or not. Own, [JLCPCB][basic]
 9. Lead-free: finish "LeadFree HASL" or ENIG, and lead-free solder by hand. What is sold in the EU has to be. Own.
 10. The gate of every transistor has a resistor that holds it off while its chip starts or stands in reset: many pins pull up then. Own.
@@ -315,15 +314,7 @@ What says "Stays" is meant.
 
 Open a project of `hardware/platform/pcb/kicad/` in [KiCad 11](https://www.kicad.org), then open its Schematic Editor or PCB Editor from the project manager.
 
-| Project                                                           | Function                                             |
-| ----------------------------------------------------------------- | ---------------------------------------------------- |
-| [desk-main](../hardware/platform/pcb/kicad/desk-main.kicad_pro)   | Pico, power, USB, microSD and module buses           |
-| [desk-lever](../hardware/platform/pcb/kicad/desk-lever.kicad_pro) | Motor, encoder, temperature sensor and lever buttons |
-| [desk-panel](../hardware/platform/pcb/kicad/desk-panel.kicad_pro) | Twelve buttons and their lamps                       |
-| [desk-knobs](../hardware/platform/pcb/kicad/desk-knobs.kicad_pro) | Display interface and two encoders                   |
-| [desk-lid](../hardware/platform/pcb/kicad/desk-lid.kicad_pro)     | Three buttons on the lever module                    |
-
-Engineers who learned on valves find the same circuits drawn their way in [retro](#the-schematics-the-old-way).
+The projects are linked in the [overview](#overview). Engineers who learned on valves find the same circuits drawn their way in [retro](#the-schematics-the-old-way).
 
 Keep this directory together. The library tables use `${KIPRJMOD}` for the local symbol libraries, footprints and the STEP models in `3dmodels/`. Some footprints have placement-specific artwork and pad orientation. Open the 3D Viewer with Alt+3 and use the board stackup colours.
 
@@ -341,17 +332,7 @@ The order fields are `LCSC`, `Manufacturer`, `MPN`, `Datasheet`, `Package` and `
 
 ### Board commands
 
-`cargo tool board` reads the projects, checks them and writes the production files. None of its commands changes a project. Working files go to `hardware/platform/pcb/build/` and are not in git.
-
-| `cargo tool board …`        | Does                                                                                                                                 |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `save NAME`                 | checks the saved board and writes its Gerber files, schematic PDF and assembly files. Replaces nothing until every check passes      |
-| `check NAME`                | ERC, DRC, schematic parity and the read-back of the saved Gerber archive                                                             |
-| `spacing`                   | room between solder joints, and no part under or inside another one. Read its list after a change of the placement                   |
-| `power`                     | calculates the supplies                                                                                                              |
-| `jlc [NAME…] [--check]`     | the [order files for JLCPCB](#order-the-boards), or whether they are up to date                                                      |
-| `parts [WORDS]`             | the parts catalogue of JLCPCB                                                                                                        |
-| `retro [NAME…]`             | draws the [schematics in the old style](#the-schematics-the-old-way) again, and refuses one whose connections differ from its source |
+`cargo tool board` reads the projects, checks them and writes the production files. None of its commands changes a project, and without a command it lists them all. Working files go to `hardware/platform/pcb/build/` and are not in git.
 
 The code is in `crates/tools/src/boards/`: `kicad.rs` reads the projects for all the others, the documents and the desk model, and holds the cables.
 
@@ -385,13 +366,15 @@ The [rules](#rules-for-the-boards) also stand in the project of each board (Boar
 
 **Copper up to 2 oz:** JLCPCB makes it from 0.16 mm tracks and gaps and 0.254 mm rings round plated holes. The two-layer boards keep one rule: tracks and gaps at least 0.2 mm, rings at least 0.254 mm. KiCad checks it as the design rule, and `cargo tool board save` measures it in the Gerber files. No copper lies within 3 mm of the middle of a screw: the areas named SCREW keep it free. `main` has vias of 0.82 mm with a 0.3 mm hole, because some stand in the soldered pads of its chips and carry their heat away. Pads stand at least 0.2 mm apart, the web of mask 2 oz needs: `main` therefore has windows as large as its pads. The areas named CUT take the ground pour away where it would leave a finer gap between two of its own pieces.
 
-**USB data (D+ and D-, `main`):** the only pair of the desk. Both lines run side by side, 0.3 mm wide and 0.2 mm apart, through U5 and not past it, on the front over the ground of the back. Raspberry Pi asks for 90 Ω, which needs much wider lines (see [the rules](#rules-for-the-boards)): these are too thin for it. At 12 Mbit/s USB forgives that.
-
 **`lever`** has four layers, both inner ones are ground without tracks. Order it with 1 oz copper.
 
 **Choosing a part:** `cargo tool board parts 0805 22uF 25V` searches the parts catalogue of JLCPCB on this computer, those without the feeder fee first. Without words it goes through the order files of all boards and names every part that costs the fee, and a free one of the same value if there is one; `save` does that for its board by itself. The catalogue (0.5 GB) is fetched at the first use and renewed after a week. It leaves some parts out and its stock numbers are not exact: whether a part is in stock shows on its page.
 
 ## Order the boards
+
+JLCPCB makes and fits them: five pieces of each board, one order for every board, all in one parcel. Surface "LeadFree HASL", for `lever` ENIG, because the legs of its motor chip stand 0.5 mm apart and need a flat surface. `main` has such legs as well, but JLCPCB fits a black board with ENIG only as Standard PCBA, which is much dearer, so it stays with HASL.
+
+Assembly: **Standard PCBA for `lever`**, because JLCPCB makes four layers in black only there, Economic PCBA for the others. Economic fits two or five pieces, nothing between, Standard any number from two to five. Boards that are not fitted come along bare. For two desks that is 2 `main`, 4 `lever`, 2 `panel`, 2 `knobs` and all 5 `lid`.
 
 Save the project in KiCad first. In the project manager open [JLCPCB.kicad_jobset](../hardware/platform/pcb/kicad/JLCPCB.kicad_jobset) and run **JLCPCB assembly**. This job calls `cargo tool board jlc` and `kicad-cli` locally. Its output log is in `../build/jlc-job/`. No upload or order is made.
 
@@ -407,7 +390,7 @@ Set `KICAD_CLI` if KiCad is outside PATH and the standard macOS location. The ex
 
 The two order files of a board are `desk-NAME-parts.csv` (BOM) and `desk-NAME-placement.csv` (CPL) in `hardware/platform/pcb/assembly/`.
 
-Use the [BOM](https://jlcpcb.com/help/article/bill-of-materials-for-pcb-assembly) and [CPL](https://jlcpcb.com/help/article/pick-place-file-for-pcb-assembly) with the matching board revision. The Pico socket footprint becomes A1A and A1B, two 20-pin parts. The original switches and rotary encoders have `Assembly=Manual` and stay out of both order files. [Quantities](3-parts.mdx#boards).
+Use the [BOM](https://jlcpcb.com/help/article/bill-of-materials-for-pcb-assembly) and [CPL](https://jlcpcb.com/help/article/pick-place-file-for-pcb-assembly) with the matching board revision. The Pico socket footprint becomes A1A and A1B, two 20-pin parts. The original switches and rotary encoders have `Assembly=Manual` and stay out of both order files.
 
 ### Catalogue and availability
 
@@ -425,16 +408,19 @@ For a new order number, update the local KiCad library and verify the pin direct
 
 ### Motor controller
 
+**Secure U1 before releasing the lever boards.** One per lever, two per standard desk, plus the attrition allowance of the assembler. Order the parts of the other levers only when the chip is there.
+
 Use **exactly one** of these BOMs with the [lever CPL](../hardware/platform/pcb/assembly/desk-lever-placement.csv). Each contains U1 once. The [Analog Devices ordering table](https://www.analog.com/media/en/technical-documentation/data-sheets/tmc9660.pdf) lists TMC9660ATB+ and TMC9660ATB+T in the same 64-pin 9 × 9 mm package. T denotes tape and reel.
 
 1. [Reel BOM](../hardware/platform/pcb/assembly/desk-lever-parts.csv) for the public [C46628628](https://jlcpcb.com/partdetail/AnalogDevices-TMC9660ATBT/C46628628) only when available. The old local catalogue is a snapshot.
-2. [Tray BOM](../hardware/platform/pcb/assembly/desk-lever-tray-bom.csv) for TMC9660ATB+. Its U1 order code is blank on purpose. In [JLCPCB Global Sourcing](https://jlcpcb.com/help/article/how-to-use-jlcpcb-global-sourcing-parts-service) search for the full MPN including the plus sign. Request [DigiKey 175-TMC9660ATB+-ND](https://www.digikey.com/en/products/detail/maxim-integrated/TMC9660ATB-/25803460) if offered. On 2026-12-28 DigiKey listed 686 pieces, sold from one piece. [ADI direct](https://www.analog.com/en/products/TMC9660/sample-buy.html) rounded a two-piece request up to a full tray of 260.
+2. [Tray BOM](../hardware/platform/pcb/assembly/desk-lever-tray-bom.csv) for TMC9660ATB+. Its U1 order code is blank on purpose. In [JLCPCB Global Sourcing](https://jlcpcb.com/help/article/how-to-use-jlcpcb-global-sourcing-parts-service) search for the full MPN including the plus sign. Request [DigiKey 175-TMC9660ATB+-ND](https://www.digikey.com/en/products/detail/maxim-integrated/TMC9660ATB-/25803460) if offered. [ADI direct](https://www.analog.com/en/products/TMC9660/sample-buy.html) rounded a two-piece request up to a full tray of 260.
 
 Confirm minimum quantity, losses, handling of partial trays and the assembly fee. Wait for receipt in the private parts library, match U1 manually to that inventory, then check the pin-1 dot in the preview. Do not assign the reel code to a tray or pay with U1 omitted. If global sourcing cannot quote this part, ask JLCPCB to confirm [consignment](https://jlcpcb.com/help/article/consignment-part-terms-conditions) before buying. Another option is a local assembler using the tray BOM, the same CPL and a reflow process for the exposed pad.
 
 ### Fabrication and preview
 
-- Use the matching Gerbers from `main r10` and `lever r5`. Standard PCBA for the black four-layer lever board with ENIG requires [edge rails and fiducials](https://jlcpcb.com/help/article/how-to-add-edge-rails-fiducials-for-pcb-assembly-order). Request supplier-added rails or panelization to reach at least 70 × 70 mm. The individual board stays 80 × 56 mm. Choose lead-free HASL for the black two-layer boards. Confirm the finished dimensions and avoid depanelizing tabs at protruding headers.
+- Check all placements on `main`, especially both Pico sockets (C7509519), both USB-C sockets (C3025063) and fuse F1 (C6063387). Confirm the preview against the pin-1 dots and the key of each ribbon header. The preview shows no body for the ribbon headers: ask JLCPCB to confirm their direction.
+- Use the matching Gerbers from `main r10` and `lever r5`. Standard PCBA for the black four-layer lever board with ENIG requires [edge rails and fiducials](https://jlcpcb.com/help/article/how-to-add-edge-rails-fiducials-for-pcb-assembly-order). Request supplier-added rails or panelization to reach at least 70 × 70 mm. The individual board stays 80 × 56 mm. Confirm the finished dimensions and avoid depanelizing tabs at protruding headers.
 - Check IDC keys at J2/J7/J6 on main, J1/J2 on lever and J1 on knobs. Check the positive ends of C22 and C27 on lever, C35 and BZ1 on main. For the Bottom boards, confirm the opening of J2 on knobs and J1 on lid faces the cable exit. The two headers overhang their edges by design. Check a real encoder on a 1.6 mm sample before ordering a series. See [Display unit](2-build.mdx#display-unit).
 - The export rejects any drill within 0.20 mm of an SMD land, including an exposed pad. `save` also compares both paste layers with finished Excellon holes and slots. Thermal vias are outside the solderable lands, under solder mask. There is no requirement for via-in-pad filling on these revisions.
 - Agree the stencil with the assembler. For main U4 ask for at least 85% solder coverage after reflow and a first-article X-ray per [TI SLVSEE0E, page 23](https://www.ti.com/lit/ds/symlink/tps1h200a-q1.pdf#page=23). Stencil area is not the final joint coverage. Verify temperatures of U4, lever U1 and U6 at sustained load before a production run.
@@ -443,15 +429,7 @@ Confirm minimum quantity, losses, handling of partial trays and the assembly fee
 
 The five boards drawn like the diagram of a television set of the fifties: one sheet for each board, the signal from left to right, transistors in their bulbs, real lines instead of net names. Only ground, +3V3 and +12V end in a symbol.
 
-| Diagram                                                   | Board                                                |
-| --------------------------------------------------------- | ---------------------------------------------------- |
-| [1. main](../hardware/platform/pcb/retro/desk-main.pdf)   | Pico, power, USB, microSD and module buses           |
-| [2. lever](../hardware/platform/pcb/retro/desk-lever.pdf) | Motor, encoder, temperature sensor and lever buttons |
-| [3. panel](../hardware/platform/pcb/retro/desk-panel.pdf) | Twelve buttons and their lamps                       |
-| [4. knobs](../hardware/platform/pcb/retro/desk-knobs.pdf) | Display interface and two encoders                   |
-| [5. lid](../hardware/platform/pcb/retro/desk-lid.pdf)     | Three buttons on the lever module                    |
-
-They are for reading. The source of the boards stays in [../kicad](#change-a-board), so change nothing here: the next run overwrites it. The sheets also open in KiCad 11. For the paper and the ink there, copy `retro.json` to the `colors` folder of the KiCad settings and choose the theme **Retro** in the preferences of the Schematic Editor.
+The diagrams are linked in the [overview](#overview). They are for reading. The source of the boards stays in [../kicad](#change-a-board), so change nothing here: the next run overwrites it. The sheets also open in KiCad 11. For the paper and the ink there, copy `retro.json` to the `colors` folder of the KiCad settings and choose the theme **Retro** in the preferences of the Schematic Editor.
 
 After a change of a schematic:
 
