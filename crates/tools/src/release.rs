@@ -26,9 +26,16 @@ pub fn package() -> Done {
     }
     if std::env::consts::OS == "macos" {
         // One Mac builds for both kinds of processor.
-        for target in ["aarch64-apple-darwin", "x86_64-apple-darwin"] {
+        for (target, processor) in [
+            ("aarch64-apple-darwin", "arm64"),
+            ("x86_64-apple-darwin", "x86_64"),
+        ] {
             run(command("rustup").args(["target", "add", target]))?;
             installer(&program, "app,dmg", Some(target))?;
+            // The packager takes whatever program it finds.
+            run(command("lipo")
+                .arg("build/package/CabBridge.app/Contents/MacOS/cab-bridge")
+                .args(["-verify_arch", processor]))?;
         }
         return Ok(());
     }
@@ -46,12 +53,11 @@ fn installer(program: &Path, formats: &str, target: Option<&str>) -> Done {
         .args(["build", "--profile", "installer", "--locked"])
         .args(["-p", "cab-bridge-app"]);
     let mut pack = command(&program.to_string_lossy());
-    pack.args(["--release", "--packages", "cab-bridge-app"])
+    pack.args(["--profile", "installer", "--packages", "cab-bridge-app"])
         .args(["--formats", formats]);
     if let Some(target) = target {
         build.args(["--target", target]);
-        pack.args(["--target", target, "--binaries-dir"])
-            .arg(root().join("target").join(target).join("installer"));
+        pack.args(["--target", target]);
     }
     run(&mut build)?;
     run(&mut pack)

@@ -57,7 +57,6 @@ homepage = "https://github.com/ablasik/cab-bridge"
 license-file = "../../LICENSE"
 category = "Utility"
 out-dir = "../../build/package"
-binaries-dir = "../../target/installer"
 icons = ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"]
 resources = [{ src = "../../profiles", target = "profiles" }]
 
