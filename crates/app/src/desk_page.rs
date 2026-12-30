@@ -33,7 +33,7 @@ pub fn show(ui: &mut egui::Ui, cx: &mut Cx<'_>, desk: &mut VirtualDesk, panel: &
         let solid = free.filter(|_| virtual_one || twin::is_desk(cx.v));
         if let Some(free) = solid {
             // The virtual desk has its controls below the picture, above the dock.
-            let below = if virtual_one { 230.0 } else { 0.0 };
+            let below = if virtual_one { 240.0 } else { 0.0 };
             let (above, controls) = free.split_top_bottom_at_y(free.bottom() - below);
             // Big and flat, to click through all of it.
             let flat = desk
@@ -121,7 +121,7 @@ fn shot(cx: &Cx<'_>) -> Shot {
     }
 }
 
-fn picture(ui: &mut egui::Ui, cx: &mut Cx<'_>, desk: &VirtualDesk) {
+fn picture(ui: &mut egui::Ui, cx: &mut Cx<'_>, desk: &mut VirtualDesk) {
     let virtual_one = desk.is_on(cx.v);
     let Some(gpu) = cx.gpu else { return };
     let shot = shot(cx);
@@ -129,7 +129,8 @@ fn picture(ui: &mut egui::Ui, cx: &mut Cx<'_>, desk: &VirtualDesk) {
     let mut pose = twin::pose(cx.v);
     if let Some(button) = cx.nav.button.filter(|_| cx.nav.page == Page::Buttons) {
         pose.lights.retain(|l| l.button != button);
-        pose.lights.push(twin::light(button, rgb(cab_bridge_brand::DARK.live)));
+        pose.lights
+            .push(twin::light(button, rgb(cab_bridge_brand::DARK.live)));
     }
     let own = virtual_one.then(|| desk.screen()).flatten();
     let lcd = own.unwrap_or_else(|| glass(cx));

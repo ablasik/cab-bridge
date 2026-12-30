@@ -36,10 +36,8 @@ pub enum Hand {
     Button(u8),
     Menu(i32),
     Lights(i32),
-    /// The menu knob, and whether it is held.
-    Press {
-        long: bool,
-    },
+    /// The menu knob goes down or up.
+    Push(bool),
     /// A simple game begins or ends. It needs the port of the real one.
     Game(bool),
 }
@@ -328,10 +326,8 @@ impl Running {
             Hand::Game(false) => self.game.stop(),
             Hand::Menu(clicks) => self.turn(MENU, clicks),
             Hand::Lights(clicks) => self.turn(LIGHTS, clicks),
-            Hand::Press { long } => {
-                self.plan(Move::Pin(PUSH, false), if long { 900 } else { 60 });
-                self.plan(Move::Pin(PUSH, true), 60);
-            }
+            // Down as long as the firmware needs to see it, however short the click is.
+            Hand::Push(down) => self.plan(Move::Pin(PUSH, !down), 60),
         }
     }
 

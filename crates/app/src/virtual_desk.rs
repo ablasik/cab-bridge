@@ -16,12 +16,22 @@ use crate::page::{Nav, Page};
 use crate::widgets::side_name;
 use cab_bridge_ui::note;
 
+/// A knob with its arrows.
+const KNOB: f32 = 136.0;
+
 #[derive(Default)]
 pub struct VirtualDesk {
     desk: Option<AliveDesk>,
     /// Where the hand holds the levers, by [`Side`], in percent.
     levers: [f64; 2],
     game: bool,
+    /// Where the knobs stand, in clicks.
+    lights: i32,
+    menu: i32,
+    /// The hand holds the menu knob down.
+    down: bool,
+    /// The knob was on the page in the last frame.
+    seen: bool,
     /// Its screen on the screen page.
     monitor: Monitor,
 }
@@ -32,7 +42,10 @@ impl VirtualDesk {
         if self.desk.as_ref().is_some_and(|desk| !desk.runs()) {
             self.desk = None;
         }
-        nav.virtual_runs = self.desk.is_some();
+        // On another page nobody can let go of it.
+        if !std::mem::take(&mut self.seen) {
+            self.push(false);
+        }
         match nav.virtual_desk.take() {
             Some(true) if self.desk.is_none() => {
                 let wake = ctx.clone();
@@ -85,11 +98,14 @@ impl VirtualDesk {
     }
 
     /// A click on the 3D desk.
-    pub fn click(&self, part: Part) {
+    pub fn click(&mut self, part: Part) {
         match part {
             Part::Button(bit) => self.touch(Hand::Button(bit)),
-            Part::Knob(Knob::Menu) => self.touch(Hand::Press { long: false }),
-            Part::Knob(Knob::Lights) => self.touch(Hand::Lights(1)),
+            Part::Knob(Knob::Menu) => {
+                self.push(true);
+                self.push(false);
+            }
+            Part::Knob(Knob::Lights) => self.turn(Knob::Lights, 1),
             Part::Lever(_) | Part::Screen => {}
         }
     }
@@ -99,7 +115,12 @@ impl VirtualDesk {
         kit::frame(ui, |ui| {
             let game = kit::ends(
                 ui,
-                |ui| note(ui, tr("Click the buttons and knobs of the desk")),
+                |ui| {
+                    note(
+                        ui,
+                        tr("Click buttons, turn the knobs, press or hold MENU (← → Enter)"),
+                    );
+                },
                 |ui| {
                     let switch = kit::switch(ui, tr("Simulated game"), &mut self.game);
                     note(ui, tr("Simulated game"));
@@ -109,51 +130,102 @@ impl VirtualDesk {
             if game.changed() {
                 self.touch(Hand::Game(self.game));
             }
-            ui.columns(2, |columns| {
-                for (side, ui) in Side::ALL.into_iter().zip(columns) {
-                    let label = ui.label(side_name(side));
-                    let lever = side.of_mut(&mut self.levers);
-                    // The drive lever brakes below 0, as its page says it.
-                    let range = match side {
-                        Side::Drive => -100.0..=100.0,
-                        Side::Brake => 0.0..=100.0,
-                    };
-                    let slider = kit::slider(ui, lever, range, 1.0).labelled_by(label.id);
-                    let percent = *lever;
-                    if slider.changed() {
-                        self.touch(match side {
-                            Side::Drive => Hand::Drive(percent / 200.0 + 0.5),
-                            Side::Brake => Hand::Brake(percent / 100.0),
-                        });
+            // The levers fill what the knobs leave.
+            ui.horizontal(|ui| {
+                let knobs = 2.0 * KNOB + ui.spacing().item_spacing.x;
+                ui.vertical(|ui| {
+                    ui.set_width(ui.available_width() - knobs - 32.0);
+                    for side in Side::ALL {
+                        self.lever(ui, side);
                     }
-                }
-            });
-            kit::controls_wrapped(ui, |ui| {
-                note(ui, "MENU");
-                self.turns(ui, "MENU", Hand::Menu);
-                if kit::button(ui, tr("Press"), kit::Button::Normal).clicked() {
-                    self.touch(Hand::Press { long: false });
-                }
-                if kit::button(ui, tr("Hold"), kit::Button::Normal).clicked() {
-                    self.touch(Hand::Press { long: true });
-                }
+                });
                 ui.add_space(16.0);
-                note(ui, tr("Lights"));
-                self.turns(ui, tr("Lights"), Hand::Lights);
+                self.turn_knob(ui, Knob::Lights);
+                self.turn_knob(ui, Knob::Menu);
             });
         });
     }
 
-    /// Two buttons that turn a knob by one click.
-    fn turns(&self, ui: &mut Ui, knob: &str, hand: fn(i32) -> Hand) {
-        for (icon, way, clicks) in [
-            (Lucide::RotateCcw, tr("Turn left"), -1),
-            (Lucide::RotateCw, tr("Turn right"), 1),
-        ] {
-            let name = format!("{knob}: {way}");
-            if kit::icon_button(ui, icon, &name, kit::Palette::get().ink).clicked() {
-                self.touch(hand(clicks));
+    fn lever(&mut self, ui: &mut Ui, side: Side) {
+        let label = ui.label(side_name(side));
+        let lever = side.of_mut(&mut self.levers);
+        // The drive lever brakes below 0, as its page says it.
+        let range = match side {
+            Side::Drive => -100.0..=100.0,
+            Side::Brake => 0.0..=100.0,
+        };
+        let slider = kit::slider(ui, lever, range, 1.0).labelled_by(label.id);
+        let percent = *lever;
+        if slider.changed() {
+            self.touch(match side {
+                Side::Drive => Hand::Drive(percent / 200.0 + 0.5),
+                Side::Brake => Hand::Brake(percent / 100.0),
+            });
+        }
+    }
+
+    /// A knob of the desk with its name, and an arrow on each side for one click.
+    fn turn_knob(&mut self, ui: &mut Ui, knob: Knob) {
+        let menu = knob == Knob::Menu;
+        let name = if menu { "MENU" } else { tr("Lights") };
+        let turned = self.turned(knob);
+        let ink = kit::Palette::get().ink;
+        let arrow = |ui: &mut Ui, icon, way| {
+            kit::icon_button(ui, icon, &format!("{name}: {way}"), ink).clicked()
+        };
+        ui.vertical(|ui| {
+            ui.set_width(KNOB);
+            ui.vertical_centered(|ui| ui.label(kit::strong(name)));
+            let mut clicks = 0;
+            let row = egui::Layout::left_to_right(egui::Align::Center);
+            let touched = ui
+                .allocate_ui_with_layout(egui::vec2(KNOB, 72.0), row, |ui| {
+                    ui.spacing_mut().item_spacing.x = 4.0;
+                    clicks -= i32::from(arrow(ui, Lucide::RotateCcw, tr("Turn left")));
+                    let touched = kit::knob(ui, name, turned, menu);
+                    clicks += i32::from(arrow(ui, Lucide::RotateCw, tr("Turn right")));
+                    touched
+                })
+                .inner;
+            self.turn(knob, clicks + touched.clicks);
+            if menu {
+                self.push(touched.held);
+                if touched.pressed {
+                    self.push(true);
+                    self.push(false);
+                }
+                self.seen = true;
             }
+        });
+    }
+
+    fn turned(&self, knob: Knob) -> i32 {
+        match knob {
+            Knob::Lights => self.lights,
+            Knob::Menu => self.menu,
+        }
+    }
+
+    fn turn(&mut self, knob: Knob, clicks: i32) {
+        if clicks == 0 {
+            return;
+        }
+        match knob {
+            Knob::Lights => {
+                self.lights += clicks;
+                self.touch(Hand::Lights(clicks));
+            }
+            Knob::Menu => {
+                self.menu += clicks;
+                self.touch(Hand::Menu(clicks));
+            }
+        }
+    }
+
+    fn push(&mut self, down: bool) {
+        if self.down != down {
+            self.down = down;
+            self.touch(Hand::Push(down));
         }
     }
 }
@@ -176,6 +248,20 @@ mod tests {
             std::thread::sleep(Duration::from_millis(20));
             window.run_steps(1);
         }
+    }
+
+    /// What the screen shows once nothing moves on it any more.
+    fn settled(window: &mut Window) -> Option<Lcd> {
+        let mut last = None;
+        let mut since = Instant::now();
+        wait(window, "rest", |window| {
+            let now = window.state().virtual_desk.screen();
+            if now != last {
+                (last, since) = (now, Instant::now());
+            }
+            since.elapsed() > Duration::from_millis(400)
+        });
+        window.state().virtual_desk.screen()
     }
 
     /// The real firmware answers to the window, and its picture changes with the knob.
@@ -203,6 +289,51 @@ mod tests {
         picture(&mut window, "virtual-desk");
         window.get_by_label("MENU: Turn right").click();
         wait(&mut window, "other page", |window| shown(window) != before);
+        // The arrows and Enter work the same knob, and a click presses it.
+        let before = settled(&mut window);
+        window.key_press(egui::Key::ArrowRight);
+        wait(&mut window, "arrow", |window| shown(window) != before);
+        // The settings are the fifth page, a press opens them also without a game.
+        window.key_press(egui::Key::ArrowLeft);
+        for _ in 0..3 {
+            window.key_press(egui::Key::ArrowRight);
+        }
+        wait(&mut window, "settings", |window| {
+            window.state().virtual_desk.menu == 4
+        });
+        let before = settled(&mut window);
+        window
+            .get_by_role_and_label(egui::accesskit::Role::Button, "MENU")
+            .click();
+        wait(&mut window, "press", |window| shown(window) != before);
+        let before = settled(&mut window);
+        window.key_down(egui::Key::Enter);
+        window.run_steps(1);
+        assert!(window.state().virtual_desk.down);
+        std::thread::sleep(Duration::from_millis(1000));
+        window.key_up(egui::Key::Enter);
+        wait(&mut window, "hold", |window| shown(window) != before);
+        wait(&mut window, "release", |window| {
+            !window.state().virtual_desk.down
+        });
+        // The mouse button held on the knob holds it too, until it is let go.
+        let knob = window.get_by_role_and_label(egui::accesskit::Role::Button, "MENU");
+        let place = knob.rect().center();
+        let button = |pressed| egui::Event::PointerButton {
+            pos: place,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: egui::Modifiers::NONE,
+        };
+        window.event(egui::Event::PointerMoved(place));
+        window.event(button(true));
+        wait(&mut window, "held knob", |window| {
+            window.state().virtual_desk.down
+        });
+        window.event(button(false));
+        wait(&mut window, "free knob", |window| {
+            !window.state().virtual_desk.down
+        });
         window.state().virtual_desk.touch(Hand::Drive(1.0));
         wait(&mut window, "lever", |window| {
             window.state().link.view().controller.axes[0] == 16_383

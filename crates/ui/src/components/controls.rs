@@ -173,7 +173,7 @@ pub fn icon_button(ui: &mut Ui, picture: Lucide, label: &str, ink: Color32) -> R
     button.on_hover_text(label)
 }
 
-fn focus_ring(ui: &Ui, response: &Response) {
+pub(super) fn focus_ring(ui: &Ui, response: &Response) {
     if response.has_focus() {
         let ring = Stroke::new(2.0, Palette::get().primary);
         let around = response.rect.expand(2.0);
