@@ -3,6 +3,7 @@
 use std::fmt::Write as _;
 use std::sync::{Arc, LazyLock};
 
+use dragon_bridge_brand::DARK;
 use dragon_bridge_ui::fonts::{PLEX_MONO, PLEX_SANS};
 use dragon_bridge_ui::rgb;
 use egui::Color32;
@@ -16,9 +17,13 @@ use crate::twin;
 pub const SIZE: [usize; 2] = [480, 320];
 const SANS: &str = "IBM Plex Sans";
 const MONO: &str = "IBM Plex Mono";
-const INK: Color32 = rgb(0xf1_f1_ef);
-const DIM: Color32 = rgb(0xb2_b3_b5);
-const LIVE: Color32 = rgb(0xf0_b4_29);
+/// The screen has the dark colours of the brand.
+const INK: Color32 = rgb(DARK.ink);
+const DIM: Color32 = rgb(DARK.dim);
+const LIVE: Color32 = rgb(DARK.live);
+const PAGE: Color32 = rgb(DARK.page);
+const CARD: Color32 = rgb(DARK.card);
+const CHOSEN: Color32 = rgb(DARK.chosen);
 /// The list of the vehicle page stands between these lines.
 const TOP: f32 = 57.0;
 const FOOT: f32 = 280.0;
@@ -311,8 +316,8 @@ fn driving(title: &str, d: &twin::Dashboard, language: Language) -> Svg {
         anchor,
     };
     let mut c = Svg::new();
-    c.rect(area(0.0, 0.0, 480.0, 320.0), 0.0, rgb(0x0b_0c_0d));
-    c.rect(area(0.0, 0.0, 480.0, 27.0), 0.0, rgb(0x2e_2f_33));
+    c.rect(area(0.0, 0.0, 480.0, 320.0), 0.0, PAGE);
+    c.rect(area(0.0, 0.0, 480.0, 27.0), 0.0, CARD);
     let head = mono(19.0, 700, Color32::WHITE, Anchor::Start);
     c.text(title, line(9.0, 20.0, 440.0), head);
     for (i, g) in d.gauges.iter().enumerate() {
@@ -325,7 +330,7 @@ fn driving(title: &str, d: &twin::Dashboard, language: Language) -> Svg {
         };
         let big = mono(32.0, 700, Color32::WHITE, Anchor::End);
         c.text(&value, line(470.0, y, 224.0), big);
-        c.rect(area(10.0, y + 8.0, 460.0, 5.0), 0.0, rgb(0x35_36_3a));
+        c.rect(area(10.0, y + 8.0, 460.0, 5.0), 0.0, rgb(DARK.track));
         c.rect(area(10.0, y + 8.0, 460.0 * g.part, 5.0), 0.0, g.color);
     }
     for (i, l) in d.lamps.iter().enumerate() {
@@ -345,13 +350,9 @@ fn driving(title: &str, d: &twin::Dashboard, language: Language) -> Svg {
         c.rect(
             area(x, y, 235.0, height),
             0.0,
-            if l.on { l.color } else { rgb(0x2a_2b_2f) },
+            if l.on { l.color } else { CARD },
         );
-        let ink = if l.on {
-            rgb(0x0b_0c_0d)
-        } else {
-            rgb(0xa3_a5_a8)
-        };
+        let ink = if l.on { PAGE } else { DIM };
         let font = mono(size, 700, ink, Anchor::Middle);
         c.text(&l.name, line(x + 117.0, y + base, 218.0), font);
     }
@@ -370,7 +371,7 @@ fn sans(size: f32, color: Color32, anchor: Anchor) -> Font {
 
 fn vehicle(title: &str, page: &VehiclePage) -> Svg {
     let mut c = Svg::new();
-    c.rect(area(0.0, 0.0, 480.0, 320.0), 0.0, rgb(0x14_15_17));
+    c.rect(area(0.0, 0.0, 480.0, 320.0), 0.0, PAGE);
     let selected = usize::try_from(page.selected).ok();
     let current = selected.and_then(|i| page.rows.get(i));
     match current.filter(|_| page.mode != VehicleMode::List) {
@@ -378,14 +379,14 @@ fn vehicle(title: &str, page: &VehiclePage) -> Svg {
         None => rows(&mut c, &page.rows, selected),
     }
     // The list runs under both.
-    c.rect(area(0.0, 0.0, 480.0, TOP), 0.0, rgb(0x14_15_17));
+    c.rect(area(0.0, 0.0, 480.0, TOP), 0.0, PAGE);
     let head = sans(26.0, INK, Anchor::Start);
     c.label(title, line(20.0, 28.0, 315.0), head);
     for i in 0..5 {
-        let color = if i == 0 { LIVE } else { rgb(0x5d_5f_65) };
+        let color = if i == 0 { LIVE } else { rgb(DARK.edge) };
         c.rect(area(355.0 + i as f32 * 22.0, 26.0, 16.0, 5.0), 2.0, color);
     }
-    c.rect(area(0.0, FOOT, 480.0, 320.0 - FOOT), 0.0, rgb(0x24_25_28));
+    c.rect(area(0.0, FOOT, 480.0, 320.0 - FOOT), 0.0, CARD);
     let footer = tr("MENU · vehicle controls");
     let font = sans(16.0, DIM, Anchor::Start);
     c.label(footer, line(18.0, 301.0, 446.0), font);
@@ -400,7 +401,7 @@ fn chosen_row(c: &mut Svg, mode: VehicleMode, row: &VehicleRow) {
     } else {
         tr("Choose value")
     };
-    let font = sans(19.0, rgb(0xff_a0_5c), Anchor::Start);
+    let font = sans(19.0, rgb(DARK.warning), Anchor::Start);
     c.label(head, line(22.0, 91.0, 430.0), font);
     let lines = wrapped(name, sans(30.0, INK, Anchor::Start), 436.0);
     match lines.as_slice() {
@@ -420,7 +421,7 @@ fn chosen_row(c: &mut Svg, mode: VehicleMode, row: &VehicleRow) {
         }
     }
     if mode == VehicleMode::Choose {
-        c.rect(area(18.0, 167.0, 444.0, 92.0), 14.0, rgb(0x3d_3f_44));
+        c.rect(area(18.0, 167.0, 444.0, 92.0), 14.0, CHOSEN);
         let value = if value == "?" { "…" } else { value };
         let font = sans(45.0, INK, Anchor::Middle);
         c.label(value, line(240.0, 213.0, 420.0), font);
@@ -472,9 +473,9 @@ fn rows(c: &mut Svg, rows: &[VehicleRow], selected: Option<usize>) {
         if selected == Some(i) {
             c.rect(area(12.0, y, 456.0, height), 9.0, LIVE);
             let inside = area(14.0, y + 2.0, 452.0, height - 4.0);
-            c.rect(inside, 7.0, rgb(0x3d_3f_44));
+            c.rect(inside, 7.0, CHOSEN);
         } else {
-            c.rect(area(12.0, y, 456.0, height), 9.0, rgb(0x24_25_28));
+            c.rect(area(12.0, y, 456.0, height), 9.0, CARD);
         }
         for (n, words) in card.name.iter().enumerate() {
             let middle = y + 23.5 + n as f32 * 25.0;

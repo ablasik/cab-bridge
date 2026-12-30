@@ -12,6 +12,8 @@ use std::path::{Component, Path, PathBuf};
 use std::process::Command;
 use std::{env, fs};
 
+use dragon_bridge_brand::{DARK, LIGHT, MARK};
+
 type Error = Box<dyn std::error::Error>;
 
 const ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
@@ -24,10 +26,10 @@ struct Asset {
     folder: &'static str,
 }
 
-const ASSETS: [Asset; 4] = [
+const ASSETS: [Asset; 3] = [
     Asset {
-        name: "favicon.svg",
-        folder: "crates/site/assets",
+        name: "IBMPlexSans-Variable.ttf",
+        folder: "crates/ui/fonts",
     },
     Asset {
         name: "guide.glb.gz",
@@ -37,11 +39,29 @@ const ASSETS: [Asset; 4] = [
         name: "hero.webp",
         folder: "crates/app/assets",
     },
-    Asset {
-        name: "style.css",
-        folder: "crates/site/assets",
-    },
 ];
+
+/// The style sheet, with the colours of the brand before it.
+fn style() -> String {
+    let (light, dark) = (LIGHT.css(""), DARK.css(""));
+    let (day, night) = (LIGHT.css("day-"), DARK.css("night-"));
+    let own = include_str!("../assets/style.css");
+    format!(
+        ":root{{{light}{day}{night}}}\n@media (prefers-color-scheme:dark){{:root{{{dark}}}}}\n{own}"
+    )
+}
+
+/// The files that every page can use, as name and content.
+fn assets() -> Result<BTreeMap<String, Vec<u8>>, Error> {
+    let mut files = BTreeMap::new();
+    for Asset { name, folder } in ASSETS {
+        let content = fs::read(Path::new(ROOT).join(folder).join(name))?;
+        files.insert(name.into(), content);
+    }
+    files.insert("favicon.svg".into(), MARK.into());
+    files.insert("style.css".into(), style().into_bytes());
+    Ok(files)
+}
 
 /// The names of the files this program wrote into the folder of the site.
 const LIST: &str = ".generated";
@@ -156,10 +176,7 @@ fn main() -> Result<(), Error> {
         .nth(1)
         .map_or_else(|| Path::new(ROOT).join("build/site"), PathBuf::from);
     let mut files = web()?;
-    for Asset { name, folder } in ASSETS {
-        let content = fs::read(Path::new(ROOT).join(folder).join(name))?;
-        files.insert(name.into(), content);
-    }
+    files.append(&mut assets()?);
     let version = version(files.values());
     for (name, html) in pages::all(&version)? {
         files.insert(name, html.into_bytes());
@@ -176,6 +193,34 @@ mod tests {
     fn site(names: &[&str]) -> BTreeMap<String, Vec<u8>> {
         let file = |name: &&str| ((*name).to_owned(), b"site".to_vec());
         names.iter().map(file).collect()
+    }
+
+    #[test]
+    fn the_style_sheet_has_no_colours_of_its_own() {
+        let own = include_str!("../assets/style.css");
+        let used = own.split("var(--").skip(1);
+        let sheet = style();
+        for name in used.filter_map(|rest| rest.split(')').next()) {
+            assert!(
+                sheet.contains(&format!("--{name}:")),
+                "nobody sets --{name}"
+            );
+        }
+        // Black and white with an alpha are shadows and masks.
+        let hex = own.split('#').skip(1).map(|rest| {
+            let digits = rest.chars().take_while(char::is_ascii_hexdigit);
+            digits.collect::<String>()
+        });
+        let strange = |c: &String| {
+            matches!(c.len(), 3 | 4 | 6 | 8) && c.chars().any(|d| !matches!(d, '0' | 'f'))
+        };
+        let colours: Vec<_> = hex
+            .filter(|c| strange(&c.chars().take(if c.len() > 4 { 6 } else { 3 }).collect()))
+            .collect();
+        assert!(
+            colours.is_empty(),
+            "take these from crates/brand: {colours:?}"
+        );
     }
 
     #[test]

@@ -7,10 +7,11 @@ Everything is Rust, in one workspace. Only the part of the firmware that touches
 | Folder               | Content                                                                     |
 | -------------------- | --------------------------------------------------------------------------- |
 | `crates/app`         | the app: its window with egui                                               |
+| `crates/brand`       | the logo and the colours, one source for the app, the website and the desk  |
 | `crates/bridge`      | what it does: serial port, Wi-Fi, MQTT, profiles                            |
 | `crates/diagnostics` | the log of the app, its last events for the window, and the report for help |
 | `crates/scene`       | the 3D desk, drawn with threers                                             |
-| `crates/ui`          | colours, fonts, controls and texts of the window                            |
+| `crates/ui`          | fonts, controls and texts of the window                                     |
 | `crates/web`         | data, 3D guide and configurator of the website                              |
 | `crates/site`        | writes the website with these chapters                                      |
 | `crates/firmware`    | the firmware without its hardware: levers, motors, screen, page, network    |

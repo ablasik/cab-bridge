@@ -456,21 +456,22 @@ impl Collector {
         })
     }
 
+    /// A font of crates/ui.
+    fn font(&mut self, name: &str, file: &str) -> Done {
+        let text = read(Path::new("crates/ui/fonts").join(file))?;
+        self.add(Found {
+            kind: Kind::File,
+            name,
+            version: "",
+            license: "OFL-1.1",
+            texts: vec![text],
+        })
+    }
+
     /// Fonts and code that we carry in the repository.
     fn own_copies(&mut self) -> Done {
-        for (name, file) in [
-            ("IBM Plex Sans", "OFL-Plex-Sans.txt"),
-            ("IBM Plex Mono", "OFL-Plex-Mono.txt"),
-        ] {
-            let text = read(Path::new("crates/ui/fonts").join(file))?;
-            self.add(Found {
-                kind: Kind::File,
-                name,
-                version: "",
-                license: "OFL-1.1",
-                texts: vec![text],
-            })?;
-        }
+        self.font("IBM Plex Sans", "OFL-Plex-Sans.txt")?;
+        self.font("IBM Plex Mono", "OFL-Plex-Mono.txt")?;
         let text = read(Path::new(NOTICES).join("solidcraft.txt"))?;
         let name = "SolidCraft (fonts and texts of crates/ui are adapted from it)";
         self.add(Found {
@@ -606,6 +607,9 @@ pub fn write() -> Done {
         let mut all = Collector::new()?;
         if list == APP {
             all.own_copies()?;
+        }
+        if list == SITE {
+            all.font("IBM Plex Sans", "OFL-Plex-Sans.txt")?;
         }
         all.crates(products)?;
         if list == APP {

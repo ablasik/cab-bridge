@@ -184,6 +184,7 @@ mod tests {
     #[test]
     fn every_link_of_the_site_leads_somewhere() {
         let pages = crate::pages::all("1").unwrap();
+        let assets = crate::assets().unwrap();
         let link = Regex::new(r#"(?:href|src)="([^"]*)""#).unwrap();
         let mut wrong = Vec::new();
         for (page, html) in &pages {
@@ -208,7 +209,7 @@ mod tests {
                         None if path.is_empty() => page,
                         None => path,
                     };
-                    crate::ASSETS.iter().any(|a| a.name == target)
+                    assets.contains_key(target)
                         || target == "web.js"
                         || pages.get(target).is_some_and(|to| {
                             place.is_empty()

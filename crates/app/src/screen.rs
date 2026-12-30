@@ -1,6 +1,7 @@
 //! The functions on the screen of the desk: their order and which of them are shown.
 
 use dragon_bridge::models::{ControlType, ScreenControl};
+use dragon_bridge_brand::DARK;
 use dragon_bridge_ui as kit;
 use egui::{Rect, Sense, Stroke, Ui, UiBuilder, pos2, vec2};
 use egui_lucide::Lucide;
@@ -256,7 +257,7 @@ impl Content for Screen {
             .min((stage.height() - 180.0) * 1.23)
             .min(608.0);
         let case = Rect::from_center_size(stage.center(), vec2(width, (width - 32.0) / 1.5 + 32.0));
-        ui.painter().rect_filled(case, 16.0, kit::rgb(0x23_24_27));
+        ui.painter().rect_filled(case, 16.0, kit::rgb(DARK.page));
         let lcd = Lcd::vehicle(preview(cx));
         ui.scope_builder(UiBuilder::new().max_rect(case.shrink(16.0)), |ui| {
             self.flat.show(ui, lcd, width - 32.0);

@@ -2,6 +2,7 @@
 
 use std::collections::BTreeMap;
 
+use dragon_bridge_brand::{MARK, WORDMARK};
 use dragon_bridge_web::bom::{Choices, Options, cost, pln, printing, rows};
 use dragon_bridge_web::data::{GITHUB, PARTS, SLICES, TABLES, USD, figure, safety};
 use dragon_bridge_web::steps;
@@ -46,15 +47,12 @@ const FACTS: [&str; 8] = [
     "Input",
 ];
 
-/// The logo: the same files as in the app.
+/// The logo, from crates/brand.
 fn brand() -> Html {
-    const MARK: &str = include_str!("../../app/assets/mark.svg");
-    const WORD: &str = include_str!("../../app/assets/wordmark.svg");
-    // The colour in both files that stands for the one of the place.
-    let drawn = |svg: &str, colour| Html::from_already_escaped(svg.replace("#000001", colour));
+    let svg = |svg: &str| Html::from_already_escaped(svg.to_owned());
     html! {
-        span.mark aria-hidden="true" { (drawn(MARK, "#3d3f44")) }
-        span.word role="img" aria-label="CabBridge" { (drawn(WORD, "#fff")) }
+        span.mark aria-hidden="true" { (svg(MARK)) }
+        span.word role="img" aria-label="CabBridge" { (svg(WORDMARK)) }
     }
 }
 

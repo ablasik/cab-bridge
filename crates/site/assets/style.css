@@ -1,40 +1,13 @@
-/* The look of the website. The colours are those of the app (crates/ui/src/theme.rs). */
+/* The look of the website. The site writes the colours of crates/brand before it: --ink and so on for the theme of the
+   reader, --day-ink and --night-ink for what is light or dark in both. */
+@font-face {
+    font-family: 'IBM Plex Sans';
+    src: url('IBMPlexSans-Variable.ttf');
+    font-weight: 100 700;
+    font-display: swap;
+}
 :root {
     color-scheme: light dark;
-    --bg: oklch(1 0 0);
-    --field: #f4f4f2;
-    --ink: #1a1b1d;
-    --soft: #5a5c61;
-    --line: #dcdcd9;
-    --primary: #232427;
-    --on-primary: #ffffff;
-    --edge: #bbbcb8;
-    --ring: #5a5c61;
-    --hover: #e6e6e3;
-    --bad: oklch(0.55 0.2 27);
-    --desk: #232427;
-    --black: #17181a;
-    --cap: #f0b429;
-    --on-cap: #1a1b1d;
-    --din:
-        'DIN Alternate', Bahnschrift, 'Roboto Condensed', 'Arial Narrow',
-        sans-serif;
-}
-@media (prefers-color-scheme: dark) {
-    :root {
-        --bg: #242528;
-        --field: #191a1c;
-        --ink: #f1f1ef;
-        --soft: #b2b3b5;
-        --line: #3d3f43;
-        --primary: #f1f1ef;
-        --on-primary: #17181a;
-        --edge: #5d5f65;
-        --ring: #b2b3b5;
-        --hover: #383a3e;
-        --desk: #484a50;
-        --bad: oklch(0.7 0.18 27);
-    }
 }
 * {
     box-sizing: border-box;
@@ -46,11 +19,10 @@ body {
 }
 body {
     margin: 0;
-    background: var(--bg);
+    background: var(--card);
     color: var(--ink);
     font:
-        16px/1.55 'Segoe UI Variable Text',
-        'Segoe UI',
+        16px/1.55 'IBM Plex Sans',
         system-ui,
         sans-serif;
     overflow-x: clip;
@@ -66,8 +38,7 @@ h3,
 .total,
 .three strong,
 .brand {
-    font-family: var(--din);
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1.1;
     margin: 0;
     text-wrap: balance;
@@ -94,21 +65,21 @@ code {
 }
 small {
     font-size: 13px;
-    color: var(--soft);
+    color: var(--dim);
 }
 :focus-visible {
-    outline: 3px solid var(--ring);
+    outline: 3px solid var(--dim);
     outline-offset: 2px;
 }
 /* These are dark in both themes. */
 .top :focus-visible,
 .status :focus-visible,
 footer :focus-visible {
-    outline-color: var(--cap);
+    outline-color: var(--live);
 }
 /* The stage is light in both. */
 .stage a:where(:not(.button)) {
-    color: #1a1b1d;
+    color: var(--day-ink);
 }
 code,
 pre {
@@ -127,7 +98,7 @@ canvas {
     padding: 8px 16px;
     border: 1px solid var(--line);
     border-radius: 6px;
-    background: var(--field);
+    background: var(--page);
     color: var(--ink);
     font: inherit;
     font-weight: 500;
@@ -138,9 +109,9 @@ canvas {
     background: var(--hover);
 }
 .button.main {
-    border-color: var(--cap);
-    background: var(--cap);
-    color: var(--on-cap);
+    border-color: var(--live);
+    background: var(--live);
+    color: var(--on-live);
 }
 .button.main:hover {
     filter: brightness(0.94);
@@ -189,7 +160,7 @@ footer {
     align-items: center;
     gap: 4px 28px;
     padding: 8px max(16px, 4vw);
-    background: var(--black);
+    background: var(--night-page);
 }
 .top a {
     color: #fff;
@@ -221,7 +192,7 @@ footer {
     border-color: #ffffff66;
 }
 .top nav a[aria-current] {
-    border-color: var(--cap);
+    border-color: var(--live);
 }
 
 .hero {
@@ -230,8 +201,8 @@ footer {
     align-items: center;
     gap: 24px;
     padding-block: clamp(24px, 4vw, 56px);
-    background: linear-gradient(#efefec, #d3d3d0);
-    color: #1a1b1d;
+    background: linear-gradient(var(--day-floor), var(--day-stage));
+    color: var(--day-ink);
 }
 .hero img {
     width: 100%;
@@ -257,18 +228,18 @@ footer {
 .hero .links a:not(.main) {
     background: #ffffffb8;
     border-color: #ffffff;
-    color: #1a1b1d;
+    color: var(--day-ink);
 }
 .status {
     padding-block: 26px;
-    background: var(--black);
+    background: var(--night-page);
     color: #fff;
 }
 .status p {
     margin: 8px 0 0;
 }
 .status a {
-    color: var(--cap);
+    color: var(--live);
 }
 .three {
     display: grid;
@@ -283,7 +254,7 @@ footer {
     margin-top: 8px;
 }
 .facts {
-    background: var(--field);
+    background: var(--page);
 }
 .facts dl {
     display: grid;
@@ -299,7 +270,7 @@ footer {
     border-top: 1px solid var(--line);
 }
 dt {
-    color: var(--soft);
+    color: var(--dim);
 }
 dd {
     margin: 0;
@@ -310,8 +281,8 @@ dd {
 }
 footer {
     padding-block: 22px;
-    background: var(--black);
-    color: #c9cacb;
+    background: var(--night-page);
+    color: var(--night-dim);
 }
 footer a {
     color: inherit;
@@ -331,8 +302,8 @@ footer p {
 
 .stage {
     position: relative;
-    background: radial-gradient(circle at 50% 35%, #f5f5f3, #cfcfcb);
-    color: #1a1b1d;
+    background: radial-gradient(circle at 50% 35%, var(--day-floor), var(--day-stage));
+    color: var(--day-ink);
     min-height: 320px;
 }
 .scene {
@@ -371,7 +342,7 @@ footer p {
     right: 14px;
     bottom: 12px;
     background: #fff;
-    color: #1a1b1d;
+    color: var(--day-ink);
     border-color: #fff;
 }
 #guide {
@@ -382,7 +353,7 @@ footer p {
 }
 #guide > nav {
     overflow-y: auto;
-    background: var(--field);
+    background: var(--page);
     padding: 14px 0;
 }
 #guide ol {
@@ -399,11 +370,11 @@ footer p {
     text-decoration: none;
 }
 #guide > nav a[aria-current] {
-    background: var(--desk);
-    color: #fff;
+    background: var(--primary);
+    color: var(--on-primary);
 }
 #guide > nav a[aria-current] small {
-    color: #dcdcd9;
+    color: inherit;
 }
 .step {
     overflow-y: auto;
@@ -414,12 +385,11 @@ footer p {
     margin: 22px 0 8px;
 }
 .count {
-    font-family: var(--din);
     font-size: 21px;
     line-height: 1.2;
 }
 .intro {
-    color: var(--soft);
+    color: var(--dim);
 }
 .parts {
     list-style: none;
@@ -469,7 +439,6 @@ fieldset {
     padding: 0;
 }
 legend {
-    font-family: var(--din);
     font-size: 19px;
     padding: 0;
     margin-bottom: 4px;
@@ -484,7 +453,7 @@ legend {
     cursor: pointer;
 }
 .choice:hover {
-    background: var(--field);
+    background: var(--page);
 }
 .choice span {
     display: flex;
@@ -494,7 +463,7 @@ legend {
 }
 .note {
     font-size: 14px;
-    color: var(--soft);
+    color: var(--dim);
 }
 .field {
     display: grid;
@@ -506,7 +475,7 @@ legend {
     gap: 24px 48px;
     margin-top: 40px;
     padding-block: 36px 28px;
-    background: var(--field);
+    background: var(--page);
 }
 .sum p {
     margin: 0;
@@ -517,7 +486,7 @@ legend {
     margin: 4px 0 8px;
 }
 .warn {
-    color: var(--bad);
+    color: var(--danger);
 }
 .bars > div {
     display: grid;
@@ -530,7 +499,7 @@ legend {
     grid-column: 1 / -1;
     height: 9px;
     border-radius: 2px;
-    background: var(--desk);
+    background: var(--primary);
 }
 .fields {
     grid-column: 1 / -1;
@@ -567,7 +536,7 @@ th {
 }
 thead th {
     font-size: 14px;
-    color: var(--soft);
+    color: var(--dim);
 }
 td,
 th {
@@ -591,7 +560,6 @@ th {
     width: 130px;
 }
 .group th {
-    font-family: var(--din);
     font-size: 20px;
     padding-top: 28px;
 }
@@ -599,7 +567,7 @@ th {
     opacity: 0.5;
 }
 .open td:last-child {
-    color: var(--bad);
+    color: var(--danger);
 }
 
 @media (max-width: 1050px) {
@@ -671,7 +639,7 @@ th {
     }
     #configurator td::before {
         content: attr(data-l);
-        color: var(--soft);
+        color: var(--dim);
         font-size: 14px;
     }
     #configurator td small {
@@ -688,7 +656,7 @@ th {
     height: 100vh;
     overflow-y: auto;
     padding: 18px 0;
-    background: var(--field);
+    background: var(--page);
 }
 .documents nav :is(ol, ul) {
     list-style: none;
@@ -705,8 +673,8 @@ th {
     text-decoration: underline;
 }
 .documents nav a[aria-current] {
-    background: var(--desk);
-    color: #fff;
+    background: var(--primary);
+    color: var(--on-primary);
 }
 .documents nav small {
     display: block;
@@ -742,7 +710,7 @@ th {
 }
 .documents article th {
     font-size: 14px;
-    color: var(--soft);
+    color: var(--dim);
 }
 .documents article table {
     width: auto;
@@ -761,7 +729,7 @@ th {
 .documents blockquote {
     margin: 18px 0;
     padding: 14px 18px;
-    background: var(--field);
+    background: var(--page);
     border-radius: 8px;
 }
 .documents blockquote p {
@@ -770,7 +738,7 @@ th {
 .documents pre {
     overflow-x: auto;
     padding: 14px 16px;
-    background: var(--field);
+    background: var(--page);
     border-radius: 8px;
 }
 .documents pre code {

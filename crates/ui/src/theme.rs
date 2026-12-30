@@ -35,6 +35,7 @@ pub struct Palette {
     pub danger: Color32,
     /// A live value, and the bar behind it.
     pub live: Color32,
+    pub on_live: Color32,
     pub track: Color32,
     /// Behind the desk: the picture runs into it.
     pub stage: Color32,
@@ -47,47 +48,33 @@ pub const fn rgb(hex: u32) -> Color32 {
     Color32::from_rgb(r, g, b)
 }
 
-const LIGHT: Palette = Palette {
-    ink: rgb(0x1a_1b_1d),
-    dim: rgb(0x5a_5c_61),
-    card: rgb(0xff_ff_ff),
-    page: rgb(0xf4_f4_f2),
-    field: rgb(0xf4_f4_f2),
-    line: rgb(0xdc_dc_d9),
-    edge: rgb(0xbb_bc_b8),
-    hover: rgb(0xe6_e6_e3),
-    chosen: rgb(0xdd_dd_d9),
-    primary: rgb(0x23_24_27),
-    on_primary: rgb(0xff_ff_ff),
-    success: rgb(0x00_76_40),
-    warning: rgb(0x98_5a_00),
-    danger: rgb(0xc1_27_2d),
-    live: rgb(0xf0_b4_29),
-    track: rgb(0xd0_d0_cc),
-    stage: rgb(0xd3_d3_d0),
-    floor: rgb(0xf5_f5_f3),
-};
+const LIGHT: Palette = of(&dragon_bridge_brand::LIGHT);
+const DARK_PALETTE: Palette = of(&dragon_bridge_brand::DARK);
 
-const DARK_PALETTE: Palette = Palette {
-    ink: rgb(0xf1_f1_ef),
-    dim: rgb(0xb2_b3_b5),
-    card: rgb(0x24_25_28),
-    page: rgb(0x19_1a_1c),
-    field: rgb(0x2e_2f_33),
-    line: rgb(0x3d_3f_43),
-    edge: rgb(0x5d_5f_65),
-    hover: rgb(0x38_3a_3e),
-    chosen: rgb(0x48_4a_50),
-    primary: rgb(0xf1_f1_ef),
-    on_primary: rgb(0x17_18_1a),
-    success: rgb(0x5c_d0_8d),
-    warning: rgb(0xe9_b4_4c),
-    danger: rgb(0xf5_74_6c),
-    live: rgb(0xf0_b4_29),
-    track: rgb(0x43_45_4a),
-    stage: rgb(0x35_36_3a),
-    floor: rgb(0x40_42_46),
-};
+/// The colours of the brand for egui.
+const fn of(brand: &dragon_bridge_brand::Palette) -> Palette {
+    Palette {
+        ink: rgb(brand.ink),
+        dim: rgb(brand.dim),
+        card: rgb(brand.card),
+        page: rgb(brand.page),
+        field: rgb(brand.field),
+        line: rgb(brand.line),
+        edge: rgb(brand.edge),
+        hover: rgb(brand.hover),
+        chosen: rgb(brand.chosen),
+        primary: rgb(brand.primary),
+        on_primary: rgb(brand.on_primary),
+        success: rgb(brand.success),
+        warning: rgb(brand.warning),
+        danger: rgb(brand.danger),
+        live: rgb(brand.live),
+        on_live: rgb(brand.on_live),
+        track: rgb(brand.track),
+        stage: rgb(brand.stage),
+        floor: rgb(brand.floor),
+    }
+}
 
 impl Palette {
     /// The colours of the theme this thread draws in.

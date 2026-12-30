@@ -15,7 +15,7 @@ use crate::number::byte;
 use crate::page::Cx;
 use crate::twin;
 use crate::widgets::heading;
-use dragon_bridge_ui::{Palette, rgb};
+use dragon_bridge_ui::Palette;
 
 const INSET: f32 = 24.0;
 /// The window draws the name of the vehicle above and the parts of the desk below.
@@ -187,7 +187,7 @@ fn others(ui: &mut egui::Ui, cx: &mut Cx<'_>, chosen: &Buttons) {
             let on = chosen.index == Some(i);
             let held = cx.v.port.is_some() && cx.v.controller.is_button_pressed(i);
             // Dark ink on the amber of a pressed button, in both themes.
-            let ink = if held { rgb(0x1a_1b_1d) } else { p.ink };
+            let ink = if held { p.on_live } else { p.ink };
             let font = heading(14.0);
             let mut name = LayoutJob::simple_singleline(function.to_owned(), font.clone(), ink);
             name.wrap = TextWrapping::truncate_at_width(width - 28.0);

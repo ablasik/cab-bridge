@@ -16,6 +16,7 @@ fn kind(file: &Path) -> &'static str {
         Some("wasm") => "application/wasm",
         Some("svg") => "image/svg+xml",
         Some("webp") => "image/webp",
+        Some("ttf") => "font/ttf",
         Some("json") => "application/json",
         _ => "application/octet-stream",
     }

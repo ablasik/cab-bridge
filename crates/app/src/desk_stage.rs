@@ -10,6 +10,7 @@ use crate::i18n::tr;
 use crate::page::{Cx, Page};
 use crate::twin;
 use crate::widgets::{heading, jump};
+use dragon_bridge_brand::DARK;
 use dragon_bridge_ui::{self as kit, Palette, rgb};
 
 /// Radius of a lever, from its axle to the grip, in millimetres.
@@ -106,7 +107,7 @@ pub fn labels(ui: &Ui, cx: &mut Cx<'_>, stage: Rect, pose: &Pose) {
         let painter = ui.painter();
         painter.line_segment([foot, end], Stroke::new(1.0, Palette::get().dim));
         let ring = Stroke::new(3.0, Color32::WHITE);
-        painter.circle(foot, 6.5, rgb(0x23_24_27), ring);
+        painter.circle(foot, 6.5, rgb(DARK.page), ring);
         if tag(ui, end + vec2(0.0, name), target.name(), "") {
             match target {
                 Target::Lever(side) => cx.nav.open_lever(lever_number(cx, side)),
