@@ -225,8 +225,9 @@ mod tests {
     }
 
     #[test]
-    fn every_link_of_the_readme_leads_somewhere() {
-        let readme = std::fs::read_to_string(Path::new(REPOSITORY).join("README.md")).unwrap();
+    fn every_link_of_the_readme_and_the_agents_leads_somewhere() {
+        let read = |f| std::fs::read_to_string(Path::new(REPOSITORY).join(f)).unwrap();
+        let readme = read("README.md") + &read("AGENTS.md");
         let link = Regex::new(r"\]\(([^)\s]+)\)").unwrap();
         for m in link.captures_iter(&readme) {
             let (file, place) = m[1].split_once('#').unwrap_or((&m[1], ""));
@@ -268,7 +269,7 @@ mod tests {
         let files = String::from_utf8(files.stdout).unwrap();
         let other = files
             .lines()
-            .filter(|f| *f != "README.md" && !known.contains(*f))
+            .filter(|f| !["README.md", "AGENTS.md"].contains(f) && !known.contains(*f))
             .filter(|f| Path::new(REPOSITORY).join(f).exists());
         assert_eq!(other.collect::<Vec<_>>(), Vec::<&str>::new());
     }

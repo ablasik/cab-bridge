@@ -89,8 +89,11 @@ configurator that adds up parts and costs. On GitHub the chapters can be read to
 | [7. Software](docs/7-software.mdx)       | folders and commands, protocol, tests without hardware, this website      |
 | [8. SimRail](docs/8-simrail.mdx)         | every field the game takes and reports, the profiles against the wiki     |
 
+## Contributing
+
 The most useful help right now is a test of a profile in the game or with real hardware. Please open an
 [issue](https://github.com/ablasik/dragon-bridge/issues) and say which board and which vehicle you use.
+Pull requests are welcome, [AGENTS.md](AGENTS.md) has the rules and the checks.
 
 ## License
 

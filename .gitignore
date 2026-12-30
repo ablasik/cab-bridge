@@ -9,6 +9,7 @@ target/
 *.local
 .mcp.json
 CLAUDE.local.md
+AGENTS.local.md
 
 # Settings and skills of AI tools
 .agents/

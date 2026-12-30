@@ -1,0 +1,70 @@
+# Working on DragonBridge
+
+For everyone who changes this repository, by hand or with an AI tool. If `AGENTS.local.md` exists, read it too: it holds
+the notes of this computer.
+
+## Where things are
+
+`crates/` has the app, the bridge to the game, the website and the tools, `src-firmware/` the firmware for the Pico,
+`profiles/` the vehicles, `hardware/` the desk. The [software chapter](docs/7-software.mdx#folders-and-commands) lists
+every folder and command.
+
+## Before you start
+
+- Open an [issue](https://github.com/ablasik/dragon-bridge/issues) first for a new feature, a change of the protocol or
+  anything in `hardware/`. A fix can come straight as a pull request.
+- What the driver sees, hears or feels at the lever is a decision of the author: ask in the issue.
+- Tests in the game or on a real desk help most. Say which board, which vehicle and which version you used.
+
+## Checks
+
+```bash
+cargo tool check          # format, lints, licences and all tests
+cargo tool virtual-desk   # firmware, app and a fake game together
+cargo tool firmware       # only after a change of the firmware, needs arduino-cli
+```
+
+You need [Rust](https://rustup.rs), `rustup target add wasm32-unknown-unknown`, `cargo install --locked cargo-deny` and
+a C++ compiler. Linux also needs `pkg-config` and `libudev-dev`. The virtual desk runs on macOS and Linux only. GitHub runs
+the same checks on every pull request.
+
+## Rules of the code
+
+- Every warning is an error. No `unwrap`, `expect` or `panic` outside of tests, no tuple in place of a type.
+- A fix comes with a test that fails without it. A test must not depend on how fast the computer is.
+- Safety comes first: after a lost connection, a fault or a restart a lever gives no power before it was at zero, and
+  the emergency brake always works.
+- No new dependency for a few lines. New ones come from crates.io in their newest stable version. Run
+  `cargo tool licenses` after every change of a dependency.
+- Texts of the window are English in the code and Polish in `crates/app/locales/pl.json`.
+- Interactions in the pages of the desk go through htmx, without own scripts.
+- Tools are written in Rust and run with `cargo tool`. No Python and no Node.
+
+## Rules of the hardware and the documents
+
+- The KiCad projects in `hardware/platform/pcb/kicad/` are the source of the boards. Change them in KiCad, never as text,
+  and read the [rules for the boards](docs/5-electronics.mdx#rules-for-the-boards) before.
+- Do not edit what a command writes: Gerber files, `docs/tables.json`, the licence lists, the schemas.
+- No models or data sheets of makers who do not allow to pass them on.
+- All documentation is in the chapters of `docs/`, in English. Change them together with the code.
+
+## Commits and pull requests
+
+[Conventional Commits](https://www.conventionalcommits.org), in the imperative and in lower case:
+
+```text
+fix(bridge): drop old presses when the app was kept from reading
+```
+
+- Types: `feat`, `fix`, `perf`, `refactor`, `test`, `docs`, `build`, `ci`, `chore`. A `!` marks a change that breaks something for users.
+- Scopes, when one fits: `app`, `bridge`, `firmware`, `haptics`, `scene`, `site`, `tools`, `pcb`, `hardware`, `profiles`.
+- The body says why, when the title does not.
+- One subject for each pull request. Its title has the same form, because it becomes the commit on `master`.
+- Say in the pull request what you tested, and what you did not.
+
+## Licence
+
+Your changes come under the licence of the folder: [MIT](LICENSE), and [CC BY-NC-SA 4.0](LICENSE-HARDWARE) in `hardware/`.
+For the desk you also agree that the author may use them commercially. Your name stays with them.
+
+Releases are made by the author, see [Release](docs/7-software.mdx#release).
