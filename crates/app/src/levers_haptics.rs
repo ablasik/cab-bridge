@@ -337,7 +337,7 @@ fn preview(ui: &mut Ui, curve: Option<&Feel>, strength: u8, angle: f32) {
                 .add(egui::Shape::line(points, Stroke::new(2.0, p.primary)));
         }
         let x = 150.0 - angle * 3.35;
-        let mark = Stroke::new(2.0, egui::Color32::from_rgb(0xe6, 0x92, 0x36));
+        let mark = Stroke::new(2.0, Palette::get().live);
         ui.painter()
             .line_segment([pos2(to(x, 0.0).x, at.top()), to(x, 128.0)], mark);
         line(ui, &["−44.3°", "+44.3°", "0°"]);

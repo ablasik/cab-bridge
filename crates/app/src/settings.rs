@@ -52,7 +52,7 @@ impl Content for Settings {
             });
         });
         if let Some(about) = &mut self.about
-            && !about.show(ui.ctx(), cx)
+            && !about.show(ui.ctx())
         {
             self.about = None;
         }

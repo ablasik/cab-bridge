@@ -87,7 +87,7 @@ fn positions(ui: &mut Ui, labels: &[String], lit: Option<usize>) {
             let (rect, place) = ui.allocate_exact_size(vec2(width, 36.0), Sense::hover());
             let on = lit == Some(i);
             let (fill, ink) = if on {
-                (p.live, egui::Color32::from_rgb(0x1d, 0x16, 0x05))
+                (p.live, p.on_live)
             } else {
                 (p.track, p.ink)
             };

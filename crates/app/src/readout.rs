@@ -96,7 +96,7 @@ pub fn read_lever(
     }
 }
 
-/// Half goes up, as it did in the old app.
+/// Half goes up.
 fn round(x: f64) -> f64 {
     (x + 0.5).floor()
 }

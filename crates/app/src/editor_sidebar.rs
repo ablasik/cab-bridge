@@ -72,7 +72,7 @@ fn selected_actions(ui: &mut Ui, editor: &mut Editor, deletable: bool) {
 }
 
 fn profile_row(ui: &mut Ui, s: &ProfileSummary, marks: Marks) -> Response {
-    let mut detail = s.locomotive.clone();
+    let mut detail = s.name.clone();
     if marks.active {
         detail = format!("{} · {detail}", tr("Active"));
     }
@@ -86,7 +86,7 @@ fn profile_row(ui: &mut Ui, s: &ProfileSummary, marks: Marks) -> Response {
         detail: Some(&detail).filter(|d| !d.is_empty()).map(String::as_str),
         lines: 6,
         chosen: marks.chosen,
-        ..Row::new(&s.name)
+        ..Row::new(s.title())
     };
     let row = row.show(ui).response;
     if s.description.is_empty() {

@@ -15,17 +15,19 @@ use cab_bridge_ui::Palette;
 /// True when the driver goes back to the vehicles.
 pub fn show(ui: &mut Ui, editor: &mut Editor, cx: &mut Cx<'_>) -> bool {
     let name = editor.draft.as_ref().map(|d| d.name.clone());
+    let vehicle = editor.draft.as_ref().map(|d| d.title().to_owned());
     let title = match &name {
         None => tr("Profile editor"),
         Some(name) if name.is_empty() => tr("New profile"),
-        Some(name) => name,
+        Some(name) => vehicle.as_ref().unwrap_or(name),
     };
     let (saved, dirty) = (editor.selected.is_some(), editor.dirty);
     // Without a profile that is the title already.
-    let mut note = name
-        .as_ref()
-        .map_or("", |_| tr("Profile editor"))
-        .to_owned();
+    let mut note = match &name {
+        None => String::new(),
+        Some(name) if name.is_empty() => tr("Profile editor").to_owned(),
+        Some(name) => format!("{} · {name}", tr("Profile editor")),
+    };
     if dirty {
         note = format!("{note} · {}", tr("Unsaved changes"));
     }

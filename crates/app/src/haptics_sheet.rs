@@ -64,7 +64,11 @@ impl Haptics {
         let known = curves.contains(&self.saved);
         let clean = !self.dirty_curve();
         kit::controls(ui, |ui| {
-            ui.label(self.p.feel().name());
+            // The curve it starts from, when it has a name of its own.
+            let base = self.p.feel().name();
+            if base != self.p.name {
+                ui.label(base);
+            }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 let delete = tr("Delete");
                 let bin =

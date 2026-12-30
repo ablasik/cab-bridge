@@ -106,6 +106,10 @@ impl LogDrawer {
                             .color(p.warning),
                     );
                 }
+                ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
+                    ui.add_space(kit::INSET);
+                    kit::subtitle(ui, tr("Data from the desk"));
+                });
             },
         );
         kit::line(ui);

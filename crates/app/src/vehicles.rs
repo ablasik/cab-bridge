@@ -111,7 +111,10 @@ impl Vehicles {
                     chosen: chosen.is_some_and(|c| c.name == s.name),
                     active: active == Some(&s.name),
                 };
-                if vehicle_row(ui, s, marks).clicked() {
+                // Two profiles of one vehicle: the file tells them apart.
+                let same = visible.iter().filter(|o| o.title() == s.title()).count() > 1;
+                let detail = same.then_some(s.name.as_str());
+                if vehicle_row(ui, s, detail, marks).clicked() {
                     self.chosen = Some(s.name.clone());
                     // The panel beside the list is laid out from the choice of the frame before.
                     ui.ctx().request_repaint();
@@ -218,15 +221,10 @@ fn go(cx: &mut Cx<'_>, then: Then) {
     }
 }
 
-fn vehicle_row(ui: &mut Ui, s: &ProfileSummary, marks: Marks) -> Response {
-    let detail = if s.description.is_empty() {
-        &s.name
-    } else {
-        &s.description
-    };
+fn vehicle_row(ui: &mut Ui, s: &ProfileSummary, detail: Option<&str>, marks: Marks) -> Response {
     let row = kit::Row {
         picture: Some(Lucide::TrainFront),
-        detail: Some(detail),
+        detail,
         chosen: marks.chosen,
         ..kit::Row::new(s.title())
     };
