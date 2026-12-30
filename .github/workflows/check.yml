@@ -1,93 +1,36 @@
-# Every pull request and every push to master, on Linux. A release and a start by hand run it on all three systems: in a
-# private repository a minute of Windows counts twice and one of macOS ten times. A fork gets no secrets and may only read.
+# Every pull request and every push to master. A fork gets no secrets and may only read.
 name: Check
 
 on:
     pull_request:
     push:
         branches: [master]
-    workflow_call:
     workflow_dispatch:
 
 permissions:
     contents: read
 
-# Only the newest state counts, and an older run would use up minutes.
+# Only the newest state counts.
 concurrency:
-    group: check-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+    group: check-${{ github.ref }}
     cancel-in-progress: true
 
 jobs:
-    # Documents and hardware files are read by `cargo tool check` only: without other changes the desk and the firmware rest.
-    changes:
-        runs-on: ubuntu-slim
-        timeout-minutes: 5
-        permissions:
-            actions: read
-            contents: read
-        outputs:
-            code: ${{ steps.look.outputs.code }}
-        steps:
-            # A push is compared with the last one that passed, as a newer push stops the run of an older one. What cannot be
-            # compared counts as code. GitHub names 300 files at most.
-            - id: look
-              env:
-                  GH_TOKEN: ${{ github.token }}
-                  BASE: ${{ github.event.pull_request.base.sha }}
-                  HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
-              run: |
-                  api="repos/$GITHUB_REPOSITORY"
-                  if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF_TYPE" = branch ]; then
-                      BASE=$(gh api "$api/actions/workflows/check.yml/runs?branch=$GITHUB_REF_NAME&event=push&status=success&per_page=1" \
-                          --jq '.workflow_runs[0].head_sha // empty') || BASE=
-                  fi
-                  files=
-                  if [ -n "$BASE" ]; then
-                      files=$(gh api "$api/compare/$BASE...$HEAD" --jq '.files[] | .filename, (.previous_filename // empty)') || files=
-                  fi
-                  code=true
-                  if [ "$(wc -l <<< "$files")" -lt 300 ] && ! grep -qvE '^(docs|hardware)/|^[^/]+\.md$|^LICENSE' <<< "$files"; then
-                      code=false
-                  fi
-                  echo "code=$code" | tee -a "$GITHUB_OUTPUT"
-
     check:
-        strategy: &systems
-            fail-fast: false
-            matrix:
-                include: >-
-                    ${{ fromJSON((github.event_name == 'workflow_dispatch' || github.ref_type == 'tag')
-                    && '[{"os":"ubuntu-26.04","image":"rust:1-trixie"},{"os":"macos-26"},{"os":"windows-2025"}]'
-                    || '[{"os":"ubuntu-26.04","image":"rust:1-trixie"}]') }}
-        runs-on: ${{ matrix.os }}
-        container: ${{ matrix.image }}
-        timeout-minutes: 90
+        runs-on: ubuntu-26.04
+        container: rust:1-trixie
+        timeout-minutes: 60
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
             - uses: ./.github/actions/rust
             - uses: taiki-e/install-action@fe39cc19c8f6b1bc171c48a13a5da942d7cdecbd # v2.91.13
               with:
                   tool: cargo-deny@0.22.3
-            # Draws the window in the tests without a graphics card. The one that comes with Windows crashes at the scene.
-            - if: runner.os == 'Windows'
-              shell: bash
-              run: |
-                  nuget install Microsoft.Direct3D.WARP -Version 1.0.23 -Source https://api.nuget.org/v3/index.json -OutputDirectory build/warp
-                  cargo test --locked --workspace --no-run
-                  for tests in target/debug/build/cab-bridge-app/*/out; do
-                      cp build/warp/*/build/native/bin/x64/d3d10warp.dll "$tests"
-                  done
             - run: cargo tool check
-            # A crash of the graphics driver takes the captured output along.
-            - if: failure() && runner.os == 'Windows'
-              run: cargo test --locked -p cab-bridge-app -- --no-capture --test-threads=1
 
     desk:
-        needs: changes
-        if: needs.changes.outputs.code == 'true'
-        strategy: *systems
-        runs-on: ${{ matrix.os }}
-        container: ${{ matrix.image }}
+        runs-on: ubuntu-26.04
+        container: rust:1-trixie
         timeout-minutes: 45
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -95,12 +38,9 @@ jobs:
             - run: cargo tool virtual-desk
 
     firmware:
-        needs: changes
-        if: needs.changes.outputs.code == 'true'
-        strategy: *systems
-        runs-on: ${{ matrix.os }}
-        container: ${{ matrix.image }}
-        timeout-minutes: 45
+        runs-on: ubuntu-26.04
+        container: rust:1-trixie
+        timeout-minutes: 30
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
             - uses: ./.github/actions/rust
@@ -111,3 +51,25 @@ jobs:
                       crates/pico -> ../../build/firmware-work/pico2_w/cargo
             - uses: ./.github/actions/pico
             - run: cargo tool firmware --lint
+
+    # The code that differs by system: serial ports, clocks, paths and the window.
+    macos:
+        runs-on: macos-26
+        timeout-minutes: 60
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+            - uses: ./.github/actions/rust
+            - run: cargo clippy --locked --workspace --all-targets -- -D warnings
+            - run: cargo test --locked --workspace
+            - run: cargo tool virtual-desk
+
+    windows:
+        runs-on: windows-2025
+        timeout-minutes: 90
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+            - uses: ./.github/actions/rust
+            - run: cargo clippy --locked --workspace --all-targets -- -D warnings
+            # The tests of the window need a graphics card, which this machine has not.
+            - run: cargo test --locked --workspace --exclude cab-bridge-app
+            - run: cargo tool virtual-desk

@@ -24,13 +24,6 @@ jobs:
                       exit 1
                   fi
 
-    check:
-        needs: version
-        permissions:
-            actions: read
-            contents: read
-        uses: ./.github/workflows/check.yml
-
     firmware:
         needs: version
         runs-on: ubuntu-26.04
@@ -82,7 +75,7 @@ jobs:
 
     draft:
         if: github.ref_type == 'tag'
-        needs: [check, firmware, app]
+        needs: [firmware, app]
         runs-on: ubuntu-slim
         permissions:
             contents: write

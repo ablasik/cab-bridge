@@ -38,15 +38,15 @@ Every warning is an error, of the compiler (`.cargo/config.toml`) and of Clippy.
 
 `cargo tool check` needs [cargo-deny](https://embarkstudios.github.io/cargo-deny/), such as from `brew install cargo-deny`: it looks up known faults of the crates, so it needs the internet. The app writes its log into `cab-bridge.log` in its data folder: `%APPDATA%\com.cabbridge.app` on Windows, `~/Library/Application Support/com.cabbridge.app` on macOS, `~/.local/share/com.cabbridge.app` on Linux.
 
-GitHub runs the checks, the virtual desk and the build of the firmware on Linux for every pull request and every push to `master` ([check.yml](../.github/workflows/check.yml)). When only documents or files in `hardware/` changed since the last push that passed, the checks run alone. Before a release, and when it is started by hand with `gh workflow run check.yml`, it does so on macOS and Windows too: their minutes cost more while the repository is private.
+For every pull request and every push to `master`, GitHub runs the checks, the virtual desk and the build of the firmware on Linux, and Clippy, the tests and the virtual desk on macOS and Windows ([check.yml](../.github/workflows/check.yml)). The tests of the window need a graphics card, which the Windows machines of GitHub do not have: run `cargo test` on a Windows computer before a release.
 
 ### Release
 
 Versions follow [SemVer](https://semver.org). The app has its version in `Cargo.toml`, the firmware its own in `VERSION` of `crates/firmware/src/desk.rs`.
 
 1. Set the new version in `Cargo.toml`, run `cargo check`, then `cargo tool licenses` and `cargo tool check`.
-2. Commit it as `build: release 0.2.0`, push it and wait for the checks.
-3. `git tag v0.2.0 && git push origin v0.2.0`. The tag starts [release.yml](../.github/workflows/release.yml): it runs all checks, builds the installers for Windows, macOS (Apple silicon and Intel) and Linux and the firmware, and puts everything into a draft. A tag that differs from the version stops it before anything is built.
+2. Commit it as `build: release 0.2.0`, push it and wait until the checks passed: the tag does not repeat them.
+3. `git tag v0.2.0 && git push origin v0.2.0`. The tag starts [release.yml](../.github/workflows/release.yml): it builds the installers for Windows, macOS (Apple silicon and Intel) and Linux and the firmware, and puts everything into a draft. A tag that differs from the version stops it before anything is built.
 4. Install the draft on each system, start the app, and flash the firmware.
 5. Read the notes of the draft, name what is not tested, and publish it. A published version is never replaced: a fault gets a new version.
 
