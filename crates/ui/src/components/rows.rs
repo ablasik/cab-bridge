@@ -66,7 +66,12 @@ impl<'a> Row<'a> {
         let font = FontId::proportional(size::NOTE);
         let detail = self.detail.map(|d| text(d, font, p.dim, self.lines));
         let written = name.size().y + detail.as_ref().map_or(0.0, |d| d.size().y + 1.0);
-        let least = if detail.is_some() { TWO } else { ONE };
+        // A control at the end needs the room of two lines, and the settings stay equally high.
+        let least = if detail.is_some() || self.end > CONTROL {
+            TWO
+        } else {
+            ONE
+        };
         let height = least.max(written + 2.0 * PADDING);
 
         // The rows touch each other, whatever the distance is between other things.

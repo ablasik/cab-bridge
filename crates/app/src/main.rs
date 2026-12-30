@@ -60,7 +60,7 @@ use std::time::{Duration, Instant};
 
 use cab_bridge_diagnostics::{EventId, Log, Started};
 use cab_bridge_ui as kit;
-use egui::{Align2, Color32, FontId, Key, Rect, Sense, Stroke, UiBuilder, pos2, vec2};
+use egui::{Align2, Color32, FontId, Key, Rangef, Rect, Sense, Stroke, UiBuilder, pos2, vec2};
 use egui_lucide::Lucide;
 
 use cab_bridge_ui::Palette;
@@ -218,11 +218,7 @@ impl App {
                     .rect_filled(at.shrink2(vec2(0.0, 12.0)), kit::RADIUS, p.hover);
             }
             if active {
-                let under = Rect::from_min_max(
-                    pos2(at.left() + 8.0, at.bottom() - 3.0),
-                    at.max - vec2(8.0, 0.0),
-                );
-                ui.painter().rect_filled(under, 0.0, p.primary);
+                mark_open_page(ui, at.x_range().shrink(8.0), rect.bottom());
             }
             paint_icon(ui, picture, pos2(at.left() + 24.0, y), 18.0, ink);
             ui.painter()
@@ -239,43 +235,64 @@ impl App {
         let p = Palette::get();
         let y = rect.center().y;
         let mut right = rect.right() - INSET + 8.0;
-        let mut item =
-            |ui: &mut egui::Ui, picture: Lucide, text: &str, tip: &str, color: Color32| {
-                let label = ui.painter().layout_no_wrap(
-                    text.into(),
-                    heading(cab_bridge_ui::size::BODY),
-                    p.ink,
-                );
-                let width = if text.is_empty() {
-                    32.0
-                } else {
-                    label.size().x + 42.0
-                };
-                let at = Rect::from_min_size(pos2(right - width, y - 16.0), vec2(width, 32.0));
-                right -= width + 4.0;
-                let id = ui.scope_id().with(("header", tip));
-                let button = ui.interact(at, id, Sense::click()).on_hover_text(tip);
-                button.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tip));
-                if button.hovered() || button.has_focus() {
-                    ui.painter().rect_filled(at, kit::RADIUS, p.hover);
-                }
-                paint_icon(ui, picture, pos2(at.left() + 16.0, y), kit::ICON, color);
-                let at = pos2(at.left() + 31.0, y - label.size().y / 2.0);
-                ui.painter().galley(at, label, p.ink);
-                button.clicked()
+        let gear = Rangef::new(right - 32.0, right);
+        let mut item = |ui: &mut egui::Ui,
+                        picture: Lucide,
+                        text: &str,
+                        tip: &str,
+                        color: Color32,
+                        open: bool| {
+            let label =
+                ui.painter()
+                    .layout_no_wrap(text.into(), heading(cab_bridge_ui::size::BODY), p.ink);
+            let width = if text.is_empty() {
+                32.0
+            } else {
+                label.size().x + 42.0
             };
-        let mut settings = item(ui, Lucide::Settings, "", tr("Settings"), p.ink);
+            let at = Rect::from_min_size(pos2(right - width, y - 16.0), vec2(width, 32.0));
+            right -= width + 4.0;
+            let id = ui.scope_id().with(("header", tip));
+            let button = ui.interact(at, id, Sense::click()).on_hover_text(tip);
+            button.widget_info(|| {
+                if open {
+                    egui::WidgetInfo::selected(egui::Role::Button, true, true, tip)
+                } else {
+                    egui::WidgetInfo::labeled(egui::Role::Button, true, tip)
+                }
+            });
+            if button.hovered() || button.has_focus() {
+                ui.painter().rect_filled(at, kit::RADIUS, p.hover);
+            }
+            paint_icon(ui, picture, pos2(at.left() + 16.0, y), kit::ICON, color);
+            let at = pos2(at.left() + 31.0, y - label.size().y / 2.0);
+            ui.painter().galley(at, label, p.ink);
+            button.clicked()
+        };
+        let here = self.nav.page == Page::Settings;
+        let ink = if here { p.primary } else { p.dim };
+        let mut settings = item(ui, Lucide::Settings, "", tr("Settings"), ink, here);
+        if here {
+            mark_open_page(ui, gear, rect.bottom());
+        }
         let dark = cab_bridge_ui::theme::is_dark();
         let (sun, theme) = if dark {
             (Lucide::Sun, tr("Light theme"))
         } else {
             (Lucide::Moon, tr("Dark theme"))
         };
-        if item(ui, sun, "", theme, p.ink) {
+        if item(ui, sun, "", theme, p.dim, false) {
             self.prefs.values.theme = if dark { Theme::Light } else { Theme::Dark };
         }
         let state = |on: bool| if on { p.success } else { p.dim };
-        settings |= item(ui, Lucide::Activity, "SimRail", game_text(v), state(v.game));
+        settings |= item(
+            ui,
+            Lucide::Activity,
+            "SimRail",
+            game_text(v),
+            state(v.game),
+            false,
+        );
         let (plug, port) = match &v.port {
             None => (Lucide::Unplug, tr("Disconnected")),
             Some(_) if v.wireless() => (Lucide::Wifi, "Wi-Fi"),
@@ -287,8 +304,9 @@ impl App {
         } else {
             tr("Desk not connected")
         };
-        settings |= item(ui, plug, port, desk, state(on));
-        if settings {
+        settings |= item(ui, plug, port, desk, state(on), false);
+        // Opening the page again would throw away what is open on it.
+        if settings && !here {
             self.nav.go(Page::Settings);
         }
     }
@@ -708,6 +726,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     Ok(eframe::run_native("CabBridge", options, Box::new(create))?)
 }
 
+/// The line under the page that is open, at the lower edge of the header.
+fn mark_open_page(ui: &egui::Ui, across: Rangef, bottom: f32) {
+    let line = Rect::from_x_y_ranges(across, bottom - 3.0..=bottom);
+    ui.painter().rect_filled(line, 0.0, Palette::get().primary);
+}
+
 /// A window with a made-up desk, for the tests of the pages. It opens no port and connects to no game.
 #[cfg(test)]
 mod testing {
@@ -816,10 +840,28 @@ mod testing {
 #[cfg(test)]
 mod tests {
     use cab_bridge_scene::Shot;
-    use egui_kittest::kittest::Queryable as _;
+    use egui_kittest::kittest::{NodeT as _, Queryable as _};
 
     use super::testing::{picture, window};
     use super::*;
+
+    #[test]
+    fn the_header_marks_the_settings_only_while_they_are_open() {
+        let header = |page, name| {
+            let mut window = window(Language::English, page);
+            let gear = window.get_by_role_and_label(egui::Role::Button, "Settings");
+            let marked = gear.accesskit_node().toggled() == Some(egui::accesskit::Toggled::True);
+            // The line under the gear at the right end of the header.
+            (marked, *picture(&mut window, name).get_pixel(1564, 64))
+        };
+        let (marked, line) = header(Page::Settings, "header-settings");
+        let (other, plain) = header(Page::Desk, "header-desk");
+        assert!(
+            marked && !other,
+            "marked in the settings: {marked}, on the desk: {other}"
+        );
+        assert_ne!(line, plain, "no line under the gear");
+    }
 
     #[test]
     fn the_window_shows_the_desk_and_turns_to_a_part() {

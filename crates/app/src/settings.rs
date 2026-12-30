@@ -150,13 +150,13 @@ impl Settings {
                 cx.nav.log_open = !cx.nav.log_open;
             }
         });
+        demo(ui, cx);
         let version = std::format!("v{VERSION}");
         kit::setting_row(ui, None, "CabBridge", Some(&version), |ui| {
             if kit::button(ui, tr("About"), kit::Button::Normal).clicked() {
                 self.about = Some(About::default());
             }
         });
-        advanced(ui, cx);
     }
 
     fn connection(&mut self, ui: &mut Ui, cx: &Cx<'_>) {
@@ -278,22 +278,19 @@ impl Settings {
     }
 }
 
-fn advanced(ui: &mut Ui, cx: &mut Cx<'_>) {
-    let id = egui::Id::unique("advanced settings");
-    kit::folding_row(ui, id, tr("Advanced settings"), |ui| {
-        let available = !cx.draft.dirty() && cx.v.port.is_none() && !cx.v.game;
-        let hint = if available {
-            tr("Explore the digital twin with simulated inputs.")
-        } else {
-            tr("Disconnect the desk and SimRail and save any profile changes first.")
-        };
-        kit::setting_row(ui, None, tr("Local demo"), Some(hint), |ui| {
-            ui.add_enabled_ui(available, |ui| {
-                if kit::button(ui, tr("Start demo"), kit::Button::Normal).clicked() {
-                    cx.nav.start_demo = true;
-                    cx.nav.go(Page::Telemetry);
-                }
-            });
+fn demo(ui: &mut Ui, cx: &mut Cx<'_>) {
+    let available = !cx.draft.dirty() && cx.v.port.is_none() && !cx.v.game;
+    let hint = if available {
+        tr("Explore the digital twin with simulated inputs.")
+    } else {
+        tr("Disconnect the desk and SimRail and save any profile changes first.")
+    };
+    kit::setting_row(ui, None, tr("Local demo"), Some(hint), |ui| {
+        ui.add_enabled_ui(available, |ui| {
+            if kit::button(ui, tr("Start demo"), kit::Button::Normal).clicked() {
+                cx.nav.start_demo = true;
+                cx.nav.go(Page::Telemetry);
+            }
         });
     });
 }
@@ -436,8 +433,6 @@ mod tests {
             v.port = None;
             v.game = false;
         });
-        window.run();
-        window.get_by_label("Advanced settings").click();
         window.run();
         picture(&mut window, "settings-demo");
         window.set_size(egui::vec2(1024.0, 600.0));
