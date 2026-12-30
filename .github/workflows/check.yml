@@ -33,6 +33,15 @@ jobs:
             - uses: taiki-e/install-action@fe39cc19c8f6b1bc171c48a13a5da942d7cdecbd # v2.91.13
               with:
                   tool: cargo-deny@0.22.3
+            # Draws the window in the tests without a graphics card. The one that comes with Windows crashes at the scene.
+            - if: runner.os == 'Windows'
+              shell: bash
+              run: |
+                  nuget install Microsoft.Direct3D.WARP -Version 1.0.23 -Source https://api.nuget.org/v3/index.json -OutputDirectory build/warp
+                  cargo test --locked --workspace --no-run
+                  for tests in target/debug/build/cab-bridge-app/*/out; do
+                      cp build/warp/*/build/native/bin/x64/d3d10warp.dll "$tests"
+                  done
             - run: cargo tool check
             - run: cargo tool virtual-desk
 
