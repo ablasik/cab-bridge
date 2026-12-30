@@ -435,9 +435,12 @@ mod tests {
             let mode = |m| std::fs::set_permissions(path("b"), std::fs::Permissions::from_mode(m));
             std::fs::write(path("b"), "old").unwrap();
             mode(0o000).unwrap();
-            assert!(replace(&all(&["c", "a", "b"])).is_err());
+            // Root reads it all the same.
+            if read("b").is_none() {
+                assert!(replace(&all(&["c", "a", "b"])).is_err());
+                assert_eq!((read("a").as_deref(), read("c")), (Some("old"), None));
+            }
             mode(0o644).unwrap();
-            assert_eq!((read("a").as_deref(), read("c")), (Some("old"), None));
         }
         replace(&all(&["a", "b", "c"])).unwrap();
         assert_eq!(read("c").as_deref(), Some("new"));
