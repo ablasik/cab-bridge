@@ -9,6 +9,7 @@ pub mod assets;
 pub mod buttons;
 pub mod charger;
 pub mod chips;
+pub mod cogging;
 pub mod config;
 pub mod contacts;
 pub mod controls;

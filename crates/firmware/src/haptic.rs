@@ -143,6 +143,14 @@ struct Knot {
     damping: f32,
 }
 
+/// Where the lever is.
+#[derive(Debug, Clone, Copy)]
+pub struct Sample {
+    pub angle: Radians,
+    /// Since the last sample.
+    pub passed: Duration,
+}
+
 /// What a step may use.
 #[derive(Debug, Clone, Copy)]
 pub struct Supply {
@@ -271,14 +279,16 @@ impl Haptic {
         }
     }
 
-    /// From the angle now to the place of the target of the spring in the chip. `passed` is the time since the last sample.
+    /// From the angle now to the place of the target of the spring in the chip. `magnets` is the push
+    /// against those of the motor at an angle and a speed.
     pub fn step(
         &mut self,
-        angle: Radians,
-        passed: Duration,
+        sample: Sample,
         supply: Supply,
         curve: Option<&ForceCurve>,
+        magnets: impl Fn(Radians, f32) -> NewtonMetres,
     ) -> Radians {
+        let Sample { angle, passed } = sample;
         let x = angle.0;
         // Never 0: the speed is divided by it.
         let dt = passed.max(micros(200)).as_secs_f32();
@@ -305,7 +315,8 @@ impl Haptic {
         );
         self.ramp = (self.ramp + dt / RAMP_S).min(1.0);
         // sin(x) = x, 10 % off at 44 degrees
-        self.force = self.limit((wanted - WEIGHT * ahead) * self.ramp, dt, supply);
+        let against = magnets(Radians(ahead), self.speed).0;
+        self.force = self.limit((wanted - WEIGHT * ahead + against) * self.ramp, dt, supply);
         // The spring lags behind a moving lever, and its damper brakes more than most feels want: both taken off again.
         let compensation = curve.map_or_else(
             || {

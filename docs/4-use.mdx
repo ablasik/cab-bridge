@@ -157,6 +157,7 @@ calibrate that lever again.
 **After every start a lever looks for its zero.** It does not know its angle before the zero mark of its encoder has passed once, so it
 moves by itself, 20 degrees in a second and with at most 2.5 N, up to one stop and then the other way, and back to where it stood. Until then
 the game gets nothing from it. A hand that holds it stops it, and it tries again after ten seconds.
+On the way it learns the pull of the magnets in its motor. When it stands close to its mark it therefore goes up to about 12 degrees further before it turns back.
 
 **The zero mark comes once in a turn of the motor, that is every 90 degrees of the lever**, and the travel has 88.6. So on one of the
 16 teeth of the small pulley the mark can lie outside the travel. The lever then goes from stop to stop, gives up after three tries and the screen

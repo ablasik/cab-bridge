@@ -1,17 +1,18 @@
 //! What the Pico asks the motor chip of one lever module for, from its reset to the force of the lever.
 
 use crate::buttons::ModuleContacts;
+use crate::cogging::Cogging;
 use crate::curve::ForceCurve;
 use crate::feels::Feel;
 use crate::haptic::{
-    ChipPosition, Haptic, POWER_MAX, Supply, Temperature, UNITS_PER_DEGREE, UNITS_PER_RAD,
+    ChipPosition, Haptic, POWER_MAX, Sample, Supply, Temperature, UNITS_PER_DEGREE, UNITS_PER_RAD,
 };
 use crate::lever::{Ends, Haptics, LeverKind};
 use crate::time::{Duration, Instant, micros, millis, seconds, since};
 use crate::tmc::{
     self, Address, BootCommand, ErrorFlags, Operation, Parameter as P, Reply, StatusFlags, Subject,
 };
-use crate::units::{Radians, Watts};
+use crate::units::{NewtonMetres, Radians, Watts};
 use crate::{low16, whole};
 use bitflags::bitflags;
 
@@ -247,6 +248,14 @@ impl Search {
         self.mark = at;
         self.marked = now;
     }
+
+    /// Back to where the lever stood, so that the driver finds it as it was left.
+    const fn turn_back(&mut self, at: i32, now: Instant) {
+        self.returning = true;
+        self.way = if self.home < at { -1 } else { 1 };
+        self.place = at;
+        self.mark(at, now);
+    }
 }
 
 /// What is asked between two rounds of the lever.
@@ -300,6 +309,8 @@ const SEARCH_SPEED: f32 = 20.0 * UNITS_PER_DEGREE / 1e6;
 const LEAD: i32 = whole(1.5 * UNITS_PER_DEGREE);
 const DEGREE: i32 = whole(UNITS_PER_DEGREE);
 const SENSOR_READS: usize = 8;
+/// From a sample to the new target in the chip.
+const LATE: Duration = micros(400);
 const START: Instant = Instant::from_ticks(0);
 
 /// A target for the chip, made with these ends and this curve.
@@ -322,6 +333,7 @@ pub struct LeverModule {
     position: Option<ChipPosition>,
     sampled: Instant,
     haptic: Haptic,
+    cogging: Cogging,
     stage: Stage,
     /// Row of the stage.
     at: usize,
@@ -362,6 +374,7 @@ impl LeverModule {
             position: None,
             sampled: START,
             haptic: Haptic::default(),
+            cogging: Cogging::default(),
             stage: Stage::Gone,
             at: 0,
             operation: Operation::GetAxis,
@@ -798,6 +811,7 @@ impl LeverModule {
                     self.enter(Stage::SearchRead, now);
                     self.sampled = now;
                     self.search = Search::new(now);
+                    self.cogging = Cogging::default();
                 }
             }
             Stage::SearchRead => self.look(value, now),
@@ -809,6 +823,7 @@ impl LeverModule {
                     self.view.fault = MotorFault::None;
                     self.drive.forced = false;
                     self.blocked.limp = false;
+                    self.cogging.finish();
                     self.haptic.restart();
                 }
             }
@@ -860,28 +875,35 @@ impl LeverModule {
         let passed = since(now, self.sampled);
         self.sampled = now;
         let s = &mut self.search;
-        if !s.progress.zeroed && at < FAR / 2 && at > -FAR / 2 {
+        let way = s.way;
+        let zero = !s.progress.zeroed && at < FAR / 2 && at > -FAR / 2;
+        if zero {
+            self.cogging
+                .renumber(ChipPosition(at), self.drive.target, passed);
             s.progress.zeroed = true;
             s.home = s.from - s.seen;
             s.low = at;
             s.high = at;
             s.place = at;
             s.mark(at, now);
+        } else {
+            self.cogging
+                .learn(ChipPosition(at), self.drive.target, passed);
         }
         s.low = s.low.min(at);
         s.high = s.high.max(at);
         s.progress.counts |= s.high - s.low > DEGREE / 2;
         // An unplugged encoder can show its mark all the time (am26lv32e.pdf, open inputs read high): a zero counts only
-        // once the angle has changed. A lever that stands on its mark goes on until then.
-        if s.progress.zeroed && s.progress.counts && !s.returning {
-            // Back to where the lever stood, so that the driver finds it as it was left.
-            s.returning = true;
-            s.way = if s.home < at { -1 } else { 1 };
-            s.place = at;
-            s.mark(at, now);
+        // once the angle has changed. A lever that stands on its mark goes on until then, and near it until the pull of its
+        // magnets is known.
+        if s.progress.zeroed && s.progress.counts && !s.returning && self.cogging.enough() {
+            s.turn_back(at, now);
         }
         if s.returning && (s.home - at) * s.way <= DEGREE / 2 {
             return self.enter(Stage::Strong, now);
+        }
+        if s.way != way {
+            self.cogging.turn_round();
         }
         if (at - s.mark) * s.way > DEGREE {
             s.mark(at, now);
@@ -896,16 +918,29 @@ impl LeverModule {
         // The target goes at its own speed, but never far from the lever: a hand feels no spring that gets stronger.
         s.place += s.way * whole(SEARCH_SPEED * passed.as_ticks() as f32);
         s.place = s.place.min(at + LEAD).max(at - LEAD);
-        self.drive.target = ChipPosition(s.place);
+        let late = LATE + passed / 2;
+        self.drive.target = self
+            .cogging
+            .trial(ChipPosition(at), ChipPosition(s.place), late);
         self.stage = Stage::SearchWrite;
     }
 
     /// The lever does not follow. True when this ends the search.
     fn stopped(&mut self, wrong: bool, at: i32, now: Instant) -> bool {
         let s = &mut self.search;
+        if !wrong && !s.returning && s.progress.zeroed && s.progress.counts {
+            // A stop or a hand before the magnets are known: the zero is what counts.
+            let way = s.way;
+            s.turn_back(at, now);
+            if s.way != way {
+                self.cogging.turn_round();
+            }
+            return false;
+        }
         if !wrong && !s.returning && !s.turned {
             s.turned = true;
             s.way = -s.way;
+            self.cogging.turn_round();
             s.place = at;
             s.mark(at, now);
             return false;
@@ -988,7 +1023,14 @@ impl LeverModule {
         };
         let angle = Radians(sign * at.angle(middle).0);
         let curve = curve.map(|active| &active.curve);
-        let target = self.haptic.step(angle, passed, supply, curve);
+        let cogging = &self.cogging;
+        let magnets = |angle: Radians, speed: f32| {
+            let place = middle.turned(Radians(sign * angle.0));
+            NewtonMetres(sign * cogging.push(place, speed).0)
+        };
+        let target = self
+            .haptic
+            .step(Sample { angle, passed }, supply, curve, magnets);
         self.drive = Drive {
             target: middle.turned(Radians(sign * target.0)),
             forced: true,

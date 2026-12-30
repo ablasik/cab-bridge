@@ -14,7 +14,7 @@ use cab_bridge_firmware::motors::Motors;
 use cab_bridge_firmware::time::Instant;
 use cab_bridge_firmware::tmc::{ErrorFlags, Parameter};
 use cab_bridge_simulator::chip::{Chip, Damage};
-use cab_bridge_simulator::lever::{COGGING, Hand, Lever, MARKS, STOP, UNITS};
+use cab_bridge_simulator::lever::{COGGING, Flaws, Hand, Lever, MARKS, STOP, UNITS};
 use cab_bridge_simulator::ribbons::Ribbons;
 
 const LEFT: ModuleId = ModuleId::LEFT_FIRST;
@@ -594,4 +594,207 @@ fn buttons_and_lamps_work_without_the_motor() {
     rig.go(0.1);
     assert!(rig.0.module(LEFT).pressed().is_empty() && rig.chip(LEFT).lamps == 0);
     assert_eq!(rig.chip(LEFT).get(Parameter::CommutationMode), 0);
+}
+
+/// How uneven a slow pull through free travel feels: the force of the hand beside the table, root mean square in N.
+fn unevenness(rig: &mut Rig, feel: Feel, pause: usize) -> f64 {
+    rig.lever(LEFT).hand = Hand::Holds(8.0);
+    rig.go_with(1.5, pause);
+    let offs: Vec<f64> = (0..1500)
+        .map(|step| {
+            let at = 8.0 + f64::from(step) * 0.004;
+            rig.lever(LEFT).hand = Hand::Holds(at);
+            rig.go_with(0.002, pause);
+            let lever = *rig.lever(LEFT);
+            let hand = 60.0 * (at - lever.degrees).to_radians() - 0.3 * lever.speed;
+            hand / f64::from(GRIP) + table_force(feel, lever.degrees)
+        })
+        // Until the lever moves with the hand.
+        .skip(300)
+        .collect();
+    let mean = offs.iter().sum::<f64>() / 1200.0;
+    f64::sqrt(offs.iter().map(|off| (off - mean).powi(2)).sum::<f64>() / 1200.0)
+}
+
+/// A motor with these magnets, and what is left of them at the grip in N after the lever has found its zero.
+fn left_of(magnets: f64, change: impl Fn(&mut Lever), pause: usize) -> f64 {
+    let mut rig = Rig::new(Some(Feel::S1));
+    rig.lever(LEFT).magnets = magnets;
+    change(rig.lever(LEFT));
+    let now = rig.clock();
+    rig.0.power(true, now);
+    rig.go_with(12.0, pause);
+    assert!(rig.runs(LEFT));
+    unevenness(&mut rig, Feel::S1, pause)
+}
+
+/// Without the push it would be 0.4 N, wherever the lever starts and whatever it weighs.
+#[test]
+fn the_motor_pushes_against_its_own_magnets() {
+    std::thread::scope(|scope| {
+        for from in [-43.0, -30.0, -10.0, 4.0, 5.0, 6.0, 30.0, 43.0] {
+            for (heavier, friction, pause) in [
+                (1.0, 1.0, 100),
+                (0.6, 1.0, 100),
+                (1.5, 1.0, 100),
+                (1.0, 1.4, 100),
+                (1.0, 0.6, 100),
+                (1.0, 1.0, 500),
+            ] {
+                scope.spawn(move || {
+                    let change = |lever: &mut Lever| {
+                        lever.degrees = from;
+                        lever.inertia *= heavier;
+                        lever.friction *= friction;
+                    };
+                    let left = left_of(COGGING, change, pause);
+                    assert!(left < 0.3, "{from} {heavier} {friction} {pause}: {left} N");
+                });
+            }
+        }
+    });
+}
+
+#[test]
+fn a_motor_without_magnets_gets_no_push() {
+    for from in [-30.0, 5.0, 30.0] {
+        let left = left_of(0.0, |lever| lever.degrees = from, 100);
+        assert!(left < 0.05, "{from}: {left} N");
+    }
+}
+
+/// A hand that drags the lever along while it looks for its zero: at worst everything is as without the push.
+#[test]
+fn a_hand_in_the_search_makes_nothing_worse() {
+    for seed in 0..60 {
+        let mut rig = Rig::new(Some(Feel::S1));
+        rig.lever(LEFT).degrees = -30.0;
+        rig.start(0.0);
+        for step in 0..100 {
+            let pulls = (step * 7 + seed * 5) % 11 < 4;
+            let at = rig.lever(LEFT).degrees + f64::from((step + seed) % 3 - 1) * 2.0;
+            rig.lever(LEFT).hand = if pulls { Hand::Holds(at) } else { Hand::Away };
+            rig.go(0.05);
+        }
+        rig.lever(LEFT).hand = Hand::Away;
+        rig.go(25.0);
+        assert!(rig.runs(LEFT));
+        let left = unevenness(&mut rig, Feel::S1, 100);
+        assert!(left < 0.45, "{seed}: {left} N");
+    }
+}
+
+/// How uneven a pull through the whole free travel of S4 is in N, over all of it and in the worst six degrees.
+fn along(rig: &mut Rig) -> [f64; 2] {
+    rig.lever(LEFT).hand = Hand::Holds(-33.0);
+    rig.go(2.0);
+    let mut parts = vec![];
+    for part in 0..12 {
+        let offs: Vec<f64> = (0..1000)
+            .map(|step| {
+                let at = -33.0 + f64::from(part * 1000 + step) * 0.006;
+                rig.lever(LEFT).hand = Hand::Holds(at);
+                rig.go(0.001);
+                let lever = *rig.lever(LEFT);
+                (60.0 * (at - lever.degrees).to_radians() - 0.3 * lever.speed) / f64::from(GRIP)
+            })
+            .collect();
+        let mean = offs.iter().sum::<f64>() / 1000.0;
+        parts.push(offs.iter().map(|off| (off - mean).powi(2)).sum::<f64>() / 1000.0);
+    }
+    let all = parts.iter().skip(1).sum::<f64>() / 11.0;
+    let worst = parts.iter().skip(1).copied().fold(0.0, f64::max);
+    [all.sqrt(), worst.sqrt()]
+}
+
+/// Uneven with these flaws. Without the push the lever finds its zero with a perfect motor, so there is nothing to learn.
+fn with_flaws(flaws: Flaws, from: f64, push: bool) -> [f64; 2] {
+    let mut rig = Rig::new(Some(Feel::S4));
+    rig.lever(LEFT).degrees = from;
+    rig.lever(LEFT).flaws = flaws;
+    if !push {
+        rig.lever(LEFT).magnets = 0.0;
+        rig.lever(LEFT).flaws = Flaws::default();
+    }
+    rig.start(12.0);
+    assert!(rig.runs(LEFT));
+    rig.lever(LEFT).magnets = COGGING;
+    rig.lever(LEFT).flaws = flaws;
+    along(&mut rig)
+}
+
+/// Once each and all together, in the sizes that a motor of this kind may have, and all of them twice as large. The push
+/// knows the even wave only: it has to help all the same, and must never make a bad motor worse.
+#[test]
+fn a_motor_with_flaws_gets_better_not_worse() {
+    let none = Flaws::default();
+    let all = |size: f64| Flaws {
+        once: 0.003 * size,
+        twice: 0.003 * size,
+        eight: 0.003 * size,
+        eccentric: 0.3 * size,
+        belt: 0.003 * size,
+        coils: 0.03 * size,
+    };
+    let cases = [
+        (
+            Flaws {
+                once: 0.004,
+                ..none
+            },
+            0.85,
+        ),
+        (
+            Flaws {
+                twice: 0.004,
+                ..none
+            },
+            0.85,
+        ),
+        (
+            Flaws {
+                eight: 0.004,
+                ..none
+            },
+            0.85,
+        ),
+        (
+            Flaws {
+                eccentric: 0.3,
+                ..none
+            },
+            0.85,
+        ),
+        (
+            Flaws {
+                belt: 0.004,
+                ..none
+            },
+            0.85,
+        ),
+        (
+            Flaws {
+                coils: 0.05,
+                ..none
+            },
+            0.85,
+        ),
+        (all(1.0), 0.85),
+        (all(2.0), 1.05),
+    ];
+    std::thread::scope(|scope| {
+        for (flaws, share) in cases {
+            scope.spawn(move || {
+                let [all, worst] = with_flaws(flaws, -30.0, false);
+                for from in [-43.0, -30.0, -10.0, 4.0, 5.0, 6.0, 30.0, 43.0] {
+                    let [left, there] = with_flaws(flaws, from, true);
+                    let better = left < share * all && there < share * worst;
+                    assert!(
+                        better,
+                        "{flaws:?} from {from}: {left} of {all} N, {there} of {worst} N"
+                    );
+                }
+            });
+        }
+    });
 }
