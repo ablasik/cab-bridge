@@ -1,9 +1,11 @@
 //! The one thing that is missing before you can drive.
 
-use cab_bridge::models::ControllerProfile;
+use std::borrow::Cow;
+
+use cab_bridge::models::{ControllerProfile, Game};
 
 use crate::controller::Problem;
-use crate::i18n::tr;
+use crate::i18n::{Value, format, tr};
 use crate::live::View;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -34,17 +36,18 @@ impl Action {
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct Step {
-    pub text: &'static str,
+    pub text: Cow<'static, str>,
     pub action: Option<Action>,
 }
 
 fn step(text: &'static str, action: Action) -> Step {
-    let action = Some(action);
+    let (text, action) = (text.into(), Some(action));
     Step { text, action }
 }
 
 /// A step that the driver does outside the window, with no button to press.
-fn say(text: &'static str) -> Step {
+fn say(text: impl Into<Cow<'static, str>>) -> Step {
+    let text = text.into();
     Step { text, action: None }
 }
 
@@ -142,16 +145,27 @@ fn game_step(v: &View, profile: &ControllerProfile, sending: bool) -> Option<Ste
     if !sending {
         Some(step(tr("Nothing is sent to the game."), Action::TurnOn))
     } else if !v.game {
-        Some(say(tr(
-            "Start SimRail and turn on External input in its control options. It connects once you sit in the cab. Turned on during a ride, it works from the next session.",
-        )))
+        Some(say(start(&v.chosen_game)))
     } else if v.simulator.timestamp == 0 && shows_values {
-        Some(say(tr(
-            "Connected, but the game has not sent a value yet. If this stays while you drive, another program uses port 1883, such as Mosquitto.",
+        Some(say(format(
+            "Connected, but the game has not sent a value yet. If this stays while you drive, another program uses port {port}, such as Mosquitto.",
+            &[Value::new("port", &v.chosen_game.port.to_string())],
         )))
     } else {
         None
     }
+}
+
+/// How to start the game so that it connects.
+fn start(game: &Game) -> String {
+    let texts = game.texts(cab_bridge_ui::text::language());
+    let own = texts.map(|t| t.start.clone()).filter(|t| !t.is_empty());
+    own.unwrap_or_else(|| {
+        format(
+            "Start {game}. It connects once you sit in the cab.",
+            &[Value::new("game", &game.name)],
+        )
+    })
 }
 
 /// What is not in the way of a drive.
@@ -186,7 +200,7 @@ mod tests {
         v.port = Some("COM3".into());
         assert!(text(&v).unwrap().starts_with("The desk sends nothing"));
         v.hear_a_frame();
-        assert_eq!(text(&v), Some("Choose a vehicle"));
+        assert_eq!(text(&v).unwrap(), "Choose a vehicle");
         v.profile = serde_json::from_str(include_str!("../../../profiles/impuls2-desk.json")).ok();
         assert!(text(&v).unwrap().contains("not calibrated"));
         v.controller.axes = vec![8192; 9];

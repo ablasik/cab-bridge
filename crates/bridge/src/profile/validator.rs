@@ -63,6 +63,9 @@ impl ValidationResult {
     }
 
     fn axes(&mut self, axes: &[AxisMapping]) {
+        if !axes.is_empty() && axes.iter().all(|a| a.power_off().is_none()) {
+            self.warning(Doubt::NoDrive);
+        }
         let (mut indexes, mut topics) = (HashSet::new(), HashSet::new());
         for axis in axes {
             let (name, index, topic) = (&axis.name, axis.index, &axis.mqtt_topic);

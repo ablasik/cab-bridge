@@ -22,11 +22,17 @@ pub fn start(data: PathBuf, bundled: PathBuf) -> Bridge {
     tracing::info!(folder = %bundled.display(), "Bundled profiles");
     let user_settings = settings::load(&data);
     let bridge_mode = user_settings.bridge_mode.unwrap_or_default();
+    let profile_dirs = profile::ProfileDirs {
+        user: data.join("profiles"),
+        bundled,
+    };
+    // A game whose file is gone: SimRail again.
+    let mut games = profile::list_games(&profile_dirs).into_iter();
+    let wanted = user_settings.game.as_deref().unwrap_or(models::SIMRAIL);
+    let game = games.find(|g| g.id == wanted).unwrap_or_default();
     let bridge = Bridge::new(AppState {
-        profile_dirs: profile::ProfileDirs {
-            user: data.join("profiles"),
-            bundled,
-        },
+        profile_dirs,
+        game,
         settings_dir: data,
         user_settings,
         bridge_mode,

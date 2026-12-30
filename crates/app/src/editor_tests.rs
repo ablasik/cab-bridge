@@ -230,6 +230,53 @@ fn another_topic_drops_the_role_of_the_old_one() {
     assert_eq!(draft.buttons[stop.unwrap()].extra.role, None);
 }
 
+/// The files of a game that the program does not know.
+#[test]
+fn a_second_game_can_be_chosen_and_brings_its_own_vehicles() {
+    let mut own = Own::new(Language::English, "game");
+    own.window.state_mut().nav.go(Page::Settings);
+    own.window.run();
+    // With SimRail alone there is nothing to choose.
+    assert!(own.window.query_by_label("Game: SimRail").is_none());
+
+    let games = own.folder.join("profiles/games");
+    std::fs::create_dir_all(&games).unwrap();
+    let game = r#"{"id": "other", "name": "Other", "port": 1884}"#;
+    std::fs::write(games.join("other.json"), game).unwrap();
+    let vehicle = include_str!("../../../profiles/impuls2-desk.json");
+    let mut vehicle: ControllerProfile = serde_json::from_str(vehicle).unwrap();
+    (vehicle.name, vehicle.game) = ("mine".into(), "other".into());
+    let json = serde_json::to_string(&vehicle).unwrap();
+    std::fs::write(own.folder.join("profiles/mine.json"), json).unwrap();
+    let all = cab_bridge::commands::game::list_games(own.window.state().link.bridge());
+    own.window.state().link.change(|v| v.games = all);
+    own.window.run();
+
+    picture(&mut own.window, "settings-game");
+    own.click("Game: SimRail");
+    own.click("Other");
+    own.until(|w| {
+        w.state()
+            .link
+            .view()
+            .profile
+            .is_some_and(|p| p.name == "mine")
+    });
+    let v = own.window.state().link.view();
+    assert_eq!((v.chosen_game.port, v.profiles.len()), (1884, 1));
+    let settings = own
+        .window
+        .state()
+        .link
+        .bridge()
+        .lock()
+        .user_settings
+        .clone();
+    // What an older version of the app reads stays as it was.
+    assert_eq!(settings.last_profile, None);
+    assert_eq!(settings.last_vehicle("other").unwrap(), "mine");
+}
+
 /// A gauge with a zone, so that its fields are in the picture.
 fn with_a_gauge(d: &mut cab_bridge::models::ControllerProfile) {
     if d.gauges.is_empty() {

@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use super::{
-    AxisMapping, ButtonFunction, ButtonMapping, ControlRole, DashboardGauge, LedMapping,
+    AxisMapping, ButtonFunction, ButtonMapping, ControlRole, DashboardGauge, LedMapping, SIMRAIL,
     ScreenControl, to_game,
 };
 
@@ -11,6 +11,9 @@ use super::{
 #[serde(rename_all = "camelCase")]
 pub struct ControllerProfile {
     pub name: String,
+    /// The id of its game.
+    #[serde(default = "simrail", skip_serializing_if = "is_simrail")]
+    pub game: String,
     /// Language of the names below.
     #[serde(default = "default_language")]
     pub language: String,
@@ -144,6 +147,14 @@ fn title<'a>(locomotive: &'a str, name: &'a str) -> &'a str {
     } else {
         locomotive
     }
+}
+
+fn simrail() -> String {
+    SIMRAIL.to_owned()
+}
+
+fn is_simrail(game: &String) -> bool {
+    game == SIMRAIL
 }
 
 fn default_language() -> String {

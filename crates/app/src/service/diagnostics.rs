@@ -202,13 +202,15 @@ pub(super) fn sections(
 ) -> [Section; 5] {
     let gpu = gpu.map(|g| g.adapter.get_info());
     let app = format!(
-        "version: {}\ntime: {}\nsystem: {} {}\ngraphics: {}\nlanguage: {}\ngame connected: {}\nvehicle: {}",
+        "version: {}\ntime: {}\nsystem: {} {}\ngraphics: {}\nlanguage: {}\ngame: {} on port {}\ngame connected: {}\nvehicle: {}",
         env!("CARGO_PKG_VERSION"),
         jiff::ZonedDateTime::now(),
         std::env::consts::OS,
         std::env::consts::ARCH,
         gpu.map_or_else(|| "none".into(), |g| format!("{} ({})", g.name, g.backend)),
         i18n::language(),
+        v.chosen_game.id,
+        v.chosen_game.port,
         v.game,
         v.profile.as_ref().map_or("none", |p| p.name.as_str()),
     );

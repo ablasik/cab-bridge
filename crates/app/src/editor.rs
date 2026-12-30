@@ -78,9 +78,10 @@ pub struct Editor {
     dialog: Option<Dialog>,
 }
 
-fn empty_profile() -> ControllerProfile {
+fn empty_profile(game: &str) -> ControllerProfile {
     ControllerProfile {
         name: String::new(),
+        game: game.into(),
         language: cab_bridge_ui::text::language().into(),
         version: "1.0".into(),
         description: String::new(),
@@ -211,7 +212,7 @@ impl Editor {
         let bridge = cx.link.bridge();
         match then {
             Then::New => {
-                self.show_profile(None, empty_profile());
+                self.show_profile(None, empty_profile(&cx.v.chosen_game.id));
                 self.dirty = true;
             }
             Then::Select(name) => match profile::load_profile(&name, bridge) {

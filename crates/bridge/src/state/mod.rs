@@ -4,7 +4,7 @@ use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex, MutexGuard, RwLock};
 
 use crate::events::Event;
-use crate::models::{ControllerProfile, ControllerState, Language, SimulatorState};
+use crate::models::{ControllerProfile, ControllerState, Game, Language, SimulatorState};
 use crate::profile::ProfileDirs;
 use crate::settings::{self, BridgeMode, UserSettings};
 
@@ -60,8 +60,9 @@ pub struct AppState {
     pub serial_port: Option<String>,
     pub serial_cancel: Option<Arc<AtomicBool>>,
     pub mqtt_connected: bool,
-    /// Fixed in the game. The virtual desk (examples/virtual-desk) has a game of its own.
-    pub mqtt_port: u16,
+    pub game: Game,
+    /// The last value of the cab topic of the game.
+    pub reported_cab: Option<Vec<u8>>,
     pub mqtt_client: Option<rumqttc::Client>,
     pub mqtt_cancel: Option<Arc<AtomicBool>>,
     pub mqtt_thread: Option<std::thread::JoinHandle<()>>,
@@ -115,7 +116,8 @@ impl Default for AppState {
             serial_port: None,
             serial_cancel: None,
             mqtt_connected: false,
-            mqtt_port: 1883,
+            game: Game::default(),
+            reported_cab: None,
             mqtt_client: None,
             mqtt_cancel: None,
             mqtt_thread: None,

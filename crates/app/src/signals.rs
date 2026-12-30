@@ -65,7 +65,7 @@ pub fn show(ui: &mut Ui, cx: &Cx<'_>) {
     note(
         ui,
         format(
-            "Not reported by the game so far: {names}. That is right for a vehicle without them. Otherwise SimRail may have renamed them, and these lamps and gauges stay dark.",
+            "Not reported by the game so far: {names}. That is right for a vehicle without them. Otherwise the game may have renamed them, and these lamps and gauges stay dark.",
             &[Value::new("names", &names.join(", "))],
         ),
     );

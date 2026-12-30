@@ -39,6 +39,10 @@ pub fn text(error: &BridgeError) -> String {
         BridgeError::ProfileExists(name) => {
             format("A profile named '{name}' already exists", &[Value::new("name", name)])
         }
+        BridgeError::NoGame(id) => format("Game '{id}' not found", &[Value::new("id", id)]),
+        BridgeError::OtherGame(name) => {
+            format("Profile '{name}' belongs to another game", &[Value::new("name", name)])
+        }
         BridgeError::Bundled => tr("A bundled profile cannot be deleted").into(),
         BridgeError::Faulty(faults) => {
             let faults: Vec<_> = faults.iter().map(fault).collect();
@@ -206,6 +210,9 @@ pub fn doubt(doubt: &Doubt) -> String {
             "Stepped axis '{name}' has no stepLabels",
             &[Value::new("name", name)],
         ),
+        Doubt::NoDrive => {
+            tr("No lever has the role 'drive', so nothing holds the power back").into()
+        }
         Doubt::NoTopic(name) => format("'{name}' has no MQTT topic", &[Value::new("name", name)]),
         Doubt::BareTopic { name, topic } => format(
             "'{name}' needs a full MQTT topic (category/field), found '{topic}'",
