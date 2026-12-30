@@ -5,7 +5,7 @@ the notes of this computer.
 
 ## Where things are
 
-`crates/` has the app, the bridge to the game, the website and the tools, `src-firmware/` the firmware for the Pico,
+`crates/` has the app, the bridge to the game, the firmware for the Pico, the website and the tools,
 `profiles/` the vehicles, `hardware/` the desk. The [software chapter](docs/7-software.mdx#folders-and-commands) lists
 every folder and command.
 

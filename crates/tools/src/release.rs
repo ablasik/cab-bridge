@@ -78,7 +78,7 @@ fn pass_images(images: &[PathBuf], out: &Path) -> Done {
 }
 
 /// What the firmware is made of.
-const SOURCES: [&str; 2] = ["src-firmware", "crates/firmware"];
+const SOURCES: [&str; 3] = ["crates/pico", "crates/firmware", "crates/brand"];
 
 /// The images, once it is sure that they, the source and the tag belong together.
 fn matching() -> Result<Vec<PathBuf>, Error> {

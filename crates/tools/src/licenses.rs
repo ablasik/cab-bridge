@@ -60,7 +60,7 @@ const DESKTOP: Product = Product {
 };
 /// The Pico 2 W has everything of the Pico 2, and the radio.
 const FIRMWARE: Product = Product {
-    manifest: "src-firmware/pico/Cargo.toml",
+    manifest: "crates/pico/Cargo.toml",
     package: "dragon-bridge-pico",
     features: "radio",
     targets: &[Target::Pico],
@@ -96,7 +96,7 @@ const WEB: &str = "crates/firmware/src/web.rs";
 /// Everything the lists are made from. A change in one of them makes the lists stale.
 const INPUTS: [&str; 6] = [
     "Cargo.lock",
-    "src-firmware/pico/Cargo.lock",
+    "crates/pico/Cargo.lock",
     "crates/tools/license-decisions.json",
     "crates/tools/notices/roboto.txt",
     "crates/tools/notices/solidcraft.txt",

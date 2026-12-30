@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 
 use crate::{Done, Error, command, root, run};
 
-const FOLDER: &str = "src-firmware/pico";
+const FOLDER: &str = "crates/pico";
 /// The versions the images are made with. The Makefile reads them here and installs them.
 pub const SDK: &str = "2.3.1";
 pub const COMPILER: &str = "16.2.Rel1";
@@ -143,7 +143,7 @@ impl Place {
 
 /// Of the flash of both boards.
 const FLASH: usize = 4 * 1024 * 1024;
-/// Two sectors for the settings, and one that an update may erase: src-firmware/pico/src/flash.rs.
+/// Two sectors for the settings, and one that an update may erase: crates/pico/src/flash.rs.
 const RESERVED: usize = 3 * 4096;
 const PAGE: usize = 256;
 

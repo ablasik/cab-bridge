@@ -17,7 +17,7 @@ Everything is Rust, in one workspace. Only the part of the firmware that touches
 | `crates/firmware`    | the firmware without its hardware: levers, motors, screen, page, network    |
 | `crates/simulator`   | a desk for it: chips, motors, levers and the hands of a driver              |
 | `crates/tools`       | the commands below, licences and what goes with a release                   |
-| `src-firmware`       | what the firmware needs from the Pico (`pico`), and the artwork (`art`)     |
+| `crates/pico`        | the firmware on the Pico itself, built by CMake, a workspace of its own     |
 | `profiles`           | vehicle profiles                                                            |
 | `hardware/platform`  | the desk: CAD, circuit boards, print files                                  |
 | `docs`               | these chapters, `tables.json` with their tables, `simrail-mqtt-fields.json` |
@@ -80,7 +80,7 @@ No path of the computer gets into an image, but built in another folder its func
 
 ## Files of the firmware
 
-`crates/firmware` holds everything that can be tested on a computer. It asks for its hardware through the traits in `hardware.rs`, `motors.rs` and `platform.rs`: `src-firmware/pico` implements them with the Pico SDK, `crates/simulator` with models of the chips.
+`crates/firmware` holds everything that can be tested on a computer. It asks for its hardware through the traits in `hardware.rs`, `motors.rs` and `platform.rs`: `crates/pico` implements them with the Pico SDK, `crates/simulator` with models of the chips.
 
 | File                                    | Content                                                                                                            |
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
@@ -102,7 +102,7 @@ No path of the computer gets into an image, but built in another folder its func
 | `usb.rs`                                | what the desk says about itself to a computer                                                                      |
 | `assets`                                | styles, htmx 4.0.2 unchanged (Zero-Clause BSD), and what [the artwork tool](#artwork-of-the-screen) makes          |
 
-`src-firmware/pico` has the pins, the flash, both cores, the watchdog, the ribbons and the display. TinyUSB and the driver of the radio only carry frames: TCP/IP, DHCP and mDNS are in Rust.
+`crates/pico` has the pins, the flash, both cores, the watchdog, the ribbons and the display. TinyUSB and the driver of the radio only carry frames: TCP/IP, DHCP and mDNS are in Rust.
 
 ### Haptics and lamp test over the settings API
 
@@ -135,7 +135,7 @@ Version 2.0, between the controller and DragonBridge.
 
 ### Overview
 
-Text lines from the controller (`src-firmware/`) to DragonBridge. Easy to read with any serial
+Text lines from the controller (`crates/firmware`) to DragonBridge. Easy to read with any serial
 monitor. The same lines arrive in two ways:
 
 - USB CDC serial, on every Pico
@@ -412,7 +412,7 @@ When U1 and U8 of the main board are both silent, a new desk starts as a button 
 - STUSB4500 data sheet DS12499 rev 8: VSYS is a supply of its own for 3.3 V or 5 V (2.2.14), and without a valid voltage at the socket it does not
   attach, or goes back to unattached (3.4.1). VSYS is on the 3.3 V of the Pico (`pcb/kicad/desk-main.kicad_sch`), so the chip has power without a charger.
   That it answers on I2C then follows from this, the data sheet pages read do not say it in words. The verdict is right in both cases.
-- `src-firmware/pico/src/board.rs` (the search reads one byte from every address) and `pico.rs` (the registers with the reason of a restart).
+- `crates/pico/src/board.rs` (the search reads one byte from every address) and `pico.rs` (the registers with the reason of a restart).
 - Names and places of the parts: [Electronics](5-electronics.mdx) and [Cables](2-build.mdx#cables).
 
 ### Open points
@@ -439,7 +439,7 @@ has its own desk, app and game on free ports, so a running SimRail or DragonBrid
 
 | Part     | Real                                                        | Replaced                                                                                                                                                                       |
 | -------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Firmware | `crates/firmware`, unchanged                                | `src-firmware/pico`: the Pico SDK, USB, the radio, and with it the network from its frames up to TCP                                                                           |
+| Firmware | `crates/firmware`, unchanged                                | `crates/pico`: the Pico SDK, USB, the radio, and with it the network from its frames up to TCP                                                                           |
 | Desk     |                                                             | register models of the MCP23017, TLC59108F, STUSB4500 and TCA9534A with the time of a 400 kHz bus, the motor chips and levers of `crates/simulator` on RS-485, flash as a file |
 | Link     | the reader for the serial port and Wi-Fi                    | USB is a pseudo terminal, Wi-Fi a TCP connection on this computer                                                                                                              |
 | App      | `serial`, `mqtt`, `profile` and the commands for connecting | the window                                                                                                                                                                     |
@@ -581,7 +581,7 @@ cargo tool firmware
 cargo tool virtual-desk screen knob-order lamp-supply buzzer nobody-reads
 ```
 
-The sizes, letters, icons and pictures stand in `src-firmware/art/art.json`, with the schema beside it in `schema/`.
+The sizes, letters, icons and pictures stand in `crates/firmware/art/art.json`, with the schema beside it in `schema/`.
 
 The glyph order follows `crates/firmware/src/text.rs`. Keep the ASCII and Polish tables in sync. The renderer measures
 the full string and uses a smaller face if a translation needs more room. Icons follow the wording
@@ -595,6 +595,6 @@ checks command order and text. It cannot measure viewing angles, display latency
 ### Offline web configurator
 
 The configurator uses the same SVG files and Roboto faces. `cargo tool art`
-writes `page.css` too, with the subsets of the fonts beside the drawings in `src-firmware/art/`.
+writes `page.css` too, with the subsets of the fonts beside the drawings in `crates/firmware/art/`.
 The web server sends the subset fonts, the artwork and `desk.css` as one stylesheet from flash.
 Run `cargo tool settings-page` to preview it locally with simulated sensor values.

@@ -1,5 +1,5 @@
 //! JSON Schemas of the files the commands read, from the types that read them: hardware/platform/cad/input/schema/,
-//! hardware/platform/schema/ and src-firmware/art/schema/. An editor offers and checks the fields with them.
+//! hardware/platform/schema/ and crates/firmware/art/schema/. An editor offers and checks the fields with them.
 
 use std::path::PathBuf;
 
@@ -24,7 +24,7 @@ fn all() -> Vec<Input> {
         })
         .collect();
     all.push(Input {
-        file: root().join("src-firmware/art/art.json"),
+        file: root().join("crates/firmware/art/art.json"),
         schema: schema_for!(art::Art),
     });
     all.push(Input {

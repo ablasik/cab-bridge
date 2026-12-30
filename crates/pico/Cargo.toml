@@ -14,7 +14,7 @@ crate-type = ["staticlib"]
 radio = []
 
 [dependencies]
-dragon-bridge-firmware = { path = "../../crates/firmware" }
+dragon-bridge-firmware = { path = "../firmware" }
 heapless = "0.9.4"
 spin = { version = "0.12.3", default-features = false, features = ["mutex", "once", "spin_mutex"] }
 

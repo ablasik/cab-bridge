@@ -19,7 +19,7 @@ use crate::cad::{Inputs, Taken};
 use crate::licenses::hash;
 use crate::{Done, Error, root};
 
-/// src-firmware/art/art.json
+/// crates/firmware/art/art.json
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Art {
@@ -204,7 +204,7 @@ fn draw(svg: &str) -> Result<Pixmap, Error> {
 }
 
 fn here() -> PathBuf {
-    root().join("src-firmware/art")
+    root().join("crates/firmware/art")
 }
 
 fn drawing(name: &str) -> Result<String, Error> {

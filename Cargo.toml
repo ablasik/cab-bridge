@@ -2,7 +2,7 @@
 resolver = "3"
 members = ["crates/*"]
 # For the Pico only: its build script needs the Pico SDK.
-exclude = ["src-firmware/pico"]
+exclude = ["crates/pico"]
 
 [workspace.package]
 version = "0.1.0"

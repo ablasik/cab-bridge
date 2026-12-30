@@ -75,7 +75,7 @@ fn check() -> Done {
     types::check()?;
     // Known faults and abandoned crates, and only crates.io: see deny.toml.
     cargo("deny --locked --workspace check advisories bans sources")?;
-    let pico = "--manifest-path src-firmware/pico/Cargo.toml";
+    let pico = "--manifest-path crates/pico/Cargo.toml";
     cargo(&format!(
         "deny --locked {pico} --config deny.toml check advisories bans sources"
     ))?;
