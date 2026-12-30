@@ -1,0 +1,83 @@
+# my-profile
+The buzzer sounds for: none, none
+
+## every place of every lever
+levers at rest: physics_input_general/drive_handle 0
+Throttle at 0: nothing
+Throttle at 2047: physics_input_general/drive_handle 5.373
+Throttle at 4095: physics_input_general/drive_handle 10.748
+Throttle at 6143: physics_input_general/drive_handle 16.123
+Throttle at 8191: physics_input_general/drive_handle 21.5
+Throttle at 8192: nothing
+Throttle at 10239: physics_input_general/drive_handle 26.874
+Throttle at 12287: physics_input_general/drive_handle 32.249
+Throttle at 14335: physics_input_general/drive_handle 37.625
+Throttle at 16383: physics_input_general/drive_handle 43
+Throttle at rest: physics_input_general/drive_handle 0
+
+## every button, twice
+levers at rest: physics_input_general/drive_handle 0
+0 Button Name pressed: physics_input_general/field_name 1
+let go: physics_input_general/field_name 0
+0 Button Name pressed: physics_input_general/field_name 1
+let go: physics_input_general/field_name 0
+all pressed at once: physics_input_general/field_name 1
+let go: physics_input_general/field_name 0
+
+## every function on the screen
+levers at rest: physics_input_general/drive_handle 0
+
+## the last choice of every function, then silence
+levers at rest: physics_input_general/drive_handle 0
+the desk goes silent: nothing
+
+## the screen while the power is held
+levers in power: physics_input_general/drive_handle 0
+the desk goes silent: nothing
+
+## connected in power
+levers in power, emergency brake pressed: physics_input_general/drive_handle 0
+let go: nothing
+a second later: physics_input_general/drive_handle 0
+levers in power: nothing
+levers at rest: nothing
+levers in power: physics_input_general/drive_handle 43
+emergency brake pressed: nothing
+let go: nothing
+
+## the cab is changed in power
+levers at rest: physics_input_general/drive_handle 0
+levers in power: physics_input_general/drive_handle 43
+cab button pressed: nothing
+let go: nothing
+a second later: physics_input_general/drive_handle 43
+levers in power: nothing
+levers at rest: physics_input_general/drive_handle 0
+levers in power: physics_input_general/drive_handle 43
+
+## the desk goes silent in power
+levers at rest: physics_input_general/drive_handle 0
+levers in power, all momentary buttons pressed: physics_input_general/drive_handle 43, physics_input_general/field_name 1
+the desk goes silent: physics_input_general/drive_handle 0, physics_input_general/field_name 0
+levers in power: nothing
+levers at rest: nothing
+levers in power: physics_input_general/drive_handle 43
+
+## the game connects again in power
+levers at rest: physics_input_general/drive_handle 0
+levers in power, all momentary buttons but the brake pressed: physics_input_general/drive_handle 43, physics_input_general/field_name 1
+connected again, all let go: physics_input_general/drive_handle 0, physics_input_general/field_name 0
+a second later: physics_input_general/drive_handle 0
+levers in power: nothing
+levers at rest: nothing
+levers in power: physics_input_general/drive_handle 43
+
+## the levers disappear in power
+levers at rest: physics_input_general/drive_handle 0
+levers in power: physics_input_general/drive_handle 43
+no levers: physics_input_general/drive_handle 0
+emergency brake pressed: nothing
+let go: nothing
+levers in power: nothing
+levers at rest: nothing
+levers in power: physics_input_general/drive_handle 43

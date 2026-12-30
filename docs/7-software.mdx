@@ -494,6 +494,14 @@ On the simulated hardware, so only an order of magnitude for the real one:
 - The emergency brake reaches the game 30 ms after a pull from full power to the end of the travel.
 - After the Wi-Fi is back the controller joins again within 15 s, its retry time.
 
+### What the game gets
+
+The files in `crates/bridge/tests/sent` hold every message that the app sends for each vehicle: all levers, buttons and functions of the screen, and the changes of the cab, lost links and restarts that the safety rules know. `make check` compares them with what the app sends now, so a difference is a change that the driver notices. When it is wanted, write the files again, look at the diff and commit both together:
+
+```bash
+RECORD=1 cargo test -p cab-bridge --lib recorded
+```
+
 ### What it cannot prove
 
 - A real sleep of the computer: the test moves the clock. The clocks follow the documentation of macOS, Linux

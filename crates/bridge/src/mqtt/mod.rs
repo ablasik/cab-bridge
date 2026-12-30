@@ -169,7 +169,7 @@ fn reported(s: &mut AppState, topic: String, value: f64) {
 }
 
 /// Nobody knows what the game has now. It gets power only after the lever was at zero.
-fn connected(s: &mut AppState) {
+pub(crate) fn connected(s: &mut AppState) {
     let profile = s.active_profile.as_ref();
     let buttons = profile.map_or_default(|p| &p.buttons[..]);
     // A button held when the connection broke: publish() lets go of it, unless it is still held.
