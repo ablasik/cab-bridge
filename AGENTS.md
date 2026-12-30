@@ -26,7 +26,7 @@ make firmware             # only after a change of the firmware, installs the Pi
 
 You need [Rust](https://rustup.rs) and `cargo install --locked cargo-deny`.
 Linux also needs `pkg-config` and `libudev-dev`. GitHub runs the same checks on Linux for every
-pull request, and Clippy, the tests and the virtual desk on macOS and Windows too.
+pull request.
 
 ## Rules of the code
 
