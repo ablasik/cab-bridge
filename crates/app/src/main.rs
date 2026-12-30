@@ -702,10 +702,25 @@ mod testing {
     use cab_bridge::profile::ProfileDirs;
     use cab_bridge::state::{AppState, Bridge};
     use egui_kittest::Harness;
+    use egui_kittest::wgpu::{create_render_state, default_wgpu_setup};
+    use egui_wgpu::{RendererOptions, WgpuSetup, WgpuSetupExisting};
+    use std::sync::LazyLock;
 
     use super::*;
 
     pub type Window = Harness<'static, App>;
+
+    /// The app opens the graphics driver once, so all tests share one too. Vulkan on Linux crashes when several come and go
+    /// at the same time.
+    static GRAPHICS: LazyLock<WgpuSetup> = LazyLock::new(|| {
+        let state = create_render_state(default_wgpu_setup(), RendererOptions::PREDICTABLE);
+        WgpuSetup::Existing(WgpuSetupExisting {
+            instance: state.instance,
+            adapter: state.adapter,
+            device: state.device,
+            queue: state.queue,
+        })
+    });
 
     /// The Impuls at the desk, driving: connected, calibrated and with the game.
     pub fn window(language: Language, page: Page) -> Window {
@@ -715,7 +730,7 @@ mod testing {
             .with_size([1600.0, 1000.0])
             // Finished work of the other thread wakes the window for some more frames.
             .with_max_steps(20)
-            .wgpu()
+            .wgpu_setup(GRAPHICS.clone())
             .build_eframe(|cc| {
                 let bundled =
                     std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../profiles");
