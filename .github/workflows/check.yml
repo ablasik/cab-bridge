@@ -18,6 +18,39 @@ concurrency:
     cancel-in-progress: true
 
 jobs:
+    # Documents and hardware files are read by `cargo tool check` only: without other changes the desk and the firmware rest.
+    changes:
+        runs-on: ubuntu-slim
+        timeout-minutes: 5
+        permissions:
+            actions: read
+            contents: read
+        outputs:
+            code: ${{ steps.look.outputs.code }}
+        steps:
+            # A push is compared with the last one that passed, as a newer push stops the run of an older one. What cannot be
+            # compared counts as code. GitHub names 300 files at most.
+            - id: look
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  BASE: ${{ github.event.pull_request.base.sha }}
+                  HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+              run: |
+                  api="repos/$GITHUB_REPOSITORY"
+                  if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF_TYPE" = branch ]; then
+                      BASE=$(gh api "$api/actions/workflows/check.yml/runs?branch=$GITHUB_REF_NAME&event=push&status=success&per_page=1" \
+                          --jq '.workflow_runs[0].head_sha // empty') || BASE=
+                  fi
+                  files=
+                  if [ -n "$BASE" ]; then
+                      files=$(gh api "$api/compare/$BASE...$HEAD" --jq '.files[] | .filename, (.previous_filename // empty)') || files=
+                  fi
+                  code=true
+                  if [ "$(wc -l <<< "$files")" -lt 300 ] && ! grep -qvE '^(docs|hardware)/|^[^/]+\.md$|^LICENSE' <<< "$files"; then
+                      code=false
+                  fi
+                  echo "code=$code" | tee -a "$GITHUB_OUTPUT"
+
     check:
         strategy: &systems
             fail-fast: false
@@ -50,6 +83,8 @@ jobs:
               run: cargo test --locked -p cab-bridge-app -- --no-capture --test-threads=1
 
     desk:
+        needs: changes
+        if: needs.changes.outputs.code == 'true'
         strategy: *systems
         runs-on: ${{ matrix.os }}
         container: ${{ matrix.image }}
@@ -60,6 +95,8 @@ jobs:
             - run: cargo tool virtual-desk
 
     firmware:
+        needs: changes
+        if: needs.changes.outputs.code == 'true'
         strategy: *systems
         runs-on: ${{ matrix.os }}
         container: ${{ matrix.image }}

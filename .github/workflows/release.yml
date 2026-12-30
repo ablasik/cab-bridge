@@ -11,10 +11,28 @@ permissions:
     contents: read
 
 jobs:
+    # A wrong tag stops here, before hours of builds.
+    version:
+        runs-on: ubuntu-slim
+        timeout-minutes: 5
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+            - if: github.ref_type == 'tag'
+              run: |
+                  if ! grep -qxF "version = \"${GITHUB_REF_NAME#v}\"" Cargo.toml; then
+                      echo "::error::The tag $GITHUB_REF_NAME is not the version in Cargo.toml."
+                      exit 1
+                  fi
+
     check:
+        needs: version
+        permissions:
+            actions: read
+            contents: read
         uses: ./.github/workflows/check.yml
 
     firmware:
+        needs: version
         runs-on: ubuntu-26.04
         container: rust:1-trixie
         timeout-minutes: 45
@@ -22,7 +40,6 @@ jobs:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
             - uses: ./.github/actions/rust
             - uses: ./.github/actions/pico
-            - run: cargo test --locked -p cab-bridge-tools --test board_prints
             - run: cargo tool firmware
             # The images with their checksums and the notices that go beside every download.
             - run: cargo tool bundle
@@ -37,6 +54,7 @@ jobs:
                   if-no-files-found: error
 
     app:
+        needs: version
         strategy:
             fail-fast: false
             matrix:
