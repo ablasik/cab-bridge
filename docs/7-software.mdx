@@ -494,9 +494,25 @@ On the simulated hardware, so only an order of magnitude for the real one:
 - The emergency brake reaches the game 30 ms after a pull from full power to the end of the travel.
 - After the Wi-Fi is back the controller joins again within 15 s, its retry time.
 
+### Roles in a vehicle profile
+
+The safety rules never look at the name of a topic. A profile says with `role` what a control is:
+
+| Where                       | `role`            | What the app does                                                                                      |
+| --------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------ |
+| `axes`                      | `drive`           | no power before the lever was at zero. Zero is `neutral`, or 0 for a lever without names for its steps |
+| `buttons`, `functions`      | `emergency_brake` | it goes out while the power is held, and stays after a lost link                                       |
+| `buttons`, `screenControls` | `cab`             | a command holds the power, and the levers go out again a second later                                  |
+| `buttons`                   | `pantographs`     | the lamp of a `Switch` without `stateTopic` shows the last command                                     |
+| `leds`                      | `shp`, `alerter`  | the buzzer sounds, and the lamp takes the first or the second place on the screen                      |
+
+A button on the topic of a lever is an emergency brake when its value gives no power there, whatever its role says. A drive lever with names for its steps needs `neutral`, or the profile cannot be saved. A cruise control lever has `offBelow` instead of a role.
+
+Without a `role` the names of SimRail count, as in the profiles that players made before there were roles. They are in `crates/bridge/src/models/role.rs` and nowhere else. The editor drops the role when the topic changes.
+
 ### What the game gets
 
-The files in `crates/bridge/tests/sent` hold every message that the app sends for each vehicle: all levers, buttons and functions of the screen, and the changes of the cab, lost links and restarts that the safety rules know. `make check` compares them with what the app sends now, so a difference is a change that the driver notices. When it is wanted, write the files again, look at the diff and commit both together:
+The files in `crates/bridge/tests/sent` hold every message that the app sends for each vehicle: all levers, buttons and functions of the screen, and the changes of the cab, lost links and restarts that the safety rules know. `make check` compares them with what the app sends now, so a difference is a change that the driver notices. The same files count for profiles without roles, and for a game with invented names. When it is wanted, write the files again, look at the diff and commit both together:
 
 ```bash
 RECORD=1 cargo test -p cab-bridge --lib recorded

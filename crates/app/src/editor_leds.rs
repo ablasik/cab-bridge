@@ -64,6 +64,7 @@ pub fn show(ui: &mut Ui, d: &mut ControllerProfile) {
             index,
             name: String::new(),
             mqtt_topic: String::new(),
+            role: None,
             threshold: 0.01,
             color: LampColor::Red,
             button: None,
@@ -109,8 +110,11 @@ fn led_row(ui: &mut Ui, led: &mut LedMapping, heads: [Id; 6], widths: [f32; 7]) 
             cell(ui, name, |ui| text(ui, &mut led.name, tr("LED name"), None))
                 .labelled_by(name_head);
             let hint = example("physics_output_eu07/shp_state");
-            cell(ui, topic, |ui| text(ui, &mut led.mqtt_topic, &hint, None))
+            let topic = cell(ui, topic, |ui| text(ui, &mut led.mqtt_topic, &hint, None))
                 .labelled_by(topic_head);
+            if topic.changed() {
+                led.role = None;
+            }
             cell(ui, threshold, |ui| {
                 number(ui, &mut led.threshold, 0.0..=1.0, 0.01)
             })

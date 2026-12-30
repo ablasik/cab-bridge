@@ -3,7 +3,8 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use super::{
-    AxisMapping, ButtonFunction, ButtonMapping, DashboardGauge, LedMapping, ScreenControl,
+    AxisMapping, ButtonFunction, ButtonMapping, ControlRole, DashboardGauge, LedMapping,
+    ScreenControl,
 };
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -47,6 +48,18 @@ impl ControllerProfile {
     /// The functions on the controller's screen, in the order of their slots.
     pub fn visible_controls(&self) -> impl Iterator<Item = &ScreenControl> {
         self.screen_controls.iter().filter(|c| !c.hidden)
+    }
+
+    /// Whether a command on this topic changes the cab, wherever it comes from.
+    pub fn is_cab(&self, topic: &str) -> bool {
+        let cab = Some(ControlRole::Cab);
+        let used = |b: &&ButtonMapping| {
+            b.extra.role == cab && (b.extra.off_topic == topic || b.topics().any(|t| t == topic))
+        };
+        let on_screen = |c: &ScreenControl| c.role == cab && c.mqtt_topic == topic;
+        ControlRole::named(topic) == cab
+            || self.buttons.iter().any(|b| used(&b))
+            || self.screen_controls.iter().any(on_screen)
     }
 
     /// The same profile with its names in `language`. The old names become a translation, so

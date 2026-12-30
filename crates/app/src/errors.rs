@@ -95,6 +95,10 @@ pub fn fault(fault: &Fault) -> String {
             "Duplicate axis topic: {topic}",
             &[Value::new("topic", topic)],
         ),
+        Fault::NoZero(name) => format(
+            "Axis '{name}' gives power, so it needs its neutral position",
+            &[Value::new("name", name)],
+        ),
         Fault::NeutralOutside(name) => format(
             "Axis '{name}' has its neutral position outside the travel",
             &[Value::new("name", name)],

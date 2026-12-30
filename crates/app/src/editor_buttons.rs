@@ -110,6 +110,7 @@ fn fields(ui: &mut Ui, button: &mut ButtonMapping) {
             });
             if topic.changed() {
                 // They belong to the old topic.
+                button.extra.role = None;
                 button.extra.also.clear();
                 button.extra.off_topic.clear();
                 button.extra.rest = None;

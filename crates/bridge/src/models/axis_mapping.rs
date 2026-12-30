@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use super::{AXIS_CENTER, AXIS_MAX, place_on_axis};
+use super::{AXIS_CENTER, AXIS_MAX, AxisRole, place_on_axis};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -8,6 +8,8 @@ pub struct AxisMapping {
     pub index: u8,
     pub name: String,
     pub mqtt_topic: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub role: Option<AxisRole>,
     pub output_min: f64,
     pub output_max: f64,
     /// 0 = continuous
@@ -53,10 +55,12 @@ impl AxisMapping {
     /// The neutral notch of a drive lever, a label number or a value. Without `neutral` in the profile
     /// zero counts, but not for labels: on Elf and Traxx they mean "increase" or "hold".
     fn notch(&self) -> Option<f64> {
-        let field = self.mqtt_topic.rsplit('/').next();
-        let drives = matches!(field, Some("drive_handle" | "main_controller"));
         self.neutral
-            .or_else(|| (drives && self.step_labels.is_empty()).then_some(0.0))
+            .or_else(|| (self.drives() && self.step_labels.is_empty()).then_some(0.0))
+    }
+
+    pub fn drives(&self) -> bool {
+        self.role.or_else(|| AxisRole::named(&self.mqtt_topic)) == Some(AxisRole::Drive)
     }
 
     /// What to send to take the power away. None for a lever that gives no power.
@@ -218,7 +222,7 @@ mod tests {
     fn a_drive_lever_without_a_neutral_notch_is_known_by_its_name() {
         let mut profile: ControllerProfile = serde_json::from_str(BUNDLED[0]).unwrap();
         let a = &mut profile.axes[0];
-        (a.neutral, a.off_below) = (None, None);
+        (a.role, a.neutral, a.off_below) = (None, None, None);
         a.step_labels.clear();
         for (field, off) in [
             ("drive_handle", Some(0.0)),

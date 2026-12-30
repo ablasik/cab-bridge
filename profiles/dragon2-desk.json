@@ -9,6 +9,7 @@
             "index": 0,
             "name": "Drive/Brake",
             "mqttTopic": "physics_input_general/drive_handle",
+            "role": "drive",
             "outputMin": -1,
             "outputMax": 1,
             "steps": 0,
@@ -124,6 +125,7 @@
             "name": "Emergency Stop",
             "type": "Momentary",
             "mqttTopic": "physics_input_general/emergency_brake_button_flag",
+            "role": "emergency_brake",
             "valueOff": -1,
             "valueOn": 1
         },
@@ -156,6 +158,7 @@
             "name": "Pantographs",
             "type": "Switch",
             "mqttTopic": "physics_input_general/pantograph_back_rq",
+            "role": "pantographs",
             "valueOff": -1,
             "valueOn": 1,
             "also": ["physics_input_general/pantograph_front_rq"]
@@ -165,6 +168,7 @@
             "name": "Cab On/Off",
             "type": "Switch",
             "mqttTopic": "physics_input_e6act/activation_handle",
+            "role": "cab",
             "valueOff": 0,
             "valueOn": 2
         },
@@ -336,6 +340,7 @@
             "label": "Cab activation",
             "type": "choice",
             "mqttTopic": "physics_input_e6act/activation_handle",
+            "role": "cab",
             "options": [
                 {
                     "label": "Off",

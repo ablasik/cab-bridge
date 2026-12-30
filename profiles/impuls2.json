@@ -9,6 +9,7 @@
             "index": 0,
             "name": "Drive/Brake",
             "mqttTopic": "physics_input_impuls/drive_handle",
+            "role": "drive",
             "outputMin": -1,
             "outputMax": 1,
             "steps": 0,
@@ -71,6 +72,7 @@
             "name": "Emergency Stop",
             "type": "Momentary",
             "mqttTopic": "physics_input_impuls/emergency_brake_bt",
+            "role": "emergency_brake",
             "valueOff": -1,
             "valueOn": 1
         },
@@ -143,6 +145,7 @@
             "name": "Cab Activate",
             "type": "Toggle",
             "mqttTopic": "physics_input_impuls/active_cab",
+            "role": "cab",
             "valueOff": 0,
             "valueOn": 1
         }
@@ -152,6 +155,7 @@
             "index": 0,
             "name": "SHP",
             "mqttTopic": "physics_output_impuls/shp",
+            "role": "shp",
             "threshold": 0.01,
             "color": "red"
         },
@@ -159,6 +163,7 @@
             "index": 1,
             "name": "CA",
             "mqttTopic": "physics_output_impuls/alerter_lit",
+            "role": "alerter",
             "threshold": 0.01,
             "color": "orange"
         },

@@ -280,7 +280,9 @@ mod tests {
         let active = get_active_profile(&app).unwrap();
         std::fs::remove_dir_all(dir).unwrap();
         let topic = edited.axes[0].mqtt_topic.clone();
-        assert!(matches!(result, Err(BridgeError::Faulty(f)) if f == [Fault::SameTopic(topic)]));
+        assert!(
+            matches!(result, Err(BridgeError::Faulty(f)) if f.contains(&Fault::SameTopic(topic)))
+        );
         assert_eq!(active.name, current.name);
     }
 }

@@ -213,6 +213,23 @@ fn the_active_vehicle_follows_its_saved_profile_and_shared_changes_are_asked_abo
     });
 }
 
+/// A horn in place of the emergency brake must not go on as one.
+#[test]
+fn another_topic_drops_the_role_of_the_old_one() {
+    let mut own = Own::new(Language::English, "role");
+    own.edit("impuls2-desk");
+    let stop = own.draft().buttons.iter().position(|b| b.index == 9);
+    for (tab, open) in [(Tab::Axes, Some(0)), (Tab::Buttons, stop)] {
+        let editor = &mut own.window.state_mut().pages.editor;
+        (editor.tab, editor.open) = (tab, open);
+        own.window.run();
+        own.type_into("MQTT Topic", "x");
+    }
+    let draft = own.draft();
+    assert!(draft.axes[0].mqtt_topic.contains('x') && draft.axes[0].role.is_none());
+    assert_eq!(draft.buttons[stop.unwrap()].extra.role, None);
+}
+
 /// A gauge with a zone, so that its fields are in the picture.
 fn with_a_gauge(d: &mut cab_bridge::models::ControllerProfile) {
     if d.gauges.is_empty() {

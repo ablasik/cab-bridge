@@ -4,7 +4,7 @@ use std::time::{Duration, Instant};
 
 use super::protocol::with_checksum;
 use crate::models::{
-    ControllerProfile, ControllerState, KNOB_AXIS, LedMapping, Severity, SimulatorState,
+    ControllerProfile, ControllerState, KNOB_AXIS, LampRole, Severity, SimulatorState,
     place_on_axis,
 };
 
@@ -83,9 +83,9 @@ pub fn lines(profile: &ControllerProfile, state: &SimulatorState, own: Option<u6
     });
     // The screen warns about the first two lamps on every page. They belong to SHP and CA, so they
     // stay free on a vehicle that does not report them.
-    let warnings = [LedMapping::is_shp, LedMapping::is_alerter].map(|is| {
+    let warnings = [LampRole::Shp, LampRole::Alerter].map(|role| {
         let mut all = profile.leds.iter().enumerate();
-        all.find(|(_, l)| is(l)).map(|(at, _)| at)
+        all.find(|(_, l)| l.is(role)).map(|(at, _)| at)
     });
     let others = profile.leds.iter().enumerate();
     let others = others.filter(|(at, _)| !warnings.contains(&Some(*at)));

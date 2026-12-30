@@ -9,6 +9,7 @@
             "index": 0,
             "name": "Drive",
             "mqttTopic": "physics_input_en57/main_controller",
+            "role": "drive",
             "outputMin": 0,
             "outputMax": 6,
             "steps": 6,
@@ -111,6 +112,7 @@
             "name": "Emergency Stop",
             "type": "Momentary",
             "mqttTopic": "physics_input_en57/main_brake",
+            "role": "emergency_brake",
             "valueOff": 2,
             "valueOn": 6
         },
@@ -127,6 +129,7 @@
             "name": "Pantographs",
             "type": "Switch",
             "mqttTopic": "physics_input_en57/pantograph_front_up_rq",
+            "role": "pantographs",
             "valueOff": 1,
             "valueOn": 1,
             "also": ["physics_input_en57/pantograph_rear_up_rq"],
@@ -138,6 +141,7 @@
             "name": "Cab On/Off",
             "type": "Switch",
             "mqttTopic": "physics_input_en57/active_cabin_rq",
+            "role": "cab",
             "valueOff": -1,
             "valueOn": 1
         }
@@ -147,6 +151,7 @@
             "index": 0,
             "name": "SHP",
             "mqttTopic": "physics_output_en57/shp",
+            "role": "shp",
             "threshold": 0.01,
             "color": "red",
             "button": 6
@@ -155,6 +160,7 @@
             "index": 1,
             "name": "CA",
             "mqttTopic": "physics_output_en57/alerter",
+            "role": "alerter",
             "threshold": 0.01,
             "color": "orange",
             "button": 6
@@ -270,6 +276,7 @@
             "label": "Cab active",
             "type": "toggle",
             "mqttTopic": "physics_input_en57/active_cabin_rq",
+            "role": "cab",
             "options": [
                 {
                     "label": "Off",

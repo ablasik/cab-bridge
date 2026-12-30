@@ -9,6 +9,7 @@
             "index": 0,
             "name": "Throttle",
             "mqttTopic": "physics_input_general/drive_handle",
+            "role": "drive",
             "outputMin": 0,
             "outputMax": 43,
             "steps": 0,

@@ -9,8 +9,8 @@ use zerocopy::{FromBytes, Immutable, KnownLayout, Unaligned};
 
 use crate::events::Event as Told;
 use crate::models::{
-    AxisMapping, ButtonMapping, ButtonType, ControllerProfile, ControllerState, SimulatorState,
-    now_ms, place_on_axis, same_value, to_game,
+    AxisMapping, ButtonMapping, ButtonType, ControlRole, ControllerProfile, ControllerState,
+    SimulatorState, now_ms, place_on_axis, same_value, to_game,
 };
 use crate::settings::BridgeMode;
 use crate::state::{AppState, Bridge};
@@ -29,13 +29,6 @@ struct Received {
 
 /// The broker exists only during a game session, so keep retrying.
 const RETRY: Duration = Duration::from_secs(2);
-/// Fields that change the cab, on the different vehicles.
-const CAB_FIELDS: [&str; 4] = [
-    "active_cab",
-    "active_cabin_rq",
-    "cabin_activation",
-    "activation_handle",
-];
 /// Time for the game to change the cab, or to settle after a connect, before it gets the levers again.
 const RESEND: Duration = Duration::from_secs(1);
 
@@ -261,7 +254,7 @@ pub fn publish(s: &mut AppState, controls: &ControllerState) {
         }
         let baseline = previous.is_none() && !output.is_axis && !output.emergency;
         if baseline || try_send(client, &output.topic, output.value) {
-            if !baseline && is_cab(&output.topic) {
+            if !baseline && profile.is_cab(&output.topic) {
                 cab = true;
             }
             s.mqtt_sent.insert(output.topic, output.value);
@@ -290,7 +283,10 @@ pub fn unreported(profile: &ControllerProfile) -> impl Iterator<Item = &ButtonMa
         let topic = &b.mqtt_topic;
         b.button_type == ButtonType::Switch
             && b.extra.state_topic.is_empty()
-            && (is_cab(topic) || topic.contains("/pantograph"))
+            && matches!(
+                b.role_on(topic),
+                Some(ControlRole::Cab | ControlRole::Pantographs)
+            )
     })
 }
 
@@ -323,13 +319,6 @@ pub fn switched_on_screen(s: &mut AppState, topic: &str, value: f64) {
     }
 }
 
-pub fn is_cab(topic: &str) -> bool {
-    topic
-        .rsplit('/')
-        .next()
-        .is_some_and(|f| CAB_FIELDS.contains(&f))
-}
-
 /// The other cab does not know the levers yet: send them again soon. Power only after the lever was at zero.
 fn cab_changed(s: &mut AppState) {
     s.resend_levers = Some(Instant::now() + RESEND);
@@ -356,7 +345,8 @@ pub fn send(s: &mut AppState, topic: &str, value: f64) -> bool {
     let connected = s.mqtt_connected && !topic.is_empty();
     let client = s.mqtt_client.as_ref().filter(|_| connected);
     let sent = client.is_some_and(|c| try_send(c, topic, to_game(value)));
-    if sent && is_cab(topic) {
+    let profile = s.active_profile.as_ref();
+    if sent && profile.is_some_and(|p| p.is_cab(topic)) {
         cab_changed(s);
     }
     sent
@@ -378,13 +368,14 @@ pub fn send_from_screen(s: &mut AppState, topic: &str, value: f64) -> bool {
     sent
 }
 
-/// Whether a button is an emergency brake on this topic. On some vehicles that is a position of a lever.
+/// Whether a button is an emergency brake on this topic. On some vehicles that is a position of a lever: there its value
+/// decides, so that a button with power never counts as one.
 fn brakes(profile: &ControllerProfile, button: &ButtonMapping, topic: &str) -> bool {
-    let mut levers = profile.axes.iter().filter(|a| a.mqtt_topic == topic);
-    // On the older panel the brake has no lever, only the button.
-    topic.contains("emergency_brake")
-        || topic.ends_with("/main_brake")
-        || levers.any(|a| !a.has_power(to_game(button.value_on)))
+    let lever = profile.axes.iter().find(|a| a.mqtt_topic == topic);
+    lever.map_or_else(
+        || button.role_on(topic) == Some(ControlRole::EmergencyBrake),
+        |a| !a.has_power(to_game(button.value_on)),
+    )
 }
 
 /// The emergency brakes among these buttons.

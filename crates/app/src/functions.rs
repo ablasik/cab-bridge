@@ -37,7 +37,10 @@ fn from_screen(profile: &ControllerProfile) -> impl Iterator<Item = ButtonFuncti
             mqtt_topic: c.mqtt_topic.clone(),
             value_off: off.value,
             value_on: on.value,
-            extra: ButtonExtra::default(),
+            extra: ButtonExtra {
+                role: c.role,
+                ..Default::default()
+            },
         })
     })
 }
@@ -92,6 +95,7 @@ pub fn assign_lamp(profile: &mut ControllerProfile, lamp: u8, button: Option<u8>
 #[cfg(test)]
 mod tests {
     use super::*;
+    use cab_bridge::models::ControlRole;
 
     fn desk() -> ControllerProfile {
         serde_json::from_str(include_str!("../../../profiles/impuls2-desk.json")).unwrap()
@@ -153,6 +157,19 @@ mod tests {
         assert_eq!(json(&rest), json(&spring));
         assert!(!rest.extra.state_topic.is_empty() && !rest.extra.off_topic.is_empty());
         assert_eq!(rest.extra.rest, Some(0.0));
+    }
+
+    /// Whatever the game calls it, the safety rules have to know it on the button too.
+    #[test]
+    fn a_function_from_the_screen_keeps_its_role_on_a_button() {
+        let mut profile = desk();
+        let whistle = |c: &&mut cab_bridge::models::ScreenControl| c.label == "Whistle";
+        let control = profile.screen_controls.iter_mut().find(whistle).unwrap();
+        control.role = Some(ControlRole::EmergencyBrake);
+        let function = named(&profile, "Whistle");
+        assign_button(&mut profile, 62, Some(&function));
+        let role = button(&profile, 62).extra.role;
+        assert_eq!(role, Some(ControlRole::EmergencyBrake));
     }
 
     #[test]

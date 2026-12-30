@@ -33,6 +33,7 @@ fn new_control() -> ScreenControl {
         label: String::new(),
         control_type: ControlType::Toggle,
         mqtt_topic: String::new(),
+        role: None,
         options: vec![option(tr("Off"), 0.0), option(tr("On"), 1.0)],
         confirm: false,
         hidden: false,
@@ -101,7 +102,11 @@ fn first_line(ui: &mut Ui, control: &mut ScreenControl) -> bool {
         let width = (ui.available_width() - 40.0).max(120.0);
         caption(ui, width, tr("MQTT Topic"), |ui| {
             let hint = example("physics_input_impuls/wiper");
-            text(ui, &mut control.mqtt_topic, &hint, None)
+            let topic = text(ui, &mut control.mqtt_topic, &hint, None);
+            if topic.changed() {
+                control.role = None;
+            }
+            topic
         });
         let name = if control.label.is_empty() {
             tr("function")
