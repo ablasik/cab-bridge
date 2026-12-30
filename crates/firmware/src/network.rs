@@ -238,7 +238,7 @@ impl<P: Platform> Desk<P> {
     }
 
     /// The address in the home network, unless the desk only tries it or left it.
-    fn home_address(&self) -> Option<Ipv4Addr> {
+    pub fn home_address(&self) -> Option<Ipv4Addr> {
         let setup = self.wifi.setup.as_ref();
         // In the setup network alone the radio calls itself connected.
         let settled = setup.is_none_or(|setup| setup.ends.is_some());

@@ -1,26 +1,28 @@
 //! Settings on the screen, for a desk without a phone or a computer beside it.
 
-use super::{Action, CARD, FOOT, PlaceInList, Screen, Scrolled, Sounder, TOP, moved};
+use super::parts::{Action, End, Focus, PlaceInList, Row, Scrolled, is_seen};
+use super::{CARD, FOOT, GAP, LEFT, Screen, Sounder, TOP, WIDE, moved};
 use crate::assets::{
-    ADJUST_24, GRID_24, LEVER_24, LEVER0, LEVER1, LEVER2, LIGHT_24, LINK_24, POWER_24, SOUND_24,
-    TURN_20, WIFI_24,
+    ADJUST_24, GAMEPAD_24, GLOBE_24, LEVER_24, LEVER0, LEVER0_DAY, LEVER1, LEVER1_DAY, LEVER2,
+    LEVER2_DAY, LIGHT_24, MODULE_24, POWER_24, SOUND_24, THEME_24, TURN_24, WIFI_24,
 };
-use crate::config::{Config, LEVERS, Language};
+use crate::config::{Config, LEVERS, Language, Theme};
 use crate::desk::{CalibrationError, Desk, Start};
-use crate::drawing::{ACCENT, BORDER, INK, Mask, SECONDARY, SUCCESS, Size, WARNING, area, label};
+use crate::drawing::{Mask, Size, area, label};
 use crate::feels::Feel;
 use crate::lever::{CalPoint, LeverConfig, LeverKind, Source};
 use crate::module::{ModuleId, ModuleSet, Place, Side};
 use crate::platform::Platform;
 use crate::shared::KnobAction;
 use crate::sound::Tune;
+use crate::text::{Glyphs, glyphs};
 use crate::time::Instant;
 use crate::units::Percent;
 use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-/// A line of the settings. The first four exist once per lever.
+/// A line of the settings. The first four exist once per lever, and stand together.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Item {
     Calibrate(usize),
@@ -29,6 +31,7 @@ enum Item {
     Feel(usize),
     Direction,
     Language,
+    Theme,
     Brightness,
     Volume,
     Lamps,
@@ -39,38 +42,80 @@ enum Item {
     Restart,
 }
 
+/// What belongs together in the list. The title of the page names it while the knob is there.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Section {
+    Lever(usize),
+    Screen,
+    Sound,
+    Buttons,
+    Desk,
+}
+
+impl Section {
+    fn title<P: Platform>(self, desk: &Desk<P>) -> String {
+        match self {
+            Self::Lever(number) => format!("{} {}", desk.say("Dźwignia", "Lever"), number + 1),
+            Self::Screen => desk.say("Ekran", "Screen").into(),
+            Self::Sound => desk.say("Dźwięk", "Sound").into(),
+            Self::Buttons => desk.say("Przyciski", "Buttons").into(),
+            Self::Desk => desk.say("Pulpit", "Desk").into(),
+        }
+    }
+}
+
 /// Lines for the levers in use and one more, so another lever can be added.
 fn items(config: &Config) -> Vec<Item> {
-    let used = || config.used().map(|used| used.number);
     let spare = config.levers.iter().position(Option::is_none);
-    let is_shown = |number: &usize| config.lever(*number).is_some() || Some(*number) == spare;
-    let mut all: Vec<Item> = used().map(Item::Calibrate).collect();
-    all.extend((0..LEVERS).filter(is_shown).map(Item::Module));
-    all.extend(used().map(Item::Kind));
-    all.extend(used().map(Item::Feel));
+    let mut all = Vec::new();
+    for number in 0..LEVERS {
+        if config.lever(number).is_some() {
+            all.extend([
+                Item::Calibrate(number),
+                Item::Module(number),
+                Item::Kind(number),
+                Item::Feel(number),
+            ]);
+        } else if Some(number) == spare {
+            all.push(Item::Module(number));
+        }
+    }
+    all.extend([Item::Language, Item::Theme, Item::Brightness, Item::Volume]);
+    all.extend(Tune::SONGS.map(Item::Song));
     all.extend([
         Item::Direction,
-        Item::Language,
-        Item::Brightness,
-        Item::Volume,
         Item::Lamps,
         Item::Glow,
-        Item::Gamepad,
         Item::Wifi,
+        Item::Gamepad,
+        Item::Restart,
     ]);
-    all.extend(Tune::SONGS.map(Item::Song));
-    all.push(Item::Restart);
     all
 }
 
 impl Item {
+    const fn section(self) -> Section {
+        match self {
+            Self::Calibrate(number)
+            | Self::Module(number)
+            | Self::Kind(number)
+            | Self::Feel(number) => Section::Lever(number),
+            Self::Language | Self::Theme | Self::Brightness => Section::Screen,
+            Self::Volume | Self::Song(_) => Section::Sound,
+            Self::Direction | Self::Lamps | Self::Glow => Section::Buttons,
+            Self::Wifi | Self::Gamepad | Self::Restart => Section::Desk,
+        }
+    }
+
     const fn icon(self) -> &'static Mask {
         match self {
             Self::Calibrate(_) | Self::Kind(_) => &LEVER_24,
-            Self::Module(_) => &LINK_24,
+            Self::Module(_) => &MODULE_24,
             Self::Feel(_) => &ADJUST_24,
-            Self::Direction => &TURN_20,
-            Self::Language | Self::Gamepad => &GRID_24,
+            Self::Direction => &TURN_24,
+            Self::Language => &GLOBE_24,
+            Self::Gamepad => &GAMEPAD_24,
+            Self::Theme => &THEME_24,
             Self::Brightness | Self::Lamps | Self::Glow => &LIGHT_24,
             Self::Volume | Self::Song(_) => &SOUND_24,
             Self::Wifi => &WIFI_24,
@@ -90,6 +135,7 @@ impl Item {
             | Self::Wifi
             | Self::Restart => true,
             Self::Language
+            | Self::Theme
             | Self::Brightness
             | Self::Volume
             | Self::Lamps
@@ -294,6 +340,13 @@ impl Screen {
                 };
                 None
             }
+            Item::Theme => {
+                config.theme = match config.theme {
+                    Theme::Dark => Theme::Light,
+                    Theme::Light => Theme::Dark,
+                };
+                None
+            }
             Item::Lamps => {
                 config.lamps.dim = !config.lamps.dim;
                 None
@@ -394,47 +447,24 @@ impl Screen {
     }
 
     pub(super) fn draw_settings<P: Platform>(&mut self, desk: &Desk<P>, sounder: &Sounder) {
-        self.clear_body();
+        self.canvas.clear_body();
+        let look = self.canvas.look();
         match self.settings.mode {
             Mode::Calibrate(calibration) => return self.draw_calibration(desk, calibration),
             Mode::Setup => {
                 self.draw_setup(desk, 108);
                 let hint = desk.say("Wciśnij gałkę, by wrócić", "Press the knob to go back");
-                return self.footer(hint, SECONDARY);
+                return self.canvas.footer(hint, look.secondary);
             }
             Mode::Browse | Mode::Edit(_) => {}
         }
-        let items = items(&desk.config);
-        let count = items.len();
-        let at = self.settings.place(&items);
-        let list = Scrolled::new(at, count);
         let edited = match self.settings.mode {
             Mode::Edit(choice) => Some(choice),
             Mode::Browse | Mode::Calibrate(_) | Mode::Setup => None,
         };
-        self.canvas.between(TOP, FOOT);
-        for (row, item) in items.iter().enumerate() {
-            let Some(top) = list.top(row) else {
-                continue;
-            };
-            let here = self.in_menu && row == at;
-            self.card(top, here);
-            let choice = edited.filter(|_| here);
-            let text = item_text(desk, sounder, *item, choice);
-            let y = top + CARD / 2;
-            let icon = if here { ACCENT } else { SECONDARY };
-            let ink = if choice.is_some() { ACCENT } else { INK };
-            self.canvas.draw(item.icon(), 25, y - 12, icon);
-            if here {
-                self.canvas.note("> ", 48, y);
-            }
-            self.canvas.text(&text, &label(61, y, 390, Size::S19, ink));
-        }
-        self.canvas.everywhere();
-        self.scroll_thumb(list);
-        let place = Some(PlaceInList { at, count });
+        let place = self.draw_items(desk, sounder, edited);
         let (first, second) = if let Some([polish, english]) = self.settings.notice {
-            return self.footer(desk.say(polish, english), WARNING);
+            return self.canvas.footer(desk.say(polish, english), look.warning);
         } else if edited.is_some() {
             (
                 Action::turn(desk.say("Zmień", "Change")),
@@ -447,13 +477,95 @@ impl Screen {
             )
         } else {
             let enter = Action::press(desk.say("Wejdź", "Enter"));
-            let hold = Action::hold(desk.say("Funkcje", "Controls"));
-            return self.actions(enter, hold, None);
+            let turn = Action::turn(desk.say("Zmień stronę", "Change page"));
+            return self.canvas.actions(&[enter, turn], None);
         };
-        self.actions(first, second, place);
+        self.canvas.actions(&[first, second], Some(place));
+    }
+
+    fn draw_items<P: Platform>(
+        &mut self,
+        desk: &Desk<P>,
+        sounder: &Sounder,
+        edited: Option<Choice>,
+    ) -> PlaceInList {
+        /// The name of a section above its first line.
+        const HEADING: i32 = 28;
+        let items = items(&desk.config);
+        let at = self.settings.place(&items);
+        let begins = |row: usize| {
+            let before = row.checked_sub(1).and_then(|before| items.get(before));
+            let section = items.get(row).map(|item| item.section());
+            section.filter(|section| before.is_none_or(|before| before.section() != *section))
+        };
+        let heights: Vec<i32> = (0..items.len())
+            .map(|row| CARD + GAP + if begins(row).is_some() { HEADING } else { 0 })
+            .collect();
+        let list = Scrolled::new(&heights, at);
+        let mut y = list.start();
+        // The name of a section stays above its lines, until the next one is near.
+        let mut top_section = None;
+        self.canvas.between(TOP, FOOT);
+        for (row, (item, height)) in items.iter().zip(&heights).enumerate() {
+            let top = y + height - CARD - GAP;
+            if let Some(section) = begins(row) {
+                if y < TOP {
+                    top_section = Some(section);
+                } else {
+                    if y < TOP + HEADING + CARD / 2 {
+                        top_section = None;
+                    }
+                    if y + HEADING <= FOOT {
+                        self.heading(y, &section.title(desk));
+                    }
+                }
+            }
+            y += height;
+            if !is_seen(top, CARD) {
+                continue;
+            }
+            let here = self.in_menu && row == at;
+            let choice = edited.filter(|_| here);
+            let focus = match (here, choice) {
+                (false, _) => Focus::Away,
+                (true, None) => Focus::Here,
+                (true, Some(_)) => Focus::Editing,
+            };
+            let [polish, english] = item_title(*item);
+            let title: Glyphs<48> = glyphs(desk.say(polish, english));
+            let value: Glyphs<48> = glyphs(&item_value(desk, sounder, *item, choice));
+            let row = Row {
+                icon: item.icon(),
+                title: &title,
+                value: &value,
+                live: false,
+                end: item_end(&desk.config, *item),
+            };
+            self.canvas.row(top, &row, focus);
+        }
+        if let Some(section) = top_section {
+            let paper = self.canvas.look().paper;
+            self.canvas.fill(area(LEFT, TOP, WIDE, HEADING), paper);
+            self.heading(TOP, &section.title(desk));
+        }
+        self.canvas.everywhere();
+        self.canvas.scroll_thumb(list);
+        PlaceInList {
+            at,
+            count: items.len(),
+        }
+    }
+
+    fn heading(&mut self, y: i32, text: &str) {
+        let color = self.canvas.look().secondary;
+        self.canvas
+            .text(text, &label(LEFT + 4, y + 14, WIDE, Size::S16, color));
     }
 
     fn draw_calibration<P: Platform>(&mut self, desk: &Desk<P>, calibration: Calibration) {
+        const PICTURE: usize = 74;
+        const TEXT: i32 = LEFT + 186;
+        const SPACE: i32 = WIDE - 186;
         let Calibration { number, step, .. } = calibration;
         let Some(lever) = desk.config.lever(number) else {
             return;
@@ -461,24 +573,29 @@ impl Screen {
         let total = steps_of(&calibration.before);
         let brake = lever.kind == LeverKind::Brake;
         // The released end of a brake is away from the driver, opposite to the braking end of a drive lever.
-        let picture = match (step, brake) {
-            (0, false) | (1, true) => &LEVER0,
-            (0, true) | (1, false) => &LEVER2,
-            _ => &LEVER1,
+        let [dark, light] = match (step, brake) {
+            (0, false) | (1, true) => [&LEVER0, &LEVER0_DAY],
+            (0, true) | (1, false) => [&LEVER2, &LEVER2_DAY],
+            _ => [&LEVER1, &LEVER1_DAY],
+        };
+        let picture = match desk.config.theme {
+            Theme::Dark => dark,
+            Theme::Light => light,
         };
         let [title, of] = [desk.say("Dźwignia", "Lever"), desk.say("Krok", "Step")];
         let title = format!("{title} {}    {of} {}/{total}", number + 1, step + 1);
         let ui = &mut self.canvas;
-        ui.picture(picture, 10, 94);
-        ui.text(&title, &label(185, 116, 280, Size::S19, SECONDARY));
-        let width = 280 / i32::try_from(total).unwrap_or(3);
-        for (part, x) in (0..total).zip((185..).step_by(usize::try_from(width).unwrap_or(1))) {
+        let look = ui.look();
+        ui.picture(picture, PICTURE, 94);
+        ui.text(&title, &label(TEXT, 106, SPACE, Size::S19, look.secondary));
+        let width = SPACE / i32::try_from(total).unwrap_or(3);
+        for (part, x) in (0..total).zip((TEXT..).step_by(usize::try_from(width).unwrap_or(1))) {
             let color = match part.cmp(&step) {
-                core::cmp::Ordering::Less => SUCCESS,
-                core::cmp::Ordering::Equal => ACCENT,
-                core::cmp::Ordering::Greater => BORDER,
+                core::cmp::Ordering::Less => look.success,
+                core::cmp::Ordering::Equal => look.accent,
+                core::cmp::Ordering::Greater => look.border,
             };
-            ui.round(area(x, 143, width - 5, 6), 3, color);
+            ui.round(area(x, 133, width - 5, 6), 3, color);
         }
         let instruction = match (step, brake) {
             (0, _) if lever.cruise_from_stop() => desk.say("Ustaw OFF", "Set OFF"),
@@ -489,7 +606,7 @@ impl Screen {
             (1, false) => desk.say("Ustaw pełną jazdę", "Apply full throttle"),
             (_, false) => desk.say("Ustaw położenie neutralne", "Move to neutral"),
         };
-        ui.text(instruction, &label(185, 185, 280, Size::S26, INK));
+        ui.text(instruction, &label(TEXT, 175, SPACE, Size::S26, look.ink));
         let help = if lever.centered_drive() {
             desk.say("Zero z obu ograniczników", "Auto zero from both stops")
         } else if step == 2 {
@@ -501,12 +618,16 @@ impl Screen {
             )
         };
         let notice = self.settings.notice;
-        let color = if notice.is_some() { WARNING } else { SECONDARY };
+        let color = if notice.is_some() {
+            look.warning
+        } else {
+            look.secondary
+        };
         let help = notice.map_or(help, |[polish, english]| desk.say(polish, english));
-        ui.text(help, &label(185, 226, 280, Size::S19, color));
+        ui.text(help, &label(TEXT, 214, SPACE, Size::S19, color));
         let store = Action::press(desk.say("Zapisz punkt", "Store point"));
         let cancel = Action::hold(desk.say("Anuluj", "Cancel"));
-        self.actions(store, cancel, None);
+        self.canvas.actions(&[store, cancel], None);
     }
 }
 
@@ -616,106 +737,117 @@ fn module_name<P: Platform>(desk: &Desk<P>, module: Option<ModuleId>) -> String 
     format!("{side} {number}")
 }
 
-fn kind_text<P: Platform>(desk: &Desk<P>, number: usize, choice: Option<Choice>) -> String {
+fn kind_text<P: Platform>(desk: &Desk<P>, number: usize, choice: Option<Choice>) -> &'static str {
     let lever = desk.config.lever(number);
     let kind = if let Some(Choice::Kind(kind)) = choice {
         Some(kind)
     } else {
         lever.map(|lever| lever.kind)
     };
-    let name = if kind == Some(LeverKind::Brake) {
+    if kind == Some(LeverKind::Brake) {
         desk.say("hamulec", "brake")
     } else if lever.is_some_and(LeverConfig::cruise_from_stop) {
         desk.say("tempomat", "cruise")
     } else {
         desk.say("jazda", "drive")
-    };
-    format!("{} {}: {name}", desk.say("Typ", "Type"), number + 1)
+    }
 }
 
-fn feel_text<P: Platform>(desk: &Desk<P>, number: usize, choice: Option<Choice>) -> String {
+fn feel_text<P: Platform>(desk: &Desk<P>, number: usize, choice: Option<Choice>) -> &'static str {
     let feel = if let Some(Choice::Feel(feel)) = choice {
         feel
     } else {
         let lever = desk.config.lever(number);
         lever.and_then(|lever| lever.haptics.feel)
     };
-    let name = feel.map_or_else(
+    feel.map_or_else(
         || desk.say("bez siły", "none"),
         |feel| desk.say(feel.table().polish, feel.table().english),
-    );
-    format!("{} {}: {name}", desk.say("Siła", "Force"), number + 1)
+    )
 }
 
-fn item_text<P: Platform>(
+/// The name of a line in both languages.
+const fn item_title(item: Item) -> [&'static str; 2] {
+    match item {
+        Item::Calibrate(_) => ["Kalibracja", "Calibration"],
+        Item::Module(_) => ["Moduł", "Module"],
+        Item::Kind(_) => ["Typ", "Type"],
+        Item::Feel(_) => ["Siła", "Force"],
+        Item::Direction => ["Kierunek", "Direction"],
+        // Found in both languages.
+        Item::Language => ["Język / Language"; 2],
+        Item::Theme => ["Motyw", "Theme"],
+        Item::Brightness => ["Jasność", "Brightness"],
+        Item::Volume => ["Głośność", "Volume"],
+        Item::Lamps => ["Lampki", "Lamps"],
+        Item::Glow => ["Nocna poświata", "Night glow"],
+        Item::Gamepad => ["Gamepad USB", "USB gamepad"],
+        Item::Wifi => ["Ustaw Wi-Fi", "Set up Wi-Fi"],
+        Item::Song(song) => [song.name(); 2],
+        Item::Restart => ["Uruchom ponownie", "Restart"],
+    }
+}
+
+fn item_end(config: &Config, item: Item) -> End {
+    match item {
+        Item::Calibrate(_) | Item::Wifi => End::Arrow,
+        Item::Glow => End::Switch(config.lamps.glow),
+        Item::Gamepad => End::Switch(config.gamepad),
+        Item::Module(_)
+        | Item::Kind(_)
+        | Item::Feel(_)
+        | Item::Direction
+        | Item::Language
+        | Item::Theme
+        | Item::Brightness
+        | Item::Volume
+        | Item::Lamps
+        | Item::Song(_)
+        | Item::Restart => End::Nothing,
+    }
+}
+
+fn item_value<P: Platform>(
     desk: &Desk<P>,
     sounder: &Sounder,
     item: Item,
     choice: Option<Choice>,
 ) -> String {
     let config = &desk.config;
-    let switch = |on| {
-        if on {
-            desk.say("wł.", "on")
-        } else {
-            desk.say("wył.", "off")
-        }
-    };
-    let module = || {
-        module_name(
-            desk,
-            match choice {
-                Some(Choice::Module(module)) => module,
-                _ => module_of(config, item),
-            },
-        )
-    };
-    match item {
+    let percent = |value: Percent| format!("{}%", value.get());
+    let value = match item {
         Item::Calibrate(number) => {
-            let text = desk.say("Kalibruj dźwignię", "Calibrate lever");
-            format!("{text} {}", number + 1)
+            if config.lever(number).is_some_and(LeverConfig::calibrated) {
+                desk.say("gotowa", "done")
+            } else {
+                desk.say("potrzebna", "needed")
+            }
         }
-        Item::Module(number) => {
-            let text = desk.say("Dźwignia", "Lever");
-            format!("{text} {}: {}", number + 1, module())
+        Item::Module(_) | Item::Direction => {
+            let module = if let Some(Choice::Module(module)) = choice {
+                module
+            } else {
+                module_of(config, item)
+            };
+            return module_name(desk, module);
         }
-        Item::Direction => format!("{}: {}", desk.say("Kierunek", "Direction"), module()),
         Item::Kind(number) => kind_text(desk, number, choice),
         Item::Feel(number) => feel_text(desk, number, choice),
-        // Found in both languages.
-        Item::Language => format!("Język / Language: {}", desk.say("polski", "English")),
-        Item::Brightness => {
-            let text = desk.say("Jasność ekranu", "Screen brightness");
-            format!("{text} {}%", config.brightness.get())
-        }
-        Item::Volume if config.volume == Percent::ZERO => {
-            desk.say("Głośność: cisza", "Volume: silent").into()
-        }
-        Item::Volume => {
-            let text = desk.say("Głośność", "Volume");
-            format!("{text} {}%", config.volume.get())
-        }
-        Item::Lamps if config.lamps.dim => desk.say("Lampki: ciemne", "Lamps: dim").into(),
-        Item::Lamps => desk.say("Lampki: jasne", "Lamps: bright").into(),
-        Item::Glow => {
-            let text = desk.say("Poświata przycisków", "Glow of the buttons");
-            format!("{text} {}", switch(config.lamps.glow))
-        }
-        Item::Gamepad => {
-            let text = desk.say("Gamepad USB", "USB gamepad");
-            format!("{text} {}", switch(config.gamepad))
-        }
-        Item::Wifi => desk.say("Ustaw Wi-Fi", "Set up Wi-Fi").into(),
-        Item::Song(song) => {
-            let text = if sounder.player.playing(song) {
-                desk.say("Zatrzymaj", "Stop")
-            } else {
-                desk.say("Zagraj", "Play")
-            };
-            format!("{text} {}", song.name())
-        }
-        Item::Restart => desk.say("Uruchom ponownie", "Restart").into(),
-    }
+        Item::Language => desk.say("polski", "English"),
+        Item::Theme => match config.theme {
+            Theme::Dark => desk.say("ciemny", "dark"),
+            Theme::Light => desk.say("jasny", "light"),
+        },
+        Item::Brightness => return percent(config.brightness),
+        Item::Volume if config.volume == Percent::ZERO => desk.say("cisza", "silent"),
+        Item::Volume => return percent(config.volume),
+        Item::Lamps if config.lamps.dim => desk.say("ciemne", "dim"),
+        Item::Lamps => desk.say("jasne", "bright"),
+        Item::Song(song) if sounder.player.playing(song) => desk.say("zatrzymaj", "stop"),
+        Item::Song(_) => desk.say("zagraj", "play"),
+        Item::Glow | Item::Gamepad | Item::Wifi | Item::Restart => "",
+    };
+    value.into()
 }
 
 #[cfg(test)]

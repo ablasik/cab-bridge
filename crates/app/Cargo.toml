@@ -16,6 +16,7 @@ cab-bridge-brand = { path = "../brand" }
 cab-bridge-diagnostics = { path = "../diagnostics" }
 cab-bridge-firmware = { path = "../firmware" }
 cab-bridge-scene = { path = "../scene" }
+cab-bridge-simulator = { path = "../simulator" }
 cab-bridge-ui = { path = "../ui" }
 directories = "6.0.0"
 eframe = { version = "0.38", default-features = false, features = ["wgpu", "accesskit", "wayland", "x11", "clipboard", "links"] }
@@ -23,7 +24,6 @@ egui = { version = "0.38", default-features = false }
 egui-lucide = "0.2.10"
 egui-wgpu = "0.38"
 jiff = "1.1.1"
-resvg = { version = "0.50", default-features = false, features = ["text"] }
 rfd = "0.18.0"
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
@@ -42,6 +42,7 @@ wgpu = { version = "30", default-features = false, features = ["static-dxc"] }
 winresource = "0.1"
 
 [dev-dependencies]
+resvg = { version = "0.50", default-features = false }
 image = { version = "0.25", default-features = false, features = ["png"] }
 fancy-regex = "0.22.0"
 egui_kittest = { version = "0.38", features = ["wgpu", "eframe", "snapshot"] }

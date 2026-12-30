@@ -4,10 +4,8 @@ use std::collections::HashMap;
 use std::io::{Read, Write};
 use std::net::{Shutdown, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, AtomicU16, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
-
-use cab_bridge::models::same_value;
 
 /// A value the app sent.
 struct Sent {
@@ -29,6 +27,7 @@ struct Session {
     /// What the game reports, sent again to a client that subscribes.
     outputs: HashMap<String, f32>,
     subscribed: Vec<String>,
+    heard: Option<Listener>,
 }
 
 pub struct Game {
@@ -36,11 +35,29 @@ pub struct Game {
     session: Arc<Mutex<Session>>,
     running: Option<Arc<AtomicBool>>,
     hangs: Arc<AtomicBool>,
+    heard: Option<Listener>,
+}
+
+/// Held while a process starts or a port is opened: on macOS a process can inherit a port that is just being opened, and
+/// keeps it.
+pub static START: Mutex<()> = Mutex::new(());
+
+/// Hears every value that the app sends.
+pub type Listener = Arc<dyn Fn(&str, f32) + Send + Sync>;
+
+fn lock<T>(what: &Mutex<T>) -> MutexGuard<'_, T> {
+    what.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 fn open(port: u16) -> std::io::Result<TcpListener> {
-    let _one = crate::START.lock().unwrap();
+    let _one = lock(&START);
     TcpListener::bind(("127.0.0.1", port))
+}
+
+impl Default for Game {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl Game {
@@ -50,27 +67,49 @@ impl Game {
         static NEXT: AtomicU16 = AtomicU16::new(0);
         let first = 10_000 + (std::process::id() % 200) as u16 * 100;
         let mut ports = std::iter::repeat_with(|| first + NEXT.fetch_add(1, Ordering::Relaxed));
-        let port = ports.find(|p| open(*p).is_ok());
+        let port = ports.find(|p| open(*p).is_ok()).unwrap_or(first);
+        Self::on(port)
+    }
+
+    /// The real game uses 1883.
+    pub fn on(port: u16) -> Self {
         Self {
-            port: port.unwrap(),
+            port,
             session: Arc::default(),
             running: None,
             hangs: Arc::default(),
+            heard: None,
         }
+    }
+
+    #[must_use]
+    pub fn heard_by(mut self, listener: Listener) -> Self {
+        self.heard = Some(listener);
+        self
     }
 
     pub fn port(&self) -> u16 {
         self.port
     }
 
+    /// # Panics
+    /// When another program has the port.
     pub fn start(&mut self) {
-        let forbidden = self.session.lock().unwrap().forbidden.take();
-        *self.session.lock().unwrap() = Session {
+        let started = self.try_start();
+        assert!(started.is_ok(), "{started:?}");
+    }
+
+    /// # Errors
+    /// When another program has the port, such as the real game.
+    pub fn try_start(&mut self) -> std::io::Result<()> {
+        let forbidden = lock(&self.session).forbidden.take();
+        *lock(&self.session) = Session {
             forbidden,
+            heard: self.heard.clone(),
             ..Default::default()
         };
-        let listener = open(self.port).unwrap();
-        listener.set_nonblocking(true).unwrap();
+        let listener = open(self.port)?;
+        listener.set_nonblocking(true)?;
         let running = Arc::new(AtomicBool::new(true));
         self.running = Some(Arc::clone(&running));
         let (session, hangs) = (Arc::clone(&self.session), Arc::clone(&self.hangs));
@@ -79,13 +118,20 @@ impl Game {
             while running.load(Ordering::Relaxed) {
                 if let Ok((socket, _)) = listener.accept() {
                     number += 1;
-                    socket.set_nonblocking(false).unwrap();
+                    if socket.set_nonblocking(false).is_err() {
+                        continue;
+                    }
                     let (session, hangs) = (Arc::clone(&session), Arc::clone(&hangs));
                     std::thread::spawn(move || serve(socket, number, &session, &hangs));
                 }
                 std::thread::sleep(Duration::from_millis(5));
             }
         });
+        Ok(())
+    }
+
+    pub const fn runs(&self) -> bool {
+        self.running.is_some()
     }
 
     /// Back to the main menu: the broker is gone.
@@ -93,7 +139,7 @@ impl Game {
         if let Some(running) = self.running.take() {
             running.store(false, Ordering::Relaxed);
         }
-        if let Some(client) = self.session.lock().unwrap().client.take() {
+        if let Some(client) = lock(&self.session).client.take() {
             // The app may have closed it already.
             drop(client.shutdown(Shutdown::Both));
         }
@@ -106,13 +152,13 @@ impl Game {
     }
 
     pub fn report(&self, topic: &str, value: f32) {
-        let mut s = self.session.lock().unwrap();
+        let mut s = lock(&self.session);
         s.outputs.insert(topic.into(), value);
         s.send(topic, value);
     }
 
     pub fn last(&self, topic: &str) -> Option<f32> {
-        let s = self.session.lock().unwrap();
+        let s = lock(&self.session);
         s.received
             .iter()
             .rev()
@@ -122,7 +168,7 @@ impl Game {
 
     /// Values the game got on this topic since `from`.
     pub fn since(&self, from: Instant, topic: &str) -> Vec<f32> {
-        let s = self.session.lock().unwrap();
+        let s = lock(&self.session);
         let all = s
             .received
             .iter()
@@ -132,7 +178,7 @@ impl Game {
 
     /// Topics the game got anything on since `from`.
     pub fn topics(&self, from: Instant) -> Vec<String> {
-        let s = self.session.lock().unwrap();
+        let s = lock(&self.session);
         let all = s.received.iter().filter(|r| r.at >= from);
         let mut topics: Vec<_> = all.map(|r| r.topic.clone()).collect();
         topics.sort();
@@ -140,6 +186,10 @@ impl Game {
         topics
     }
 
+    /// Waits for a value.
+    ///
+    /// # Panics
+    /// When it does not come in time.
     pub fn expect(&self, topic: &str, value: f32, limit_ms: u64) -> Duration {
         let start = Instant::now();
         let limit = Duration::from_millis(limit_ms);
@@ -155,8 +205,11 @@ impl Game {
     }
 
     /// From now on nothing above 0 may come on this topic, None ends it.
+    ///
+    /// # Panics
+    /// When it is not so.
     pub fn forbid(&self, topic: Option<&str>) {
-        let mut s = self.session.lock().unwrap();
+        let mut s = lock(&self.session);
         s.forbidden = topic.map(String::from);
         let violations = std::mem::take(&mut s.violations);
         drop(s);
@@ -165,14 +218,14 @@ impl Game {
 
     /// When the first value came on this topic after `from`.
     pub fn first(&self, from: Instant, topic: &str) -> Option<Instant> {
-        let s = self.session.lock().unwrap();
+        let s = lock(&self.session);
         let mut all = s.received.iter();
         all.find(|r| r.at >= from && r.topic == topic).map(|r| r.at)
     }
 
     /// Forget all but the last value of each topic.
     pub fn trim(&self) {
-        let mut s = self.session.lock().unwrap();
+        let mut s = lock(&self.session);
         let mut seen = std::collections::HashSet::new();
         let mut kept: Vec<_> = std::mem::take(&mut s.received);
         kept.reverse();
@@ -182,6 +235,9 @@ impl Game {
     }
 
     /// The value is `value` and stays so.
+    ///
+    /// # Panics
+    /// When it is not so.
     pub fn stays(&self, topic: &str, value: f32, ms: u64) {
         let start = Instant::now();
         assert_eq!(self.last(topic), Some(value), "{topic}");
@@ -189,8 +245,62 @@ impl Game {
         let other = self
             .since(start, topic)
             .into_iter()
-            .find(|v| !same_value((*v).into(), value.into()));
+            .find(|v| v.to_bits() != value.to_bits());
         assert_eq!(other, None, "{topic} did not stay at {value}");
+    }
+}
+
+/// A vehicle that is good enough to see its lamps and gauges move: it follows the levers and the direction, and knows its
+/// values by the ends of their names, so it fits most vehicles.
+impl Game {
+    /// Reports what changed since the last call.
+    pub fn drive(&self) {
+        self.trim();
+        let mut s = lock(&self.session);
+        for topic in s.subscribed.clone() {
+            let value = s.answer(&topic);
+            if s.outputs.insert(topic.clone(), value) != Some(value) {
+                s.send(&topic, value);
+            }
+        }
+    }
+}
+
+impl Session {
+    /// The last value the app sent on a topic with this end.
+    fn sent(&self, end: &str) -> Option<f32> {
+        let mut all = self.received.iter().rev();
+        all.find(|sent| sent.topic.ends_with(end))
+            .map(|sent| sent.value)
+    }
+
+    fn answer(&self, topic: &str) -> f32 {
+        // The combined lever brakes below 0, the train brake has steps up to 5 or 8.
+        let lever = self.sent("drive_handle").unwrap_or(0.0);
+        let brake = self.sent("main_brake").unwrap_or(0.0) / 5.0;
+        let braking = brake.max(-lever).clamp(0.0, 1.0);
+        let direction = self.sent("direction_rq").unwrap_or(2.0);
+        let is = |on: bool| f32::from(u8::from(on));
+        let pressed = |end| is(self.sent(end).unwrap_or(0.0) > 0.0);
+        let name = topic.rsplit('/').next().unwrap_or(topic);
+        match name {
+            "pipe_pressure" => 5.0 * (1.0 - braking * 0.7),
+            "supply_pressure" => 8.4,
+            "supply_voltage" => 3300.0,
+            "battery_voltage" => 24.0,
+            "direction_forward" => is(direction > 0.0 && direction < 2.0),
+            "direction_neutral" => is(direction >= 2.0),
+            "direction_backward" | "direction_reverse" => is(direction < 0.0),
+            "spring_brake_active" => pressed("springbrake_on"),
+            "shunting_mode" => pressed("shunting_mode_rq"),
+            "door_left_allowed" | "doors_left_lamp" => pressed("door_left"),
+            "door_right_allowed" | "doors_right_lamp" => pressed("door_right"),
+            "etcs_ack_light" => pressed("etcs_ack_button"),
+            _ if name.contains("brakecyl") || name.contains("brake_cylinder") => 4.0 * braking,
+            _ if name.starts_with("shp") => pressed("security_system_button"),
+            _ if name.starts_with("motor") => 400.0 * lever.max(0.0),
+            _ => 0.0,
+        }
     }
 }
 
@@ -202,12 +312,17 @@ impl Drop for Game {
 
 impl Session {
     fn publish(&mut self, packet: &Packet) {
-        let (topic, end) = packet.text(0);
-        let value = f32::from_le_bytes(packet.body[end..].try_into().expect("a raw float"));
+        let Text { text: topic, end } = packet.text(0);
+        let Some(value) = packet.body[end..].first_chunk().copied() else {
+            panic!("{topic} is no raw float");
+        };
+        let value = f32::from_le_bytes(value);
         if value > 0.0 && self.forbidden.as_ref() == Some(&topic) {
             self.violations.push(value);
         }
-        crate::trace::add(format!("game: {topic} {value}"));
+        if let Some(heard) = &self.heard {
+            heard(&topic, value);
+        }
         self.received.push(Sent {
             at: Instant::now(),
             topic,
@@ -219,7 +334,7 @@ impl Session {
         let body = &packet.body;
         let (mut at, mut topics) = (2, Vec::new());
         while at < body.len() {
-            let (topic, end) = packet.text(at);
+            let Text { text: topic, end } = packet.text(at);
             topics.push(topic);
             at = end + 1; // the QoS
         }
@@ -262,6 +377,12 @@ struct Packet {
     body: Vec<u8>,
 }
 
+/// A string of a packet, and where it ends.
+struct Text {
+    text: String,
+    end: usize,
+}
+
 impl Packet {
     fn read(socket: &mut TcpStream) -> std::io::Result<Self> {
         let mut byte = [0u8; 1];
@@ -282,13 +403,13 @@ impl Packet {
     }
 
     /// The string at `at`, and where it ends.
-    fn text(&self, at: usize) -> (String, usize) {
+    fn text(&self, at: usize) -> Text {
         let body = &self.body;
         let end = at + 2 + usize::from(u16::from_be_bytes([body[at], body[at + 1]]));
-        (
-            String::from_utf8_lossy(&body[at + 2..end]).into_owned(),
+        Text {
+            text: String::from_utf8_lossy(&body[at + 2..end]).into_owned(),
             end,
-        )
+        }
     }
 }
 
@@ -303,7 +424,7 @@ fn talk(
             std::thread::sleep(Duration::from_millis(10));
         }
         let packet = Packet::read(socket)?;
-        let mut s = session.lock().unwrap();
+        let mut s = lock(session);
         // A broker ends the old connection of a client that connects again (MQTT 3.1.1, 3.1.4-2). After a hang the
         // buffers of the old ones are still full.
         if number < s.newest {

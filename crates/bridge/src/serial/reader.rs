@@ -8,6 +8,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
+use crate::commands::serial::virtual_desk;
 use crate::events::{ControllerStatePayload, Event, SerialConnectionPayload};
 use crate::models::{AXIS_MAX, ControllerState, Language, axis_at};
 use crate::mqtt;
@@ -438,7 +439,10 @@ impl SerialReader {
     /// The desk tells its Wi-Fi password over the cable. What comes over Wi-Fi changes nothing.
     fn learn_key(&self, key: &str) {
         let mut s = self.app.lock();
-        let cable = s.serial_port.as_deref().is_some_and(|p| p != wifi::HOST);
+        let cable = s
+            .serial_port
+            .as_deref()
+            .is_some_and(|p| p != wifi::HOST && virtual_desk(p).is_none());
         if !cable || s.user_settings.desk_key.as_deref() == Some(key) {
             return;
         }

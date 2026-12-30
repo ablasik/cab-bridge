@@ -6,7 +6,7 @@
 //! was stored for the boards before the motors, whose raw values came from another sensor: it keeps its settings, but not
 //! its range.
 
-use crate::config::{Config, LEVERS, Language, Layout};
+use crate::config::{Config, LEVERS, Language, Layout, Theme};
 use crate::feels::Feel;
 use crate::lever::{Emergency, Haptics, LeverConfig, LeverKind, Raw, Source, Zone};
 use crate::module::ModuleId;
@@ -46,6 +46,7 @@ mod id {
     pub const GLOW: u8 = 10;
     pub const ASSIGNED: u8 = 11;
     pub const VOLUME: u8 = 12;
+    pub const THEME: u8 = 13;
     /// And the number of the lever.
     pub const LEVER: u8 = 32;
 }
@@ -108,6 +109,7 @@ pub fn write(config: &Config, count: u32) -> Option<Image> {
         (id::DIM_LAMPS, config.lamps.dim.into()),
         (id::GLOW, config.lamps.glow.into()),
         (id::VOLUME, config.volume.get()),
+        (id::THEME, (config.theme == Theme::Light).into()),
         (id::ASSIGNED, config.assigned.into()),
         (id::LANGUAGE, (config.language == Language::English).into()),
         (id::DIRECTION, direction.map_or(0, Source::number)),
@@ -232,6 +234,13 @@ impl Stored {
             id::DIM_LAMPS => config.lamps.dim = value != 0,
             id::GLOW => config.lamps.glow = value != 0,
             id::VOLUME => config.volume = Percent::new(value).ok_or(Unknown)?,
+            id::THEME => {
+                config.theme = if value == 0 {
+                    Theme::Dark
+                } else {
+                    Theme::Light
+                };
+            }
             id::ASSIGNED => config.assigned = value != 0,
             id::LANGUAGE => {
                 config.language = if value == 0 {

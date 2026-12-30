@@ -1,34 +1,20 @@
 //! Live values of the levers, lamps and gauges, beside the whole desk.
 
+use cab_bridge::models::Severity;
 use cab_bridge_scene::{Light, Rgb, Side};
 use cab_bridge_ui as kit;
 use egui::{Color32, Sense, Stroke, Ui, vec2};
 
-use crate::controller::Lever;
+use crate::desk_buttons::name_of;
 use crate::i18n::tr;
-use crate::lcd::{Lcd, Monitor};
-use crate::lever::TRAVEL;
 use crate::page::{Content, Cx};
-use crate::twin;
+use crate::readout::decimal;
+use crate::twin::{self, Gauge};
 use crate::widgets::side_name;
 use cab_bridge_ui::note;
 
 #[derive(Default)]
-pub struct Telemetry {
-    monitor: Monitor,
-}
-
-fn stored<'a>(cx: &Cx<'a>, lever: Option<usize>) -> Option<&'a Lever> {
-    cx.v.config.as_ref()?.levers.get(lever?)
-}
-
-/// The angle of a lever as the list shows it, positive away from the middle towards full.
-fn angle(cx: &Cx<'_>, side: Side, part: f32) -> f32 {
-    let lever = stored(cx, twin::lever(cx.v, side));
-    let brake = lever.map_or(side == Side::Brake, |l| l.brake);
-    let way = if brake { -1.0 } else { 1.0 };
-    way * (part - 0.5) * TRAVEL
-}
+pub struct Telemetry;
 
 /// The place of a lever from 0 to 1, None without a connected desk.
 fn position(cx: &Cx<'_>, side: Side) -> Option<f32> {
@@ -41,25 +27,39 @@ fn levers(ui: &mut Ui, cx: &Cx<'_>) {
         for (side, ui) in Side::ALL.into_iter().zip(columns) {
             note(ui, side_name(side));
             let part = position(cx, side);
-            let value = part.map_or_else(
-                || "—".to_owned(),
-                |part| {
-                    let angle = crate::number::degrees(angle(cx, side, part).into());
-                    format!("{angle} · {}", kit::percent(part))
-                },
-            );
+            let lever = twin::lever(cx.v, side).filter(|_| part.is_some());
+            let value = lever.and_then(|lever| crate::levers::value(cx, lever));
+            let value = value.unwrap_or_else(|| "—".to_owned());
             ui.label(kit::strong(value));
             kit::bar(ui, part.unwrap_or(0.0));
         }
     });
 }
 
-/// The height of a row of lamps with their numbers.
-const ROW: f32 = 46.0;
+/// The gauges of the vehicle in the game.
+fn gauges(ui: &mut Ui, gauges: &[Gauge]) {
+    let p = kit::Palette::get();
+    for gauge in gauges {
+        let color = match gauge.severity {
+            Severity::Normal => p.ink,
+            Severity::Warning => p.warning,
+            Severity::Critical => p.danger,
+        };
+        ui.add_space(12.0);
+        kit::ends(
+            ui,
+            |ui| note(ui, &gauge.name),
+            |ui| {
+                let value = decimal(gauge.value.clone(), crate::i18n::language());
+                ui.label(kit::strong(value).color(color))
+            },
+        );
+        kit::bar(ui, gauge.part);
+    }
+}
 
-fn lamps(ui: &mut Ui, cx: &Cx<'_>, lights: &[Light]) {
-    // The desk is dark whatever the theme of the window is, like the picture of its screen above.
-    let p = cab_bridge_brand::DARK;
+/// The lamps that are on now, by name. The model beside shows where they are.
+fn lamps(ui: &mut Ui, lights: &[Light]) {
     let count = format!("{} / {}", lights.len(), twin::RINGS.len());
     kit::ends(
         ui,
@@ -67,59 +67,30 @@ fn lamps(ui: &mut Ui, cx: &Cx<'_>, lights: &[Light]) {
         |ui| ui.label(kit::strong(count)),
     );
     ui.add_space(4.0);
-    let connected = twin::connected(cx.v);
-    let pressed = if connected {
-        twin::pressed(cx.v)
-    } else {
-        Vec::new()
-    };
-    let size = vec2(ui.available_width(), 3.0 * ROW + 2.0 * kit::PADDING);
-    let (field, _) = ui.allocate_exact_size(size, Sense::hover());
-    ui.painter()
-        .rect_filled(field, kit::FRAME, kit::rgb(p.page));
-    let inside = field.shrink(kit::PADDING);
-    let width = inside.width() / 6.0;
-    for (line, rings) in twin::RINGS.chunks(6).enumerate() {
-        let row = inside.min + vec2(0.0, line as f32 * ROW);
-        for (i, n) in rings.iter().enumerate() {
-            let centre = row + vec2(width * (i as f32 + 0.5), 14.0);
-            let light = lights.iter().find(|l| l.button == *n);
-            let fill = if pressed.contains(n) {
-                kit::rgb(p.primary)
-            } else {
-                kit::rgb(p.hover)
-            };
-            let border = match light {
-                Some(light) => {
-                    let Rgb { r, g, b } = light.color;
-                    let color = Color32::from_rgb(r, g, b);
-                    let glow = Color32::from_rgba_unmultiplied(r, g, b, 70);
-                    ui.painter().circle_filled(centre, 16.0, glow);
-                    color
-                }
-                None => kit::rgb(p.line),
-            };
-            let stroke = Stroke::new(3.0, border);
-            ui.painter().circle(centre, 10.5, fill, stroke);
-            ui.painter().text(
-                centre + vec2(0.0, 22.0),
-                egui::Align2::CENTER_CENTER,
-                n,
-                egui::FontId::proportional(cab_bridge_ui::size::SMALL),
-                kit::rgb(p.ink),
-            );
-        }
+    if lights.is_empty() {
+        return note(ui, tr("All off"));
+    }
+    for light in lights {
+        ui.horizontal(|ui| {
+            let Rgb { r, g, b } = light.color;
+            let (place, _) = ui.allocate_exact_size(vec2(22.0, 22.0), Sense::hover());
+            // On the dark cap of the desk, so a white lamp shows on a light panel too.
+            let cap = kit::rgb(cab_bridge_brand::DARK.page);
+            ui.painter().circle_filled(place.center(), 10.0, cap);
+            let ring = Stroke::new(2.5, Color32::from_rgb(r, g, b));
+            ui.painter().circle_stroke(place.center(), 5.5, ring);
+            ui.label(name_of(light.button, true));
+        });
     }
 }
 
 impl Content for Telemetry {
     fn show(&mut self, ui: &mut egui::Ui, cx: &mut Cx<'_>) {
         levers(ui, cx);
-        ui.add_space(12.0);
-        let width = ui.available_width();
-        self.monitor.show(ui, Lcd::driving(cx.v), width);
-        ui.add_space(16.0);
-        lamps(ui, cx, &twin::dashboard_of(cx.v).lights);
+        let dashboard = twin::dashboard_of(cx.v);
+        gauges(ui, &dashboard.gauges);
+        ui.add_space(20.0);
+        lamps(ui, &dashboard.lights);
         ui.add_space(8.0);
         let from_desk = twin::live(cx.v).is_some_and(|l| l.lights.is_some());
         note(
@@ -170,7 +141,7 @@ mod tests {
             picture(&mut window, &format!("twin-{theme}"));
             assert!(matches!(
                 window.state().desk.lcd().map(|l| &l.face),
-                Some(Face::Driving(_))
+                Some(Face::Vehicle(_))
             ));
         }
     }

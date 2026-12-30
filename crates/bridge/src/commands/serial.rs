@@ -1,3 +1,4 @@
+use std::net::{SocketAddr, TcpStream};
 use std::sync::Mutex;
 use std::sync::atomic::Ordering;
 use std::time::Duration;
@@ -18,6 +19,11 @@ use crate::state::{AppState, Bridge};
 pub fn list_serial_ports() -> Result<Vec<String>> {
     let ports = serialport::available_ports().map_err(BridgeError::Ports)?;
     Ok(ports.into_iter().map(|p| p.port_name).collect())
+}
+
+/// The virtual desk of the window is at an address of this computer instead of a port.
+pub fn virtual_desk(port: &str) -> Option<SocketAddr> {
+    port.parse().ok()
 }
 
 /// The port of the only Raspberry Pi that is plugged in. macOS lists each one twice.
@@ -86,7 +92,13 @@ pub fn serial_reconnect(
 }
 
 fn open(port: &str, baud: u32, key: Option<&str>) -> Result<Box<dyn reader::Link>> {
-    Ok(if port == wifi::HOST {
+    Ok(if let Some(address) = virtual_desk(port) {
+        let socket = TcpStream::connect(address).and_then(wifi::WifiStream::new);
+        Box::new(socket.map_err(|e| BridgeError::Open {
+            port: port.into(),
+            source: e.into(),
+        })?)
+    } else if port == wifi::HOST {
         Box::new(wifi::connect(key)?)
     } else {
         Box::new(open_serial(port, baud)?)
@@ -105,12 +117,15 @@ pub fn attach(source: Box<dyn reader::Link>, port: String, baud: u32, app: &Brid
     s.serial_connected = true;
     s.serial_port = Some(port.clone());
     s.serial_cancel = Some(cancel);
-    s.user_settings.last_serial = Some(settings::SerialConfig {
-        port: port.clone(),
-        baud,
-    });
-    s.user_settings.auto_connect = true;
-    s.try_save_settings();
+    // The virtual desk is gone after the next start.
+    if virtual_desk(&port).is_none() {
+        s.user_settings.last_serial = Some(settings::SerialConfig {
+            port: port.clone(),
+            baud,
+        });
+        s.user_settings.auto_connect = true;
+        s.try_save_settings();
+    }
     // Under the lock, or the news of a reader that fails at once could come first.
     app.emit(&Event::Serial(SerialConnectionPayload {
         connected: true,
@@ -145,8 +160,7 @@ fn never_block(port: &Port) {
 
 fn open_serial(port: &str, baud: u32) -> Result<Port> {
     // Validate port exists
-    let ports = serialport::available_ports().map_err(BridgeError::Ports)?;
-    if !ports.iter().any(|p| p.port_name == port) {
+    if !list_serial_ports()?.iter().any(|p| p == port) {
         return Err(BridgeError::NoPort(port.into()));
     }
 
@@ -161,17 +175,7 @@ fn open_serial(port: &str, baud: u32) -> Result<Port> {
     #[cfg(unix)]
     never_block(&serial_port);
 
-    // Toggle DTR to reset Pico's CDC state (handles stale sessions / crash recovery).
-    if let Err(e) = serial_port.write_data_terminal_ready(false) {
-        tracing::warn!(cause = %e, "The controller was not reset");
-    }
-    std::thread::sleep(Duration::from_millis(50));
-    serial_port
-        .write_data_terminal_ready(true)
-        .map_err(|source| BridgeError::Dtr {
-            port: port.into(),
-            source,
-        })?;
+    reset(&mut serial_port, port)?;
 
     // Clear OS buffer. The reader thread does its own warmup flush
     // to discard stale CDC data (see reader::SerialReader::run).
@@ -182,11 +186,28 @@ fn open_serial(port: &str, baud: u32) -> Result<Port> {
     Ok(serial_port)
 }
 
+/// Toggle DTR to reset Pico's CDC state (handles stale sessions / crash recovery).
+fn reset(serial_port: &mut Port, port: &str) -> Result {
+    if let Err(e) = serial_port.write_data_terminal_ready(false) {
+        tracing::warn!(cause = %e, "The controller was not reset");
+    }
+    std::thread::sleep(Duration::from_millis(50));
+    serial_port
+        .write_data_terminal_ready(true)
+        .map_err(|source| BridgeError::Dtr {
+            port: port.into(),
+            source,
+        })
+}
+
 pub fn serial_disconnect(app: &Bridge) {
     // Persist intent: user explicitly disconnected → don't auto-connect on next launch
+    let virtual_one = app.lock().serial_port.as_deref().and_then(virtual_desk);
     close(app, |s| {
-        s.user_settings.auto_connect = false;
-        s.try_save_settings();
+        if virtual_one.is_none() {
+            s.user_settings.auto_connect = false;
+            s.try_save_settings();
+        }
     });
 }
 

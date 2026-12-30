@@ -1,7 +1,7 @@
 //! The settings page and the interface of the CabBridge app, over HTTP.
 
 use crate::buttons::{Buttons, MAX_LAMPS};
-use crate::config::{Config, LEVERS, Language, Layout};
+use crate::config::{Config, LEVERS, Language, Layout, Theme};
 use crate::curve::{CurveSettings, ForceCurve};
 use crate::desk::{CalibrationError, Desk, Start};
 use crate::feels::Feel;
@@ -449,6 +449,13 @@ impl<P: Platform> Visit<'_, P> {
                     form.problem = Some("Brightness and volume are 0 to 100");
                 }
             }
+        }
+        if self.request.has("lightTheme") {
+            next.theme = if self.request.is_on("lightTheme") {
+                Theme::Light
+            } else {
+                Theme::Dark
+            };
         }
         if self.request.has("dimLamps") {
             next.lamps.dim = self.request.is_on("dimLamps");

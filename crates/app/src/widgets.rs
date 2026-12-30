@@ -1,6 +1,6 @@
 //! Pieces that know the desk and the vehicles. What only draws is a component of crates/ui.
 
-use cab_bridge::serial::wifi;
+use cab_bridge::serial::{settings_page, wifi};
 use cab_bridge_scene::Side;
 use cab_bridge_ui as kit;
 use egui::Ui;
@@ -30,10 +30,12 @@ pub fn controller_hint(v: &View) -> String {
 pub fn controller_button(ui: &mut Ui, v: &View) {
     let open = |ui: &mut Ui| kit::button(ui, tr("Open"), kit::Button::Normal);
     if ui.add_enabled_ui(v.port.is_some(), open).inner.clicked() {
-        let host = if v.wireless() {
-            wifi::HOST
+        let host = if let Some(page) = v.port.as_deref().and_then(settings_page::virtual_page) {
+            page.to_string()
+        } else if v.wireless() {
+            wifi::HOST.to_owned()
         } else {
-            "192.168.7.1"
+            "192.168.7.1".to_owned()
         };
         ui.ctx()
             .open_url(egui::OpenUrl::new_tab(format!("http://{host}")));

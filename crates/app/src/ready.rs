@@ -158,7 +158,7 @@ fn game_step(v: &View, profile: &ControllerProfile, sending: bool) -> Option<Ste
 fn remark(problem: Option<Problem>) -> Option<Step> {
     match problem? {
         Problem::Unreachable => Some(say(tr(
-            "You can drive, but the desk cannot report its faults here. Windows 10 has no driver for its USB network: connect over Wi-Fi to see them.",
+            "You can drive, but the desk cannot report its faults over this cable. Connect over Wi-Fi to see them.",
         ))),
         Problem::OldFirmware => Some(update_firmware()),
         Problem::OldApp => Some(say(tr(

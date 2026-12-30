@@ -97,8 +97,9 @@ pub struct Nav {
     /// The profile to open in the editor, None for a new one.
     pub edited: Option<String>,
     pub log_open: bool,
-    /// The settings page asked for the demo.
-    pub start_demo: bool,
+    /// The settings page asked to start or to end the virtual desk.
+    pub virtual_desk: Option<bool>,
+    pub virtual_runs: bool,
     pub notice: Option<Notice>,
     /// The event to open in the diagnostics.
     pub event: Option<EventId>,

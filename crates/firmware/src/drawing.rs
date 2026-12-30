@@ -1,10 +1,12 @@
 //! Drawing into the picture of the display. Colours are in the byte order of the panel, so the picture goes out as it is.
 
 use crate::assets::{COVERAGE, FONT_16, FONT_19, FONT_22, FONT_26, FONT_32, FONT_48};
+use crate::config::Theme;
 use crate::picture::{HEIGHT, WIDTH};
 use crate::text::{POLISH, POLISH_LETTERS, glyphs};
+use crate::whole;
 use alloc::vec::Vec;
-use cab_bridge_brand::DARK;
+use cab_bridge_brand::{DARK, LIGHT, Palette};
 
 /// RGB565, high byte first.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -36,20 +38,73 @@ impl Color {
     }
 }
 
+/// Red, green and blue of a pixel of the picture, for its copies on a computer.
+pub fn channels(pixel: u16) -> [u8; 3] {
+    let pixel = u16::from_be(pixel);
+    let scaled = |value: u16, most: u16| u8::try_from(value * 255 / most).unwrap_or(u8::MAX);
+    [
+        scaled(pixel >> 11, 31),
+        scaled(pixel >> 5 & 63, 63),
+        scaled(pixel & 31, 31),
+    ]
+}
+
 pub const BLACK: Color = Color::rgb(0);
 pub const WHITE: Color = Color::rgb(0xFF_FFFF);
-pub const PAPER: Color = Color::rgb(DARK.page);
-pub const SURFACE: Color = Color::rgb(DARK.card);
-pub const BORDER: Color = Color::rgb(DARK.line);
-pub const FOCUS: Color = Color::rgb(DARK.chosen);
-/// What is live or chosen on the desk.
-pub const ACCENT: Color = Color::rgb(DARK.live);
-pub const INK: Color = Color::rgb(DARK.ink);
-pub const SECONDARY: Color = Color::rgb(DARK.dim);
-pub const QUIET: Color = Color::rgb(DARK.edge);
-pub const WARNING: Color = Color::rgb(DARK.warning);
-pub const DANGER: Color = Color::rgb(DARK.danger);
-pub const SUCCESS: Color = Color::rgb(DARK.success);
+
+/// The colours of one theme.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Look {
+    pub paper: Color,
+    /// A card, and the bar with the pages.
+    pub surface: Color,
+    pub border: Color,
+    /// The chosen card.
+    pub focus: Color,
+    /// What is live or chosen on the desk, as an area or a line.
+    pub accent: Color,
+    pub on_accent: Color,
+    /// The same as a text or an icon.
+    pub live: Color,
+    pub ink: Color,
+    pub secondary: Color,
+    pub quiet: Color,
+    pub warning: Color,
+    pub danger: Color,
+    pub on_danger: Color,
+    pub success: Color,
+}
+
+impl Look {
+    const fn new(p: &Palette, live: u32) -> Self {
+        Self {
+            paper: Color::rgb(p.page),
+            surface: Color::rgb(p.card),
+            border: Color::rgb(p.line),
+            focus: Color::rgb(p.chosen),
+            accent: Color::rgb(p.live),
+            on_accent: Color::rgb(p.on_live),
+            live: Color::rgb(live),
+            ink: Color::rgb(p.ink),
+            secondary: Color::rgb(p.dim),
+            quiet: Color::rgb(p.edge),
+            warning: Color::rgb(p.warning),
+            danger: Color::rgb(p.danger),
+            on_danger: Color::rgb(p.page),
+            success: Color::rgb(p.success),
+        }
+    }
+
+    pub const fn of(theme: Theme) -> &'static Self {
+        static NIGHT: Look = Look::new(&DARK, DARK.live);
+        // Amber letters cannot be read on white.
+        static DAY: Look = Look::new(&LIGHT, LIGHT.warning);
+        match theme {
+            Theme::Dark => &NIGHT,
+            Theme::Light => &DAY,
+        }
+    }
+}
 
 /// A letter or an icon: four bits for each pixel, two in a byte.
 #[derive(Debug, Clone, Copy)]
@@ -207,6 +262,7 @@ pub struct Canvas {
     trace: Trace,
     /// The lines that can be drawn on: a list goes on above and below its place.
     lines: core::ops::Range<usize>,
+    look: &'static Look,
 }
 
 /// The part of `from..from + length` that lies within `0..end`.
@@ -225,6 +281,7 @@ impl Canvas {
             pixels,
             trace: Trace::default(),
             lines: 0..HEIGHT,
+            look: Look::of(Theme::Dark),
         })
     }
 
@@ -275,8 +332,12 @@ impl Canvas {
             self.line(line, columns.clone()).fill(color.0);
         }
         if let Some(written) = &mut self.trace.0 {
+            let lines = self.lines.clone();
+            let line = |y: i32| usize::try_from(y).is_ok_and(|y| lines.contains(&y));
             let inside = |at: i32, from: i32, length: i32| (from..from + length).contains(&at);
-            written.retain(|text| !(inside(text.x, x, w) && inside(text.y, y, h)));
+            let gone =
+                |text: &Written| inside(text.x, x, w) && inside(text.y, y, h) && line(text.y);
+            written.retain(|text| !gone(text));
         }
     }
 
@@ -291,16 +352,45 @@ impl Canvas {
         let radius = radius.min(w / 2).min(h / 2);
         self.fill(area(x, y + radius, w, h - 2 * radius), color);
         for line in 0..radius {
-            // Whole pixels whose middle lies within the circle, counted in halves.
-            let up = 2 * (radius - line) - 1;
-            let inside = |step: &i32| {
-                let side = 2 * (radius - step) - 1;
-                side * side + up * up <= 4 * radius * radius
+            // How far the middle of a pixel is from the middle of the circle.
+            let far = |step: i32| (radius - step) as f32 - 0.5;
+            // The pixels on the edge are mixed with what is below them, in 15 steps.
+            let covered = |step: i32| {
+                let distance = libm::hypotf(far(step), far(line));
+                whole(((radius as f32 - distance + 0.5) * 15.0).clamp(0.0, 15.0))
             };
-            let cut = (0..radius).find(inside).unwrap_or(radius);
-            self.fill(area(x + cut, y + line, w - 2 * cut, 1), color);
-            self.fill(area(x + cut, y + h - 1 - line, w - 2 * cut, 1), color);
+            let full = (0..radius).find(|step| covered(*step) == 15);
+            let cut = full.unwrap_or(radius);
+            for y in [y + line, y + h - 1 - line] {
+                self.fill(area(x + cut, y, w - 2 * cut, 1), color);
+                for step in 0..cut {
+                    let part = u8::try_from(covered(step)).unwrap_or(0);
+                    self.mix(x + step, y, color, part);
+                    self.mix(x + w - 1 - step, y, color, part);
+                }
+            }
         }
+    }
+
+    /// `part` of 15 parts of a colour on a pixel.
+    fn mix(&mut self, x: i32, y: i32, color: Color, part: u8) {
+        if part == 0 {
+            return;
+        }
+        for line in self.rows(y, 1) {
+            for pixel in self.line(line, clip(x, 1, WIDTH)) {
+                *pixel = Color(*pixel).blend(color, part).0;
+            }
+        }
+    }
+
+    /// A switch of a setting, `y` is its middle.
+    pub fn switch(&mut self, x: i32, y: i32, on: bool) {
+        let look = self.look;
+        let back = if on { look.accent } else { look.quiet };
+        self.round(area(x, y - 11, 40, 22), 11, back);
+        let knob = if on { x + 21 } else { x + 3 };
+        self.round(area(knob, y - 8, 16, 16), 8, look.surface);
     }
 
     pub fn draw(&mut self, shape: &Mask, x: i32, y: i32, color: Color) {
@@ -323,6 +413,19 @@ impl Canvas {
                 }
             }
         }
+    }
+
+    pub const fn look(&self) -> &'static Look {
+        self.look
+    }
+
+    pub const fn use_theme(&mut self, theme: Theme) {
+        self.look = Look::of(theme);
+    }
+
+    /// How wide a text is in this size.
+    pub fn width(text: &[u8], size: Size) -> i32 {
+        size.font().width(text)
     }
 
     pub fn text(&mut self, text: &str, label: &Label) {

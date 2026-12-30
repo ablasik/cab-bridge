@@ -88,6 +88,17 @@ impl Chosen {
         )
     }
 
+    fn value(&self) -> String {
+        if self.off {
+            tr("Off").to_owned()
+        } else if let Some(word) = self.readout.word {
+            tr(word).to_owned()
+        } else {
+            let value = self.readout.value.clone();
+            value.unwrap_or_else(|| "—".into())
+        }
+    }
+
     fn axis(&self) -> Option<&AxisMapping> {
         let index = self.index;
         self.axes.iter().find(|a| usize::from(a.index) == index)
@@ -95,6 +106,10 @@ impl Chosen {
 
     /// None for a vehicle and a desk without levers.
     fn of(cx: &Cx<'_>) -> Option<Self> {
+        Self::at(cx, cx.nav.lever)
+    }
+
+    fn at(cx: &Cx<'_>, wanted: usize) -> Option<Self> {
         let v = cx.v;
         let mut axes = cx.draft.profile(v).map_or(Vec::new(), |p| p.axes.clone());
         axes.retain(|a| a.index != KNOB_AXIS);
@@ -113,7 +128,7 @@ impl Chosen {
         indexes.dedup();
         let index = *indexes
             .iter()
-            .find(|i| **i == cx.nav.lever)
+            .find(|i| **i == wanted)
             .or_else(|| indexes.first())?;
         let axis = axes.iter().find(|a| usize::from(a.index) == index);
         let lever = config.and_then(|c| c.levers.get(index));
@@ -178,17 +193,17 @@ fn problem(status: LeverStatus) -> Option<&'static str> {
     })
 }
 
+/// Where a lever is, in the words of its page. None for a desk without it.
+pub fn value(cx: &Cx<'_>, lever: usize) -> Option<String> {
+    let chosen = Chosen::at(cx, lever).filter(|chosen| chosen.index == lever)?;
+    Some(chosen.value())
+}
+
 impl Levers {
     fn position(ui: &mut Ui, chosen: &Chosen) {
         let p = Palette::get();
         let r = &chosen.readout;
-        let value = if chosen.off {
-            tr("Off").to_owned()
-        } else if let Some(word) = r.word {
-            tr(word).to_owned()
-        } else {
-            r.value.clone().unwrap_or_else(|| "—".into())
-        };
+        let value = chosen.value();
         ui.add_space(16.0);
         let value = kit::strong(value).color(p.warning);
         kit::ends(
@@ -230,7 +245,7 @@ impl Levers {
                 ui,
                 tr("The settings of the desk are not reachable"),
                 tr(
-                    "The levers still work. Windows 10 has no driver for the USB network of the desk: connect over Wi-Fi there.",
+                    "The levers still work, but this cable carries no settings. Connect over Wi-Fi to change them.",
                 ),
             );
         }

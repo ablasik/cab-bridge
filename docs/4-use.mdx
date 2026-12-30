@@ -7,8 +7,8 @@
 3. In SimRail turn on **External input** in the control options and restart the session.
 4. Open **Vehicles**, select a profile and choose **Use this profile**. **Desk** shows the next step.
 
-Use **Settings → Start demo** to try the interface offline. Close SimRail, disconnect the desk and save or undo profile changes first.
-The demo shares its simulated inputs between the views and ends when a real connection opens.
+Use **Settings → Virtual desk → Start** to try everything without a desk: the real firmware runs in the window. Click the buttons
+and knobs of the picture, or use the controls below it. Its simple game can be switched off, for the calibration and the tests.
 
 Vehicle assignments and LCD visibility or order are saved together. Calibration belongs to the controller. Apply a haptic curve separately with the game closed.
 A new force profile brings its own emergency zone. Check it before driving.
@@ -221,12 +221,12 @@ Restore it before changing vehicles. It is not stored in flash. Disconnecting th
 
 ## Screen and MENU knob
 
-The 480 × 320 screen starts on Controls. Press MENU to select a function, turn to move the highlight,
-then press to operate it. The list scrolls with the highlight. The footer shows the selected position and
-the number of available functions. The icons by the hints mean turn (arrows), press (concentric
-circles), and hold (clock). The five marks under the heading show the current page.
+The 480 × 320 screen starts on Controls. The bar on the left shows the five pages, the current one in amber. Turn MENU to go
+through them, and press to enter a page. Then the icon of the page is no longer filled, and turning moves the highlight in the
+list. The line at the bottom says what the knob does now: turn (arrows), press (concentric circles) and hold (clock). Beside it
+stands the place in the list. The signs beside the title are green while CabBridge and the home network are connected.
 
-Set opens a value selector. Toggle switches a function on or off. Pulse sends a momentary command.
+Set opens a value selector. Toggle switches a function on or off. Press sends a momentary command.
 Once set, the displayed value is the last command from CabBridge. SimRail does not report it back.
 An amber arrow marks a command that needs confirmation.
 
@@ -242,7 +242,7 @@ The functions on the Controls page are set in the CabBridge editor under Screen.
 switching off a safety system ask first. Emergency brake and SHP/CA acknowledge are not there on
 purpose: they need a real button.
 
-Cab gauges and lamps stay on the simulator monitor. Desk faults and short messages temporarily replace the illustrated header.
+Cab gauges and lamps stay on the simulator monitor. Desk faults and short messages temporarily replace the title.
 Physical button lamps still follow the profile. The buzzer sounds a steady tone for SHP and a broken one for CA.
 Four short notes report
 a new fault once after three seconds. Each input has its own timer. If SHP or CA takes priority, the fault tone
@@ -252,10 +252,10 @@ Christmas" and "Play Jingle Bells" stand there too, SHP and CA end a song. More 
 | Page     | Shows                                                                                                                                        |
 | -------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | Controls | vehicle functions in profile order, value selection and command confirmation                                                                 |
-| Status   | levers, headlight knob, link to CabBridge, Wi-Fi, lamp supply                                                                             |
+| Status   | links to CabBridge and Wi-Fi, levers, lamp supply, headlight knob, password of the desk or version of the firmware |
 | Levers   | state, motor and its temperature for every lever                                                                                             |
 | Buttons  | every button                                                                                                                                 |
-| Settings | calibration, lever types, modules and feels, brightness of the screen, volume, bright or dim lamps, glow, USB gamepad, Wi-Fi, songs, restart |
+| Settings | for each lever calibration, module, type and feel; language, dark or light theme, brightness; volume, songs; direction, bright or dim lamps, glow; Wi-Fi, USB gamepad, restart |
 
 ## Settings and updates
 

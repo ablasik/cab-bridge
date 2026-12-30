@@ -8,6 +8,8 @@ use cab_bridge_scene::{Light, Pose, Rgb, Side};
 use cab_bridge_ui::rgb;
 use egui::Color32;
 
+use cab_bridge_firmware::config::Theme;
+
 use crate::controller::{LeverStatus, Live, Source};
 use crate::lever::TRAVEL;
 use crate::live::View;
@@ -16,7 +18,6 @@ use crate::live::View;
 pub const RINGS: [u8; 18] = [
     3, 4, 5, 8, 10, 7, 6, 11, 60, 61, 62, 63, 2, 1, 0, 38, 37, 36,
 ];
-const GREY: Color32 = rgb(0x67_72_84);
 
 pub fn color(of: LampColor) -> Color32 {
     match of {
@@ -78,6 +79,14 @@ pub fn lever(v: &View, side: Side) -> Option<usize> {
     side.of(levers(v))
 }
 
+/// The colours of the screen of the desk.
+pub fn theme(v: &View) -> Theme {
+    match v.config.as_ref().map(|c| c.theme) {
+        Some(1) => Theme::Light,
+        _ => Theme::Dark,
+    }
+}
+
 /// Where a lever stands from 0 to 1, or None without a usable reading.
 pub fn position(v: &View, index: usize) -> Option<f32> {
     let lever = v.config.as_ref().and_then(|c| c.levers.get(index));
@@ -133,20 +142,12 @@ pub struct Gauge {
     pub name: String,
     pub value: String,
     pub part: f32,
-    pub color: Color32,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Lamp {
-    pub name: String,
-    pub on: bool,
-    pub color: Color32,
+    pub severity: Severity,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Dashboard {
     pub lights: Vec<Light>,
-    pub lamps: Vec<Lamp>,
     pub gauges: Vec<Gauge>,
 }
 
@@ -184,28 +185,13 @@ pub fn dashboard(
             Some(light(button, color))
         })
         .collect();
-    // SHP and CA take a row of their own.
-    let big_first = leds.first().is_some_and(|l| l.mqtt_topic.contains("shp"));
-    let lamps = leds
-        .iter()
-        .take(if big_first { 8 } else { 6 })
-        .map(|l| Lamp {
-            name: l.name.clone(),
-            on: on(&l.mqtt_topic),
-            color: color(l.color),
-        })
-        .collect();
     let gauges = profile
         .map_or(&[][..], |p| &p.gauges)
         .iter()
         .take(3)
         .map(|g| gauge(g, sim.and_then(|s| s.gauges.get(&g.mqtt_topic).copied())))
         .collect();
-    Dashboard {
-        lights,
-        lamps,
-        gauges,
-    }
+    Dashboard { lights, gauges }
 }
 
 fn gauge(g: &DashboardGauge, value: Option<f64>) -> Gauge {
@@ -215,7 +201,7 @@ fn gauge(g: &DashboardGauge, value: Option<f64>) -> Gauge {
             name,
             value: "—".into(),
             part: 0.0,
-            color: GREY,
+            severity: Severity::Normal,
         };
     };
     let zone = g
@@ -232,11 +218,7 @@ fn gauge(g: &DashboardGauge, value: Option<f64>) -> Gauge {
         name,
         value: format!("{v:.*} {}", usize::from(g.decimals), g.unit),
         part: crate::number::narrow(part),
-        color: color(match zone.map(|z| z.severity) {
-            Some(Severity::Critical) => LampColor::Red,
-            Some(Severity::Warning) => LampColor::Yellow,
-            _ => LampColor::Green,
-        }),
+        severity: zone.map_or_default(|z| z.severity),
     }
 }
 
@@ -327,14 +309,13 @@ mod tests {
         );
         let d = dashboard(Some(&p), Some(&s), Some(1 << 63));
         assert_eq!(d.lights.iter().map(|l| l.button).collect::<Vec<_>>(), [63]);
-        assert!(d.lamps[0].on);
         let g = &d.gauges[0];
         assert_eq!(
-            (g.value.as_str(), g.part, g.color),
+            (g.value.as_str(), g.part, g.severity),
             (
                 "3.8 bar",
                 crate::number::narrow(3.8 / 6.0),
-                color(LampColor::Red)
+                Severity::Critical
             )
         );
         assert_eq!(

@@ -12,7 +12,7 @@ use egui::{Align, Layout, Ui, vec2};
 use crate::about::{About, VERSION};
 use crate::i18n::{Language, tr};
 use crate::live::BAUD;
-use crate::page::{Content, Cx, Page};
+use crate::page::{Content, Cx};
 use crate::prefs::Theme;
 use crate::widgets::{self};
 use cab_bridge_ui::{INSET, line};
@@ -119,7 +119,7 @@ impl Settings {
                 cx.link.set_bridge_mode(mode);
             }
         });
-        demo(ui, cx);
+        virtual_desk(ui, cx);
         let version = std::format!("v{VERSION}");
         kit::setting_row(ui, None, "CabBridge", Some(&version), |ui| {
             if kit::button(ui, tr("About"), kit::Button::Normal).clicked() {
@@ -153,10 +153,13 @@ impl Settings {
         let value = value.unwrap_or_default();
         // The last port stays listed when it is unplugged, so its name is visible.
         let mut listed: Vec<&str> = Vec::new();
-        for port in found
-            .iter()
-            .map(String::as_str)
-            .chain([value.as_str(), wifi::HOST])
+        // Wi-Fi first, where nobody has to scroll for it. macOS lists each port twice, and "tty" waits for a modem.
+        let ports = found.iter().map(String::as_str);
+        let ports = ports.filter(|port| !port.starts_with("/dev/tty."));
+        for port in [wifi::HOST]
+            .into_iter()
+            .chain(ports)
+            .chain([value.as_str()])
         {
             if !port.is_empty() && !listed.contains(&port) {
                 listed.push(port);
@@ -246,18 +249,19 @@ impl Settings {
     }
 }
 
-fn demo(ui: &mut Ui, cx: &mut Cx<'_>) {
-    let available = !cx.draft.dirty() && cx.v.port.is_none() && !cx.v.game;
+fn virtual_desk(ui: &mut Ui, cx: &mut Cx<'_>) {
+    let runs = cx.nav.virtual_runs;
+    let available = runs || cx.v.port.is_none();
     let hint = if available {
-        tr("Explore the digital twin with simulated inputs.")
+        tr("Runs the firmware of the desk in this window. Click through it without the hardware.")
     } else {
-        tr("Disconnect the desk and SimRail and save any profile changes first.")
+        tr("Disconnect the desk first.")
     };
-    kit::setting_row(ui, None, tr("Local demo"), Some(hint), |ui| {
+    kit::setting_row(ui, None, tr("Virtual desk"), Some(hint), |ui| {
         ui.add_enabled_ui(available, |ui| {
-            if kit::button(ui, tr("Start demo"), kit::Button::Normal).clicked() {
-                cx.nav.start_demo = true;
-                cx.nav.go(Page::Desk);
+            let label = tr(if runs { "End" } else { "Start" });
+            if kit::button(ui, label, kit::Button::Normal).clicked() {
+                cx.nav.virtual_desk = Some(!runs);
             }
         });
     });
@@ -272,6 +276,8 @@ struct PortChoice<'a> {
 fn port_name(port: &str) -> String {
     if port == wifi::HOST {
         "Wi-Fi".to_owned()
+    } else if serial::virtual_desk(port).is_some() {
+        tr("Virtual desk").to_owned()
     } else {
         port.to_owned()
     }
@@ -293,6 +299,7 @@ mod tests {
     use egui_kittest::kittest::Queryable as _;
 
     use super::*;
+    use crate::page::Page;
     use crate::testing::{Language, picture, window};
 
     #[test]
@@ -336,7 +343,7 @@ mod tests {
     }
 
     #[test]
-    fn the_demo_needs_a_free_app_and_about_shows_the_licences() {
+    fn about_shows_the_licences() {
         let mut window = window(Language::English, Page::Settings);
         window.get_by_label("About").click();
         window.run();
@@ -377,15 +384,9 @@ mod tests {
             v.game = false;
         });
         window.run();
-        picture(&mut window, "settings-demo");
+        picture(&mut window, "settings-free");
         window.set_size(egui::vec2(1024.0, 600.0));
         window.run();
         picture(&mut window, "settings-small");
-        window.get_by_label("Start demo").scroll_to_me();
-        window.run();
-        window.get_by_label("Start demo").click();
-        window.run();
-        assert!(window.state().demo.is_on());
-        assert_eq!(window.state().nav.page, Page::Desk);
     }
 }

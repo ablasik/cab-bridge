@@ -1,7 +1,7 @@
 //! What the app reads, crates/app/src/controller.rs.
 
 use super::letters;
-use crate::config::Config;
+use crate::config::{Config, Theme};
 use crate::desk::{Desk, VERSION};
 use crate::feels::Feel;
 use crate::http::{self, Response, Status};
@@ -25,6 +25,8 @@ struct ConfigJson {
     layout: u8,
     gamepad: u8,
     brightness: u8,
+    /// 0 dark, 1 light.
+    theme: u8,
     dim_lamps: u8,
     glow: u8,
     volume: u8,
@@ -92,6 +94,7 @@ pub fn config<P: Platform>(desk: &Desk<P>) -> Response {
         layout: config.layout as u8,
         gamepad: config.gamepad.into(),
         brightness: config.brightness.get(),
+        theme: (config.theme == Theme::Light).into(),
         dim_lamps: config.lamps.dim.into(),
         glow: config.lamps.glow.into(),
         volume: config.volume.get(),

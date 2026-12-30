@@ -91,6 +91,12 @@ impl View {
         problem(self.config.as_ref(), self.live.as_ref(), silent)
     }
 
+    /// The desk that runs in this window.
+    pub fn is_virtual(&self) -> bool {
+        let port = self.port.as_deref();
+        port.and_then(serial::virtual_desk).is_some()
+    }
+
     pub fn wireless(&self) -> bool {
         self.port.as_deref() == Some(wifi::HOST)
     }
@@ -105,7 +111,8 @@ impl View {
         self.heard.is_some()
     }
 
-    /// For the demo and the tests: a frame came in just now.
+    /// For the tests: a frame came in just now.
+    #[cfg(test)]
     pub fn hear_a_frame(&mut self) {
         self.heard = Some(Instant::now());
     }
@@ -350,7 +357,9 @@ impl Link {
 }
 
 pub fn there(port: &str) -> bool {
-    port == wifi::HOST || serial::list_serial_ports().is_ok_and(|all| all.iter().any(|p| p == port))
+    port == wifi::HOST
+        || serial::virtual_desk(port).is_some()
+        || serial::list_serial_ports().is_ok_and(|all| all.iter().any(|p| p == port))
 }
 
 /// Whether the window looks different after it. The desk sends 125 frames a second, most of them like the one before, and the poll

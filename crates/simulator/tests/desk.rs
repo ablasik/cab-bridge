@@ -2,7 +2,8 @@
 #![expect(clippy::indexing_slicing, reason = "a test ends at its first fault")]
 
 use cab_bridge_firmware::buttons::Buttons;
-use cab_bridge_firmware::config::Layout;
+use cab_bridge_firmware::config::{Layout, Theme};
+use cab_bridge_firmware::drawing::channels;
 use cab_bridge_firmware::hardware::LampPower;
 use cab_bridge_firmware::http::Status;
 use cab_bridge_firmware::lever::{LeverKind, Position};
@@ -209,7 +210,7 @@ fn a_long_list_scrolls_with_the_chosen_function() {
             .filter(|i| screen.contains(names[*i]))
             .collect()
     };
-    assert_eq!(shown(&mut desk), [0, 1, 2, 3], "{}", desk.screen());
+    assert_eq!(shown(&mut desk), [0, 1, 2, 3, 4], "{}", desk.screen());
     for (at, name) in names.iter().enumerate().skip(1) {
         tell(&mut desk);
         desk.turn_menu(1);
@@ -220,7 +221,7 @@ fn a_long_list_scrolls_with_the_chosen_function() {
             assert_eq!(shown(&mut desk), [2, 3, 4, 5, 6], "{screen}");
         }
     }
-    assert_eq!(shown(&mut desk), [4, 5, 6, 7], "{}", desk.screen());
+    assert_eq!(shown(&mut desk), [3, 4, 5, 6, 7], "{}", desk.screen());
 }
 
 #[test]
@@ -230,7 +231,7 @@ fn a_lever_is_calibrated_on_the_screen() {
     assert!(desk.screen().contains("Settings"));
     desk.push_menu(60);
     assert!(
-        desk.screen().contains("> Calibrate lever 1"),
+        desk.screen().contains(">Calibration done"),
         "{}",
         desk.screen()
     );
@@ -279,6 +280,96 @@ fn the_display_shows_the_whole_picture() {
         let screen = desk.station.screen().unwrap();
         let wrong = screen.canvas().pixels().iter().zip(&shown);
         assert_eq!(wrong.filter(|(a, b)| a != b).count(), 0);
+    }
+}
+
+/// The picture of the screen as a file, for a look at it: `PICTURES=folder`.
+fn picture(desk: &mut Whole, name: &str) {
+    let Some(folder) = std::env::var_os("PICTURES") else {
+        return;
+    };
+    let Some(screen) = desk.station.screen() else {
+        return;
+    };
+    let mut file = b"P6 480 320 255\n".to_vec();
+    for pixel in screen.canvas().pixels() {
+        file.extend(channels(*pixel));
+    }
+    let file_name = std::path::Path::new(&folder).join(name);
+    let written = std::fs::write(file_name.with_extension("ppm"), file);
+    assert!(written.is_ok(), "{written:?}");
+}
+
+/// Every page and question in both themes. Nothing of one theme stays when the other one is chosen.
+#[test]
+fn every_page_is_drawn_in_both_themes() {
+    let mut desk = ready();
+    let play = |desk: &mut Whole| {
+        for line in [
+            "$M,0,p,0,,Battery on",
+            "$M,1,p,0,on,Cab active",
+            "$M,2,p,1,,Lower panto",
+            "$M,3,e,0,?,Lights",
+            "$M,4,e,1,Front,Pantographs",
+            "$M,5,p,0,off,Wipers",
+            "$S,5",
+        ] {
+            desk.hear(line);
+        }
+        desk.go(100);
+    };
+    let mut corners = Vec::new();
+    for theme in [Theme::Dark, Theme::Light] {
+        desk.station.desk().config.theme = theme;
+        let mut show = |desk: &mut Whole, name: &str| {
+            desk.go(100);
+            picture(desk, &format!("{theme:?}-{name}"));
+            let pixels = desk.station.screen().unwrap().canvas().pixels();
+            corners.push([pixels[0], pixels[479], pixels[319 * 480 + 479]]);
+        };
+        show(&mut desk, "waiting");
+        play(&mut desk);
+        show(&mut desk, "controls");
+        desk.push_menu(60);
+        desk.turn_menu(1);
+        play(&mut desk);
+        show(&mut desk, "chosen");
+        desk.turn_menu(3);
+        desk.push_menu(60);
+        play(&mut desk);
+        show(&mut desk, "value");
+        desk.push_menu(900);
+        desk.turn_menu(-2);
+        desk.push_menu(60);
+        play(&mut desk);
+        show(&mut desk, "confirm");
+        desk.push_menu(900);
+        desk.push_menu(900);
+        desk.go(4000);
+        for page in ["status", "levers", "buttons", "settings"] {
+            desk.turn_menu(1);
+            show(&mut desk, page);
+        }
+        desk.push_menu(60);
+        show(&mut desk, "calibration");
+        desk.push_menu(60);
+        show(&mut desk, "calibrating");
+        desk.push_menu(900);
+        desk.turn_menu(3);
+        desk.push_menu(60);
+        show(&mut desk, "force");
+        desk.push_menu(900);
+        desk.turn_menu(30);
+        show(&mut desk, "end");
+        desk.turn_menu(-30);
+        desk.push_menu(900);
+        desk.turn_menu(-9);
+        desk.go(100);
+    }
+    let (dark, light) = corners.split_at(corners.len() / 2);
+    for (pictures, other) in [(dark, light), (light, dark)] {
+        assert!(pictures.iter().all(|corners| *corners == pictures[0]));
+        assert!(pictures[0].iter().zip(&other[0]).all(|(a, b)| a != b));
     }
 }
 

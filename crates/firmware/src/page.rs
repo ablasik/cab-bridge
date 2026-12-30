@@ -1,6 +1,6 @@
 //! The settings page as HTML, made here and swapped into the browser by htmx.
 
-use crate::config::{Config, LEVERS, Language, Layout, PANEL_LEVERS};
+use crate::config::{Config, LEVERS, Language, Layout, PANEL_LEVERS, Theme};
 use crate::desk::VERSION;
 use crate::lever::Source;
 use crate::module::ModuleId;
@@ -356,6 +356,11 @@ impl Page<'_> {
             (choice(0, config.lamps.dim.into(), self.t("Bright")))
             (choice(1, config.lamps.dim.into(), self.t("Dim")))
         };
+        let light = u8::from(config.theme == Theme::Light);
+        let themes = html! {
+            (choice(0, light, self.t("Dark")))
+            (choice(1, light, self.t("Light")))
+        };
         let brightness = Level {
             title: "Screen brightness",
             help: None,
@@ -374,6 +379,7 @@ impl Page<'_> {
         };
         html! {
             (self.item("Direction buttons", Some("Lever modules are counted from the control module, as set on their switch MODULE NO."), &Self::select("direction", &modules)))
+            (self.item("Screen theme", None, &Self::select("lightTheme", &themes)))
             (self.level(&brightness))
             (self.level(&volume))
             (self.item("Button lamps", None, &Self::select("dimLamps", &lamps)))

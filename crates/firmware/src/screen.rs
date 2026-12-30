@@ -1,14 +1,11 @@
 //! Diagnostics and settings on the 3.5 inch screen of the modular desk. Runs on core 0.
 
 use crate::alerts::{Searching, emergency_lost, fault_kinds};
-use crate::assets::{ALERT_24, LIGHT_24, NIGHT};
+use crate::assets::{ADJUST_24, ALERT_24, CAB_24, GRID_24, LEVER_24, LIGHT_24, PULSE_24};
 use crate::buttons::Buttons;
-use crate::config::Language;
+use crate::config::{Language, Theme};
 use crate::desk::Desk;
-use crate::drawing::{
-    ACCENT, Area, BLACK, BORDER, Canvas, Color, DANGER, FOCUS, INK, PAPER, QUIET, SECONDARY,
-    SURFACE, Size, WARNING, WHITE, area, label,
-};
+use crate::drawing::{BLACK, Canvas, Color, Mask, Size, WHITE, area, label};
 use crate::lever::Position;
 use crate::picture::{ChangedTiles, HEIGHT, WIDTH};
 use crate::platform::{Platform, Tone};
@@ -20,26 +17,33 @@ use crate::time::{Duration, Instant, Rhythm, millis, seconds, since};
 use crate::units::Percent;
 use alloc::string::String;
 
+mod parts;
 mod readings;
 mod settings;
 mod vehicle;
 mod warnings;
 
-pub use readings::percent;
-pub use vehicle::{VehicleRow, VehicleRows};
+use parts::{Action, Signs};
 
-/// Below the line on top, and the line at the bottom.
-const TOP: i32 = 62;
-const FOOT: i32 = 282;
+pub use readings::percent;
+pub use vehicle::{Functions, Question, VehicleRow, VehicleRows};
+
 const W: i32 = 480;
 const H: i32 = 320;
-/// Distance of the lines of a page.
-const ROW: i32 = 43;
-/// A card of a list, and how far it is to the next one.
-const CARD: i32 = 46;
-const STEP: i32 = CARD + 6;
-/// Between the first card and the line on top, and below the last one.
-const EDGE: i32 = 4;
+/// The bar with the pages on the left, and what stands beside it.
+const RAIL: i32 = 58;
+const LEFT: i32 = RAIL + 10;
+const WIDE: i32 = 398;
+const RIGHT: i32 = LEFT + WIDE;
+/// Below the title, and the line with the hints.
+const TOP: i32 = 50;
+const FOOT: i32 = 290;
+/// A card of a list, and the space below it.
+const CARD: i32 = 44;
+const GAP: i32 = 6;
+/// Between the first card and the title, and below the last one.
+const EDGE: i32 = 2;
+const RADIUS: i32 = 10;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 enum Page {
@@ -74,6 +78,16 @@ impl Page {
         }
     }
 
+    const fn icon(self) -> &'static Mask {
+        match self {
+            Self::Vehicle => &CAB_24,
+            Self::Status => &PULSE_24,
+            Self::Levers => &LEVER_24,
+            Self::Buttons => &GRID_24,
+            Self::Settings => &ADJUST_24,
+        }
+    }
+
     /// `steps` further, but not past the ends.
     fn turned(self, steps: i32) -> Self {
         let here = Self::ALL.iter().position(|page| *page == self);
@@ -87,39 +101,6 @@ fn moved(from: usize, steps: i32, count: usize) -> usize {
     let steps = isize::try_from(steps).unwrap_or(0);
     from.saturating_add_signed(steps)
         .min(count.saturating_sub(1))
-}
-
-/// A part of a list on the screen: the chosen card stands in the middle, as far as the ends of the list allow.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-struct Scrolled {
-    /// How far the list is moved up.
-    by: i32,
-    count: usize,
-}
-
-impl Scrolled {
-    const ROOM: i32 = FOOT - TOP;
-
-    fn new(chosen: usize, count: usize) -> Self {
-        let step = |n: usize| i32::try_from(n).unwrap_or(0) * STEP;
-        let most = (Self::long(count) - Self::ROOM).max(0);
-        let by = (EDGE + step(chosen) + CARD / 2 - Self::ROOM / 2).clamp(0, most);
-        Self { by, count }
-    }
-
-    fn long(count: usize) -> i32 {
-        i32::try_from(count).unwrap_or(0) * STEP - (STEP - CARD) + 2 * EDGE
-    }
-
-    /// The upper edge of a card on the screen, None when nothing of it can be seen.
-    fn top(self, row: usize) -> Option<i32> {
-        let y = TOP + EDGE + i32::try_from(row).unwrap_or(0) * STEP - self.by;
-        (y + CARD > TOP && y < FOOT).then_some(y)
-    }
-}
-
-fn row_y(row: usize) -> i32 {
-    i32::try_from(row).unwrap_or(0) * ROW
 }
 
 /// A settings value that is saved a while after it last changed, so that whoever changes it often does not wear out the
@@ -142,11 +123,15 @@ impl Unsaved {
 struct TopLine {
     text: Glyphs<38>,
     look: TopLook,
+    page: Page,
+    in_menu: bool,
+    signs: Signs,
+    theme: Theme,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum TopLook {
-    Title(Page),
+    Title,
     Notice,
     Warning,
 }
@@ -475,44 +460,47 @@ impl Screen {
         let turn = now.as_ticks() / SHOW.as_ticks() % (warnings.len() as u64 + 1);
         let turn = usize::try_from(turn).unwrap_or(0);
         let warning = turn.checked_sub(1).and_then(|turn| warnings.get(turn));
-        let line = if let Some(message) = &self.message {
-            TopLine {
-                text: message.text.clone(),
-                look: TopLook::Notice,
-            }
+        let (text, look) = if let Some(message) = &self.message {
+            (message.text.clone(), TopLook::Notice)
         } else if let Some(warning) = warning {
-            TopLine {
-                text: glyphs(warning),
-                look: TopLook::Warning,
-            }
+            (glyphs(warning), TopLook::Warning)
         } else {
-            TopLine {
-                text: glyphs(self.page.title(desk.config.language)),
-                look: TopLook::Title(self.page),
-            }
+            (
+                glyphs(self.page.title(desk.config.language)),
+                TopLook::Title,
+            )
+        };
+        let line = TopLine {
+            text,
+            look,
+            page: self.page,
+            in_menu: self.in_menu,
+            signs: Signs {
+                link: desk.links().any(),
+                wifi: desk.home_address().is_some(),
+            },
+            theme: desk.config.theme,
         };
         if self.top.as_ref() == Some(&line) {
             return;
         }
+        self.canvas.use_theme(line.theme);
+        self.canvas.rail(line.page, line.in_menu);
         let ui = &mut self.canvas;
-        ui.fill(area(0, 0, W, TOP), PAPER);
-        let (icon, color, ink) = match line.look {
-            TopLook::Title(page) => {
-                ui.picture(&NIGHT, 0, 0);
-                ui.glyphs(&line.text, &label(18, 23, 222, Size::S26, INK));
-                for (x, other) in (19..).step_by(22).zip(Page::ALL) {
-                    let color = if other == page { ACCENT } else { QUIET };
-                    ui.round(area(x, 46, 16, 4), 2, color);
-                }
+        let look = ui.look();
+        ui.fill(area(RAIL, 0, W - RAIL, TOP), look.paper);
+        let (icon, back, ink) = match line.look {
+            TopLook::Title => {
+                ui.title(&line.text, line.signs);
                 self.top = Some(line);
                 return;
             }
-            TopLook::Notice => (&LIGHT_24, ACCENT, INK),
-            TopLook::Warning => (&ALERT_24, DANGER, DANGER),
+            TopLook::Notice => (&LIGHT_24, look.focus, look.ink),
+            TopLook::Warning => (&ALERT_24, look.danger, look.on_danger),
         };
-        ui.draw(icon, 16, 18, color);
-        ui.glyphs(&line.text, &label(52, 30, 416, Size::S19, ink));
-        ui.fill(area(0, 60, W, 2), color);
+        ui.round(area(LEFT, 6, WIDE, 38), RADIUS, back);
+        ui.draw(icon, LEFT + 10, 13, ink);
+        ui.glyphs(&line.text, &label(LEFT + 42, 26, WIDE - 52, Size::S19, ink));
         self.top = Some(line);
     }
 
@@ -554,67 +542,17 @@ impl Screen {
             area(0, 0, 1, H),
             area(W - 1, 0, 1, H),
         ] {
-            ui.fill(edge, WARNING);
+            ui.fill(edge, ui.look().warning);
         }
     }
 
     // ---- Parts that several pages have
 
-    fn clear_body(&mut self) {
-        self.canvas.fill(area(0, TOP, W, H - TOP), PAPER);
-    }
-
-    fn footer(&mut self, hint: &str, color: Color) {
-        self.canvas.fill(FOOTER, SURFACE);
-        let line = label(18, 301, 444, Size::S16, color);
-        self.canvas.text(hint, &line);
-    }
-
-    fn actions(&mut self, first: Action<'_>, second: Action<'_>, place: Option<PlaceInList>) {
-        let ui = &mut self.canvas;
-        ui.fill(FOOTER, SURFACE);
-        ui.draw(first.icon, 15, 291, ACCENT);
-        ui.text(first.text, &label(43, 301, 142, Size::S16, INK));
-        ui.draw(second.icon, 192, 291, ACCENT);
-        ui.text(second.text, &label(220, 301, 166, Size::S16, INK));
-        if let Some(PlaceInList { at, count }) = place {
-            let text = alloc::format!("{} / {count}", at + 1);
-            ui.text(&text, &label(386, 301, 76, Size::S16, SECONDARY).right());
-        }
-    }
-
     /// How to leave a page without a menu.
     fn navigation<P: Platform>(&mut self, desk: &Desk<P>) {
         let turn = Action::turn(desk.say("Zmień stronę", "Change page"));
         let hold = Action::hold(desk.say("Funkcje", "Controls"));
-        self.actions(turn, hold, None);
-    }
-
-    /// A card of a list. The one the knob is on has an edge.
-    fn card(&mut self, y: i32, chosen: bool) {
-        let ui = &mut self.canvas;
-        if chosen {
-            ui.round(area(10, y, 456, CARD), 9, ACCENT);
-            ui.round(area(12, y + 2, 452, CARD - 4), 7, FOCUS);
-        } else {
-            ui.round(area(10, y, 456, CARD), 9, SURFACE);
-        }
-    }
-
-    /// Where the part on the screen lies in a list that is longer.
-    fn scroll_thumb(&mut self, list: Scrolled) {
-        const TRACK: i32 = Scrolled::ROOM - 2 * EDGE;
-        let long = Scrolled::long(list.count);
-        if long <= Scrolled::ROOM {
-            return;
-        }
-        let of = |length: i32| TRACK * length / long;
-        let ui = &mut self.canvas;
-        ui.fill(area(472, TOP + EDGE, 4, TRACK), BORDER);
-        ui.fill(
-            area(472, TOP + EDGE + of(list.by), 4, of(Scrolled::ROOM)),
-            SECONDARY,
-        );
+        self.canvas.actions(&[turn, hold], None);
     }
 
     /// How a phone reaches the own network of the desk.
@@ -625,51 +563,24 @@ impl Screen {
         let address: String = alloc::format!("{}", crate::network::SETUP_ADDRESS);
         let title = desk.say("Ustaw Wi-Fi telefonem", "Set up Wi-Fi by phone");
         let ui = &mut self.canvas;
-        ui.text(title, &label(22, y, 440, Size::S19, ACCENT));
-        let name = label(22, y + 29, 430, Size::S22, INK);
+        let look = ui.look();
+        ui.text(title, &label(LEFT, y, WIDE, Size::S19, look.live));
+        let name = label(LEFT, y + 29, WIDE, Size::S22, look.ink);
         ui.text(crate::network::SETUP_NAME, &name);
         for (y, name, value) in [
             (y + 58, desk.say("Hasło", "Password"), password),
             (y + 87, desk.say("Adres", "Address"), address.as_str()),
         ] {
-            ui.text(name, &label(22, y, 140, Size::S19, SECONDARY));
-            ui.text(value, &label(162, y, 290, Size::S19, INK));
+            ui.text(name, &label(LEFT, y, 120, Size::S19, look.secondary));
+            ui.text(
+                value,
+                &label(LEFT + 126, y, WIDE - 126, Size::S19, look.ink),
+            );
         }
     }
 }
 
-const FOOTER: Area = area(0, FOOT, W, H - FOOT);
 const _: () = assert!(W as usize == WIDTH && H as usize == HEIGHT);
-
-#[derive(Debug, Clone, Copy)]
-struct PlaceInList {
-    at: usize,
-    count: usize,
-}
-
-/// What a use of the knob does here.
-#[derive(Clone, Copy)]
-struct Action<'a> {
-    icon: &'static crate::drawing::Mask,
-    text: &'a str,
-}
-
-impl<'a> Action<'a> {
-    const fn turn(text: &'a str) -> Self {
-        let icon = &crate::assets::TURN_20;
-        Self { icon, text }
-    }
-
-    const fn press(text: &'a str) -> Self {
-        let icon = &crate::assets::PRESS_20;
-        Self { icon, text }
-    }
-
-    const fn hold(text: &'a str) -> Self {
-        let icon = &crate::assets::HOLD_20;
-        Self { icon, text }
-    }
-}
 
 /// Never so dark that nobody finds the way back. Returns the new one.
 fn change_brightness<P: Platform>(desk: &mut Desk<P>, steps: i32) -> u8 {

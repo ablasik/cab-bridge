@@ -131,6 +131,9 @@ pub struct Config {
     pub version: String,
     #[serde(default)]
     pub gamepad: Option<u8>,
+    /// Of the screen: 0 dark, 1 light. Older firmware has only the dark one.
+    #[serde(default)]
+    pub theme: u8,
     pub layout: u8,
     pub levers: Vec<Lever>,
 }

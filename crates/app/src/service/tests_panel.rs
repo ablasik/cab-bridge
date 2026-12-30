@@ -7,10 +7,11 @@ use cab_bridge::commands::controller as desk;
 use cab_bridge::state::Bridge;
 use cab_bridge_scene::Side;
 use cab_bridge_ui as kit;
-use egui::{Align2, FontId, RichText, Sense, Ui, vec2};
+use egui::{FontId, RichText, Sense, Ui, vec2};
 use serde_json::json;
 
 use crate::controller::{LeverStatus, Live, Reading};
+use crate::desk_buttons::name_of;
 use crate::i18n::tr;
 use crate::live::Link;
 use crate::page::Cx;
@@ -139,10 +140,7 @@ impl Panel {
         ui.add_space(8.0);
         self.rings(ui, &pressed);
         ui.add_space(4.0);
-        note(
-            ui,
-            tr("Move both levers and press the buttons. Numbers are protocol bits."),
-        );
+        note(ui, tr("Move both levers and press the buttons."));
         ui.add_space(8.0);
         self.record_button(ui, live);
         ui.add_space(8.0);
@@ -270,7 +268,8 @@ impl Panel {
     /// The ring of one button of the desk: down now, or pressed before.
     fn ring(&self, ui: &mut Ui, n: u8, width: f32, down: bool) {
         let p = Palette::get();
-        let (rect, cell) = ui.allocate_exact_size(vec2(width, 24.0), Sense::hover());
+        let name = name_of(n, true);
+        let (rect, cell) = ui.allocate_exact_size(vec2(width, 36.0), Sense::hover());
         let (fill, ink) = if down {
             (p.primary, p.on_primary)
         } else if self.buttons.contains(&n) {
@@ -278,17 +277,14 @@ impl Panel {
         } else {
             (p.hover, p.ink)
         };
-        cell.widget_info(|| {
-            egui::WidgetInfo::selected(egui::Role::Label, true, down, n.to_string())
-        });
+        cell.widget_info(|| egui::WidgetInfo::selected(egui::Role::Label, true, down, &name));
         ui.painter().rect_filled(rect, kit::RADIUS, fill);
-        ui.painter().text(
-            rect.center(),
-            Align2::CENTER_CENTER,
-            n,
-            FontId::proportional(cab_bridge_ui::size::SMALL),
-            ink,
-        );
+        let font = FontId::proportional(cab_bridge_ui::size::SMALL);
+        let mut words = egui::text::LayoutJob::simple(name, font, ink, width - 8.0);
+        words.halign = egui::Align::Center;
+        let words = ui.painter().layout_job(words);
+        let top = rect.center() - vec2(0.0, words.size().y / 2.0);
+        ui.painter().galley(top, words, ink);
     }
 
     pub(super) fn report(

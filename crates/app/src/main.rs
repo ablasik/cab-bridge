@@ -12,7 +12,6 @@ mod auto_connect;
 mod buttons;
 mod buttons_picture;
 mod controller;
-mod demo;
 mod desk_buttons;
 mod desk_page;
 mod desk_stage;
@@ -53,6 +52,7 @@ mod telemetry;
 mod twin;
 mod vehicles;
 mod viewport;
+mod virtual_desk;
 mod widgets;
 
 use crate::i18n::Value;
@@ -120,7 +120,7 @@ struct App {
     draft: Draft,
     prefs: Prefs,
     pages: Pages,
-    demo: demo::Demo,
+    virtual_desk: virtual_desk::VirtualDesk,
     drawer: log_drawer::LogDrawer,
     log: Log,
     /// The language the bridge knows.
@@ -156,7 +156,7 @@ impl App {
             draft: Draft::default(),
             prefs,
             pages: Pages::default(),
-            demo: demo::Demo::default(),
+            virtual_desk: virtual_desk::VirtualDesk::default(),
             drawer: log_drawer::LogDrawer::default(),
             log,
             language,
@@ -294,6 +294,7 @@ impl App {
         );
         let (plug, port) = match &v.port {
             None => (Lucide::Unplug, tr("No desk")),
+            Some(_) if v.is_virtual() => (Lucide::Monitor, tr("Virtual desk")),
             Some(_) if v.wireless() => (Lucide::Wifi, "Wi-Fi"),
             Some(_) => (Lucide::Usb, "USB"),
         };
@@ -521,13 +522,11 @@ impl eframe::App for App {
         let dark = self.prefs.dark(ui.ctx());
         cab_bridge_ui::theme::apply(ui.ctx(), dark);
 
-        let real = self.link.view();
-        let now = ui.input(|i| i.time);
-        let v = self
-            .demo
-            .view(real.clone(), now, &mut self.nav, &mut self.draft);
+        self.virtual_desk
+            .follow(ui.ctx(), &mut self.nav, &self.link);
+        let v = self.link.view();
         let gpu = frame.wgpu_render_state();
-        self.pages.haptics.follow(&real);
+        self.pages.haptics.follow(&v);
         // First of all: a question over the window would take the Escape that stops the lever.
         if self.nav.page == Page::Haptics {
             self.pages.haptics.before(ui.ctx(), &v, &self.link);
@@ -545,7 +544,7 @@ impl eframe::App for App {
         let bar = if self.draft.dirty() { SAVE_BAR } else { 0.0 };
         let (page, save_bar) = rest.split_top_bottom_at_y(rest.bottom() - bar);
         ui.painter().rect_filled(page, 0.0, Palette::get().card);
-        self.header(ui, top, &real);
+        self.header(ui, top, &v);
 
         let mut cx = Cx {
             v: &v,
@@ -561,7 +560,7 @@ impl eframe::App for App {
         let content = self.pages.get(name);
         if name.beside_the_desk() {
             ui.scope_builder(UiBuilder::new().max_rect(page), |ui| {
-                desk_page::show(ui, &mut cx, &mut self.demo, content);
+                desk_page::show(ui, &mut cx, &mut self.virtual_desk, content);
             });
         } else {
             ui.scope_builder(

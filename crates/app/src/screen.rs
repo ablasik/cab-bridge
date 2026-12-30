@@ -1,21 +1,18 @@
 //! The functions on the screen of the desk: their order and which of them are shown.
 
 use cab_bridge::models::{ControlType, ScreenControl};
-use cab_bridge_brand::DARK;
 use cab_bridge_ui as kit;
 use egui::{Rect, Sense, Stroke, Ui, UiBuilder, pos2, vec2};
 use egui_lucide::Lucide;
 
-use crate::controller::{VehicleMode, VehiclePage, VehicleRow};
 use crate::i18n::tr;
-use crate::lcd::{Lcd, Monitor};
+use crate::lcd::{self, Lcd, Monitor, Vehicle};
 use crate::page::{Content, Cx};
 use crate::twin;
 use cab_bridge_ui::Palette;
 
 #[derive(Default)]
 pub struct Screen {
-    /// The preview for a controller that is not the desk.
     /// The screen of a controller that is not the desk.
     monitor: Monitor,
 }
@@ -31,53 +28,18 @@ fn move_item<T: Clone>(source: &[T], from: usize, to: usize) -> Option<Vec<T>> {
     Some(next)
 }
 
-/// The rows that the screen of the desk shows at once.
-struct Window<'a> {
-    rows: Vec<&'a ScreenControl>,
-    /// The chosen one among `rows`.
-    chosen: Option<usize>,
-}
-
-/// Five rows around the chosen one: the list scrolls with it row by row.
-fn screen_window(controls: &[ScreenControl], selected: usize) -> Window<'_> {
-    let shown = |c: &&ScreenControl| !c.hidden;
-    let visible: Vec<_> = controls.iter().filter(shown).collect();
-    let at = controls
-        .get(selected)
-        .filter(|c| !c.hidden)
-        .map(|_| controls.iter().take(selected).filter(shown).count());
-    let first = at
-        .unwrap_or(0)
-        .saturating_sub(2)
-        .min(visible.len().saturating_sub(5));
-    Window {
-        rows: visible.into_iter().skip(first).take(5).collect(),
-        chosen: at.map(|at| at - first),
-    }
-}
-
 /// What the desk would show for the vehicle as it is being edited.
-pub fn preview(cx: &Cx<'_>) -> VehiclePage {
-    let controls = cx
-        .draft
-        .profile(cx.v)
-        .map_or(&[][..], |p| &p.screen_controls);
-    let window = screen_window(controls, cx.nav.screen_row);
-    let rows = window.rows.into_iter().map(|c| {
-        let value = match c.control_type {
-            ControlType::Momentary => "",
-            ControlType::Choice => tr("Set value"),
-            ControlType::Toggle => tr("Toggle action"),
-        };
-        VehicleRow {
-            name: c.label.clone(),
-            value: value.to_owned(),
-        }
-    });
-    VehiclePage {
-        selected: window.chosen.and_then(|s| s.try_into().ok()).unwrap_or(-1),
-        mode: VehicleMode::List,
-        rows: rows.collect(),
+pub fn preview(cx: &Cx<'_>) -> Vehicle {
+    let profile = cx.draft.profile(cx.v);
+    let all = profile.map_or(&[][..], |p| &p.screen_controls);
+    let shown = |c: &&ScreenControl| !c.hidden;
+    let row = cx.nav.screen_row;
+    let chosen = all.get(row).filter(shown);
+    Vehicle {
+        controls: all.iter().filter(shown).map(lcd::control).collect(),
+        chosen: chosen.map(|_| all.iter().take(row).filter(shown).count()),
+        question: None,
+        theme: twin::theme(cx.v),
     }
 }
 
@@ -221,16 +183,8 @@ impl Content for Screen {
         if twin::is_desk(cx.v) {
             return Some(ui.max_rect());
         }
-        let stage = ui.max_rect();
-        let width = (stage.width() * 0.85)
-            .min((stage.height() - 180.0) * 1.23)
-            .min(608.0);
-        let case = Rect::from_center_size(stage.center(), vec2(width, (width - 32.0) / 1.5 + 32.0));
-        ui.painter().rect_filled(case, 16.0, kit::rgb(DARK.page));
         let lcd = Lcd::vehicle(preview(cx));
-        ui.scope_builder(UiBuilder::new().max_rect(case.shrink(16.0)), |ui| {
-            self.monitor.show(ui, lcd, width - 32.0);
-        });
+        self.monitor.glass(ui, lcd, 180.0);
         None
     }
 }
@@ -243,17 +197,6 @@ mod tests {
     use crate::page::Page;
     use crate::testing::{Language, picture, window};
 
-    fn control(label: &str, hidden: bool) -> ScreenControl {
-        ScreenControl {
-            label: label.into(),
-            control_type: ControlType::Momentary,
-            mqtt_topic: String::new(),
-            options: Vec::new(),
-            confirm: false,
-            hidden,
-        }
-    }
-
     #[test]
     fn reordering_keeps_every_control() {
         let before = ["a", "b", "c"];
@@ -263,22 +206,6 @@ mod tests {
         for to in [0, 3] {
             assert_eq!(move_item(&before, 0, to), None);
         }
-    }
-
-    #[test]
-    fn five_shown_commands_in_firmware_order_keep_the_last_page_full() {
-        let all: Vec<_> = (0..9).map(|i| control(&i.to_string(), i == 2)).collect();
-        let shows = |at, labels: &str, chosen| {
-            let window = screen_window(&all, at);
-            let shown: String = window.rows.iter().map(|c| c.label.as_str()).collect();
-            assert_eq!(shown, labels);
-            assert_eq!(window.chosen, chosen);
-        };
-        shows(1, "01345", Some(1));
-        shows(8, "45678", Some(4));
-        assert_eq!(screen_window(&all, 2).chosen, None);
-        let empty = screen_window(&[], 0);
-        assert!(empty.rows.is_empty() && empty.chosen.is_none());
     }
 
     fn shown(window: &crate::testing::Window) -> Vec<(String, bool)> {

@@ -26,6 +26,24 @@ pub enum Language {
     English,
 }
 
+impl Language {
+    pub const fn say<'a>(self, polish: &'a str, english: &'a str) -> &'a str {
+        match self {
+            Self::Polish => polish,
+            Self::English => english,
+        }
+    }
+}
+
+/// The colours of the screen.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Theme {
+    /// A cab at night.
+    #[default]
+    Dark,
+    Light,
+}
+
 /// The lamps of the button panel.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Lamps {
@@ -51,6 +69,7 @@ pub struct Config {
     pub gamepad: bool,
     /// Of the screen.
     pub brightness: Percent,
+    pub theme: Theme,
     pub lamps: Lamps,
     /// Of the buzzer, 0 = silent.
     pub volume: Percent,
@@ -76,6 +95,7 @@ impl Default for Config {
             layout: Layout::Panel,
             gamepad: false,
             brightness: percent(80),
+            theme: Theme::Dark,
             lamps: Lamps::default(),
             volume: percent(50),
             language: Language::Polish,

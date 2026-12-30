@@ -21,6 +21,7 @@ libc = "0.2"
 
 [dev-dependencies]
 cab-bridge-firmware = { path = "../firmware" }
+cab-bridge-simulator = { path = "../simulator" }
 log = "0.4"
 
 [target.'cfg(windows)'.dev-dependencies]

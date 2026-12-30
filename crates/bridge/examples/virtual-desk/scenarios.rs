@@ -7,8 +7,9 @@ use std::time::{Duration, Instant};
 use cab_bridge::models::ControllerProfile;
 
 use crate::app::App;
+use cab_bridge_simulator::game::Game;
+
 use crate::desk::{Desk, UsbPort, memory};
-use crate::game::Game;
 use crate::{sleep, wait};
 
 pub type Scenario = fn() -> String;
@@ -78,7 +79,7 @@ pub struct World {
 
 /// Everything runs and is connected over USB, the lever is at neutral.
 pub fn world() -> World {
-    let mut game = Game::new();
+    let mut game = new_game();
     game.start();
     let app = App::new(game.port(), "impuls2-desk");
     let mut desk = Desk::new();
@@ -147,6 +148,12 @@ fn drive() -> String {
 }
 
 /// Wait for a text on the screen.
+/// What the app sends stands in the trace.
+fn new_game() -> Game {
+    let heard = |topic: &str, value| crate::trace::add(format!("game: {topic} {value}"));
+    Game::new().heard_by(std::sync::Arc::new(heard))
+}
+
 pub fn shows(desk: &mut Desk, text: &str) {
     let start = Instant::now();
     loop {
@@ -311,14 +318,14 @@ fn cruise_stop() -> String {
     // Reset restores S1. Select S4 on the IPS before capturing either stop.
     desk.turn(9);
     desk.push();
-    desk.turn(7);
-    shows(&mut desk, "> Siła 1: S1");
+    desk.turn(3);
+    shows(&mut desk, ">Siła S1");
     desk.push();
     // The feels of a brake are left out.
     desk.turn(1);
     desk.push();
-    shows(&mut desk, "> Siła 1: S4");
-    desk.turn(-7);
+    shows(&mut desk, ">Siła S4");
+    desk.turn(-3);
     desk.push();
     shows(&mut desk, "Ustaw OFF");
     desk.tell("gpio 11 0");
@@ -459,12 +466,12 @@ fn knob_and_page_restore_preset(desk: &mut Desk) {
     desk.drive(0.0);
     desk.turn(9);
     desk.push();
-    desk.turn(7);
-    shows(desk, "> Siła 1: S1");
+    desk.turn(3);
+    shows(desk, ">Siła S1");
     desk.push();
     desk.turn(2);
     desk.push();
-    shows(desk, "> Siła 1: S5");
+    shows(desk, ">Siła S5");
     let manual = config(desk)["levers"][0].clone();
     assert_eq!(manual["points"], 5);
     assert_eq!(manual["emergency"], 0.0);
@@ -707,17 +714,17 @@ fn lamp_supply() -> String {
         "the lamps followed the screen"
     );
 
-    // Settings are the last page. From the end of the list: restart, two songs, Wi-Fi, gamepad, glow, lamps.
+    // Settings are the last page. From the end of the list: restart, gamepad, Wi-Fi, glow, lamps.
     w.desk.turn(9);
     w.desk.push();
     w.desk.turn(40);
     // Wait for the end stop before reversing. Otherwise adjacent encoder
     // events may coalesce and leave the menu one row short.
-    shows(&mut w.desk, "> Restart");
-    w.desk.turn(-6);
-    shows(&mut w.desk, "> Lamps: bright");
+    shows(&mut w.desk, ">Restart");
+    w.desk.turn(-4);
+    shows(&mut w.desk, ">Lamps bright");
     w.desk.push();
-    shows(&mut w.desk, "> Lamps: dim");
+    shows(&mut w.desk, ">Lamps dim");
     wait("dim lamps", Duration::from_secs(2), || {
         w.desk.lamps().starts_with('2')
     });
@@ -728,7 +735,7 @@ fn lamp_supply() -> String {
     assert!(
         w.desk
             .ask("/api/config", "")
-            .contains("\"brightness\":5,\"dimLamps\":0")
+            .contains("\"brightness\":5,\"theme\":0,\"dimLamps\":0")
     );
     w.done(String::new())
 }
@@ -746,24 +753,24 @@ fn buzzer() -> String {
     w.game.report(SHP, 0.0);
     wait("silence", 2 * second, || w.desk.buzzer().0 == 0);
 
-    // From the end of the settings: restart, two songs, Wi-Fi, gamepad, glow, lamps, volume.
+    // From the end of the settings: restart, gamepad, Wi-Fi, glow, lamps, direction, two songs, volume.
     w.desk.turn(9);
     w.desk.push();
     w.desk.turn(40);
     // Wait for the end stop before reversing. Otherwise adjacent encoder
     // events may coalesce and leave the menu one row short.
-    shows(&mut w.desk, "> Restart");
-    w.desk.turn(-7);
-    shows(&mut w.desk, "> Volume 50%");
+    shows(&mut w.desk, ">Restart");
+    w.desk.turn(-8);
+    shows(&mut w.desk, ">Volume 50%");
     w.desk.push();
     w.desk.turn(5);
     wait("a sample", second, || w.desk.buzzer().0 > 0);
-    shows(&mut w.desk, "> Volume 100%");
+    shows(&mut w.desk, ">Volume 100%");
     w.game.report(SHP, 1.0);
     wait("louder", 2 * second, || w.desk.buzzer().1 > 3 * half);
     assert!((499..=500).contains(&w.desk.buzzer().1));
     w.desk.turn(-10);
-    shows(&mut w.desk, "> Volume: silent");
+    shows(&mut w.desk, ">Volume silent");
     wait("silent", second, || w.desk.buzzer().0 == 0);
     w.desk.turn(3);
     w.desk.push();
@@ -771,13 +778,13 @@ fn buzzer() -> String {
     w.game.report(SHP, 0.0);
     wait("silence", 2 * second, || w.desk.buzzer().0 == 0);
 
-    w.desk.turn(5);
-    shows(&mut w.desk, "> Play Merry Christmas");
+    w.desk.turn(1);
+    shows(&mut w.desk, ">Merry Christmas play");
     w.desk.push();
-    shows(&mut w.desk, "> Stop Merry Christmas");
+    shows(&mut w.desk, ">Merry Christmas stop");
     wait("the song", second, || w.desk.buzzer().0 > 1000);
     w.game.report(SHP, 1.0);
-    shows(&mut w.desk, "> Play Merry Christmas");
+    shows(&mut w.desk, ">Merry Christmas play");
     w.game.report(SHP, 0.0);
     wait("silence", 2 * second, || w.desk.buzzer().0 == 0);
 
@@ -1097,7 +1104,7 @@ fn brake_without_lever() -> String {
     desk.wait_levers(1);
     // Losing an already calibrated brake retains its last position. Start without one instead.
     assert_eq!(desk.ask("/api/calibrate", "lever=1&point=reset"), "200 OK");
-    let mut game = Game::new();
+    let mut game = new_game();
     game.start();
     let app = App::new(game.port(), "eu07-desk");
     app.connect_usb(&desk);
@@ -1656,7 +1663,7 @@ fn button_panel() -> String {
     let button = |desk: &mut Desk, bit: usize, on: bool| {
         desk.tell(&format!("gpio {} {}", PINS[bit], u8::from(!on)));
     };
-    let mut game = Game::new();
+    let mut game = new_game();
     game.start();
     let app = App::new(game.port(), "impuls2");
     let mut desk = Desk::panel();

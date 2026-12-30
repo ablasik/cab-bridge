@@ -1,15 +1,22 @@
 //! The settings kept in the controller, over its web server (crates/firmware/src/network.rs). It is on
 //! the USB network of the controller, or on Wi-Fi.
 use std::io::{ErrorKind, Read, Write};
-use std::net::{TcpStream, ToSocketAddrs};
+use std::net::{SocketAddr, TcpStream, ToSocketAddrs};
 use std::time::Duration;
 
 use super::wifi;
+use crate::commands::serial::virtual_desk;
 use crate::error::{BridgeError, Refusal, Result};
 
 const USB_ADDRESS: &str = "192.168.7.1";
 const TIMEOUT: Duration = Duration::from_secs(2);
 const MAX_ANSWER: u64 = 64 * 1024;
+
+/// The page of the virtual desk of the window, one port above its line.
+pub fn virtual_page(port: &str) -> Option<SocketAddr> {
+    let line = virtual_desk(port)?;
+    Some(SocketAddr::new(line.ip(), line.port().checked_add(1)?))
+}
 
 /// Ask the controller connected on `port`. A form makes it a POST. `key` is the password of the desk, for Wi-Fi only.
 ///
@@ -17,6 +24,9 @@ const MAX_ANSWER: u64 = 64 * 1024;
 ///
 /// Fails when the desk is not reachable or refuses the request.
 pub fn request(port: &str, path: &str, form: Option<&str>, key: Option<&str>) -> Result<String> {
+    if let Some(page) = virtual_page(port) {
+        return exchange(page, USB_ADDRESS, path, form, None).map_err(BridgeError::Unreachable)?;
+    }
     let key = key.filter(|_| port == wifi::HOST);
     let host = if port == wifi::HOST {
         wifi::HOST

@@ -8,9 +8,11 @@
     reason = "a test ends at the first thing that no desk does"
 )]
 
+pub mod alive;
 pub mod bench;
 pub mod board;
 pub mod chip;
+pub mod game;
 pub mod lever;
 pub mod ribbons;
 pub mod whole;

@@ -10,48 +10,56 @@ use egui::{
 };
 use egui_lucide::Lucide;
 
-use crate::demo::Demo;
 use crate::i18n::tr;
-use crate::lcd::Lcd;
+use crate::lcd::{Lcd, Vehicle};
 use crate::page::{Content, Cx, Page};
 use crate::ready::{Action, next_step};
 use crate::viewport::Shown;
+use crate::virtual_desk::VirtualDesk;
 use crate::widgets::side_name;
 use crate::{desk_stage, screen, signals, twin, viewport};
 use cab_bridge_ui::{INSET, Panels, heading, note, paint_icon, split_panel, title};
 
 /// `panel` is the page beside the desk, None for the first page.
-pub fn show(ui: &mut egui::Ui, cx: &mut Cx<'_>, demo: &mut Demo, panel: &mut dyn Content) {
+pub fn show(ui: &mut egui::Ui, cx: &mut Cx<'_>, desk: &mut VirtualDesk, panel: &mut dyn Content) {
     let Panels {
         page: stage,
         side: right,
     } = split_panel(ui.max_rect());
     ui.scope_builder(UiBuilder::new().max_rect(stage), |ui| {
-        let modular = demo.is_on() || twin::is_desk(cx.v);
-        // What is left for the 3D desk. The demo has no use for other buttons, and no other page.
-        let free = if demo.is_on() {
-            Some(stage)
-        } else {
-            panel.picture(ui, cx)
-        };
-        let solid = free.filter(|_| modular);
+        let virtual_one = desk.is_on(cx.v);
+        // What is left for the 3D desk.
+        let free = panel.picture(ui, cx);
+        let solid = free.filter(|_| virtual_one || twin::is_desk(cx.v));
         if let Some(free) = solid {
-            // The demo keeps its controls below the picture, above the dock.
-            let below = if demo.is_on() { 230.0 } else { 0.0 };
+            // The virtual desk has its controls below the picture, above the dock.
+            let below = if virtual_one { 230.0 } else { 0.0 };
             let (above, controls) = free.split_top_bottom_at_y(free.bottom() - below);
-            ui.scope_builder(UiBuilder::new().max_rect(above), |ui| picture(ui, cx, demo));
-            if demo.is_on() {
+            // Big and flat, to click through all of it.
+            let flat = desk
+                .screen()
+                .filter(|_| virtual_one && cx.nav.page == Page::Screen);
+            if let Some(lcd) = flat {
+                ui.painter().rect_filled(above, 0.0, Palette::get().stage);
+                let below_head = above.with_min_y(above.top() + INSET + 74.0);
+                ui.scope_builder(UiBuilder::new().max_rect(below_head), |ui| {
+                    desk.show_screen(ui, lcd);
+                });
+            } else {
+                ui.scope_builder(UiBuilder::new().max_rect(above), |ui| picture(ui, cx, desk));
+            }
+            if virtual_one {
                 let controls = controls.with_max_y(controls.bottom() - INSET - 62.0);
                 let controls = controls.with_min_y(controls.top() + 12.0);
                 let controls = controls.shrink2(vec2(INSET, 0.0));
-                ui.scope_builder(UiBuilder::new().max_rect(controls), |ui| demo.show(ui));
+                ui.scope_builder(UiBuilder::new().max_rect(controls), |ui| desk.show(ui));
             }
         } else if free.is_some() {
             // Another controller has no picture. Without the first one, the whole desk.
             let parts: Vec<_> = entries(cx).into_iter().skip(1).collect();
             desk_stage::list(ui, cx, &parts);
         }
-        head(ui, stage, cx, demo.is_on());
+        head(ui, stage, cx);
         if solid.is_some() {
             camera(ui, stage, cx);
         }
@@ -63,22 +71,14 @@ pub fn show(ui: &mut egui::Ui, cx: &mut Cx<'_>, demo: &mut Demo, panel: &mut dyn
         kit::scroll(ui, salt, |ui| {
             custom_haptics(ui, cx);
             let page = cx.nav.page;
-            let brake = cx.nav.lever == lever_number(cx, Side::Brake);
-            let side = if brake { Side::Brake } else { Side::Drive };
-            if demo.is_on() && demo.panel(ui, page, side) {
-                return;
-            }
             if page != Page::Desk && cx.draft.profile(cx.v).is_none() {
                 return no_vehicle(ui, cx);
             }
-            if page == Page::Desk && demo.is_on() {
-                let hint = tr("Nothing is sent to the game.");
-                title(ui, tr("Local demo"), Some(hint));
-            } else if page == Page::Desk {
+            if page == Page::Desk {
                 ready(ui, cx);
             }
             panel.show(ui, cx);
-            if page == Page::Desk && !demo.is_on() {
+            if page == Page::Desk {
                 signals::show(ui, cx);
             }
         });
@@ -121,16 +121,18 @@ fn shot(cx: &Cx<'_>) -> Shot {
     }
 }
 
-fn picture(ui: &mut egui::Ui, cx: &mut Cx<'_>, demo: &mut Demo) {
+fn picture(ui: &mut egui::Ui, cx: &mut Cx<'_>, desk: &VirtualDesk) {
+    let virtual_one = desk.is_on(cx.v);
     let Some(gpu) = cx.gpu else { return };
     let shot = shot(cx);
     cx.desk.follow(shot);
     let mut pose = twin::pose(cx.v);
     if let Some(button) = cx.nav.button.filter(|_| cx.nav.page == Page::Buttons) {
         pose.lights.retain(|l| l.button != button);
-        pose.lights.push(twin::light(button, rgb(0xff_ba_33)));
+        pose.lights.push(twin::light(button, rgb(cab_bridge_brand::DARK.live)));
     }
-    let lcd = glass(cx);
+    let own = virtual_one.then(|| desk.screen()).flatten();
+    let lcd = own.unwrap_or_else(|| glass(cx));
     let stage = ui.max_rect();
     let picked = cx.desk.show(
         ui,
@@ -141,12 +143,12 @@ fn picture(ui: &mut egui::Ui, cx: &mut Cx<'_>, demo: &mut Demo) {
             lcd,
         },
     );
-    if !demo.is_on() && cx.nav.page == Page::Desk && cx.desk.rests_at(Shot::Perspective) {
+    if !virtual_one && cx.nav.page == Page::Desk && cx.desk.rests_at(Shot::Perspective) {
         desk_stage::labels(ui, cx, stage, &pose);
     }
     let Some(part) = picked else { return };
-    if demo.is_on() {
-        return demo.input(part);
+    if virtual_one {
+        return desk.click(part);
     }
     match part {
         Part::Lever(side) => cx.nav.open_lever(lever_number(cx, side)),
@@ -163,9 +165,12 @@ fn glass(cx: &Cx<'_>) -> Lcd {
     let vehicle = if cx.nav.page == Page::Screen {
         Some(screen::preview(cx))
     } else {
-        twin::live(cx.v).and_then(|l| l.vehicle.clone())
+        let page = twin::live(cx.v).and_then(|l| l.vehicle.as_ref());
+        let controls = cx.v.profile.as_ref().map(|p| &p.screen_controls[..]);
+        let controls = controls.unwrap_or_default();
+        page.map(|page| Vehicle::live(page, controls, twin::theme(cx.v)))
     };
-    vehicle.map_or_else(|| Lcd::driving(cx.v), Lcd::vehicle)
+    Lcd::vehicle(vehicle.unwrap_or_else(|| Vehicle::resting(cx.v)))
 }
 
 /// Force curves of the haptics editor that are on the desk, with the way back to the presets.
@@ -192,7 +197,7 @@ fn custom_haptics(ui: &mut egui::Ui, cx: &Cx<'_>) {
 }
 
 /// The vehicle.
-fn head(ui: &mut egui::Ui, stage: Rect, cx: &mut Cx<'_>, demo: bool) {
+fn head(ui: &mut egui::Ui, stage: Rect, cx: &mut Cx<'_>) {
     let p = Palette::get();
     let head = Rect::from_min_size(
         stage.min + vec2(INSET, INSET),
@@ -205,13 +210,13 @@ fn head(ui: &mut egui::Ui, stage: Rect, cx: &mut Cx<'_>, demo: bool) {
         ui.painter().rect_filled(band, 0.0, p.stage);
     }
     ui.scope_builder(UiBuilder::new().max_rect(head), |ui| {
-        note(ui, tr(if demo { "Local demo" } else { "Active vehicle" }));
+        note(ui, tr("Active vehicle"));
         let profile = cx.v.profile.as_ref();
         let label = profile.map_or_else(|| tr("Choose a vehicle"), |p| p.title());
         let title = RichText::new(label)
             .font(heading(cab_bridge_ui::size::PAGE))
             .color(p.ink);
-        let vehicle = ui.add_enabled(!demo, egui::Button::new(title).frame(false));
+        let vehicle = ui.add(egui::Button::new(title).frame(false));
         if vehicle.clicked() {
             cx.nav.go(Page::Vehicles);
         }

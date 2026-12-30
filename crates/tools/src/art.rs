@@ -14,7 +14,7 @@ use skrifa::instance::{LocationRef, Size};
 use skrifa::outline::{DrawSettings, HintingInstance, HintingOptions, OutlinePen};
 use skrifa::{FontRef, MetadataProvider};
 
-use cab_bridge_brand::{DARK, Named};
+use cab_bridge_brand::{DARK, LIGHT, Named, Palette};
 
 use crate::cad::{Inputs, Taken};
 use crate::{Done, Error, root};
@@ -207,9 +207,9 @@ fn here() -> PathBuf {
 }
 
 /// A drawing. {live} and so on stand for the colours of crates/brand.
-fn drawing(name: &str) -> Result<String, Error> {
+fn drawing(name: &str, colors: &Palette) -> Result<String, Error> {
     let mut svg = std::fs::read_to_string(here().join(name))?;
-    for Named { name, color } in DARK.named() {
+    for Named { name, color } in colors.named() {
         svg = svg.replace(&format!("{{{name}}}"), &format!("#{color:06x}"));
     }
     Ok(svg)
@@ -272,38 +272,41 @@ fn screen(art: &Art) -> Result<Atlas, Error> {
 }
 
 fn pictures(art: &Art, atlas: &mut Atlas) -> Done {
-    for Picture {
-        name,
-        file,
-        angle,
-        size,
-    } in &art.pictures
-    {
-        let mut svg = drawing(file)?;
-        if let Some(angle) = angle {
-            svg = svg.replace("ANGLE", &angle.to_string());
+    for (colors, theme) in [(&DARK, ""), (&LIGHT, "_day")] {
+        for Picture {
+            name,
+            file,
+            angle,
+            size,
+        } in &art.pictures
+        {
+            let name = format!("{name}{theme}");
+            let mut svg = drawing(file, colors)?;
+            if let Some(angle) = angle {
+                svg = svg.replace("ANGLE", &angle.to_string());
+            }
+            let picture = draw(&svg)?;
+            if [picture.width(), picture.height()] != *size {
+                return Err(format!("{name} is not {size:?}").into());
+            }
+            // The display takes the high byte first.
+            let short = |p: &resvg::tiny_skia::PremultipliedColorU8| {
+                let five = |v: u8| u16::from(v >> 3);
+                let color = five(p.red()) << 11 | u16::from(p.green() >> 2) << 5 | five(p.blue());
+                color.to_be_bytes()
+            };
+            let content = picture.pixels().iter().flat_map(short).collect();
+            let [w, h] = size;
+            let constant = name.to_uppercase();
+            writeln!(
+                atlas.text,
+                "pub static {constant}: Picture = Picture {{ w: {w}, h: {h}, pixels: include_bytes!(\"../assets/{name}.bin\") }};"
+            )?;
+            atlas.pictures.push(File {
+                name: format!("{name}.bin"),
+                content,
+            });
         }
-        let picture = draw(&svg)?;
-        if [picture.width(), picture.height()] != *size {
-            return Err(format!("{name} is not {size:?}").into());
-        }
-        // The display takes the high byte first.
-        let short = |p: &resvg::tiny_skia::PremultipliedColorU8| {
-            let five = |v: u8| u16::from(v >> 3);
-            let color = five(p.red()) << 11 | u16::from(p.green() >> 2) << 5 | five(p.blue());
-            color.to_be_bytes()
-        };
-        let content = picture.pixels().iter().flat_map(short).collect();
-        let [w, h] = size;
-        let constant = name.to_uppercase();
-        writeln!(
-            atlas.text,
-            "pub static {constant}: Picture = Picture {{ w: {w}, h: {h}, pixels: include_bytes!(\"../assets/{name}.bin\") }};"
-        )?;
-        atlas.pictures.push(File {
-            name: format!("{name}.bin"),
-            content,
-        });
     }
     Ok(())
 }
@@ -354,9 +357,9 @@ fn page(page: &Page) -> Result<String, Error> {
         "@font-face{{font-family:'IBM Plex Sans';src:{font};font-weight:400 700;font-display:swap}}"
     )?;
     // Only a property of the page changes when the lever moves: the three layers stay as they are.
-    let night = uri(drawing(&page.night)?.as_bytes(), "image/svg+xml");
+    let night = uri(drawing(&page.night, &DARK)?.as_bytes(), "image/svg+xml");
     writeln!(css, ":root{{--night:{night};")?;
-    let layers = layers(&drawing(&page.lever)?);
+    let layers = layers(&drawing(&page.lever, &DARK)?);
     let layers = layers.ok_or_else(|| format!("{} has other layers", page.lever))?;
     for (name, layer) in ["scale", "handle", "base"].iter().zip(layers) {
         writeln!(css, "--{name}:{};", uri(layer.as_bytes(), "image/svg+xml"))?;
@@ -403,7 +406,7 @@ mod tests {
 
     #[test]
     fn every_layer_of_the_lever_is_a_drawing() {
-        for layer in layers(&drawing("lever.svg").unwrap()).unwrap() {
+        for layer in layers(&drawing("lever.svg", &DARK).unwrap()).unwrap() {
             let picture = draw(&layer).unwrap();
             assert!(picture.pixels().iter().any(|p| p.alpha() > 0));
             assert!(!layer.contains("ANGLE"));

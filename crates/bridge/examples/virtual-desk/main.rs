@@ -10,8 +10,8 @@
     reason = "a test with its own small numbers, which ends at the first fault"
 )]
 
+use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 mod app;
@@ -21,7 +21,6 @@ mod app;
 mod controller;
 mod damage;
 mod desk;
-mod game;
 mod scenarios;
 mod soak;
 mod trace;
@@ -112,9 +111,7 @@ pub fn wait(what: &str, limit: Duration, mut done: impl FnMut() -> bool) -> Dura
     start.elapsed()
 }
 
-/// Held while a process starts or a port is opened: on macOS a process can inherit a port that is just being opened, and
-/// keeps it.
-pub static START: Mutex<()> = Mutex::new(());
+pub use cab_bridge_simulator::game::START;
 
 pub fn sleep(ms: u64) {
     std::thread::sleep(Duration::from_millis(ms));

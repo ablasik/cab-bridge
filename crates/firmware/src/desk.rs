@@ -1,6 +1,6 @@
 //! What the screen, the settings page and the button of the panel share. Runs on core 0.
 
-use crate::config::{Config, LEVERS, Language, Layout};
+use crate::config::{Config, LEVERS, Layout};
 use crate::hardware::panel;
 use crate::health::{LoopWatch, SystemHealth};
 use crate::lever::{CalPoint, LeverConfig, LeverSweep};
@@ -193,10 +193,7 @@ impl<P: Platform> Desk<P> {
 
     /// The text in the language of the desk.
     pub fn say<'a>(&self, polish: &'a str, english: &'a str) -> &'a str {
-        match self.config.language {
-            Language::Polish => polish,
-            Language::English => english,
-        }
+        self.config.language.say(polish, english)
     }
 
     pub fn game_runs(&self) -> bool {
