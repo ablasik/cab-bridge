@@ -7,14 +7,14 @@ use std::path::{Path, PathBuf};
 use crate::{Done, Error, command, root, run};
 
 const FOLDER: &str = "src-firmware/pico";
-/// The versions the images are made with. docs/7-software.mdx says how to install them.
+/// The versions the images are made with. The Makefile reads them here and installs them.
 pub const SDK: &str = "2.3.1";
 pub const COMPILER: &str = "16.2.Rel1";
 /// The SDK offers the radio only beside lwIP, which does not get into an image.
 const PARTS: [&str; 3] = ["lib/cyw43-driver", "lib/lwip", "lib/tinyusb"];
-const HELP: &str = "see \"Build of the firmware\" in docs/7-software.mdx";
+const HELP: &str = "run make sdk, or see \"Build of the firmware\" in docs/7-software.mdx";
 
-/// Where the variable says, or where the instructions put it.
+/// Where the variable says, or where the Makefile puts it when nobody chose another place.
 fn installed(variable: &str, usual: &str) -> Result<PathBuf, Error> {
     if let Some(folder) = env::var_os(variable) {
         return Ok(folder.into());
@@ -27,7 +27,7 @@ fn installed(variable: &str, usual: &str) -> Result<PathBuf, Error> {
 
 /// The Pico SDK, in the right version and with its parts.
 pub fn sdk() -> Result<PathBuf, Error> {
-    let folder = installed("PICO_SDK_PATH", "pico-sdk")?;
+    let folder = installed("PICO_SDK_PATH", &format!("pico-sdk-{SDK}"))?;
     let place = folder.display();
     let versions = fs::read_to_string(folder.join("pico_sdk_version.cmake"))
         .map_err(|e| format!("no Pico SDK {SDK} in {place} ({e}): {HELP}"))?;
@@ -46,7 +46,8 @@ pub fn sdk() -> Result<PathBuf, Error> {
 }
 
 fn compiler() -> Result<PathBuf, Error> {
-    let folder = installed("PICO_TOOLCHAIN_PATH", "arm-gnu-toolchain")?;
+    let usual = format!("arm-gnu-toolchain-{}", COMPILER.to_lowercase());
+    let folder = installed("PICO_TOOLCHAIN_PATH", &usual)?;
     let program = folder.join("bin/arm-none-eabi-gcc");
     let said = command(&program.to_string_lossy())
         .arg("--version")

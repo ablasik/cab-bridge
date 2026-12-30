@@ -21,7 +21,7 @@ every folder and command.
 ```bash
 cargo tool check          # format, lints, licences and all tests
 cargo tool virtual-desk   # firmware, app and a fake game together
-cargo tool firmware       # only after a change of the firmware, needs the Pico SDK: docs/7-software.mdx
+make firmware             # only after a change of the firmware, installs the Pico SDK: docs/7-software.mdx
 ```
 
 You need [Rust](https://rustup.rs), `rustup target add wasm32-unknown-unknown` and `cargo install --locked cargo-deny`.
