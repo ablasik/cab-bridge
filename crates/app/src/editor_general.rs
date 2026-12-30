@@ -39,8 +39,10 @@ pub fn show(ui: &mut Ui, d: &mut ControllerProfile) {
             })
             .inner
         };
-        let field = |ui: &mut Ui| text(ui, &mut d.locomotive, tr("e.g. EU07"), None);
-        let (_, chosen) = kit::beside(ui, ends, field);
+        let field = |ui: &mut Ui| {
+            text(ui, &mut d.locomotive, tr("e.g. EU07"), None);
+        };
+        let chosen = kit::beside(ui, ends, field);
         if let Some(&name) = chosen.and_then(|i| LOCOMOTIVES.get(i)) {
             d.locomotive = name.into();
         }

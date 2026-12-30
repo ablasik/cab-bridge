@@ -422,18 +422,15 @@ fn named(ui: &Ui, response: Response) -> Response {
     }
 }
 
-/// A field with the control that belongs to it at its right end.
-pub fn beside<A, B>(
-    ui: &mut Ui,
-    end: impl FnOnce(&mut Ui) -> A,
-    field: impl FnOnce(&mut Ui) -> B,
-) -> (B, A) {
+/// A field with the control that belongs to it at its right end. Returns what the control says.
+pub fn beside<R>(ui: &mut Ui, end: impl FnOnce(&mut Ui) -> R, field: impl FnOnce(&mut Ui)) -> R {
     // From the right, so the field takes what the control leaves.
     let line = vec2(ui.available_width(), HEIGHT);
     let layout = egui::Layout::right_to_left(egui::Align::Center);
     ui.allocate_ui_with_layout(line, layout, |ui| {
         let end = end(ui);
-        (field(ui), end)
+        field(ui);
+        end
     })
     .inner
 }

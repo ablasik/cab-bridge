@@ -92,7 +92,7 @@ impl Vehicles {
             active,
         } = listed;
         kit::page_title(ui, tr("Vehicles"), None);
-        let ((), add) = kit::beside(
+        let add = kit::beside(
             ui,
             |ui| kit::button(ui, tr("Add a vehicle"), kit::Button::Normal),
             |ui| {
