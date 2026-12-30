@@ -23,7 +23,7 @@ use threers::loaders::{GltfLoader, GltfScene, gltf_add_to_scene};
 use threers::prelude::*;
 
 pub use painter::Painter;
-pub use studio::{SoftBox, room};
+pub use studio::{Room, SoftBox, room};
 pub use threers;
 
 const MODEL: &[u8] = include_bytes!("../assets/desk.glb.gz");
@@ -217,6 +217,13 @@ impl Desk {
     ///
     /// Fails when the built-in model cannot be unpacked or read, or lacks a part that moves or the screen.
     pub fn new() -> Result<Self, SceneError> {
+        Self::lit_by(Room::Studio)
+    }
+
+    /// # Errors
+    ///
+    /// Like [`Self::new`].
+    pub fn lit_by(room: Room) -> Result<Self, SceneError> {
         let mut glb = Vec::new();
         flate2::read::GzDecoder::new(MODEL)
             .read_to_end(&mut glb)
@@ -234,7 +241,7 @@ impl Desk {
 
         let mut scene = Scene::new();
         scene.background = Color::from_hex(0xcf_d2_d6);
-        let floor = studio::build(&mut scene);
+        let floor = studio::build(&mut scene, room);
         // The model has z up, the scene y.
         let mut turned = Object3D::group();
         turned.rotate_x(-std::f32::consts::FRAC_PI_2);

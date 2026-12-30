@@ -195,29 +195,65 @@ footer {
     border-color: var(--live);
 }
 
+/* The desk in a cab at night, over the whole width. The head of the page stands over the dark part of the picture. */
 .hero {
-    display: grid;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    align-items: center;
-    gap: 24px;
-    padding-block: clamp(24px, 4vw, 56px);
-    background: linear-gradient(var(--day-floor), var(--day-stage));
-    color: var(--day-ink);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 32px;
+    /* As high as the picture, so that nothing of it is cut and the text keeps its place beside the desk. */
+    min-height: 50vw;
+    padding: 4vw max(16px, 4vw);
+    background: var(--cab);
+    color: var(--night-ink);
+    overflow: hidden;
 }
 .hero img {
+    position: absolute;
+    inset: 0;
     width: 100%;
-    height: auto;
-    /* The shadow of the picture ends at its edge. */
-    mask-image:
-        linear-gradient(90deg, #0000, #000 12% 88%, #0000),
-        linear-gradient(#000 80%, #0000);
-    mask-composite: intersect;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 100%;
 }
-.hero p {
-    font-size: 18px;
+.hero > :not(img) {
+    position: relative;
 }
 .hero h1 {
-    margin-bottom: 18px;
+    margin: 0;
+    max-width: 22ch;
+    font-size: clamp(36px, 5.2vw, 132px);
+    line-height: 1.02;
+    letter-spacing: -0.03em;
+}
+.hero p {
+    max-width: 21vw;
+    font-size: clamp(16px, 1.25vw, 26px);
+    color: var(--night-dim);
+}
+/* A phone shows the levers above the text, not behind it. */
+@media (max-width: 1080px) {
+    .hero {
+        padding: 0 16px 32px;
+    }
+    .hero img {
+        position: static;
+        order: -1;
+        height: auto;
+        width: 100vw;
+        margin-inline: calc(50% - 50vw);
+        aspect-ratio: 2;
+    }
+    .hero p {
+        max-width: 60ch;
+    }
+}
+@media (max-width: 600px) {
+    .hero img {
+        aspect-ratio: 5 / 4;
+        object-position: 58% 100%;
+    }
 }
 .links {
     display: flex;
@@ -226,12 +262,12 @@ footer {
     margin-top: 24px;
 }
 .hero .links a:not(.main) {
-    background: #ffffffb8;
-    border-color: #ffffff;
-    color: var(--day-ink);
+    background: transparent;
+    border-color: var(--night-edge);
+    color: var(--night-ink);
 }
 .status {
-    padding-block: 26px;
+    padding: 26px max(16px, 4vw);
     background: var(--night-page);
     color: #fff;
 }

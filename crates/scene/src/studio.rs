@@ -60,9 +60,30 @@ fn radiance(boxes: &[SoftBox], wall: [f32; 3], dir: Vector3) -> [f32; 3] {
     light
 }
 
+/// The light the desk stands in.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Room {
+    /// A bright studio, for work.
+    #[default]
+    Studio,
+    /// A cab at night: a window behind the desk and the lamps.
+    Night,
+}
+
 /// The room of the desk as image light.
-fn environment() -> Arc<CubeTexture> {
-    room::<256>(&soft_boxes(), Rgb::hex(0x39_3f_4e))
+fn environment(light: Room) -> Arc<CubeTexture> {
+    match light {
+        Room::Studio => room::<256>(&soft_boxes(), Rgb::hex(0x39_3f_4e)),
+        Room::Night => {
+            let boxes = [
+                // The window, and what comes in from the side.
+                SoftBox::new([0.0, 3.0, -5.0], [14.0, 2.4], Rgb::hex(0xdf_e8_f5), 2.9),
+                SoftBox::new([-5.0, 2.2, 0.5], [2.0, 5.0], Rgb::hex(0xff_ee_d8), 3.0),
+                SoftBox::new([5.0, 2.6, -1.0], [1.4, 5.0], Rgb::hex(0xdf_e8_f5), 3.4),
+            ];
+            room::<256>(&boxes, Rgb::hex(0x15_16_19))
+        }
+    }
 }
 
 /// A room as image light, `N` pixels a side. Cube maps are stored mirrored in x.
@@ -125,19 +146,24 @@ fn falloff() -> Texture {
 }
 
 /// Lights and floor of the picture. Returns the floor, whose colour follows the theme.
-pub fn build(scene: &mut Scene) -> ObjectId {
-    scene.environment = Some(environment());
+pub fn build(scene: &mut Scene, light: Room) -> ObjectId {
+    let night = light == Room::Night;
+    scene.environment = Some(environment(light));
     scene.add_light(HemisphereLight::new(
         Color::from_hex(0xe1_ec_ff),
         Color::from_hex(0xaa_b3_bf),
-        0.5,
+        if night { 0.05 } else { 0.5 },
     ));
     scene.add_light(directional(
         [400.0, 300.0, -450.0],
         Rgb::hex(0xce_e1_ff),
-        0.55,
+        if night { 0.9 } else { 0.55 },
     ));
-    let mut key = directional([-300.0, 680.0, 235.0], Rgb::hex(0xff_fa_f4), 1.05);
+    let mut key = directional(
+        [-300.0, 680.0, 235.0],
+        Rgb::hex(0xff_fa_f4),
+        if night { 0.55 } else { 1.05 },
+    );
     key.cast_shadow = true;
     key.shadow.map_size = 2048;
     key.shadow.bias = -0.0002;

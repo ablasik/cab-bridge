@@ -12,7 +12,7 @@ use std::path::{Component, Path, PathBuf};
 use std::process::Command;
 use std::{env, fs};
 
-use dragon_bridge_brand::{DARK, LIGHT, MARK};
+use dragon_bridge_brand::{CAB, DARK, LIGHT, MARK};
 
 type Error = Box<dyn std::error::Error>;
 
@@ -36,8 +36,8 @@ const ASSETS: [Asset; 3] = [
         folder: "crates/site/assets",
     },
     Asset {
-        name: "hero.webp",
-        folder: "crates/app/assets",
+        name: "night.webp",
+        folder: "crates/site/assets",
     },
 ];
 
@@ -47,7 +47,7 @@ fn style() -> String {
     let (day, night) = (LIGHT.css("day-"), DARK.css("night-"));
     let own = include_str!("../assets/style.css");
     format!(
-        ":root{{{light}{day}{night}}}\n@media (prefers-color-scheme:dark){{:root{{{dark}}}}}\n{own}"
+        ":root{{--cab:#{CAB:06x};{light}{day}{night}}}\n@media (prefers-color-scheme:dark){{:root{{{dark}}}}}\n{own}"
     )
 }
 

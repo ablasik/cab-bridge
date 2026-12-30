@@ -1436,6 +1436,7 @@ dependencies = [
 name = "dragon-bridge-scene"
 version = "0.1.0"
 dependencies = [
+ "dragon-bridge-brand",
  "flate2",
  "serde_json",
  "thiserror 2.0.27",

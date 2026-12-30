@@ -13,5 +13,8 @@ threers = { version = "=0.1.8", default-features = false, features = ["render"] 
 thiserror = "2"
 zerocopy = { version = "0.8", features = ["derive"] }
 
+[dev-dependencies]
+dragon-bridge-brand = { path = "../brand" }
+
 [lints]
 workspace = true

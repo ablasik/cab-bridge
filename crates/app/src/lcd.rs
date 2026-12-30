@@ -501,6 +501,22 @@ fn rows(c: &mut Svg, rows: &[VehicleRow], selected: Option<usize>) {
 mod tests {
     use super::*;
 
+    /// The same vehicle with the pressures of a drive.
+    fn on_the_way(v: &View) -> View {
+        let mut driving = v.clone();
+        driving.game = true;
+        driving.simulator.timestamp = 1;
+        for (name, value) in [
+            ("pipe_pressure", 5.0),
+            ("brakecyl_pressure", 0.0),
+            ("supply_pressure", 8.4),
+        ] {
+            let topic = format!("physics_output_impuls/{name}");
+            driving.simulator.gauges.insert(topic, value);
+        }
+        driving
+    }
+
     /// Every face with text and lamps, also for a look at it: `PICTURES=folder`.
     #[test]
     fn every_face_is_painted_and_a_long_value_is_squeezed() {
@@ -536,7 +552,8 @@ mod tests {
             ..View::default()
         };
         let faces = [
-            ("driving", Lcd::driving(&v)),
+            ("waiting", Lcd::driving(&v)),
+            ("driving", Lcd::driving(&on_the_way(&v))),
             ("list", Lcd::vehicle(page(VehicleMode::List, &rows))),
             ("choose", Lcd::vehicle(page(VehicleMode::Choose, &rows))),
             ("confirm", Lcd::vehicle(page(VehicleMode::Confirm, &rows))),

@@ -88,6 +88,9 @@ pub const DARK: Palette = Palette {
     floor: 0x40_42_46,
 };
 
+/// Behind the desk in the picture of the cab at night. The page round it has the same colour.
+pub const CAB: u32 = 0x0c_0d_0e;
+
 /// A colour with its name in a style sheet.
 struct Named {
     name: &'static str,
