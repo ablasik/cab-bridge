@@ -1,0 +1,143 @@
+# eu07-basic
+The buzzer sounds for: physics_output_eu07/shp_state, physics_output_eu07/alerter_state
+
+## every place of every lever
+levers at rest: physics_input_general/drive_handle 0
+Throttle/Brake at 0: nothing
+Throttle/Brake at 2047: nothing
+Throttle/Brake at 4095: nothing
+Throttle/Brake at 6143: nothing
+Throttle/Brake at 8191: nothing
+Throttle/Brake at 8192: nothing
+Throttle/Brake at 10239: physics_input_general/drive_handle 11
+Throttle/Brake at 12287: physics_input_general/drive_handle 21
+Throttle/Brake at 14335: physics_input_general/drive_handle 32
+Throttle/Brake at 16383: physics_input_general/drive_handle 43
+Throttle/Brake at rest: physics_input_general/drive_handle 0
+
+## every button, twice
+levers at rest: physics_input_general/drive_handle 0
+0 Czuwak (CA) pressed: physics_input_general/security_system_button 1
+let go: physics_input_general/security_system_button -1
+0 Czuwak (CA) pressed: physics_input_general/security_system_button 1
+let go: physics_input_general/security_system_button -1
+1 SHP pressed: physics_input_general/security_system_button 1
+let go: physics_input_general/security_system_button -1
+1 SHP pressed: physics_input_general/security_system_button 1
+let go: physics_input_general/security_system_button -1
+2 SIFA pressed: physics_input_general/security_system_button 1
+let go: physics_input_general/security_system_button -1
+2 SIFA pressed: physics_input_general/security_system_button 1
+let go: physics_input_general/security_system_button -1
+3 Horn Low pressed: physics_input_general/horn_signal 1
+let go: physics_input_general/horn_signal 0
+3 Horn Low pressed: physics_input_general/horn_signal 1
+let go: physics_input_general/horn_signal 0
+4 Horn High pressed: physics_input_general/horn_signal 2
+let go: physics_input_general/horn_signal 0
+4 Horn High pressed: physics_input_general/horn_signal 2
+let go: physics_input_general/horn_signal 0
+5 Sanding pressed: physics_input_general/sanding_button 1
+let go: physics_input_general/sanding_button 0
+5 Sanding pressed: physics_input_general/sanding_button 1
+let go: physics_input_general/sanding_button 0
+6 Emergency Stop pressed: physics_input_general/main_brake 8
+let go: physics_input_general/main_brake 2
+6 Emergency Stop pressed: physics_input_general/main_brake 8
+let go: physics_input_general/main_brake 2
+7 Panto F Raise pressed: physics_input_general/pantograph_front_rq 1
+let go: nothing
+7 Panto F Raise pressed: physics_input_general/pantograph_front_rq 1
+let go: nothing
+8 Panto F Lower pressed: physics_input_general/pantograph_front_rq -1
+let go: nothing
+8 Panto F Lower pressed: physics_input_general/pantograph_front_rq -1
+let go: nothing
+9 Panto R Raise pressed: physics_input_general/pantograph_back_rq 1
+let go: nothing
+9 Panto R Raise pressed: physics_input_general/pantograph_back_rq 1
+let go: nothing
+10 Panto R Lower pressed: physics_input_general/pantograph_back_rq -1
+let go: nothing
+10 Panto R Lower pressed: physics_input_general/pantograph_back_rq -1
+let go: nothing
+11 Lights I pressed: nothing
+let go: nothing
+11 Lights I pressed: nothing
+let go: nothing
+12 Lights II pressed: nothing
+let go: nothing
+12 Lights II pressed: nothing
+let go: nothing
+13 Wipers pressed: physics_input_eu07/wiper 1
+let go: physics_input_eu07/wiper 0
+13 Wipers pressed: physics_input_eu07/wiper 1
+let go: physics_input_eu07/wiper 0
+14 Heating pressed: physics_input_eu07/heating_rq 1
+let go: physics_input_eu07/heating_rq -1
+14 Heating pressed: physics_input_eu07/heating_rq 1
+let go: physics_input_eu07/heating_rq -1
+15 Cab Activate pressed: physics_input_general/active_cab 1
+let go: physics_input_general/active_cab 0
+15 Cab Activate pressed: physics_input_general/active_cab 1
+let go: physics_input_general/active_cab 0
+all pressed at once: physics_input_general/security_system_button 1, physics_input_general/horn_signal 1, physics_input_general/sanding_button 1, physics_input_general/main_brake 8, physics_input_eu07/wiper 1, physics_input_eu07/heating_rq 1, physics_input_general/active_cab 1, physics_input_general/pantograph_front_rq 1, physics_input_general/pantograph_front_rq -1, physics_input_general/pantograph_back_rq 1, physics_input_general/pantograph_back_rq -1
+let go: physics_input_general/security_system_button -1, physics_input_general/horn_signal 0, physics_input_general/sanding_button 0, physics_input_general/main_brake 2, physics_input_eu07/wiper 0, physics_input_eu07/heating_rq -1, physics_input_general/active_cab 0
+
+## every function on the screen
+levers at rest: physics_input_general/drive_handle 0
+
+## the last choice of every function, then silence
+levers at rest: physics_input_general/drive_handle 0
+the desk goes silent: nothing
+
+## the screen while the power is held
+levers in power: physics_input_general/drive_handle 0
+the desk goes silent: nothing
+
+## connected in power
+levers in power, emergency brake pressed: physics_input_general/drive_handle 0, physics_input_general/main_brake 8
+let go: physics_input_general/main_brake 2
+a second later: physics_input_general/drive_handle 0
+levers in power: nothing
+levers at rest: nothing
+levers in power: physics_input_general/drive_handle 43
+emergency brake pressed: physics_input_general/main_brake 8
+let go: physics_input_general/main_brake 2
+
+## the cab is changed in power
+levers at rest: physics_input_general/drive_handle 0
+levers in power: physics_input_general/drive_handle 43
+cab button pressed: physics_input_general/active_cab 1
+let go: physics_input_general/drive_handle 0, physics_input_general/active_cab 0
+a second later: physics_input_general/drive_handle 0
+levers in power: nothing
+levers at rest: nothing
+levers in power: physics_input_general/drive_handle 43
+
+## the desk goes silent in power
+levers at rest: physics_input_general/drive_handle 0
+levers in power, all momentary buttons pressed: physics_input_general/drive_handle 43, physics_input_general/security_system_button 1, physics_input_general/horn_signal 1, physics_input_general/sanding_button 1, physics_input_general/main_brake 8
+the desk goes silent: physics_input_general/drive_handle 0, physics_input_general/security_system_button -1, physics_input_general/security_system_button -1, physics_input_general/security_system_button -1, physics_input_general/horn_signal 0, physics_input_general/sanding_button 0
+levers in power: physics_input_general/main_brake 2
+levers at rest: nothing
+levers in power: physics_input_general/drive_handle 43
+
+## the game connects again in power
+levers at rest: physics_input_general/drive_handle 0
+levers in power, all momentary buttons but the brake pressed: physics_input_general/drive_handle 43, physics_input_general/security_system_button 1, physics_input_general/horn_signal 1, physics_input_general/sanding_button 1
+connected again, all let go: physics_input_general/drive_handle 0, physics_input_general/security_system_button -1, physics_input_general/horn_signal 0, physics_input_general/sanding_button 0
+a second later: physics_input_general/drive_handle 0
+levers in power: nothing
+levers at rest: nothing
+levers in power: physics_input_general/drive_handle 43
+
+## the levers disappear in power
+levers at rest: physics_input_general/drive_handle 0
+levers in power: physics_input_general/drive_handle 43
+no levers: physics_input_general/drive_handle 0
+emergency brake pressed: physics_input_general/main_brake 8
+let go: physics_input_general/main_brake 2
+levers in power: nothing
+levers at rest: nothing
+levers in power: physics_input_general/drive_handle 43

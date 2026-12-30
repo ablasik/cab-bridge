@@ -1,0 +1,312 @@
+# br285-desk
+The buzzer sounds for: none, none
+
+## every place of every lever
+levers at rest: physics_input_general/drive_handle 3, physics_input_general/main_brake 3, physics_input_general/light_pos 6
+Drive handle at 0: physics_input_general/drive_handle 0
+Drive handle at 2340: physics_input_general/drive_handle 1
+Drive handle at 4680: physics_input_general/drive_handle 2
+Drive handle at 7021: physics_input_general/drive_handle 3
+Drive handle at 8191: nothing
+Drive handle at 8192: nothing
+Drive handle at 9361: physics_input_general/drive_handle 4
+Drive handle at 11702: physics_input_general/drive_handle 5
+Drive handle at 14042: physics_input_general/drive_handle 6
+Drive handle at 16383: physics_input_general/drive_handle 7
+Drive handle at rest: physics_input_general/drive_handle 3
+Train Brake at 0: physics_input_general/main_brake 0
+Train Brake at 3276: physics_input_general/main_brake 1
+Train Brake at 6553: physics_input_general/main_brake 2
+Train Brake at 8191: physics_input_general/main_brake 3
+Train Brake at 8192: nothing
+Train Brake at 9829: nothing
+Train Brake at 13106: physics_input_general/main_brake 4
+Train Brake at 16383: physics_input_general/main_brake 5
+Train Brake at rest: physics_input_general/main_brake 3
+Lights at 0: physics_input_general/light_pos 0
+Lights at 1489: physics_input_general/light_pos 1
+Lights at 2978: physics_input_general/light_pos 2
+Lights at 4468: physics_input_general/light_pos 3
+Lights at 5957: physics_input_general/light_pos 4
+Lights at 7446: physics_input_general/light_pos 5
+Lights at 8191: physics_input_general/light_pos 6
+Lights at 8192: nothing
+Lights at 8936: nothing
+Lights at 10425: physics_input_general/light_pos 7
+Lights at 11914: physics_input_general/light_pos 8
+Lights at 13404: physics_input_general/light_pos 9
+Lights at 14893: physics_input_general/light_pos 10
+Lights at 16383: physics_input_general/light_pos 11
+Lights at rest: physics_input_general/light_pos 6
+
+## every button, twice
+levers at rest: physics_input_general/drive_handle 3, physics_input_general/main_brake 3, physics_input_general/light_pos 6
+0 Direction Fwd pressed: physics_input_general/direction_rq 1
+let go: nothing
+0 Direction Fwd pressed: physics_input_general/direction_rq 1
+let go: nothing
+1 Direction Neutral pressed: physics_input_general/direction_rq 0
+let go: nothing
+1 Direction Neutral pressed: physics_input_general/direction_rq 0
+let go: nothing
+2 Direction Rev pressed: physics_input_general/direction_rq -1
+let go: nothing
+2 Direction Rev pressed: physics_input_general/direction_rq -1
+let go: nothing
+6 SHP/CA Ack pressed: physics_input_general/security_system_button 1
+let go: physics_input_general/security_system_button -1
+6 SHP/CA Ack pressed: physics_input_general/security_system_button 1
+let go: physics_input_general/security_system_button -1
+7 Sanding pressed: physics_input_general/sanding_button 1
+let go: physics_input_general/sanding_button 0
+7 Sanding pressed: physics_input_general/sanding_button 1
+let go: physics_input_general/sanding_button 0
+8 Horn Low pressed: physics_input_general/horn_signal 1
+let go: physics_input_general/horn_signal 0
+8 Horn Low pressed: physics_input_general/horn_signal 1
+let go: physics_input_general/horn_signal 0
+9 Emergency Stop pressed: physics_input_general/emergency_brake_button_flag 1
+let go: physics_input_general/emergency_brake_button_flag -1
+9 Emergency Stop pressed: physics_input_general/emergency_brake_button_flag 1
+let go: physics_input_general/emergency_brake_button_flag -1
+10 Horn High pressed: physics_input_general/horn_signal 2
+let go: physics_input_general/horn_signal 0
+10 Horn High pressed: physics_input_general/horn_signal 2
+let go: physics_input_general/horn_signal 0
+36 Main Switch pressed: physics_input_general/main_switch 1
+let go: nothing
+36 Main Switch pressed: physics_input_general/main_switch -1
+let go: nothing
+37 Pantographs pressed: physics_input_general/pantograph_set_rq 1
+let go: nothing
+37 Pantographs pressed: physics_input_general/pantograph_set_rq -1
+let go: nothing
+38 Cab On/Off pressed: physics_input_traxx_e186/activation_handle 2
+let go: nothing
+38 Cab On/Off pressed: physics_input_traxx_e186/activation_handle 0
+let go: nothing
+60 Spring brake pressed: physics_input_general/spring_brake_rq 1
+let go: nothing
+60 Spring brake pressed: physics_input_general/spring_brake_rq 1
+let go: nothing
+61 Brake Release pressed: physics_input_general/brake_releaser 1
+let go: physics_input_general/brake_releaser 0
+61 Brake Release pressed: physics_input_general/brake_releaser 1
+let go: physics_input_general/brake_releaser 0
+62 Hold speed pressed: physics_input_general/speed_ctrl 2
+let go: nothing
+62 Hold speed pressed: physics_input_general/speed_ctrl 0
+let go: nothing
+all pressed at once: physics_input_general/security_system_button 1, physics_input_general/sanding_button 1, physics_input_general/horn_signal 1, physics_input_general/emergency_brake_button_flag 1, physics_input_general/brake_releaser 1, physics_input_general/direction_rq 1, physics_input_general/direction_rq 0, physics_input_general/direction_rq -1, physics_input_general/main_switch 1, physics_input_general/pantograph_set_rq 1, physics_input_traxx_e186/activation_handle 2, physics_input_general/spring_brake_rq 1, physics_input_general/speed_ctrl 2
+let go: physics_input_general/security_system_button -1, physics_input_general/sanding_button 0, physics_input_general/horn_signal 0, physics_input_general/emergency_brake_button_flag -1, physics_input_general/brake_releaser 0
+
+## every function on the screen
+levers at rest: physics_input_general/drive_handle 3, physics_input_general/main_brake 3, physics_input_general/light_pos 6
+Cruise mode Off: physics_input_general/speed_ctrl 0
+Cruise mode Speed -: physics_input_general/speed_ctrl 1
+Cruise mode Keep: physics_input_general/speed_ctrl 2
+Cruise mode Speed +: physics_input_general/speed_ctrl 3
+Cruise mode Vmax: physics_input_general/speed_ctrl 4
+a second later: physics_input_general/drive_handle 3, physics_input_general/main_brake 3, physics_input_general/light_pos 6
+Cab activation Off: physics_input_traxx_e186/activation_handle 0
+Cab activation Inactive: physics_input_traxx_e186/activation_handle 1
+Cab activation Cab A: physics_input_traxx_e186/activation_handle 2
+Cab activation Cab B: physics_input_traxx_e186/activation_handle 3
+a second later: physics_input_general/drive_handle 3, physics_input_general/main_brake 3, physics_input_general/light_pos 6
+Engine pressed: physics_input_traxx_e186/diesel_engine_disable_rq 0
+a second later: nothing
+Engine pressed: physics_input_traxx_e186/diesel_engine_disable_rq 1
+a second later: nothing
+Local brake Off: physics_input_general/local_brake 0
+Local brake Keep: physics_input_general/local_brake 2
+Local brake Full: physics_input_general/local_brake 4
+a second later: nothing
+Local brake - pressed: physics_input_general/local_brake 1
+a second later: physics_input_general/local_brake 2
+Local brake - pressed: physics_input_general/local_brake 1
+a second later: physics_input_general/local_brake 2
+Local brake + pressed: physics_input_general/local_brake 3
+a second later: physics_input_general/local_brake 2
+Local brake + pressed: physics_input_general/local_brake 3
+a second later: physics_input_general/local_brake 2
+Handle button pressed: physics_input_general/drive_handle_pressed 1
+a second later: physics_input_general/drive_handle_pressed 0
+Handle button pressed: physics_input_general/drive_handle_pressed 1
+a second later: physics_input_general/drive_handle_pressed 0
+ED brake toggle pressed: physics_input_traxx_e186/ed_toggle_rq 1
+a second later: physics_input_traxx_e186/ed_toggle_rq 0
+ED brake toggle pressed: physics_input_traxx_e186/ed_toggle_rq 1
+a second later: physics_input_traxx_e186/ed_toggle_rq 0
+Train supply pressed: physics_input_traxx_e186/electric_bus_button 1
+a second later: physics_input_traxx_e186/electric_bus_button 0
+Train supply pressed: physics_input_traxx_e186/electric_bus_button 1
+a second later: physics_input_traxx_e186/electric_bus_button 0
+Wiper Off: physics_input_general/wiper 0
+Wiper Mode 1: physics_input_general/wiper 1
+Wiper Mode 2: physics_input_general/wiper 2
+Wiper Mode 3: physics_input_general/wiper 3
+a second later: nothing
+Washer pressed: physics_input_general/washer 1
+a second later: physics_input_general/washer -1
+Washer pressed: physics_input_general/washer 1
+a second later: physics_input_general/washer -1
+Cab light Off: physics_input_general/cabin_light -1
+Cab light Cab: physics_input_general/cabin_light 1
+Cab light Desk: physics_input_general/cabin_light 2
+a second later: nothing
+Signal lights Dimmed: physics_input_general/lights_power 1
+Signal lights On: physics_input_general/lights_power 2
+Signal lights Low: physics_input_general/lights_power 3
+Signal lights High: physics_input_general/lights_power 4
+a second later: nothing
+Instr. light pressed: physics_input_general/instrument_light 1
+a second later: nothing
+Instr. light pressed: physics_input_general/instrument_light 0
+a second later: nothing
+Assimilation pressed: physics_input_general/assimilation_button 1
+a second later: physics_input_general/assimilation_button -1
+Assimilation pressed: physics_input_general/assimilation_button 1
+a second later: physics_input_general/assimilation_button -1
+Radiostop pressed: physics_input_general/radiostop_rq 1
+a second later: nothing
+Radiostop pressed: physics_input_general/radiostop_rq 0
+a second later: nothing
+then the button Main Switch: physics_input_general/main_switch 1
+let go: nothing
+then the button Pantographs: physics_input_general/pantograph_set_rq 1
+let go: nothing
+then the button Cab On/Off: physics_input_traxx_e186/activation_handle 0
+let go: nothing
+then the button Spring brake: physics_input_general/spring_brake_rq 1
+let go: nothing
+then the button Hold speed: physics_input_general/speed_ctrl 2
+let go: nothing
+
+## the last choice of every function, then silence
+levers at rest: physics_input_general/drive_handle 3, physics_input_general/main_brake 3, physics_input_general/light_pos 6
+Cruise mode Vmax: physics_input_general/speed_ctrl 4
+Local brake Full: physics_input_general/local_brake 4
+Wiper Mode 3: physics_input_general/wiper 3
+Cab light Desk: physics_input_general/cabin_light 2
+Signal lights High: physics_input_general/lights_power 4
+the desk goes silent: nothing
+
+## the screen while the power is held
+levers in power: physics_input_general/drive_handle 3, physics_input_general/main_brake 3, physics_input_general/light_pos 6
+Cruise mode Off: physics_input_general/speed_ctrl 0
+Cruise mode Speed -: physics_input_general/speed_ctrl 1
+Cruise mode Keep: physics_input_general/speed_ctrl 2
+Cruise mode Speed +: physics_input_general/speed_ctrl 3
+Cruise mode Vmax: physics_input_general/speed_ctrl 4
+a second later: physics_input_general/drive_handle 3, physics_input_general/main_brake 3, physics_input_general/light_pos 6
+Cab activation Off: physics_input_traxx_e186/activation_handle 0
+Cab activation Inactive: physics_input_traxx_e186/activation_handle 1
+Cab activation Cab A: physics_input_traxx_e186/activation_handle 2
+Cab activation Cab B: physics_input_traxx_e186/activation_handle 3
+a second later: physics_input_general/drive_handle 3, physics_input_general/main_brake 3, physics_input_general/light_pos 6
+Engine pressed: physics_input_traxx_e186/diesel_engine_disable_rq 0
+a second later: nothing
+Engine pressed: physics_input_traxx_e186/diesel_engine_disable_rq 1
+a second later: nothing
+Local brake Off: physics_input_general/local_brake 0
+Local brake Keep: physics_input_general/local_brake 2
+Local brake Full: physics_input_general/local_brake 4
+a second later: nothing
+Local brake - pressed: physics_input_general/local_brake 1
+a second later: physics_input_general/local_brake 2
+Local brake - pressed: physics_input_general/local_brake 1
+a second later: physics_input_general/local_brake 2
+Local brake + pressed: physics_input_general/local_brake 3
+a second later: physics_input_general/local_brake 2
+Local brake + pressed: physics_input_general/local_brake 3
+a second later: physics_input_general/local_brake 2
+Handle button pressed: physics_input_general/drive_handle_pressed 1
+a second later: physics_input_general/drive_handle_pressed 0
+Handle button pressed: physics_input_general/drive_handle_pressed 1
+a second later: physics_input_general/drive_handle_pressed 0
+ED brake toggle pressed: physics_input_traxx_e186/ed_toggle_rq 1
+a second later: physics_input_traxx_e186/ed_toggle_rq 0
+ED brake toggle pressed: physics_input_traxx_e186/ed_toggle_rq 1
+a second later: physics_input_traxx_e186/ed_toggle_rq 0
+Train supply pressed: physics_input_traxx_e186/electric_bus_button 1
+a second later: physics_input_traxx_e186/electric_bus_button 0
+Train supply pressed: physics_input_traxx_e186/electric_bus_button 1
+a second later: physics_input_traxx_e186/electric_bus_button 0
+Wiper Off: physics_input_general/wiper 0
+Wiper Mode 1: physics_input_general/wiper 1
+Wiper Mode 2: physics_input_general/wiper 2
+Wiper Mode 3: physics_input_general/wiper 3
+a second later: nothing
+Washer pressed: physics_input_general/washer 1
+a second later: physics_input_general/washer -1
+Washer pressed: physics_input_general/washer 1
+a second later: physics_input_general/washer -1
+Cab light Off: physics_input_general/cabin_light -1
+Cab light Cab: physics_input_general/cabin_light 1
+Cab light Desk: physics_input_general/cabin_light 2
+a second later: nothing
+Signal lights Dimmed: physics_input_general/lights_power 1
+Signal lights On: physics_input_general/lights_power 2
+Signal lights Low: physics_input_general/lights_power 3
+Signal lights High: physics_input_general/lights_power 4
+a second later: nothing
+Instr. light pressed: physics_input_general/instrument_light 1
+a second later: nothing
+Instr. light pressed: physics_input_general/instrument_light 0
+a second later: nothing
+Assimilation pressed: physics_input_general/assimilation_button 1
+a second later: physics_input_general/assimilation_button -1
+Assimilation pressed: physics_input_general/assimilation_button 1
+a second later: physics_input_general/assimilation_button -1
+Radiostop pressed: physics_input_general/radiostop_rq 1
+a second later: nothing
+Radiostop pressed: physics_input_general/radiostop_rq 0
+a second later: nothing
+the desk goes silent: nothing
+
+## connected in power
+levers in power, emergency brake pressed: physics_input_general/drive_handle 3, physics_input_general/main_brake 3, physics_input_general/light_pos 6, physics_input_general/emergency_brake_button_flag 1
+let go: physics_input_general/emergency_brake_button_flag -1
+a second later: physics_input_general/drive_handle 3, physics_input_general/main_brake 3, physics_input_general/light_pos 6
+levers in power: nothing
+levers at rest: nothing
+levers in power: physics_input_general/drive_handle 7
+emergency brake pressed: physics_input_general/emergency_brake_button_flag 1
+let go: physics_input_general/emergency_brake_button_flag -1
+
+## the cab is changed in power
+levers at rest: physics_input_general/drive_handle 3, physics_input_general/main_brake 3, physics_input_general/light_pos 6
+levers in power: physics_input_general/drive_handle 7
+cab button pressed: physics_input_traxx_e186/activation_handle 2
+let go: physics_input_general/drive_handle 3
+a second later: physics_input_general/drive_handle 3, physics_input_general/main_brake 3, physics_input_general/light_pos 6
+levers in power: nothing
+levers at rest: nothing
+levers in power: physics_input_general/drive_handle 7
+
+## the desk goes silent in power
+levers at rest: physics_input_general/drive_handle 3, physics_input_general/main_brake 3, physics_input_general/light_pos 6
+levers in power, all momentary buttons pressed: physics_input_general/drive_handle 7, physics_input_general/security_system_button 1, physics_input_general/sanding_button 1, physics_input_general/horn_signal 1, physics_input_general/emergency_brake_button_flag 1, physics_input_general/brake_releaser 1
+the desk goes silent: physics_input_general/drive_handle 3, physics_input_general/security_system_button -1, physics_input_general/sanding_button 0, physics_input_general/horn_signal 0, physics_input_general/brake_releaser 0
+levers in power: physics_input_general/emergency_brake_button_flag -1
+levers at rest: nothing
+levers in power: physics_input_general/drive_handle 7
+
+## the game connects again in power
+levers at rest: physics_input_general/drive_handle 3, physics_input_general/main_brake 3, physics_input_general/light_pos 6
+levers in power, all momentary buttons but the brake pressed: physics_input_general/drive_handle 7, physics_input_general/security_system_button 1, physics_input_general/sanding_button 1, physics_input_general/horn_signal 1, physics_input_general/brake_releaser 1
+connected again, all let go: physics_input_general/drive_handle 3, physics_input_general/main_brake 3, physics_input_general/light_pos 6, physics_input_general/security_system_button -1, physics_input_general/sanding_button 0, physics_input_general/horn_signal 0, physics_input_general/brake_releaser 0
+a second later: physics_input_general/drive_handle 3, physics_input_general/main_brake 3, physics_input_general/light_pos 6
+levers in power: nothing
+levers at rest: nothing
+levers in power: physics_input_general/drive_handle 7
+
+## the levers disappear in power
+levers at rest: physics_input_general/drive_handle 3, physics_input_general/main_brake 3, physics_input_general/light_pos 6
+levers in power: physics_input_general/drive_handle 7
+no levers: physics_input_general/drive_handle 3
+emergency brake pressed: physics_input_general/emergency_brake_button_flag 1
+let go: physics_input_general/emergency_brake_button_flag -1
+levers in power: nothing
+levers at rest: nothing
+levers in power: physics_input_general/drive_handle 7

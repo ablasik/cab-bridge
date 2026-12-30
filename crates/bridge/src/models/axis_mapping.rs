@@ -213,6 +213,28 @@ mod tests {
         assert!(at(8190) < 0.0 && at(8193) > 0.0);
     }
 
+    /// Profiles that players made before `neutral` was there say nothing about zero.
+    #[test]
+    fn a_drive_lever_without_a_neutral_notch_is_known_by_its_name() {
+        let mut profile: ControllerProfile = serde_json::from_str(BUNDLED[0]).unwrap();
+        let a = &mut profile.axes[0];
+        (a.neutral, a.off_below) = (None, None);
+        a.step_labels.clear();
+        for (field, off) in [
+            ("drive_handle", Some(0.0)),
+            ("main_controller", Some(0.0)),
+            ("main_brake", None),
+        ] {
+            a.mqtt_topic = format!("physics_input_general/{field}");
+            assert_eq!(a.power_off(), off, "{field}");
+            assert_eq!(a.has_power(1.0), off.is_some(), "{field}");
+        }
+        // With names for its positions zero can mean anything: such a profile has to say it.
+        a.mqtt_topic = "physics_input_general/drive_handle".into();
+        a.step_labels = vec!["-".into(), "+".into()];
+        assert_eq!(a.power_off(), None);
+    }
+
     #[test]
     fn cruise_control_is_off_below_its_neutral_notch() {
         let json = BUNDLED.iter().find(|j| j.contains("offBelow")).unwrap();

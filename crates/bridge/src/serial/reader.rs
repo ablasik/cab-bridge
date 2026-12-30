@@ -559,6 +559,9 @@ impl SerialReader {
 }
 
 #[cfg(test)]
+mod recorded;
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use crate::models::ControllerProfile;
