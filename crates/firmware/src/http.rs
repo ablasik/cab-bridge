@@ -10,6 +10,9 @@ use core::net::Ipv4Addr;
 /// The limit for a whole request. The longest one is a force curve.
 pub const LIMIT: usize = 6 * 1024;
 const HEADERS: usize = 40;
+/// The largest form, the settings of eight levers, has about 60. Each field takes much more memory than the two bytes it needs in
+/// a request.
+const FIELDS: usize = 128;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Method {
@@ -48,11 +51,18 @@ pub enum Received {
     Bad,
 }
 
-fn fields(text: &[u8]) -> impl Iterator<Item = Field> {
-    form_urlencoded::parse(text).map(|(name, value)| Field {
-        name: name.into_owned(),
-        value: value.into_owned(),
-    })
+/// Adds the fields of a form. False when there are more than the server takes.
+fn add_fields(all: &mut Vec<Field>, text: &[u8]) -> bool {
+    for (name, value) in form_urlencoded::parse(text) {
+        if all.len() == FIELDS {
+            return false;
+        }
+        all.push(Field {
+            name: name.into_owned(),
+            value: value.into_owned(),
+        });
+    }
+    true
 }
 
 impl Request {
@@ -83,8 +93,11 @@ impl Request {
             method,
             path: path.into(),
             headers,
-            fields: fields(query.as_bytes()).collect(),
+            fields: Vec::new(),
         };
+        if !add_fields(&mut request.fields, query.as_bytes()) {
+            return Received::Bad;
+        }
         let length = match request.header("Content-Length") {
             None => 0,
             Some(length) => match length.parse::<usize>() {
@@ -95,7 +108,9 @@ impl Request {
         let Some(body) = bytes.get(start..start + length) else {
             return Received::Part;
         };
-        request.fields.extend(fields(body));
+        if !add_fields(&mut request.fields, body) {
+            return Received::Bad;
+        }
         Received::Whole(request)
     }
 
@@ -277,6 +292,22 @@ mod tests {
             whole("GET /?a=01&b=+1&c=1 HTTP/1.1\r\n\r\n").number("a"),
             None
         );
+    }
+
+    /// Thousands of them fit into a request and would take the whole memory of the Pico. Nobody has said a password yet.
+    #[test]
+    fn a_request_with_too_many_fields_is_refused() {
+        let post = |query: usize, body: usize| {
+            let (query, body) = ("a&".repeat(query), "a&".repeat(body));
+            let length = body.len();
+            format!("POST /?{query} HTTP/1.1\r\nContent-Length: {length}\r\n\r\n{body}")
+        };
+        for (query, body) in [(FIELDS + 1, 0), (0, FIELDS + 1), (FIELDS, 1), (2800, 3000)] {
+            let text = post(query, body);
+            let read = Request::read(text.as_bytes());
+            assert_eq!(read, Received::Bad, "{query} and {body}");
+        }
+        assert_eq!(whole(&post(FIELDS - 1, 1)).fields.len(), FIELDS);
     }
 
     #[test]
