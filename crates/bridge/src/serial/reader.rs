@@ -1197,4 +1197,40 @@ mod tests {
             assert_eq!(*now == before, kind == ControlType::Momentary, "{now}");
         }
     }
+
+    /// The game told that the vehicle has two shunt positions, and then that it has none.
+    #[test]
+    fn the_screen_offers_what_the_game_told() {
+        let json = include_str!("../../../../profiles/maszyna-eu07-desk.json");
+        let profile: ControllerProfile = serde_json::from_str(json).unwrap();
+        let shunt = profile
+            .visible_controls()
+            .position(|c| c.label == "Shunt field");
+        let slot = shunt.unwrap();
+        let (client, _connection) = Client::new(MqttOptions::new("test", "127.0.0.1", 1), 9);
+        let mut state = AppState {
+            active_profile: Some(profile),
+            mqtt_client: Some(client),
+            mqtt_connected: true,
+            ..Default::default()
+        };
+        let high = "lever/secondcontrollerset/high";
+        state.simulator_state.gauges.insert(high.into(), 2.0);
+        let (mut reader, app) = reader(state);
+        for action in [
+            ScreenAction::Edit,
+            ScreenAction::Turn(99),
+            ScreenAction::Press,
+        ] {
+            reader.handle_screen(ScreenEvent { slot, action });
+        }
+        let mut s = app.lock();
+        let mut now = Instant::now();
+        for shown in ["2", "?"] {
+            let text = reader.screen.text(&s, &s.controller_state, false, now);
+            assert!(text.contains(&format!("$M,{slot},e,0,{shown},")), "{text}");
+            s.simulator_state.gauges.remove(high);
+            now += Duration::from_secs(1);
+        }
+    }
 }
