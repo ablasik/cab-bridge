@@ -3,7 +3,7 @@
     "game": "maszyna",
     "language": "en",
     "version": "1.0",
-    "description": "Impuls, ED78 and other units with one lever to drive and brake, in MaSzyna on the modular desk",
+    "description": "Impuls and ED78 in MaSzyna on the modular desk",
     "locomotive": "Impuls / ED78",
     "axes": [
         {
@@ -716,7 +716,7 @@
             "8": "8",
             "9": "9",
             "10": "10",
-            "Impuls, ED78 and other units with one lever to drive and brake, in MaSzyna on the modular desk": "Impuls, ED78 i inne zespoły z jedną dźwignią jazdy i hamowania, w MaSzynie na pulpicie modułowym",
+            "Impuls and ED78 in MaSzyna on the modular desk": "Impuls i ED78 w MaSzynie na pulpicie modułowym",
             "Wiper +": "Wycieraczka +",
             "Wiper -": "Wycieraczka -",
             "Lights +": "Światła +",

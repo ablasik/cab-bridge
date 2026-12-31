@@ -328,7 +328,8 @@ fn free_levers_at_zero(s: &mut AppState, controls: &ControllerState) -> Vec<Stri
         let mut axes = profile.axes.iter();
         let axis = axes.find(|a| a.mqtt_topic == *topic);
         axis.is_some_and(|a| {
-            let there = a.is_there(&s.simulator_state.gauges);
+            // Without a game nothing is told, and nothing is sent. The next connect holds the lever again.
+            let there = !s.mqtt_connected || a.is_there(&s.simulator_state.gauges);
             let held = !there || axis_value(a, controls).is_none_or(|value| a.has_power(value));
             // An emergency brake that is kept on this topic is no zero, and stays.
             if !held && emergency_sent(profile, topic, &s.mqtt_sent).is_none() {
@@ -3098,6 +3099,36 @@ mod tests {
         fit_levers(&mut s);
         publish(&mut s, &frame(0, 0));
         assert_eq!(last_sent(&mut connection, JOINT), braking);
+    }
+
+    /// Both sides of the lever have a scale of their own in the game.
+    #[test]
+    fn full_braking_does_not_depend_on_the_positions_for_power() {
+        const JOINT: &str = "command/jointcontrollerset";
+        let (mut s, _connection) = playing("maszyna-unit-desk");
+        told(&mut s, "lever/jointcontrollerset/emergency", -10.0);
+        for high in [5.0, 10.0, 20.0] {
+            told(&mut s, "lever/jointcontrollerset/high", high);
+            publish(&mut s, &frame(8192, 0));
+            publish(&mut s, &frame(0, 0));
+            assert_eq!(s.mqtt_sent[JOINT], 0.05, "{high}");
+        }
+    }
+
+    #[test]
+    fn a_lever_at_zero_is_not_asked_to_go_there_without_a_game() {
+        let (mut s, _connection) = playing("maszyna-unit-desk");
+        s.mqtt_connected = false;
+        s.simulator_state.gauges.clear();
+        link_lost(&mut s);
+        publish(&mut s, &frame(16383, 0));
+        assert!(waits_for_zero(&s, &frame(16383, 0)));
+        publish(&mut s, &frame(8192, 0));
+        assert!(!waits_for_zero(&s, &frame(8192, 0)));
+        // The game holds it again.
+        connected(&mut s);
+        publish(&mut s, &frame(16383, 0));
+        assert_eq!(s.mqtt_sent["command/jointcontrollerset"], 0.5);
     }
 
     /// The driver sits in another vehicle than the chosen one. Only the brake button works in any.

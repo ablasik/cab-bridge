@@ -74,12 +74,18 @@ pub struct EmergencyEnd {
 }
 
 impl EmergencyEnd {
-    /// The part of the whole travel that one position takes, where the lowest is the emergency brake.
-    fn one_position(&self, values: &HashMap<String, f64>) -> Option<f64> {
+    /// The part of the travel that one position takes, where the lowest is the emergency brake: of the way down from neutral on a
+    /// lever that also drives, whose two sides have a scale of their own, else of the whole way.
+    fn one_position(&self, drives_too: bool, values: &HashMap<String, f64>) -> Option<f64> {
         let [position, low, high] =
             [&self.position, &self.low, &self.high].map(|t| values.get(t).copied());
         let (low, high) = (low?, high?);
-        (super::same_value(position?, low) && high > low + 1.0).then_some(1.0 / (high - low))
+        let way = if drives_too && low < 0.0 {
+            -low
+        } else {
+            high - low
+        };
+        (super::same_value(position?, low) && way > 1.0).then_some(1.0 / way)
     }
 }
 
@@ -149,8 +155,10 @@ impl AxisMapping {
         let max = value(&reported.output_max).unwrap_or(self.output_max);
         let neutral = value(&reported.neutral).or(self.neutral);
         let one = reported.emergency.as_ref();
-        let one = one.and_then(|e| e.one_position(values));
-        let full_service = one.map(|part| self.output_min + part * (max - self.output_min));
+        let middle = neutral.filter(|n| *n > self.output_min);
+        let one = one.and_then(|e| e.one_position(middle.is_some(), values));
+        let top = middle.unwrap_or(max);
+        let full_service = one.map(|part| self.output_min + part * (top - self.output_min));
         let same = super::same_value(max, self.output_max)
             && neutral == self.neutral
             && full_service == self.full_service;

@@ -75,7 +75,7 @@ simulator that speaks MQTT in the same way needs no change of the app: [add a ga
 | Game                          | Vehicles                                                        | State                                                                                                                                                               |
 | ----------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [SimRail](https://simrail.eu) | a profile for each of the 11 that it opens to external hardware | none has been tried in the game yet                                                                                                                                 |
-| [MaSzyna](https://eu07.pl)    | EU07, EP07, EP08, and units with one lever to drive and brake   | tried on a standing EP07 and ED78. Needs a version of the game with [its MQTT broker](https://github.com/MaSzyna-EU07/maszyna/pull/1622), which is not released yet |
+| [MaSzyna](https://eu07.pl)    | EU07, EP07, EP08, Impuls and ED78                               | tried on a standing EP07 and ED78. Needs a version of the game with [its MQTT broker](https://github.com/MaSzyna-EU07/maszyna/pull/1622), which is not released yet |
 
 ## Get started
 
