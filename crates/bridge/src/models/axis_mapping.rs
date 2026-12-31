@@ -32,8 +32,8 @@ pub struct AxisMapping {
     /// sends `output_min`, above it the value runs from here to `output_max`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub off_below: Option<f64>,
-    /// Train brake without names for its steps: the value of full service. The lever reaches it at four fifths of its travel and
-    /// stays there. Only its end gives `output_max`, the emergency brake.
+    /// Train brake without names for its steps: the value of full service. The first quarter of the travel is running, at four
+    /// fifths the lever reaches full service, and the last tenth gives `output_max`, the emergency brake.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub service_end: Option<f64>,
     /// What the game tells about this lever.
@@ -269,11 +269,14 @@ impl AxisMapping {
     /// A continuous axis for a 0..1 position: `travel`, or off below the neutral notch.
     fn level(&self, normalized: f64) -> f64 {
         if let Some(full) = self.service_end {
-            // The fifth and the sixth position of the brake lever S10. Halfway between them the sixth begins, as with names.
+            // The brake lever S10 rests at every fifth: the second position is running, the fifth full service, and halfway to
+            // the sixth the emergency brake begins, as with names.
+            const RUNNING: f64 = 0.25;
             const FULL: f64 = 0.8;
             const EMERGENCY: f64 = 0.9;
             return if normalized < EMERGENCY {
-                self.output_min + (normalized / FULL).min(1.0) * (full - self.output_min)
+                let braking = ((normalized - RUNNING) / (FULL - RUNNING)).clamp(0.0, 1.0);
+                self.output_min + braking * (full - self.output_min)
             } else {
                 self.output_max
             };

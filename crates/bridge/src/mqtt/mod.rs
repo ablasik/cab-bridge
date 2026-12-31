@@ -3119,9 +3119,10 @@ mod tests {
         ] {
             told(&mut s, "lever/trainbrakeset/high", high);
             told(&mut s, "lever/trainbrakeset/full", full);
-            // The six positions of S10, and the way from the fifth to the last.
+            // The rests of S10, and the way from the fifth to the last.
             for (place, value) in [
                 (0.0, running_value),
+                (0.2, running_value),
                 (0.8, full_value),
                 (0.89, full_value),
                 (0.9, 1.0),
@@ -3172,7 +3173,7 @@ mod tests {
         assert_eq!(s.mqtt_sent["command/jointcontrollerset"], 0.5);
     }
 
-    /// The driver sits in another vehicle than the chosen one. Only the brake button works in any.
+    /// The driver sits in another vehicle than the chosen one. The brake button works also there.
     #[test]
     fn a_vehicle_without_the_lever_gets_no_power_but_the_emergency_brake() {
         let (mut s, _connection) = playing("maszyna-unit-desk");

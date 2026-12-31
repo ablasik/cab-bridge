@@ -165,6 +165,19 @@ mod tests {
     }
 
     #[test]
+    fn a_brake_lever_shows_where_its_emergency_brake_begins() {
+        let unit = include_str!("../../../profiles/maszyna-unit-desk.json");
+        let mut unit: ControllerProfile = serde_json::from_str(unit).unwrap();
+        let brake = &mut unit.axes[1];
+        (brake.output_min, brake.service_end) = (0.2, Some(0.8));
+        for (place, shown) in [(0.2, "0.2"), (0.89, "0.8"), (0.9, "1.0")] {
+            let raw = cab_bridge::models::axis_at(place);
+            let r = read_lever(Some(brake), raw, false, Language::English);
+            assert_eq!(r.value.as_deref(), Some(shown), "{place}");
+        }
+    }
+
+    #[test]
     fn assigning_swaps_two_levers() {
         let mut profile = impuls();
         let before: Vec<u8> = profile.axes.iter().map(|a| a.index).collect();
