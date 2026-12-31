@@ -64,10 +64,10 @@ let go: command/hornhighactivate 0
 let go: command/linebreakerclose 0
 36 Main Switch pressed: command/linebreakerclose 1
 let go: command/linebreakerclose 0
-37 Pantographs pressed: command/pantographtogglerear 1, command/pantographtogglefront 1
-let go: command/pantographtogglerear 0, command/pantographtogglefront 0
-37 Pantographs pressed: command/pantographtogglerear 1, command/pantographtogglefront 1
-let go: command/pantographtogglerear 0, command/pantographtogglefront 0
+37 Pantographs pressed: command/pantographraiserear 1, command/pantographraisefront 1
+let go: command/pantographraiserear 0, command/pantographraisefront 0
+37 Pantographs pressed: command/pantographraiserear 1, command/pantographraisefront 1
+let go: command/pantographraiserear 0, command/pantographraisefront 0
 38 Battery pressed: command/batteryenable 1
 let go: command/batteryenable 0
 38 Battery pressed: command/batteryenable 1
@@ -76,8 +76,8 @@ let go: command/batteryenable 0
 let go: command/independentbrakebailoff 0
 61 Brake Release pressed: command/independentbrakebailoff 1
 let go: command/independentbrakebailoff 0
-all pressed at once: command/trainbrakeset 1, command/reverserforward 1, command/reverserneutral 1, command/reverserbackward 1, command/alerteracknowledge 1, command/sandboxactivate 1, command/hornlowactivate 1, command/hornhighactivate 1, command/pantographtogglerear 1, command/pantographtogglefront 1, command/independentbrakebailoff 1, command/linebreakerclose 1, command/batteryenable 1
-let go: command/trainbrakeset 0.5, command/reverserforward 0, command/reverserneutral 0, command/reverserbackward 0, command/alerteracknowledge 0, command/sandboxactivate 0, command/hornlowactivate 0, command/hornhighactivate 0, command/pantographtogglerear 0, command/pantographtogglefront 0, command/independentbrakebailoff 0, command/linebreakerclose 0, command/batteryenable 0
+all pressed at once: command/trainbrakeset 1, command/reverserforward 1, command/reverserneutral 1, command/reverserbackward 1, command/alerteracknowledge 1, command/sandboxactivate 1, command/hornlowactivate 1, command/hornhighactivate 1, command/independentbrakebailoff 1, command/linebreakerclose 1, command/pantographraiserear 1, command/pantographraisefront 1, command/batteryenable 1
+let go: command/trainbrakeset 0.5, command/reverserforward 0, command/reverserneutral 0, command/reverserbackward 0, command/alerteracknowledge 0, command/sandboxactivate 0, command/hornlowactivate 0, command/hornhighactivate 0, command/independentbrakebailoff 0, command/linebreakerclose 0, command/pantographraiserear 0, command/pantographraisefront 0, command/batteryenable 0
 
 ## every function on the screen
 levers at rest: command/mastercontrollerset 0, command/trainbrakeset 0.5
@@ -208,6 +208,8 @@ End rear R pressed: command/redmarkertogglerearright 1
 a second later: nothing
 then the button Main Switch: command/linebreakerclose 1
 let go: command/linebreakerclose 0
+then the button Pantographs: command/pantographraiserear 1, command/pantographraisefront 1
+let go: command/pantographraiserear 0, command/pantographraisefront 0
 then the button Battery: command/batteryenable 1
 let go: command/batteryenable 0
 
@@ -369,16 +371,16 @@ levers in power: command/mastercontrollerset 43
 
 ## the desk goes silent in power
 levers at rest: command/mastercontrollerset 0, command/trainbrakeset 0.5
-levers in power, all momentary buttons pressed: command/mastercontrollerset 43, command/trainbrakeset 1, command/reverserforward 1, command/reverserneutral 1, command/reverserbackward 1, command/alerteracknowledge 1, command/sandboxactivate 1, command/hornlowactivate 1, command/hornhighactivate 1, command/pantographtogglerear 1, command/pantographtogglefront 1, command/independentbrakebailoff 1
-the desk goes silent: command/mastercontrollerset 0, command/reverserforward 0, command/reverserneutral 0, command/reverserbackward 0, command/alerteracknowledge 0, command/sandboxactivate 0, command/hornlowactivate 0, command/hornhighactivate 0, command/pantographtogglerear 0, command/pantographtogglefront 0, command/independentbrakebailoff 0
+levers in power, all momentary buttons pressed: command/mastercontrollerset 43, command/trainbrakeset 1, command/reverserforward 1, command/reverserneutral 1, command/reverserbackward 1, command/alerteracknowledge 1, command/sandboxactivate 1, command/hornlowactivate 1, command/hornhighactivate 1, command/independentbrakebailoff 1
+the desk goes silent: command/mastercontrollerset 0, command/reverserforward 0, command/reverserneutral 0, command/reverserbackward 0, command/alerteracknowledge 0, command/sandboxactivate 0, command/hornlowactivate 0, command/hornhighactivate 0, command/independentbrakebailoff 0
 levers in power: command/trainbrakeset 0.5
 levers at rest: command/mastercontrollerset 0
 levers in power: command/mastercontrollerset 43
 
 ## the game connects again in power
 levers at rest: command/mastercontrollerset 0, command/trainbrakeset 0.5
-levers in power, all momentary buttons but the brake pressed: command/mastercontrollerset 43, command/reverserforward 1, command/reverserneutral 1, command/reverserbackward 1, command/alerteracknowledge 1, command/sandboxactivate 1, command/hornlowactivate 1, command/hornhighactivate 1, command/pantographtogglerear 1, command/pantographtogglefront 1, command/independentbrakebailoff 1
-connected again, all let go: command/mastercontrollerset 0, command/trainbrakeset 0.5, command/reverserforward 0, command/reverserneutral 0, command/reverserbackward 0, command/alerteracknowledge 0, command/sandboxactivate 0, command/hornlowactivate 0, command/hornhighactivate 0, command/pantographtogglerear 0, command/pantographtogglefront 0, command/independentbrakebailoff 0
+levers in power, all momentary buttons but the brake pressed: command/mastercontrollerset 43, command/reverserforward 1, command/reverserneutral 1, command/reverserbackward 1, command/alerteracknowledge 1, command/sandboxactivate 1, command/hornlowactivate 1, command/hornhighactivate 1, command/independentbrakebailoff 1
+connected again, all let go: command/mastercontrollerset 0, command/trainbrakeset 0.5, command/reverserforward 0, command/reverserneutral 0, command/reverserbackward 0, command/alerteracknowledge 0, command/sandboxactivate 0, command/hornlowactivate 0, command/hornhighactivate 0, command/independentbrakebailoff 0
 a second later: command/mastercontrollerset 0, command/trainbrakeset 0.5
 levers in power: nothing
 levers at rest: command/mastercontrollerset 0
