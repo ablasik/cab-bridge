@@ -4,13 +4,15 @@ use std::time::{Duration, Instant};
 
 use super::protocol::with_checksum;
 use crate::models::{
-    ControllerProfile, ControllerState, KNOB_AXIS, LampRole, Severity, SimulatorState,
-    place_on_axis,
+    ControllerProfile, ControllerState, Game, KNOB_AXIS, LampRole, Language, Severity,
+    SimulatorState, place_on_axis,
 };
 
 /// What fits on the screen (crates/firmware/src/telemetry.rs).
 const MAX_GAUGES: usize = 3;
 const MAX_LAMPS: usize = 8;
+/// The letters of a text about the game.
+const MOST_WAITING: usize = 32;
 const PERIOD: Duration = Duration::from_millis(100);
 /// Unchanged items are repeated: the screen drops what it has not heard for three seconds.
 const REFRESH: Duration = Duration::from_secs(1);
@@ -54,6 +56,13 @@ impl TelemetrySender {
 /// The title of the first page of the desk.
 pub fn vehicle(profile: &ControllerProfile) -> String {
     format!("$V,{}", plain(profile.title()))
+}
+
+/// What the desk waits for while the game does not run. Nothing when the file of the game does not say it.
+pub fn waiting(game: &Game, language: Language) -> Option<String> {
+    let texts = game.texts(language.id())?;
+    let [title, help] = [&texts.waiting, &texts.help].map(|text| cut(text, MOST_WAITING));
+    (!title.is_empty()).then(|| format!("$H,{title},{help}"))
 }
 
 /// One line per gauge and lamp the game has reported a value for.
@@ -148,12 +157,16 @@ pub fn positions(profile: &ControllerProfile, controls: &ControllerState) -> Vec
         .collect()
 }
 
-/// Commas and bars separate fields, and the screen knows ASCII and the Polish letters
-/// (crates/firmware/src/text.rs). It shows 16 letters at most and drops a line of more than 127 bytes.
+/// Up to 24 letters for the screen, which shows 16 at most in most places.
 pub fn plain(text: &str) -> String {
-    const MOST: usize = 24;
+    cut(text, 24)
+}
+
+/// Commas and bars separate fields, and the screen knows ASCII and the Polish letters
+/// (crates/firmware/src/text.rs). It drops a line of more than 127 bytes.
+fn cut(text: &str, most: usize) -> String {
     text.chars()
-        .take(MOST)
+        .take(most)
         .map(|c| match c {
             ',' | '|' => ' ',
             ' '..='~' => c,
@@ -186,6 +199,23 @@ mod tests {
         assert_eq!(vehicle(&profile), "$V,E186  \"Traxx\" długi  dłu");
         profile.locomotive.clear();
         assert_eq!(vehicle(&profile), format!("$V,{}", profile.name));
+    }
+
+    #[test]
+    fn the_desk_hears_what_it_waits_for() {
+        let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/../../profiles/games");
+        for file in std::fs::read_dir(folder).unwrap() {
+            let text = std::fs::read_to_string(file.unwrap().path()).unwrap();
+            let game: Game = serde_json::from_str(&text).unwrap();
+            for language in [Language::English, Language::Polish] {
+                let texts = game.texts(language.id()).unwrap();
+                // Nothing is cut off, and the desk takes the line.
+                let line = waiting(&game, language).unwrap();
+                assert_eq!(line, format!("$H,{},{}", texts.waiting, texts.help));
+                assert!(with_checksum(&line).len() <= 128, "{line}");
+            }
+        }
+        assert_eq!(waiting(&Game::default(), Language::English), None);
     }
 
     #[test]

@@ -332,7 +332,7 @@ impl Page<'_> {
                 (self.item("Language", Some("CabBridge sets the language of the screen while it is connected."), &Self::redrawing("language", &languages)))
                 (self.item("Wiring", None, &Self::redrawing("layout", &layouts)))
                 @if self.desk() { (self.desk_settings()) }
-                (self.item("USB gamepad", Some("For MaSzyna. Leave it off in SimRail: CabBridge already controls the train there, and the game would get every input twice."), &Self::switch("gamepad", config.gamepad)))
+                (self.item("USB gamepad", Some("For a game that CabBridge does not control. In the others leave it off, or the game gets every input twice."), &Self::switch("gamepad", config.gamepad)))
                 details .adjust {
                     summary { (self.t("Firmware update")) }
                     div { (self.hint("The Pico restarts as a USB drive. Copy the new file onto it: cabbridge-pico2w.uf2 for a Pico 2 W, cabbridge-pico2.uf2 for a Pico 2. This needs a USB cable to a computer. To cancel, unplug the desk. If the desk stays dead because copying broke off: unplug the charger, leave the cable to the computer in DATA, open the desk, hold BOOTSEL on the Pico while you plug the charger into POWER, and copy the file again.")) }

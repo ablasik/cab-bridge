@@ -8,9 +8,11 @@ use cab_bridge::models::{ControlType, ScreenControl};
 use cab_bridge_firmware::config::{self, Theme};
 use cab_bridge_firmware::drawing;
 use cab_bridge_firmware::lever::Role;
-use cab_bridge_firmware::screen::{Functions, Home, HomeLever, HomeState, Question, Travel};
+use cab_bridge_firmware::screen::{
+    Functions, Home, HomeLever, HomeState, Question, Travel, waiting,
+};
 use cab_bridge_firmware::state;
-use cab_bridge_firmware::telemetry::Control;
+use cab_bridge_firmware::telemetry::{Control, Waiting};
 use cab_bridge_firmware::text::glyphs;
 use cab_bridge_simulator::alive::Pixels;
 
@@ -213,6 +215,7 @@ impl Resting {
                 theme: twin::theme(v),
                 state,
                 levers,
+                waiting: waits_for(v, language),
                 link: match () {
                     () if !twin::connected(v) => None,
                     () if v.wireless() => Some("Wi-Fi"),
@@ -223,6 +226,13 @@ impl Resting {
             vehicle: vehicle.map_or("CabBridge", |p| p.title()).to_owned(),
         }
     }
+}
+
+/// What the app tells the desk about the game.
+fn waits_for(v: &View, language: config::Language) -> Waiting {
+    let texts = v.chosen_game.texts(crate::i18n::language().id());
+    let told = texts.map(|texts| Waiting::new(&texts.waiting, &texts.help));
+    waiting(language, twin::connected(v), told.as_ref())
 }
 
 fn role(lever: &Lever) -> Option<Role> {

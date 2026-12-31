@@ -185,7 +185,16 @@ fn a_function_is_chosen_and_confirmed_on_the_screen() {
 fn the_first_page_tells_whether_the_desk_is_ready() {
     let mut desk = ready();
     let screen = desk.screen();
+    assert!(screen.contains("Waiting for the game"), "{screen}");
+    // The app names its game and what it needs. Its last word does not stay when it is silent.
+    desk.hear("$H,Waiting for SimRail,Enable External input in SimRail");
+    desk.go(200);
+    let screen = desk.screen();
     assert!(screen.contains("Waiting for SimRail"), "{screen}");
+    assert!(screen.contains("Enable External input"), "{screen}");
+    desk.go(4000);
+    let screen = desk.screen();
+    assert!(!screen.contains("SimRail"), "{screen}");
     let game = |desk: &mut Whole| {
         for line in [
             "$S,1",

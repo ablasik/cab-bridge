@@ -29,7 +29,7 @@ use parts::{Action, Signs};
 
 pub use home::{Home, HomeLever, HomeState};
 pub use readings::{Travel, percent};
-pub use vehicle::{Functions, Question, VehicleRow, VehicleRows};
+pub use vehicle::{Functions, Question, VehicleRow, VehicleRows, waiting};
 
 const W: i32 = 480;
 const H: i32 = 320;
