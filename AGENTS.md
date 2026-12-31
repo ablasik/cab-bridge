@@ -75,6 +75,7 @@ fix(bridge): drop old presses when the app was kept from reading
   write the change. The review only reads. It never builds or runs the code of the pull request. The author of the project
   runs it and publishes the result, also for the pull requests of others.
 - The result is public, also when nothing was found: a review comment on the pull request, always in the shape below.
+  `github-actions[bot]` publishes it, and the answers in the threads too.
 - What the change causes is fixed in the same pull request. On changed lines the finding is also a comment there, with a
   suggested change where that is possible. The thread is answered with the commit that fixes it, or with the reason why not,
   and resolved.
@@ -103,6 +104,13 @@ Read: <the diff and the files read beside it>. Not checked: <what was not read, 
 - 🔴 critical, 🟠 major, 🟡 minor: <file and line, what goes wrong, the fix>.
 
 **Verdict:** Changes needed: <findings>. Or: Clean at <commit>. CI: <green, running or failed>.
+```
+
+```bash
+# review.json: {"commit_id": "<full hash>", "body": "<the text above>", "comments": [{"path": "", "line": 1, "body": ""}]}
+gh workflow run review.yml -f pr=<number> -F review=@review.json
+# replies.json: [{"comment_id": 1, "body": "Fixed in <commit>."}]
+gh workflow run review.yml -f pr=<number> -F replies=@replies.json
 ```
 
 ## Licence
