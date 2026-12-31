@@ -182,7 +182,7 @@ pub(super) struct Menu {
     notice: Option<[&'static str; 2]>,
 }
 
-const CLOSE_GAME: [&str; 2] = ["Najpierw zamknij SimRail", "Close SimRail first"];
+const CLOSE_GAME: [&str; 2] = ["Najpierw zamknij grę", "Close the game first"];
 
 /// Both stops come first. Only then can a motor produce its detents.
 const POINTS: [CalPoint; 3] = [CalPoint::Low, CalPoint::High, CalPoint::Neutral];

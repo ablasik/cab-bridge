@@ -161,6 +161,8 @@ impl Screen {
                 lines.extend(self.menu.lines(profile));
                 positions = telemetry::positions(profile, controls);
             }
+        } else {
+            lines.extend(telemetry::waiting(&s.game, s.language));
         }
         let mut out = self.telemetry.next(lines, now);
         for text in self.turned(s, positions) {

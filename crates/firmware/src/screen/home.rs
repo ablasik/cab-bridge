@@ -10,6 +10,7 @@ use crate::desk::Desk;
 use crate::drawing::{Area, Canvas, Color, Mask, Size, area, label};
 use crate::platform::Platform;
 use crate::state::{InputState, LeverStatus};
+use crate::telemetry::Waiting;
 use crate::text::glyphs;
 use crate::time::{Duration, seconds};
 use alloc::string::String;
@@ -54,6 +55,8 @@ pub struct Home {
     pub theme: Theme,
     pub state: HomeState,
     pub levers: Vec<HomeLever>,
+    /// Shown while the state is [`HomeState::Waiting`].
+    pub waiting: Waiting,
     /// How `CabBridge` is connected.
     pub link: Option<&'static str>,
     pub game: bool,
@@ -87,6 +90,11 @@ impl Home {
             theme: desk.config.theme,
             state: home_state(desk, state),
             levers: desk.config.used().map(lever).collect(),
+            waiting: waiting(
+                desk.config.language,
+                desk.links().any(),
+                desk.telemetry.waiting(desk.now()),
+            ),
             link: desk.links().name(),
             game: desk.game_runs(),
         }
@@ -144,10 +152,7 @@ impl Home {
                 let title = self.say("Uruchamiam dźwignie", "Starting the levers");
                 wait(&LEVER_24, title, "")
             }
-            HomeState::Waiting => {
-                let [title, help] = waiting(self.language, self.link.is_some());
-                wait(&LINK_24, title, help)
-            }
+            HomeState::Waiting => wait(&LINK_24, &self.waiting.title, &self.waiting.help),
             HomeState::Ready => Summary {
                 icon: &CHECK_24,
                 color: look.success,

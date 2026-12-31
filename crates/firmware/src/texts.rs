@@ -290,8 +290,8 @@ static TEXTS: &[Text] = &[
     text("Settings", "Ustawienia"),
     text("USB gamepad", "Gamepad USB"),
     text(
-        "For MaSzyna. Leave it off in SimRail: CabBridge already controls the train there, and the game would get every input twice.",
-        "Dla MaSzyny. W SimRailu zostaw wyłączony: pociągiem steruje tam CabBridge, a gra dostałaby każdy ruch dwa razy.",
+        "For a game that CabBridge does not control. In the others leave it off, or the game gets every input twice.",
+        "Dla gry, którą nie steruje CabBridge. W pozostałych zostaw wyłączony, bo gra dostałaby każdy ruch dwa razy.",
     ),
     text("Restart", "Uruchom ponownie"),
     text("Unsaved changes", "Niezapisane zmiany"),

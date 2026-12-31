@@ -12,7 +12,7 @@ use crate::desk::Desk;
 use crate::drawing::{Canvas, Mask, Size, area, label};
 use crate::platform::Platform;
 use crate::shared::KnobAction;
-use crate::telemetry::Control;
+use crate::telemetry::{Control, Waiting};
 use crate::text::{Glyphs, glyphs};
 use heapless::Vec;
 
@@ -144,7 +144,7 @@ impl Functions<'_> {
     fn draw(&self, ui: &mut Canvas) {
         let Some(current) = self.controls.get(self.at) else {
             let title = self.language.say("Brak funkcji", "No controls");
-            return empty(ui, &ADJUST_48, 153, [title, ""]);
+            return empty(ui, &ADJUST_48, 153, &Waiting::new(title, ""));
         };
         match self.question {
             Some(question) => self.question(ui, current, question),
@@ -239,7 +239,7 @@ impl Functions<'_> {
             &label(LEFT + 84, 114, space, Size::S32, look.ink),
         );
         if confirming {
-            let question = say("Wysłać polecenie do SimRail?", "Send command to SimRail?");
+            let question = say("Wysłać polecenie do gry?", "Send command to the game?");
             ui.text(question, &label(LEFT, 198, WIDE, Size::S26, look.ink));
             let cancel = say("Przytrzymaj MENU, aby anulować", "Hold MENU to cancel");
             ui.text(cancel, &label(LEFT, 238, WIDE, Size::S19, look.secondary));
@@ -267,33 +267,34 @@ impl Functions<'_> {
     }
 }
 
-/// What the desk waits for without a game, and how it gets it. `linked` to `CabBridge` already.
-pub(super) const fn waiting(language: Language, linked: bool) -> [&'static str; 2] {
-    if linked {
-        [
-            language.say("Czekam na SimRail", "Waiting for SimRail"),
-            language.say(
-                "Włącz External input w SimRail",
-                "Enable External input in SimRail",
-            ),
-        ]
-    } else {
-        [
+/// What the desk waits for without a game, and how it gets it. `linked` to `CabBridge` already, which `told` what its game
+/// needs.
+pub fn waiting(language: Language, linked: bool, told: Option<&Waiting>) -> Waiting {
+    match told {
+        _ if !linked => Waiting::new(
             language.say("Czekam na CabBridge", "Waiting for CabBridge"),
             language.say("Połącz pulpit w aplikacji", "Connect the desk in the app"),
-        ]
+        ),
+        Some(told) if !told.title.is_empty() => told.clone(),
+        _ => Waiting::new(
+            language.say("Czekam na grę", "Waiting for the game"),
+            language.say("Uruchom ją na komputerze", "Start it on the computer"),
+        ),
     }
 }
 
 /// A page that waits for something, with what to do about it.
-fn empty(ui: &mut Canvas, icon: &Mask, y: i32, [title, hint]: [&str; 2]) {
+fn empty(ui: &mut Canvas, icon: &Mask, y: i32, text: &Waiting) {
     let look = ui.look();
     ui.round(area(LEFT, y - 18, 68, 68), 14, look.surface);
     ui.draw(icon, LEFT + 10, y - 8, look.live);
     let space = WIDE - 84;
-    ui.text(title, &label(LEFT + 84, y, space, Size::S26, look.ink));
+    ui.text(
+        &text.title,
+        &label(LEFT + 84, y, space, Size::S26, look.ink),
+    );
     let below = label(LEFT + 84, y + 31, space, Size::S19, look.secondary);
-    ui.text(hint, &below);
+    ui.text(&text.help, &below);
 }
 
 impl Screen {
@@ -381,18 +382,19 @@ impl Screen {
 
     fn draw_no_controls<P: Platform>(&mut self, desk: &Desk<P>) {
         let playing = desk.game_runs();
-        let [title, hint] = if playing {
-            [
+        let text = if playing {
+            Waiting::new(
                 desk.say("Brak funkcji", "No controls"),
                 desk.say("Sprawdź Ekran w CabBridge", "Check Screen in CabBridge"),
-            ]
+            )
         } else {
-            waiting(desk.config.language, desk.links().any())
+            let told = desk.telemetry.waiting(desk.now());
+            waiting(desk.config.language, desk.links().any(), told)
         };
         let setup = !playing && desk.setup_password().is_some();
         let y = if setup { 80 } else { 153 };
         let icon = if playing { &ADJUST_48 } else { &LINK_48 };
-        empty(&mut self.canvas, icon, y, [title, hint]);
+        empty(&mut self.canvas, icon, y, &text);
         if setup {
             self.draw_setup(desk, 180);
         }

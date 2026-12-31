@@ -316,6 +316,12 @@ record its traffic.
 `$S,1|C,<checksum>\n` says that CabBridge is connected to the game. It comes once a second. While it does, the desk refuses to
 calibrate a lever, to change its type and to switch its emergency brake zone on or off, from a browser or from CabBridge. The settings page then saves nothing at all, because the desk restarts after that.
 
+#### Waiting for the game
+
+`$H,<title>,<help>|C,<checksum>\n` is what the screen shows while no game runs: what the desk waits for and how the game connects,
+up to 32 characters each. CabBridge sends it once a second until it is connected to the game, with `waiting` and `help` from the
+[file of the game](#another-game). Three seconds after the last one, or with an older CabBridge, the desk says "Waiting for the game".
+
 #### Vehicle
 
 `$V,<name>|C,<checksum>\n` is the name of the vehicle in the active profile, up to 24 characters. CabBridge sends it once a second,
@@ -506,13 +512,13 @@ A game is data: one file for the game and one profile for each vehicle. The app 
 
 The files of the games are in `profiles/games`, and in the folder `profiles/games` of the user, which counts more. The app reads them when it starts:
 
-| Field      | What it is                                                                                                                                                          |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`       | profiles name it with `game`. A profile without it is for `simrail`                                                                                                 |
-| `name`     | what the window calls the game                                                                                                                                      |
-| `port`     | the port of its broker                                                                                                                                              |
-| `cabTopic` | a topic whose value changes with every other cab or vehicle. The app then holds the power back and sends the levers again. Leave it out when the game does not tell |
-| `texts`    | by language: `start`, how to start the game so that the app can connect, and `option`, the option that it needs                                                     |
+| Field      | What it is                                                                                                                                                                                                                                 |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `id`       | profiles name it with `game`. A profile without it is for `simrail`                                                                                                                                                                        |
+| `name`     | what the window calls the game                                                                                                                                                                                                             |
+| `port`     | the port of its broker                                                                                                                                                                                                                     |
+| `cabTopic` | a topic whose value changes with every other cab or vehicle. The app then holds the power back and sends the levers again. Leave it out when the game does not tell                                                                        |
+| `texts`    | by language: `start`, how to start the game so that the app can connect, `option`, the option that it needs, and for the screen of the desk `waiting`, what it waits for, and `help`, how the game connects, with up to 32 characters each |
 
 An empty message on a topic means that its value is gone: the lamp or the gauge goes away. The others stay in another cab, so the game has to send only what is different there.
 

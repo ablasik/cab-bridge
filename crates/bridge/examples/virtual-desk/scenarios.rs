@@ -277,7 +277,7 @@ fn screen() -> String {
     w.desk.turn(9);
     w.desk.push();
     w.desk.push();
-    shows(&mut w.desk, "Close SimRail first");
+    shows(&mut w.desk, "Close the game first");
     // Out of the list, then to the first page. A press there leads back to the functions.
     hold_menu(&mut w.desk);
     hold_menu(&mut w.desk);

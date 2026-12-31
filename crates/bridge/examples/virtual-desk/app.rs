@@ -32,11 +32,11 @@ impl App {
         let settings = std::path::PathBuf::from(dir)
             .join(format!("settings-{}-{game_port}", std::process::id()));
         std::fs::create_dir_all(&settings).unwrap();
+        let simrail = include_str!("../../../../profiles/games/simrail.json");
+        let mut game: Game = serde_json::from_str(simrail).unwrap();
+        game.port = game_port;
         let state = AppState {
-            game: Game {
-                port: game_port,
-                ..Default::default()
-            },
+            game,
             profile_dirs: ProfileDirs {
                 user: settings.join("profiles"),
                 bundled: cab_bridge::profile::profiles_dir(),

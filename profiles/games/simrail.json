@@ -5,11 +5,15 @@
     "texts": {
         "en": {
             "start": "Start SimRail and turn on External input in its control options. It connects once you sit in the cab. Turned on during a ride, it works from the next session.",
-            "option": "Needs External input in the control options of the game."
+            "option": "Needs External input in the control options of the game.",
+            "waiting": "Waiting for SimRail",
+            "help": "Enable External input in SimRail"
         },
         "pl": {
             "start": "Uruchom SimRail i włącz „External input” w opcjach sterowania. Połączy się, gdy usiądziesz w kabinie. Włączone w trakcie jazdy zadziała od następnej sesji.",
-            "option": "Wymaga włączonego External input w opcjach sterowania gry."
+            "option": "Wymaga włączonego External input w opcjach sterowania gry.",
+            "waiting": "Czekam na SimRail",
+            "help": "Włącz External input w SimRail"
         }
     }
 }

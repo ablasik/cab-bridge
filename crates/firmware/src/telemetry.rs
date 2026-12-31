@@ -5,7 +5,7 @@ use crate::config::Language;
 use crate::protocol::CRC;
 use crate::text::{Glyphs, glyphs};
 use crate::time::{Duration, Instant, seconds, since};
-use heapless::Vec;
+use heapless::{String, Vec};
 
 pub const GAUGES: usize = 3;
 pub const LAMPS: usize = 8;
@@ -89,6 +89,32 @@ impl<T> Heard<T> {
 /// Short message, such as the name of the chosen light signal.
 pub type Notice = Glyphs<38>;
 
+/// What the desk waits for without a game, and how it gets it.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Waiting {
+    pub title: String<64>,
+    pub help: String<64>,
+}
+
+impl Waiting {
+    /// As much of the texts as fits.
+    pub fn new(title: &str, help: &str) -> Self {
+        let cut = |text: &str| {
+            let mut out = String::new();
+            for c in text.chars() {
+                if out.push(c).is_err() {
+                    break;
+                }
+            }
+            out
+        };
+        Self {
+            title: cut(title),
+            help: cut(help),
+        }
+    }
+}
+
 /// What the driver calls the vehicle of the active profile.
 pub type VehicleName = Glyphs<24>;
 
@@ -101,6 +127,7 @@ pub struct Telemetry {
     knob_positions: Option<u8>,
     notice: Option<Notice>,
     vehicle: Option<Heard<VehicleName>>,
+    waiting: Option<Heard<Waiting>>,
     lit: Option<Heard<Buttons>>,
     game: Option<Heard<()>>,
     any: Option<Heard<()>>,
@@ -167,6 +194,12 @@ impl Telemetry {
     pub fn vehicle(&self, now: Instant) -> Option<&VehicleName> {
         let vehicle = self.vehicle.as_ref()?;
         vehicle.fresh(now, KEEP).then_some(&vehicle.value)
+    }
+
+    /// What `CabBridge` calls the wait for its game. Nothing without it, or with an old one.
+    pub fn waiting(&self, now: Instant) -> Option<&Waiting> {
+        let waiting = self.waiting.as_ref()?;
+        waiting.fresh(now, KEEP).then_some(&waiting.value)
     }
 
     /// Buttons with a lit lamp, none when nothing was heard for a while.
@@ -240,6 +273,11 @@ impl Telemetry {
             "$V" => {
                 let value = glyphs(rest);
                 self.vehicle = Some(Heard { value, at });
+            }
+            "$H" => {
+                let (title, help) = rest.split_once(',').unwrap_or((rest, ""));
+                let value = Waiting::new(title, help);
+                self.waiting = Some(Heard { value, at });
             }
             "$B" => {
                 let digits = rest.bytes().take_while(u8::is_ascii_hexdigit).count();

@@ -30,6 +30,10 @@ pub struct GameTexts {
     pub start: String,
     /// The option of the game that the connection needs.
     pub option: String,
+    /// On the screen of the desk while the game does not run: what it waits for, up to 32 characters.
+    pub waiting: String,
+    /// Under it: how the game connects, up to 32 characters.
+    pub help: String,
 }
 
 impl Default for Game {
