@@ -1,0 +1,95 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# The reviews of CodeRabbit. It also reads AGENTS.md by itself, so the rules there are not repeated here.
+language: en-US
+tone_instructions: >-
+    Short and plain. Report only what is wrong in the changed code and what then happens to the driver or the desk. No praise,
+    no advice on style.
+
+reviews:
+    profile: chill
+    # The description of a pull request belongs to its author.
+    high_level_summary: false
+    sequence_diagrams: false
+    estimate_code_review_effort: false
+    related_issues: false
+    related_prs: false
+    suggested_labels: false
+    suggested_reviewers: false
+    in_progress_fortune: false
+
+    auto_review:
+        enabled: true
+        ignore_usernames: ['dependabot[bot]']
+
+    # Written by a command, or changed only in KiCad and SolidCraft.
+    path_filters:
+        - '!**/Cargo.lock'
+        - '!**/schema/**'
+        - '!crates/app/assets/licenses.json'
+        - '!crates/tools/notices/**'
+        - '!docs/tables.json'
+        - '!**/*.sc'
+        - '!hardware/platform/part-files/**'
+        - '!hardware/platform/pcb/**'
+        - '!hardware/platform/print/**'
+
+    path_instructions:
+        - path: 'crates/{bridge,firmware,pico}/**/*.rs'
+          instructions: |
+              This code moves a train and a motor in the driver's hand. Look first for ways to break these rules:
+              - After a lost connection, a fault or a restart, a lever gives no power before it was at zero.
+              - The emergency brake always works, also while a link hangs, a module is dead or the game restarts.
+              - The desk sends states, not events: a press or a release that is lost must not leave a control stuck.
+              - The safety rules use the `role` of a control, never the name of its topic.
+              Name the order of events that leads to the fault.
+        - path: 'crates/{firmware,pico}/**/*.rs'
+          instructions: |
+              Runs on a Pico 2 without an operating system. Look for a wait without an end, work that holds up the loop of the
+              levers, overflow in the arithmetic, and data shared with an interrupt or the other core without protection.
+              The Wi-Fi key must not get into a log, a report or a page.
+        - path: 'crates/app/**/*.rs'
+          instructions: |
+              Every text that the driver sees is English in the code and needs its Polish text in `crates/app/locales/pl.json`.
+              Look for work of the driver that is lost without a question, and for errors that are not shown.
+              Strings such as "list" in `kit::scroll` and `kit::column` are names of parts of the window, not texts.
+        - path: 'profiles/**/*.json'
+          instructions: |
+              A profile says what each lever and button sends to the game. Check that the power is off at zero or neutral, that a
+              service brake cannot run into the emergency brake by accident, and that the `role` fits what the control does.
+        - path: 'crates/bridge/tests/sent/**'
+          instructions: |
+              A record of every message that the app sends to the game. Report only a change that the rest of the pull request
+              does not explain.
+        - path: 'docs/**/*.mdx'
+          instructions: |
+              Check facts against the code that changes with them: commands, pins, numbers, names of files. Leave the style alone.
+
+    # The title is checked by .github/workflows/title.yml.
+    pre_merge_checks:
+        title:
+            mode: 'off'
+        description:
+            mode: 'off'
+
+    # It reviews and does not write into the branches.
+    finishing_touches:
+        unit_tests:
+            enabled: false
+        autofix:
+            enabled: false
+        fix_ci:
+            enabled: false
+        resolve_merge_conflict:
+            enabled: false
+
+    tools:
+        # `cargo tool check` runs it with the lints of the project.
+        clippy:
+            enabled: false
+        languagetool:
+            enabled: false
+        markdownlint:
+            enabled: false
+
+chat:
+    art: false
