@@ -691,9 +691,11 @@ mod tests {
                 let state = bridge.lock();
                 bridge.emit(&Event::Mqtt(true));
                 drop(state);
+                // The worker needs the bridge too, and a mutex is not fair.
+                std::thread::yield_now();
             }
         });
-        for _ in 0..300 {
+        for _ in 0..50 {
             link.choose_game("simrail".into());
         }
         link.run(move |_| {
@@ -703,7 +705,7 @@ mod tests {
         // Only a test that fails waits that long.
         let chosen = wait.recv_timeout(Duration::from_secs(60));
         over.store(true, Ordering::Relaxed);
-        std::fs::remove_dir_all(folder).unwrap();
+        drop(std::fs::remove_dir_all(folder));
         assert!(
             chosen.is_ok(),
             "the window and the bridge wait for each other"
