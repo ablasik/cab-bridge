@@ -63,9 +63,9 @@ let go: nothing
 37 Pantographs pressed: physics_input_163/pantograph 0
 let go: nothing
 38 Cab On/Off pressed: physics_input_163/cabin_activation 1
-let go: nothing
+let go: physics_input_163/main_controller 4
 38 Cab On/Off pressed: physics_input_163/cabin_activation 0
-let go: nothing
+let go: physics_input_163/main_controller 4
 61 Brake Release pressed: physics_input_163/release_brakes 1
 let go: physics_input_163/release_brakes 0
 61 Brake Release pressed: physics_input_163/release_brakes 1
@@ -75,7 +75,7 @@ let go: physics_input_163/speed_ctrl_rq 0
 62 Cruise +5 pressed: physics_input_163/speed_ctrl_rq 1
 let go: physics_input_163/speed_ctrl_rq 0
 all pressed at once: physics_input_163/main_brake 6, physics_input_163/alerter_l 1, physics_input_163/sanding 1, physics_input_163/horn_l 1, physics_input_163/horn_r 1, physics_input_163/init_main_switch_rq 1, physics_input_163/release_brakes 1, physics_input_163/speed_ctrl_rq 1, physics_input_163/direction_controller 1, physics_input_163/direction_controller 0, physics_input_163/direction_controller -1, physics_input_163/pantograph 3, physics_input_163/cabin_activation 1
-let go: physics_input_163/main_brake 3, physics_input_163/alerter_l -1, physics_input_163/sanding 0, physics_input_163/horn_l 0, physics_input_163/horn_r 0, physics_input_163/init_main_switch_rq 0, physics_input_163/release_brakes 0, physics_input_163/speed_ctrl_rq 0
+let go: physics_input_163/main_controller 4, physics_input_163/main_brake 3, physics_input_163/alerter_l -1, physics_input_163/sanding 0, physics_input_163/horn_l 0, physics_input_163/horn_r 0, physics_input_163/init_main_switch_rq 0, physics_input_163/release_brakes 0, physics_input_163/speed_ctrl_rq 0
 
 ## every function on the screen
 levers at rest: physics_input_163/main_controller 4, physics_input_163/main_brake 3
@@ -179,7 +179,7 @@ a second later: physics_input_163/radio_radiostop 0
 then the button Pantographs: physics_input_163/pantograph 0
 let go: nothing
 then the button Cab On/Off: physics_input_163/cabin_activation 1
-let go: nothing
+let go: physics_input_163/main_controller 4
 
 ## the last choice of every function, then silence
 levers at rest: physics_input_163/main_controller 4, physics_input_163/main_brake 3
@@ -303,7 +303,7 @@ levers in power, emergency brake pressed: physics_input_163/main_controller 4, p
 let go: physics_input_163/main_brake 3
 a second later: physics_input_163/main_controller 4, physics_input_163/main_brake 3
 levers in power: nothing
-levers at rest: nothing
+levers at rest: physics_input_163/main_controller 4
 levers in power: physics_input_163/main_controller 0
 emergency brake pressed: physics_input_163/main_brake 6
 let go: physics_input_163/main_brake 3
@@ -315,7 +315,7 @@ cab button pressed: physics_input_163/cabin_activation 1
 let go: physics_input_163/main_controller 4
 a second later: physics_input_163/main_controller 4, physics_input_163/main_brake 3
 levers in power: nothing
-levers at rest: nothing
+levers at rest: physics_input_163/main_controller 4
 levers in power: physics_input_163/main_controller 0
 
 ## the desk goes silent in power
@@ -323,7 +323,7 @@ levers at rest: physics_input_163/main_controller 4, physics_input_163/main_brak
 levers in power, all momentary buttons pressed: physics_input_163/main_controller 0, physics_input_163/main_brake 6, physics_input_163/alerter_l 1, physics_input_163/sanding 1, physics_input_163/horn_l 1, physics_input_163/horn_r 1, physics_input_163/init_main_switch_rq 1, physics_input_163/release_brakes 1, physics_input_163/speed_ctrl_rq 1
 the desk goes silent: physics_input_163/main_controller 4, physics_input_163/alerter_l -1, physics_input_163/sanding 0, physics_input_163/horn_l 0, physics_input_163/horn_r 0, physics_input_163/init_main_switch_rq 0, physics_input_163/release_brakes 0, physics_input_163/speed_ctrl_rq 0
 levers in power: physics_input_163/main_brake 3
-levers at rest: nothing
+levers at rest: physics_input_163/main_controller 4
 levers in power: physics_input_163/main_controller 0
 
 ## the game connects again in power
@@ -332,7 +332,7 @@ levers in power, all momentary buttons but the brake pressed: physics_input_163/
 connected again, all let go: physics_input_163/main_controller 4, physics_input_163/main_brake 3, physics_input_163/alerter_l -1, physics_input_163/sanding 0, physics_input_163/horn_l 0, physics_input_163/horn_r 0, physics_input_163/init_main_switch_rq 0, physics_input_163/release_brakes 0, physics_input_163/speed_ctrl_rq 0
 a second later: physics_input_163/main_controller 4, physics_input_163/main_brake 3
 levers in power: nothing
-levers at rest: nothing
+levers at rest: physics_input_163/main_controller 4
 levers in power: physics_input_163/main_controller 0
 
 ## the levers disappear in power
@@ -342,5 +342,5 @@ no levers: physics_input_163/main_controller 4
 emergency brake pressed: physics_input_163/main_brake 6
 let go: physics_input_163/main_brake 4
 levers in power: nothing
-levers at rest: physics_input_163/main_brake 3
+levers at rest: physics_input_163/main_controller 4, physics_input_163/main_brake 3
 levers in power: physics_input_163/main_controller 0

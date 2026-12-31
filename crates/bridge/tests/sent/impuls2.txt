@@ -78,11 +78,11 @@ let go: physics_input_impuls/windscreen_heating 0
 14 Windscreen Heating pressed: physics_input_impuls/windscreen_heating 2
 let go: physics_input_impuls/windscreen_heating 0
 15 Cab Activate pressed: physics_input_impuls/active_cab 1
-let go: physics_input_impuls/active_cab 0
-15 Cab Activate pressed: physics_input_impuls/active_cab 1
-let go: physics_input_impuls/active_cab 0
-all pressed at once: physics_input_impuls/security_system_button 1, physics_input_impuls/horn 1, physics_input_impuls/sanding_rq 1, physics_input_impuls/emergency_brake_bt 1, physics_input_impuls/pantograph_set_rq 2, physics_input_impuls/direction_rq 1, physics_input_impuls/light_pos 2, physics_input_impuls/wiper 2, physics_input_impuls/windscreen_heating 2, physics_input_impuls/active_cab 1
-let go: physics_input_impuls/security_system_button 0, physics_input_impuls/horn 0, physics_input_impuls/sanding_rq 0, physics_input_impuls/emergency_brake_bt -1, physics_input_impuls/pantograph_set_rq 1, physics_input_impuls/direction_rq 2, physics_input_impuls/light_pos 0, physics_input_impuls/wiper 0, physics_input_impuls/windscreen_heating 0, physics_input_impuls/active_cab 0
+let go: physics_input_impuls/drive_handle 0, physics_input_impuls/active_cab 0
+15 Cab Activate pressed: physics_input_impuls/drive_handle 0, physics_input_impuls/active_cab 1
+let go: physics_input_impuls/drive_handle 0, physics_input_impuls/active_cab 0
+all pressed at once: physics_input_impuls/drive_handle 0, physics_input_impuls/security_system_button 1, physics_input_impuls/horn 1, physics_input_impuls/sanding_rq 1, physics_input_impuls/emergency_brake_bt 1, physics_input_impuls/pantograph_set_rq 2, physics_input_impuls/direction_rq 1, physics_input_impuls/light_pos 2, physics_input_impuls/wiper 2, physics_input_impuls/windscreen_heating 2, physics_input_impuls/active_cab 1
+let go: physics_input_impuls/drive_handle 0, physics_input_impuls/security_system_button 0, physics_input_impuls/horn 0, physics_input_impuls/sanding_rq 0, physics_input_impuls/emergency_brake_bt -1, physics_input_impuls/pantograph_set_rq 1, physics_input_impuls/direction_rq 2, physics_input_impuls/light_pos 0, physics_input_impuls/wiper 0, physics_input_impuls/windscreen_heating 0, physics_input_impuls/active_cab 0
 
 ## every function on the screen
 levers at rest: physics_input_impuls/drive_handle 0
@@ -100,7 +100,7 @@ levers in power, emergency brake pressed: physics_input_impuls/drive_handle 0, p
 let go: physics_input_impuls/emergency_brake_bt -1
 a second later: physics_input_impuls/drive_handle 0
 levers in power: nothing
-levers at rest: nothing
+levers at rest: physics_input_impuls/drive_handle 0
 levers in power: physics_input_impuls/drive_handle 1
 emergency brake pressed: physics_input_impuls/emergency_brake_bt 1
 let go: physics_input_impuls/emergency_brake_bt -1
@@ -112,7 +112,7 @@ cab button pressed: physics_input_impuls/active_cab 1
 let go: physics_input_impuls/drive_handle 0, physics_input_impuls/active_cab 0
 a second later: physics_input_impuls/drive_handle 0
 levers in power: nothing
-levers at rest: nothing
+levers at rest: physics_input_impuls/drive_handle 0
 levers in power: physics_input_impuls/drive_handle 1
 
 ## the desk goes silent in power
@@ -120,7 +120,7 @@ levers at rest: physics_input_impuls/drive_handle 0
 levers in power, all momentary buttons pressed: physics_input_impuls/drive_handle 1, physics_input_impuls/security_system_button 1, physics_input_impuls/horn 1, physics_input_impuls/sanding_rq 1, physics_input_impuls/emergency_brake_bt 1
 the desk goes silent: physics_input_impuls/drive_handle 0, physics_input_impuls/security_system_button 0, physics_input_impuls/security_system_button 0, physics_input_impuls/security_system_button 0, physics_input_impuls/horn 0, physics_input_impuls/sanding_rq 0
 levers in power: physics_input_impuls/emergency_brake_bt -1
-levers at rest: nothing
+levers at rest: physics_input_impuls/drive_handle 0
 levers in power: physics_input_impuls/drive_handle 1
 
 ## the game connects again in power
@@ -129,7 +129,7 @@ levers in power, all momentary buttons but the brake pressed: physics_input_impu
 connected again, all let go: physics_input_impuls/drive_handle 0, physics_input_impuls/security_system_button 0, physics_input_impuls/horn 0, physics_input_impuls/sanding_rq 0
 a second later: physics_input_impuls/drive_handle 0
 levers in power: nothing
-levers at rest: nothing
+levers at rest: physics_input_impuls/drive_handle 0
 levers in power: physics_input_impuls/drive_handle 1
 
 ## the levers disappear in power
@@ -139,5 +139,5 @@ no levers: physics_input_impuls/drive_handle 0
 emergency brake pressed: physics_input_impuls/emergency_brake_bt 1
 let go: physics_input_impuls/emergency_brake_bt -1
 levers in power: nothing
-levers at rest: nothing
+levers at rest: physics_input_impuls/drive_handle 0
 levers in power: physics_input_impuls/drive_handle 1

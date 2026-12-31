@@ -94,9 +94,9 @@ let go: physics_input_impuls/pantograph_set_rq 1
 37 Pantographs pressed: physics_input_impuls/pantograph_set_rq 0
 let go: physics_input_impuls/pantograph_set_rq 1
 38 Cab On/Off pressed: physics_input_impuls/active_cab 1
-let go: nothing
+let go: physics_input_impuls/drive_handle 0
 38 Cab On/Off pressed: physics_input_impuls/active_cab 0
-let go: nothing
+let go: physics_input_impuls/drive_handle 0
 60 Spring brake pressed: physics_input_impuls/springbrake_on 1
 let go: physics_input_impuls/springbrake_on 0
 60 Spring brake pressed: physics_input_impuls/springbrake_on 1
@@ -114,7 +114,7 @@ let go: nothing
 63 Shunting mode pressed: physics_input_impuls/shunting_mode_rq 1
 let go: nothing
 all pressed at once: physics_input_impuls/direction_rq 1, physics_input_impuls/door_left 1, physics_input_impuls/door_close 1, physics_input_impuls/door_right 1, physics_input_impuls/security_system_button 1, physics_input_impuls/sanding_rq 1, physics_input_impuls/horn 1, physics_input_impuls/emergency_brake_bt 1, physics_input_general/etcs_ack_button 1, physics_input_impuls/main_switch 1, physics_input_impuls/unlock_brake_pipe 1, physics_input_impuls/speed_ctrl_rq 1, physics_input_impuls/pantograph_set_rq 2, physics_input_impuls/active_cab 1, physics_input_impuls/springbrake_on 1, physics_input_impuls/shunting_mode_rq 1
-let go: physics_input_impuls/direction_rq 0, physics_input_impuls/door_left 0, physics_input_impuls/door_close 0, physics_input_impuls/door_right 0, physics_input_impuls/security_system_button 0, physics_input_impuls/sanding_rq 0, physics_input_impuls/horn 0, physics_input_impuls/emergency_brake_bt -1, physics_input_general/etcs_ack_button -1, physics_input_impuls/main_switch 0, physics_input_impuls/unlock_brake_pipe 0, physics_input_impuls/speed_ctrl_rq 0, physics_input_impuls/pantograph_set_rq 1, physics_input_impuls/springbrake_on 0
+let go: physics_input_impuls/drive_handle 0, physics_input_impuls/direction_rq 0, physics_input_impuls/door_left 0, physics_input_impuls/door_close 0, physics_input_impuls/door_right 0, physics_input_impuls/security_system_button 0, physics_input_impuls/sanding_rq 0, physics_input_impuls/horn 0, physics_input_impuls/emergency_brake_bt -1, physics_input_general/etcs_ack_button -1, physics_input_impuls/main_switch 0, physics_input_impuls/unlock_brake_pipe 0, physics_input_impuls/speed_ctrl_rq 0, physics_input_impuls/pantograph_set_rq 1, physics_input_impuls/springbrake_on 0
 
 ## every function on the screen
 levers at rest: physics_input_impuls/drive_handle 0, physics_input_impuls/main_brake 3, physics_input_impuls/light_pos 4
@@ -208,7 +208,7 @@ a second later: physics_input_impuls/decouple 0
 then the button Pantographs: physics_input_impuls/pantograph_set_rq 2
 let go: physics_input_impuls/pantograph_set_rq 1
 then the button Cab On/Off: physics_input_impuls/active_cab 1
-let go: nothing
+let go: physics_input_impuls/drive_handle 0
 then the button Spring brake: physics_input_impuls/springbrake_on 1
 let go: physics_input_impuls/springbrake_on 0
 then the button Shunting mode: physics_input_impuls/shunting_mode_rq 1
@@ -318,7 +318,7 @@ levers in power, emergency brake pressed: physics_input_impuls/drive_handle 0, p
 let go: physics_input_impuls/emergency_brake_bt -1
 a second later: physics_input_impuls/drive_handle 0, physics_input_impuls/main_brake 3, physics_input_impuls/light_pos 4
 levers in power: nothing
-levers at rest: nothing
+levers at rest: physics_input_impuls/drive_handle 0
 levers in power: physics_input_impuls/drive_handle 1
 emergency brake pressed: physics_input_impuls/emergency_brake_bt 1
 let go: physics_input_impuls/emergency_brake_bt -1
@@ -330,7 +330,7 @@ cab button pressed: physics_input_impuls/active_cab 1
 let go: physics_input_impuls/drive_handle 0
 a second later: physics_input_impuls/drive_handle 0, physics_input_impuls/main_brake 3, physics_input_impuls/light_pos 4
 levers in power: nothing
-levers at rest: nothing
+levers at rest: physics_input_impuls/drive_handle 0
 levers in power: physics_input_impuls/drive_handle 1
 
 ## the desk goes silent in power
@@ -338,7 +338,7 @@ levers at rest: physics_input_impuls/drive_handle 0, physics_input_impuls/main_b
 levers in power, all momentary buttons pressed: physics_input_impuls/drive_handle 1, physics_input_impuls/direction_rq 1, physics_input_impuls/door_left 1, physics_input_impuls/door_close 1, physics_input_impuls/door_right 1, physics_input_impuls/security_system_button 1, physics_input_impuls/sanding_rq 1, physics_input_impuls/horn 1, physics_input_impuls/emergency_brake_bt 1, physics_input_general/etcs_ack_button 1, physics_input_impuls/main_switch 1, physics_input_impuls/unlock_brake_pipe 1, physics_input_impuls/speed_ctrl_rq 1
 the desk goes silent: physics_input_impuls/drive_handle 0, physics_input_impuls/direction_rq 0, physics_input_impuls/door_left 0, physics_input_impuls/door_close 0, physics_input_impuls/door_right 0, physics_input_impuls/security_system_button 0, physics_input_impuls/sanding_rq 0, physics_input_impuls/horn 0, physics_input_general/etcs_ack_button -1, physics_input_impuls/main_switch 0, physics_input_impuls/unlock_brake_pipe 0, physics_input_impuls/speed_ctrl_rq 0
 levers in power: physics_input_impuls/emergency_brake_bt -1
-levers at rest: nothing
+levers at rest: physics_input_impuls/drive_handle 0
 levers in power: physics_input_impuls/drive_handle 1
 
 ## the game connects again in power
@@ -347,7 +347,7 @@ levers in power, all momentary buttons but the brake pressed: physics_input_impu
 connected again, all let go: physics_input_impuls/drive_handle 0, physics_input_impuls/main_brake 3, physics_input_impuls/light_pos 4, physics_input_impuls/direction_rq 0, physics_input_impuls/door_left 0, physics_input_impuls/door_close 0, physics_input_impuls/door_right 0, physics_input_impuls/security_system_button 0, physics_input_impuls/sanding_rq 0, physics_input_impuls/horn 0, physics_input_general/etcs_ack_button -1, physics_input_impuls/main_switch 0, physics_input_impuls/unlock_brake_pipe 0, physics_input_impuls/speed_ctrl_rq 0
 a second later: physics_input_impuls/drive_handle 0, physics_input_impuls/main_brake 3, physics_input_impuls/light_pos 4
 levers in power: nothing
-levers at rest: nothing
+levers at rest: physics_input_impuls/drive_handle 0
 levers in power: physics_input_impuls/drive_handle 1
 
 ## the levers disappear in power
@@ -357,5 +357,5 @@ no levers: physics_input_impuls/drive_handle 0
 emergency brake pressed: physics_input_impuls/emergency_brake_bt 1
 let go: physics_input_impuls/emergency_brake_bt -1
 levers in power: nothing
-levers at rest: nothing
+levers at rest: physics_input_impuls/drive_handle 0
 levers in power: physics_input_impuls/drive_handle 1

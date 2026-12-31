@@ -40,18 +40,18 @@ let go: command/reverserneutral 0
 let go: command/reverserbackward 0
 2 Direction Rev pressed: command/reverserbackward 1
 let go: command/reverserbackward 0
-3 Doors Left pressed: command/doortoggleleft 1
-let go: command/doortoggleleft 0
-3 Doors Left pressed: command/doortoggleleft 1
-let go: command/doortoggleleft 0
+3 Doors Left pressed: command/doorpermitleft 1
+let go: command/doorpermitleft 0
+3 Doors Left pressed: command/doorpermitleft 1
+let go: command/doorpermitleft 0
 4 Doors Close pressed: command/doorcloseall 1
 let go: command/doorcloseall 0
 4 Doors Close pressed: command/doorcloseall 1
 let go: command/doorcloseall 0
-5 Doors Right pressed: command/doortoggleright 1
-let go: command/doortoggleright 0
-5 Doors Right pressed: command/doortoggleright 1
-let go: command/doortoggleright 0
+5 Doors Right pressed: command/doorpermitright 1
+let go: command/doorpermitright 0
+5 Doors Right pressed: command/doorpermitright 1
+let go: command/doorpermitright 0
 6 SHP/CA Ack pressed: command/alerteracknowledge 1
 let go: command/alerteracknowledge 0
 6 SHP/CA Ack pressed: command/alerteracknowledge 1
@@ -76,20 +76,20 @@ let go: command/hornhighactivate 0
 let go: command/linebreakerclose 0
 36 Main Switch pressed: command/linebreakerclose 1
 let go: command/linebreakerclose 0
-37 Pantographs pressed: command/pantographraiserear 1, command/pantographraisefront 1
-let go: command/pantographraiserear 0, command/pantographraisefront 0
-37 Pantographs pressed: command/pantographraiserear 1, command/pantographraisefront 1
-let go: command/pantographraiserear 0, command/pantographraisefront 0
+37 Pantographs pressed: command/pantographvalvesupdate 1
+let go: command/pantographvalvesupdate 0
+37 Pantographs pressed: command/pantographvalvesupdate 1
+let go: command/pantographvalvesupdate 0
 38 Cab On/Off pressed: command/cabactivationenable 1
-let go: command/cabactivationenable 0
-38 Cab On/Off pressed: command/cabactivationdisable 1
-let go: command/cabactivationdisable 0
-60 Spring brake pressed: command/springbrakeenable 1
+let go: command/jointcontrollerset 0.5, command/cabactivationenable 0
+38 Cab On/Off pressed: command/jointcontrollerset 0.5, command/cabactivationdisable 1
+let go: command/jointcontrollerset 0.5, command/cabactivationdisable 0
+60 Spring brake pressed: command/jointcontrollerset 0.5, command/springbrakeenable 1
 let go: command/springbrakeenable 0
 60 Spring brake pressed: command/springbrakeenable 1
 let go: command/springbrakeenable 0
-all pressed at once: command/trainbrakeset 1, command/reverserforward 1, command/reverserneutral 1, command/reverserbackward 1, command/doortoggleleft 1, command/doorcloseall 1, command/doortoggleright 1, command/alerteracknowledge 1, command/sandboxactivate 1, command/hornlowactivate 1, command/hornhighactivate 1, command/linebreakerclose 1, command/pantographraiserear 1, command/pantographraisefront 1, command/cabactivationenable 1, command/springbrakeenable 1
-let go: command/trainbrakeset 0.625, command/reverserforward 0, command/reverserneutral 0, command/reverserbackward 0, command/doortoggleleft 0, command/doorcloseall 0, command/doortoggleright 0, command/alerteracknowledge 0, command/sandboxactivate 0, command/hornlowactivate 0, command/hornhighactivate 0, command/linebreakerclose 0, command/pantographraiserear 0, command/pantographraisefront 0, command/cabactivationenable 0, command/springbrakeenable 0
+all pressed at once: command/trainbrakeset 1, command/reverserforward 1, command/reverserneutral 1, command/reverserbackward 1, command/doorpermitleft 1, command/doorcloseall 1, command/doorpermitright 1, command/alerteracknowledge 1, command/sandboxactivate 1, command/hornlowactivate 1, command/hornhighactivate 1, command/linebreakerclose 1, command/pantographvalvesupdate 1, command/cabactivationenable 1, command/springbrakeenable 1
+let go: command/jointcontrollerset 0.5, command/trainbrakeset 0.625, command/reverserforward 0, command/reverserneutral 0, command/reverserbackward 0, command/doorpermitleft 0, command/doorcloseall 0, command/doorpermitright 0, command/alerteracknowledge 0, command/sandboxactivate 0, command/hornlowactivate 0, command/hornhighactivate 0, command/linebreakerclose 0, command/pantographvalvesupdate 0, command/cabactivationenable 0, command/springbrakeenable 0
 
 ## every function on the screen
 levers at rest: command/jointcontrollerset 0.5, command/trainbrakeset 0.625
@@ -105,6 +105,14 @@ Compressor pressed: command/compressortoggle 1
 a second later: nothing
 Compressor pressed: command/compressortoggle 1
 a second later: nothing
+Panto select + pressed: command/pantographselectnext 1
+a second later: nothing
+Panto select + pressed: command/pantographselectnext 1
+a second later: nothing
+Panto select - pressed: command/pantographselectprevious 1
+a second later: nothing
+Panto select - pressed: command/pantographselectprevious 1
+a second later: nothing
 Pantograph front pressed: command/pantographtogglefront 1
 a second later: nothing
 Pantograph front pressed: command/pantographtogglefront 1
@@ -113,13 +121,13 @@ Pantograph rear pressed: command/pantographtogglerear 1
 a second later: nothing
 Pantograph rear pressed: command/pantographtogglerear 1
 a second later: nothing
-Doors L allowed pressed: command/doorpermitleft 1
+Open doors L pressed: command/doortoggleleft 1
 a second later: nothing
-Doors L allowed pressed: command/doorpermitleft 1
+Open doors L pressed: command/doortoggleleft 1
 a second later: nothing
-Doors R allowed pressed: command/doorpermitright 1
+Open doors R pressed: command/doortoggleright 1
 a second later: nothing
-Doors R allowed pressed: command/doorpermitright 1
+Open doors R pressed: command/doortoggleright 1
 a second later: nothing
 Lights + pressed: command/lightspresetactivatenext 1
 a second later: nothing
@@ -166,11 +174,11 @@ Instr. light pressed: command/instrumentlighttoggle 1
 a second later: nothing
 then the button Main Switch: command/linebreakerclose 1
 let go: command/linebreakerclose 0
-then the button Pantographs: command/pantographraiserear 1, command/pantographraisefront 1
-let go: command/pantographraiserear 0, command/pantographraisefront 0
+then the button Pantographs: command/pantographvalvesupdate 1
+let go: command/pantographvalvesupdate 0
 then the button Cab On/Off: command/cabactivationenable 1
-let go: command/cabactivationenable 0
-then the button Spring brake: command/springbrakeenable 1
+let go: command/jointcontrollerset 0.5, command/cabactivationenable 0
+then the button Spring brake: command/jointcontrollerset 0.5, command/springbrakeenable 1
 let go: command/springbrakeenable 0
 
 ## the last choice of every function, then silence
@@ -192,6 +200,14 @@ Compressor pressed: command/compressortoggle 1
 a second later: nothing
 Compressor pressed: command/compressortoggle 1
 a second later: nothing
+Panto select + pressed: command/pantographselectnext 1
+a second later: nothing
+Panto select + pressed: command/pantographselectnext 1
+a second later: nothing
+Panto select - pressed: command/pantographselectprevious 1
+a second later: nothing
+Panto select - pressed: command/pantographselectprevious 1
+a second later: nothing
 Pantograph front pressed: command/pantographtogglefront 1
 a second later: nothing
 Pantograph front pressed: command/pantographtogglefront 1
@@ -200,13 +216,13 @@ Pantograph rear pressed: command/pantographtogglerear 1
 a second later: nothing
 Pantograph rear pressed: command/pantographtogglerear 1
 a second later: nothing
-Doors L allowed pressed: command/doorpermitleft 1
+Open doors L pressed: command/doortoggleleft 1
 a second later: nothing
-Doors L allowed pressed: command/doorpermitleft 1
+Open doors L pressed: command/doortoggleleft 1
 a second later: nothing
-Doors R allowed pressed: command/doorpermitright 1
+Open doors R pressed: command/doortoggleright 1
 a second later: nothing
-Doors R allowed pressed: command/doorpermitright 1
+Open doors R pressed: command/doortoggleright 1
 a second later: nothing
 Lights + pressed: command/lightspresetactivatenext 1
 a second later: nothing
@@ -258,7 +274,7 @@ levers in power, emergency brake pressed: command/jointcontrollerset 0.5, comman
 let go: command/trainbrakeset 0.625
 a second later: command/jointcontrollerset 0.5, command/trainbrakeset 0.625
 levers in power: nothing
-levers at rest: nothing
+levers at rest: command/jointcontrollerset 0.5
 levers in power: command/jointcontrollerset 1
 emergency brake pressed: command/trainbrakeset 1
 let go: command/trainbrakeset 0.625
@@ -270,24 +286,24 @@ cab button pressed: command/cabactivationenable 1
 let go: command/jointcontrollerset 0.5, command/cabactivationenable 0
 a second later: command/jointcontrollerset 0.5, command/trainbrakeset 0.625
 levers in power: nothing
-levers at rest: nothing
+levers at rest: command/jointcontrollerset 0.5
 levers in power: command/jointcontrollerset 1
 
 ## the desk goes silent in power
 levers at rest: command/jointcontrollerset 0.5, command/trainbrakeset 0.625
-levers in power, all momentary buttons pressed: command/jointcontrollerset 1, command/trainbrakeset 1, command/reverserforward 1, command/reverserneutral 1, command/reverserbackward 1, command/doortoggleleft 1, command/doorcloseall 1, command/doortoggleright 1, command/alerteracknowledge 1, command/sandboxactivate 1, command/hornlowactivate 1, command/hornhighactivate 1
-the desk goes silent: command/jointcontrollerset 0.5, command/reverserforward 0, command/reverserneutral 0, command/reverserbackward 0, command/doortoggleleft 0, command/doorcloseall 0, command/doortoggleright 0, command/alerteracknowledge 0, command/sandboxactivate 0, command/hornlowactivate 0, command/hornhighactivate 0
+levers in power, all momentary buttons pressed: command/jointcontrollerset 1, command/trainbrakeset 1, command/reverserforward 1, command/reverserneutral 1, command/reverserbackward 1, command/doorpermitleft 1, command/doorcloseall 1, command/doorpermitright 1, command/alerteracknowledge 1, command/sandboxactivate 1, command/hornlowactivate 1, command/hornhighactivate 1
+the desk goes silent: command/jointcontrollerset 0.5, command/reverserforward 0, command/reverserneutral 0, command/reverserbackward 0, command/doorpermitleft 0, command/doorcloseall 0, command/doorpermitright 0, command/alerteracknowledge 0, command/sandboxactivate 0, command/hornlowactivate 0, command/hornhighactivate 0
 levers in power: command/trainbrakeset 0.625
-levers at rest: nothing
+levers at rest: command/jointcontrollerset 0.5
 levers in power: command/jointcontrollerset 1
 
 ## the game connects again in power
 levers at rest: command/jointcontrollerset 0.5, command/trainbrakeset 0.625
-levers in power, all momentary buttons but the brake pressed: command/jointcontrollerset 1, command/reverserforward 1, command/reverserneutral 1, command/reverserbackward 1, command/doortoggleleft 1, command/doorcloseall 1, command/doortoggleright 1, command/alerteracknowledge 1, command/sandboxactivate 1, command/hornlowactivate 1, command/hornhighactivate 1
-connected again, all let go: command/jointcontrollerset 0.5, command/trainbrakeset 0.625, command/reverserforward 0, command/reverserneutral 0, command/reverserbackward 0, command/doortoggleleft 0, command/doorcloseall 0, command/doortoggleright 0, command/alerteracknowledge 0, command/sandboxactivate 0, command/hornlowactivate 0, command/hornhighactivate 0
+levers in power, all momentary buttons but the brake pressed: command/jointcontrollerset 1, command/reverserforward 1, command/reverserneutral 1, command/reverserbackward 1, command/doorpermitleft 1, command/doorcloseall 1, command/doorpermitright 1, command/alerteracknowledge 1, command/sandboxactivate 1, command/hornlowactivate 1, command/hornhighactivate 1
+connected again, all let go: command/jointcontrollerset 0.5, command/trainbrakeset 0.625, command/reverserforward 0, command/reverserneutral 0, command/reverserbackward 0, command/doorpermitleft 0, command/doorcloseall 0, command/doorpermitright 0, command/alerteracknowledge 0, command/sandboxactivate 0, command/hornlowactivate 0, command/hornhighactivate 0
 a second later: command/jointcontrollerset 0.5, command/trainbrakeset 0.625
 levers in power: nothing
-levers at rest: nothing
+levers at rest: command/jointcontrollerset 0.5
 levers in power: command/jointcontrollerset 1
 
 ## the levers disappear in power
@@ -297,5 +313,5 @@ no levers: command/jointcontrollerset 0.5
 emergency brake pressed: command/trainbrakeset 1
 let go: command/trainbrakeset 0.25
 levers in power: nothing
-levers at rest: command/trainbrakeset 0.625
+levers at rest: command/jointcontrollerset 0.5, command/trainbrakeset 0.625
 levers in power: command/jointcontrollerset 1

@@ -316,7 +316,8 @@ pub fn waits_for_zero(s: &AppState, controls: &ControllerState) -> bool {
         .any(|a| controls.axis(a.index).is_some())
 }
 
-/// A lever that was held gives power again once it stands at zero.
+/// A lever that was held gives power again once it stands at zero. The game hears that zero in any case: there is one
+/// that takes no power before it.
 fn free_levers_at_zero(s: &mut AppState, controls: &ControllerState) {
     let Some(profile) = &s.active_profile else {
         return;
@@ -327,7 +328,11 @@ fn free_levers_at_zero(s: &mut AppState, controls: &ControllerState) {
         let axis = axes.find(|a| a.mqtt_topic == *topic);
         axis.is_some_and(|a| {
             let there = a.is_there(&s.simulator_state.gauges);
-            !there || axis_value(a, controls).is_none_or(|value| a.has_power(value))
+            let held = !there || axis_value(a, controls).is_none_or(|value| a.has_power(value));
+            if !held {
+                s.mqtt_sent.remove(topic);
+            }
+            held
         })
     });
 }
@@ -2516,8 +2521,8 @@ mod tests {
                 let (mut s, _connection) = playing(&name);
                 let all = &s.active_profile.as_ref().unwrap().buttons;
                 let b = all.iter().find(|b| b.index == index).unwrap().clone();
-                // MaSzyna tells them.
-                if !b.extra.state_topic.is_empty() {
+                // MaSzyna tells them, and has commands that switch by turns.
+                if !b.extra.state_topic.is_empty() || b.button_type == ButtonType::Momentary {
                     assert!(name.starts_with("maszyna"), "{name}");
                     continue;
                 }
@@ -2731,13 +2736,13 @@ mod tests {
         assert_eq!(at(-1, 12000), None);
         // The drive lever is back, and nothing starts by itself.
         assert_eq!(at(8192, 12000), None);
-        assert_eq!(at(8192, 0), None);
+        // Its off goes out once more, as with every lever that was held.
+        assert_eq!(at(8192, 0), Some(-1.0));
         let given = at(8192, 12000).unwrap();
         let less = at(-1, 10000).unwrap();
         assert!(0.0 < less && less < given);
     }
 
-    /// The last value of the cruise control that went out since the last look.
     #[test]
     fn a_lost_link_and_another_cab_switch_a_cruise_control_without_a_lever_off() {
         for (name, off, power) in WITHOUT_LEVER {
@@ -2964,6 +2969,25 @@ mod tests {
         // A range of nothing is none.
         told(&mut s, HIGH, 0.0);
         assert_eq!([8192, 16383].map(|l| drive(&mut s, l)), [0.0; 2]);
+    }
+
+    /// There is a game that takes no power before it heard a zero in this cab, and forgets what it refused.
+    #[test]
+    fn the_zero_goes_out_before_the_power_in_another_cab() {
+        for lever in [8192, 16383] {
+            let (mut s, mut connection) = playing("maszyna-eu07-desk");
+            publish(&mut s, &frame(8192, 0));
+            publish(&mut s, &frame(lever, 0));
+            s.game.cab_topic = "vehicle/session".into();
+            told(&mut s, "vehicle/session", 2.0);
+            last_sent(&mut connection, CONTROLLER);
+            publish(&mut s, &frame(lever, 0));
+            // Through zero and on, faster than the levers are sent again.
+            publish(&mut s, &frame(8192, 0));
+            assert_eq!(last_sent(&mut connection, CONTROLLER), Some(0.0));
+            publish(&mut s, &frame(16383, 0));
+            assert_eq!(last_sent(&mut connection, CONTROLLER), Some(43.0));
+        }
     }
 
     /// The driver sits in another vehicle than the chosen one. Only the brake button works in any.

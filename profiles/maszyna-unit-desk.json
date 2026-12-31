@@ -63,7 +63,7 @@
             "index": 3,
             "name": "Doors Left",
             "type": "Momentary",
-            "mqttTopic": "command/doortoggleleft",
+            "mqttTopic": "command/doorpermitleft",
             "valueOff": 0,
             "valueOn": 1
         },
@@ -79,7 +79,7 @@
             "index": 5,
             "name": "Doors Right",
             "type": "Momentary",
-            "mqttTopic": "command/doortoggleright",
+            "mqttTopic": "command/doorpermitright",
             "valueOff": 0,
             "valueOn": 1
         },
@@ -139,14 +139,11 @@
             "index": 37,
             "name": "Pantographs",
             "type": "Switch",
-            "mqttTopic": "command/pantographraiserear",
+            "mqttTopic": "command/pantographvalvesupdate",
             "valueOff": 1,
             "valueOn": 1,
-            "also": [
-                "command/pantographraisefront"
-            ],
-            "stateTopic": "state/pantograph_rear",
-            "offTopic": "command/pantographlowerall",
+            "stateTopic": "state/pantograph_front",
+            "offTopic": "command/pantographvalvesoff",
             "rest": 0
         },
         {
@@ -225,7 +222,7 @@
         {
             "index": 6,
             "name": "ETCS Ack",
-            "mqttTopic": "state/etcs_ack",
+            "mqttTopic": "state/etcs_ack_wanted",
             "threshold": 0.5,
             "color": "yellow"
         },
@@ -256,7 +253,7 @@
         {
             "index": 10,
             "name": "Pantographs",
-            "mqttTopic": "state/pantograph_rear",
+            "mqttTopic": "state/pantograph_front",
             "threshold": 0.5,
             "color": "green",
             "button": 37
@@ -376,6 +373,38 @@
             "confirm": false
         },
         {
+            "label": "Panto select +",
+            "type": "momentary",
+            "mqttTopic": "command/pantographselectnext",
+            "options": [
+                {
+                    "label": "Released",
+                    "value": 0
+                },
+                {
+                    "label": "Pressed",
+                    "value": 1
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Panto select -",
+            "type": "momentary",
+            "mqttTopic": "command/pantographselectprevious",
+            "options": [
+                {
+                    "label": "Released",
+                    "value": 0
+                },
+                {
+                    "label": "Pressed",
+                    "value": 1
+                }
+            ],
+            "confirm": false
+        },
+        {
             "label": "Pantograph front",
             "type": "momentary",
             "mqttTopic": "command/pantographtogglefront",
@@ -408,9 +437,9 @@
             "confirm": false
         },
         {
-            "label": "Doors L allowed",
+            "label": "Open doors L",
             "type": "momentary",
-            "mqttTopic": "command/doorpermitleft",
+            "mqttTopic": "command/doortoggleleft",
             "options": [
                 {
                     "label": "Released",
@@ -424,9 +453,9 @@
             "confirm": false
         },
         {
-            "label": "Doors R allowed",
+            "label": "Open doors R",
             "type": "momentary",
-            "mqttTopic": "command/doorpermitright",
+            "mqttTopic": "command/doortoggleright",
             "options": [
                 {
                     "label": "Released",
@@ -672,8 +701,10 @@
             "Lights +": "Światła +",
             "Lights -": "Światła -",
             "Instr. light": "Światło zegarów",
-            "Doors L allowed": "Zezw. drzwi L",
-            "Doors R allowed": "Zezw. drzwi P"
+            "Open doors L": "Otwórz drzwi L",
+            "Open doors R": "Otwórz drzwi P",
+            "Panto select +": "Wybór pantogr. +",
+            "Panto select -": "Wybór pantogr. -"
         }
     }
 }

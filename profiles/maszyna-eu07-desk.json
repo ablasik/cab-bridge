@@ -136,16 +136,13 @@
         {
             "index": 37,
             "name": "Pantographs",
-            "type": "Switch",
-            "mqttTopic": "command/pantographraiserear",
-            "valueOff": 1,
+            "type": "Momentary",
+            "mqttTopic": "command/pantographtogglerear",
+            "valueOff": 0,
             "valueOn": 1,
             "also": [
-                "command/pantographraisefront"
-            ],
-            "stateTopic": "state/pantograph_rear",
-            "offTopic": "command/pantographlowerall",
-            "rest": 0
+                "command/pantographtogglefront"
+            ]
         },
         {
             "index": 38,
