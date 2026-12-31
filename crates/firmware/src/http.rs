@@ -79,14 +79,17 @@ impl Request {
             Some("POST") => Method::Post,
             _ => return Received::Bad,
         };
-        let headers: Vec<Field> = head
-            .headers
-            .iter()
-            .map(|header| Field {
+        // Text only: what is none takes three times its length, once it is made into text.
+        let headers = head.headers.iter().map(|header| {
+            let value = core::str::from_utf8(header.value).ok()?;
+            Some(Field {
                 name: header.name.into(),
-                value: String::from_utf8_lossy(header.value).into_owned(),
+                value: value.into(),
             })
-            .collect();
+        });
+        let Some(headers) = headers.collect::<Option<Vec<_>>>() else {
+            return Received::Bad;
+        };
         let target = head.path.unwrap_or_default();
         let (path, query) = target.split_once('?').unwrap_or((target, ""));
         let mut request = Self {
@@ -111,7 +114,7 @@ impl Request {
         let Some(body) = bytes.get(start..start + length) else {
             return Received::Part;
         };
-        if !add_fields(&mut request.fields, body) {
+        if core::str::from_utf8(body).is_err() || !add_fields(&mut request.fields, body) {
             return Received::Bad;
         }
         Received::Whole(request)
@@ -327,6 +330,15 @@ mod tests {
             assert_eq!(Request::read(post(body).as_bytes()), Received::Bad);
         }
         whole(&(post(room) + &"x".repeat(room)));
+    }
+
+    #[test]
+    fn what_is_no_text_is_refused() {
+        let header = b"GET / HTTP/1.1\r\nCookie: \xFF\r\n\r\n";
+        let body = b"POST / HTTP/1.1\r\nContent-Length: 3\r\n\r\na=\xFF";
+        for bytes in [&header[..], &body[..]] {
+            assert_eq!(Request::read(bytes), Received::Bad);
+        }
     }
 
     #[test]
