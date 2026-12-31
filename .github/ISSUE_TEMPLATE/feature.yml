@@ -1,0 +1,34 @@
+name: Idea
+description: Something CabBridge or the desk should do
+labels: [enhancement]
+body:
+    - type: textarea
+      id: why
+      attributes:
+          label: Why
+          description: What do you want to do, and what is in the way today? One real situation helps more than a general wish.
+          placeholder: When I change to another vehicle while driving, I have to look away from the track to find its profile.
+      validations:
+          required: true
+    - type: textarea
+      id: what
+      attributes:
+          label: What
+          description: How should it work? Say what the driver sees, hears or feels.
+    - type: textarea
+      id: breaking
+      attributes:
+          label: What it would change for others
+          description: Would saved settings, profiles, the firmware or boards that are already made stop working? Leave it empty if you do not know.
+    - type: textarea
+      id: alternatives
+      attributes:
+          label: What else you thought of
+          description: Other ways, or how you help yourself today.
+    - type: checkboxes
+      id: help
+      attributes:
+          label: Your part
+          options:
+              - label: I can try it in the game or on a real desk
+              - label: I would like to build it myself

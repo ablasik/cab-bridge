@@ -60,7 +60,7 @@ fix(bridge): drop old presses when the app was kept from reading
 - Scopes, when one fits: `app`, `bridge`, `firmware`, `haptics`, `scene`, `site`, `tools`, `pcb`, `hardware`, `profiles`.
 - The body says why, when the title does not.
 - One subject for each pull request. Its title has the same form, because it becomes the commit on `master`.
-- Say in the pull request what you tested, and what you did not.
+- The [template](.github/pull_request_template.md) asks why, what, what breaks, and what you tested and what you did not.
 
 ## Licence
 

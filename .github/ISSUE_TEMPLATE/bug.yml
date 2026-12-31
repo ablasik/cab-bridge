@@ -11,7 +11,18 @@ body:
       id: what
       attributes:
           label: What happened
-          description: What did you do, what did you expect, and what happened instead? If the display of the desk says something, write it here.
+          description: What did you expect, and what happened instead? If the display of the desk says something, write it here. A picture or a short film helps.
+      validations:
+          required: true
+    - type: textarea
+      id: steps
+      attributes:
+          label: How to make it happen again
+          description: Step by step. If it happens only sometimes, say how often.
+          placeholder: |
+              1. Start SimRail and choose the Dragon 2
+              2. Pull the cable of the desk while the lever is in power
+              3. Put it back in
       validations:
           required: true
     - type: input
@@ -21,6 +32,11 @@ body:
           placeholder: 0.1.2, Windows 11
       validations:
           required: true
+    - type: input
+      id: worked
+      attributes:
+          label: Last version that worked
+          description: Leave it empty if you do not know.
     - type: input
       id: vehicle
       attributes:
