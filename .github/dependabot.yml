@@ -1,0 +1,33 @@
+# New versions of the crates and the actions, once a week and in one pull request for each kind. Known faults come at once.
+# The titles must pass title.yml.
+version: 2
+
+updates:
+    - package-ecosystem: cargo
+      # The firmware for the Pico has its own Cargo.lock.
+      directories: [/, /crates/pico]
+      schedule:
+          interval: weekly
+      # A bad release is mostly found and taken back within days.
+      cooldown:
+          default-days: 7
+      commit-message:
+          prefix: build
+          include: scope
+      groups:
+          crates:
+              patterns: ['*']
+
+    - package-ecosystem: github-actions
+      # Only / would leave out our own actions.
+      directories: [/, /.github/actions/*]
+      schedule:
+          interval: weekly
+      cooldown:
+          default-days: 7
+      commit-message:
+          prefix: ci
+          include: scope
+      groups:
+          actions:
+              patterns: ['*']

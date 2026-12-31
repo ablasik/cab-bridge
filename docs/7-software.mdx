@@ -38,7 +38,7 @@ Every warning is an error, of the compiler (`.cargo/config.toml`) and of Clippy.
 
 `cargo tool check` needs [cargo-deny](https://embarkstudios.github.io/cargo-deny/), such as from `brew install cargo-deny`: it looks up known faults of the crates, so it needs the internet. The app writes its log into `cab-bridge.log` in its data folder: `%APPDATA%\com.cabbridge.app` on Windows, `~/Library/Application Support/com.cabbridge.app` on macOS, `~/.local/share/com.cabbridge.app` on Linux.
 
-For every pull request and every push to `master`, GitHub runs the checks, the virtual desk and the build of the firmware on Linux ([check.yml](../.github/workflows/check.yml)). The app for Windows and macOS is built with a release.
+For every pull request and every push to `master`, GitHub runs the checks, the virtual desk and the build of the firmware on Linux ([check.yml](../.github/workflows/check.yml)). [zizmor](https://docs.zizmor.sh) looks for security holes in the workflows. The app for Windows and macOS is built with a release. Dependabot proposes new versions of the crates and the actions once a week ([dependabot.yml](../.github/dependabot.yml)). After a change of a crate, run `cargo tool licenses` on its branch.
 
 ### Release
 

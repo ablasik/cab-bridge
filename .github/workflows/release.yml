@@ -17,6 +17,8 @@ jobs:
         timeout-minutes: 5
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
             - if: github.ref_type == 'tag'
               run: |
                   if ! grep -qxF "version = \"${GITHUB_REF_NAME#v}\"" Cargo.toml; then
@@ -31,14 +33,16 @@ jobs:
         timeout-minutes: 45
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-            - uses: ./.github/actions/rust
+              with:
+                  persist-credentials: false
+            - uses: $/.github/actions/rust
               # As in check.yml, which shares its cache with this job.
               with:
                   workspaces: |
                       . -> target
                       crates/pico -> ../../build/firmware-work/pico2/cargo
                       crates/pico -> ../../build/firmware-work/pico2_w/cargo
-            - uses: ./.github/actions/pico
+            - uses: $/.github/actions/pico
             - run: cargo tool firmware
             # The images with their checksums and the notices that go beside every download.
             - run: cargo tool bundle
@@ -71,7 +75,9 @@ jobs:
         timeout-minutes: 60
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-            - uses: ./.github/actions/rust
+              with:
+                  persist-credentials: false
+            - uses: $/.github/actions/rust
               with:
                   directories: build/tools
             - run: cargo tool package

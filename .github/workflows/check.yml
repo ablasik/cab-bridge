@@ -22,8 +22,10 @@ jobs:
         timeout-minutes: 60
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-            - uses: ./.github/actions/rust
-            - uses: taiki-e/install-action@fe39cc19c8f6b1bc171c48a13a5da942d7cdecbd # v2.91.13
+              with:
+                  persist-credentials: false
+            - uses: $/.github/actions/rust
+            - uses: taiki-e/install-action@2e53f2042a857e0917426871cbe3f2a9280eba17 # v2.91.14
               with:
                   tool: cargo-deny@0.22.3
             - run: cargo tool check
@@ -34,7 +36,9 @@ jobs:
         timeout-minutes: 45
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-            - uses: ./.github/actions/rust
+              with:
+                  persist-credentials: false
+            - uses: $/.github/actions/rust
             - run: cargo tool virtual-desk
 
     firmware:
@@ -43,11 +47,28 @@ jobs:
         timeout-minutes: 30
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-            - uses: ./.github/actions/rust
+              with:
+                  persist-credentials: false
+            - uses: $/.github/actions/rust
               with:
                   workspaces: |
                       . -> target
                       crates/pico -> ../../build/firmware-work/pico2/cargo
                       crates/pico -> ../../build/firmware-work/pico2_w/cargo
-            - uses: ./.github/actions/pico
+            - uses: $/.github/actions/pico
             - run: cargo tool firmware --lint
+
+    # Looks for security holes in the workflows, the actions and dependabot.yml.
+    workflows:
+        runs-on: ubuntu-slim
+        timeout-minutes: 5
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - uses: taiki-e/install-action@2e53f2042a857e0917426871cbe3f2a9280eba17 # v2.91.14
+              with:
+                  tool: zizmor@1.34.0
+            - run: zizmor --min-severity=low .
+              env:
+                  GH_TOKEN: ${{ github.token }}
