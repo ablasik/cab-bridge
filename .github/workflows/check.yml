@@ -1,4 +1,5 @@
 # Every pull request and every push to master. A fork gets no secrets and may only read.
+# A pull request runs only what its files can break, master runs everything.
 name: Check
 
 on:
@@ -10,12 +11,46 @@ on:
 permissions:
     contents: read
 
-# Only the newest state counts.
+# Only the newest state of a pull request counts. On master every commit ends its own run: a cancelled one looks failed.
 concurrency:
-    group: check-${{ github.ref }}
+    group: check-${{ github.event.pull_request.number || github.sha }}
     cancel-in-progress: true
 
 jobs:
+    # What has to run. A file that no list below names starts everything.
+    changes:
+        runs-on: ubuntu-slim
+        timeout-minutes: 5
+        permissions:
+            pull-requests: read
+        outputs:
+            window: ${{ steps.files.outputs.window }}
+            desk: ${{ steps.files.outputs.desk }}
+            firmware: ${{ steps.files.outputs.firmware }}
+        steps:
+            - id: files
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  REPO: ${{ github.repository }}
+                  NUMBER: ${{ github.event.pull_request.number }}
+              run: |
+                  if [ -z "$NUMBER" ]; then
+                      printf '%s=true\n' window desk firmware | tee -a "$GITHUB_OUTPUT"
+                      exit
+                  fi
+                  # A file that moved counts at both places.
+                  files=$(gh api --paginate "repos/$REPO/pulls/$NUMBER/files?per_page=100" --jq '.[] | .filename, (.previous_filename // empty)')
+                  # `check` always runs and looks at all of these.
+                  aside='docs/(.*\.mdx|images/.*|tables\.json)$|hardware/|crates/site/|LICENSE-HARDWARE$|[^/]*\.md$|\.coderabbit\.yaml$|deny\.toml$'
+                  aside+='|\.github/([^/]*$|ISSUE_TEMPLATE/|workflows/(codeql|labels|release|site|title)\.yml$)'
+                  needed() {
+                      if grep -qvP "^($aside|$2)" <<< "$files"; then echo "$1=true"; else echo "$1=false"; fi | tee -a "$GITHUB_OUTPUT"
+                  }
+                  needed window 'crates/(pico|tools)/'
+                  # The virtual desk compiles one file of the app.
+                  needed desk 'crates/(diagnostics|pico|scene|ui)/|crates/app/(?!src/controller\.rs$)'
+                  needed firmware 'crates/(app|bridge|diagnostics|scene|simulator|ui)/|profiles/'
+
     check:
         runs-on: ubuntu-26.04
         container: rust:1-trixie
@@ -28,9 +63,16 @@ jobs:
             - uses: taiki-e/install-action@2e53f2042a857e0917426871cbe3f2a9280eba17 # v2.91.14
               with:
                   tool: cargo-deny@0.22.3
-            - run: cargo tool check
+            - run: cargo tool check --without-window
 
-    desk:
+    # The tests that draw the window without a graphics card take most of the time.
+    window:
+        needs: changes
+        if: needs.changes.outputs.window == 'true'
+        strategy:
+            fail-fast: false
+            matrix:
+                part: [1, 2, 3]
         runs-on: ubuntu-26.04
         container: rust:1-trixie
         timeout-minutes: 45
@@ -39,9 +81,31 @@ jobs:
               with:
                   persist-credentials: false
             - uses: $/.github/actions/rust
-            - run: cargo tool virtual-desk
+            - uses: taiki-e/install-action@2e53f2042a857e0917426871cbe3f2a9280eba17 # v2.91.14
+              with:
+                  tool: cargo-nextest@0.9.155
+            - run: cargo nextest run --locked -p cab-bridge-app --partition slice:${{ matrix.part }}/3
+
+    desk:
+        needs: changes
+        if: needs.changes.outputs.desk == 'true'
+        strategy:
+            fail-fast: false
+            matrix:
+                part: [1, 2, 3]
+        runs-on: ubuntu-26.04
+        container: rust:1-trixie
+        timeout-minutes: 45
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - uses: $/.github/actions/rust
+            - run: cargo tool virtual-desk --part ${{ matrix.part }}/3
 
     firmware:
+        needs: changes
+        if: needs.changes.outputs.firmware == 'true'
         runs-on: ubuntu-26.04
         container: rust:1-trixie
         timeout-minutes: 30
@@ -72,3 +136,16 @@ jobs:
             - run: zizmor --min-severity=low .
               env:
                   GH_TOKEN: ${{ github.token }}
+
+    # One name for all of them, for a rule that asks for green checks: a job that was not needed counts as passed.
+    passed:
+        if: always()
+        needs: [changes, check, window, desk, firmware, workflows]
+        runs-on: ubuntu-slim
+        timeout-minutes: 5
+        steps:
+            - env:
+                  RESULTS: ${{ join(needs.*.result, ' ') }}
+              run: |
+                  echo "$RESULTS"
+                  ! grep -qE 'failure|cancelled' <<< "$RESULTS"

@@ -22,10 +22,11 @@ const HELP: &str = "\
 cargo tool <command>
 
   check               format, lints, dependencies, tests and licence list of everything
+    --without-window  the same without the slow tests of the window, which CI runs beside it
   package             installer of the app for this system, into build/package
   firmware [--lint]   firmware for the Pico 2 and the Pico 2 W, into build/firmware
   art                   the letters, icons and drawings of the firmware again
-  virtual-desk [name] firmware, app logic and a fake game together
+  virtual-desk [name] firmware, app logic and a fake game together, --part 1/3 for a third of it
   settings-page [scene] the page of a simulated desk: fresh, good, faults or panel
   board <command>     the circuit boards: checks and production files, without a command: help
   cad <command>       the 3D model of the desk: its files, checks and pictures, without a command: help
@@ -67,7 +68,7 @@ pub fn command(program: &str) -> Command {
     command
 }
 
-fn check() -> Done {
+fn check(without_window: bool) -> Done {
     let cargo = |args: &str| run(command("cargo").args(args.split(' ')));
     cargo("fmt --all -- --check")?;
     licenses::check()?;
@@ -81,7 +82,11 @@ fn check() -> Done {
     cargo("clippy --locked --workspace --all-targets -- -D warnings")?;
     // What only the Pico has is not a member of the workspace. `cargo tool firmware --lint` runs Clippy on it.
     cargo(&format!("fmt {pico} -- --check"))?;
-    cargo("test --locked --workspace")
+    if without_window {
+        cargo("test --locked --workspace --exclude cab-bridge-app")
+    } else {
+        cargo("test --locked --workspace")
+    }
 }
 
 /// Whether the one flag of a command is there. A mistyped one must not do the opposite of what was meant.
@@ -97,7 +102,7 @@ fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let rest = args.get(1..).unwrap_or_default();
     let done = match args.first().map_or("", String::as_str) {
-        "check" => check(),
+        "check" => flag(rest, "--without-window").and_then(check),
         "types" => types::check(),
         "art" => art::run(rest),
         "package" => release::package(),

@@ -11,9 +11,9 @@ on:
 
 permissions: {}
 
-# Only the newest state counts.
+# Only the newest state of a pull request counts. On master every commit ends its own run: a cancelled one looks failed.
 concurrency:
-    group: codeql-${{ github.ref }}
+    group: codeql-${{ github.event.pull_request.number || github.sha }}
     cancel-in-progress: true
 
 jobs:
@@ -27,7 +27,8 @@ jobs:
         strategy:
             fail-fast: false
             matrix:
-                language: [actions, rust]
+                # Rust takes over ten minutes, so it is scanned on master and once a week.
+                language: ${{ fromJSON(github.event_name == 'pull_request' && '["actions"]' || '["actions", "rust"]') }}
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
