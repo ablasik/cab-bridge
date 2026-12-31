@@ -21,7 +21,7 @@ mod toolbar;
 
 use crate::i18n::Value;
 use cab_bridge::commands::profile;
-use cab_bridge::models::ControllerProfile;
+use cab_bridge::models::{ControllerProfile, ProfileSummary};
 use cab_bridge_ui as kit;
 use egui::{Key, Modifiers, Stroke, Ui, UiBuilder};
 
@@ -252,6 +252,7 @@ impl Editor {
                     return;
                 };
                 let active = cx.v.profile.as_ref().is_some_and(|a| a.name == name);
+                let changed = self.is_changed(cx);
                 match profile::delete_profile(&name, bridge) {
                     Ok(()) => {
                         (self.selected, self.draft, self.dirty) = (None, None, false);
@@ -261,7 +262,12 @@ impl Editor {
                         } else {
                             cx.link.reload_profiles();
                         }
-                        say(cx, r#"Deleted "{name}""#, &name);
+                        if changed {
+                            say(cx, r#"The original of "{name}" is back"#, &name);
+                            self.run(cx, Then::Select(name));
+                        } else {
+                            say(cx, r#"Deleted "{name}""#, &name);
+                        }
                     }
                     Err(e) => cx.nav.fail(&e),
                 }
@@ -361,6 +367,12 @@ impl Editor {
         self.dialog = Some(Dialog::Delete);
     }
 
+    /// The selected one comes with the app and was changed: without the changes the original is back.
+    fn is_changed(&self, cx: &Cx<'_>) -> bool {
+        let selected = |s: &ProfileSummary| s.changed && Some(&s.name) == self.selected.as_ref();
+        cx.v.profiles.iter().any(selected)
+    }
+
     fn dialogs(&mut self, ui: &Ui, cx: &mut Cx<'_>) {
         match self.dialog.take() {
             None => {}
@@ -387,9 +399,17 @@ impl Editor {
             },
             Some(Dialog::Delete) => {
                 let name = self.selected.clone().unwrap_or_default();
-                let title = i18n::format(r#"Delete "{name}"?"#, &[Value::new("name", &name)]);
-                let text = tr("This cannot be undone.");
-                match kit::ask(ui.ctx(), &title, text, tr("Delete")) {
+                let name = [Value::new("name", &name)];
+                let answer = if self.is_changed(cx) {
+                    let title = i18n::format(r#"Bring back the original of "{name}"?"#, &name);
+                    let text =
+                        tr("Your changes to this vehicle are deleted. This cannot be undone.");
+                    kit::ask(ui.ctx(), &title, text, tr("Restore original"))
+                } else {
+                    let title = i18n::format(r#"Delete "{name}"?"#, &name);
+                    kit::ask(ui.ctx(), &title, tr("This cannot be undone."), tr("Delete"))
+                };
+                match answer {
                     None => self.dialog = Some(Dialog::Delete),
                     Some(false) => {}
                     Some(true) => self.request(cx, Then::Delete),

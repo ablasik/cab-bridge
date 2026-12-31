@@ -62,9 +62,32 @@ pub struct Overlay {
 /// What the pointer holds since it was pressed.
 #[derive(Clone, Copy)]
 enum Held {
-    Point(usize),
+    Point(Grabbed),
     Cursor,
 }
+
+/// A point under the pointer. A click alone does not move it.
+#[derive(Clone, Copy)]
+struct Grabbed {
+    point: usize,
+    /// From the pointer to the middle of the point, so that it does not jump there.
+    offset: egui::Vec2,
+    /// Where the pointer was pressed. None once it went far enough to drag.
+    from: Option<Pos2>,
+}
+
+impl Grabbed {
+    /// Where the point goes with the pointer at `pos`. None until it is a drag.
+    fn drag(&mut self, pos: Pos2) -> Option<Pos2> {
+        self.from = self.from.filter(|from| from.distance(pos) < SLACK);
+        self.from.is_none().then(|| pos + self.offset)
+    }
+}
+
+/// How near the pointer has to be to a point, in points of the screen: a target of 24, as WCAG 2.2 asks for.
+const REACH: f32 = 12.0;
+/// How far a pressed point has to go before it moves.
+const SLACK: f32 = 3.0;
 
 pub struct Graph<'a> {
     pub profile: &'a Profile,
@@ -110,7 +133,7 @@ impl Graph<'_> {
             let points = self.profile.points.iter().enumerate();
             points
                 .map(|(i, k)| (i, distance(k)))
-                .filter(|(_, d)| *d <= (9.0 * zoom).max(5.0))
+                .filter(|(_, d)| *d <= REACH)
                 .min_by(|a, b| a.1.total_cmp(&b.1))
                 .map(|(i, _)| i)
         };
@@ -139,20 +162,24 @@ impl Graph<'_> {
         let mut held: Option<Held> = ui.data(|d| d.get_temp(id));
         if let Some(pos) = pos {
             if pressed && response.contains_pointer() {
-                if let Some(i) = near(pos) {
-                    held = Some(Held::Point(i));
+                held = Some(if let Some(i) = near(pos) {
                     touched.select = Some(i);
+                    Held::Point(self.grab(scale, i, pos))
                 } else {
-                    held = Some(Held::Cursor);
                     touched.seek = Some(f64::from(scale.spot(pos).x) / 100.0);
-                }
-            } else if let Some(held) = held.filter(|_| moved) {
-                let to = scale.spot(pos);
+                    Held::Cursor
+                });
+            } else if let Some(held) = held.as_mut().filter(|_| moved) {
                 match held {
-                    Held::Point(i) => {
-                        touched.change = move_point(self.profile, i, self.ways, self.guard, to);
+                    Held::Point(grabbed) => {
+                        if let Some(at) = grabbed.drag(pos) {
+                            let (i, to) = (grabbed.point, scale.spot(at));
+                            touched.change = move_point(self.profile, i, self.ways, self.guard, to);
+                        }
                     }
-                    Held::Cursor => touched.seek = Some(f64::from(to.x) / 100.0),
+                    Held::Cursor => {
+                        touched.seek = Some(f64::from(scale.spot(pos).x) / 100.0);
+                    }
                 }
             }
         }
@@ -163,6 +190,16 @@ impl Graph<'_> {
             None => d.remove::<Held>(id),
         });
         touched
+    }
+
+    fn grab(&self, scale: Scale, point: usize, pos: Pos2) -> Grabbed {
+        let middle = |k: &Knot| scale.knot(f64::from(k.x), f64::from(k.force(self.way)));
+        let offset = self.profile.points.get(point).map(|k| middle(k) - pos);
+        Grabbed {
+            point,
+            offset: offset.unwrap_or_default(),
+            from: Some(pos),
+        }
     }
 
     /// Names every point for a screen reader and shows its values under the pointer.

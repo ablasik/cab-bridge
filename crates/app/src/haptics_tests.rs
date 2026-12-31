@@ -395,6 +395,44 @@ fn points_detents_undo_and_the_library() {
     assert!(values.curves.is_empty() && values.curve_links.is_empty());
 }
 
+/// A hand is never quite still: only a real drag moves the point, and it does not jump to the pointer.
+#[test]
+fn a_click_beside_a_point_chooses_it_and_moves_nothing() {
+    let (mut window, _) = desk(Language::English);
+    let before = haptics(&window).p.clone();
+    let last = before.points.len() - 1;
+    let point = &before.points[last];
+    let name = format!(
+        "{:.2}° · {:.2} N",
+        f64::from(point.x) / 100.0,
+        f64::from(point.away) / 100.0
+    );
+    let beside = window.get_by_label(&name).rect().center() + vec2(-8.0, 6.0);
+    window.drag_at(beside);
+    window.run();
+    window.hover_at(beside + vec2(1.0, 1.0));
+    window.run();
+    window.drop_at(beside + vec2(1.0, 1.0));
+    window.run();
+    assert_eq!(haptics(&window).selected, last);
+    assert_eq!(haptics(&window).p, before);
+}
+
+#[test]
+fn every_point_is_reached_without_the_chart() {
+    let (mut window, _) = desk(Language::English);
+    let start = haptics(&window).selected;
+    for (label, there) in [
+        ("Next point", start + 1),
+        ("Previous point", start),
+        ("Previous point", start - 1),
+    ] {
+        window.get_by_label(label).focus();
+        press(&mut window, Key::Enter);
+        assert_eq!(haptics(&window).selected, there);
+    }
+}
+
 #[test]
 fn a_point_is_dragged_and_leaving_with_changes_asks() {
     let (mut window, _) = desk(Language::English);

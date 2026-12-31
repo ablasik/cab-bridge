@@ -137,6 +137,13 @@ impl Vehicles {
         let current = active == Some(&chosen.name);
         let about = Some(chosen.description.as_str()).filter(|d| !d.is_empty());
         kit::title(ui, chosen.title(), about);
+        if chosen.changed {
+            note(
+                ui,
+                tr("Changed by you, so updates of CabBridge leave it as it is."),
+            );
+            ui.add_space(8.0);
+        }
         let data = if current {
             cx.v.profile.as_ref()
         } else {

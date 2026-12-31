@@ -277,8 +277,21 @@ impl Haptics {
         let fixed = self.p.points.get(i).is_none_or(|k| guard.locked(k.x));
         let inner = i > 0 && i < n - 1;
         kit::controls_wrapped(ui, |ui| {
+            // Points that lie close together are easier to tell apart one by one, and without a mouse.
+            let step = |ui: &mut Ui, picture, label, free| {
+                let ink = Palette::get().ink;
+                ui.add_enabled_ui(free, |ui| kit::icon_button(ui, picture, label, ink))
+                    .inner
+                    .clicked()
+            };
+            if step(ui, Lucide::ChevronLeft, tr("Previous point"), i > 0) {
+                self.selected = i - 1;
+            }
             let title = format!("{} {} / {n}", tr("Point"), i + 1);
             kit::subtitle(ui, &title);
+            if step(ui, Lucide::ChevronRight, tr("Next point"), i < n - 1) {
+                self.selected = i + 1;
+            }
             let plus = Some(Lucide::Plus);
             let normal = kit::Button::Normal;
             if kit::action(ui, plus, tr("Insert point"), normal, n < MAX_POINTS).clicked() {

@@ -92,7 +92,7 @@ impl Own {
 }
 
 #[test]
-fn an_edit_is_saved_beside_the_bundled_profile_and_delete_brings_it_back() {
+fn an_edit_is_saved_beside_the_bundled_profile_and_the_original_comes_back() {
     let mut own = Own::new(Language::English, "save");
     own.edit("eu07-desk");
     assert!(!own.editor().dirty);
@@ -103,17 +103,22 @@ fn an_edit_is_saved_beside_the_bundled_profile_and_delete_brings_it_back() {
     assert!(own.saved("eu07-desk").description.contains('!'));
     own.until(|w| w.state().link.view().profiles.iter().any(|p| p.changed));
 
-    own.click("Delete");
-    own.window.get_by_label("This cannot be undone.");
+    picture(&mut own.window, "editor-changed");
+    assert!(own.window.query_by_label("Delete").is_none());
+    own.click("Restore original");
+    own.window
+        .get_by_label("Your changes to this vehicle are deleted. This cannot be undone.");
     // The button of the question is the last one with this name.
     own.window
-        .get_all_by_label("Delete")
+        .get_all_by_label("Restore original")
         .last()
         .unwrap()
         .click();
     own.window.run_steps(8);
-    assert!(own.editor().draft.is_none());
+    assert!(!own.draft().description.contains('!') && !own.editor().dirty);
     assert!(!own.saved("eu07-desk").description.contains('!'));
+    own.until(|w| w.state().link.view().profiles.iter().all(|p| !p.changed));
+    own.window.get_by_label("Delete");
 }
 
 #[test]
