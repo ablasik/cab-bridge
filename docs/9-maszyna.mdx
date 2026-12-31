@@ -23,7 +23,7 @@ A value is the byte of its type and then the value, with the lowest byte first:
 | `0x03` | a boolean of one byte, 1 or 0: what is on or off, such as `state/shp` and `state/battery`                             |
 | `0x04` | a signed whole number of 4 bytes: numbered positions, such as `state/lights_position`, and `vehicle/session`          |
 
-The type of each topic is in `docs/hardware-symbols.md` of the change. [SimRail](8-simrail.mdx#payloads) takes its values without that byte, so the file of the game says `typedValues`. An empty message from the game says that a value is gone, such as a lever that the new vehicle does not have.
+`docs/hardware-symbols.md` of the change has the types of the commands and states, and the answer to `request_topics` those of all topics. [SimRail](8-simrail.mdx#payloads) takes its values without that byte, so the file of the game says `typedValues`. An empty message from the game says that a value is gone, such as a lever that the new vehicle does not have.
 
 ## Topics
 
