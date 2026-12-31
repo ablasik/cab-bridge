@@ -164,6 +164,8 @@ impl Screen {
                 lines.extend(telemetry::lines(profile, &s.simulator_state, own));
                 self.menu.follow_buttons(profile, &s.mqtt_sent);
                 self.menu.follow_power(profile, &s.given_power);
+                let told = &s.simulator_state.gauges;
+                self.menu.follow_range(profile, told);
                 lines.extend(self.menu.lines(profile));
                 positions = telemetry::positions(profile, controls);
             }
@@ -482,10 +484,12 @@ impl SerialReader {
         if self.cancel.load(Ordering::Relaxed) {
             return;
         }
-        if let Some(profile) = s.active_profile.as_ref().filter(|_| s.mqtt_connected)
-            && let Some(Command { topic, value }) =
-                self.screen.menu.handle(event, profile, (self.now)())
-        {
+        let Some(profile) = s.active_profile.as_ref().filter(|_| s.mqtt_connected) else {
+            return;
+        };
+        let menu = &mut self.screen.menu;
+        menu.follow_range(profile, &s.simulator_state.gauges);
+        if let Some(Command { topic, value }) = menu.handle(event, profile, (self.now)()) {
             if mqtt::send_from_screen(&mut s, &topic, value) {
                 mqtt::switched_on_screen(&mut s, &topic, value);
                 if let Some(off) = self.screen.menu.last_release() {

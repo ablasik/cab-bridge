@@ -278,6 +278,10 @@ impl ValidationResult {
         topics.extend(gauges.map(|g| used_by(&g.name, &g.mqtt_topic)));
         let controls = profile.screen_controls.iter();
         topics.extend(controls.map(|c| used_by(&c.label, &c.mqtt_topic)));
+        for control in &profile.screen_controls {
+            let highest = control.highest.iter();
+            topics.extend(highest.map(|topic| used_by(&control.label, topic)));
+        }
         for Used { control, topic } in topics {
             if topic.contains(['+', '#']) {
                 self.error(Fault::Wildcard(topic.into()));

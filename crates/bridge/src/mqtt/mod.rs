@@ -1012,6 +1012,8 @@ fn outputs(profile: &ControllerProfile, controls: &ControllerState) -> Vec<Outpu
 fn subscriptions(profile: &ControllerProfile) -> Vec<SubscribeFilter> {
     let reported = profile.axes.iter().filter_map(|a| a.reported.as_ref());
     let reported = reported.flat_map(ReportedLever::topics);
+    let highest = profile.screen_controls.iter();
+    let highest = highest.filter_map(|c| c.highest.as_ref());
     let mut topics: Vec<&String> = profile
         .leds
         .iter()
@@ -1019,6 +1021,7 @@ fn subscriptions(profile: &ControllerProfile) -> Vec<SubscribeFilter> {
         .chain(profile.gauges.iter().map(|g| &g.mqtt_topic))
         .chain(profile.buttons.iter().map(|b| &b.extra.state_topic))
         .chain(reported)
+        .chain(highest)
         .filter(|t| !t.is_empty())
         .collect();
     topics.sort();
@@ -1180,6 +1183,14 @@ mod tests {
             let button = profile.buttons.iter().find(|b| b.index == index);
             assert!(button.unwrap().mqtt_topic.ends_with(field));
         }
+    }
+
+    #[test]
+    fn the_highest_value_of_a_choice_is_subscribed() {
+        let (s, _connection) = playing("maszyna-eu07-desk");
+        let topics = subscriptions(s.active_profile.as_ref().unwrap());
+        let highest = |f: &SubscribeFilter| f.path == "lever/secondcontrollerset/high";
+        assert!(topics.iter().any(highest));
     }
 
     #[test]

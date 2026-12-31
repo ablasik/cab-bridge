@@ -588,6 +588,8 @@ A train brake without names for its steps has `serviceEnd`, the value of full se
 
 Until each of them but `position` and `valve` has a value the lever gives no power, and the page Desk says that the vehicle in the game has no such lever. That is also how the app notices most vehicles that are not the chosen one. A vehicle with the same lever and another use of it, such as the Elf with the profile of the EU07, it does not notice. After a change of the range the lever has to go to zero again.
 
+A choice in `screenControls` can have `highest`, the topic with the highest value that the vehicle takes. The screen offers the options up to there, and only the first one while the topic has no value. When the vehicle does not have the chosen option any more, the screen shows `?`.
+
 ### Roles in a vehicle profile
 
 The safety rules never look at the name of a topic. A profile says with `role` what a control is:

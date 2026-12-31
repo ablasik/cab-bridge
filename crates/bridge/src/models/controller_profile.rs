@@ -235,6 +235,10 @@ pub mod tests {
                     .map(|t| (t, axis.neutral.unwrap_or_default())),
             );
         }
+        for control in &profile.screen_controls {
+            let last = control.options.last().map(|o| o.value);
+            values.extend(control.highest.clone().zip(last));
+        }
         values
     }
 

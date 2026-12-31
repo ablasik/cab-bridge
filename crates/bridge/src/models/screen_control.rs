@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use serde::{Deserialize, Serialize};
 
 use super::ControlRole;
@@ -13,6 +15,9 @@ pub struct ScreenControl {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub role: Option<ControlRole>,
     pub options: Vec<ScreenOption>,
+    /// Topic on which the game tells the highest value that the vehicle has. The options of a choice end there.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub highest: Option<String>,
     /// Ask before sending, for decoupling or switching off a safety system.
     #[serde(default)]
     pub confirm: bool,
@@ -24,6 +29,16 @@ pub struct ScreenControl {
 impl ScreenControl {
     pub fn role(&self) -> Option<ControlRole> {
         self.role.or_else(|| ControlRole::named(&self.mqtt_topic))
+    }
+
+    /// How many of the options the vehicle in the game has. Only the first one until the game told it.
+    pub fn offered(&self, values: &HashMap<String, f64>) -> usize {
+        let Some(topic) = &self.highest else {
+            return self.options.len();
+        };
+        let within = |o: &&ScreenOption| values.get(topic).is_some_and(|high| o.value <= *high);
+        let count = self.options.iter().take_while(within).count();
+        count.max(1).min(self.options.len())
     }
 }
 

@@ -419,6 +419,7 @@
             "label": "Shunt field",
             "type": "choice",
             "mqttTopic": "command/secondcontrollerset",
+            "highest": "lever/secondcontrollerset/high",
             "options": [
                 {
                     "label": "0",

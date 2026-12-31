@@ -423,6 +423,9 @@ fn every_topic_of_maszyna_is_in_the_game() {
         for control in &p.screen_controls {
             let values: Vec<_> = control.options.iter().map(|o| o.value).collect();
             input(&control.mqtt_topic, &values);
+            if let Some(topic) = &control.highest {
+                assert!(has("reported", topic), "{topic}");
+            }
         }
         let leds = p.leds.iter().map(|l| &l.mqtt_topic);
         for topic in leds.chain(p.gauges.iter().map(|g| &g.mqtt_topic)) {
