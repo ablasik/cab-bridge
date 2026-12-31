@@ -114,6 +114,10 @@ const FEEL_S1: &[FeelPoint] = &[
     p(-3300, 274),
     p(-3179, 28),
     p(-3146, 0),
+    // The gate at the end of normal braking. Its rest lies past full service, or a lever left in it brakes too little.
+    p(-3091, -120),
+    p(-2990, -120),
+    p(-2860, 0),
     p(-605, 0),
     p(-572, 48),
     p(-561, 88),

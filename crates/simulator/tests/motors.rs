@@ -7,7 +7,9 @@
 
 use cab_bridge_firmware::feels::Feel;
 use cab_bridge_firmware::haptic::{ChipPosition, FORCE_MAX, GRIP, RATIO, Temperature, WEAK};
-use cab_bridge_firmware::lever::{Ends, LeverKind, MOTOR_TEETH, ROTOR_TEETH, Raw};
+use cab_bridge_firmware::lever::{
+    Ends, LeverConfig, LeverKind, MOTOR_TEETH, Position, ROTOR_TEETH, Raw, Source,
+};
 use cab_bridge_firmware::module::{ModuleId, ModuleSet, Place, Side};
 use cab_bridge_firmware::motor::{MotorFault, MotorOrders, MotorState, Outputs};
 use cab_bridge_firmware::motors::Motors;
@@ -180,6 +182,27 @@ fn every_feel_comes_to_rest() {
             }
         }
     });
+}
+
+/// The gate of the Impuls at the end of normal braking: let go near it, the lever falls in, and there it brakes fully
+/// without the emergency brake.
+#[test]
+fn the_gate_before_the_emergency_brake_holds_at_full_service() {
+    let mut config = LeverConfig::new(Source::Module(LEFT), LeverKind::Drive);
+    config.low = Some(raw_at(-STOP));
+    config.high = Some(raw_at(STOP));
+    assert!(config.center_drive());
+    let mut rig = Rig::started(Some(Feel::S1));
+    for from in [-30.2, -31.0, -32.5] {
+        rig.lever(LEFT).hand = Hand::Holds(from);
+        rig.go(0.4);
+        rig.lever(LEFT).hand = Hand::Away;
+        rig.go(1.2);
+        let at = rig.lever(LEFT).degrees;
+        assert!((-32.0..-30.9).contains(&at), "from {from} to {at}");
+        assert_eq!(config.position(raw_at(at)), Some(Position::MIN));
+        assert!(!config.at_emergency(raw_at(at), false));
+    }
 }
 
 #[test]
