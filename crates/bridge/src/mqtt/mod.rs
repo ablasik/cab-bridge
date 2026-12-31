@@ -3012,6 +3012,39 @@ mod tests {
         assert_eq!(last_sent(&mut connection, CONTROLLER), Some(43.0));
     }
 
+    /// A release that finds the queue full goes out later, from a button and from the screen. A newer press counts more.
+    #[test]
+    fn a_release_that_did_not_go_out_is_sent_later() {
+        const CLOSE: &str = "command/linebreakerclose";
+        let pressed = frame(8192, 1 << 36);
+        let free = frame(8192, 0);
+        for from_screen in [false, true] {
+            let (mut s, mut connection) = playing("maszyna-unit-desk");
+            publish(&mut s, &free);
+            publish(&mut s, &pressed);
+            assert_eq!(last_sent(&mut connection, CLOSE), Some(1.0));
+            let client = s.mqtt_client.clone().unwrap();
+            while try_send(&client, "full", 0.0) {}
+            if from_screen {
+                release(&mut s, CLOSE, 0.0);
+            } else {
+                publish(&mut s, &free);
+            }
+            assert_eq!(last_sent(&mut connection, CLOSE), None);
+            let now = if from_screen { &pressed } else { &free };
+            publish(&mut s, now);
+            assert_eq!(last_sent(&mut connection, CLOSE), Some(0.0));
+            publish(&mut s, now);
+            assert_eq!(last_sent(&mut connection, CLOSE), None);
+        }
+
+        let (mut s, mut connection) = playing("maszyna-unit-desk");
+        s.unsent_releases.insert(CLOSE.into(), 0.0);
+        assert!(send(&mut s, CLOSE, 1.0));
+        publish(&mut s, &free);
+        assert_eq!(last_sent(&mut connection, CLOSE), Some(1.0));
+    }
+
     /// Full braking is not the emergency brake, only the button is.
     #[test]
     fn a_lever_stops_before_the_emergency_brake_that_the_game_reports() {
