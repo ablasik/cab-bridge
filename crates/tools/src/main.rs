@@ -5,6 +5,7 @@ mod boards;
 mod bringup;
 mod cad;
 mod firmware;
+mod format;
 mod licenses;
 mod policy;
 mod release;
@@ -23,6 +24,7 @@ cargo tool <command>
 
   check               format, lints, dependencies, tests and licence list of everything
     --without-window  the same without the slow tests of the window, which CI runs beside it
+  format [--check]    the Markdown of the repository in one form, --staged for that of the next commit
   package             installer of the app for this system, into build/package
   firmware [--lint]   firmware for the Pico 2 and the Pico 2 W, into build/firmware
   art                   the letters, icons and drawings of the firmware again
@@ -71,6 +73,7 @@ pub fn command(program: &str) -> Command {
 fn check(without_window: bool) -> Done {
     let cargo = |args: &str| run(command("cargo").args(args.split(' ')));
     cargo("fmt --all -- --check")?;
+    format::check()?;
     licenses::check()?;
     types::check()?;
     // Known faults and abandoned crates, and only crates.io: see deny.toml.
@@ -104,6 +107,14 @@ fn main() -> ExitCode {
     let done = match args.first().map_or("", String::as_str) {
         "check" => flag(rest, "--without-window").and_then(check),
         "types" => types::check(),
+        "format" if rest == ["--staged"] => format::staged(),
+        "format" => flag(rest, "--check").and_then(|only| {
+            if only {
+                format::check()
+            } else {
+                format::write()
+            }
+        }),
         "art" => art::run(rest),
         "package" => release::package(),
         "firmware" => flag(rest, "--lint").and_then(firmware::build),

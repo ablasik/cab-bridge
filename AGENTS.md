@@ -19,6 +19,8 @@ every folder and command.
 ## Checks
 
 ```bash
+git config core.hooksPath .githooks  # once: every commit then formats its Markdown
+
 cargo tool check          # format, lints, licences and all tests
 cargo tool virtual-desk   # firmware, app and a fake game together
 make firmware             # only after a change of the firmware, installs the Pico SDK: docs/7-software.mdx

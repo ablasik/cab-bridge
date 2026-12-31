@@ -1,10 +1,13 @@
 <div align="center">
 
 <h1>
-<picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-dark.svg">
+  <picture>
+    <source
+      media="(prefers-color-scheme: dark)"
+      srcset="docs/images/logo-dark.svg"
+    >
     <img src="docs/images/logo-light.svg" width="340" alt="CabBridge">
-</picture>
+  </picture>
 </h1>
 
 **Drive SimRail with real levers, buttons and lamps.**
@@ -19,8 +22,14 @@ No key press emulation, no coding.
 ![Raspberry Pi Pico](https://img.shields.io/badge/Raspberry%20Pi-Pico%202-34363a)
 
 <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/desk-dark.webp">
-    <img src="docs/images/desk-light.webp" alt="CabBridge showing the digital twin, selected vehicle and lever positions">
+  <source
+    media="(prefers-color-scheme: dark)"
+    srcset="docs/images/desk-dark.webp"
+  >
+  <img
+    src="docs/images/desk-light.webp"
+    alt="CabBridge showing the digital twin, selected vehicle and lever positions"
+  >
 </picture>
 
 </div>

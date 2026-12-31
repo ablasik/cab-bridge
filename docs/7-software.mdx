@@ -36,6 +36,8 @@ In RustRover the run configurations **App**, **Package** and **Check** do the sa
 
 Every warning is an error, of the compiler (`.cargo/config.toml`) and of Clippy. The Clippy rules are in `Cargo.toml`, the limits for the size and the nesting of a function are in `clippy.toml`. A tuple as a type has no Clippy lint, `cargo tool types` finds it. An exception is `#[expect(..., reason = "...")]` at the place it is for.
 
+`make format` formats the code and the Markdown, and `cargo tool check` fails when something is not formatted. Turn on the hook once in every clone, and each commit formats its documents by itself: `git config core.hooksPath .githooks`.
+
 `cargo tool check` needs [cargo-deny](https://embarkstudios.github.io/cargo-deny/), such as from `brew install cargo-deny`: it looks up known faults of the crates, so it needs the internet. The app writes its log into `cab-bridge.log` in its data folder: `%APPDATA%\com.cabbridge.app` on Windows, `~/Library/Application Support/com.cabbridge.app` on macOS, `~/.local/share/com.cabbridge.app` on Linux.
 
 For every pull request and every push to `master`, GitHub runs the checks, the virtual desk and the build of the firmware on Linux ([check.yml](../.github/workflows/check.yml)). A pull request leaves out what its files cannot break, `master` runs everything. [zizmor](https://docs.zizmor.sh) looks for security holes in the workflows. The app for Windows and macOS is built with a release. Dependabot proposes new versions of the crates and the actions once a week ([dependabot.yml](../.github/dependabot.yml)). After a change of a crate, run `cargo tool licenses` on its branch.
@@ -92,12 +94,12 @@ No path of your computer gets into an image, but an image built in another folde
 | `tmc.rs`                                | frames and numbers of the motor chip, with the pages of its manuals                                                |
 | `motor_text.rs`                         | what the user reads about a motor                                                                                  |
 | `station.rs`, `desk.rs`                 | core 0: everything else                                                                                            |
-| `net.rs`, `network.rs`, `wifi.rs`       | USB network and Wi-Fi with smoltcp, the stream to CabBridge, the list of networks                               |
+| `net.rs`, `network.rs`, `wifi.rs`       | USB network and Wi-Fi with smoltcp, the stream to CabBridge, the list of networks                                  |
 | `http.rs`, `web.rs`, `web/api.rs`       | requests, the settings page, and the interface for the app                                                         |
 | `page.rs`, `texts.rs`                   | the settings page as HTML, and its Polish texts. No scripts: every interaction goes through htmx, a test checks it |
 | `health.rs`, `diagnosis.rs`             | what both cores note, and the verdicts and advice from it                                                          |
 | `screen.rs`, `drawing.rs`, `picture.rs` | screen and menu, and which parts of the picture go out                                                             |
-| `telemetry.rs`, `protocol.rs`           | gauges and lamps from CabBridge, and the lines to it                                                            |
+| `telemetry.rs`, `protocol.rs`           | gauges and lamps from CabBridge, and the lines to it                                                               |
 | `sound.rs`                              | the buzzer                                                                                                         |
 | `usb.rs`                                | what the desk says about itself to a computer                                                                      |
 | `assets`                                | styles, htmx 4.0.2 unchanged (Zero-Clause BSD), and what [the artwork tool](#artwork-of-the-screen) makes          |
@@ -299,10 +301,10 @@ $W,<text>|C,<checksum>\n
 Every desk with a radio makes a password at its first start. Over the cable the desk sends the password every two seconds, so CabBridge
 learns it by itself. On port 7070 the password is the first line that CabBridge sends, and the desk answers:
 
-| Answer | Meaning                                                                       |
-| ------ | ----------------------------------------------------------------------------- |
-| `ok`   | the frames follow                                                             |
-| `no`   | wrong password, the desk closes the connection                                |
+| Answer | Meaning                                                                    |
+| ------ | -------------------------------------------------------------------------- |
+| `ok`   | the frames follow                                                          |
+| `no`   | wrong password, the desk closes the connection                             |
 | `busy` | another CabBridge is connected and was heard within the last three seconds |
 
 The web server wants the same password on Wi-Fi: in the header `X-CabBridge-Key`, or as HTTP basic authentication with the
@@ -375,30 +377,30 @@ What the desk cannot know stays "to try" and never turns green by itself. Everyt
 **Certain** = the chip itself reports it. **Likely** = the reading is certain, the named part is the most probable reason.
 **Assumed limit** = the reading is certain, but the number that separates good from bad has not been proven on a desk.
 
-| Check                          | How it is measured                                                     | Verdict                                                                                                                                  | Needs a real board                                |
-| ------------------------------ | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| Line at 0 V                    | SDA and SCL read between two transfers                                 | certain; the cable of the button panel is taken off to find the side of the short circuit                                                | a line pulled to GND on purpose                   |
-| Button panel, 0x20, 0x44, 0x45 | answer on the bus                                                      | certain which chip is silent. All three silent: likely the cable                                                                         | yes                                               |
-| Main board, 0x38               | answer on the bus                                                      | certain that it is silent, likely U8                                                                                                     | yes                                               |
-| Lever modules                  | answers on RS-485 after their reset line went up                       | certain that none comes, likely the ribbon, MODULE NO or its supply. Damaged answers: likely two boards with one number                  | both cases                                        |
+| Check                          | How it is measured                                                     | Verdict                                                                                                                                    | Needs a real board                                |
+| ------------------------------ | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- |
+| Line at 0 V                    | SDA and SCL read between two transfers                                 | certain; the cable of the button panel is taken off to find the side of the short circuit                                                  | a line pulled to GND on purpose                   |
+| Button panel, 0x20, 0x44, 0x45 | answer on the bus                                                      | certain which chip is silent. All three silent: likely the cable                                                                           | yes                                               |
+| Main board, 0x38               | answer on the bus                                                      | certain that it is silent, likely U8                                                                                                       | yes                                               |
+| Lever modules                  | answers on RS-485 after their reset line went up                       | certain that none comes, likely the ribbon, MODULE NO or its supply. Damaged answers: likely two boards with one number                    | both cases                                        |
 | Motor and its sensors          | error flags, driver flags and AIN3 of the TMC9660                      | certain what the chip reports, likely the plug that is named. A sensor above 75 degrees cannot be told from a shorted one, see `haptic.rs` | every plug pulled once, and a shorted sensor      |
-| Zero mark                      | the search of the lever from stop to stop                              | certain that the mark did not come; likely the belt, else the plug ENCODER                                                               | the belt moved by two teeth                       |
-| Unknown address                | every other address from 0x08 to 0x77                                  | certain that something is there, likely an address pin on the panel                                                                      | no                                                |
-| Supply                         | STUSB4500 at 0x28, whether it is attached, and the voltage on GP28     | certain for voltage and contract. No voltage and not attached = no charger, no voltage but attached = R3 and R4                          | GP28 against a multimeter, and the Pico fed alone |
-| 12 V for the lamps             | V20_OK of the converter through U8, and whether LAMP_EN is on          | certain for the converter. Behind the switch U4 it **cannot be measured**, the builder looks at a lamp                                   | yes                                               |
-| Magnet and its gain            | STATUS and AGC of the AS5600, on the button panel only                 | certain; assumed limit for the gain: a warning below 16 and above 112                                                                    | no                                                |
-| Noise at rest                  | spread of the raw angle in the quietest second since the start         | assumed limit: 10 steps for a lever module (0.2 degrees), 3 for the AS5600, 64 of 16384 for a potentiometer                              | noise with the motors holding                     |
-| Lost readings                  | failed transfers of the sensor, missing or damaged answers of a module | assumed limit: more than 10 and more than 1 in 1000                                                                                      | with the real cable lengths                       |
-| Lever moves                    | way since the start, at least a twentieth of the range                 | certain that the angle changes                                                                                                           | no                                                |
-| Buttons, knob pushes           | closed and opened once                                                 | certain that it works. "Press it" cannot tell an unpressed button from a broken one                                                      | no                                                |
-| Stuck contact                  | closed for 10 to 20 seconds                                            | certain that it is closed, likely a solder bridge                                                                                        | no                                                |
-| Knobs, turning                 | both contacts closed and opened                                        | certain for each contact, the direction is not checked                                                                                   | the direction                                     |
-| Lamps, one by one              | the button "Lamp" lights one output                                    | **cannot be measured**, the builder looks                                                                                                | yes                                               |
-| Display                        | test picture                                                           | **cannot be measured**: the display has no data line back to the Pico                                                                    | colours, edges, errors at 15 MHz                  |
-| Core of the controls           | time of every round, rounds in a second                                | assumed limit: a warning below 950 rounds                                                                                                | the real time                                     |
-| Core of screen and network     | time of every round                                                    | assumed limit: a warning above 1 second                                                                                                  | the real time, also with Wi-Fi                    |
-| Free memory                    | free heap of the C library, not the largest free block                 | assumed limit: a warning below 64 KB, because making the settings page takes about 45 KB                                                 | the real number, above all on the Pico 2 W        |
-| Last start                     | reset registers, read before the watchdog starts                       | likely: read from the registers of the RP2350, not tried on a board                                                                    | pull the plug, restart, let the watchdog bite     |
+| Zero mark                      | the search of the lever from stop to stop                              | certain that the mark did not come; likely the belt, else the plug ENCODER                                                                 | the belt moved by two teeth                       |
+| Unknown address                | every other address from 0x08 to 0x77                                  | certain that something is there, likely an address pin on the panel                                                                        | no                                                |
+| Supply                         | STUSB4500 at 0x28, whether it is attached, and the voltage on GP28     | certain for voltage and contract. No voltage and not attached = no charger, no voltage but attached = R3 and R4                            | GP28 against a multimeter, and the Pico fed alone |
+| 12 V for the lamps             | V20_OK of the converter through U8, and whether LAMP_EN is on          | certain for the converter. Behind the switch U4 it **cannot be measured**, the builder looks at a lamp                                     | yes                                               |
+| Magnet and its gain            | STATUS and AGC of the AS5600, on the button panel only                 | certain; assumed limit for the gain: a warning below 16 and above 112                                                                      | no                                                |
+| Noise at rest                  | spread of the raw angle in the quietest second since the start         | assumed limit: 10 steps for a lever module (0.2 degrees), 3 for the AS5600, 64 of 16384 for a potentiometer                                | noise with the motors holding                     |
+| Lost readings                  | failed transfers of the sensor, missing or damaged answers of a module | assumed limit: more than 10 and more than 1 in 1000                                                                                        | with the real cable lengths                       |
+| Lever moves                    | way since the start, at least a twentieth of the range                 | certain that the angle changes                                                                                                             | no                                                |
+| Buttons, knob pushes           | closed and opened once                                                 | certain that it works. "Press it" cannot tell an unpressed button from a broken one                                                        | no                                                |
+| Stuck contact                  | closed for 10 to 20 seconds                                            | certain that it is closed, likely a solder bridge                                                                                          | no                                                |
+| Knobs, turning                 | both contacts closed and opened                                        | certain for each contact, the direction is not checked                                                                                     | the direction                                     |
+| Lamps, one by one              | the button "Lamp" lights one output                                    | **cannot be measured**, the builder looks                                                                                                  | yes                                               |
+| Display                        | test picture                                                           | **cannot be measured**: the display has no data line back to the Pico                                                                      | colours, edges, errors at 15 MHz                  |
+| Core of the controls           | time of every round, rounds in a second                                | assumed limit: a warning below 950 rounds                                                                                                  | the real time                                     |
+| Core of screen and network     | time of every round                                                    | assumed limit: a warning above 1 second                                                                                                    | the real time, also with Wi-Fi                    |
+| Free memory                    | free heap of the C library, not the largest free block                 | assumed limit: a warning below 64 KB, because making the settings page takes about 45 KB                                                   | the real number, above all on the Pico 2 W        |
+| Last start                     | reset registers, read before the watchdog starts                       | likely: read from the registers of the RP2350, not tried on a board                                                                        | pull the plug, restart, let the watchdog bite     |
 
 What it cannot find:
 
@@ -442,11 +444,11 @@ has its own desk, app and game on free ports, so a running SimRail or CabBridge 
 
 | Part     | Real                                                        | Replaced                                                                                                                                                                       |
 | -------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Firmware | `crates/firmware`, unchanged                                | `crates/pico`: the Pico SDK, USB, the radio, and with it the network from its frames up to TCP                                                                           |
+| Firmware | `crates/firmware`, unchanged                                | `crates/pico`: the Pico SDK, USB, the radio, and with it the network from its frames up to TCP                                                                                 |
 | Desk     |                                                             | register models of the MCP23017, TLC59108F, STUSB4500 and TCA9534A with the time of a 400 kHz bus, the motor chips and levers of `crates/simulator` on RS-485, flash as a file |
-| Link     | the reader for the serial port and Wi-Fi                    | USB is a pseudo terminal, on Windows a socket, Wi-Fi a TCP connection on this computer                                                                                                              |
+| Link     | the reader for the serial port and Wi-Fi                    | USB is a pseudo terminal, on Windows a socket, Wi-Fi a TCP connection on this computer                                                                                         |
 | App      | `serial`, `mqtt`, `profile` and the commands for connecting | the window                                                                                                                                                                     |
-| Game     |                                                             | `crates/simulator/src/game.rs`, an MQTT 3.1.1 broker after [SimRail fields](8-simrail.mdx)                                                                                                          |
+| Game     |                                                             | `crates/simulator/src/game.rs`, an MQTT 3.1.1 broker after [SimRail fields](8-simrail.mdx)                                                                                     |
 
 The protocol exists only in the firmware and in the app. A panic, a watchdog reset and a write that would block
 count as failures.
@@ -504,13 +506,13 @@ A game is data: one file for the game and one profile for each vehicle. The app 
 
 The files of the games are in `profiles/games`, and in the folder `profiles/games` of the user, which counts more. The app reads them when it starts:
 
-| Field      | What it is                                                                                                            |
-| ---------- | --------------------------------------------------------------------------------------------------------------------- |
-| `id`       | profiles name it with `game`. A profile without it is for `simrail`                                                    |
-| `name`     | what the window calls the game                                                                                        |
-| `port`     | the port of its broker                                                                                                |
+| Field      | What it is                                                                                                                                                          |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`       | profiles name it with `game`. A profile without it is for `simrail`                                                                                                 |
+| `name`     | what the window calls the game                                                                                                                                      |
+| `port`     | the port of its broker                                                                                                                                              |
 | `cabTopic` | a topic whose value changes with every other cab or vehicle. The app then holds the power back and sends the levers again. Leave it out when the game does not tell |
-| `texts`    | by language: `start`, how to start the game so that the app can connect, and `option`, the option that it needs        |
+| `texts`    | by language: `start`, how to start the game so that the app can connect, and `option`, the option that it needs                                                     |
 
 An empty message on a topic means that its value is gone: the lamp or the gauge goes away. The others stay in another cab, so the game has to send only what is different there.
 
@@ -518,14 +520,14 @@ An empty message on a topic means that its value is gone: the lamp or the gauge 
 
 The safety rules never look at the name of a topic. A profile says with `role` what a control is:
 
-| Where                       | `role`            | What the app does                                                                                      |
-| --------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------ |
-| `axes`                      | `drive`           | no power before the lever was at zero. Zero is `neutral`, or 0 for a lever without names for its steps |
-| `buttons`, `functions`      | `emergency_brake` | it goes out while the power is held, and stays after a lost link                                       |
-| `buttons`, `screenControls` | `cab`             | a command holds the power, and the levers go out again a second later                                  |
+| Where                       | `role`            | What the app does                                                                                          |
+| --------------------------- | ----------------- | ---------------------------------------------------------------------------------------------------------- |
+| `axes`                      | `drive`           | no power before the lever was at zero. Zero is `neutral`, or 0 for a lever without names for its steps     |
+| `buttons`, `functions`      | `emergency_brake` | it goes out while the power is held, and stays after a lost link                                           |
+| `buttons`, `screenControls` | `cab`             | a command holds the power, and the levers go out again a second later                                      |
 | `buttons`, `screenControls` | `cruise`          | no power before the levers were at zero, and off after a lost link or another cab. Its lowest value is off |
-| `buttons`                   | `pantographs`     | the lamp of a `Switch` without `stateTopic` shows the last command                                     |
-| `leds`                      | `shp`, `alerter`  | the buzzer sounds, and the lamp takes the first or the second place on the screen                      |
+| `buttons`                   | `pantographs`     | the lamp of a `Switch` without `stateTopic` shows the last command                                         |
+| `leds`                      | `shp`, `alerter`  | the buzzer sounds, and the lamp takes the first or the second place on the screen                          |
 
 A button on the topic of a lever is an emergency brake when its value gives no power there, whatever its role says. A drive lever with names for its steps needs `neutral`, or the profile cannot be saved. A cruise control lever has `offBelow` instead of a role, and decides for its topic. The cruise buttons of CD 163 and Impuls have no role: they only step or press, so no value of theirs is known to be off.
 
