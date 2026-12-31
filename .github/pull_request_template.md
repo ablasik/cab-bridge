@@ -30,8 +30,9 @@ None
 
 <!-- What you could not try, so that somebody else can. -->
 
-## Before the review
+## Review risks
 
-- [ ] One subject, nothing outside it
-- [ ] A fix has a test that fails without it
-- [ ] The chapters in `docs/` say what the code does now
+<!--
+Where should the review look hardest, and what happens to the driver or the desk if you are wrong there? Think of power
+without a hand on the lever, the emergency brake, a lost connection, and work of the driver that gets lost.
+-->
