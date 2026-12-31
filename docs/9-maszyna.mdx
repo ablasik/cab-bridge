@@ -10,7 +10,7 @@ Source: `docs/mqtt.md` of that change, and what the game itself answered on Dec 
 - The player turns MQTT on in the file `eu07.ini` with the line `mqtt.enable yes`. Then the log of the game says `mqtt: listening on 127.0.0.1:1883`.
 - The broker opens once the player is in a vehicle and closes with the game. It is not there in the menu, while a scenery loads and in the editor, so a client must keep trying to connect.
 - It takes MQTT 3.1.1 and 5, only from the same computer, with no authentication.
-- The port is 1883, like that of SimRail. The first of the two games gets it. `mqtt.port` in `eu07.ini` sets another one, which then has to stand in `profiles/games/maszyna.json` too.
+- The port is 1883, like that of SimRail. The first of the two games gets it. `mqtt.port` in `eu07.ini` sets another one, which then has to stand in the file of the game too: put a changed copy of `maszyna.json` into `profiles/games` in the [data folder](7-software.mdx#folders-and-commands) of the app, it counts more than the original, and start the app again.
 
 ## Payloads
 
@@ -18,15 +18,15 @@ As in [SimRail](8-simrail.mdx#payloads): a value from the game is the byte `0x01
 
 ## Topics
 
-| Topic                       | Direction | What it is                                                                                      |
-| --------------------------- | --------- | ----------------------------------------------------------------------------------------------- |
-| `command/<name>`            | to        | a lever takes its position, any other command is a button: over 0.5 presses it, less lets it go |
-| `state/<name>`              | from      | the state of the train, such as `pipe_pressure`, `shp` or `velocity`                            |
-| `lever/<name>/low`, `/high` | from      | the range of a lever in this cab                                                                |
-| `lever/<name>/position`     | from      | where it stands                                                                                 |
-| `lever/<name>/nopower`      | from      | the last position of the controller without power                                               |
-| `lever/<name>/emergency`    | from      | the end of the lever that is the emergency brake, only where it has one                         |
-| `vehicle/session`           | from      | another number in every other vehicle or cab                                                    |
+| Topic                       | Direction | What it is                                                                                                                                                                                          |
+| --------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `command/<name>`            | to        | a lever, a selector or the channel of the radio takes its value. Any other command is a button: over 0.5 presses it, less lets it go. The answer to `request_topics` says with `button` which it is |
+| `state/<name>`              | from      | the state of the train, such as `pipe_pressure`, `shp` or `velocity`                                                                                                                                |
+| `lever/<name>/low`, `/high` | from      | the range of a lever in this cab                                                                                                                                                                    |
+| `lever/<name>/position`     | from      | where it stands                                                                                                                                                                                     |
+| `lever/<name>/nopower`      | from      | the last position of the controller without power                                                                                                                                                   |
+| `lever/<name>/emergency`    | from      | the end of the lever that is the emergency brake, only where it has one                                                                                                                             |
+| `vehicle/session`           | from      | another number in every other vehicle or cab                                                                                                                                                        |
 
 The commands have the names of `eu07_input-keyboard.ini` and mean the same in every vehicle. Which of them work depends on the cab. For the whole list subscribe to `request_topics_response`, then send `all` to `request_topics`.
 
