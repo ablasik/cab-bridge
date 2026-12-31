@@ -330,8 +330,9 @@ fn free_levers_at_zero(s: &mut AppState, controls: &ControllerState) -> Vec<Stri
         axis.is_some_and(|a| {
             let there = a.is_there(&s.simulator_state.gauges);
             let held = !there || axis_value(a, controls).is_none_or(|value| a.has_power(value));
-            if !held {
-                s.mqtt_sent.remove(topic);
+            // An emergency brake that is kept on this topic is no zero, and stays.
+            if !held && emergency_sent(profile, topic, &s.mqtt_sent).is_none() {
+                s.unheard.insert(topic.clone());
                 freed.push(topic.clone());
             }
             held
@@ -393,7 +394,8 @@ fn send_zeros(s: &mut AppState, controls: &ControllerState) {
         let Some(off) = axis.power_off() else {
             continue;
         };
-        if !again && sent.is_some_and(|v| !axis.has_power(*v)) {
+        let powered = sent.is_some_and(|v| axis.has_power(*v));
+        if !powered && (brakes_now(axis, controls) || !again && sent.is_some()) {
             continue;
         }
         if try_send(client, &axis.mqtt_topic, to_game(off)) {
@@ -405,6 +407,13 @@ fn send_zeros(s: &mut AppState, controls: &ControllerState) {
             s.unsent_releases.insert(axis.mqtt_topic.clone(), off);
         }
     }
+}
+
+/// Whether a combined lever brakes. It can be held then only while the game has not told about it.
+fn brakes_now(axis: &AxisMapping, controls: &ControllerState) -> bool {
+    let off = axis.power_off().map(to_game);
+    let value = axis_value(axis, controls);
+    value.is_some_and(|v| !axis.has_power(v) && !same_value(v.into(), off.unwrap_or(v).into()))
 }
 
 /// Send the controls that changed since the last frame. After a connect only the levers and a held emergency brake are sent:
@@ -3067,6 +3076,28 @@ mod tests {
         assert_eq!(lowest(&mut s), 0.0);
         told(&mut s, END, 10.0);
         assert_eq!(lowest(&mut s), 0.0);
+    }
+
+    /// The game tells about its levers a moment after the connect. Until then the lever is held, but it does not let go of the
+    /// brake that the game may still have.
+    #[test]
+    fn a_braking_lever_sends_no_neutral_before_the_game_told_about_it() {
+        const JOINT: &str = "command/jointcontrollerset";
+        let (mut s, mut connection) = playing("maszyna-unit-desk");
+        let told = s.simulator_state.gauges.clone();
+        publish(&mut s, &frame(0, 0));
+        let braking = last_sent(&mut connection, JOINT);
+        s.simulator_state.gauges.clear();
+        connected(&mut s);
+        fit_levers(&mut s);
+        publish(&mut s, &frame(0, 0));
+        s.resend_levers = Some(Instant::now());
+        publish(&mut s, &frame(0, 0));
+        assert_eq!(last_sent(&mut connection, JOINT), None);
+        s.simulator_state.gauges = told;
+        fit_levers(&mut s);
+        publish(&mut s, &frame(0, 0));
+        assert_eq!(last_sent(&mut connection, JOINT), braking);
     }
 
     /// The driver sits in another vehicle than the chosen one. Only the brake button works in any.

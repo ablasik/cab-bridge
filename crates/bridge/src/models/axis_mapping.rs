@@ -67,7 +67,7 @@ pub struct ReportedLever {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct EmergencyEnd {
-    /// Has a value only in a vehicle with such an end.
+    /// Has a value only in a vehicle with such an end. `MaSzyna` tells it before the range: it sends in the order of the names.
     pub position: String,
     pub low: String,
     pub high: String,
