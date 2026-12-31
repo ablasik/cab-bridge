@@ -284,9 +284,11 @@ mod tests {
             .map(|c| format!("docs/{}.mdx", c.id))
             .collect();
         let files = String::from_utf8(files.stdout).unwrap();
+        // GitHub takes the template of a pull request only as this file.
+        let others = ["README.md", "AGENTS.md", ".github/pull_request_template.md"];
         let other = files
             .lines()
-            .filter(|f| !["README.md", "AGENTS.md"].contains(f) && !known.contains(*f))
+            .filter(|f| !others.contains(f) && !known.contains(*f))
             .filter(|f| Path::new(REPOSITORY).join(f).exists());
         assert_eq!(other.collect::<Vec<_>>(), Vec::<&str>::new());
     }
