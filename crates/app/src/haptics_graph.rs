@@ -1,7 +1,8 @@
 //! The chart of the grip force, with points that can be dragged.
 
 use egui::{
-    Align2, Color32, CursorIcon, FontId, Pos2, Rect, Sense, Shape, Stroke, StrokeKind, Ui, vec2,
+    Align2, Color32, CursorIcon, FontId, Pos2, Rect, Sense, Shape, Stroke, StrokeKind, Ui, Vec2,
+    vec2,
 };
 
 use crate::haptics_curve::{END, Guard, Knot, Profile, Spot, Way, Ways, force_at, move_point};
@@ -302,7 +303,14 @@ impl Graph<'_> {
                 (4.7, p.card)
             };
             let edge = Stroke::new(2.0 * s.zoom, edge);
-            ui.painter().circle(centre, radius * s.zoom, fill, edge);
+            if self.guard.locked(k.x) {
+                // A square, not only another colour: it cannot be moved.
+                let place = Rect::from_center_size(centre, Vec2::splat(2.0 * radius * s.zoom));
+                ui.painter()
+                    .rect(place, 0.0, fill, edge, StrokeKind::Middle);
+            } else {
+                ui.painter().circle(centre, radius * s.zoom, fill, edge);
+            }
         }
     }
 }
@@ -320,7 +328,7 @@ fn paint_grid(ui: &Ui, s: Scale) {
     let p = Palette::get();
     let painter = ui.painter();
     let text = |x, y, align, label: String| {
-        let font = FontId::proportional((14.0 * s.zoom).max(9.0));
+        let font = FontId::proportional((14.0 * s.zoom).max(cab_bridge_ui::size::SMALL));
         painter.text(s.point(x, y), align, label, font, p.dim);
     };
     for n in (-600..=600).step_by(200) {

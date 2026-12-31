@@ -138,7 +138,7 @@ fn the_calibration_stores_through_the_desk() {
     window.get_by_role_and_label(Role::CheckBox, "Emergency brake at the end");
     answer(&mut window);
     picture(&mut window, "levers-calibration");
-    click(&mut window, "Brake, to the stop, stored");
+    click(&mut window, "Store full braking, stored");
     wait_for(&mut window, "Controller not connected");
 }
 
@@ -209,4 +209,28 @@ fn polish_in_both_themes_and_in_a_small_window() {
         answer(&mut window);
         picture(&mut window, &format!("levers-pl-{name}-small"));
     }
+}
+
+#[test]
+fn another_type_asks_before_the_stored_range_is_lost() {
+    let mut window = lever(Language::English, 0, true);
+    answer(&mut window);
+    let choose = |window: &mut Window| {
+        window.get_by_role_and_label(Role::ComboBox, "Type").click();
+        window.run();
+        window
+            .get_all_by_label("Train brake or other, two ends")
+            .last()
+            .unwrap()
+            .click();
+        window.run();
+        window.get_by_label("This deletes the stored range of this lever.");
+    };
+    choose(&mut window);
+    click(&mut window, "Cancel");
+    assert!(window.query_by_label("Change the type").is_none());
+    assert_eq!(noticed(&window), "", "nothing was sent");
+    choose(&mut window);
+    click(&mut window, "Change the type");
+    wait_for(&mut window, "Controller not connected");
 }

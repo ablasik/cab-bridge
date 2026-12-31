@@ -1,15 +1,17 @@
 //! The bar over the form: what can be done with the profile, and what is wrong with it.
 
 use crate::i18n::Value;
+use cab_bridge::error::{Fault, Item};
 use cab_bridge::profile::ValidationResult;
 use cab_bridge_ui as kit;
 use egui::{RichText, Ui};
 use egui_lucide::Lucide;
 
-use super::{Editor, Name, Then};
+use super::{Editor, Name, Tab, Then};
 use crate::errors;
 use crate::i18n::{self, tr};
 use crate::page::Cx;
+use crate::widgets::Step;
 use cab_bridge_ui::Palette;
 
 /// True when the driver goes back to the vehicles.
@@ -44,29 +46,58 @@ pub fn show(ui: &mut Ui, editor: &mut Editor, cx: &mut Cx<'_>) -> bool {
         }
         let copy = Some(Lucide::CopyPlus);
         if kit::action(ui, copy, tr("Save As"), normal, true).clicked() {
-            editor.name_dialog(Name::SaveAs);
+            editor.name_dialog(Name::SaveAs, cx);
         }
         let export = Some(Lucide::Download);
-        if kit::action(ui, export, tr("Export"), normal, saved && !dirty).clicked() {
+        let first = tr("Save the vehicle first.");
+        let export = kit::action(ui, export, tr("Export"), normal, saved && !dirty);
+        if export.on_disabled_hover_text(first).clicked() {
             editor.export(cx);
         }
         let undo = Some(Lucide::Undo2);
-        if kit::action(ui, undo, tr("Revert"), normal, dirty && saved).clicked() {
-            editor.revert(cx);
+        let any = !editor.steps.undo.is_empty();
+        if kit::action(ui, undo, tr("Undo"), normal, any).clicked() {
+            editor.step(Step::Undo);
         }
         let play = Some(Lucide::Play);
-        if kit::action(ui, play, tr("Use"), normal, saved && !dirty).clicked() {
+        let play = kit::action(ui, play, tr("Use"), normal, saved && !dirty);
+        if play.on_disabled_hover_text(first).clicked() {
             editor.request(cx, Then::Activate);
         }
     })
 }
 
-/// The faults and warnings, folded to their counts.
-pub fn validation(ui: &mut Ui, expanded: &mut bool, result: &ValidationResult) {
+/// The tab with the field that a fault is about.
+fn tab_of(fault: &Fault) -> Option<Tab> {
+    Some(match fault {
+        Fault::NoName | Fault::NoLocomotive | Fault::Empty => Tab::General,
+        Fault::TooMany { item, .. }
+        | Fault::Unnamed { item, .. }
+        | Fault::SameIndex { item, .. }
+        | Fault::HighIndex { item, .. } => match item {
+            Item::Axis => Tab::Axes,
+            Item::Button => Tab::Buttons,
+            Item::Led => Tab::Leds,
+            Item::Gauge => Tab::Gauges,
+            Item::ScreenControl => Tab::Screen,
+        },
+        Fault::SameTopic(_)
+        | Fault::NoZero(_)
+        | Fault::NeutralOutside(_)
+        | Fault::StepValues(_) => Tab::Axes,
+        Fault::Thresholds(_) | Fault::Threshold(_) | Fault::NoSuchButton(_) => Tab::Leds,
+        Fault::Decimals(_) => Tab::Gauges,
+        Fault::Options { .. } => Tab::Screen,
+        Fault::NoSpan(_) | Fault::Wildcard(_) | Fault::LongName { .. } => return None,
+    })
+}
+
+/// The faults and warnings, folded to their counts. Returns the tab of a fault that was clicked.
+pub fn validation(ui: &mut Ui, expanded: &mut bool, result: &ValidationResult) -> Option<Tab> {
     let p = Palette::get();
     let (errors, warnings) = (result.errors.len(), result.warnings.len());
     if errors + warnings == 0 {
-        return;
+        return None;
     }
     let what = if errors > 0 {
         tr("The vehicle has faults")
@@ -97,9 +128,15 @@ pub fn validation(ui: &mut Ui, expanded: &mut bool, result: &ValidationResult) {
             *expanded = !*expanded;
         }
     });
-    if !*expanded {
-        return;
-    }
+    if *expanded { lines(ui, result) } else { None }
+}
+
+/// Every fault and warning in words. Returns the tab of a fault that was clicked.
+fn lines(ui: &mut Ui, result: &ValidationResult) -> Option<Tab> {
+    let p = Palette::get();
+    let mut chosen = None;
+    let tabs = result.errors.iter().map(tab_of);
+    let tabs = tabs.chain(result.warnings.iter().map(|_| None));
     let lines = || {
         let errors = result.errors.iter().map(|e| (true, errors::fault(e)));
         errors.chain(result.warnings.iter().map(|w| (false, errors::doubt(w))))
@@ -127,19 +164,22 @@ pub fn validation(ui: &mut Ui, expanded: &mut bool, result: &ValidationResult) {
         .id_salt("faults")
         .max_height(112.0)
         .show(ui, |ui| {
-            for (bad, text) in lines() {
+            for ((bad, text), tab) in lines().zip(tabs) {
                 let color = if bad { p.danger } else { p.warning };
                 ui.horizontal(|ui| {
                     ui.add(kit::icon(Lucide::CircleAlert, kit::ICON, color));
-                    ui.add(
-                        egui::Label::new(
-                            RichText::new(text)
-                                .size(cab_bridge_ui::size::SMALL)
-                                .color(p.ink),
-                        )
-                        .wrap(),
-                    );
+                    let text = RichText::new(text)
+                        .size(cab_bridge_ui::size::SMALL)
+                        .color(p.ink);
+                    if let Some(tab) = tab {
+                        if ui.link(text).clicked() {
+                            chosen = Some(tab);
+                        }
+                    } else {
+                        ui.add(egui::Label::new(text).wrap());
+                    }
                 });
             }
         });
+    chosen
 }

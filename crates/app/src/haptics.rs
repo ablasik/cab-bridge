@@ -19,7 +19,7 @@ use crate::haptics_curve::{
 use crate::haptics_device::{self as device, Action, Device};
 use crate::haptics_simulator::Released;
 use crate::haptics_simulator::Simulator;
-use crate::i18n::tr;
+use crate::i18n::{self, Value, tr};
 use crate::live::{Link, View};
 use crate::page::{Content, CurveStart, Cx};
 use crate::{feels, twin, widgets};
@@ -69,6 +69,8 @@ pub struct Haptics {
     both: bool,
     compare: Compare,
     undo: Vec<Profile>,
+    /// What was undone, until the next change.
+    redo: Vec<Profile>,
     changed_at: f64,
     simulator: Simulator,
     device: Device,
@@ -88,6 +90,7 @@ impl Default for Haptics {
             both: true,
             compare: Compare::Base,
             undo: Vec::new(),
+            redo: Vec::new(),
             changed_at: f64::NEG_INFINITY,
             simulator: Simulator::at(16.0),
             device: Device::default(),
@@ -133,6 +136,7 @@ impl Haptics {
             }
             self.undo.push(self.p.clone());
         }
+        self.redo.clear();
         self.changed_at = now;
         self.simulator.pause();
         self.p = next;
@@ -142,7 +146,16 @@ impl Haptics {
         let Some(previous) = self.undo.pop() else {
             return;
         };
-        self.p = previous;
+        self.redo.push(std::mem::replace(&mut self.p, previous));
+        self.simulator.pause();
+        self.changed_at = f64::NEG_INFINITY;
+    }
+
+    fn repeat(&mut self) {
+        let Some(next) = self.redo.pop() else {
+            return;
+        };
+        self.undo.push(std::mem::replace(&mut self.p, next));
         self.simulator.pause();
         self.changed_at = f64::NEG_INFINITY;
     }
@@ -157,6 +170,7 @@ impl Haptics {
         self.simulator.pause();
         self.compare = Compare::Base;
         self.undo.clear();
+        self.redo.clear();
         self.changed_at = f64::NEG_INFINITY;
     }
 
@@ -192,7 +206,9 @@ impl Haptics {
         if curve::upsert(&mut cx.prefs.values.curves, &clean) {
             self.p = clean.clone();
             self.saved = clean;
-            cx.nav.say(tr("Saved locally"));
+            cx.nav.say(tr(
+                "Saved on this computer. The lever feels it once you apply it.",
+            ));
         } else {
             cx.nav
                 .complain(tr("Cannot save the local library. Export your work."));
@@ -342,10 +358,10 @@ impl Haptics {
             // A field takes its value when it is left.
             ui.memory_mut(|m| m.focused().inspect(|id| m.surrender_focus(*id)));
         }
-        if !ui.ctx().text_edit_focused()
-            && ui.input_mut(|i| i.consume_key(Modifiers::COMMAND, Key::Z))
-        {
-            self.revert();
+        match widgets::step_keys(ui) {
+            Some(widgets::Step::Undo) => self.revert(),
+            Some(widgets::Step::Redo) => self.repeat(),
+            None => {}
         }
         save
     }
@@ -355,15 +371,22 @@ impl Haptics {
             return;
         };
         let editor = tr("Haptics editor");
+        let named = |pattern, name| i18n::format(pattern, &[Value::new("name", name)]);
         let (title, text, yes) = match question {
-            Question::Replace(_) => (
+            Question::Replace(curve) => (
                 editor,
-                tr("Replace this saved curve?").to_owned(),
-                tr("Save locally"),
+                named(
+                    /* tr */ "Replace the saved curve '{name}'?",
+                    &curve.name,
+                ),
+                tr("Replace"),
             ),
-            Question::Delete(_) => (
+            Question::Delete(name) => (
                 editor,
-                tr("Delete this curve and its vehicle links?").to_owned(),
+                named(
+                    /* tr */ "Delete the curve '{name}' and its vehicle links?",
+                    name,
+                ),
                 tr("Delete"),
             ),
             Question::Open(..) => return self.ask_to_replace(ui, cx),
@@ -375,7 +398,12 @@ impl Haptics {
                 (tr("Physical lever"), text.clone(), yes)
             }
         };
-        let Some(agreed) = kit::ask(ui.ctx(), title, &text, yes) else {
+        let ask = if matches!(question, Question::Write(..)) {
+            kit::ask
+        } else {
+            kit::ask_danger
+        };
+        let Some(agreed) = ask(ui.ctx(), title, &text, yes) else {
             return;
         };
         let question = self.question.take();

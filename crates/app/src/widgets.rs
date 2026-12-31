@@ -62,7 +62,31 @@ pub struct Marks {
 /// Whether unsaved changes may get lost. None as long as it is not answered.
 pub fn ask_to_discard(ctx: &egui::Context) -> Option<bool> {
     let text = tr("You have unsaved changes. Discard them?");
-    kit::ask(ctx, tr("Unsaved changes"), text, tr("Discard"))
+    kit::ask_danger(ctx, tr("Unsaved changes"), text, tr("Discard"))
+}
+
+/// One step of the changes back, or forth again.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Step {
+    Undo,
+    Redo,
+}
+
+/// The keys for it, unless a text is being typed: that has steps of its own.
+pub fn step_keys(ui: &Ui) -> Option<Step> {
+    if ui.ctx().text_edit_focused() {
+        return None;
+    }
+    let command = egui::Modifiers::COMMAND;
+    let pressed = |modifiers, key| ui.input_mut(|i| i.consume_key(modifiers, key));
+    // With Shift first: the keys without it fit both.
+    if pressed(command | egui::Modifiers::SHIFT, egui::Key::Z) || pressed(command, egui::Key::Y) {
+        Some(Step::Redo)
+    } else if pressed(command, egui::Key::Z) {
+        Some(Step::Undo)
+    } else {
+        None
+    }
 }
 
 /// What to do with unsaved changes that can still be saved. None as long as it is not answered.

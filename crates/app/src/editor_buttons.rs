@@ -8,6 +8,7 @@ use cab_bridge_ui::Choice;
 use egui::Ui;
 
 use super::fields::{after_removal, example, free_index};
+use crate::desk_buttons::name_of;
 use crate::i18n::{self, tr};
 use cab_bridge_ui::form::{
     Entry, any_number, choose, empty, entry, head, label_of, number, text, text_row,
@@ -55,6 +56,9 @@ pub fn show(ui: &mut Ui, d: &mut ControllerProfile, open: &mut Option<usize>) {
                     format!("{}/{}", button.value_off, button.value_on)
                 };
                 let kind = tr(label_of(button.button_type, &TYPES)).to_owned();
+                // Where it is on the desk, in the words of the page Buttons.
+                let place = Some(name_of(button.index, true)).filter(|p| *p != button.name);
+                let details: Vec<_> = place.into_iter().chain([kind, values]).collect();
                 let index = Some(button.index);
                 if entry(
                     ui,
@@ -63,7 +67,7 @@ pub fn show(ui: &mut Ui, d: &mut ControllerProfile, open: &mut Option<usize>) {
                         at,
                         index,
                         name: &button.name,
-                        details: &[kind, values],
+                        details: &details,
                     },
                 ) {
                     removed = Some(at);

@@ -154,7 +154,7 @@ fn a_desk_that_changed_or_a_game_that_started_refuses_the_confirmed_curve() {
     // While the game runs the button does not even ask.
     click(&mut window, APPLY);
     assert!(haptics(&window).question.is_none());
-    window.get_by_label("Close the game, disable gamepad mode and check the lever in Service.");
+    window.get_by_label("Close the game, turn off USB gamepad on the page of the desk and check the lever in Service.");
 }
 
 #[test]
@@ -561,4 +561,24 @@ fn saving_with_the_keys_takes_what_is_still_being_typed() {
     assert_eq!(saved.len(), 1);
     assert_ne!(saved[0].points, before);
     assert!(!haptics(&window).dirty_curve());
+}
+
+#[test]
+fn what_was_undone_comes_back_until_the_next_change() {
+    let (mut window, _) = desk(Language::English);
+    click(&mut window, "Insert point");
+    let changed = haptics(&window).p.clone();
+    let keys = |window: &mut Window, modifiers, key| {
+        window.key_press_modifiers(modifiers, key);
+        window.run();
+    };
+    keys(&mut window, Modifiers::COMMAND, Key::Z);
+    assert_ne!(haptics(&window).p, changed);
+    keys(&mut window, Modifiers::COMMAND | Modifiers::SHIFT, Key::Z);
+    assert_eq!(haptics(&window).p, changed);
+    keys(&mut window, Modifiers::COMMAND, Key::Z);
+    click(&mut window, "Add detent");
+    let detent = haptics(&window).p.clone();
+    keys(&mut window, Modifiers::COMMAND, Key::Y);
+    assert_eq!(haptics(&window).p, detent, "a new change ends it");
 }
