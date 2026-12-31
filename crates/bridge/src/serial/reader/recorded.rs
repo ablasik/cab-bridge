@@ -68,6 +68,10 @@ impl Desk {
             ..Default::default()
         };
         state.simulator_state.gauges = reported_levers(profile);
+        let axes = state.active_profile.iter_mut().flat_map(|p| &mut p.axes);
+        for axis in axes {
+            axis.fit(&state.simulator_state.gauges);
+        }
         let app = Bridge::new(state);
         let mut reader = SerialReader::new(Box::new(Unplugged), app.clone(), Arc::default());
         reader.now = || START.with(|start| *start) + PASSED.get();

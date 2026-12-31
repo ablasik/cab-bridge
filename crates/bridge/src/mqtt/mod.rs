@@ -317,10 +317,11 @@ pub fn waits_for_zero(s: &AppState, controls: &ControllerState) -> bool {
 }
 
 /// A lever that was held gives power again once it stands at zero. The game hears that zero in any case: there is one
-/// that takes no power before it.
-fn free_levers_at_zero(s: &mut AppState, controls: &ControllerState) {
+/// that takes no power before it. Returns the topics whose zero has to go out now.
+fn free_levers_at_zero(s: &mut AppState, controls: &ControllerState) -> Vec<String> {
+    let mut freed = Vec::new();
     let Some(profile) = &s.active_profile else {
-        return;
+        return freed;
     };
     // A button can override the published value, but cannot move the physical lever.
     s.drive_held.retain(|topic| {
@@ -331,10 +332,12 @@ fn free_levers_at_zero(s: &mut AppState, controls: &ControllerState) {
             let held = !there || axis_value(a, controls).is_none_or(|value| a.has_power(value));
             if !held {
                 s.mqtt_sent.remove(topic);
+                freed.push(topic.clone());
             }
             held
         })
     });
+    freed
 }
 
 /// After a restart the desk knows neither its levers nor the emergency brake at the end of one: until all are back, that brake
@@ -407,7 +410,7 @@ fn send_zeros(s: &mut AppState, controls: &ControllerState) {
 /// Send the controls that changed since the last frame. After a connect only the levers and a held emergency brake are sent:
 /// replaying every switch would operate the cab on its own.
 pub fn publish(s: &mut AppState, controls: &ControllerState) {
-    free_levers_at_zero(s, controls);
+    let freed = free_levers_at_zero(s, controls);
     find_missing_levers(s, controls);
     if !s.mqtt_connected {
         return;
@@ -478,8 +481,7 @@ pub fn publish(s: &mut AppState, controls: &ControllerState) {
             remember(&mut s.given_power, &output.topic, power);
             remember(&mut s.from_button, &output.topic, output.pressed);
             s.mqtt_sent.insert(output.topic, output.value);
-        } else if output.is_axis && previous.is_none() && profile.power_off(&output.topic).is_some()
-        {
+        } else if freed.contains(&output.topic) {
             // The game never heard its zero: lost now, it would come back unknown.
             s.drive_held.insert(output.topic);
         }
@@ -1184,6 +1186,8 @@ mod tests {
         };
         s.simulator_state.gauges = profile.as_ref().map_or_default(reported_levers);
         s.active_profile = profile;
+        fit_levers(&mut s);
+        s.drive_held.clear();
         (s, connection)
     }
 
@@ -1347,7 +1351,8 @@ mod tests {
         assert!(send_from_screen(&mut s, CRUISE, 60.0));
         assert_eq!(at(&mut s, -1), Some(60.0));
         assert_eq!(at(&mut s, 12000), Some(-1.0));
-        assert_eq!(at(&mut s, 0), None);
+        // The game hears the zero of a lever that is free again in any case.
+        assert_eq!(at(&mut s, 0), Some(-1.0));
         assert!(at(&mut s, 12000).unwrap() > 0.0);
     }
 
@@ -2988,6 +2993,23 @@ mod tests {
             publish(&mut s, &frame(16383, 0));
             assert_eq!(last_sent(&mut connection, CONTROLLER), Some(43.0));
         }
+    }
+
+    /// The way to the game is full just when the lever stands at zero.
+    #[test]
+    fn a_zero_that_did_not_go_out_gives_no_power() {
+        let (mut s, mut connection) = playing("maszyna-eu07-desk");
+        connected(&mut s);
+        let client = s.mqtt_client.clone().unwrap();
+        while try_send(&client, "full", 0.0) {}
+        publish(&mut s, &frame(8192, 0));
+        last_sent(&mut connection, CONTROLLER);
+        for lever in [16383, 16383, 8192] {
+            publish(&mut s, &frame(lever, 0));
+            assert_ne!(last_sent(&mut connection, CONTROLLER), Some(43.0));
+        }
+        publish(&mut s, &frame(16383, 0));
+        assert_eq!(last_sent(&mut connection, CONTROLLER), Some(43.0));
     }
 
     /// Full braking is not the emergency brake, only the button is.

@@ -3,10 +3,10 @@ The buzzer sounds for: state/shp, state/alerter
 
 ## every place of every lever
 levers at rest: command/jointcontrollerset 0.5, command/trainbrakeset 0.625
-Drive/Brake at 0: command/jointcontrollerset 0
-Drive/Brake at 2047: command/jointcontrollerset 0.125
-Drive/Brake at 4095: command/jointcontrollerset 0.25
-Drive/Brake at 6143: command/jointcontrollerset 0.375
+Drive/Brake at 0: command/jointcontrollerset 0.05
+Drive/Brake at 2047: command/jointcontrollerset 0.162
+Drive/Brake at 4095: command/jointcontrollerset 0.275
+Drive/Brake at 6143: command/jointcontrollerset 0.387
 Drive/Brake at 8191: command/jointcontrollerset 0.5
 Drive/Brake at 8192: nothing
 Drive/Brake at 10239: command/jointcontrollerset 0.625
