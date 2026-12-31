@@ -28,14 +28,17 @@ make firmware             # only after a change of the firmware, installs the Pi
 
 You need [Rust](https://rustup.rs) and `cargo install --locked cargo-deny`.
 Linux also needs `pkg-config` and `libudev-dev`. GitHub runs the same checks on Linux for every
-pull request. CodeRabbit reviews it as well, with the rules in `.coderabbit.yaml`.
+pull request. CodeRabbit reviews it when somebody asks with the comment `@coderabbitai review`, with the rules in `.coderabbit.yaml`.
 
 ## Rules of the code
 
 - Every warning is an error. No `unwrap`, `expect` or `panic` outside of tests, no tuple in place of a type.
 - A fix comes with a test that fails without it. A test must not depend on how fast the computer is.
 - Safety comes first: after a lost connection, a fault or a restart a lever gives no power before it was at zero, and
-  the emergency brake always works.
+  the emergency brake always works. This holds on every way to the game: levers, buttons, functions on the screen of
+  the desk and what the app sends by itself. It holds for every vehicle, also for one without a lever for the function.
+- A message to the game can be refused, because the queue is full. What counts as sent, held or released changes only
+  after it went out, and a zero or a release that was refused goes out later.
 - No new dependency for a few lines. New ones come from crates.io in their newest stable version. Run
   `cargo tool licenses` after every change of a dependency.
 - The texts of the window are English in the code and Polish in `crates/app/locales/pl.json`.
@@ -63,6 +66,17 @@ fix(bridge): drop old presses when the app was kept from reading
 - The body says why, when the title does not.
 - One subject for each pull request. Its title has the same form, because it becomes the commit on `master`.
 - The [template](.github/pull_request_template.md) asks why, what, what breaks, what you tested and what you did not, and where the risk is.
+- Every pull request gets an internal code review of its last commit before the merge: `/code-review medium <number>` in a
+  session that did not write the change. The review only reads. It never builds or runs the code of the pull request.
+- The result is public, also when nothing was found: a review comment titled "Automated internal code review" names the
+  commit, each finding and what became of it: fixed in which commit, or rejected and why. The status `review` on that
+  commit links to it and is green only when no finding is open. A new commit needs a new review.
+
+```bash
+# Prints the address of the comment, for target_url. With an open finding the state is failure.
+gh api repos/ablasik/cab-bridge/pulls/<number>/reviews -f event=COMMENT -f commit_id=<commit> -F body=@<file> --jq .html_url
+gh api repos/ablasik/cab-bridge/statuses/<commit> -f context=review -f state=success -f target_url=<address> -f description="2 found, 1 fixed, 1 rejected"
+```
 
 ## Licence
 
