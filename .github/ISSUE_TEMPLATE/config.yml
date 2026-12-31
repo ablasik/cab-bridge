@@ -1,0 +1,6 @@
+# Ideas and questions need no form.
+blank_issues_enabled: true
+contact_links:
+    - name: Security hole
+      url: https://github.com/ablasik/cab-bridge/security/advisories/new
+      about: Tell only the author, not everyone.
