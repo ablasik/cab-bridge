@@ -14,7 +14,16 @@ Source: `docs/mqtt.md` of that change, and what the game itself answered on Dec 
 
 ## Payloads
 
-A value is the byte `0x01` and a little-endian float, a text is `0x02` and UTF-8, the same in both directions. [SimRail](8-simrail.mdx#payloads) takes its values without that byte, so the file of the game says `typedValues`. An empty message from the game says that a value is gone, such as a lever that the new vehicle does not have.
+A value is the byte of its type and then the value, with the lowest byte first:
+
+| Type   | Value                                                                                                                 |
+| ------ | --------------------------------------------------------------------------------------------------------------------- |
+| `0x01` | a float of 4 bytes: every command, buttons too, and what the game measures, such as pressures and positions of levers |
+| `0x02` | a text in UTF-8                                                                                                       |
+| `0x03` | a boolean of one byte, 1 or 0: what is on or off, such as `state/shp` and `state/battery`                             |
+| `0x04` | a signed whole number of 4 bytes: numbered positions, such as `state/lights_position`, and `vehicle/session`          |
+
+The type of each topic is in `docs/hardware-symbols.md` of the change. [SimRail](8-simrail.mdx#payloads) takes its values without that byte, so the file of the game says `typedValues`. An empty message from the game says that a value is gone, such as a lever that the new vehicle does not have.
 
 ## Topics
 

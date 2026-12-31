@@ -14,7 +14,6 @@ serialport = "4"
 thiserror = "2"
 # The virtual desk listens with `log`.
 tracing = { version = "0.1", features = ["log"] }
-zerocopy = { version = "0.8", features = ["derive"] }
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"

@@ -551,7 +551,7 @@ An empty message on a topic means that its value is gone: the lamp or the gauge 
 
 ### Add it step by step
 
-1. Check that its broker is on this computer, asks for no password and takes MQTT 3.1.1. A value to the game is a little-endian float of 4 bytes, with `typedValues` after the byte `0x01`. A value from the game is always the byte `0x01` and the float. Texts are ignored.
+1. Check that its broker is on this computer, asks for no password and takes MQTT 3.1.1. A value to the game is a little-endian float of 4 bytes, with `typedValues` after the byte `0x01`. A value from the game is the byte of its type and the value: `0x01` a float, `0x03` a boolean of one byte, `0x04` a signed whole number of 4 bytes, also little-endian. Texts, `0x02`, are ignored.
 2. Write `profiles/games/<id>.json` in the data folder of the app:
 
 ```json

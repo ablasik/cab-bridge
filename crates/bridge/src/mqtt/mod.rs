@@ -5,8 +5,6 @@ use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
 use rumqttc::{Client, Event, MqttOptions, Packet, QoS, SubscribeFilter};
-use zerocopy::little_endian::F32;
-use zerocopy::{FromBytes, Immutable, KnownLayout, Unaligned};
 
 use crate::events::Event as Told;
 use crate::models::{
@@ -19,14 +17,8 @@ use crate::state::{AppState, Bridge, Leaving, Rest, SentRelease};
 // shortcut: the game must run on this PC, add a host setting when someone uses two machines
 const HOST: &str = "127.0.0.1";
 const TYPE_FLOAT: u8 = 0x01;
-
-/// A value from the game.
-#[derive(FromBytes, Immutable, KnownLayout, Unaligned)]
-#[repr(C)]
-struct Received {
-    kind: u8,
-    value: F32,
-}
+const TYPE_BOOLEAN: u8 = 0x03;
+const TYPE_INTEGER: u8 = 0x04;
 
 /// The broker exists only during a game session, so keep retrying.
 const RETRY: Duration = Duration::from_secs(2);
@@ -1032,10 +1024,14 @@ fn subscriptions(profile: &ControllerProfile) -> Vec<SubscribeFilter> {
         .collect()
 }
 
-/// Received floats are a type byte followed by a little-endian f32.
+/// A value of the game: the byte of its type, then the value in little-endian. `SimRail` has only floats and texts.
 fn decode(payload: &[u8]) -> Option<f64> {
-    let received = Received::ref_from_bytes(payload).ok()?;
-    (received.kind == TYPE_FLOAT).then(|| received.value.get().into())
+    match *payload {
+        [TYPE_FLOAT, a, b, c, d] => Some(f32::from_le_bytes([a, b, c, d]).into()),
+        [TYPE_INTEGER, a, b, c, d] => Some(i32::from_le_bytes([a, b, c, d]).into()),
+        [TYPE_BOOLEAN, on] => Some(f64::from(u8::from(on != 0))),
+        _ => None,
+    }
 }
 
 fn emit_state(app: &Bridge, state: &SimulatorState) {
@@ -1098,11 +1094,35 @@ mod tests {
     }
 
     #[test]
-    fn decodes_floats_only() {
+    fn decodes_numbers_and_switches_but_no_texts() {
         assert_eq!(decode(&[1, 0, 0, 0xA0, 0x40]), Some(5.0));
-        assert_eq!(decode(&[2, b'E', b'N', b'5', b'7']), None);
-        assert_eq!(decode(&[1, 0, 0]), None);
-        assert_eq!(decode(&[]), None);
+        assert_eq!(decode(&[3, 0]), Some(0.0));
+        assert_eq!(decode(&[3, 1]), Some(1.0));
+        assert_eq!(decode(&[4, 2, 1, 0, 0]), Some(258.0));
+        assert_eq!(decode(&[4, 0xFF, 0xFF, 0xFF, 0xFF]), Some(-1.0));
+        let others: [&[u8]; 8] = [
+            b"\x02EN57",
+            b"\x02A",
+            &[1, 0, 0],
+            &[3],
+            &[3, 0, 0, 0, 0],
+            &[4, 1],
+            &[5, 0, 0, 0, 0],
+            &[],
+        ];
+        for other in others {
+            assert_eq!(decode(other), None, "{other:?}");
+        }
+    }
+
+    /// `MaSzyna` tells its lamps as on or off.
+    #[test]
+    fn a_boolean_of_the_game_lights_a_lamp() {
+        let (mut s, _connection) = playing("maszyna-eu07-desk");
+        for on in [1, 0] {
+            assert!(heard(&mut s, "state/shp".into(), &[TYPE_BOOLEAN, on]));
+            assert_eq!(s.simulator_state.lamps["state/shp"], on == 1);
+        }
     }
 
     fn desk() -> ControllerProfile {
