@@ -14,6 +14,16 @@ updates:
       commit-message:
           prefix: build
           include: scope
+      # egui decides about these. They go up by hand together with it, or the app gets two versions of them.
+      ignore:
+          - dependency-name: wgpu
+            update-types: ['version-update:semver-major']
+          - dependency-name: winit
+            update-types: ['version-update:semver-major', 'version-update:semver-minor']
+          - dependency-name: resvg
+            update-types: ['version-update:semver-major', 'version-update:semver-minor']
+          - dependency-name: skrifa
+            update-types: ['version-update:semver-major', 'version-update:semver-minor']
       groups:
           crates:
               patterns: ['*']
