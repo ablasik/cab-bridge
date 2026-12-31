@@ -38,17 +38,24 @@ impl Action {
 pub struct Step {
     pub text: Cow<'static, str>,
     pub action: Option<Action>,
+    /// Without it you cannot drive.
+    pub blocks: bool,
 }
 
 fn step(text: &'static str, action: Action) -> Step {
-    let (text, action) = (text.into(), Some(action));
-    Step { text, action }
+    Step {
+        action: Some(action),
+        ..say(text)
+    }
 }
 
 /// A step that the driver does outside the window, with no button to press.
 fn say(text: impl Into<Cow<'static, str>>) -> Step {
-    let text = text.into();
-    Step { text, action: None }
+    Step {
+        text: text.into(),
+        action: None,
+        blocks: true,
+    }
 }
 
 fn update_firmware() -> Step {
@@ -68,7 +75,13 @@ pub fn next_step(v: &View, sending: bool) -> Option<Step> {
                 .or_else(|| lever_step(v, profile, problem))
                 .or_else(|| game_step(v, profile, sending)),
         })
-        .or_else(|| remark(problem))
+        .or_else(|| {
+            let remark = remark(problem)?;
+            Some(Step {
+                blocks: false,
+                ..remark
+            })
+        })
 }
 
 /// The desk is there and sends.
@@ -78,6 +91,8 @@ fn link_step(v: &View, problem: Option<Problem>) -> Option<Step> {
             tr("It connects by itself once the desk is there."),
             Action::Stop,
         ))
+    } else if v.opening.is_some() {
+        Some(say(tr("Connecting to the desk…")))
     } else if v.port.is_none() {
         let text = tr(
             "Plug the charger into POWER and the computer into DATA. The screen of the desk lights up.",
@@ -85,6 +100,8 @@ fn link_step(v: &View, problem: Option<Problem>) -> Option<Step> {
         Some(step(text, Action::Connect))
     } else if v.receiving() {
         None
+    } else if v.waking() {
+        Some(say(tr("The desk is connected. Waiting for its data.")))
     } else if problem == Some(Problem::OldFirmware) {
         Some(update_firmware())
     } else {
@@ -111,9 +128,12 @@ fn desk_step(problem: Option<Problem>) -> Option<Step> {
         Problem::Searching => Some(say(tr(
             "A lever looks for its zero and moves by itself. Keep your hands off it for some seconds.",
         ))),
-        Problem::NoSensor => Some(say(tr(
-            "The desk gets no angle from a lever. Its settings page names the reason under Diagnosis.",
-        ))),
+        Problem::NoSensor => Some(step(
+            tr(
+                "The desk gets no angle from a lever. The page of the desk names the reason under Diagnosis: Settings, Modules, Wi-Fi and updates.",
+            ),
+            Action::Settings,
+        )),
         Problem::Calibrate(_) | Problem::Unreachable | Problem::OldFirmware | Problem::OldApp => {
             None
         }
@@ -215,5 +235,42 @@ mod tests {
         assert_eq!(text(&v), None);
         v.drive_held = true;
         assert!(text(&v).unwrap().contains("to zero"));
+    }
+
+    #[test]
+    fn a_fresh_connection_is_waited_for() {
+        let mut v = View {
+            opening: Some(std::time::Instant::now()),
+            ..View::default()
+        };
+        let text = |v: &View| next_step(v, true).unwrap().text;
+        assert_eq!(text(&v), "Connecting to the desk…");
+        v.opening = None;
+        v.port = Some("COM3".into());
+        v.opened = Some(std::time::Instant::now());
+        assert!(text(&v).starts_with("The desk is connected"));
+        v.opened = None;
+        assert!(text(&v).starts_with("The desk sends nothing"));
+    }
+
+    /// "Before driving" over "You can drive" would teach to look past it.
+    #[test]
+    fn a_remark_does_not_block() {
+        assert!(remark(Some(Problem::OldApp)).is_some());
+        let mut v = View {
+            port: Some("COM3".into()),
+            ..View::default()
+        };
+        v.hear_a_frame();
+        v.profile = serde_json::from_str(include_str!("../../../profiles/impuls2-desk.json")).ok();
+        v.controller.axes = vec![8192; 9];
+        (v.game, v.simulator.timestamp) = (true, 1);
+        assert_eq!(next_step(&v, true), None);
+        v.answers = crate::live::Answers::Silent;
+        let step = next_step(&v, true).unwrap();
+        assert!(
+            !step.blocks && step.text.starts_with("You can drive"),
+            "{step:?}"
+        );
     }
 }

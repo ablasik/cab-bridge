@@ -22,6 +22,8 @@ struct Ports {
     listed: Vec<String>,
     /// The desk, or the port of the last time.
     suggested: Option<String>,
+    /// The only Pico that is plugged in.
+    desk: Option<String>,
 }
 
 #[derive(Default)]
@@ -64,9 +66,11 @@ impl Settings {
         let ports = Arc::clone(&self.ports);
         cx.run(move |bridge| {
             let last = serial::get_last_serial(bridge).map(|l| l.port);
+            let desk = serial::find_controller();
             let found = Ports {
                 listed: serial::list_serial_ports().unwrap_or_default(),
-                suggested: serial::find_controller().or(last),
+                suggested: desk.clone().or(last),
+                desk,
             };
             *ports
                 .lock()
@@ -142,12 +146,16 @@ impl Settings {
         );
         ui.add_space(8.0);
 
-        let (found, suggested) = {
+        let (found, suggested, desk) = {
             let ports = self
                 .ports
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
-            (ports.listed.clone(), ports.suggested.clone())
+            (
+                ports.listed.clone(),
+                ports.suggested.clone(),
+                ports.desk.clone(),
+            )
         };
         // Only a choice of the driver stays: the desk may be plugged into another port by now.
         let chosen = Some(self.chosen.clone()).filter(|port| !port.is_empty());
@@ -171,10 +179,18 @@ impl Settings {
         let choice = PortChoice {
             value: &value,
             listed: &listed,
+            desk: desk.as_deref(),
         };
         let refresh = self.port_row(ui, cx, &choice);
         if refresh {
             self.refresh(cx);
+        }
+        if value.is_empty() {
+            ui.add_space(8.0);
+            kit::note(
+                ui,
+                tr("No desk found. Check the DATA cable, or choose Wi-Fi."),
+            );
         }
         ui.add_space(16.0);
         line(ui);
@@ -209,7 +225,7 @@ impl Settings {
                     let shown = if value.is_empty() {
                         tr("Select port").to_owned()
                     } else {
-                        port_name(value)
+                        choice.name(value)
                     };
                     let menu = kit::dropdown_menu(ui, "port", &shown, |ui| {
                         self.port_entries(ui, choice);
@@ -228,7 +244,7 @@ impl Settings {
     fn port_entries(&mut self, ui: &mut Ui, choice: &PortChoice<'_>) {
         for &port in choice.listed {
             let on = choice.value == port;
-            if ui.selectable_label(on, port_name(port)).clicked() {
+            if ui.selectable_label(on, choice.name(port)).clicked() {
                 port.clone_into(&mut self.chosen);
             }
         }
@@ -298,6 +314,19 @@ fn virtual_desk(ui: &mut Ui, cx: &mut Cx<'_>) {
 struct PortChoice<'a> {
     value: &'a str,
     listed: &'a [&'a str],
+    /// The one that is a desk, by its USB name.
+    desk: Option<&'a str>,
+}
+
+impl PortChoice<'_> {
+    fn name(&self, port: &str) -> String {
+        let name = port_name(port);
+        if self.desk == Some(port) {
+            format!("{} · {name}", tr("Desk"))
+        } else {
+            name
+        }
+    }
 }
 
 fn port_name(port: &str) -> String {

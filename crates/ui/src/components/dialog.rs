@@ -52,7 +52,12 @@ pub fn ask_unsaved(ctx: &Context, title: &str, text: &str) -> Option<Unsaved> {
             (tr("Discard"), Button::Normal, Unsaved::Discard),
             (tr("Cancel"), Button::Normal, Unsaved::Stay),
         ] {
-            if button(ui, label, kind).clicked() {
+            let button = button(ui, label, kind);
+            // Enter saves, as in every other program.
+            if kind == Button::Primary && ui.memory(|m| m.focused().is_none()) {
+                button.request_focus();
+            }
+            if button.clicked() {
                 answer = Some(meant);
             }
         }

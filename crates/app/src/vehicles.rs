@@ -27,6 +27,8 @@ struct Detail {
 
 #[derive(Default)]
 pub struct Vehicles {
+    /// The editor was opened from here.
+    edits: bool,
     query: String,
     chosen: Option<String>,
     detail: Option<Detail>,
@@ -35,7 +37,12 @@ pub struct Vehicles {
 
 impl Content for Vehicles {
     fn open(&mut self, cx: &mut Cx<'_>) {
-        *self = Self::default();
+        // Back from the editor the search and the choice are as they were. The vehicle may have changed there.
+        if std::mem::take(&mut self.edits) {
+            (self.detail, self.pending) = (None, None);
+        } else {
+            *self = Self::default();
+        }
         cx.link.reload_profiles();
     }
 
@@ -114,7 +121,11 @@ impl Vehicles {
                 // Two profiles of one vehicle: the file tells them apart.
                 let same = visible.iter().filter(|o| o.title() == s.title()).count() > 1;
                 let detail = same.then_some(s.name.as_str());
-                if vehicle_row(ui, s, detail, marks).clicked() {
+                let row = vehicle_row(ui, s, detail, marks);
+                if row.double_clicked() && !marks.active {
+                    self.ask(cx, Then::Use(s.name.clone()));
+                }
+                if row.clicked() {
                     self.chosen = Some(s.name.clone());
                     // The panel beside the list is laid out from the choice made in the previous frame.
                     ui.ctx().request_repaint();
@@ -197,6 +208,7 @@ impl Vehicles {
 
     /// Another vehicle or the editor would leave the changes of the active one behind.
     fn ask(&mut self, cx: &mut Cx<'_>, then: Then) {
+        self.edits = matches!(then, Then::Edit(Some(_)));
         if cx.draft.dirty() {
             self.pending = Some(then);
         } else {
@@ -266,6 +278,42 @@ mod tests {
         own.window.state_mut().nav.go(Page::Vehicles);
         own.until(|w| !w.state().link.view().profiles.is_empty());
         own
+    }
+
+    #[test]
+    fn a_double_click_takes_a_vehicle_and_the_search_stays() {
+        let mut own = listed(Language::English, "double");
+        let search = "Find a vehicle";
+        own.window.get_by_label(search).focus();
+        own.window.run_steps(8);
+        own.window.get_by_label(search).type_text("163");
+        own.window.run_steps(8);
+        own.click("Vehicle editor");
+        own.window.state_mut().nav.go(Page::Vehicles);
+        own.window.run_steps(8);
+        assert_eq!(own.window.state().pages.vehicles.query, "163");
+        let at = own
+            .window
+            .get_by_role_and_label(egui::Role::Button, OTHER)
+            .rect()
+            .center();
+        own.window.hover_at(at);
+        own.window.run_steps(2);
+        // In one frame: a frame of the test takes as long as two slow clicks.
+        let button = |pressed| egui::Event::PointerButton {
+            pos: at,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: egui::Modifiers::NONE,
+        };
+        let clicks = [true, false, true, false].map(button);
+        own.window.input_mut().events.extend(clicks);
+        own.window.run_steps(8);
+        assert_eq!(own.window.state().nav.page, Page::Desk);
+        own.until(|w| {
+            let active = w.state().link.view().profile;
+            active.is_some_and(|p| p.name == "cd163-desk")
+        });
     }
 
     #[test]
