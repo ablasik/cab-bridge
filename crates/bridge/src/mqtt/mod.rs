@@ -270,8 +270,13 @@ fn find_missing_levers(s: &mut AppState, controls: &ControllerState) {
     let at_its_end = |a: &AxisMapping| {
         axis_value(a, controls).is_some_and(|v| is_emergency(profile, &a.mqtt_topic, v))
     };
-    if emergency(profile, controls.buttons) != 0 || profile.axes.iter().any(at_its_end) {
+    let pulled = emergency(profile, controls.buttons) != 0 || profile.axes.iter().any(at_its_end);
+    if pulled && !s.missing_levers.is_empty() {
         s.missing_levers.clear();
+        // The driver may have released it in the game meanwhile.
+        let kept = s.mqtt_sent.keys();
+        let kept = kept.filter(|t| emergency_sent(profile, t, &s.mqtt_sent).is_some());
+        s.unheard.extend(kept.cloned());
     }
 }
 
@@ -1368,19 +1373,27 @@ mod tests {
         }
     }
 
-    /// The drive lever stays dead. On these vehicles the emergency brake is the last position of the brake lever.
+    /// The drive lever stays dead. On these vehicles the emergency brake is the last position of the brake lever. The driver may
+    /// have released it in the game, so pulling it again reaches the game, once.
     #[test]
     fn a_brake_lever_pulled_to_its_end_works_again_without_the_others() {
         for name in ["eu07-desk", "ep08-desk", "cd163-desk", "en57-desk"] {
-            let (mut s, _connection) = playing(name);
+            let (mut s, mut connection) = playing(name);
             let (topic, on) = emergency_of(s.active_profile.as_ref().unwrap());
             read(&mut s, 8192, 0, 1 << 9);
+            last_sent(&mut connection, &topic);
             link_lost(&mut s);
-            for (brake, stays) in [(-1, true), (0, true), (16383, true), (0, false)] {
+            for (brake, sent) in [(-1, None), (0, None), (16383, Some(on)), (16383, None)] {
                 read(&mut s, -1, brake, 0);
-                let kept = same_value(s.mqtt_sent[&topic].into(), on.into());
-                assert_eq!(kept, stays, "{name} at {brake}");
+                assert_eq!(
+                    last_sent(&mut connection, &topic),
+                    sent,
+                    "{name} at {brake}"
+                );
             }
+            read(&mut s, -1, 0, 0);
+            let released = last_sent(&mut connection, &topic).unwrap();
+            assert!(!same_value(released.into(), on.into()), "{name}");
         }
     }
 
@@ -1452,13 +1465,15 @@ mod tests {
     /// The module of a lever is dead for good.
     #[test]
     fn pulling_the_emergency_brake_again_makes_it_possible_to_release_it() {
-        let (mut s, _connection) = playing("impuls2-desk");
+        let (mut s, mut connection) = playing("impuls2-desk");
         let (topic, on) = emergency_of(s.active_profile.as_ref().unwrap());
         read(&mut s, 8192, 0, 1 << 9);
         link_lost(&mut s);
         read(&mut s, -1, 0, 0);
         assert_eq!(s.mqtt_sent[&topic], on);
+        last_sent(&mut connection, &topic);
         read(&mut s, -1, 0, 1 << 9);
+        assert_eq!(last_sent(&mut connection, &topic), Some(on));
         read(&mut s, -1, 0, 0);
         assert_ne!(s.mqtt_sent[&topic], on);
     }
