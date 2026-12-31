@@ -161,6 +161,21 @@ pub fn wide_action(ui: &mut Ui, picture: Lucide, label: &str, kind: Button) -> R
 
 /// A button that is only its picture. `label` says what it does, to a screen reader and under the pointer.
 pub fn icon_button(ui: &mut Ui, picture: Lucide, label: &str, ink: Color32) -> Response {
+    silent_icon_button(ui, picture, label, ink).on_hover_text(label)
+}
+
+/// The same, which also says its keys.
+pub fn icon_button_with_keys(
+    ui: &mut Ui,
+    picture: Lucide,
+    label: &str,
+    keys: egui::KeyboardShortcut,
+) -> Response {
+    let button = silent_icon_button(ui, picture, label, Palette::get().ink);
+    with_keys(button, label, Some(keys))
+}
+
+fn silent_icon_button(ui: &mut Ui, picture: Lucide, label: &str, ink: Color32) -> Response {
     let (rect, button) = ui.allocate_exact_size(vec2(28.0, 28.0), Sense::click());
     let enabled = ui.is_enabled();
     button.widget_info(|| WidgetInfo::labeled(Role::Button, enabled, label));
@@ -170,16 +185,34 @@ pub fn icon_button(ui: &mut Ui, picture: Lucide, label: &str, ink: Color32) -> R
     let image = picture.size(ICON).color(ink).stroke_width(2.0).image();
     image.paint_at(ui, Rect::from_center_size(rect.center(), vec2(ICON, ICON)));
     focus_ring(ui, &button);
-    button.on_hover_text(label)
+    button
 }
 
-pub(super) fn focus_ring(ui: &Ui, response: &Response) {
+/// Where the keyboard is, round a control that paints itself.
+pub fn focus_ring(ui: &Ui, response: &Response) {
+    focus_ring_at(ui, response, response.rect.expand(2.0));
+}
+
+/// The same at another place than round all of it.
+pub fn focus_ring_at(ui: &Ui, response: &Response, around: Rect) {
     if response.has_focus() {
         let ring = Stroke::new(2.0, Palette::get().primary);
-        let around = response.rect.expand(2.0);
         ui.painter()
             .rect_stroke(around, RADIUS + 2, ring, egui::StrokeKind::Middle);
     }
+}
+
+/// Says what a control does and with which keys, if it has some, under the pointer.
+pub fn with_keys(
+    response: Response,
+    label: &str,
+    keys: Option<egui::KeyboardShortcut>,
+) -> Response {
+    let Some(keys) = keys.filter(|_| response.hovered()) else {
+        return response.on_hover_text(label);
+    };
+    let keys = response.ctx.format_shortcut(&keys);
+    response.on_hover_text(format!("{label} ({keys})"))
 }
 
 /// A list that folds out, for one of `options`. It takes the width there is.

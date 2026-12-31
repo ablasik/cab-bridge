@@ -4,7 +4,8 @@ use egui::{Align2, FontId, Response, Sense, Ui, pos2, vec2};
 use egui_lucide::Lucide;
 
 use super::controls::{
-    Button, Choice, action, dropdown, icon_button, number_field, paint_icon, row, text_field,
+    Button, Choice, action, dropdown, focus_ring_at, icon_button, number_field, paint_icon, row,
+    text_field,
 };
 use super::layout::{controls, ends};
 use super::typography::note;
@@ -172,6 +173,7 @@ pub fn entry(ui: &mut Ui, open: &mut Option<usize>, head: &Entry<'_>) -> bool {
     if row.hovered() || row.has_focus() {
         ui.painter().rect_filled(rect, RADIUS, p.hover);
     }
+    focus_ring_at(ui, &row, rect.shrink(2.0));
     let y = rect.center().y;
     let chevron = if shown {
         Lucide::ChevronDown

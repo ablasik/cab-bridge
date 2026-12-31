@@ -21,8 +21,8 @@ pub fn show(ui: &mut Ui, editor: &mut Editor, cx: &mut Cx<'_>) {
                 if kit::icon_button(ui, Lucide::FolderInput, import, ink).clicked() {
                     editor.import(cx);
                 }
-                let new = kit::icon_button(ui, Lucide::Plus, tr("New profile"), ink);
-                if new.on_hover_text(tr("New profile (Ctrl+N)")).clicked() {
+                let keys = egui::KeyboardShortcut::new(egui::Modifiers::COMMAND, egui::Key::N);
+                if kit::icon_button_with_keys(ui, Lucide::Plus, tr("New profile"), keys).clicked() {
                     editor.request(cx, Then::New);
                 }
             },

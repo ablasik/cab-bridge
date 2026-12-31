@@ -216,10 +216,12 @@ impl App {
             left += width + 4.0;
             let tab = ui.interact(at, ui.scope_id().with(("page", label)), Sense::click());
             tab.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, active, label));
+            let inside = at.shrink2(vec2(0.0, 12.0));
             if tab.hovered() || tab.has_focus() {
-                ui.painter()
-                    .rect_filled(at.shrink2(vec2(0.0, 12.0)), kit::RADIUS, p.hover);
+                ui.painter().rect_filled(inside, kit::RADIUS, p.hover);
             }
+            kit::focus_ring_at(ui, &tab, inside);
+            let tab = kit::with_keys(tab, label, page.keys());
             if active {
                 mark_open_page(ui, at.x_range().shrink(8.0), rect.bottom());
             }
@@ -239,6 +241,7 @@ impl App {
         let y = rect.center().y;
         let mut right = rect.right() - INSET + 8.0;
         let gear = Rangef::new(right - 32.0, right);
+        let mut keys = Page::Settings.keys();
         let mut item = |ui: &mut egui::Ui,
                         picture: Lucide,
                         text: &str,
@@ -256,7 +259,9 @@ impl App {
             let at = Rect::from_min_size(pos2(right - width, y - 16.0), vec2(width, 32.0));
             right -= width + 4.0;
             let id = ui.scope_id().with(("header", tip));
-            let button = ui.interact(at, id, Sense::click()).on_hover_text(tip);
+            let button = ui.interact(at, id, Sense::click());
+            // Only the first one has keys, the settings.
+            let button = kit::with_keys(button, tip, keys.take());
             button.widget_info(|| {
                 if open {
                     egui::WidgetInfo::selected(egui::Role::Button, true, true, tip)
@@ -267,6 +272,7 @@ impl App {
             if button.hovered() || button.has_focus() {
                 ui.painter().rect_filled(at, kit::RADIUS, p.hover);
             }
+            kit::focus_ring_at(ui, &button, at);
             paint_icon(ui, picture, pos2(at.left() + 16.0, y), kit::ICON, color);
             let at = pos2(at.left() + 31.0, y - label.size().y / 2.0);
             ui.painter().galley(at, label, p.ink);
@@ -413,21 +419,13 @@ impl App {
     }
 
     fn shortcuts(&mut self, ui: &egui::Ui, v: &View, gpu: Option<&egui_wgpu::RenderState>) {
-        const NUMBERS: [Key; 7] = [
-            Key::Num1,
-            Key::Num2,
-            Key::Num3,
-            Key::Num4,
-            Key::Num5,
-            Key::Num6,
-            Key::Num7,
-        ];
         // The haptics editor has keys of its own, and a question is answered first.
         if self.nav.page == Page::Haptics || ui.memory(|m| m.top_modal_layer().is_some()) {
             return;
         }
         let pressed = |key| ui.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, key));
-        for (key, page) in NUMBERS.into_iter().zip(Page::SHORTCUTS) {
+        let numbers = Page::NUMBERS.into_iter().zip(Page::SHORTCUTS);
+        for (key, page) in numbers.chain([(Key::Comma, Page::Settings)]) {
             // Opening the page again would throw away what runs on it.
             if pressed(key) && page != self.nav.page {
                 self.nav.go(page);
@@ -616,7 +614,10 @@ impl eframe::App for App {
             self.pages.haptics.before(ui.ctx(), &v, &self.link);
         }
         #[cfg(target_os = "macos")]
-        if ui.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, Key::Q)) {
+        if [Key::Q, Key::W]
+            .into_iter()
+            .any(|key| ui.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, key)))
+        {
             ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
         }
         self.shortcuts(ui, &v, gpu);
@@ -663,10 +664,16 @@ impl eframe::App for App {
             self.save_bar(ui, save_bar, &v);
         }
         self.notices(ui, page);
+        self.prefs.follow_zoom(ui.ctx());
         if let Some(problem) = self.prefs.save_changes() {
             self.nav
                 .fail(&cab_bridge::error::BridgeError::SaveSettings(problem));
         }
+    }
+
+    /// Only the window is kept: what is open on a page starts over.
+    fn persist_egui_memory(&self) -> bool {
+        false
     }
 
     fn on_exit(&mut self) {
@@ -714,6 +721,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     let Started { log, crash } = cab_bridge_diagnostics::start(&data);
     let prefs = Prefs::load(data.join("window.json"));
+    // The place and the size of the window. eframe keeps it on a screen that is there.
+    let window = data.join("window.ron");
+    let ctx = egui::Context::default();
+    ctx.set_embed_viewports(false);
+    prefs.restore_zoom(&ctx);
     let bridge = cab_bridge::start(data, cab_bridge::profile::profiles_dir());
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
@@ -729,6 +741,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             use winit::platform::macos::EventLoopBuilderExtMacOS as _;
             builder.with_default_menu(false);
         })),
+        persistence_path: Some(window),
         ..Default::default()
     };
     let create = move |cc: &eframe::CreationContext<'_>| -> Result<Box<dyn eframe::App>, _> {
@@ -736,7 +749,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         app.link.resume();
         Ok(Box::new(app))
     };
-    Ok(eframe::run_native("CabBridge", options, Box::new(create))?)
+    Ok(eframe::run_native_ext(
+        "CabBridge",
+        options,
+        Some(ctx),
+        Box::new(create),
+    )?)
 }
 
 /// The line under the page that is open, at the lower edge of the header.
@@ -974,6 +992,49 @@ mod tests {
         assert!(answers.any(|c| matches!(c, egui::ViewportCommand::CancelClose)));
         window.run();
         window.get_by_label("Save them before you go on?");
+    }
+
+    /// Every page that has keys opens with them, and the settings with those of other programs.
+    #[test]
+    fn a_page_opens_with_its_keys() {
+        let mut window = window(Language::English, Page::Desk);
+        for page in [Page::Settings, Page::Vehicles, Page::Service, Page::Buttons] {
+            let keys = page.keys().unwrap();
+            window.key_press_modifiers(keys.modifiers, keys.logical_key);
+            window.run();
+            assert_eq!(window.state().nav.page, page);
+        }
+        assert_eq!(Page::Settings.keys().unwrap().logical_key, Key::Comma);
+        assert!(Page::Editor.keys().is_none());
+    }
+
+    /// The ring of the focus, not only the shade of the pointer.
+    #[test]
+    fn the_focus_can_be_seen_in_the_header() {
+        let mut window = window(Language::English, Page::Desk);
+        let tab = |window: &testing::Window| {
+            window
+                .get_by_role_and_label(egui::Role::Button, "Vehicles")
+                .rect()
+        };
+        let at = tab(&window);
+        let edge = pos2(at.center().x, at.top() + 12.0);
+        let ink = |window: &mut testing::Window, name| {
+            #[expect(
+                clippy::cast_possible_truncation,
+                clippy::cast_sign_loss,
+                reason = "a place in the window"
+            )]
+            let (x, y) = (edge.x as u32, edge.y as u32);
+            picture(window, name).get_pixel(x, y).0
+        };
+        let before = ink(&mut window, "focus-none");
+        window
+            .get_by_role_and_label(egui::Role::Button, "Vehicles")
+            .focus();
+        window.run();
+        let after = ink(&mut window, "focus-tab");
+        assert!(before[0] > 200 && after[0] < 100, "{before:?} {after:?}");
     }
 
     #[test]

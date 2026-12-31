@@ -141,6 +141,7 @@ impl Diagnostics {
         if head.hovered() || head.has_focus() {
             ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
         }
+        kit::focus_ring(ui, &head);
         if head.clicked() {
             self.open = (!open).then_some(event.id);
         }
