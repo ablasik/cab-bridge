@@ -5,7 +5,7 @@
 1. [Put the firmware on the Pico](#load-the-firmware).
 2. Plug it in and click **Connect** on the Desk page. On Debian and Ubuntu your user has to be in the group of the serial ports first: `sudo usermod -aG dialout $USER`, then log in again. After that CabBridge connects by itself, also to a desk that is plugged in or switched on later. **Disconnect** ends that until the next **Connect**.
 3. In SimRail turn on **External input** in the control options and restart the session.
-4. Open **Vehicles**, select a profile and choose **Use this profile**. **Desk** shows the next step.
+4. Open **Vehicles**, select a vehicle and choose **Use this vehicle**. **Desk** shows the next step.
 
 The tips under the pointer name the keys: Ctrl with 1 to 7 opens the pages, with the comma the settings, with S saves, with + and - changes the size of everything. On a Mac it is Cmd. The window opens where it was and as large as it was.
 
@@ -18,7 +18,7 @@ A new force profile brings its own emergency zone. Check it before driving.
 
 ## Vehicle profiles
 
-A **profile** says which lever and button does what in one vehicle. It is a JSON file you can edit in the app, export and share.
+A **profile** is the file of one vehicle: which lever and button does what in it. It is JSON. Edit it in the app under **Vehicles → Vehicle editor**, export and share it.
 
 | Profile           | Vehicle               | Made for                |
 | ----------------- | --------------------- | ----------------------- |

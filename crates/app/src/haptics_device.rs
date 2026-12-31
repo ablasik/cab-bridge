@@ -96,10 +96,10 @@ pub fn state(v: &View, lever: Option<usize>, base: u8, valid: bool) -> State {
             "Correct the graph before testing."
         } else if !matching {
             /* tr */
-            "First select the matching factory profile and calibrate the lever."
+            "First select the matching factory preset and calibrate the lever."
         } else if !healthy {
             /* tr */
-            "Close the game, disable gamepad mode and check the drive."
+            "Close the game, disable gamepad mode and check the lever in Service."
         } else {
             /* tr */
             "Move the lever to neutral, OFF or released."
@@ -176,7 +176,7 @@ pub fn show(ui: &mut egui::Ui, device: &Device, s: State) -> Option<Action> {
         stop_button(ui, false);
     }
     if device.failed() {
-        let text = tr("Write rejected. Check drive and connection.");
+        let text = tr("Write rejected. Check the motor and the connection.");
         ui.label(
             RichText::new(text)
                 .size(cab_bridge_ui::size::NOTE)

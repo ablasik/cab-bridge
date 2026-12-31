@@ -159,7 +159,7 @@ fn copies_and_imports_get_their_own_names_and_revert_reads_the_file_again() {
     assert!(!own.editor().dirty && !own.draft().description.contains('!'));
 
     own.click("Duplicate");
-    own.type_into("New profile name", "Copy");
+    own.type_into("Name of the new vehicle", "Copy");
     own.window
         .get_all_by_label("Duplicate")
         .last()
@@ -169,7 +169,7 @@ fn copies_and_imports_get_their_own_names_and_revert_reads_the_file_again() {
     assert_eq!(own.editor().selected.as_deref(), Some("Copy"));
 
     own.click("Save As");
-    own.type_into("New profile name", "Third");
+    own.type_into("Name of the new vehicle", "Third");
     own.window.key_press(Key::Enter);
     own.window.run_steps(8);
     assert_eq!(own.editor().selected.as_deref(), Some("Third"));
@@ -374,7 +374,7 @@ fn a_vehicle_that_comes_with_the_app_has_nothing_to_delete() {
     own.click("Delete");
     assert!(own.editor().dialog.is_none());
     own.click("Duplicate");
-    own.type_into("New profile name", "Mine");
+    own.type_into("Name of the new vehicle", "Mine");
     own.window.key_press(Key::Enter);
     own.until(|w| {
         let v = w.state().link.view();

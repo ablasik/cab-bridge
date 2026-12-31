@@ -160,7 +160,7 @@ impl Tuning {
             self.apply(cx, crate::number::byte(of.index), now, revision);
         }
         if self.failed.load(Ordering::SeqCst) {
-            let text = tr("Write rejected. Check drive and connection.");
+            let text = tr("Write rejected. Check the motor and the connection.");
             ui.colored_label(p.danger, text);
         } else if !ready {
             note(

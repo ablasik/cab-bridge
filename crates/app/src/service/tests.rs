@@ -87,13 +87,13 @@ fn a_recording_and_the_lamp_test_from_the_page() {
         std::thread::sleep(Duration::from_millis(5));
         steps(&mut window);
         if window
-            .query_by_label("Write rejected. Check drive and connection.")
+            .query_by_label("Write rejected. Check the motor and the connection.")
             .is_some()
         {
             break;
         }
     }
-    window.get_by_label("Write rejected. Check drive and connection.");
+    window.get_by_label("Write rejected. Check the motor and the connection.");
     assert!(!window.state().pages.service.panel.lamps_on);
 }
 
@@ -299,7 +299,7 @@ fn the_answer_of_a_test_that_was_left_is_not_shown() {
     }
     assert!(
         window
-            .query_by_label("Write rejected. Check drive and connection.")
+            .query_by_label("Write rejected. Check the motor and the connection.")
             .is_none()
     );
 }

@@ -83,7 +83,7 @@ impl History {
                 || i18n::format("Lever {n}", &[Value::new("n", &number)]),
                 |side| side_name(side).to_owned(),
             );
-            let warning = format!("{name} · {} {code}", tr("Drive fault"));
+            let warning = format!("{name} · {} {code}", tr("Motor fault"));
             if !said.contains(&warning) {
                 ui.label(RichText::new(&warning).color(p.danger));
                 said.push(warning);

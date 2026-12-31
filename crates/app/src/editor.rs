@@ -155,8 +155,8 @@ impl Content for Editor {
 impl Editor {
     fn form(&mut self, ui: &mut Ui) {
         if self.draft.is_none() {
-            let hint = tr("Pick a profile from the list, or create one with the plus button.");
-            kit::title(ui, tr("No profile selected"), Some(hint));
+            let hint = tr("Pick a vehicle from the list, or create one with the plus button.");
+            kit::title(ui, tr("No vehicle selected"), Some(hint));
             return;
         }
         let tabs = [
@@ -244,7 +244,7 @@ impl Editor {
                     return;
                 };
                 cx.link.choose_vehicle(name.clone());
-                say(cx, r#"Activated "{name}""#, &name);
+                say(cx, r#"Now in use: "{name}""#, &name);
             }
             Then::Save => self.store(cx, None),
             Then::Delete => {
@@ -402,11 +402,11 @@ impl Editor {
     fn ask_name(&mut self, ui: &Ui, cx: &mut Cx<'_>, kind: Name, mut typed: String) {
         let (title, yes) = match kind {
             Name::SaveAs => (tr("Save As"), tr("Save")),
-            Name::Duplicate => (tr("Duplicate Profile"), tr("Duplicate")),
+            Name::Duplicate => (tr("Duplicate the vehicle"), tr("Duplicate")),
         };
         let shown = kit::dialog(ui.ctx(), egui::Id::unique("profile-name"), 380.0, |ui| {
             kit::title(ui, title, None);
-            let hint = tr("New profile name");
+            let hint = tr("Name of the new vehicle");
             let field = kit::form::text(ui, &mut typed, hint, None);
             field.widget_info(|| egui::WidgetInfo::labeled(egui::Role::TextInput, true, hint));
             let entered = field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
