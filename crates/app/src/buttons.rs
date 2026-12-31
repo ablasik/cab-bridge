@@ -1,12 +1,13 @@
 //! What every button does.
 
+use cab_bridge::models::ControllerProfile;
 use cab_bridge_ui as kit;
 use egui::{Atom, Button, IdSalt, RichText, Stroke, vec2};
 
 use crate::buttons_picture::{self, Buttons as Chosen};
 use crate::desk_buttons::{EMERGENCY_BUTTON, name_of};
 use crate::functions::{all_functions, assign_button, assign_lamp, function_key, function_of};
-use crate::i18n::tr;
+use crate::i18n::{Value, format, tr};
 use crate::page::{Content, Cx};
 use crate::twin;
 use cab_bridge_ui::Palette;
@@ -122,7 +123,8 @@ impl Content for Buttons {
             ui.add_space(12.0);
         }
         kit::subtitle(ui, tr("What it does in the game"));
-        ui.add_space(8.0);
+        now(ui, cx, &profile, index);
+        ui.add_space(4.0);
         let id = ui.make_persistent_id("search-functions");
         if kit::search_field(ui, id, &mut self.search, tr("Search functions")).changed() {
             self.reveal = true;
@@ -145,6 +147,24 @@ impl Content for Buttons {
             self.reveal = false;
             self.list(ui, cx, &functions);
         }
+    }
+}
+
+/// What the button does now, also while the list shows other functions.
+fn now(ui: &mut egui::Ui, cx: &mut Cx<'_>, profile: &ControllerProfile, index: u8) {
+    let current = profile.buttons.iter().find(|b| b.index == index);
+    let name = current.map_or_else(|| tr("Not used"), |b| &b.name);
+    let text = format("Now: {name}", &[Value::new("name", name)]);
+    let name = |ui: &mut egui::Ui| {
+        ui.label(kit::strong(text));
+    };
+    let taken = kit::controls(ui, |ui| {
+        kit::ends(ui, name, |ui| {
+            current.is_some() && kit::button(ui, tr("Unassign"), kit::Button::Small).clicked()
+        })
+    });
+    if taken {
+        cx.draft.change(cx.v, |p| assign_button(p, index, None));
     }
 }
 

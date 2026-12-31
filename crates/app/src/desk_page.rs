@@ -46,6 +46,13 @@ pub fn show(ui: &mut egui::Ui, cx: &mut Cx<'_>, desk: &mut VirtualDesk, panel: &
                     desk.show_screen(ui, lcd);
                 });
             } else {
+                // From above the desk is as high as the picture: its upper buttons would lie under the name.
+                let above = if cx.nav.page == Page::Buttons {
+                    ui.painter().rect_filled(above, 0.0, Palette::get().floor);
+                    above.with_min_y(above.top() + INSET + 74.0)
+                } else {
+                    above
+                };
                 ui.scope_builder(UiBuilder::new().max_rect(above), |ui| picture(ui, cx, desk));
             }
             if virtual_one {

@@ -29,6 +29,14 @@ fn a_function_and_a_lamp_are_chosen_for_the_button() {
     window.get_by_label("Whistle").click();
     window.run();
     assert_eq!(function_of(&window, 6).as_deref(), Some("Whistle"));
+    window.get_by_label("Now: Whistle");
+    window.get_by_label("Unassign").click();
+    window.run();
+    window.get_by_label("Now: Not used");
+    assert!(window.query_by_label("Unassign").is_none());
+    assert_eq!(function_of(&window, 6), None);
+    window.get_by_label("Whistle").click();
+    window.run();
     window.get_by_label("Not used").scroll_to_me();
     window.run();
     window.get_by_label("Not used").click();
@@ -127,4 +135,8 @@ fn pictures_in_both_themes_and_the_smallest_window() {
     window.state_mut().nav.button = Some(6);
     window.run();
     picture(&mut window, "pl-small");
+    window.get_by_label("Ciemny").click();
+    window.set_size(egui::vec2(1280.0, 720.0));
+    window.run();
+    picture(&mut window, "pl-1280");
 }
