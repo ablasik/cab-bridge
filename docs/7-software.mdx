@@ -40,6 +40,8 @@ Every warning is an error, of the compiler (`.cargo/config.toml`) and of Clippy.
 
 For every pull request and every push to `master`, GitHub runs the checks, the virtual desk and the build of the firmware on Linux ([check.yml](../.github/workflows/check.yml)). The app for Windows and macOS is built with a release.
 
+CodeQL looks for security holes ([codeql.yml](../.github/workflows/codeql.yml)). The rule for fixed salts of passwords is left out: it takes the names of lists in the window for salts.
+
 ### Release
 
 Versions follow [SemVer](https://semver.org). The app has its version in `Cargo.toml`, the firmware has its own in `VERSION` of `crates/firmware/src/desk.rs`.
