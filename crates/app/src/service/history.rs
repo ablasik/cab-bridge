@@ -32,7 +32,14 @@ struct Fault {
 }
 
 impl History {
-    /// Takes a sample each second. It starts over after the desk was gone.
+    /// Keeps the last minute with the desk, also when the desk is gone or another page is open.
+    pub fn follow(&mut self, v: &View, now: f64) {
+        if let Some(live) = twin::live(v) {
+            self.take(live, now);
+        }
+    }
+
+    /// Takes a sample each second.
     fn take(&mut self, live: &Live, now: f64) {
         if !self.samples.is_empty() && now - self.taken < 1.0 {
             return;
@@ -58,17 +65,18 @@ impl History {
         });
     }
 
-    pub fn show(&mut self, ui: &mut Ui, v: &View) {
-        let Some(live) = twin::live(v) else {
-            self.samples.clear();
+    pub fn show(&self, ui: &mut Ui, v: &View) {
+        if self.samples.is_empty() {
             return;
+        }
+        let title = if twin::live(v).is_some() {
+            tr("Last minute")
+        } else {
+            tr("Last minute before the desk was gone")
         };
-        self.take(live, ui.input(|i| i.time));
-        ui.ctx()
-            .request_repaint_after(std::time::Duration::from_secs(1));
         let p = Palette::get();
         ui.add_space(24.0);
-        kit::subtitle(ui, tr("Last minute"));
+        kit::subtitle(ui, title);
         let volts: Vec<_> = self.samples.iter().map(|s| s.volts).collect();
         plot(ui, "USB-C", "V", &volts);
         let temperatures: Vec<_> = self.samples.iter().map(|s| s.temperature).collect();

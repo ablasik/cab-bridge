@@ -315,3 +315,37 @@ fn the_tab_of_the_open_page_changes_nothing() {
     steps(&mut window);
     window.get_by_label("Stop recording");
 }
+
+/// Whoever drives has another page open, and comes here after the fault.
+#[test]
+fn the_last_minute_is_kept_from_another_page_and_after_the_desk_is_gone() {
+    let mut window = window(Language::Polish, Page::Desk);
+    window.run();
+    window.state().link.change(|v| {
+        v.port = None;
+        (v.live, v.config) = (None, None);
+    });
+    window.state_mut().nav.go(Page::Service);
+    window.run();
+    window.get_by_label("Ostatnia minuta przed utratą pulpitu");
+    window.get_by_label("20.00 – 20.00 V");
+}
+
+#[test]
+fn a_tested_button_says_so() {
+    let mut window = window(Language::Polish, Page::Service);
+    window.state_mut().pages.service.panel.buttons = vec![6];
+    window.run();
+    window.get_by_label("Czuwak i SHP, wciśnięty");
+    window.get_by_label("Tempomat");
+    window.set_size(egui::vec2(1280.0, 720.0));
+    window.run();
+    picture(&mut window, "service-tested");
+    window.set_size(egui::vec2(1920.0, 1080.0));
+    window.state_mut().nav.go(Page::Settings);
+    window.run();
+    picture(&mut window, "settings-wide");
+    let role = egui::Role::ComboBox;
+    let language = window.get_by_role_and_label(role, "Język: Polski").rect();
+    assert!(language.right() < 940.0, "{language:?}");
+}

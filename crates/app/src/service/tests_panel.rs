@@ -7,7 +7,8 @@ use cab_bridge::commands::controller as desk;
 use cab_bridge::state::Bridge;
 use cab_bridge_scene::Side;
 use cab_bridge_ui as kit;
-use egui::{FontId, RichText, Sense, Ui, vec2};
+use egui::{FontId, RichText, Sense, Stroke, StrokeKind, Ui, vec2};
+use egui_lucide::Lucide;
 use serde_json::json;
 
 use crate::controller::{LeverStatus, Live, Reading};
@@ -270,15 +271,26 @@ impl Panel {
         let p = Palette::get();
         let name = name_of(n, true);
         let (rect, cell) = ui.allocate_exact_size(vec2(width, 36.0), Sense::hover());
-        let (fill, ink) = if down {
-            (p.primary, p.on_primary)
-        } else if self.buttons.contains(&n) {
-            (p.success.gamma_multiply(0.3), p.ink)
-        } else {
-            (p.hover, p.ink)
+        let tested = self.buttons.contains(&n);
+        // Only an outline: a filled one looks like a button to click.
+        let (fill, edge, ink) = match (down, tested) {
+            (true, _) => (p.primary, p.primary, p.on_primary),
+            (false, true) => (p.page, p.success, p.ink),
+            (false, false) => (p.page, p.line, p.dim),
         };
-        cell.widget_info(|| egui::WidgetInfo::selected(egui::Role::Label, true, down, &name));
-        ui.painter().rect_filled(rect, kit::RADIUS, fill);
+        let said = if tested {
+            format!("{name}, {}", tr("pressed"))
+        } else {
+            name.clone()
+        };
+        cell.widget_info(|| egui::WidgetInfo::selected(egui::Role::Label, true, down, &said));
+        let edge = Stroke::new(1.0, edge);
+        ui.painter()
+            .rect(rect, kit::RADIUS, fill, edge, StrokeKind::Inside);
+        if tested && !down {
+            let at = rect.right_top() + vec2(-9.0, 9.0);
+            kit::paint_icon(ui, Lucide::Check, at, 12.0, p.success);
+        }
         let font = FontId::proportional(cab_bridge_ui::size::SMALL);
         let mut words = egui::text::LayoutJob::simple(name, font, ink, width - 8.0);
         words.halign = egui::Align::Center;

@@ -12,6 +12,8 @@ use crate::theme::{FRAME, HEIGHT, Palette, size};
 pub const INSET: f32 = 28.0;
 /// The margin inside a frame, a row and a button of a list.
 pub const PADDING: f32 = 12.0;
+/// The widest that a column gets.
+const WIDEST: f32 = 900.0;
 /// The strip of the scroll bar, in the margin beside the content.
 const BAR: f32 = 14.0;
 
@@ -58,7 +60,10 @@ pub fn side_panel(ui: &Ui, side: Rect) {
 
 /// What stands in one of the two, inside its margin.
 pub fn column<R>(ui: &mut Ui, side: Rect, salt: &str, add: impl FnOnce(&mut Ui) -> R) -> R {
-    let builder = UiBuilder::new().max_rect(side.shrink(INSET)).id_salt(salt);
+    let mut inside = side.shrink(INSET);
+    // On a wide window a switch would stand too far from its name.
+    inside.set_width(inside.width().min(WIDEST));
+    let builder = UiBuilder::new().max_rect(inside).id_salt(salt);
     ui.scope_builder(builder, add).inner
 }
 

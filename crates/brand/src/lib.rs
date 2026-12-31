@@ -50,7 +50,7 @@ pub const LIGHT: Palette = Palette {
     page: 0xf4_f4_f2,
     field: 0xf4_f4_f2,
     line: 0xdc_dc_d9,
-    edge: 0xbb_bc_b8,
+    edge: 0x8a_8b_87,
     hover: 0xe6_e6_e3,
     chosen: 0xdd_dd_d9,
     primary: 0x23_24_27,
@@ -73,7 +73,7 @@ pub const DARK: Palette = Palette {
     page: 0x19_1a_1c,
     field: 0x2e_2f_33,
     line: 0x3d_3f_43,
-    edge: 0x5d_5f_65,
+    edge: 0x78_7a_80,
     hover: 0x38_3a_3e,
     chosen: 0x48_4a_4d,
     primary: 0xf1_f1_ef,
@@ -169,6 +169,11 @@ mod tests {
                     let found = contrast(text, ground);
                     assert!(found >= 4.5, "{text:06x} on {ground:06x}: {found:.2}");
                 }
+            }
+            // WCAG asks for 3 where the edge shows what a control is.
+            for ground in [p.card, p.page] {
+                let found = contrast(p.edge, ground);
+                assert!(found >= 3.0, "the edge on {ground:06x}: {found:.2}");
             }
             assert!(contrast(p.ink, p.chosen) >= 4.5);
             assert!(contrast(p.on_primary, p.primary) >= 4.5);

@@ -11,7 +11,7 @@ use super::controls::{focus_ring_at, paint_icon};
 use super::layout::{PADDING, framed, line};
 use super::typography::{note, strong};
 use crate::fonts::heading;
-use crate::theme::{FRAME, ICON, Palette, RADIUS, size};
+use crate::theme::{FRAME, ICON, Palette, RADIUS, is_dark, size};
 
 /// One line high, two lines high. A longer explanation makes a row higher.
 const ONE: f32 = 48.0;
@@ -244,6 +244,12 @@ pub fn bar(ui: &mut Ui, part: f32) -> Rect {
     let mut full = rect;
     full.set_width(rect.width() * part.clamp(0.0, 1.0));
     ui.painter().rect_filled(full, 3.0, p.live);
+    // Amber is as light as the bar behind it in the light theme.
+    if !is_dark() && full.width() > 0.0 {
+        let edge = Stroke::new(1.0, p.warning);
+        ui.painter()
+            .rect_stroke(full, 3.0, edge, StrokeKind::Inside);
+    }
     rect
 }
 
