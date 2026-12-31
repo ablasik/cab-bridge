@@ -101,10 +101,13 @@ impl Request {
         let length = match request.header("Content-Length") {
             None => 0,
             Some(length) => match length.parse::<usize>() {
-                Ok(length) if length <= LIMIT => length,
-                Ok(_) | Err(_) => return Received::Bad,
+                Ok(length) => length,
+                Err(_) => return Received::Bad,
             },
         };
+        if start.saturating_add(length) > LIMIT {
+            return Received::Bad;
+        }
         let Some(body) = bytes.get(start..start + length) else {
             return Received::Part;
         };
@@ -308,6 +311,22 @@ mod tests {
             assert_eq!(read, Received::Bad, "{query} and {body}");
         }
         assert_eq!(whole(&post(FIELDS - 1, 1)).fields.len(), FIELDS);
+    }
+
+    /// Four visitors with a long head and a long body each took more memory than is free.
+    #[test]
+    fn the_head_and_the_body_share_one_limit() {
+        let post = |body: usize| {
+            let cookie = "x".repeat(LIMIT / 2);
+            format!("POST / HTTP/1.1\r\nCookie: {cookie}\r\nContent-Length: {body}\r\n\r\n")
+        };
+        let room = LIMIT - post(1000).len();
+        assert_eq!(Request::read(post(room).as_bytes()), Received::Part);
+        for body in [room + 1, usize::MAX] {
+            // Refused at once, before the body comes.
+            assert_eq!(Request::read(post(body).as_bytes()), Received::Bad);
+        }
+        whole(&(post(room) + &"x".repeat(room)));
     }
 
     #[test]

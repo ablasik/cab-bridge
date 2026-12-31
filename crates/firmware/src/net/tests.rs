@@ -246,6 +246,21 @@ fn silent_visitors_make_room_again() {
 }
 
 #[test]
+fn a_visitor_who_says_one_letter_at_a_time_makes_room_too() {
+    let mut rig = Rig::connected(Link::Cable);
+    let slow = rig.guest.call(CABLE_ADDRESS, WEB_PORT);
+    rig.go(50);
+    for letter in ["G", "E", "T", " ", "/"] {
+        rig.guest.say(slow, letter);
+        rig.go(1500);
+    }
+    assert_eq!(rig.guest.state(slow), tcp::State::Established);
+    rig.guest.say(slow, "a");
+    rig.go(1000);
+    assert_eq!(rig.guest.state(slow), tcp::State::Closed);
+}
+
+#[test]
 fn nonsense_gets_an_answer_and_no_question() {
     let mut rig = Rig::connected(Link::Cable);
     let call = rig.guest.call(CABLE_ADDRESS, WEB_PORT);
