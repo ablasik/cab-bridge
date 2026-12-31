@@ -263,8 +263,14 @@ fn free_levers_at_zero(s: &mut AppState, controls: &ControllerState) {
 /// stays on. A driver who pulls it again also decides when to let go.
 fn find_missing_levers(s: &mut AppState, controls: &ControllerState) {
     s.missing_levers.retain(|i| controls.axis(*i).is_none());
-    let profile = s.active_profile.as_ref();
-    if profile.is_some_and(|p| emergency(p, controls.buttons) != 0) {
+    let Some(profile) = &s.active_profile else {
+        return;
+    };
+    // On some vehicles the end of the brake lever is the emergency brake.
+    let at_its_end = |a: &AxisMapping| {
+        axis_value(a, controls).is_some_and(|v| is_emergency(profile, &a.mqtt_topic, v))
+    };
+    if emergency(profile, controls.buttons) != 0 || profile.axes.iter().any(at_its_end) {
         s.missing_levers.clear();
     }
 }
@@ -559,13 +565,17 @@ fn emergency_sent(
     topic: &str,
     sent: &HashMap<String, f32>,
 ) -> Option<f32> {
-    let sent = *sent.get(topic)?;
-    let on = |b: &ButtonMapping| {
-        same_value(to_game(b.value_on).into(), sent.into())
+    let sent = sent.get(topic).copied();
+    sent.filter(|v| is_emergency(profile, topic, *v))
+}
+
+/// Whether a value on this topic is that of an emergency brake.
+fn is_emergency(profile: &ControllerProfile, topic: &str, value: f32) -> bool {
+    profile.buttons.iter().any(|b| {
+        same_value(to_game(b.value_on).into(), value.into())
             && b.topics().any(|t| t == topic)
             && brakes(profile, b, topic)
-    };
-    profile.buttons.iter().any(on).then_some(sent)
+    })
 }
 
 /// The controller went silent: take the power away and let go of the pressed buttons. Brakes stay as they are, the emergency
@@ -1355,6 +1365,22 @@ mod tests {
                 off,
                 "{after}"
             );
+        }
+    }
+
+    /// The drive lever stays dead. On these vehicles the emergency brake is the last position of the brake lever.
+    #[test]
+    fn a_brake_lever_pulled_to_its_end_works_again_without_the_others() {
+        for name in ["eu07-desk", "ep08-desk", "cd163-desk", "en57-desk"] {
+            let (mut s, _connection) = playing(name);
+            let (topic, on) = emergency_of(s.active_profile.as_ref().unwrap());
+            read(&mut s, 8192, 0, 1 << 9);
+            link_lost(&mut s);
+            for (brake, stays) in [(-1, true), (0, true), (16383, true), (0, false)] {
+                read(&mut s, -1, brake, 0);
+                let kept = same_value(s.mqtt_sent[&topic].into(), on.into());
+                assert_eq!(kept, stays, "{name} at {brake}");
+            }
         }
     }
 

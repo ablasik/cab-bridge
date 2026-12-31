@@ -6,7 +6,7 @@ use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
 use cab_bridge::commands::{game as games, profile};
-use cab_bridge::models::ControllerProfile;
+use cab_bridge::models::{ControllerProfile, ControllerState};
 
 use crate::app::App;
 use cab_bridge_simulator::game::Game;
@@ -1102,6 +1102,8 @@ fn emergency_brake() -> String {
     w.desk.forget_usb();
     w.desk.tell("restart");
     w.app.wait_lost(5000);
+    // Not the position from before.
+    w.app.state().controller_state = ControllerState::default();
     w.app.connect_usb(&w.desk);
     let start = Instant::now();
     while w.app.state().controller_state.axis(1).is_none() {
