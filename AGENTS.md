@@ -39,9 +39,8 @@ comment `@coderabbitai review`. Its rules are in `.coderabbit.yaml`.
   the emergency brake always works. This holds on every way to the game: levers, buttons, functions on the screen of
   the desk and what the app sends by itself. It holds for every vehicle, also for one without a lever for the function.
 - A message to the game can be refused, because the queue is full. What counts as sent, held or released changes only
-  after it went out, and a zero, a release or a brake that was refused goes out later. One exception: the first state of a
-  button after a connect is remembered and not sent, or every switch would operate the cab by itself. A pressed emergency
-  brake goes out even then.
+  after it went out, and a zero, a release or a brake that was refused goes out later. The exception are the switches
+  after a connect, see `publish` in `crates/bridge/src/mqtt/mod.rs`.
 - No new dependency for a few lines. New ones come from crates.io in their newest stable version. Run
   `cargo tool licenses` after every change of a dependency.
 - The texts of the window are English in the code and Polish in `crates/app/locales/pl.json`.
@@ -76,21 +75,27 @@ fix(bridge): drop old presses when the app was kept from reading
   write the change. The review only reads. It never builds or runs the code of the pull request. The author of the project
   runs it and publishes the result, also for the pull requests of others.
 - The result is public, also when nothing was found: a review comment on the pull request, always in the shape below.
-- Each finding is also a comment on its lines, with a suggested change where that is possible. It is fixed in the same pull
-  request. The thread is answered with the commit that fixes it, or with the reason why not, and resolved.
-- A new commit needs a re-review of what changed since the last one. After a rebase it is enough that `git range-diff` shows
+- A finding on changed lines is also a comment there, with a suggested change where that is possible. It is fixed in the same
+  pull request. The thread is answered with the commit that fixes it, or with the reason why not, and resolved.
+- A fault that was there before the change gets a pull request or an issue of its own.
+- A new commit needs a re-review of what changed since the last one. After a rebase it only says that `git range-diff` shows
   the same patches.
 
 ```text
 Automated internal code review at <commit>.
 (later: Automated internal re-review at <commit>, over <earlier commit>.)
-Read: <the diff and the files read beside it>.
+Read: <the diff and the files read beside it>. Not checked: <what was not read, built or tried>.
+
+**Checked** <what was looked at closely and is in order>
 
 **Fixed** (only when there were earlier findings)
 - <finding>: <commit, and where the cause is gone>.
 
 **Rejected** (only when there are some)
 - <finding>: <why>.
+
+**Moved** (only faults that were there before)
+- <fault>: <its pull request or issue>.
 
 **Findings** ("None." when there are none)
 - 🔴 blocks the merge, 🟠 major, 🟡 minor: <file and line, what goes wrong, the fix>.
