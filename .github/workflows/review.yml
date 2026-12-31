@@ -35,12 +35,15 @@ jobs:
               # With pipefail, unlike the default.
               shell: bash
               run: |
+                  [ -n "$REVIEW$REPLIES" ] || { echo "::error::Nothing to publish."; exit 1; }
                   if [ -n "$REVIEW" ]; then
-                      # Always a comment: a bot does not approve and does not block.
-                      jq '{commit_id, body, comments: (.comments // []), event: "COMMENT"}' <<< "$REVIEW" |
-                          gh api "$PULL/reviews" --input - --jq .html_url
+                      # Always a comment: a bot does not approve and does not block. Built before it is sent, because GitHub keeps
+                      # a review without an event as a draft.
+                      review=$(jq -e '{commit_id, body, comments: (.comments // []), event: "COMMENT"}' <<< "$REVIEW")
+                      gh api "$PULL/reviews" --input - --jq .html_url <<< "$review"
                   fi
                   jq -c '.[]' <<< "${REPLIES:-[]}" | while read -r reply; do
                       comment=$(jq '.comment_id | tonumber' <<< "$reply")
-                      jq '{body}' <<< "$reply" | gh api "$PULL/comments/$comment/replies" --input - --jq .html_url
+                      answer=$(jq -e '{body}' <<< "$reply")
+                      gh api "$PULL/comments/$comment/replies" --input - --jq .html_url <<< "$answer"
                   done
