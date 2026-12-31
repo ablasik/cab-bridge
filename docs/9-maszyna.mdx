@@ -14,7 +14,7 @@ Source: `docs/mqtt.md` of that change, and what the game itself answered on Dec 
 
 ## Payloads
 
-As in [SimRail](8-simrail.mdx#payloads): a value from the game is the byte `0x01` and a little-endian float, a text is `0x02` and UTF-8. A value to the game is the float alone. An empty message from the game says that a value is gone, such as a lever that the new vehicle does not have.
+A value is the byte `0x01` and a little-endian float, a text is `0x02` and UTF-8, the same in both directions. [SimRail](8-simrail.mdx#payloads) takes its values without that byte, so the file of the game says `typedValues`. An empty message from the game says that a value is gone, such as a lever that the new vehicle does not have.
 
 ## Topics
 
@@ -28,7 +28,18 @@ As in [SimRail](8-simrail.mdx#payloads): a value from the game is the byte `0x01
 | `lever/<name>/emergency`    | from      | the end of the lever that is the emergency brake, only where it has one                                                                                                                             |
 | `vehicle/session`           | from      | another number in every other vehicle or cab                                                                                                                                                        |
 
-The commands have the names of `eu07_input-keyboard.ini` and mean the same in every vehicle. Which of them work depends on the cab. For the whole list subscribe to `request_topics_response`, then send `all` to `request_topics`.
+The commands have the names of `eu07_input-keyboard.ini` and mean the same in every vehicle. Which of them work depends on the cab. For the whole list subscribe to `request_topics_response`, then send the text `all` to `request_topics`, with its byte `0x02`.
+
+The game leaves out a value without its byte, and one out of the range of the command. Then the lever stays where it was, and the log of the game says so once for each topic:
+
+| Command                                      | Range                    |
+| -------------------------------------------- | ------------------------ |
+| `mastercontrollerset`, `secondcontrollerset` | 0 to `lever/<name>/high` |
+| `radiochannelset`                            | 1 to 10                  |
+| `fmradiotuneset`                             | 87.5 to 108              |
+| any other lever or selector                  | 0 to 1                   |
+
+So "Shunt field" on the screen of the desk does nothing at a position that the vehicle does not have.
 
 ## Profiles of the desk
 

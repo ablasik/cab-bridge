@@ -10,7 +10,7 @@ use zerocopy::{FromBytes, Immutable, KnownLayout, Unaligned};
 
 use crate::events::Event as Told;
 use crate::models::{
-    AxisMapping, ButtonMapping, ButtonType, ControlRole, ControllerProfile, ControllerState,
+    AxisMapping, ButtonMapping, ButtonType, ControlRole, ControllerProfile, ControllerState, Game,
     KNOB_AXIS, ReportedLever, SimulatorState, now_ms, place_on_axis, same_value, to_game,
 };
 use crate::settings::BridgeMode;
@@ -20,7 +20,7 @@ use crate::state::{AppState, Bridge, Leaving, Rest, SentRelease};
 const HOST: &str = "127.0.0.1";
 const TYPE_FLOAT: u8 = 0x01;
 
-/// A value from the game. It takes them without the type.
+/// A value from the game.
 #[derive(FromBytes, Immutable, KnownLayout, Unaligned)]
 #[repr(C)]
 struct Received {
@@ -399,7 +399,7 @@ fn send_zeros(s: &mut AppState, controls: &ControllerState) {
         if !powered && (brakes_now(axis, controls) || !again && sent.is_some()) {
             continue;
         }
-        if try_send(client, &axis.mqtt_topic, to_game(off)) {
+        if try_send(client, &s.game, &axis.mqtt_topic, to_game(off)) {
             s.unheard.remove(&axis.mqtt_topic);
             s.mqtt_sent.insert(axis.mqtt_topic.clone(), to_game(off));
             s.given_power.remove(&axis.mqtt_topic);
@@ -474,7 +474,7 @@ pub fn publish(s: &mut AppState, controls: &ControllerState) {
             continue;
         }
         let baseline = previous.is_none() && !output.is_axis && !output.emergency;
-        if baseline || try_send(client, &output.topic, output.value) {
+        if baseline || try_send(client, &s.game, &output.topic, output.value) {
             if !baseline && profile.is_cab(&output.topic) {
                 cab = true;
             }
@@ -633,8 +633,14 @@ fn send_later(s: &mut AppState) {
 }
 
 #[must_use]
-fn try_send(client: &Client, topic: &str, value: f32) -> bool {
-    let sent = client.try_publish(topic, QoS::AtMostOnce, false, value.to_le_bytes());
+fn try_send(client: &Client, game: &Game, topic: &str, value: f32) -> bool {
+    let kind: &[u8] = if game.typed_values {
+        &[TYPE_FLOAT]
+    } else {
+        &[]
+    };
+    let payload = [kind, &value.to_le_bytes()].concat();
+    let sent = client.try_publish(topic, QoS::AtMostOnce, false, payload);
     if let Err(e) = &sent {
         tracing::warn!(cause = %e, topic, "Could not send to the game");
     }
@@ -647,7 +653,7 @@ pub fn send(s: &mut AppState, topic: &str, value: f64) -> bool {
     // MQTT forbids an empty topic: the broker would close the connection. It is a control without MQTT.
     let connected = s.mqtt_connected && !topic.is_empty();
     let client = s.mqtt_client.as_ref().filter(|_| connected);
-    let sent = client.is_some_and(|c| try_send(c, topic, to_game(value)));
+    let sent = client.is_some_and(|c| try_send(c, &s.game, topic, to_game(value)));
     if sent {
         s.unheard.remove(topic);
         s.unsent_releases.remove(topic);
@@ -1640,7 +1646,7 @@ mod tests {
         let Some(client) = &s.mqtt_client else {
             panic!()
         };
-        assert!(try_send(client, "still/room", 0.0));
+        assert!(try_send(client, &s.game, "still/room", 0.0));
         assert_eq!(s.mqtt_sent[&topic("emergency_brake_bt")], 1.0);
     }
 
@@ -1670,7 +1676,7 @@ mod tests {
     }
 
     fn fill(s: &AppState) {
-        while try_send(s.mqtt_client.as_ref().unwrap(), "full", 0.0) {}
+        while try_send(s.mqtt_client.as_ref().unwrap(), &s.game, "full", 0.0) {}
     }
 
     /// The topic of the emergency brake of a desk and its value.
@@ -2457,7 +2463,7 @@ mod tests {
         let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         let port = listener.local_addr().unwrap().port();
         let (client, connection) = Client::new(MqttOptions::new("test", HOST, port), 4);
-        while try_send(&client, "last", 0.0) {}
+        while try_send(&client, &Game::default(), "last", 0.0) {}
         assert!(client.try_disconnect().is_err());
         let cancel = Leaving::default();
         cancel.now.store(true, Ordering::Relaxed);
@@ -3011,13 +3017,42 @@ mod tests {
         }
     }
 
+    /// `MaSzyna` leaves a value without its type out, `SimRail` takes only the bare one.
+    #[test]
+    fn each_game_gets_its_values_as_it_reads_them() {
+        for (vehicle, game, expected) in [
+            (
+                "maszyna-eu07-desk",
+                include_str!("../../../../profiles/games/maszyna.json"),
+                &b"\x01\0\0\x80\x3f"[..],
+            ),
+            (
+                "impuls2-desk",
+                include_str!("../../../../profiles/games/simrail.json"),
+                b"\0\0\x80\x3f",
+            ),
+        ] {
+            let (mut s, mut connection) = playing(vehicle);
+            s.game = serde_json::from_str(game).unwrap();
+            connection.eventloop.clean();
+            connection.eventloop.pending.clear();
+            assert!(send(&mut s, "a/button", 1.0));
+            connection.eventloop.clean();
+            let sent = connection.eventloop.pending.pop_front();
+            let Some(rumqttc::Request::Publish(p)) = sent else {
+                panic!("{sent:?}");
+            };
+            assert_eq!(p.payload[..], *expected, "{vehicle}");
+        }
+    }
+
     /// The way to the game is full just when the lever stands at zero.
     #[test]
     fn a_zero_that_did_not_go_out_gives_no_power() {
         let (mut s, mut connection) = playing("maszyna-eu07-desk");
         connected(&mut s);
         let client = s.mqtt_client.clone().unwrap();
-        while try_send(&client, "full", 0.0) {}
+        while try_send(&client, &s.game, "full", 0.0) {}
         publish(&mut s, &frame(8192, 0));
         last_sent(&mut connection, CONTROLLER);
         for lever in [16383, 16383, 8192] {
@@ -3040,7 +3075,7 @@ mod tests {
             publish(&mut s, &pressed);
             assert_eq!(last_sent(&mut connection, CLOSE), Some(1.0));
             let client = s.mqtt_client.clone().unwrap();
-            while try_send(&client, "full", 0.0) {}
+            while try_send(&client, &s.game, "full", 0.0) {}
             if from_screen {
                 release(&mut s, CLOSE, 0.0);
             } else {

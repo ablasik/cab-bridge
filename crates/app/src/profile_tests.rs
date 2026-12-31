@@ -391,13 +391,20 @@ fn every_topic_of_maszyna_is_in_the_game() {
         let input = |topic: &str, values: &[f64]| {
             let pressed = values.iter().all(|v| [0.0, 1.0].contains(v));
             let button = has("buttons", topic) && pressed;
+            // The game leaves out what is over the range, docs/9-maszyna.mdx.
+            let range = match topic {
+                "command/mastercontrollerset" | "command/secondcontrollerset" => 0.0..=f64::MAX,
+                "command/radiochannelset" => 1.0..=10.0,
+                _ => 0.0..=1.0,
+            };
             assert!(
-                button || has("values", topic),
+                (button || has("values", topic)) && values.iter().all(|v| range.contains(v)),
                 "{}: {topic} {values:?}",
                 p.name
             );
         };
         for axis in &p.axes {
+            input(&axis.mqtt_topic, &[axis.output_min, axis.output_max]);
             assert!(has("values", &axis.mqtt_topic), "{}", axis.mqtt_topic);
             for topic in axis.reported.iter().flat_map(ReportedLever::topics) {
                 assert!(has("reported", topic), "{topic}");

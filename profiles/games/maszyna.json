@@ -3,6 +3,7 @@
     "name": "MaSzyna",
     "port": 1883,
     "cabTopic": "vehicle/session",
+    "typedValues": true,
     "texts": {
         "en": {
             "start": "Start MaSzyna with the line “mqtt.enable yes” in its file eu07.ini. It connects once you are in a vehicle.",

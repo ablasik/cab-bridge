@@ -1,5 +1,5 @@
-//! SimRail as the app sees it: an MQTT 3.1.1 broker that exists only during a game session. It keeps what the app
-//! sent and sends floats with a type byte, see docs/8-simrail.mdx.
+//! A game as the app sees it: an MQTT 3.1.1 broker that exists only during a game session. It keeps what the app sent and sends
+//! floats with a type byte, see docs/8-simrail.mdx. It takes them with that byte, as `MaSzyna`, and without it, as `SimRail`.
 use std::collections::HashMap;
 use std::io::{ErrorKind, Read, Write};
 use std::net::{Shutdown, TcpListener, TcpStream};
@@ -12,6 +12,8 @@ struct Sent {
     at: Instant,
     topic: String,
     value: f32,
+    /// It came with the byte of its type.
+    typed: bool,
 }
 
 #[derive(Default)]
@@ -173,6 +175,14 @@ impl Game {
             .map(|r| r.value)
     }
 
+    /// Whether every value on this topic had the byte of its type, `None` when some had it and some not.
+    pub fn typed(&self, topic: &str) -> Option<bool> {
+        let s = lock(&self.session);
+        let mut all = s.received.iter().filter(|r| r.topic == topic);
+        let typed = all.next()?.typed;
+        all.all(|r| r.typed == typed).then_some(typed)
+    }
+
     /// Values the game got on this topic since `from`.
     pub fn since(&self, from: Instant, topic: &str) -> Vec<f32> {
         let s = lock(&self.session);
@@ -320,8 +330,10 @@ impl Drop for Game {
 impl Session {
     fn publish(&mut self, packet: &Packet) {
         let Text { text: topic, end } = packet.text(0);
-        let Some(value) = packet.body[end..].first_chunk().copied() else {
-            panic!("{topic} is no raw float");
+        let (typed, value) = match packet.body[end..] {
+            [a, b, c, d] => (false, [a, b, c, d]),
+            [1, a, b, c, d] => (true, [a, b, c, d]),
+            _ => panic!("{topic} is no float"),
         };
         let value = f32::from_le_bytes(value);
         if value > 0.0 && self.forbidden.as_ref() == Some(&topic) {
@@ -334,6 +346,7 @@ impl Session {
             at: Instant::now(),
             topic,
             value,
+            typed,
         });
     }
 

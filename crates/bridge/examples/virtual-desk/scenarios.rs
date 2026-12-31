@@ -1852,7 +1852,7 @@ fn another_game() -> String {
     let port = w.game.port();
     // A file of the user counts more than the bundled one: here SimRail does not have its own port either.
     for game in [
-        serde_json::json!({"id": "invented", "name": "Invented", "port": port, "cabTopic": SESSION}),
+        serde_json::json!({"id": "invented", "name": "Invented", "port": port, "cabTopic": SESSION, "typedValues": true}),
         serde_json::json!({"id": "simrail", "name": "SimRail", "port": port}),
     ] {
         let file = format!("games/{}.json", game["id"].as_str().unwrap());
@@ -1901,6 +1901,9 @@ fn another_game() -> String {
     w.game.expect(&handle, 0.0, 1000);
     w.app.wait_game();
     w.game.stays(HANDLE, 0.0, 500);
+    // Each game got its values as it reads them.
+    let typed = [&handle, HANDLE].map(|t| w.game.typed(t));
+    assert_eq!(typed, [Some(true), Some(false)]);
     w.desk.check();
     String::new()
 }
