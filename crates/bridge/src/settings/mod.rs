@@ -4,13 +4,19 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 
 use crate::error::{BridgeError, Result};
-use crate::models::AxisCalibration;
+use crate::models::{AxisCalibration, SIMRAIL};
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct UserSettings {
     #[serde(default)]
     pub last_profile: Option<String>,
+    /// The id of the chosen game, None for SimRail.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub game: Option<String>,
+    /// The last vehicle in each other game. Older versions of the app know only SimRail and `last_profile`.
+    #[serde(default, skip_serializing_if = "HashMap::is_empty")]
+    pub last_vehicles: HashMap<String, String>,
     #[serde(default)]
     pub last_serial: Option<SerialConfig>,
     /// Whether to auto-connect to last serial port on launch.
@@ -45,6 +51,24 @@ pub struct SerialConfig {
 }
 
 impl UserSettings {
+    pub fn last_vehicle(&self, game: &str) -> Option<&String> {
+        if game == SIMRAIL {
+            self.last_profile.as_ref()
+        } else {
+            self.last_vehicles.get(game)
+        }
+    }
+
+    pub fn set_last_vehicle(&mut self, game: &str, name: Option<String>) {
+        if game == SIMRAIL {
+            self.last_profile = name;
+        } else if let Some(name) = name {
+            self.last_vehicles.insert(game.to_owned(), name);
+        } else {
+            self.last_vehicles.remove(game);
+        }
+    }
+
     /// The stored stops of a lever in a vehicle.
     pub fn calibration_for(&self, profile: &str, axis_index: u8) -> Option<&AxisCalibration> {
         self.calibrations.get(profile)?.get(&axis_index.to_string())

@@ -6,6 +6,7 @@ use std::sync::{Arc, MutexGuard};
 use std::time::Duration;
 
 use cab_bridge::commands::{bridge, profile, serial};
+use cab_bridge::models::Game;
 use cab_bridge::profile::ProfileDirs;
 use cab_bridge::serial::reader::Link;
 use cab_bridge::serial::wifi::WifiStream;
@@ -32,7 +33,10 @@ impl App {
             .join(format!("settings-{}-{game_port}", std::process::id()));
         std::fs::create_dir_all(&settings).unwrap();
         let state = AppState {
-            mqtt_port: game_port,
+            game: Game {
+                port: game_port,
+                ..Default::default()
+            },
             profile_dirs: ProfileDirs {
                 user: settings.join("profiles"),
                 bundled: cab_bridge::profile::profiles_dir(),

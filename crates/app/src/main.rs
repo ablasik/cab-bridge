@@ -55,7 +55,7 @@ mod viewport;
 mod virtual_desk;
 mod widgets;
 
-use crate::i18n::Value;
+use crate::i18n::{Value, format};
 use std::time::{Duration, Instant};
 
 use cab_bridge_diagnostics::{EventId, Log, Started};
@@ -287,8 +287,12 @@ impl App {
         settings |= item(
             ui,
             Lucide::Activity,
-            if v.game { "SimRail" } else { tr("No SimRail") },
-            game_text(v),
+            if v.game {
+                &v.chosen_game.name
+            } else {
+                tr("No game")
+            },
+            &game_text(v),
             state(v.game),
             false,
         );
@@ -502,11 +506,12 @@ impl App {
     }
 }
 
-fn game_text(v: &View) -> &'static str {
+fn game_text(v: &View) -> String {
+    let name = [Value::new("game", &v.chosen_game.name)];
     if v.game {
-        tr("SimRail connected")
+        format("{game} connected", &name)
     } else {
-        tr("SimRail not connected")
+        format("{game} not connected", &name)
     }
 }
 

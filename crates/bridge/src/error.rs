@@ -59,6 +59,11 @@ pub enum BridgeError {
     NoProfile(String),
     #[error("A profile named '{0}' already exists")]
     ProfileExists(String),
+    #[error("There is no game '{0}'")]
+    NoGame(String),
+    /// The controls would reach a game that does not know them.
+    #[error("Profile '{0}' belongs to another game")]
+    OtherGame(String),
     #[error("A bundled profile cannot be deleted")]
     Bundled,
     #[error("Faults in the profile: {}", listed(.0))]
@@ -256,6 +261,8 @@ pub enum Fault {
 pub enum Doubt {
     #[error("Stepped axis '{0}' has no stepLabels")]
     NoStepLabels(String),
+    #[error("No lever has the role 'drive', so nothing holds the power back")]
+    NoDrive,
     #[error("'{0}' has no MQTT topic")]
     NoTopic(String),
     #[error("'{name}' needs a full MQTT topic (category/field), found '{topic}'")]

@@ -1,9 +1,11 @@
 //! One function per scenario. Each starts its own desk, app and game, panics on a failure and returns what it measured.
+use std::collections::HashMap;
 use std::fmt::Write as _;
 use std::io::{Read, Write};
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
+use cab_bridge::commands::{game as games, profile};
 use cab_bridge::models::ControllerProfile;
 
 use crate::app::App;
@@ -17,6 +19,7 @@ pub type Scenario = fn() -> String;
 pub const ALL: &[(&str, Scenario)] = &[
     ("long-run", long_run),
     ("vehicles", vehicles),
+    ("another-game", another_game),
     ("damaged-frames", damaged_frames),
     ("sensor-failure", sensor_failure),
     ("drive", drive),
@@ -1796,6 +1799,99 @@ fn damaged_frames() -> String {
     w.done(String::new())
 }
 
+/// A game that the program was not written for: two files, with names of its own for everything. It tells itself which cab the
+/// driver is in.
+fn another_game() -> String {
+    const SESSION: &str = "invented/session";
+    let mut w = world();
+    let folder = w.app.settings.join("profiles");
+    std::fs::create_dir_all(folder.join("games")).unwrap();
+    let port = w.game.port();
+    // A file of the user counts more than the bundled one: here SimRail does not have its own port either.
+    for game in [
+        serde_json::json!({"id": "invented", "name": "Invented", "port": port, "cabTopic": SESSION}),
+        serde_json::json!({"id": "simrail", "name": "SimRail", "port": port}),
+    ] {
+        let file = format!("games/{}.json", game["id"].as_str().unwrap());
+        std::fs::write(folder.join(file), game.to_string()).unwrap();
+    }
+    let from = cab_bridge::profile::profiles_dir().join("impuls2-desk.json");
+    let mut vehicle = serde_json::from_str(&std::fs::read_to_string(from).unwrap()).unwrap();
+    rename_topics(&mut vehicle, &mut HashMap::new());
+    (vehicle["game"], vehicle["name"]) = ("invented".into(), "invented-desk".into());
+    std::fs::write(folder.join("invented.json"), vehicle.to_string()).unwrap();
+    let vehicle: ControllerProfile = serde_json::from_value(vehicle).unwrap();
+    let handle = vehicle.axes[0].mqtt_topic.clone();
+    let stop = vehicle.buttons.iter().find(|b| b.index == 9).unwrap();
+
+    w.full_power();
+    let bridge = &w.app.bridge;
+    assert!(games::set_game("invented", bridge).unwrap().is_none());
+    // The old game lost its power, and its vehicles do not fit any more.
+    w.game.expect(HANDLE, 0.0, 1000);
+    let mine: Vec<_> = profile::list_profiles(bridge)
+        .into_iter()
+        .map(|p| p.name)
+        .collect();
+    assert_eq!(mine, ["invented-desk"]);
+    assert!(profile::set_active_profile("impuls2-desk", bridge).is_err());
+    w.game.report(SESSION, 1.0);
+    w.app.choose("invented-desk");
+    w.app.wait_game();
+    w.game.expect(&handle, 0.0, 2000);
+    w.game.stays(&handle, 0.0, 1500);
+    w.desk.drive(0.0);
+    sleep(300);
+    w.desk.drive(1.0);
+    w.game.expect(&handle, 1.0, 1000);
+    // Another cab, changed with the keyboard: only the game knows.
+    w.game.report(SESSION, 2.0);
+    w.game.expect(&handle, 0.0, 1000);
+    w.game.stays(&handle, 0.0, 1500);
+    w.desk.emergency();
+    w.game.expect(&stop.mqtt_topic, stop.value_on as f32, 1000);
+    w.desk.drive(0.0);
+    sleep(300);
+    w.desk.drive(1.0);
+    w.game.expect(&handle, 1.0, 1000);
+    // Back again, with the vehicle of the last time.
+    let back = games::set_game("simrail", bridge).unwrap();
+    assert_eq!(back.unwrap().name, "impuls2-desk");
+    w.game.expect(&handle, 0.0, 1000);
+    w.app.wait_game();
+    w.game.stays(HANDLE, 0.0, 500);
+    w.desk.check();
+    String::new()
+}
+
+/// Gives every topic a name that says nothing.
+fn rename_topics(value: &mut serde_json::Value, names: &mut HashMap<String, String>) {
+    use serde_json::Value;
+    if let Value::Array(all) = value {
+        for v in all {
+            rename_topics(v, names);
+        }
+        return;
+    }
+    let Value::Object(fields) = value else { return };
+    for (key, inside) in fields {
+        if !["mqttTopic", "stateTopic", "offTopic", "also"].contains(&key.as_str()) {
+            rename_topics(inside, names);
+            continue;
+        }
+        let topics = if let Value::Array(all) = inside {
+            all.as_mut_slice()
+        } else {
+            std::slice::from_mut(inside)
+        };
+        for topic in topics {
+            let next = format!("invented/{}", names.len());
+            let old = topic.as_str().unwrap().to_owned();
+            *topic = names.entry(old).or_insert(next).clone().into();
+        }
+    }
+}
+
 /// Every bundled desk profile: a start in power, neutral, power, emergency brake, lost link.
 fn vehicles() -> String {
     let w = world();
@@ -1806,7 +1902,10 @@ fn vehicles() -> String {
     } = w;
     let mut count = 0;
     for entry in std::fs::read_dir(cab_bridge::profile::profiles_dir()).unwrap() {
-        let text = std::fs::read_to_string(entry.unwrap().path()).unwrap();
+        // The games are in a folder among them.
+        let Ok(text) = std::fs::read_to_string(entry.unwrap().path()) else {
+            continue;
+        };
         let Ok(profile) = serde_json::from_str::<ControllerProfile>(&text) else {
             continue;
         };

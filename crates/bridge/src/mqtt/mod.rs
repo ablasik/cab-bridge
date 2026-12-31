@@ -1,4 +1,4 @@
-//! SimRail MQTT client. Protocol notes: docs/8-simrail.mdx.
+//! MQTT client of the game. Protocol notes: docs/8-simrail.mdx.
 use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -52,6 +52,7 @@ pub fn restart(app: &Bridge) {
     s.drive_held.clear();
     s.given_power.clear();
     s.resend_levers = None;
+    s.reported_cab = None;
     s.simulator_state = SimulatorState::default();
     emit_connected(app, false);
     emit_state(app, &s.simulator_state);
@@ -60,7 +61,7 @@ pub fn restart(app: &Bridge) {
     if s.bridge_mode != BridgeMode::Mqtt {
         return;
     }
-    let mut options = MqttOptions::new("cab-bridge", HOST, s.mqtt_port);
+    let mut options = MqttOptions::new("cab-bridge", HOST, s.game.port);
     options.set_keep_alive(Duration::from_secs(5));
     let (client, connection) = Client::new(options, 256);
     let cancel = Arc::new(AtomicBool::new(false));
@@ -110,11 +111,9 @@ fn run(app: &Bridge, client: &Client, mut connection: rumqttc::Connection, cance
         match event {
             Ok(Event::Incoming(Packet::ConnAck(_))) => broker_connected(app, &mut s, client),
             Ok(Event::Incoming(Packet::Publish(message))) => {
-                let Some(value) = decode(&message.payload) else {
-                    continue;
-                };
-                reported(&mut s, message.topic, value);
-                emit_state(app, &s.simulator_state);
+                if heard(&mut s, message.topic, &message.payload) {
+                    emit_state(app, &s.simulator_state);
+                }
             }
             Ok(_) => {}
             Err(e) => {
@@ -131,8 +130,12 @@ fn run(app: &Bridge, client: &Client, mut connection: rumqttc::Connection, cance
 
 /// Listens for what the profile asks for and starts with the levers.
 fn broker_connected(app: &Bridge, s: &mut AppState, client: &Client) {
-    tracing::info!("Connected to the SimRail MQTT broker");
-    let topics = s.active_profile.as_ref().map_or_default(subscriptions);
+    tracing::info!(game = %s.game.id, "Connected to the MQTT broker of the game");
+    let mut topics = s.active_profile.as_ref().map_or_default(subscriptions);
+    if !s.game.cab_topic.is_empty() {
+        let cab = SubscribeFilter::new(s.game.cab_topic.clone(), QoS::AtMostOnce);
+        topics.push(cab);
+    }
     if !topics.is_empty()
         && let Err(e) = client.try_subscribe_many(topics)
     {
@@ -144,11 +147,38 @@ fn broker_connected(app: &Bridge, s: &mut AppState, client: &Client) {
 
 fn connection_lost(app: &Bridge, s: &mut AppState, connection: &mut rumqttc::Connection) {
     s.mqtt_connected = false;
+    s.reported_cab = None;
     // What was sent since the connection broke would be the first the game hears after the next one.
     connection.eventloop.clean();
     emit_connected(app, false);
     s.simulator_state = SimulatorState::default();
     emit_state(app, &s.simulator_state);
+}
+
+/// Takes a message of the game. True when it changes what the desk shows.
+fn heard(s: &mut AppState, topic: String, payload: &[u8]) -> bool {
+    if !topic.is_empty() && topic == s.game.cab_topic {
+        cab_reported(s, payload);
+    }
+    if payload.is_empty() {
+        // The value is gone, as with a gauge that the new vehicle does not have.
+        let lamp = s.simulator_state.lamps.remove(&topic).is_some();
+        return s.simulator_state.gauges.remove(&topic).is_some() || lamp;
+    }
+    let Some(value) = decode(payload) else {
+        return false;
+    };
+    reported(s, topic, value);
+    true
+}
+
+/// The game told which cab the driver is in, in its own words: only a change counts. The lamps and gauges stay, because the
+/// game sends only what is different in the other cab.
+fn cab_reported(s: &mut AppState, payload: &[u8]) {
+    if s.reported_cab.as_deref() != Some(payload) {
+        s.reported_cab = Some(payload.to_vec());
+        cab_changed(s);
+    }
 }
 
 /// The game told a value: for a gauge, and for a lamp that is lit above its threshold.
@@ -1364,6 +1394,44 @@ mod tests {
         ));
         link_lost(&mut s);
         assert_eq!(s.mqtt_sent.get("physics_input_general/main_brake"), None);
+    }
+
+    #[test]
+    fn a_game_that_reports_another_cab_takes_the_power_until_zero() {
+        let (mut s, _connection) = playing("impuls2-desk");
+        s.game.cab_topic = "vehicle/session".into();
+        let tell = |s: &mut AppState, payload: &[u8]| {
+            heard(s, "vehicle/session".into(), payload);
+            publish(s, &frame(16383, 0));
+            s.mqtt_sent["physics_input_impuls/drive_handle"]
+        };
+        let drive = |s: &mut AppState| {
+            publish(s, &frame(8192, 0));
+            publish(s, &frame(16383, 0));
+        };
+        // Any other value counts, also a smaller one, a text and none at all.
+        for payload in [&b"\x01\0\0\x80\x3f"[..], b"\x01\0\0\0\0", b"EU07", b""] {
+            drive(&mut s);
+            assert_eq!(tell(&mut s, payload), 0.0, "{payload:?}");
+            drive(&mut s);
+            assert_eq!(tell(&mut s, payload), 1.0, "the same again: {payload:?}");
+        }
+    }
+
+    #[test]
+    fn values_that_are_gone_are_not_shown_any_more() {
+        let (mut s, _connection) = playing("impuls2-desk");
+        s.game.cab_topic = "vehicle/session".into();
+        let shp = "physics_output_impuls/shp";
+        let on = b"\x01\0\0\x80\x3f";
+        let lit = |s: &AppState| s.simulator_state.lamps.get(shp).copied();
+        assert!(heard(&mut s, shp.into(), on));
+        // MaSzyna sends a lamp that is lit in the other cab too only once.
+        heard(&mut s, "vehicle/session".into(), b"1");
+        heard(&mut s, "vehicle/session".into(), b"2");
+        assert_eq!(lit(&s), Some(true));
+        assert!(heard(&mut s, shp.into(), b""));
+        assert_eq!(lit(&s), None);
     }
 
     /// What every desk needs to stop, whatever the vehicle calls it.

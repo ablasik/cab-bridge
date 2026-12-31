@@ -40,6 +40,8 @@ struct Editing {
 /// Lets go of a momentary function.
 struct Release {
     at: Instant,
+    /// The id of its game: another one does not know the topic.
+    game: String,
     command: Command,
 }
 
@@ -165,6 +167,7 @@ impl ScreenMenu {
                 if control.control_type == ControlType::Momentary {
                     let release = Release {
                         at: now + PULSE,
+                        game: profile.game.clone(),
                         command: command(control, 0)?,
                     };
                     self.releases.push(release);
@@ -177,9 +180,10 @@ impl ScreenMenu {
         None
     }
 
-    /// Momentary functions whose time is up.
-    pub fn take_releases(&mut self, now: Instant) -> Vec<Command> {
+    /// Momentary functions whose time is up, in the game that runs.
+    pub fn take_releases(&mut self, now: Instant, game: &str) -> Vec<Command> {
         let due = self.releases.extract_if(.., |release| now >= release.at);
+        let due = due.filter(|release| release.game == game);
         due.map(|release| release.command).collect()
     }
 }
@@ -288,9 +292,21 @@ mod tests {
         assert_eq!(m.lines(&p)[1], "$M,1,p,1,,Decouple");
         let sent = m.handle(event(1, ScreenAction::Press), &p, now);
         assert_eq!(sent, Some(send("a/Decouple", 1.0)));
-        assert_eq!(m.take_releases(now), []);
-        assert_eq!(m.take_releases(now + PULSE), [send("a/Decouple", 0.0)]);
-        assert_eq!(m.take_releases(now + PULSE), []);
+        assert_eq!(m.take_releases(now, "simrail"), []);
+        assert_eq!(
+            m.take_releases(now + PULSE, "simrail"),
+            [send("a/Decouple", 0.0)]
+        );
+        assert_eq!(m.take_releases(now + PULSE, "simrail"), []);
+    }
+
+    /// The game was changed within the pulse.
+    #[test]
+    fn another_game_gets_no_release_of_the_old_one() {
+        let (mut m, p, now) = (ScreenMenu::default(), profile(), Instant::now());
+        assert!(m.handle(event(1, ScreenAction::Press), &p, now).is_some());
+        assert_eq!(m.take_releases(now + PULSE, "other"), []);
+        assert_eq!(m.take_releases(now + PULSE, "simrail"), []);
     }
 
     #[test]

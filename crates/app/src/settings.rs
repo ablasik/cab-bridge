@@ -107,10 +107,12 @@ impl Settings {
                 cx.prefs.values.language = Some(language);
             }
         });
-        let hint = tr("Needs External input in the control options of the game.");
-        kit::setting_row(ui, None, tr("Send to SimRail"), Some(hint), |ui| {
+        chosen_game(ui, cx);
+        let texts = cx.v.chosen_game.texts(cab_bridge_ui::text::language());
+        let hint = texts.map(|t| t.option.as_str()).filter(|t| !t.is_empty());
+        kit::setting_row(ui, None, tr("Send to the game"), hint, |ui| {
             let mut on = bridge::get_bridge_mode(cx.link.bridge()) == BridgeMode::Mqtt;
-            if kit::switch(ui, tr("Send to SimRail"), &mut on).changed() {
+            if kit::switch(ui, tr("Send to the game"), &mut on).changed() {
                 let mode = if on {
                     BridgeMode::Mqtt
                 } else {
@@ -247,6 +249,31 @@ impl Settings {
             done
         });
     }
+}
+
+/// Only with a second game there is something to choose.
+fn chosen_game(ui: &mut Ui, cx: &Cx<'_>) {
+    let games = &cx.v.games;
+    if games.len() < 2 {
+        return;
+    }
+    // The changes belong to a vehicle of the old game.
+    let free = !cx.draft.dirty();
+    let hint = (!free).then(|| tr("Save or discard the changes of the vehicle first."));
+    kit::setting_row(ui, None, tr("Game"), hint, |ui| {
+        let id = &cx.v.chosen_game.id;
+        let was = games.iter().position(|g| g.id == *id).unwrap_or(0);
+        let mut chosen = was;
+        let names: Vec<_> = games.iter().map(|g| g.name.as_str()).collect();
+        ui.add_enabled_ui(free, |ui| {
+            kit::named_dropdown(ui, "game", tr("Game"), &mut chosen, &names);
+        });
+        if chosen != was
+            && let Some(game) = games.get(chosen)
+        {
+            cx.link.choose_game(game.id.clone());
+        }
+    });
 }
 
 fn virtual_desk(ui: &mut Ui, cx: &mut Cx<'_>) {

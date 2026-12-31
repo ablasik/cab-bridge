@@ -231,6 +231,10 @@ mod tests {
         let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/../../profiles");
         for file in std::fs::read_dir(folder).unwrap() {
             let path = file.unwrap().path();
+            // The games are in a folder among them.
+            if path.is_dir() {
+                continue;
+            }
             let name = path.file_stem().unwrap().to_string_lossy().into_owned();
             let v = View {
                 profile: Some(serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap()),

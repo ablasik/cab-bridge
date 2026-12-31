@@ -7,6 +7,8 @@ use crate::state::Bridge;
 /// Where the profiles are and which language their names are wanted in.
 struct Library {
     dirs: ProfileDirs,
+    /// The id of the chosen game.
+    game: String,
     language: Language,
 }
 
@@ -14,6 +16,7 @@ fn library(app: &Bridge) -> Library {
     let s = app.lock();
     Library {
         dirs: s.profile_dirs.clone(),
+        game: s.game.id.clone(),
         language: s.language,
     }
 }
@@ -30,26 +33,37 @@ pub fn localize_profile(profile_data: ControllerProfile, app: &Bridge) -> Contro
     profile_data.localized(library(app).language.id())
 }
 
-/// An unreadable profile is left out.
+/// The vehicles of the chosen game. An unreadable profile is left out.
 pub fn list_profiles(app: &Bridge) -> Vec<ProfileSummary> {
-    let Library { dirs, language } = library(app);
-    profile::list_profiles(&dirs, language.id())
+    let Library {
+        dirs,
+        game,
+        language,
+    } = library(app);
+    profile::list_profiles(&dirs, &game, language.id())
 }
 
 /// # Errors
 ///
 /// Fails when there is no readable profile of this name.
 pub fn load_profile(name: &str, app: &Bridge) -> Result<ControllerProfile> {
-    let Library { dirs, language } = library(app);
+    let Library { dirs, language, .. } = library(app);
     Ok(profile::load_profile_by_name(&dirs, name)?.localized(language.id()))
 }
 
 /// # Errors
 ///
-/// Fails when there is no readable profile of this name, or it has faults.
+/// Fails when there is no readable profile of this name, it has faults, or it is for another game.
 pub fn set_active_profile(name: &str, app: &Bridge) -> Result<ControllerProfile> {
-    let Library { dirs, language } = library(app);
+    let Library {
+        dirs,
+        game,
+        language,
+    } = library(app);
     let p = profile::load_profile_by_name(&dirs, name)?;
+    if p.game != game {
+        return Err(BridgeError::OtherGame(p.name));
+    }
     // A JSON file may have changed outside the editor. Keep the current vehicle on failure.
     ensure_valid(&p)?;
     let p = p.localized(language.id());
@@ -61,7 +75,8 @@ pub fn set_active_profile(name: &str, app: &Bridge) -> Result<ControllerProfile>
     s.mqtt_connected = false;
     s.stepped_last_step.clear();
     s.active_profile = Some(p.clone());
-    s.user_settings.last_profile = Some(name.to_owned());
+    s.user_settings
+        .set_last_vehicle(&game, Some(name.to_owned()));
     s.try_save_settings();
     drop(s);
     mqtt::restart(app);
@@ -75,7 +90,7 @@ pub fn get_active_profile(app: &Bridge) -> Option<ControllerProfile> {
 
 pub fn get_last_profile(app: &Bridge) -> Option<String> {
     let s = app.lock();
-    s.user_settings.last_profile.clone()
+    s.user_settings.last_vehicle(&s.game.id).cloned()
 }
 
 fn ensure_valid(profile: &ControllerProfile) -> Result {
@@ -140,7 +155,8 @@ pub fn delete_profile(name: &str, app: &Bridge) -> Result {
         mqtt::link_lost(&mut s);
         s.mqtt_connected = false;
         s.active_profile = None;
-        s.user_settings.last_profile = None;
+        let game = s.game.id.clone();
+        s.user_settings.set_last_vehicle(&game, None);
         s.try_save_settings();
         drop(s);
         mqtt::restart(app);
@@ -156,7 +172,7 @@ pub fn duplicate_profile(
     new_name: String,
     app: &Bridge,
 ) -> Result<ControllerProfile> {
-    let Library { dirs, language } = library(app);
+    let Library { dirs, language, .. } = library(app);
     let mut p = profile::load_profile_by_name(&dirs, source_name)?;
     p.name = new_name;
     profile::store(&dirs, &p, None)?;
@@ -183,7 +199,7 @@ pub fn validate_profile(profile_data: &ControllerProfile) -> profile::Validation
 pub fn import_profile(path: &str, app: &Bridge) -> Result<ControllerProfile> {
     let mut p = profile::load_profile_from_path(std::path::Path::new(path))?;
     ensure_valid(&p)?;
-    let Library { dirs, language } = library(app);
+    let Library { dirs, language, .. } = library(app);
     p.name = profile::free_name(&dirs, &p.name);
     profile::store(&dirs, &p, None)?;
     Ok(p.localized(language.id()))

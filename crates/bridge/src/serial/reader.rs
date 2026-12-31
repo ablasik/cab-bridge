@@ -500,7 +500,7 @@ impl SerialReader {
         s.controller_state = state.clone();
         mqtt::publish(&mut s, &state);
         if s.mqtt_connected {
-            for Command { topic, value } in self.screen.menu.take_releases(now) {
+            for Command { topic, value } in self.screen.menu.take_releases(now, &s.game.id) {
                 mqtt::send(&mut s, &topic, value);
             }
         } else {
@@ -531,7 +531,10 @@ impl SerialReader {
             mqtt::link_lost(&mut s);
         }
         // Functions pressed on the screen would stay pressed without the next frame.
-        let pressed = self.screen.menu.take_releases((self.now)() + Self::SILENCE);
+        let pressed = self
+            .screen
+            .menu
+            .take_releases((self.now)() + Self::SILENCE, &s.game.id);
         for Command { topic, value } in pressed {
             mqtt::send(&mut s, &topic, value);
         }

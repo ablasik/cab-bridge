@@ -5,11 +5,11 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, Weak, mpsc};
 use std::time::{Duration, Instant};
 
-use cab_bridge::commands::{controller as desk, profile, serial};
+use cab_bridge::commands::{controller as desk, game, profile, serial};
 use cab_bridge::error::{BridgeError, Result};
 use cab_bridge::events::Event;
 use cab_bridge::models::{
-    ControllerProfile, ControllerState, Language, ProfileSummary, SimulatorState,
+    ControllerProfile, ControllerState, Game, Language, ProfileSummary, SimulatorState,
 };
 use cab_bridge::serial::wifi;
 use cab_bridge::settings::BridgeMode;
@@ -64,6 +64,9 @@ pub struct View {
     /// The open port.
     pub port: Option<String>,
     pub game: bool,
+    /// The chosen game, and all there are.
+    pub chosen_game: Game,
+    pub games: Vec<Game>,
     /// A lost connection is being looked for.
     pub reconnecting: bool,
     /// Which loss that is: tries for an older one stop.
@@ -139,7 +142,11 @@ fn lock(view: &Mutex<View>) -> MutexGuard<'_, View> {
 impl Link {
     /// `repaint` wakes the window up.
     pub fn new(bridge: Bridge, repaint: impl Fn() + Send + Sync + 'static) -> Self {
-        let view = Arc::new(Mutex::new(View::default()));
+        let view = Arc::new(Mutex::new(View {
+            chosen_game: game::get_game(&bridge),
+            games: game::list_games(&bridge),
+            ..Default::default()
+        }));
         let repaint = Arc::new(repaint);
         let (jobs, work) = mpsc::channel::<Job>();
         let jobs = Arc::new(jobs);
@@ -295,6 +302,28 @@ impl Link {
         self.run(move |bridge| {
             let active = profile::set_active_profile(&name, bridge)?;
             lock(&view).profile = Some(active);
+            Ok(())
+        });
+    }
+
+    /// Another game, with its last vehicle or its only one.
+    pub fn choose_game(&self, id: String) {
+        let view = Arc::clone(&self.view);
+        self.run(move |bridge| {
+            let last = game::set_game(&id, bridge)?;
+            let profiles = profile::list_profiles(bridge);
+            let only = match profiles.as_slice() {
+                [only] if last.is_none() => Some(only.name.clone()),
+                _ => None,
+            };
+            {
+                let mut v = lock(&view);
+                (v.chosen_game, v.profile, v.profiles) = (game::get_game(bridge), last, profiles);
+            }
+            if let Some(name) = only {
+                let active = profile::set_active_profile(&name, bridge)?;
+                lock(&view).profile = Some(active);
+            }
             Ok(())
         });
     }

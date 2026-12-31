@@ -352,7 +352,7 @@ fn ready(ui: &mut egui::Ui, cx: &mut Cx<'_>) {
     };
     let hint = step
         .as_ref()
-        .map_or_else(|| tr("All set. You can drive."), |s| s.text);
+        .map_or_else(|| tr("All set. You can drive."), |s| &*s.text);
     kit::status_title(ui, picture, color, title, hint);
     if let Some(action) = step.and_then(|s| s.action) {
         let clicked = kit::button(ui, action.label(), kit::Button::Primary).clicked();

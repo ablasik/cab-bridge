@@ -475,6 +475,7 @@ while the lever looks for its zero. The motor chip aligns its motor in 0.05 s an
 | `checksum`                                  | a million damaged frames through the parser of the app, without a desk                                  |
 | `damaged-frames`                            | lost, changed and random bytes in every read, then in every third                                       |
 | `vehicles`                                  | start, power, emergency brake and lost link with all 11 desk profiles                                   |
+| `another-game`                              | an invented game from two files, with names of its own: chosen in power, another cab, and back again    |
 | `press-in-a-gap`                            | the menu knob is pushed while the Wi-Fi takes nothing                                                   |
 | `press-in-a-long-stall`                     | the menu knob is used while core 0 stands still for seconds                                             |
 | `press-in-a-long-gap`, `frozen-app`         | presses while the link is away or the app hangs for more than a second                                  |
@@ -493,6 +494,22 @@ On the simulated hardware, so only an order of magnitude for the real one:
 - A button reaches the game after about 20 ms, which is the debounce time.
 - The emergency brake reaches the game 30 ms after a pull from full power to the end of the travel.
 - After the Wi-Fi is back the controller joins again within 15 s, its retry time.
+
+### Another game
+
+A game is data: one file for the game and one profile for each vehicle. The app needs no change for a train simulator that has an MQTT broker on the same computer and writes its values like [SimRail](8-simrail.mdx). With more than one game the page Settings offers the choice, and the page Vehicles shows only the vehicles of the chosen one.
+
+The files of the games are in `profiles/games`, and in the folder `profiles/games` of the user, which counts more. The app reads them when it starts:
+
+| Field      | What it is                                                                                                            |
+| ---------- | --------------------------------------------------------------------------------------------------------------------- |
+| `id`       | profiles name it with `game`. A profile without it is for `simrail`                                                    |
+| `name`     | what the window calls the game                                                                                        |
+| `port`     | the port of its broker                                                                                                |
+| `cabTopic` | a topic whose value changes with every other cab or vehicle. The app then holds the power back and sends the levers again. Leave it out when the game does not tell |
+| `texts`    | by language: `start`, how to start the game so that the app can connect, and `option`, the option that it needs        |
+
+An empty message on a topic means that its value is gone: the lamp or the gauge goes away. The others stay in another cab, so the game has to send only what is different there.
 
 ### Roles in a vehicle profile
 

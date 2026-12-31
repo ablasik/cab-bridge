@@ -2,7 +2,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use crate::error::{BridgeError, Result};
-use crate::models::{ControllerProfile, ProfileSummary};
+use crate::models::{ControllerProfile, Game, ProfileSummary};
 
 /// Resolves the profiles directory relative to the executable (dev fallback).
 /// An installed app has them in its own folder.
@@ -62,10 +62,50 @@ fn profiles_in(dir: &Path) -> Vec<Stored> {
     found
 }
 
-pub fn list_profiles(dirs: &ProfileDirs, language: &str) -> Vec<ProfileSummary> {
+/// The games with a file, by name. One of the user hides a bundled one with the same id.
+pub fn list_games(dirs: &ProfileDirs) -> Vec<Game> {
+    let folders = [&dirs.user, &dirs.bundled].map(|dir| fs::read_dir(dir.join("games")));
+    let files = folders.into_iter().flatten().flatten().flatten();
+    let mut games: Vec<Game> = Vec::new();
+    // At the end, for an installation that lost its file.
+    for game in files
+        .filter_map(|f| read_game(&f.path()))
+        .chain([Game::default()])
+    {
+        if games.iter().all(|g| g.id != game.id) {
+            games.push(game);
+        }
+    }
+    games.sort_by(|a, b| a.name.cmp(&b.name));
+    games
+}
+
+/// None for another file, and for a game that the app cannot use.
+fn read_game(path: &Path) -> Option<Game> {
+    if path.extension().is_none_or(|ext| ext != "json") {
+        return None;
+    }
+    let read = read_json::<Game>(path);
+    let read = read.inspect_err(|e| {
+        tracing::warn!(cause = %e.full(), "An unreadable game is left out");
+    });
+    let game = read.ok()?;
+    let Some(fault) = game.fault() else {
+        return Some(game);
+    };
+    tracing::warn!(cause = %fault, game = %game.id, "A game is left out");
+    None
+}
+
+pub fn list_profiles(dirs: &ProfileDirs, game: &str, language: &str) -> Vec<ProfileSummary> {
     let mut summaries: Vec<ProfileSummary> = Vec::new();
-    let own = profiles_in(&dirs.user);
-    let bundled = profiles_in(&dirs.bundled);
+    let of_game = |dir| {
+        let mut all = profiles_in(dir);
+        all.retain(|s| s.profile.game == game);
+        all
+    };
+    let own = of_game(&dirs.user);
+    let bundled = of_game(&dirs.bundled);
     let has = |list: &[Stored], name: &str| list.iter().any(|s| s.profile.name == name);
     for Stored { profile, .. } in own.iter().chain(&bundled) {
         if summaries.iter().any(|s| s.name == profile.name) {
@@ -103,6 +143,10 @@ pub fn load_profile_by_name(dirs: &ProfileDirs, name: &str) -> Result<Controller
 ///
 /// Fails when the file cannot be read or is no profile.
 pub fn load_profile_from_path(path: &Path) -> Result<ControllerProfile> {
+    read_json(path)
+}
+
+fn read_json<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T> {
     let content = fs::read_to_string(path).map_err(|source| BridgeError::Read {
         path: path.into(),
         source,
@@ -191,6 +235,52 @@ fn free_path(dir: &Path, name: &str) -> PathBuf {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::models::SIMRAIL;
+
+    #[test]
+    fn games_come_from_files_and_simrail_is_always_there() {
+        let root = std::env::temp_dir().join(format!("cabbridge-games-{}", std::process::id()));
+        let dirs = ProfileDirs {
+            user: root.join("user"),
+            bundled: root.join("bundled"),
+        };
+        let ids = || -> Vec<String> { list_games(&dirs).into_iter().map(|g| g.id).collect() };
+        assert_eq!(ids(), [SIMRAIL]);
+        let write = |dir: &Path, file: &str, json: &str| {
+            fs::create_dir_all(dir.join("games")).unwrap();
+            fs::write(dir.join("games").join(file), json).unwrap();
+        };
+        let simrail = include_str!("../../../../profiles/games/simrail.json");
+        write(&dirs.bundled, "simrail.json", simrail);
+        write(
+            &dirs.bundled,
+            "a.json",
+            r#"{"id": "a", "name": "A", "port": 1}"#,
+        );
+        write(
+            &dirs.user,
+            "a.json",
+            r#"{"id": "a", "name": "A", "port": 2}"#,
+        );
+        for (file, json) in [
+            ("damaged.json", "{"),
+            ("port.json", r#"{"id": "b", "name": "B", "port": 0}"#),
+            (
+                "all.json",
+                r##"{"id": "c", "name": "C", "port": 1, "cabTopic": "#"}"##,
+            ),
+        ] {
+            write(&dirs.user, file, json);
+        }
+        assert_eq!(ids(), ["a", SIMRAIL]);
+        assert_eq!(list_games(&dirs)[0].port, 2);
+        // What stands in for a lost file is the same game.
+        let bundled = list_games(&dirs).remove(1);
+        assert!(bundled.texts("de").is_some_and(|t| !t.start.is_empty()));
+        let texts = std::collections::BTreeMap::default();
+        assert_eq!(Game { texts, ..bundled }, Game::default());
+        fs::remove_dir_all(&root).unwrap();
+    }
 
     #[test]
     fn an_edited_copy_hides_the_bundled_profile() {
@@ -210,7 +300,7 @@ mod tests {
         save_profile(&dirs, &edited).unwrap();
         save_profile(&dirs, &edited).unwrap();
         assert_eq!(load().locomotive, "Mine");
-        let list = list_profiles(&dirs, "pl");
+        let list = list_profiles(&dirs, SIMRAIL, "pl");
         assert!(list.len() == 1 && list[0].changed);
 
         let named = |name: &str| ControllerProfile {
@@ -219,7 +309,7 @@ mod tests {
         };
         save_profile(&dirs, &named("A b")).unwrap();
         save_profile(&dirs, &named("A-b")).unwrap();
-        assert_eq!(list_profiles(&dirs, "en").len(), 3);
+        assert_eq!(list_profiles(&dirs, SIMRAIL, "en").len(), 3);
 
         // Another profile is never replaced, a rename leaves one file.
         assert!(store(&dirs, &named("A b"), None).is_err());
@@ -227,11 +317,15 @@ mod tests {
         assert_eq!(free_name(&dirs, "A b"), "A b-2");
         store(&dirs, &named("C"), Some("A-b")).unwrap();
         assert!(exists(&dirs, "C") && !exists(&dirs, "A-b"));
-        assert_eq!(list_profiles(&dirs, "en").len(), 3);
+        assert_eq!(list_profiles(&dirs, SIMRAIL, "en").len(), 3);
 
         delete_profile(&dirs, "impuls2").unwrap();
         assert_eq!(load().locomotive, original);
-        assert!(list_profiles(&dirs, "en").iter().all(|p| !p.changed));
+        assert!(
+            list_profiles(&dirs, SIMRAIL, "en")
+                .iter()
+                .all(|p| !p.changed)
+        );
         assert!(delete_profile(&dirs, "impuls2").is_err());
         fs::remove_dir_all(&root).unwrap();
     }
