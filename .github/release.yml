@@ -1,0 +1,33 @@
+# How GitHub groups the pull requests in the notes of a release. One with several labels stands under the first that fits,
+# so what a driver looks for comes first.
+changelog:
+    exclude:
+        labels: [duplicate, invalid, wontfix]
+    categories:
+        - title: Vehicles and games
+          labels: ['area:profiles']
+        # Dependabot also changes files of the app and the firmware.
+        - title: App
+          labels: ['area:app', 'area:scene']
+          exclude:
+              labels: [dependencies]
+        - title: Haptics
+          labels: ['area:haptics']
+        - title: Firmware
+          labels: ['area:firmware']
+          exclude:
+              labels: [dependencies]
+        - title: Connection to the game and the desk
+          labels: ['area:bridge']
+          exclude:
+              labels: [dependencies]
+        - title: Desk and circuit boards
+          labels: ['area:hardware', 'area:pcb']
+        - title: Website, documentation and tools
+          labels: ['area:site', 'area:infra', documentation]
+          exclude:
+              labels: [dependencies]
+        - title: Dependencies
+          labels: [dependencies]
+        - title: Other changes
+          labels: ['*']
