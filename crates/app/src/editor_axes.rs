@@ -142,6 +142,7 @@ fn new_axis(index: u8) -> AxisMapping {
         neutral: None,
         off_below: None,
         reported: None,
+        full_service: None,
         manipulator_type: ManipulatorType::Universal,
     }
 }

@@ -18,7 +18,12 @@
             "stepLabels": [],
             "neutral": 0.5,
             "reported": {
-                "present": "lever/jointcontrollerset/position"
+                "present": "lever/jointcontrollerset/position",
+                "emergency": {
+                    "position": "lever/jointcontrollerset/emergency",
+                    "low": "lever/jointcontrollerset/low",
+                    "high": "lever/jointcontrollerset/high"
+                }
             },
             "manipulatorType": "kombihebel"
         },
@@ -324,6 +329,22 @@
         }
     ],
     "screenControls": [
+        {
+            "label": "Unlock pipe",
+            "type": "toggle",
+            "mqttTopic": "command/universalbrakebutton1",
+            "options": [
+                {
+                    "label": "Off",
+                    "value": 0
+                },
+                {
+                    "label": "On",
+                    "value": 1
+                }
+            ],
+            "confirm": false
+        },
         {
             "label": "Battery",
             "type": "momentary",
@@ -704,7 +725,10 @@
             "Open doors L": "Otwórz drzwi L",
             "Open doors R": "Otwórz drzwi P",
             "Panto select +": "Wybór pantogr. +",
-            "Panto select -": "Wybór pantogr. -"
+            "Panto select -": "Wybór pantogr. -",
+            "Unlock pipe": "Odblokuj przewód",
+            "Off": "Wył.",
+            "On": "Wł."
         }
     }
 }

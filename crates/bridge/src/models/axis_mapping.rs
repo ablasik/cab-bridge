@@ -35,6 +35,9 @@ pub struct AxisMapping {
     /// What the game tells about this lever.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reported: Option<ReportedLever>,
+    /// Takes the place of `output_min`, where that is the emergency brake of the vehicle in the game.
+    #[serde(skip)]
+    pub full_service: Option<f64>,
     /// The editor offers the presets of this type.
     #[serde(default)]
     pub manipulator_type: ManipulatorType,
@@ -54,13 +57,45 @@ pub struct ReportedLever {
     /// Takes the place of `neutral`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub neutral: Option<String>,
+    /// The end of the lever that is the emergency brake.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub emergency: Option<EmergencyEnd>,
+}
+
+/// Positions of a lever whose last one brakes in emergency in some vehicles. There the lever stops one position before it, and
+/// the emergency brake is left to its own control.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EmergencyEnd {
+    /// Has a value only in a vehicle with such an end.
+    pub position: String,
+    pub low: String,
+    pub high: String,
+}
+
+impl EmergencyEnd {
+    /// The part of the whole travel that one position takes, where the lowest is the emergency brake.
+    fn one_position(&self, values: &HashMap<String, f64>) -> Option<f64> {
+        let [position, low, high] =
+            [&self.position, &self.low, &self.high].map(|t| values.get(t).copied());
+        let (low, high) = (low?, high?);
+        (super::same_value(position?, low) && high > low + 1.0).then_some(1.0 / (high - low))
+    }
 }
 
 impl ReportedLever {
     pub fn topics(&self) -> impl Iterator<Item = &String> {
+        let end = self.emergency.iter().map(|e| &e.position);
+        self.needed().chain(end)
+    }
+
+    /// Those that every vehicle with this lever has.
+    fn needed(&self) -> impl Iterator<Item = &String> {
+        let range = self.emergency.iter().flat_map(|e| [&e.low, &e.high]);
         [&self.present, &self.output_max, &self.neutral]
             .into_iter()
             .flatten()
+            .chain(range)
     }
 }
 
@@ -98,7 +133,7 @@ impl AxisMapping {
             return true;
         };
         let max = reported.output_max.as_ref().and_then(|t| values.get(t));
-        reported.topics().all(|t| values.contains_key(t))
+        reported.needed().all(|t| values.contains_key(t))
             && max.is_none_or(|m| *m > self.output_min)
     }
 
@@ -113,8 +148,14 @@ impl AxisMapping {
         let value = |topic: &Option<String>| values.get(topic.as_ref()?).copied();
         let max = value(&reported.output_max).unwrap_or(self.output_max);
         let neutral = value(&reported.neutral).or(self.neutral);
-        let same = super::same_value(max, self.output_max) && neutral == self.neutral;
+        let one = reported.emergency.as_ref();
+        let one = one.and_then(|e| e.one_position(values));
+        let full_service = one.map(|part| self.output_min + part * (max - self.output_min));
+        let same = super::same_value(max, self.output_max)
+            && neutral == self.neutral
+            && full_service == self.full_service;
         (self.output_max, self.neutral) = (max, neutral);
+        self.full_service = full_service;
         !same
     }
 
@@ -176,7 +217,10 @@ impl AxisMapping {
         match self.off_below {
             Some(_) if normalized <= place_on_axis(AXIS_CENTER) => self.output_min,
             Some(zero) => zero + (normalized - 0.5) * 2.0 * (self.output_max - zero),
-            None => self.travel(normalized, self.output_min, self.output_max),
+            None => {
+                let from = self.full_service.unwrap_or(self.output_min);
+                self.travel(normalized, from, self.output_max)
+            }
         }
     }
 

@@ -2990,6 +2990,30 @@ mod tests {
         }
     }
 
+    /// Full braking is not the emergency brake, only the button is.
+    #[test]
+    fn a_lever_stops_before_the_emergency_brake_that_the_game_reports() {
+        const JOINT: &str = "command/jointcontrollerset";
+        const END: &str = "lever/jointcontrollerset/emergency";
+        let (mut s, _connection) = playing("maszyna-unit-desk");
+        let lowest = |s: &mut AppState| {
+            publish(s, &frame(8192, 0));
+            assert_eq!(s.mqtt_sent[JOINT], 0.5);
+            publish(s, &frame(0, 0));
+            s.mqtt_sent[JOINT]
+        };
+        connected(&mut s);
+        told(&mut s, END, -10.0);
+        assert_eq!(lowest(&mut s), 0.05);
+        publish(&mut s, &frame(0, 1 << 9));
+        assert_eq!(s.mqtt_sent["command/trainbrakeset"], 1.0);
+        // Another vehicle without such an end, then one with the emergency brake at the other end.
+        heard(&mut s, END.into(), b"");
+        assert_eq!(lowest(&mut s), 0.0);
+        told(&mut s, END, 10.0);
+        assert_eq!(lowest(&mut s), 0.0);
+    }
+
     /// The driver sits in another vehicle than the chosen one. Only the brake button works in any.
     #[test]
     fn a_vehicle_without_the_lever_gets_no_power_but_the_emergency_brake() {

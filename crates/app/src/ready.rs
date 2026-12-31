@@ -277,8 +277,10 @@ mod tests {
         let unit = include_str!("../../../profiles/maszyna-unit-desk.json");
         v.profile = serde_json::from_str(unit).ok();
         assert!(text(&v).unwrap().contains("has no lever 'Drive/Brake'"));
-        let lever = "lever/jointcontrollerset/position";
-        v.simulator.gauges.insert(lever.into(), 0.0);
+        for (value, of) in [("position", 0.0), ("low", -10.0), ("high", 10.0)] {
+            let topic = format!("lever/jointcontrollerset/{value}");
+            v.simulator.gauges.insert(topic, of);
+        }
         assert!(text(&v).unwrap().contains("to zero"));
     }
 

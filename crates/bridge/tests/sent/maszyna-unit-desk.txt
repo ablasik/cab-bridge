@@ -93,8 +93,12 @@ let go: command/jointcontrollerset 0.5, command/trainbrakeset 0.625, command/rev
 
 ## every function on the screen
 levers at rest: command/jointcontrollerset 0.5, command/trainbrakeset 0.625
-Battery pressed: command/batterytoggle 1
+Unlock pipe pressed: command/universalbrakebutton1 1
 a second later: command/jointcontrollerset 0.5, command/trainbrakeset 0.625
+Unlock pipe pressed: command/universalbrakebutton1 0
+a second later: nothing
+Battery pressed: command/batterytoggle 1
+a second later: nothing
 Battery pressed: command/batterytoggle 1
 a second later: nothing
 Converter pressed: command/convertertoggle 1
@@ -188,8 +192,12 @@ the desk goes silent: nothing
 
 ## the screen while the power is held
 levers in power: command/jointcontrollerset 0.5, command/trainbrakeset 0.625
-Battery pressed: command/batterytoggle 1
+Unlock pipe pressed: command/universalbrakebutton1 1
 a second later: command/jointcontrollerset 0.5, command/trainbrakeset 0.625
+Unlock pipe pressed: command/universalbrakebutton1 0
+a second later: nothing
+Battery pressed: command/batterytoggle 1
+a second later: nothing
 Battery pressed: command/batterytoggle 1
 a second later: nothing
 Converter pressed: command/convertertoggle 1

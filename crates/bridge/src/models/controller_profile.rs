@@ -220,6 +220,10 @@ pub mod tests {
             };
             values.extend(reported.present.map(|t| (t, 0.0)));
             values.extend(reported.output_max.map(|t| (t, axis.output_max)));
+            // Positions as on the Impuls, where the lowest is the emergency brake.
+            if let Some(end) = reported.emergency {
+                values.extend([(end.position, -10.0), (end.low, -10.0), (end.high, 10.0)]);
+            }
             values.extend(
                 reported
                     .neutral

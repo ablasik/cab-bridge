@@ -531,8 +531,11 @@ MaSzyna reports the levers of the cab, so one profile fits many vehicles. `repor
 | `outputMax` | the highest position of the lever. It takes the place of `outputMax`         |
 | `neutral`   | the last position without power. It takes the place of `neutral`             |
 | `present`   | any topic that has a value only while the cab has this lever                 |
+| `emergency` | the topics `position`, `low` and `high`, see below                           |
 
-Until each of them has a value the lever gives no power, and the page Desk says that the vehicle in the game has no such lever. That is also how the app notices that you drive another vehicle than the chosen one. After a change of the range the lever has to go to zero again.
+In some vehicles the lowest position of the lever is the emergency brake. The game names it on the topic `position`, and its range on `low` and `high`. There full braking stops one position earlier, and only the emergency brake behind the ridge or its button goes further. A vehicle without such an end has no value on `position` and gets the whole range.
+
+Until each of them but `position` has a value the lever gives no power, and the page Desk says that the vehicle in the game has no such lever. That is also how the app notices that you drive another vehicle than the chosen one. After a change of the range the lever has to go to zero again.
 
 ### MaSzyna
 
@@ -543,11 +546,13 @@ Until each of them has a value the lever gives no power, and the page Desk says 
 | `maszyna-eu07-desk` | EU07, EP07, EP08: a controller with positions and a brake valve with nine       | EP07-424                                                |
 | `maszyna-unit-desk` | Impuls, ED78 and other units with one lever to drive and brake                  | ED78-019A. Its doors get a permission, but did not open |
 
-Tried with the simulated desk, on a standing vehicle: no power after connecting with the lever pushed forward, after another cab and after connecting again, until the lever was at zero. The emergency brake goes through while the power is held, and the power goes off when the app dies. Nobody has driven a train with it, and the main switch did not close in the short time.
+Tried with the simulated desk, on a standing vehicle: full braking of the ED78 leaves the brake pipe at 5 bar, and the emergency brake vents it. No power after connecting with the lever pushed forward, after another cab and after connecting again, until the lever was at zero. The emergency brake goes through while the power is held, and the power goes off when the app dies. Nobody has driven a train with it, and the main switch did not close in the short time.
 
 The pantographs of a unit with a selector: choose with "Panto select" on the screen, then press the button.
 
 The game takes no power before it heard a zero after a connection or another cab. The app sends that zero again when the lever gets there.
+
+After an emergency brake the Impuls and the ED78 keep their brake pipe locked, and the lamp "Pipe Locked" is lit. Put the levers to neutral, switch "Unlock pipe" on on the screen, wait until the lamp goes out, about 10 to 15 seconds, and switch it off. The emergency brake works in that time too.
 
 Release of the emergency brake: the game leaves its brake in the emergency position, so the app sends the position of the brake lever again, or the running position without a lever.
 
