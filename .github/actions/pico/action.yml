@@ -10,6 +10,7 @@ runs:
               ref: 2.3.1
               path: build/pico-sdk
               submodules: true
+              persist-credentials: false
         - id: compiler
           uses: carlosperate/arm-none-eabi-gcc-action@510830b176bac0a840d261f863842d4bd5b79689 # v1.15.0
           with:
@@ -17,6 +18,7 @@ runs:
         - shell: bash
           env:
               COMPILER: ${{ steps.compiler.outputs.path }}
-          run: |
+          # Both paths come from the runner and a pinned action, not from a pull request.
+          run: | # zizmor: ignore[github-env]
               echo "PICO_SDK_PATH=$GITHUB_WORKSPACE/build/pico-sdk" >> "$GITHUB_ENV"
               echo "PICO_TOOLCHAIN_PATH=${COMPILER%[/\\\\]bin}" >> "$GITHUB_ENV"
