@@ -106,7 +106,10 @@ fn profiles() -> Vec<(String, Value)> {
         let file = path.file_name().unwrap().to_str().unwrap().to_owned();
         if path.extension().is_some_and(|e| e == "json") && !file.starts_with('_') {
             let text = std::fs::read_to_string(&path).unwrap();
-            all.push((file, serde_json::from_str(&text).unwrap()));
+            let profile: Value = serde_json::from_str(&text).unwrap();
+            if profile["game"].is_null() {
+                all.push((file, profile));
+            }
         }
     }
     assert_ne!(all, [] as [(std::string::String, serde_json::Value); 0]);
@@ -370,5 +373,51 @@ fn the_polish_text_exists_for_every_english_label() {
         let polish = &profile["translations"]["pl"];
         labels.retain(|l| !l.is_empty() && polish[*l].is_null());
         assert!(labels.is_empty(), "{file}: {labels:?}");
+    }
+}
+
+/// Against what the game itself says, docs/maszyna-mqtt-topics.json.
+#[test]
+fn every_topic_of_maszyna_is_in_the_game() {
+    use cab_bridge::models::{ControllerProfile, ReportedLever};
+    let docs = include_str!("../../../docs/maszyna-mqtt-topics.json");
+    let docs: Value = serde_json::from_str(docs).unwrap();
+    let has = |list_name: &str, topic: &str| list(&docs, list_name).iter().any(|t| t == topic);
+    for json in [
+        include_str!("../../../profiles/maszyna-eu07-desk.json"),
+        include_str!("../../../profiles/maszyna-unit-desk.json"),
+    ] {
+        let p: ControllerProfile = serde_json::from_str(json).unwrap();
+        let input = |topic: &str, values: &[f64]| {
+            let pressed = values.iter().all(|v| [0.0, 1.0].contains(v));
+            let button = has("buttons", topic) && pressed;
+            assert!(
+                button || has("values", topic),
+                "{}: {topic} {values:?}",
+                p.name
+            );
+        };
+        for axis in &p.axes {
+            assert!(has("values", &axis.mqtt_topic), "{}", axis.mqtt_topic);
+            for topic in axis.reported.iter().flat_map(ReportedLever::topics) {
+                assert!(has("reported", topic), "{topic}");
+            }
+        }
+        for b in &p.buttons {
+            let off = &b.extra.off_topic;
+            for topic in b.topics().chain(Some(off).filter(|t| !t.is_empty())) {
+                input(topic, &[b.value_off, b.value_on]);
+            }
+            let state = &b.extra.state_topic;
+            assert!(state.is_empty() || has("reported", state), "{state}");
+        }
+        for control in &p.screen_controls {
+            let values: Vec<_> = control.options.iter().map(|o| o.value).collect();
+            input(&control.mqtt_topic, &values);
+        }
+        let leds = p.leds.iter().map(|l| &l.mqtt_topic);
+        for topic in leds.chain(p.gauges.iter().map(|g| &g.mqtt_topic)) {
+            assert!(has("reported", topic), "{topic}");
+        }
     }
 }

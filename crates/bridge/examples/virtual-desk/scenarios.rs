@@ -6,7 +6,7 @@ use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
 use cab_bridge::commands::{game as games, profile};
-use cab_bridge::models::{AXIS_CENTER, AXIS_MAX, ControllerProfile, ControllerState};
+use cab_bridge::models::{AXIS_CENTER, AXIS_MAX, ControllerProfile, ControllerState, SIMRAIL};
 
 use crate::app::App;
 use cab_bridge_simulator::game::Game;
@@ -1952,7 +1952,7 @@ fn vehicles() -> String {
         let Ok(profile) = serde_json::from_str::<ControllerProfile>(&text) else {
             continue;
         };
-        if !profile.name.ends_with("-desk") {
+        if !profile.name.ends_with("-desk") || profile.game != SIMRAIL {
             continue;
         }
         count += 1;

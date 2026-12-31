@@ -3,7 +3,7 @@ use std::collections::{HashMap, HashSet};
 use crate::error::{Doubt, Fault, Item};
 use crate::models::{
     AxisMapping, ButtonMapping, ControlType, ControllerProfile, DashboardGauge, LedMapping,
-    MAX_AXES, MAX_BUTTONS, ManipulatorType,
+    MAX_AXES, MAX_BUTTONS, ManipulatorType, ReportedLever,
 };
 use crate::models::{same_value, to_game};
 use crate::serial::menu::MAX_CONTROLS;
@@ -260,6 +260,10 @@ impl ValidationResult {
         let used_by = |control, topic| Used { control, topic };
         let mut topics: Vec<Used> = Vec::new();
         topics.extend(profile.axes.iter().map(|a| used_by(&a.name, &a.mqtt_topic)));
+        for axis in &profile.axes {
+            let reported = axis.reported.iter().flat_map(ReportedLever::topics);
+            topics.extend(reported.map(|topic| used_by(&axis.name, topic)));
+        }
         let buttons = profile.buttons.iter();
         topics.extend(buttons.map(|b| used_by(&b.name, &b.mqtt_topic)));
         for button in &profile.buttons {

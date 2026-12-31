@@ -522,6 +522,31 @@ The files of the games are in `profiles/games`, and in the folder `profiles/game
 
 An empty message on a topic means that its value is gone: the lamp or the gauge goes away. The others stay in another cab, so the game has to send only what is different there.
 
+### A lever that the game tells about
+
+MaSzyna reports the levers of the cab, so one profile fits many vehicles. `reported` of an axis names the topics:
+
+| Field       | What it is                                                                   |
+| ----------- | ---------------------------------------------------------------------------- |
+| `outputMax` | the highest position of the lever. It takes the place of `outputMax`         |
+| `neutral`   | the last position without power. It takes the place of `neutral`             |
+| `present`   | any topic that has a value only while the cab has this lever                 |
+
+Until each of them has a value the lever gives no power, and the page Desk says that the vehicle in the game has no such lever. That is also how the app notices that you drive another vehicle than the chosen one. After a change of the range the lever has to go to zero again.
+
+### MaSzyna
+
+[MaSzyna](https://eu07.pl) gets its MQTT broker with [a change that is not merged yet](https://github.com/MaSzyna-EU07/maszyna/pull/1622), so the names of its topics can still change. Turn it on with the line `mqtt.enable yes` in `eu07.ini`. `docs/maszyna-mqtt-topics.json` has what the game says about itself, and a test checks the profiles against it:
+
+| Profile             | For                                                                             | Tried in the game                                       |
+| ------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `maszyna-eu07-desk` | EU07, EP07, EP08: a controller with positions and a brake valve with nine       | EP07-424                                                |
+| `maszyna-unit-desk` | Impuls, ED78 and other units with one lever to drive and brake                  | ED78-019A. Its pantographs and doors did not answer     |
+
+Tried with the simulated desk, on a standing vehicle: no power after connecting with the lever pushed forward, after another cab and after connecting again, until the lever was at zero. The emergency brake goes through while the power is held, and the power goes off when the app dies. Nobody has driven a train with it, and the main switch did not close in the short time.
+
+Release of the emergency brake: the game leaves its brake in the emergency position, so the app sends the position of the brake lever again, or the running position without a lever.
+
 ### Roles in a vehicle profile
 
 The safety rules never look at the name of a topic. A profile says with `role` what a control is:

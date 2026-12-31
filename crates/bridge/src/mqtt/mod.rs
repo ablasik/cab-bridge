@@ -11,7 +11,7 @@ use zerocopy::{FromBytes, Immutable, KnownLayout, Unaligned};
 use crate::events::Event as Told;
 use crate::models::{
     AxisMapping, ButtonMapping, ButtonType, ControlRole, ControllerProfile, ControllerState,
-    KNOB_AXIS, SimulatorState, now_ms, place_on_axis, same_value, to_game,
+    KNOB_AXIS, ReportedLever, SimulatorState, now_ms, place_on_axis, same_value, to_game,
 };
 use crate::settings::BridgeMode;
 use crate::state::{AppState, Bridge, Leaving, Rest, SentRelease};
@@ -210,13 +210,29 @@ fn heard(s: &mut AppState, topic: String, payload: &[u8]) -> bool {
     if payload.is_empty() {
         // The value is gone, as with a gauge that the new vehicle does not have.
         let lamp = s.simulator_state.lamps.remove(&topic).is_some();
-        return s.simulator_state.gauges.remove(&topic).is_some() || lamp;
+        let gauge = s.simulator_state.gauges.remove(&topic).is_some();
+        fit_levers(s);
+        return gauge || lamp;
     }
     let Some(value) = decode(payload) else {
         return false;
     };
     reported(s, topic, value);
+    fit_levers(s);
     true
+}
+
+/// The game told about the levers of its vehicle. One with another range, or one that is not there, has to go to zero before it
+/// gives power.
+fn fit_levers(s: &mut AppState) {
+    let values = &s.simulator_state.gauges;
+    let axes = s.active_profile.iter_mut().flat_map(|p| &mut p.axes);
+    for axis in axes.filter(|a| a.reported.is_some()) {
+        let another = axis.fit(values);
+        if (another || !axis.is_there(values)) && axis.power_off().is_some() {
+            s.drive_held.insert(axis.mqtt_topic.clone());
+        }
+    }
 }
 
 /// The game told which cab the driver is in, in its own words: only a change counts. The lamps and gauges stay, because the
@@ -309,7 +325,10 @@ fn free_levers_at_zero(s: &mut AppState, controls: &ControllerState) {
     s.drive_held.retain(|topic| {
         let mut axes = profile.axes.iter();
         let axis = axes.find(|a| a.mqtt_topic == *topic);
-        axis.is_some_and(|a| axis_value(a, controls).is_none_or(|value| a.has_power(value)))
+        axis.is_some_and(|a| {
+            let there = a.is_there(&s.simulator_state.gauges);
+            !there || axis_value(a, controls).is_none_or(|value| a.has_power(value))
+        })
     });
 }
 
@@ -962,12 +981,15 @@ fn outputs(profile: &ControllerProfile, controls: &ControllerState) -> Vec<Outpu
 }
 
 fn subscriptions(profile: &ControllerProfile) -> Vec<SubscribeFilter> {
+    let reported = profile.axes.iter().filter_map(|a| a.reported.as_ref());
+    let reported = reported.flat_map(ReportedLever::topics);
     let mut topics: Vec<&String> = profile
         .leds
         .iter()
         .map(|l| &l.mqtt_topic)
         .chain(profile.gauges.iter().map(|g| &g.mqtt_topic))
         .chain(profile.buttons.iter().map(|b| &b.extra.state_topic))
+        .chain(reported)
         .filter(|t| !t.is_empty())
         .collect();
     topics.sort();
@@ -996,6 +1018,7 @@ fn emit_connected(app: &Bridge, connected: bool) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::models::controller_profile::tests::reported_levers;
 
     fn impuls() -> ControllerProfile {
         serde_json::from_str(include_str!("../../../../profiles/impuls2.json")).unwrap()
@@ -1148,12 +1171,14 @@ mod tests {
 
     fn playing(name: &str) -> (AppState, rumqttc::Connection) {
         let (client, connection) = Client::new(MqttOptions::new("test", HOST, 1), 256);
-        let s = AppState {
-            active_profile: desks().into_iter().find(|p| p.name == name),
+        let profile = desks().into_iter().find(|p| p.name == name);
+        let mut s = AppState {
             mqtt_client: Some(client),
             mqtt_connected: true,
             ..Default::default()
         };
+        s.simulator_state.gauges = profile.as_ref().map_or_default(reported_levers);
+        s.active_profile = profile;
         (s, connection)
     }
 
@@ -1245,7 +1270,7 @@ mod tests {
 
     #[test]
     fn every_vehicle_loses_its_power_with_the_link() {
-        assert_eq!(desks().len(), 11);
+        assert_eq!(desks().len(), 13);
         for profile in desks() {
             let (mut s, _connection) = playing(&profile.name);
             let drive = &profile.axes[0];
@@ -2491,6 +2516,11 @@ mod tests {
                 let (mut s, _connection) = playing(&name);
                 let all = &s.active_profile.as_ref().unwrap().buttons;
                 let b = all.iter().find(|b| b.index == index).unwrap().clone();
+                // MaSzyna tells them.
+                if !b.extra.state_topic.is_empty() {
+                    assert!(name.starts_with("maszyna"), "{name}");
+                    continue;
+                }
                 let off_topics = if b.extra.off_topic.is_empty() {
                     b.topics().cloned().collect()
                 } else {
@@ -2892,6 +2922,62 @@ mod tests {
             drive(&mut s);
             assert_eq!(tell(&mut s, payload), 1.0, "the same again: {payload:?}");
         }
+    }
+
+    /// The value of a topic, as the game writes it.
+    fn told(s: &mut AppState, topic: &str, value: f32) {
+        let payload = [&[TYPE_FLOAT][..], &value.to_le_bytes()].concat();
+        heard(s, topic.into(), &payload);
+    }
+
+    const CONTROLLER: &str = "command/mastercontrollerset";
+    const HIGH: &str = "lever/mastercontrollerset/high";
+    const NO_POWER: &str = "lever/mastercontrollerset/nopower";
+
+    #[test]
+    fn a_lever_takes_the_range_that_the_game_reports() {
+        let (mut s, _connection) = playing("maszyna-eu07-desk");
+        s.simulator_state.gauges.clear();
+        connected(&mut s);
+        let drive = |s: &mut AppState, lever| {
+            publish(s, &frame(lever, 0));
+            s.mqtt_sent[CONTROLLER]
+        };
+        // It was at zero, but the game did not say yet which lever that is.
+        for lever in [16383, 8192, 16383] {
+            assert_eq!(drive(&mut s, lever), 0.0);
+        }
+        told(&mut s, HIGH, 28.0);
+        assert_eq!([8192, 16383].map(|l| drive(&mut s, l)), [0.0, 0.0]);
+        told(&mut s, NO_POWER, 0.0);
+        assert_eq!(drive(&mut s, 16383), 0.0, "in power when the game told");
+        assert_eq!([8192, 16383].map(|l| drive(&mut s, l)), [0.0, 28.0]);
+        // Another vehicle. The same again changes nothing.
+        told(&mut s, HIGH, 43.0);
+        assert_eq!(drive(&mut s, 16383), 0.0);
+        assert_eq!([8192, 16383].map(|l| drive(&mut s, l)), [0.0, 43.0]);
+        told(&mut s, HIGH, 43.0);
+        assert_eq!(drive(&mut s, 16383), 43.0);
+        // The engine room has no controller.
+        heard(&mut s, HIGH.into(), b"");
+        assert_eq!([16383, 8192, 16383].map(|l| drive(&mut s, l)), [0.0; 3]);
+        // A range of nothing is none.
+        told(&mut s, HIGH, 0.0);
+        assert_eq!([8192, 16383].map(|l| drive(&mut s, l)), [0.0; 2]);
+    }
+
+    /// The driver sits in another vehicle than the chosen one. Only the brake button works in any.
+    #[test]
+    fn a_vehicle_without_the_lever_gets_no_power_but_the_emergency_brake() {
+        let (mut s, _connection) = playing("maszyna-unit-desk");
+        s.simulator_state.gauges.clear();
+        connected(&mut s);
+        told(&mut s, HIGH, 43.0);
+        publish(&mut s, &frame(8192, 0));
+        publish(&mut s, &frame(16383, 0));
+        assert_eq!(s.mqtt_sent["command/jointcontrollerset"], 0.5);
+        publish(&mut s, &frame(16383, 1 << 9));
+        assert_eq!(s.mqtt_sent["command/trainbrakeset"], 1.0);
     }
 
     #[test]

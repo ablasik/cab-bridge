@@ -56,7 +56,9 @@ pub fn read_lever(
         };
     }
     // Only a lever that also brakes has a middle.
-    let Some(a) = axis.filter(|a| a.output_min >= 0.0 || a.off_below.is_some()) else {
+    let from_its_end =
+        |a: &&AxisMapping| a.output_min >= 0.0 && a.neutral.is_none_or(|n| n <= a.output_min);
+    let Some(a) = axis.filter(|a| from_its_end(a) || a.off_below.is_some()) else {
         let off = (raw - AXIS_CENTER).abs();
         let percent = round(f64::from(off) / f64::from(AXIS_CENTER) * 100.0);
         let detail = if off <= 1 {

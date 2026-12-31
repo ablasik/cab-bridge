@@ -1,0 +1,942 @@
+{
+    "name": "maszyna-eu07-desk",
+    "game": "maszyna",
+    "language": "en",
+    "version": "1.0",
+    "description": "EU07, EP07 and EP08 in MaSzyna on the modular desk",
+    "locomotive": "EU07 / EP07 / EP08",
+    "axes": [
+        {
+            "index": 0,
+            "name": "Drive",
+            "mqttTopic": "command/mastercontrollerset",
+            "role": "drive",
+            "outputMin": 0,
+            "outputMax": 43,
+            "steps": 43,
+            "inverted": false,
+            "stepLabels": [],
+            "neutral": 0,
+            "reported": {
+                "outputMax": "lever/mastercontrollerset/high",
+                "neutral": "lever/mastercontrollerset/nopower"
+            },
+            "manipulatorType": "kombihebel"
+        },
+        {
+            "index": 1,
+            "name": "Train Brake",
+            "mqttTopic": "command/trainbrakeset",
+            "outputMin": 0,
+            "outputMax": 1,
+            "steps": 9,
+            "inverted": false,
+            "stepLabels": [
+                "Handle off",
+                "Fill",
+                "Driving",
+                "Initial",
+                "Service 1",
+                "Service 2",
+                "Full service",
+                "Re-apply",
+                "Emergency brake"
+            ],
+            "stepValues": [
+                0.0,
+                0.125,
+                0.25,
+                0.375,
+                0.5,
+                0.625,
+                0.75,
+                0.875,
+                1.0
+            ],
+            "manipulatorType": "stepped"
+        }
+    ],
+    "buttons": [
+        {
+            "index": 0,
+            "name": "Direction Fwd",
+            "type": "Momentary",
+            "mqttTopic": "command/reverserforward",
+            "valueOff": 0,
+            "valueOn": 1
+        },
+        {
+            "index": 1,
+            "name": "Direction Neutral",
+            "type": "Momentary",
+            "mqttTopic": "command/reverserneutral",
+            "valueOff": 0,
+            "valueOn": 1
+        },
+        {
+            "index": 2,
+            "name": "Direction Rev",
+            "type": "Momentary",
+            "mqttTopic": "command/reverserbackward",
+            "valueOff": 0,
+            "valueOn": 1
+        },
+        {
+            "index": 6,
+            "name": "SHP/CA Ack",
+            "type": "Momentary",
+            "mqttTopic": "command/alerteracknowledge",
+            "valueOff": 0,
+            "valueOn": 1
+        },
+        {
+            "index": 7,
+            "name": "Sanding",
+            "type": "Momentary",
+            "mqttTopic": "command/sandboxactivate",
+            "valueOff": 0,
+            "valueOn": 1
+        },
+        {
+            "index": 8,
+            "name": "Horn Low",
+            "type": "Momentary",
+            "mqttTopic": "command/hornlowactivate",
+            "valueOff": 0,
+            "valueOn": 1
+        },
+        {
+            "index": 9,
+            "name": "Emergency Stop",
+            "type": "Momentary",
+            "mqttTopic": "command/trainbrakeset",
+            "role": "emergency_brake",
+            "valueOff": 0.25,
+            "valueOn": 1
+        },
+        {
+            "index": 10,
+            "name": "Horn High",
+            "type": "Momentary",
+            "mqttTopic": "command/hornhighactivate",
+            "valueOff": 0,
+            "valueOn": 1
+        },
+        {
+            "index": 36,
+            "name": "Main Switch",
+            "type": "Switch",
+            "mqttTopic": "command/linebreakerclose",
+            "valueOff": 1,
+            "valueOn": 1,
+            "stateTopic": "state/line_breaker",
+            "offTopic": "command/linebreakeropen",
+            "rest": 0
+        },
+        {
+            "index": 37,
+            "name": "Pantographs",
+            "type": "Switch",
+            "mqttTopic": "command/pantographraiserear",
+            "valueOff": 1,
+            "valueOn": 1,
+            "also": [
+                "command/pantographraisefront"
+            ],
+            "stateTopic": "state/pantograph_rear",
+            "offTopic": "command/pantographlowerall",
+            "rest": 0
+        },
+        {
+            "index": 38,
+            "name": "Battery",
+            "type": "Switch",
+            "mqttTopic": "command/batteryenable",
+            "valueOff": 1,
+            "valueOn": 1,
+            "stateTopic": "state/battery",
+            "offTopic": "command/batterydisable",
+            "rest": 0
+        },
+        {
+            "index": 61,
+            "name": "Brake Release",
+            "type": "Momentary",
+            "mqttTopic": "command/independentbrakebailoff",
+            "valueOff": 0,
+            "valueOn": 1
+        }
+    ],
+    "leds": [
+        {
+            "index": 0,
+            "name": "SHP",
+            "mqttTopic": "state/shp",
+            "role": "shp",
+            "threshold": 0.5,
+            "color": "red",
+            "button": 6
+        },
+        {
+            "index": 1,
+            "name": "CA",
+            "mqttTopic": "state/alerter",
+            "role": "alerter",
+            "threshold": 0.5,
+            "color": "orange",
+            "button": 6
+        },
+        {
+            "index": 2,
+            "name": "Resistors",
+            "mqttTopic": "state/motor_resistors",
+            "threshold": 0.5,
+            "color": "yellow"
+        },
+        {
+            "index": 3,
+            "name": "Contactors",
+            "mqttTopic": "state/motor_connectors",
+            "threshold": 0.5,
+            "color": "green"
+        },
+        {
+            "index": 4,
+            "name": "Motor OL",
+            "mqttTopic": "state/motor_overload",
+            "threshold": 0.5,
+            "color": "red"
+        },
+        {
+            "index": 5,
+            "name": "Compr. OL",
+            "mqttTopic": "state/compressor_overload",
+            "threshold": 0.5,
+            "color": "red"
+        },
+        {
+            "index": 6,
+            "name": "Ground Relay",
+            "mqttTopic": "state/ground_relay",
+            "threshold": 0.5,
+            "color": "red"
+        },
+        {
+            "index": 7,
+            "name": "Converter OL",
+            "mqttTopic": "state/converter_overload",
+            "threshold": 0.5,
+            "color": "red"
+        },
+        {
+            "index": 8,
+            "name": "Slipping",
+            "mqttTopic": "state/wheelslip",
+            "threshold": 0.5,
+            "color": "yellow"
+        },
+        {
+            "index": 9,
+            "name": "Breaker",
+            "mqttTopic": "state/line_breaker",
+            "threshold": 0.5,
+            "color": "green",
+            "button": 36
+        },
+        {
+            "index": 10,
+            "name": "Pantographs",
+            "mqttTopic": "state/pantograph_rear",
+            "threshold": 0.5,
+            "color": "green",
+            "button": 37
+        },
+        {
+            "index": 11,
+            "name": "Battery",
+            "mqttTopic": "state/battery",
+            "threshold": 0.5,
+            "color": "green",
+            "button": 38
+        }
+    ],
+    "gauges": [
+        {
+            "name": "Brake Pipe",
+            "mqttTopic": "state/pipe_pressure",
+            "unit": "bar",
+            "min": 0,
+            "max": 6,
+            "decimals": 1,
+            "zones": []
+        },
+        {
+            "name": "Brake Cyl",
+            "mqttTopic": "state/brake_pressure",
+            "unit": "bar",
+            "min": 0,
+            "max": 4,
+            "decimals": 1,
+            "zones": []
+        },
+        {
+            "name": "Main Tank",
+            "mqttTopic": "state/reservoir_pressure",
+            "unit": "bar",
+            "min": 0,
+            "max": 10,
+            "decimals": 1,
+            "zones": []
+        },
+        {
+            "name": "Speed",
+            "mqttTopic": "state/velocity",
+            "unit": "km/h",
+            "min": 0,
+            "max": 160,
+            "decimals": 0,
+            "zones": []
+        },
+        {
+            "name": "Ammeter 1",
+            "mqttTopic": "state/hv_current_1",
+            "unit": "A",
+            "min": 0,
+            "max": 800,
+            "decimals": 0,
+            "zones": []
+        },
+        {
+            "name": "Ammeter 2",
+            "mqttTopic": "state/hv_current_2",
+            "unit": "A",
+            "min": 0,
+            "max": 800,
+            "decimals": 0,
+            "zones": []
+        },
+        {
+            "name": "Supply HV",
+            "mqttTopic": "state/hv_voltage",
+            "unit": "V",
+            "min": 0,
+            "max": 4000,
+            "decimals": 0,
+            "zones": []
+        },
+        {
+            "name": "Battery",
+            "mqttTopic": "state/lv_voltage",
+            "unit": "V",
+            "min": 0,
+            "max": 120,
+            "decimals": 0,
+            "zones": []
+        }
+    ],
+    "screenControls": [
+        {
+            "label": "Converter",
+            "type": "momentary",
+            "mqttTopic": "command/convertertoggle",
+            "options": [
+                {
+                    "label": "Released",
+                    "value": 0
+                },
+                {
+                    "label": "Pressed",
+                    "value": 1
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Compressor",
+            "type": "momentary",
+            "mqttTopic": "command/compressortoggle",
+            "options": [
+                {
+                    "label": "Released",
+                    "value": 0
+                },
+                {
+                    "label": "Pressed",
+                    "value": 1
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Pantograph front",
+            "type": "momentary",
+            "mqttTopic": "command/pantographtogglefront",
+            "options": [
+                {
+                    "label": "Released",
+                    "value": 0
+                },
+                {
+                    "label": "Pressed",
+                    "value": 1
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Pantograph rear",
+            "type": "momentary",
+            "mqttTopic": "command/pantographtogglerear",
+            "options": [
+                {
+                    "label": "Released",
+                    "value": 0
+                },
+                {
+                    "label": "Pressed",
+                    "value": 1
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Heating",
+            "type": "momentary",
+            "mqttTopic": "command/heatingtoggle",
+            "options": [
+                {
+                    "label": "Released",
+                    "value": 0
+                },
+                {
+                    "label": "Pressed",
+                    "value": 1
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Shunt field",
+            "type": "choice",
+            "mqttTopic": "command/secondcontrollerset",
+            "options": [
+                {
+                    "label": "0",
+                    "value": 0
+                },
+                {
+                    "label": "1",
+                    "value": 1
+                },
+                {
+                    "label": "2",
+                    "value": 2
+                },
+                {
+                    "label": "3",
+                    "value": 3
+                },
+                {
+                    "label": "4",
+                    "value": 4
+                },
+                {
+                    "label": "5",
+                    "value": 5
+                },
+                {
+                    "label": "6",
+                    "value": 6
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Local brake",
+            "type": "choice",
+            "mqttTopic": "command/independentbrakeset",
+            "options": [
+                {
+                    "label": "0%",
+                    "value": 0.0
+                },
+                {
+                    "label": "25%",
+                    "value": 0.25
+                },
+                {
+                    "label": "50%",
+                    "value": 0.5
+                },
+                {
+                    "label": "75%",
+                    "value": 0.75
+                },
+                {
+                    "label": "100%",
+                    "value": 1.0
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Reset motors",
+            "type": "momentary",
+            "mqttTopic": "command/motoroverloadrelayreset",
+            "options": [
+                {
+                    "label": "Released",
+                    "value": 0
+                },
+                {
+                    "label": "Pressed",
+                    "value": 1
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Reset converter",
+            "type": "momentary",
+            "mqttTopic": "command/converteroverloadrelayreset",
+            "options": [
+                {
+                    "label": "Released",
+                    "value": 0
+                },
+                {
+                    "label": "Pressed",
+                    "value": 1
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Open contactors",
+            "type": "momentary",
+            "mqttTopic": "command/motorconnectorsopen",
+            "options": [
+                {
+                    "label": "Released",
+                    "value": 0
+                },
+                {
+                    "label": "Pressed",
+                    "value": 1
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Anti-slip brake",
+            "type": "momentary",
+            "mqttTopic": "command/wheelspinbrakeactivate",
+            "options": [
+                {
+                    "label": "Released",
+                    "value": 0
+                },
+                {
+                    "label": "Pressed",
+                    "value": 1
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "EP brake",
+            "type": "momentary",
+            "mqttTopic": "command/epbrakecontroltoggle",
+            "options": [
+                {
+                    "label": "Released",
+                    "value": 0
+                },
+                {
+                    "label": "Pressed",
+                    "value": 1
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Radio",
+            "type": "momentary",
+            "mqttTopic": "command/radiotoggle",
+            "options": [
+                {
+                    "label": "Released",
+                    "value": 0
+                },
+                {
+                    "label": "Pressed",
+                    "value": 1
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Radio channel",
+            "type": "choice",
+            "mqttTopic": "command/radiochannelset",
+            "options": [
+                {
+                    "label": "1",
+                    "value": 1
+                },
+                {
+                    "label": "2",
+                    "value": 2
+                },
+                {
+                    "label": "3",
+                    "value": 3
+                },
+                {
+                    "label": "4",
+                    "value": 4
+                },
+                {
+                    "label": "5",
+                    "value": 5
+                },
+                {
+                    "label": "6",
+                    "value": 6
+                },
+                {
+                    "label": "7",
+                    "value": 7
+                },
+                {
+                    "label": "8",
+                    "value": 8
+                },
+                {
+                    "label": "9",
+                    "value": 9
+                },
+                {
+                    "label": "10",
+                    "value": 10
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Wiper +",
+            "type": "momentary",
+            "mqttTopic": "command/wiperswitchincrease",
+            "options": [
+                {
+                    "label": "Released",
+                    "value": 0
+                },
+                {
+                    "label": "Pressed",
+                    "value": 1
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Wiper -",
+            "type": "momentary",
+            "mqttTopic": "command/wiperswitchdecrease",
+            "options": [
+                {
+                    "label": "Released",
+                    "value": 0
+                },
+                {
+                    "label": "Pressed",
+                    "value": 1
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Cab light",
+            "type": "momentary",
+            "mqttTopic": "command/interiorlighttoggle",
+            "options": [
+                {
+                    "label": "Released",
+                    "value": 0
+                },
+                {
+                    "label": "Pressed",
+                    "value": 1
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Instr. light",
+            "type": "momentary",
+            "mqttTopic": "command/instrumentlighttoggle",
+            "options": [
+                {
+                    "label": "Released",
+                    "value": 0
+                },
+                {
+                    "label": "Pressed",
+                    "value": 1
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Head front L",
+            "type": "momentary",
+            "mqttTopic": "command/headlighttoggleleft",
+            "options": [
+                {
+                    "label": "Released",
+                    "value": 0
+                },
+                {
+                    "label": "Pressed",
+                    "value": 1
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Head front R",
+            "type": "momentary",
+            "mqttTopic": "command/headlighttoggleright",
+            "options": [
+                {
+                    "label": "Released",
+                    "value": 0
+                },
+                {
+                    "label": "Pressed",
+                    "value": 1
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Head front top",
+            "type": "momentary",
+            "mqttTopic": "command/headlighttoggleupper",
+            "options": [
+                {
+                    "label": "Released",
+                    "value": 0
+                },
+                {
+                    "label": "Pressed",
+                    "value": 1
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Head rear L",
+            "type": "momentary",
+            "mqttTopic": "command/headlighttogglerearleft",
+            "options": [
+                {
+                    "label": "Released",
+                    "value": 0
+                },
+                {
+                    "label": "Pressed",
+                    "value": 1
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Head rear R",
+            "type": "momentary",
+            "mqttTopic": "command/headlighttogglerearright",
+            "options": [
+                {
+                    "label": "Released",
+                    "value": 0
+                },
+                {
+                    "label": "Pressed",
+                    "value": 1
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "Head rear top",
+            "type": "momentary",
+            "mqttTopic": "command/headlighttogglerearupper",
+            "options": [
+                {
+                    "label": "Released",
+                    "value": 0
+                },
+                {
+                    "label": "Pressed",
+                    "value": 1
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "End front L",
+            "type": "momentary",
+            "mqttTopic": "command/redmarkertoggleleft",
+            "options": [
+                {
+                    "label": "Released",
+                    "value": 0
+                },
+                {
+                    "label": "Pressed",
+                    "value": 1
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "End front R",
+            "type": "momentary",
+            "mqttTopic": "command/redmarkertoggleright",
+            "options": [
+                {
+                    "label": "Released",
+                    "value": 0
+                },
+                {
+                    "label": "Pressed",
+                    "value": 1
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "End rear L",
+            "type": "momentary",
+            "mqttTopic": "command/redmarkertogglerearleft",
+            "options": [
+                {
+                    "label": "Released",
+                    "value": 0
+                },
+                {
+                    "label": "Pressed",
+                    "value": 1
+                }
+            ],
+            "confirm": false
+        },
+        {
+            "label": "End rear R",
+            "type": "momentary",
+            "mqttTopic": "command/redmarkertogglerearright",
+            "options": [
+                {
+                    "label": "Released",
+                    "value": 0
+                },
+                {
+                    "label": "Pressed",
+                    "value": 1
+                }
+            ],
+            "confirm": false
+        }
+    ],
+    "translations": {
+        "pl": {
+            "Train Brake": "Hamulec pociągu",
+            "Driving": "Poz. jazdy",
+            "Emergency brake": "Hamowanie nagłe",
+            "Direction Fwd": "Kierunek przód",
+            "Direction Neutral": "Kierunek neutralny",
+            "Direction Rev": "Kierunek tył",
+            "SHP/CA Ack": "Kasowanie SHP/CA",
+            "Sanding": "Piasecznica",
+            "Horn Low": "Syrena niska",
+            "Emergency Stop": "Hamulec nagły",
+            "Horn High": "Syrena wysoka",
+            "Main Switch": "Wyłącznik szybki",
+            "SHP": "SHP",
+            "CA": "CA",
+            "Brake Pipe": "Przewód główny",
+            "Brake Cyl": "Cylinder ham.",
+            "Main Tank": "Zbiornik gł.",
+            "Released": "Zwoln.",
+            "Pressed": "Wciśn.",
+            "Pantographs": "Pantografy",
+            "Cab light": "Światło kabiny",
+            "25%": "25%",
+            "50%": "50%",
+            "75%": "75%",
+            "100%": "100%",
+            "Drive": "Jazda",
+            "Fill": "Napełnianie",
+            "Initial": "Wstępne",
+            "Service 1": "Służbowe 1",
+            "Service 2": "Służbowe 2",
+            "Full service": "Pełne",
+            "Re-apply": "Ponowne",
+            "Brake Release": "Odluźniacz",
+            "Resistors": "Oporniki",
+            "Contactors": "Styczniki",
+            "Motor OL": "Przec. siln.",
+            "Compr. OL": "Przec. spr.",
+            "Ground Relay": "Przek. ziem.",
+            "Breaker": "Wył. szybki",
+            "Converter OL": "Przec. prz.",
+            "Slipping": "Poślizg",
+            "Speed": "Prędkość",
+            "Supply HV": "Napięcie sieci",
+            "Battery": "Bateria",
+            "Pantograph front": "Pantograf przód",
+            "Pantograph rear": "Pantograf tył",
+            "Converter": "Przetwornica",
+            "Compressor": "Sprężarka",
+            "Heating": "Ogrzewanie",
+            "Shunt field": "Bocznik",
+            "0": "0",
+            "1": "1",
+            "2": "2",
+            "3": "3",
+            "4": "4",
+            "5": "5",
+            "6": "6",
+            "Local brake": "Ham. dodatkowy",
+            "0%": "0%",
+            "Reset motors": "Odblok. silników",
+            "Reset converter": "Odblok. przetw.",
+            "Open contactors": "Otwórz styczniki",
+            "Anti-slip brake": "Przeciwpoślizg",
+            "Radio": "Radio",
+            "Radio channel": "Kanał radia",
+            "7": "7",
+            "8": "8",
+            "9": "9",
+            "10": "10",
+            "Head front L": "Ref. przód L",
+            "Head front R": "Ref. przód P",
+            "Head front top": "Ref. przód góra",
+            "Head rear L": "Ref. tył L",
+            "Head rear R": "Ref. tył P",
+            "Head rear top": "Ref. tył góra",
+            "End front L": "Koniec przód L",
+            "End front R": "Koniec przód P",
+            "End rear L": "Koniec tył L",
+            "End rear R": "Koniec tył P",
+            "EU07, EP07 and EP08 in MaSzyna on the modular desk": "EU07, EP07 i EP08 w MaSzynie na pulpicie modułowym",
+            "Handle off": "Odcięcie",
+            "Ammeter 1": "Amperomierz 1",
+            "Ammeter 2": "Amperomierz 2",
+            "Wiper +": "Wycieraczka +",
+            "Wiper -": "Wycieraczka -",
+            "Instr. light": "Światło zegarów",
+            "EP brake": "Hamulec EP"
+        }
+    }
+}

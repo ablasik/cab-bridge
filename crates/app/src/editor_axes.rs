@@ -141,6 +141,7 @@ fn new_axis(index: u8) -> AxisMapping {
         step_values: Vec::new(),
         neutral: None,
         off_below: None,
+        reported: None,
         manipulator_type: ManipulatorType::Universal,
     }
 }
@@ -260,7 +261,7 @@ fn fields(ui: &mut Ui, axis: &mut AxisMapping) {
                 text(ui, &mut axis.mqtt_topic, &hint, None)
             });
             if topic.changed() {
-                axis.role = None;
+                (axis.role, axis.reported) = (None, None);
             }
         }
         {

@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use serde::{Deserialize, Serialize};
 
 use super::{AXIS_CENTER, AXIS_MAX, AxisRole, place_on_axis};
@@ -30,9 +32,36 @@ pub struct AxisMapping {
     /// sends `output_min`, above it the value runs from here to `output_max`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub off_below: Option<f64>,
+    /// What the game tells about this lever.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reported: Option<ReportedLever>,
     /// The editor offers the presets of this type.
     #[serde(default)]
     pub manipulator_type: ManipulatorType,
+}
+
+/// Topics on which the game tells about a lever, so that one profile fits many vehicles. Until each of them has a value the
+/// vehicle in the game does not have this lever, and it gives no power.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ReportedLever {
+    /// Any value will do.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub present: Option<String>,
+    /// Takes the place of `outputMax`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub output_max: Option<String>,
+    /// Takes the place of `neutral`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub neutral: Option<String>,
+}
+
+impl ReportedLever {
+    pub fn topics(&self) -> impl Iterator<Item = &String> {
+        [&self.present, &self.output_max, &self.neutral]
+            .into_iter()
+            .flatten()
+    }
 }
 
 /// What the lever is in the vehicle.
@@ -61,6 +90,32 @@ impl AxisMapping {
 
     pub fn drives(&self) -> bool {
         self.role.or_else(|| AxisRole::named(&self.mqtt_topic)) == Some(AxisRole::Drive)
+    }
+
+    /// Whether the vehicle in the game has this lever, as far as the game tells. `values` are those it reported.
+    pub fn is_there(&self, values: &HashMap<String, f64>) -> bool {
+        let Some(reported) = &self.reported else {
+            return true;
+        };
+        let max = reported.output_max.as_ref().and_then(|t| values.get(t));
+        reported.topics().all(|t| values.contains_key(t))
+            && max.is_none_or(|m| *m > self.output_min)
+    }
+
+    /// Takes the range that the game reported. True when it is another one than before.
+    pub fn fit(&mut self, values: &HashMap<String, f64>) -> bool {
+        if !self.is_there(values) {
+            return false;
+        }
+        let Some(reported) = &self.reported else {
+            return false;
+        };
+        let value = |topic: &Option<String>| values.get(topic.as_ref()?).copied();
+        let max = value(&reported.output_max).unwrap_or(self.output_max);
+        let neutral = value(&reported.neutral).or(self.neutral);
+        let same = super::same_value(max, self.output_max) && neutral == self.neutral;
+        (self.output_max, self.neutral) = (max, neutral);
+        !same
     }
 
     /// What to send to take the power away. None for a lever that gives no power.

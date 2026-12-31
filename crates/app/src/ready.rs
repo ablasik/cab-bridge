@@ -146,6 +146,14 @@ fn desk_step(problem: Option<Problem>) -> Option<Step> {
 
 /// The levers give what the driver expects of them.
 fn lever_step(v: &View, profile: &ControllerProfile, problem: Option<Problem>) -> Option<Step> {
+    let told = v.game && v.simulator.timestamp != 0;
+    let mut axes = profile.axes.iter().filter(|_| told);
+    if let Some(missing) = axes.find(|a| !a.is_there(&v.simulator.gauges)) {
+        return Some(say(format(
+            "The vehicle in the game has no lever '{name}'. Choose the vehicle that you drive.",
+            &[Value::new("name", &missing.name)],
+        )));
+    }
     if let Some(drive) = profile.axes.first()
         && v.controller.axis(drive.index).is_none()
     {
@@ -262,8 +270,16 @@ mod tests {
         v.drive_held = true;
         assert!(text(&v).unwrap().contains("to zero"));
         // Another lever is held, because this one has no position: that comes first.
-        v.controller.axes[0] = -1;
+        let at = std::mem::replace(&mut v.controller.axes[0], -1);
         assert!(text(&v).unwrap().contains("not calibrated"));
+        v.controller.axes[0] = at;
+        // The profile is for another vehicle than the one in the game.
+        let unit = include_str!("../../../profiles/maszyna-unit-desk.json");
+        v.profile = serde_json::from_str(unit).ok();
+        assert!(text(&v).unwrap().contains("has no lever 'Drive/Brake'"));
+        let lever = "lever/jointcontrollerset/position";
+        v.simulator.gauges.insert(lever.into(), 0.0);
+        assert!(text(&v).unwrap().contains("to zero"));
     }
 
     #[test]

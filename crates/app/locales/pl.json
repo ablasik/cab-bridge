@@ -477,6 +477,7 @@
     "The desk has an older firmware than this CabBridge. Connect it with the DATA cable and update it.": "Pulpit ma starsze oprogramowanie niż ten CabBridge. Podłącz go kablem DATA i zaktualizuj.",
     "Close the game first: this changes what the lever does.": "Najpierw zamknij grę: to zmienia działanie dźwigni.",
     "The settings of the desk have just changed. Try again.": "Ustawienia pulpitu właśnie się zmieniły. Spróbuj jeszcze raz.",
+    "The vehicle in the game has no lever '{name}'. Choose the vehicle that you drive.": "Pojazd w grze nie ma dźwigni „{name}”. Wybierz pojazd, którym jedziesz.",
     "Game '{id}' not found": "Nie ma gry „{id}”",
     "The vehicle '{name}' belongs to another game": "Pojazd „{name}” jest do innej gry",
     "No lever has a neutral position for the power, so nothing holds it back": "Żadna dźwignia nie ma zera dla mocy, więc nic jej nie wstrzyma",

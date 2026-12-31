@@ -1,0 +1,16 @@
+{
+    "id": "maszyna",
+    "name": "MaSzyna",
+    "port": 1883,
+    "cabTopic": "vehicle/session",
+    "texts": {
+        "en": {
+            "start": "Start MaSzyna with the line “mqtt.enable yes” in its file eu07.ini. It connects once you are in a vehicle.",
+            "option": "Needs “mqtt.enable yes” in the file eu07.ini of the game."
+        },
+        "pl": {
+            "start": "Uruchom MaSzynę z wierszem „mqtt.enable yes” w jej pliku eu07.ini. Połączy się, gdy znajdziesz się w pojeździe.",
+            "option": "Wymaga wiersza „mqtt.enable yes” w pliku eu07.ini gry."
+        }
+    }
+}
