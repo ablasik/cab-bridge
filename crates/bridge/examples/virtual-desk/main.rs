@@ -30,8 +30,30 @@ mod feels {
     pub const DRAGON_CRUISE: u8 = 4;
 }
 
+/// One of several equal shares of the scenarios, for computers that work side by side.
+struct Part {
+    number: usize,
+    of: usize,
+}
+
+impl Part {
+    /// Reads `2/3`, the second of three.
+    fn read(text: &str) -> Option<Self> {
+        let (number, of) = text.split_once('/')?;
+        let part = Self {
+            number: number.parse().ok()?,
+            of: of.parse().ok()?,
+        };
+        (1..=part.of).contains(&part.number).then_some(part)
+    }
+}
+
 fn main() {
-    let args: Vec<String> = std::env::args().skip(1).collect();
+    let mut args: Vec<String> = std::env::args().skip(1).collect();
+    let part = args.iter().position(|a| a == "--part").map(|at| {
+        let text = args.drain(at..).nth(1).unwrap_or_default();
+        Part::read(&text).expect("--part comes last and takes a share such as 2/3")
+    });
     let mut wanted: Vec<_> = scenarios::ALL
         .iter()
         .filter(|(name, _)| args.is_empty() || args.iter().any(|a| a == name))
@@ -46,6 +68,10 @@ fn main() {
             wanted.iter().any(|(known, _)| known == name),
             "unknown scenario {name}"
         );
+    }
+    // Every third one and not a third in a row: long scenarios stand together in the list.
+    if let Some(Part { number, of }) = part {
+        wanted = wanted.into_iter().skip(number - 1).step_by(of).collect();
     }
     desk::prepare();
     std::panic::set_hook(Box::new(|_| {})); // reported below
