@@ -39,8 +39,8 @@ comment `@coderabbitai review`. Its rules are in `.coderabbit.yaml`.
   the emergency brake always works. This holds on every way to the game: levers, buttons, functions on the screen of
   the desk and what the app sends by itself. It holds for every vehicle, also for one without a lever for the function.
 - A message to the game can be refused, because the queue is full. What counts as sent, held or released changes only
-  after it went out, and a zero, a release or a brake that was refused goes out later. The exception are the switches
-  after a connect, see `publish` in `crates/bridge/src/mqtt/mod.rs`.
+  after it went out, and a zero, a release or a brake that was refused goes out later. Switches after a connect are
+  the exception, see `publish` in `crates/bridge/src/mqtt/mod.rs`.
 - No new dependency for a few lines. New ones come from crates.io in their newest stable version. Run
   `cargo tool licenses` after every change of a dependency.
 - The texts of the window are English in the code and Polish in `crates/app/locales/pl.json`.
