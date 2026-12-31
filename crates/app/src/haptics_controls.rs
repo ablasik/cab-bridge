@@ -8,7 +8,7 @@ use egui::Ui;
 
 /// Hundredths as they are typed and shown.
 pub fn numeric(value: i32) -> String {
-    format!("{:.2}", f64::from(value) / 100.0)
+    crate::readout::fixed(f64::from(value) / 100.0, 2)
 }
 
 /// What a field for a value in hundredths shows.

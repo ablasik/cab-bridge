@@ -82,11 +82,9 @@ pub fn show(ui: &mut egui::Ui, cx: &mut Cx<'_>, chosen: &Buttons) -> Option<Rect
     let floor = Palette::get().floor;
     ui.painter().rect_filled(below, 0.0, floor);
     ui.scope_builder(UiBuilder::new().max_rect(free), |ui| {
-        ui.set_clip_rect(free);
-        egui::ScrollArea::vertical()
-            .id_salt("other-buttons")
-            .auto_shrink(false)
-            .show(ui, |ui| others(ui, cx, chosen));
+        // The scroll bar stands in the margin.
+        ui.set_clip_rect(free.expand2(vec2(cab_bridge_ui::INSET, 0.0)));
+        cab_bridge_ui::scroll(ui, "other-buttons", |ui| others(ui, cx, chosen));
     });
     desk
 }

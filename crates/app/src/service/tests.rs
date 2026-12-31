@@ -193,7 +193,7 @@ fn with_events(window: &mut Window) {
 fn the_details_of_a_message_lead_to_its_event_and_the_list_is_filtered() {
     let mut window = window(Language::English, Page::Desk);
     with_events(&mut window);
-    window.get_by_label("Export failed");
+    window.get_by_label("Export failed. Choose another folder or check the free space.");
     window.get_by_label("Details").click();
     window.run_steps(4);
     assert_eq!(window.state().nav.page, Page::Service);
@@ -328,7 +328,7 @@ fn the_last_minute_is_kept_from_another_page_and_after_the_desk_is_gone() {
     window.state_mut().nav.go(Page::Service);
     window.run();
     window.get_by_label("Ostatnia minuta przed utratą pulpitu");
-    window.get_by_label("20.00 – 20.00 V");
+    window.get_by_label("20,00 – 20,00 V");
 }
 
 #[test]
@@ -348,4 +348,18 @@ fn a_tested_button_says_so() {
     let role = egui::Role::ComboBox;
     let language = window.get_by_role_and_label(role, "Język: Polski").rect();
     assert!(language.right() < 940.0, "{language:?}");
+}
+
+#[test]
+fn the_tests_say_what_they_wait_for() {
+    let live = |json: &str| serde_json::from_str::<Live>(json).unwrap();
+    let reason = |json| super::tests_panel::held_back(Some(&live(json))).unwrap_or_default();
+    assert!(super::tests_panel::held_back(None).is_some_and(|r| r.contains("connected desk")));
+    assert!(reason(r#"{"playing":true,"lampSupply":true,"levers":[]}"#).contains("game"));
+    let sweeping = r#"{"playing":false,"sweeping":true,"lampSupply":true,"levers":[]}"#;
+    assert!(reason(sweeping).contains("found their zero"));
+    assert!(reason(r#"{"playing":false,"lampSupply":false,"levers":[]}"#).contains("charger"));
+    let ready = r#"{"playing":false,"lampSupply":true,"levers":[]}"#;
+    assert_eq!(reason(ready), "");
+    assert!(super::tests_panel::can_test(Some(&live(ready))));
 }

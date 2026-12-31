@@ -177,11 +177,11 @@ impl Content for Editor {
         let (side, main) = rest.split_left_right_at_x(rest.left() + width);
         let line = Stroke::new(1.0, Palette::get().line);
         ui.painter()
-            .vline(side.right() + 16.0, side.y_range(), line);
+            .vline(side.right() + kit::INSET, side.y_range(), line);
         ui.scope_builder(UiBuilder::new().max_rect(side).id_salt("sidebar"), |ui| {
             sidebar::show(ui, self, cx);
         });
-        let main = main.with_min_x(main.left() + 32.0);
+        let main = main.with_min_x(main.left() + 2.0 * kit::INSET);
         ui.scope_builder(UiBuilder::new().max_rect(main).id_salt("form"), |ui| {
             self.form(ui);
         });
@@ -198,7 +198,7 @@ impl Editor {
         }
         let tabs = [
             Choice::new(Tab::General, tr("General")),
-            Choice::new(Tab::Axes, tr("Axes")),
+            Choice::new(Tab::Axes, tr("Levers")),
             Choice::new(Tab::Buttons, tr("Buttons")),
             Choice::new(Tab::Leds, tr("LEDs")),
             Choice::new(Tab::Gauges, tr("Gauges")),

@@ -110,6 +110,11 @@ pub fn decimal(number: String, lang: Language) -> String {
     }
 }
 
+/// A number with its decimals, in the language of the window.
+pub fn fixed(value: f64, decimals: usize) -> String {
+    decimal(format!("{value:.decimals$}"), crate::i18n::language())
+}
+
 /// Two levers swap what they do, so no function gets lost and none exists twice.
 pub fn assign_lever(profile: &mut ControllerProfile, lever: u8, from: u8) {
     for a in &mut profile.axes {

@@ -25,7 +25,7 @@ pub fn narrow(v: f64) -> f32 {
 /// An angle as it is shown, without a minus before a zero.
 pub fn degrees(v: f64) -> String {
     let tenths = (v * 10.0).round() + 0.0;
-    format!("{:.1}°", tenths / 10.0)
+    format!("{}°", crate::readout::fixed(tenths / 10.0, 1))
 }
 
 /// Number of a lever, button or lamp. One that does not fit is 255, which the desk refuses.

@@ -8,14 +8,18 @@ use crate::fonts::heading;
 use crate::text::tr;
 use crate::theme::{FRAME, HEIGHT, Palette, size};
 
-/// The margin round every page.
+/// The margin round every page, and between a column and the line beside it.
 pub const INSET: f32 = 28.0;
 /// The margin inside a frame, a row and a button of a list.
 pub const PADDING: f32 = 12.0;
 /// The widest that a column gets.
 const WIDEST: f32 = 900.0;
-/// The strip of the scroll bar, in the margin beside the content.
-const BAR: f32 = 14.0;
+/// The resting scroll bar, in points.
+pub const BAR: f32 = 2.0;
+/// How far the background of a row reaches into the margin.
+pub(crate) const ROW: f32 = 8.0;
+/// The strip beside the content that ends with the scroll bar: the bar stands in the middle of the margin.
+const STRIP: f32 = f32::midpoint(INSET, BAR);
 
 /// A thin line across the panel.
 pub fn line(ui: &mut Ui) {
@@ -69,23 +73,32 @@ pub fn column<R>(ui: &mut Ui, side: Rect, salt: &str, add: impl FnOnce(&mut Ui) 
 
 /// The rest of a column, scrolled when it is too long. Its bar stands in the margin, not over the content.
 pub fn scroll<R>(ui: &mut Ui, salt: impl egui::AsIdSalt, add: impl FnOnce(&mut Ui) -> R) -> R {
+    scroll_in(
+        ui,
+        ScrollArea::vertical().id_salt(salt).auto_shrink(false),
+        add,
+    )
+}
+
+/// The same with a scroll area of its own kind. It is always as wide as the column.
+pub fn scroll_in<R>(ui: &mut Ui, area: ScrollArea, add: impl FnOnce(&mut Ui) -> R) -> R {
     let room = ui.available_rect_before_wrap();
     // At the left side as well: the background of a row reaches into the margin.
-    let wide = room.expand2(vec2(BAR, 0.0));
+    let wide = room
+        .expand2(vec2(ROW, 0.0))
+        .with_max_x(room.right() + STRIP);
     // The bar takes no part in the width of the column.
     let mut inside = ui.new_child(UiBuilder::new().max_rect(wide).id_salt("scroll"));
-    let shown = ScrollArea::vertical()
-        .id_salt(salt)
-        .auto_shrink(false)
-        .show(&mut inside, |ui| {
-            let content = ui
-                .max_rect()
-                .with_min_x(room.left())
-                .with_max_x(room.right());
-            ui.scope_builder(UiBuilder::new().max_rect(content), add)
-                .inner
-        });
-    ui.advance_cursor_after_rect(room);
+    let shown = area.show(&mut inside, |ui| {
+        let content = ui
+            .max_rect()
+            .with_min_x(room.left())
+            .with_max_x(room.right());
+        ui.scope_builder(UiBuilder::new().max_rect(content), add)
+            .inner
+    });
+    let used = shown.inner_rect.height();
+    ui.advance_cursor_after_rect(room.with_max_y(room.top() + used));
     shown.inner
 }
 

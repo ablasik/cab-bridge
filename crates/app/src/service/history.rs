@@ -2,6 +2,7 @@
 
 use crate::i18n::Value;
 use crate::live::View;
+use crate::readout::fixed;
 use crate::twin;
 use crate::widgets::side_name;
 use cab_bridge_scene::Side;
@@ -108,7 +109,7 @@ fn plot(ui: &mut Ui, label: &str, unit: &str, values: &[Option<f32>]) {
     let max = known.fold(min, f32::max);
     let p = Palette::get();
     ui.add_space(12.0);
-    let range = format!("{min:.2} – {max:.2} {unit}");
+    let range = format!("{} – {} {unit}", fixed(min.into(), 2), fixed(max.into(), 2));
     kit::ends(
         ui,
         |ui| {

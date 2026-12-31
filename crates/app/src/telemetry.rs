@@ -63,7 +63,7 @@ fn lamps(ui: &mut Ui, lights: &[Light]) {
     let count = format!("{} / {}", lights.len(), twin::RINGS.len());
     kit::ends(
         ui,
-        |ui| kit::subtitle(ui, tr("Button lights")),
+        |ui| kit::subtitle(ui, tr("Button lamps")),
         |ui| ui.label(kit::strong(count)),
     );
     ui.add_space(4.0);

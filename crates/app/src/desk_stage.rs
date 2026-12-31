@@ -110,15 +110,12 @@ pub fn list(ui: &mut Ui, cx: &mut Cx<'_>, parts: &[Entry]) {
         .with_min_y(whole.top() + 110.0)
         .with_max_y(whole.bottom() - 90.0);
     ui.scope_builder(UiBuilder::new().max_rect(free), |ui| {
-        egui::ScrollArea::vertical()
-            .id_salt("parts")
-            .auto_shrink(false)
-            .show(ui, |ui| {
-                for part in parts {
-                    if jump(ui, part.picture, &part.label, None, None).clicked() {
-                        go(cx, part);
-                    }
+        kit::scroll(ui, "parts", |ui| {
+            for part in parts {
+                if jump(ui, part.picture, &part.label, None, None).clicked() {
+                    go(cx, part);
                 }
-            });
+            }
+        });
     });
 }

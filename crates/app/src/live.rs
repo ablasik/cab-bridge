@@ -37,6 +37,19 @@ pub struct LogLine {
     /// When it came.
     pub time: String,
     pub text: String,
+    /// How often it came in a row.
+    pub times: u64,
+}
+
+impl LogLine {
+    /// The text with how often it came.
+    pub fn shown(&self) -> std::borrow::Cow<'_, str> {
+        if self.times == 1 {
+            self.text.as_str().into()
+        } else {
+            format!("{}  ×{}", self.text, self.times).into()
+        }
+    }
 }
 
 /// Whether the desk answers what it is asked.
@@ -447,6 +460,12 @@ fn take(view: &Mutex<View>, event: &Event) -> bool {
         Event::Simulator(state) => v.simulator = state.clone(),
         Event::Mqtt(connected) => v.game = *connected,
         Event::Raw(line) => {
+            v.logged += 1;
+            // The desk says the same 125 times a second while nobody touches it.
+            if let Some(last) = v.log.back_mut().filter(|last| last.text == *line) {
+                last.times += 1;
+                return false;
+            }
             if v.log.len() == LOG {
                 v.log.pop_front();
             }
@@ -454,8 +473,8 @@ fn take(view: &Mutex<View>, event: &Event) -> bool {
             v.log.push_back(LogLine {
                 time: now.to_string(),
                 text: line.clone(),
+                times: 1,
             });
-            v.logged += 1;
         }
         Event::Serial(link) => {
             v.port = link.port.clone().filter(|_| link.connected);
@@ -743,5 +762,18 @@ mod tests {
         link.take_over();
         Search::begin(&link.view, &link.manual, (*link.jobs).clone(), port);
         assert!(!lock(&link.view).reconnecting);
+    }
+
+    /// A resting desk would push every press out of the log within seconds.
+    #[test]
+    fn a_line_that_repeats_is_kept_once() {
+        let view = Mutex::new(View::default());
+        for line in ["a", "a", "a", "b", "a"] {
+            take(&view, &Event::Raw(line.into()));
+        }
+        let v = lock(&view);
+        let shown: Vec<_> = v.log.iter().map(LogLine::shown).collect();
+        assert_eq!(shown, ["a  ×3", "b", "a"]);
+        assert_eq!(v.logged, 5);
     }
 }

@@ -66,9 +66,26 @@ impl LogDrawer {
     }
 
     fn take(&mut self, lines: &VecDeque<LogLine>, logged: u64) {
-        let new = usize::try_from(logged - self.seen).unwrap_or(usize::MAX);
-        let from = lines.len().saturating_sub(new);
-        self.lines.extend(lines.range(from..).cloned());
+        let mut new = logged - self.seen;
+        let mut fresh = VecDeque::new();
+        for line in lines.iter().rev() {
+            if new == 0 {
+                break;
+            }
+            // Of a line that repeats only what came since the last look.
+            let times = line.times.min(new);
+            new -= times;
+            fresh.push_front(LogLine {
+                times,
+                ..line.clone()
+            });
+        }
+        for line in fresh {
+            match self.lines.back_mut().filter(|last| last.text == line.text) {
+                Some(last) => last.times += line.times,
+                None => self.lines.push_back(line),
+            }
+        }
         let old = self.lines.len().saturating_sub(LINES);
         self.lines.drain(..old);
         self.seen = logged;
@@ -127,27 +144,27 @@ impl LogDrawer {
                 });
                 return;
             }
-            egui::ScrollArea::vertical()
+            let area = egui::ScrollArea::vertical()
                 .stick_to_bottom(true)
-                .auto_shrink(false)
-                .show(ui, |ui| {
-                    ui.spacing_mut().item_spacing = vec2(12.0, 4.0);
-                    for LogLine { time, text } in &self.lines {
-                        ui.horizontal_top(|ui| {
-                            ui.label(
-                                RichText::new(time)
-                                    .monospace()
-                                    .size(cab_bridge_ui::size::SMALL)
-                                    .color(p.dim),
-                            );
-                            let text = RichText::new(text)
+                .auto_shrink(false);
+            kit::scroll_in(ui, area, |ui| {
+                ui.spacing_mut().item_spacing = vec2(12.0, 4.0);
+                for line in &self.lines {
+                    ui.horizontal_top(|ui| {
+                        ui.label(
+                            RichText::new(&line.time)
                                 .monospace()
                                 .size(cab_bridge_ui::size::SMALL)
-                                .color(p.ink);
-                            ui.add(egui::Label::new(text).wrap());
-                        });
-                    }
-                });
+                                .color(p.dim),
+                        );
+                        let text = RichText::new(line.shown())
+                            .monospace()
+                            .size(cab_bridge_ui::size::SMALL)
+                            .color(p.ink);
+                        ui.add(egui::Label::new(text).wrap());
+                    });
+                }
+            });
         });
         close
     }
@@ -212,6 +229,7 @@ mod tests {
             v.log.push_back(LogLine {
                 time: "12:00:00.000".into(),
                 text: line.into(),
+                times: 1,
             });
             v.logged += 1;
         });
@@ -235,10 +253,26 @@ mod tests {
         window.get_by_label("Resume serial log").click();
         window.run();
         window.get_by_label("two");
+        // The same line again only counts, also after a look in between.
+        for _ in 0..3 {
+            window.state().link.change(|v| {
+                v.log.back_mut().unwrap().times += 1;
+                v.logged += 1;
+            });
+            window.run();
+        }
+        window.get_by_label("two  ×4");
         picture(&mut window, "log");
         window.get_by_label("Clear serial log").click();
         window.run();
         window.get_by_label("No serial data");
+        // What repeats starts to count anew.
+        window.state().link.change(|v| {
+            v.log.back_mut().unwrap().times += 1;
+            v.logged += 1;
+        });
+        window.run();
+        window.get_by_label("two");
         send(&mut window, "three");
         window.get_by_label("three");
         window.key_press(Key::Escape);

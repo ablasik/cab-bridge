@@ -11,6 +11,8 @@ use crate::twin;
 /// The most pixels of the 3D picture. A larger one is drawn at this size and stretched, so a window on
 /// a 6K screen stays as smooth as a small one.
 const MOST_PIXELS: f32 = 4.0e6;
+/// How often it is drawn at most while another program has the focus: the game needs the graphics card.
+const BESIDE_THE_GAME: f64 = 0.08;
 /// How long the camera takes to another view.
 const FLIGHT: f32 = 0.37;
 
@@ -60,6 +62,9 @@ pub struct Viewport {
     backdrop: Backdrop,
     /// What the screen of the desk shows.
     lcd: Option<Lcd>,
+    /// When the picture was drawn, and whether something changed since.
+    drawn_at: f64,
+    stale: bool,
 }
 
 impl Viewport {
@@ -75,6 +80,8 @@ impl Viewport {
             free: false,
             backdrop: Backdrop::default(),
             lcd: None,
+            drawn_at: 0.0,
+            stale: false,
         })
     }
 
@@ -144,15 +151,21 @@ impl Viewport {
         if resized {
             self.resize(gpu, size);
         }
-        let mut changed = self.update(shown) || resized;
+        self.stale |= self.update(shown);
         let orbit = self.steer(ui, &pointer, w, h);
-        changed |= self.orbit != Some(orbit);
+        let moved = self.orbit != Some(orbit);
         self.orbit = Some(orbit);
 
         let camera = orbit.camera(w, h);
         let picture = self.picture.as_mut()?;
-        if changed {
+        let (now, focused) = ui.input(|i| (i.time, i.focused));
+        let wait = self.drawn_at + BESIDE_THE_GAME - now;
+        if resized || moved || self.stale && (focused || wait <= 0.0) {
             picture.painter.draw(&mut self.desk, &camera);
+            (self.drawn_at, self.stale) = (now, false);
+        } else if self.stale {
+            let wait = std::time::Duration::from_secs_f64(wait);
+            ui.ctx().request_repaint_after(wait);
         }
         let whole = egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0));
         ui.painter()

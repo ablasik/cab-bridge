@@ -95,7 +95,8 @@ pub fn button_at<'a>(
 
 fn sized<'a>(ui: &mut Ui, label: impl IntoAtoms<'a>, kind: Button, size: egui::Vec2) -> Response {
     ui.scope(|ui| {
-        if let Some(Colors { fill, ink }) = kind.colors() {
+        // Disabled it looks like every other button: a grey slab would still be the heaviest one.
+        if let Some(Colors { fill, ink }) = kind.colors().filter(|_| ui.is_enabled()) {
             let widgets = &mut ui.visuals_mut().widgets;
             for (look, light) in [
                 (&mut widgets.inactive, 1.0),
@@ -147,8 +148,13 @@ pub fn action(
     kind: Button,
     enabled: bool,
 ) -> Response {
+    let ink = if enabled {
+        kind.ink()
+    } else {
+        Palette::get().ink
+    };
     let shown = |ui: &mut Ui| match picture {
-        Some(picture) => button(ui, (icon(picture, ICON, kind.ink()), text), kind),
+        Some(picture) => button(ui, (icon(picture, ICON, ink), text), kind),
         None => button(ui, text, kind),
     };
     ui.add_enabled_ui(enabled, shown).inner

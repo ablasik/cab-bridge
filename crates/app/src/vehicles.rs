@@ -165,7 +165,7 @@ impl Vehicles {
             for (label, count) in [
                 (tr("Levers"), levers),
                 (tr("Buttons"), data.buttons.len()),
-                (tr("Button lights"), data.leds.len()),
+                (tr("Button lamps"), data.leds.len()),
                 (tr("Screen"), data.screen_controls.len()),
             ] {
                 kit::count_row(ui, label, count);

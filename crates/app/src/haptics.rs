@@ -250,7 +250,9 @@ impl Haptics {
 
     fn export_to(&self, path: &std::path::Path, cx: &mut Cx<'_>) {
         let Some(curve) = self.p.checked() else {
-            return cx.nav.complain(tr("Export failed"));
+            return cx.nav.complain(tr(
+                "Export failed. Choose another folder or check the free space.",
+            ));
         };
         let json = serde_json::to_string_pretty(&curve).map_err(|e| BridgeError::Export(e.into()));
         match json.and_then(|json| export_curve(path, &json)) {
@@ -630,14 +632,14 @@ impl Content for Haptics {
         let side = (rest.width() * 0.32).clamp(325.0, 460.0);
         let (sheet, aside) = rest.split_left_right_at_x(rest.right() - side);
         ui.scope_builder(
-            UiBuilder::new().max_rect(sheet.with_max_x(sheet.right() - 16.0)),
+            UiBuilder::new().max_rect(sheet.with_max_x(sheet.right() - kit::INSET)),
             |ui| {
                 kit::scroll(ui, "curve-sheet", |ui| self.sheet(ui, cx));
             },
         );
         let line = egui::Stroke::new(1.0, Palette::get().line);
         ui.painter().vline(aside.left(), aside.y_range(), line);
-        let mut inside = aside.with_min_x(aside.left() + 16.0);
+        let mut inside = aside.with_min_x(aside.left() + kit::INSET);
         if self.stoppable(cx.v) {
             let (rest, bottom) = inside.split_top_bottom_at_y(inside.bottom() - 46.0);
             inside = rest;

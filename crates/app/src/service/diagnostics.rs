@@ -239,7 +239,7 @@ pub(super) fn sections(
     });
     // The bridge keeps the line with the password out of these.
     let lines = v.log.iter().rev().take(100).rev();
-    let lines: Vec<_> = lines.map(|l| format!("{} {}", l.time, l.text)).collect();
+    let lines: Vec<_> = lines.map(|l| format!("{} {}", l.time, l.shown())).collect();
     [
         ("App", app),
         ("Settings", settings),

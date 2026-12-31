@@ -30,7 +30,7 @@ pub fn text(error: &BridgeError) -> String {
         BridgeError::NotOnWifi(_) => tr("Controller not found on Wi-Fi").into(),
         BridgeError::WifiSilent(_) => tr("Controller does not answer on Wi-Fi").into(),
         BridgeError::Unreachable(_) => tr("Controller settings are not reachable").into(),
-        BridgeError::Answer(_) => tr("The controller gave an odd answer").into(),
+        BridgeError::Answer(_) => tr("The desk gave an odd answer. Unplug it, plug it in again and check its firmware.").into(),
         BridgeError::Refused(refusal) => refused(refusal),
         BridgeError::InvalidCurve => tr("Invalid curve").into(),
         BridgeError::NotJson => tr("Choose a JSON file").into(),
@@ -55,10 +55,10 @@ pub fn text(error: &BridgeError) -> String {
         BridgeError::Parse { path, .. } => {
             format("Error in {path}", &[Value::new("path", &path.display().to_string())])
         }
-        BridgeError::Save(_) => tr("Failed to save").into(),
-        BridgeError::Delete(_) => tr("Failed to delete").into(),
-        BridgeError::Export(_) => tr("Export failed").into(),
-        BridgeError::SaveSettings(_) => tr("Failed to save the settings").into(),
+        BridgeError::Save(_) => tr("Failed to save. Check the free space and whether you may write to the folder.").into(),
+        BridgeError::Delete(_) => tr("Failed to delete. Another program may have the file open.").into(),
+        BridgeError::Export(_) => tr("Export failed. Choose another folder or check the free space.").into(),
+        BridgeError::SaveSettings(_) => tr("Failed to save the settings. Check the free space on the disk.").into(),
     }
 }
 
@@ -90,25 +90,25 @@ pub fn fault(fault: &Fault) -> String {
     match fault {
         Fault::NoName => tr("The vehicle needs a name").into(),
         Fault::NoLocomotive => tr("Locomotive required").into(),
-        Fault::Empty => tr("The vehicle needs at least 1 axis or button").into(),
+        Fault::Empty => tr("The vehicle needs at least 1 lever or button").into(),
         Fault::TooMany { item, most, found } => too_many(*item, *most, *found),
         Fault::Unnamed { item, number } => unnamed(*item, *number),
         Fault::SameIndex { item, index } => same_index(*item, *index),
         Fault::HighIndex { item, name, most } => high_index(*item, name, *most),
         Fault::SameTopic(topic) => format(
-            "Duplicate axis topic: {topic}",
+            "Two levers have the same topic: {topic}",
             &[Value::new("topic", topic)],
         ),
         Fault::NoZero(name) => format(
-            "Axis '{name}' gives power, so it needs its neutral position",
+            "Lever '{name}' gives power, so it needs its neutral position",
             &[Value::new("name", name)],
         ),
         Fault::NeutralOutside(name) => format(
-            "Axis '{name}' has its neutral position outside the travel",
+            "Lever '{name}' has its neutral position outside the travel",
             &[Value::new("name", name)],
         ),
         Fault::StepValues(name) => format(
-            "Axis '{name}' needs one stepValue for each label",
+            "Lever '{name}' needs one value for each position name",
             &[Value::new("name", name)],
         ),
         Fault::NoSpan(name) => format(
@@ -161,7 +161,7 @@ fn too_many(item: Item, most: usize, found: usize) -> String {
     let (most, found) = (most.to_string(), found.to_string());
     let values = [Value::new("max", &most), Value::new("n", &found)];
     match item {
-        Item::Axis => format("Max {max} axes allowed, found {n}", &values),
+        Item::Axis => format("Max {max} levers allowed, found {n}", &values),
         Item::Button => format("Max {max} buttons allowed, found {n}", &values),
         Item::Led => format("Max {max} LEDs allowed, found {n}", &values),
         Item::Gauge => format("Max {max} gauges allowed, found {n}", &values),
@@ -173,7 +173,7 @@ fn unnamed(item: Item, number: usize) -> String {
     let number = number.to_string();
     let values = [Value::new("n", &number)];
     match item {
-        Item::Axis => format("Axis {n} needs a name", &values),
+        Item::Axis => format("Lever {n} needs a name", &values),
         Item::Button => format("Button {n} needs a name", &values),
         Item::Led => format("LED {n} needs a name", &values),
         Item::Gauge => format("Gauge {n} needs a name", &values),
@@ -187,7 +187,7 @@ fn same_index(item: Item, index: u8) -> String {
     match item {
         Item::Button => format("Duplicate button index: {n}", &values),
         Item::Axis | Item::Led | Item::Gauge | Item::ScreenControl => {
-            format("Duplicate axis index: {n}", &values)
+            format("Two levers have the index {n}", &values)
         }
     }
 }
@@ -199,7 +199,7 @@ fn high_index(item: Item, name: &str, most: usize) -> String {
         Item::Button => format("Button '{name}' needs an index below {max}", &values),
         Item::Led => format("LED '{name}' needs an index below {max}", &values),
         Item::Axis | Item::Gauge | Item::ScreenControl => {
-            format("Axis '{name}' needs an index below {max}", &values)
+            format("Lever '{name}' needs an index below {max}", &values)
         }
     }
 }
@@ -207,11 +207,11 @@ fn high_index(item: Item, name: &str, most: usize) -> String {
 pub fn doubt(doubt: &Doubt) -> String {
     match doubt {
         Doubt::NoStepLabels(name) => format(
-            "Stepped axis '{name}' has no stepLabels",
+            "Lever '{name}' has steps, but no position names",
             &[Value::new("name", name)],
         ),
         Doubt::NoDrive => {
-            tr("No lever has the role 'drive', so nothing holds the power back").into()
+            tr("No lever has a neutral position for the power, so nothing holds it back").into()
         }
         Doubt::NoTopic(name) => format("'{name}' has no MQTT topic", &[Value::new("name", name)]),
         Doubt::BareTopic { name, topic } => format(
@@ -244,7 +244,7 @@ mod tests {
         ];
         assert_eq!(
             text(&BridgeError::Faulty(faults)),
-            "Oś „{max}” musi mieć indeks mniejszy niż 8; Lampka 3 musi mieć nazwę"
+            "Dźwignia „{max}” musi mieć indeks mniejszy niż 8; Lampka 3 musi mieć nazwę"
         );
     }
 }

@@ -8,7 +8,7 @@ use egui::{
 use egui_lucide::Lucide;
 
 use super::controls::{focus_ring_at, paint_icon};
-use super::layout::{PADDING, framed, line};
+use super::layout::{PADDING, ROW, framed, line};
 use super::typography::{note, strong};
 use crate::fonts::heading;
 use crate::theme::{FRAME, ICON, Palette, RADIUS, is_dark, size};
@@ -121,7 +121,7 @@ pub struct Placed {
 /// stands in line with what is above and below the list.
 pub fn row_back(ui: &Ui, rect: Rect, row: &Response, chosen: bool) {
     let p = Palette::get();
-    let whole = rect.expand2(vec2(PADDING, 0.0));
+    let whole = rect.expand2(vec2(ROW, 0.0));
     let fill = if chosen {
         p.chosen
     } else if row.hovered() || row.has_focus() {

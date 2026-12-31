@@ -55,9 +55,9 @@ pub const LIGHT: Palette = Palette {
     chosen: 0xdd_dd_d9,
     primary: 0x23_24_27,
     on_primary: 0xff_ff_ff,
-    success: 0x00_76_40,
-    warning: 0x98_5a_00,
-    danger: 0xc1_27_2d,
+    success: 0x00_6e_3b,
+    warning: 0x8b_52_00,
+    danger: 0xb5_23_29,
     live: 0xf0_b4_29,
     on_live: 0x1a_1b_1d,
     track: 0xd0_d0_cc,
@@ -68,7 +68,7 @@ pub const LIGHT: Palette = Palette {
 /// Also the colours of the screen of the desk.
 pub const DARK: Palette = Palette {
     ink: 0xf1_f1_ef,
-    dim: 0xb2_b3_b5,
+    dim: 0xba_bb_bd,
     card: 0x24_25_28,
     page: 0x19_1a_1c,
     field: 0x2e_2f_33,
@@ -79,8 +79,8 @@ pub const DARK: Palette = Palette {
     primary: 0xf1_f1_ef,
     on_primary: 0x17_18_1a,
     success: 0x5c_d0_8d,
-    warning: 0xf0_a3_5c,
-    danger: 0xf5_74_6c,
+    warning: 0xf2_ab_69,
+    danger: 0xf8_83_7c,
     live: 0xf0_b4_29,
     on_live: 0x1a_1b_1d,
     track: 0x43_45_4a,
@@ -175,7 +175,15 @@ mod tests {
                 let found = contrast(p.edge, ground);
                 assert!(found >= 3.0, "the edge on {ground:06x}: {found:.2}");
             }
-            assert!(contrast(p.ink, p.chosen) >= 4.5);
+            // Rows under the pointer and chosen rows have details in these colours.
+            for (ground, text) in [p.hover, p.chosen]
+                .into_iter()
+                .flat_map(|g| [p.ink, p.dim, p.success, p.warning].map(|t| (g, t)))
+                .chain([(p.hover, p.danger)])
+            {
+                let found = contrast(text, ground);
+                assert!(found >= 4.5, "{text:06x} on {ground:06x}: {found:.2}");
+            }
             assert!(contrast(p.on_primary, p.primary) >= 4.5);
             assert!(contrast(p.on_live, p.live) >= 4.5);
         }

@@ -5,6 +5,7 @@ use egui::{
     vec2,
 };
 
+use crate::haptics_controls::numeric;
 use crate::haptics_curve::{END, Guard, Knot, Profile, Spot, Way, Ways, force_at, move_point};
 use crate::i18n::tr;
 use crate::number::{narrow, whole};
@@ -208,11 +209,7 @@ impl Graph<'_> {
         for (i, k) in self.profile.points.iter().enumerate() {
             let centre = scale.knot(f64::from(k.x), f64::from(k.force(self.way)));
             let at = Rect::from_center_size(centre, vec2(14.0, 14.0) * scale.zoom);
-            let name = format!(
-                "{:.2}° · {:.2} N",
-                f64::from(k.x) / 100.0,
-                f64::from(k.force(self.way)) / 100.0
-            );
+            let name = format!("{}° · {} N", numeric(k.x), numeric(k.force(self.way)));
             let point = ui.interact(at, ui.scope_id().with(("point", i)), Sense::hover());
             point.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Image, true, &name));
             point.on_hover_text(name);
@@ -343,7 +340,7 @@ fn paint_grid(ui: &Ui, s: Scale) {
         painter.line_segment(line, Stroke::new(1.0, p.line));
         text(x, 307.0, Align2::CENTER_CENTER, format!("{}°", n / 100));
     }
-    text(20.0, 10.0, Align2::LEFT_CENTER, "N".into());
+    text(20.0, 4.0, Align2::LEFT_CENTER, "N".into());
     let limit = format!("{} ±6 N", tr("Editor limit"));
     text(54.0, 14.0, Align2::LEFT_CENTER, limit);
 }

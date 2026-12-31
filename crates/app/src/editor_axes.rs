@@ -140,13 +140,13 @@ fn new_axis(index: u8) -> AxisMapping {
 
 pub fn show(ui: &mut Ui, d: &mut ControllerProfile, open: &mut Option<usize>) {
     let count = i18n::format(
-        "{n}/{max} axes",
+        "{n}/{max} levers",
         &[
             Value::new("n", &d.axes.len().to_string()),
             Value::new("max", &MAX_AXES.to_string()),
         ],
     );
-    if head(ui, &count, tr("Add Axis"), d.axes.len() < MAX_AXES) {
+    if head(ui, &count, tr("Add lever"), d.axes.len() < MAX_AXES) {
         let index = free_index(d.axes.iter().map(|a| a.index));
         d.axes.push(new_axis(index));
     }
@@ -186,7 +186,7 @@ pub fn show(ui: &mut Ui, d: &mut ControllerProfile, open: &mut Option<usize>) {
         *open = after_removal(*open, at);
     }
     if d.axes.is_empty() {
-        empty(ui, tr("No axes configured"));
+        empty(ui, tr("No levers configured"));
     }
 }
 

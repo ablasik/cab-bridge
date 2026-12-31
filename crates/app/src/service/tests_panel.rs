@@ -16,6 +16,7 @@ use crate::desk_buttons::name_of;
 use crate::i18n::tr;
 use crate::live::Link;
 use crate::page::Cx;
+use crate::readout::fixed;
 use crate::twin::{self, RINGS};
 use crate::widgets::side_name;
 use cab_bridge_ui::Palette;
@@ -143,6 +144,10 @@ impl Panel {
         ui.add_space(4.0);
         note(ui, tr("Move both levers and press the buttons."));
         ui.add_space(8.0);
+        if let Some(reason) = held_back(live) {
+            note(ui, tr(reason));
+            ui.add_space(8.0);
+        }
         self.record_button(ui, live);
         ui.add_space(8.0);
         self.lamp_button(ui, cx, live);
@@ -319,6 +324,32 @@ impl Panel {
     }
 }
 
+/// What the tests wait for, the first thing first.
+pub(super) fn held_back(live: Option<&Live>) -> Option<&'static str> {
+    let Some(live) = live else {
+        return Some(/* tr */ "The tests need a connected desk.");
+    };
+    if live.playing != Some(false) {
+        Some(
+            /* tr */ "The tests wait until the game no longer drives the desk.",
+        )
+    } else if live.sweeping == Some(true) {
+        Some(
+            /* tr */ "The lamp test waits until the levers have found their zero.",
+        )
+    } else if live.supply_fault() {
+        Some(
+            /* tr */ "The lamp test waits until the lamp and 5 V supplies are in order.",
+        )
+    } else if !live.lamp_supply {
+        Some(
+            /* tr */ "The lamps need a USB-C charger with 20 V and 1.5 A.",
+        )
+    } else {
+        None
+    }
+}
+
 /// True when it was clicked.
 fn wide_test(ui: &mut Ui, label: &str, enabled: bool) -> bool {
     let button = |ui: &mut Ui| kit::wide_button(ui, label, kit::Button::Normal);
@@ -354,7 +385,7 @@ fn supplies(ui: &mut Ui, version: Option<&str>, live: Option<&Live>) {
     let none = || "—".to_owned();
     let port = live
         .and_then(|l| l.port_mv)
-        .map_or_else(none, |mv| format!("{:.2} V", f64::from(mv) / 1000.0));
+        .map_or_else(none, |mv| format!("{} V", fixed(f64::from(mv) / 1000.0, 2)));
     let five = live.map_or_else(none, |l| if l.weak_five { fault() } else { "OK".into() });
     let twelve = match live.and_then(|l| Some((l.lamp_volts?, l.lamp_short))) {
         Some((_, true)) => fault(),

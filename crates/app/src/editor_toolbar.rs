@@ -160,26 +160,27 @@ fn lines(ui: &mut Ui, result: &ValidationResult) -> Option<Tab> {
             }
         });
     });
-    egui::ScrollArea::vertical()
+    let area = egui::ScrollArea::vertical()
         .id_salt("faults")
-        .max_height(112.0)
-        .show(ui, |ui| {
-            for ((bad, text), tab) in lines().zip(tabs) {
-                let color = if bad { p.danger } else { p.warning };
-                ui.horizontal(|ui| {
-                    ui.add(kit::icon(Lucide::CircleAlert, kit::ICON, color));
-                    let text = RichText::new(text)
-                        .size(cab_bridge_ui::size::SMALL)
-                        .color(p.ink);
-                    if let Some(tab) = tab {
-                        if ui.link(text).clicked() {
-                            chosen = Some(tab);
-                        }
-                    } else {
-                        ui.add(egui::Label::new(text).wrap());
+        .auto_shrink([false, true])
+        .max_height(112.0);
+    kit::scroll_in(ui, area, |ui| {
+        for ((bad, text), tab) in lines().zip(tabs) {
+            let color = if bad { p.danger } else { p.warning };
+            ui.horizontal(|ui| {
+                ui.add(kit::icon(Lucide::CircleAlert, kit::ICON, color));
+                let text = RichText::new(text)
+                    .size(cab_bridge_ui::size::SMALL)
+                    .color(p.ink);
+                if let Some(tab) = tab {
+                    if ui.link(text).clicked() {
+                        chosen = Some(tab);
                     }
-                });
-            }
-        });
+                } else {
+                    ui.add(egui::Label::new(text).wrap());
+                }
+            });
+        }
+    });
     chosen
 }

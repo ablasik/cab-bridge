@@ -22,7 +22,6 @@ use crate::page::LeverView;
 use crate::page::{Content, Cx};
 use crate::readout::{Readout, read_lever};
 use crate::twin;
-use cab_bridge_ui::Palette;
 use cab_bridge_ui::note;
 use cab_bridge_ui::{fault, warning};
 
@@ -204,11 +203,10 @@ pub fn value(cx: &Cx<'_>, lever: usize) -> Option<String> {
 
 impl Levers {
     fn position(ui: &mut Ui, chosen: &Chosen) {
-        let p = Palette::get();
         let r = &chosen.readout;
         let value = chosen.value();
         ui.add_space(16.0);
-        let value = kit::strong(value).color(p.warning);
+        let value = kit::strong(value);
         kit::ends(
             ui,
             |ui| {

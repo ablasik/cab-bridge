@@ -138,8 +138,8 @@ fn a_new_profile_is_refused_until_it_is_complete_and_leaving_it_asks() {
     assert_eq!(own.window.state().nav.page, Page::Editor);
 
     own.type_into("Locomotive", "EU07");
-    own.click("Axes");
-    own.click("Add Axis");
+    own.click("Levers");
+    own.click("Add lever");
     own.click("Unnamed");
     own.type_into("Name", "Drive");
     own.ctrl(Key::S);
@@ -397,8 +397,8 @@ fn changes_go_back_and_forth_and_a_copy_needs_a_free_name() {
     let mut own = Own::new(Language::English, "steps");
     own.edit("eu07-desk");
     let axes = own.draft().axes.len();
-    own.click("Axes");
-    own.click("Add Axis");
+    own.click("Levers");
+    own.click("Add lever");
     // Without a text field the keys are for the vehicle.
     own.ctrl(Key::Z);
     assert_eq!(own.draft().axes.len(), axes);
@@ -436,14 +436,14 @@ fn many_steps_still_lead_back_to_the_file() {
 fn a_fault_leads_to_its_tab() {
     let mut own = Own::new(Language::English, "faults");
     own.edit("eu07-desk");
-    own.click("Axes");
-    own.click("Add Axis");
+    own.click("Levers");
+    own.click("Add lever");
     own.click("General");
     own.ctrl(Key::S);
     assert!(own.editor().dirty && own.editor().faults_open);
     let unnamed = own.draft().axes.iter().find(|a| a.name.is_empty());
     let number = unnamed.map(|a| a.index);
-    let fault = format!("Axis {} needs a name", number.unwrap());
+    let fault = format!("Lever {} needs a name", number.unwrap());
     own.window
         .get_by_role_and_label(egui::Role::Link, &fault)
         .click();

@@ -74,7 +74,11 @@ impl Simulator {
         let Motion { x, velocity } = self.lever;
         let speed = if self.running { velocity } else { 0.0 };
         let newtons = sample_force(points, x * 100.0, speed) * f64::from(profile.strength) / 100.0;
-        let reading = kit::strong(format!("{} · {newtons:.2} N", crate::number::degrees(x)));
+        let reading = kit::strong(format!(
+            "{} · {} N",
+            crate::number::degrees(x),
+            crate::readout::fixed(newtons, 2)
+        ));
         kit::ends(
             ui,
             |ui| kit::subtitle(ui, tr("3D simulation")),

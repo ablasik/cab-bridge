@@ -137,11 +137,7 @@ impl Content for Buttons {
         };
 
         if tall {
-            egui::ScrollArea::vertical()
-                .id_salt(("functions", index))
-                .max_height(ui.available_height().max(145.0))
-                .auto_shrink(false)
-                .show(ui, |ui| self.list(ui, cx, &functions));
+            kit::scroll(ui, ("functions", index), |ui| self.list(ui, cx, &functions));
         } else {
             // Scrolling to the function would push the name of the button out of sight.
             self.reveal = false;

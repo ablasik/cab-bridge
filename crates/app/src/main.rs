@@ -622,6 +622,11 @@ impl eframe::App for App {
         {
             ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
         }
+        #[cfg(target_os = "macos")]
+        if ui.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, Key::M)) {
+            ui.ctx()
+                .send_viewport_cmd(egui::ViewportCommand::Minimized(true));
+        }
         self.shortcuts(ui, &v, gpu);
         self.close_guard(ui.ctx(), &v, gpu);
         self.travel(ui.ctx(), &v, gpu);

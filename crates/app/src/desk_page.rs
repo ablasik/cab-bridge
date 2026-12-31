@@ -315,7 +315,12 @@ fn dock(ui: &egui::Ui, stage: Rect, cx: &mut Cx<'_>) {
             .layout_no_wrap(e.label.clone(), font.clone(), p.ink);
         text.size().x + 50.0
     };
-    let widths: Vec<f32> = entries.iter().map(width).collect();
+    let mut widths: Vec<f32> = entries.iter().map(width).collect();
+    // A foreign controller can have more levers than fit: then only their pictures.
+    let short = widths.iter().sum::<f32>() + 12.0 > stage.width() - 2.0 * INSET;
+    if short {
+        widths.fill(42.0);
+    }
     let size = vec2(widths.iter().sum::<f32>() + 12.0, 52.0);
     let centre = pos2(stage.center().x, stage.bottom() - INSET - size.y / 2.0);
     let card = Rect::from_center_size(centre, size);
@@ -332,17 +337,20 @@ fn dock(ui: &egui::Ui, stage: Rect, cx: &mut Cx<'_>) {
         button.widget_info(|| {
             egui::WidgetInfo::selected(egui::Role::Button, true, active, &entry.label)
         });
-        let ink = if active { p.on_primary } else { p.dim };
+        let ink = if active { p.ink } else { p.dim };
         if active || button.hovered() || button.has_focus() {
-            let fill = if active { p.primary } else { p.hover };
+            // Not the colour of the main button: this one says where you are.
+            let fill = if active { p.chosen } else { p.hover };
             ui.painter().rect_filled(rect, kit::RADIUS, fill);
         }
         kit::focus_ring(ui, &button);
         let middle = rect.left_center();
         paint_icon(ui, entry.picture, middle + vec2(21.0, 0.0), kit::ICON, ink);
-        let at = middle + vec2(38.0, 0.0);
-        ui.painter()
-            .text(at, Align2::LEFT_CENTER, &entry.label, font.clone(), ink);
+        if !short {
+            let at = middle + vec2(38.0, 0.0);
+            ui.painter()
+                .text(at, Align2::LEFT_CENTER, &entry.label, font.clone(), ink);
+        }
         // The levers share a page, and its keys open the one that was last.
         let keys = entry.page.keys().filter(|_| entry.lever.is_none());
         let button = kit::with_keys(button, &entry.label, keys);

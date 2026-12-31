@@ -126,6 +126,7 @@ fn restyle(style: &mut Style, dark: bool) {
     style.spacing.slider_rail_height = 6.0;
     // A list that ends on a whole row looks complete without its bar.
     style.spacing.scroll.dormant_handle_opacity = 0.5;
+    style.spacing.scroll.floating_width = crate::BAR;
     style.interaction.tooltip_delay = 0.3;
     style.interaction.show_tooltips_only_when_still = false;
     for (name, size) in [
