@@ -180,7 +180,7 @@ impl Chosen {
 fn problem(status: LeverStatus) -> Option<&'static str> {
     Some(match status {
         LeverStatus::NoSensor => tr(
-            "The desk gets no angle from this lever. Its settings page names the reason under Diagnosis.",
+            "The desk gets no angle from this lever. The page of the desk names the reason under Diagnosis: Settings, Modules, Wi-Fi and updates.",
         ),
         LeverStatus::NoMagnet => tr(
             "The sensor does not see the magnet of this lever. Check that the cap with the magnet sits on the axle up to its stop.",

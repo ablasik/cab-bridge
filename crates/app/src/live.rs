@@ -20,6 +20,8 @@ use crate::controller::{Config, Live, Problem, problem};
 
 /// The controller sends 125 frames a second. In a test one frame has to last, however slowly the computer draws.
 const SILENCE: Duration = Duration::from_millis(if cfg!(test) { 60_000 } else { 1500 });
+/// A desk that was just connected gets this long before it counts as silent.
+const FIRST_FRAME: Duration = Duration::from_secs(2);
 const POLL: Duration = Duration::from_millis(100);
 /// The network of the desk comes up some seconds after its serial port.
 const RETRY: Duration = Duration::from_secs(3);
@@ -63,6 +65,10 @@ pub struct View {
     pub simulator: SimulatorState,
     /// The open port.
     pub port: Option<String>,
+    /// When it was opened.
+    pub opened: Option<Instant>,
+    /// The driver asked for a connection, and it takes a while over Wi-Fi. Since when.
+    pub opening: Option<Instant>,
     pub game: bool,
     /// The chosen game, and all there are.
     pub chosen_game: Game,
@@ -86,6 +92,12 @@ impl View {
     /// Frames come in. An open port alone may be another device.
     pub fn receiving(&self) -> bool {
         self.heard.is_some_and(|at| at.elapsed() < SILENCE)
+    }
+
+    /// The port is open and its first frame may still be on the way.
+    pub fn waking(&self) -> bool {
+        let fresh = self.opened.is_some_and(|at| at.elapsed() < FIRST_FRAME);
+        self.port.is_some() && !self.heard_any() && fresh
     }
 
     pub fn problem(&self) -> Option<Problem> {
@@ -375,7 +387,13 @@ impl Link {
         let Some(port) = serial::find_controller().or(last) else {
             return false;
         };
-        self.run(|bridge| serial::serial_connect(port, BAUD, bridge));
+        lock(&self.view).opening = Some(Instant::now());
+        let view = Arc::clone(&self.view);
+        self.run(move |bridge| {
+            let done = serial::serial_connect(port, BAUD, bridge);
+            lock(&view).opening = None;
+            done
+        });
         true
     }
 
@@ -441,6 +459,7 @@ fn take(view: &Mutex<View>, event: &Event) -> bool {
         }
         Event::Serial(link) => {
             v.port = link.port.clone().filter(|_| link.connected);
+            v.opened = link.connected.then(Instant::now);
             if !link.connected {
                 (v.controller, v.heard) = Default::default();
                 v.raw_axes.clear();

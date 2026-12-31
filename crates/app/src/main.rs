@@ -251,11 +251,8 @@ impl App {
             let label =
                 ui.painter()
                     .layout_no_wrap(text.into(), heading(cab_bridge_ui::size::BODY), p.ink);
-            let width = if text.is_empty() {
-                32.0
-            } else {
-                label.size().x + 42.0
-            };
+            let icon = if text.is_empty() { 32.0 } else { 42.0 };
+            let width = label.size().x + icon;
             let at = Rect::from_min_size(pos2(right - width, y - 16.0), vec2(width, 32.0));
             right -= width + 4.0;
             let id = ui.scope_id().with(("header", tip));
@@ -294,7 +291,8 @@ impl App {
             self.prefs.values.theme = if dark { Theme::Light } else { Theme::Dark };
         }
         let state = |on: bool| if on { p.success } else { p.dim };
-        settings |= item(
+        // The desk page says what the game needs, the settings have nothing about it.
+        let game = item(
             ui,
             Lucide::Activity,
             if v.game {
@@ -313,6 +311,9 @@ impl App {
             color,
         } = desk_status(v);
         settings |= item(ui, picture, text, tip, color, false);
+        if game && !self.nav.page.beside_the_desk() {
+            self.nav.go(Page::Desk);
+        }
         // Opening the page again would throw away what is open on it.
         if settings && !here {
             self.nav.go(Page::Settings);
@@ -575,7 +576,7 @@ fn desk_status(v: &View) -> DeskStatus {
             tip: tr("Desk not connected"),
             color: p.dim,
         },
-        Some(_) if !v.receiving() => fault(tr("No data from the desk")),
+        Some(_) if !v.receiving() && !v.waking() => fault(tr("No data from the desk")),
         Some(_) if v.is_virtual() => connected(Lucide::Monitor, tr("Virtual desk")),
         Some(_) if v.wireless() => connected(Lucide::Wifi, "Wi-Fi"),
         Some(_) => connected(Lucide::Usb, "USB"),
@@ -703,6 +704,38 @@ fn data_folder(all: &std::path::Path) -> std::path::PathBuf {
     }
 }
 
+/// How often the running app looks whether it was started once more.
+const LOOK: Duration = Duration::from_millis(300);
+
+/// A second start asks the running app to come to the front. False when that one does not take it.
+fn asked_to_show(file: &std::path::Path) -> bool {
+    if std::fs::write(file, "").is_err() {
+        return false;
+    }
+    for _ in 0..10 {
+        std::thread::sleep(LOOK);
+        if !file.exists() {
+            return true;
+        }
+    }
+    let _taken = std::fs::remove_file(file);
+    false
+}
+
+/// Brings the window to the front when a second start asks for it. The thread ends with the app.
+fn come_when_asked(ctx: egui::Context, file: std::path::PathBuf) {
+    std::thread::spawn(move || -> ! {
+        loop {
+            std::thread::sleep(LOOK);
+            if std::fs::remove_file(&file).is_ok() {
+                ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
+                ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+                ctx.request_repaint();
+            }
+        }
+    });
+}
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let dirs = directories::BaseDirs::new().ok_or("no home folder")?;
     let data = data_folder(dirs.data_dir());
@@ -710,7 +743,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Two running apps would take the connection to the game from each other. The system frees the file
     // when the process ends.
     let running = std::fs::File::create(data.join("running.lock"))?;
+    let show = data.join("show");
     if let Err(std::fs::TryLockError::WouldBlock) = running.try_lock() {
+        if asked_to_show(&show) {
+            return Ok(());
+        }
         i18n::install();
         let system = cab_bridge_ui::text::chosen(i18n::SYSTEM);
         let _language = cab_bridge_ui::text::scope(system);
@@ -720,6 +757,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .show();
         return Ok(());
     }
+    // From a time when nobody took it.
+    let _none = std::fs::remove_file(&show);
     let Started { log, crash } = cab_bridge_diagnostics::start(&data);
     let prefs = Prefs::load(data.join("window.json"));
     // The place and the size of the window. eframe keeps it on a screen that is there.
@@ -748,6 +787,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let create = move |cc: &eframe::CreationContext<'_>| -> Result<Box<dyn eframe::App>, _> {
         let app = App::new(cc, bridge, prefs, log, crash)?;
         app.link.resume();
+        come_when_asked(cc.egui_ctx.clone(), show);
         Ok(Box::new(app))
     };
     Ok(eframe::run_native_ext(
@@ -1061,6 +1101,48 @@ mod tests {
         window.run();
         window.get_by_role_and_label(egui::Role::Button, "Szukam pulpitu");
         picture(&mut window, "status-lost");
+    }
+
+    #[test]
+    fn the_game_in_the_header_leads_to_what_it_needs() {
+        let mut window = window(Language::English, Page::Service);
+        window.state().link.change(|v| v.game = false);
+        window.run();
+        let role = egui::Role::Button;
+        window
+            .get_by_role_and_label(role, "SimRail not connected")
+            .click();
+        window.run();
+        assert_eq!(window.state().nav.page, Page::Desk);
+        window.get_by_label("Before driving");
+    }
+
+    #[test]
+    fn whoever_has_no_desk_can_try_the_virtual_one() {
+        let mut window = window(Language::Polish, Page::Desk);
+        window.state().link.change(|v| v.port = None);
+        window.run();
+        picture(&mut window, "first-start");
+        window.get_by_label("Pulpit z Wi-Fi wybierzesz w ustawieniach.");
+        window.get_by_label("Wypróbuj bez pulpitu");
+        // Not for somebody whose desk is only unplugged.
+        let last = cab_bridge::settings::SerialConfig {
+            port: "COM3".into(),
+            baud: live::BAUD,
+        };
+        let bridge = window.state().link.bridge().clone();
+        bridge.lock().user_settings.last_serial = Some(last);
+        window.run();
+        assert!(window.query_by_label("Wypróbuj bez pulpitu").is_none());
+    }
+
+    #[test]
+    fn a_second_start_calls_the_first() {
+        let file = std::env::temp_dir().join(format!("cabbridge-show-{}", std::process::id()));
+        come_when_asked(egui::Context::default(), file.clone());
+        assert!(asked_to_show(&file));
+        let nobody = file.with_extension("nobody");
+        assert!(!asked_to_show(&nobody) && !nobody.exists());
     }
 
     /// Whoever drives does not look at this window for minutes.

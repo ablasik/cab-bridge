@@ -224,12 +224,12 @@ fn head(ui: &mut egui::Ui, stage: Rect, cx: &mut Cx<'_>) {
         let title = RichText::new(label)
             .font(heading(cab_bridge_ui::size::PAGE))
             .color(p.ink);
-        let vehicle = ui.add(egui::Button::new(title).frame(false));
-        if vehicle.clicked() {
+        // It leads to another page, so the arrow points there.
+        let arrow = kit::icon(Lucide::ChevronRight, 18.0, p.ink);
+        let vehicle = egui::Button::new((title, arrow)).frame(false).truncate();
+        if ui.add(vehicle).clicked() {
             cx.nav.go(Page::Vehicles);
         }
-        let at = vehicle.rect.right_center() + vec2(14.0, 2.0);
-        paint_icon(ui, Lucide::ChevronDown, at, 18.0, p.ink);
     });
 }
 
@@ -352,11 +352,27 @@ fn dock(ui: &egui::Ui, stage: Rect, cx: &mut Cx<'_>) {
     }
 }
 
+/// Whoever never connected a desk may have none yet, or one with Wi-Fi.
+fn first_steps(ui: &mut egui::Ui, cx: &mut Cx<'_>) {
+    let new = cab_bridge::commands::serial::get_last_serial(cx.link.bridge()).is_none();
+    if !new {
+        return;
+    }
+    ui.add_space(8.0);
+    note(ui, tr("A desk with Wi-Fi is chosen in the settings."));
+    ui.add_space(8.0);
+    let without = tr("Try it without a desk");
+    if kit::button(ui, without, kit::Button::Normal).clicked() {
+        cx.nav.virtual_desk = Some(true);
+    }
+}
+
 fn ready(ui: &mut egui::Ui, cx: &mut Cx<'_>) {
     let p = Palette::get();
     let sending = get_bridge_mode(cx.link.bridge()) == BridgeMode::Mqtt;
     let step = next_step(cx.v, sending);
-    let (picture, color, title) = match (&step, &cx.v.port) {
+    let blocked = step.as_ref().filter(|s| s.blocks);
+    let (picture, color, title) = match (blocked, &cx.v.port) {
         (None, _) => (Lucide::CircleCheck, p.success, tr("Ready to drive")),
         (_, None) if cx.v.reconnecting => (Lucide::Unplug, p.dim, tr("Looking for the desk")),
         (_, None) => (Lucide::Unplug, p.dim, tr("Connect the desk")),
@@ -373,6 +389,9 @@ fn ready(ui: &mut egui::Ui, cx: &mut Cx<'_>) {
             kit::Button::Primary
         };
         let clicked = kit::button(ui, action.label(), kind).clicked();
+        if action == Action::Connect {
+            first_steps(ui, cx);
+        }
         ui.add_space(12.0);
         if clicked {
             match action {
