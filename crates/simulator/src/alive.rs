@@ -196,10 +196,10 @@ enum Move {
     Button(u8, bool),
 }
 
-/// A move and when it comes, in microseconds of the desk.
+/// A move, and how many milliseconds nothing follows it.
 struct Planned {
-    at: u64,
     what: Move,
+    stays: u64,
 }
 
 struct Running {
@@ -213,7 +213,7 @@ struct Running {
     pixels: Arc<Mutex<Pixels>>,
     /// One move after the other, however fast the clicks come.
     plan: VecDeque<Planned>,
-    /// When the last of them is over.
+    /// When the next of them may come.
     free: u64,
 }
 
@@ -331,12 +331,8 @@ impl Running {
         }
     }
 
-    /// The next move, and how many milliseconds nothing follows it.
     fn plan(&mut self, what: Move, stays: u64) {
-        let now = self.whole.bench.now();
-        let at = self.free.max(now);
-        self.plan.push_back(Planned { at, what });
-        self.free = at + stays * 1000;
+        self.plan.push_back(Planned { what, stays });
     }
 
     /// The two contacts of a knob close and open one after the other.
@@ -354,13 +350,20 @@ impl Running {
         }
     }
 
+    /// One move at most for each round. A round can take longer than a move: core 1 would see only the last of several, and
+    /// clicks of a knob would be lost.
     fn follow_plan(&mut self) {
         let now = self.whole.bench.now();
-        while let Some(Planned { what, .. }) = self.plan.pop_front_if(|next| next.at <= now) {
-            match what {
-                Move::Pin(pin, high) => self.whole.world().pins[pin] = high,
-                Move::Button(bit, on) => self.press(bit, on),
-            }
+        if now < self.free {
+            return;
+        }
+        let Some(Planned { what, stays }) = self.plan.pop_front() else {
+            return;
+        };
+        self.free = now + stays * 1000;
+        match what {
+            Move::Pin(pin, high) => self.whole.world().pins[pin] = high,
+            Move::Button(bit, on) => self.press(bit, on),
         }
     }
 
@@ -416,6 +419,50 @@ fn exchange(socket: &mut TcpStream, unsent: &mut Vec<u8>, heard: &mut Vec<u8>) -
             Ok(0) => return false,
             Ok(got) => heard.extend(&some[..got]),
             Err(e) => return waits(&e),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The settings are saved in each round of the clicks once, so that the clicks meet rounds of every length.
+    #[test]
+    fn no_click_of_a_knob_gets_lost_while_the_settings_are_saved() {
+        let (_hands, orders) = channel();
+        let (_visits, visitors) = channel();
+        let mut running = Running {
+            whole: Whole::new(World::new(true)),
+            line: TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap(),
+            client: None,
+            unsent: Vec::new(),
+            orders,
+            visitors,
+            game: Game::new(),
+            pixels: Arc::default(),
+            plan: VecDeque::new(),
+            free: 0,
+        };
+        running.whole.go(4000);
+        let turn = |running: &mut Running| {
+            let state = running.whole.station.desk().state();
+            i32::from(state.menu_knob.turn)
+        };
+        for save in 0..100 {
+            let before = turn(&mut running);
+            for clicks in [-1, 1, 1, 1, 1] {
+                running.touch(Hand::Menu(clicks));
+            }
+            for round in 0..200 {
+                if round == save {
+                    running.whole.station.desk().save();
+                }
+                running.follow_plan();
+                running.whole.round();
+            }
+            let clicks = (turn(&mut running) - before).rem_euclid(24);
+            assert_eq!(clicks, 3, "saved in round {save}");
         }
     }
 }
