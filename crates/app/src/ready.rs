@@ -74,7 +74,10 @@ pub fn next_step(v: &View, sending: bool) -> Option<Step> {
 /// The desk is there and sends.
 fn link_step(v: &View, problem: Option<Problem>) -> Option<Step> {
     if v.reconnecting {
-        Some(step(tr("Looking for the desk again."), Action::Stop))
+        Some(step(
+            tr("It connects by itself once the desk is there."),
+            Action::Stop,
+        ))
     } else if v.port.is_none() {
         let text = tr(
             "Plug the charger into POWER and the computer into DATA. The screen of the desk lights up.",

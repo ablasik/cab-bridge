@@ -279,6 +279,16 @@ pub fn get_last_serial(app: &Bridge) -> Option<LastSerialConfig> {
         })
 }
 
+/// Whether the active profile has stops stored for this lever.
+pub fn has_calibration(axis_index: u8, app: &Bridge) -> bool {
+    let s = app.lock();
+    let stops = s
+        .active_profile
+        .as_ref()
+        .and_then(|p| s.user_settings.calibration_for(&p.name, axis_index));
+    stops.is_some_and(|stops| !stops.step_thresholds.is_empty())
+}
+
 /// Store the stops of a stepped lever, or none for even spacing.
 ///
 /// # Errors

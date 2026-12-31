@@ -1,4 +1,4 @@
-//! A message in the corner that goes away by itself.
+//! A message in the corner.
 
 use egui::{Align2, Area, Frame, Id, Order, Rect, Sense, Shape, Stroke, WidgetInfo, vec2};
 use egui_lucide::Lucide;
@@ -19,8 +19,8 @@ pub struct Message<'a> {
     /// The label of a button that leads to more about it.
     pub details: Option<&'a str>,
     pub close: &'a str,
-    /// From 1 to 0, a ring around the cross.
-    pub left: f32,
+    /// From 1 to 0, a ring around the cross. None for one that waits to be closed.
+    pub left: Option<f32>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -55,21 +55,26 @@ pub fn notice(ctx: &egui::Context, free: Rect, message: &Message<'_>) -> Option<
                 ui.add(icon(picture, 18.0, color));
                 ui.scope(|ui| {
                     ui.set_max_width((free.width() - 100.0).clamp(80.0, 340.0));
-                    ui.label(text);
+                    let said = ui.label(text);
+                    ui.ctx().accesskit_node_builder(said.id, |node| {
+                        node.set_live(egui::accesskit::Live::Polite);
+                    });
                 });
                 let more = details.is_some_and(|d| button(ui, d, Button::Small).clicked());
                 let (at, cross) = ui.allocate_exact_size(vec2(24.0, 24.0), Sense::click());
                 cross.widget_info(|| WidgetInfo::labeled(egui::Role::Button, true, close));
-                let turn = std::f32::consts::TAU * left.clamp(0.0, 1.0);
-                let ring = (0..=32).map(|i| {
-                    at.center()
-                        + 11.0
-                            * egui::Vec2::angled(
-                                turn * i as f32 / 32.0 - std::f32::consts::FRAC_PI_2,
-                            )
-                });
-                ui.painter()
-                    .add(Shape::line(ring.collect(), Stroke::new(1.5, p.edge)));
+                if let Some(left) = left {
+                    let turn = std::f32::consts::TAU * left.clamp(0.0, 1.0);
+                    let ring = (0..=32).map(|i| {
+                        at.center()
+                            + 11.0
+                                * egui::Vec2::angled(
+                                    turn * i as f32 / 32.0 - std::f32::consts::FRAC_PI_2,
+                                )
+                    });
+                    ui.painter()
+                        .add(Shape::line(ring.collect(), Stroke::new(1.5, p.edge)));
+                }
                 let ink = if cross.hovered() || cross.has_focus() {
                     p.ink
                 } else {

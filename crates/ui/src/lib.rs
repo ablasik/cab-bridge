@@ -69,7 +69,7 @@ mod tests {
                     mood: Mood::Good,
                     details: Some("Details"),
                     close: "Close",
-                    left: 0.5,
+                    left: Some(0.5),
                 };
                 match notice(ui.ctx(), free, &message) {
                     Some(Pressed::Close) => f.closed = true,

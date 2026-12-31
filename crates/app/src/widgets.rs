@@ -65,6 +65,12 @@ pub fn ask_to_discard(ctx: &egui::Context) -> Option<bool> {
     kit::ask(ctx, tr("Unsaved changes"), text, tr("Discard"))
 }
 
+/// What to do with unsaved changes that can still be saved. None as long as it is not answered.
+pub fn ask_to_save(ctx: &egui::Context) -> Option<kit::Unsaved> {
+    let text = tr("Save them before you go on?");
+    kit::ask_unsaved(ctx, tr("Unsaved changes"), text)
+}
+
 #[cfg(test)]
 mod tests {
     use egui_kittest::kittest::Queryable as _;

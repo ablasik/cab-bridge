@@ -121,7 +121,7 @@ impl View {
     }
 }
 
-type Job = Box<dyn FnOnce(&Bridge) -> Result + Send>;
+pub type Job = Box<dyn FnOnce(&Bridge) -> Result + Send>;
 
 /// The bridge with the view of it. Slow work runs on its own thread, the window never waits.
 pub struct Link {
@@ -208,7 +208,7 @@ impl Link {
     /// Opens the vehicle and the port of the last time.
     pub fn resume(&self) {
         let view = Arc::clone(&self.view);
-        let (manual, jobs) = (Arc::clone(&self.manual), Arc::clone(&self.jobs));
+        let (manual, jobs) = (Arc::clone(&self.manual), Arc::downgrade(&self.jobs));
         self.run(move |bridge| {
             let profiles = profile::list_profiles(bridge);
             let last = profile::get_last_profile(bridge);
@@ -227,15 +227,23 @@ impl Link {
             if let Some(last) = serial::get_last_serial(bridge).filter(|l| l.auto_connect) {
                 let desk = auto_connect::Real {
                     bridge: bridge.clone(),
-                    view,
-                    manual,
+                    view: Arc::clone(&view),
+                    manual: Arc::clone(&manual),
+                    open: Weak::clone(&jobs),
                 };
                 // Beside the jobs: what the driver does must not wait for it.
                 std::thread::spawn(move || {
-                    if let Err(e) = auto_connect::run(desk, &last.port, last.baud) {
-                        // The window may be gone by now.
-                        drop(jobs.send(Box::new(|_| Err(e))));
+                    let Err(e) = auto_connect::run(desk, &last.port, last.baud) else {
+                        return;
+                    };
+                    // The window may be gone by now.
+                    let Some(jobs) = jobs.upgrade() else { return };
+                    // A desk with Wi-Fi may be switched on later.
+                    if last.port == wifi::HOST && !e.needs_cable() {
+                        let jobs = (*jobs).clone();
+                        Search::begin(&view, &manual, jobs, last.port);
                     }
+                    drop(jobs.send(Box::new(|_| Err(e))));
                 });
             }
             vehicle
@@ -450,7 +458,8 @@ fn take(view: &Mutex<View>, event: &Event) -> bool {
 /// How long until a lost port is tried again.
 const AGAIN: Duration = Duration::from_secs(if cfg!(test) { 0 } else { 2 });
 
-/// Looks for a lost port: three times, and for Wi-Fi until it is back, a router restart takes minutes.
+/// Looks for a lost port until it is back: a cable may be out for long, and a router restart takes minutes. A port that is
+/// there and does not open is tried three times.
 struct Search {
     view: Arc<Mutex<View>>,
     jobs: mpsc::Sender<Job>,
@@ -459,6 +468,27 @@ struct Search {
 }
 
 impl Search {
+    /// For a desk that was not there at the start, unless the driver has done something by hand.
+    fn begin(view: &Arc<Mutex<View>>, manual: &AtomicBool, jobs: mpsc::Sender<Job>, port: String) {
+        let loss = {
+            let mut v = lock(view);
+            // Asked under the lock: `take_over` sets it before it ends a search.
+            if manual.load(Ordering::Relaxed) || v.port.is_some() {
+                return;
+            }
+            v.reconnecting = true;
+            v.loss
+        };
+        let view = Arc::clone(view);
+        Self {
+            view,
+            jobs,
+            port,
+            loss,
+        }
+        .try_later(1);
+    }
+
     /// It waits beside the jobs: what the driver does in the meantime must not stand behind it.
     fn try_later(self, attempt: u32) {
         std::thread::spawn(move || {
@@ -493,7 +523,11 @@ impl Search {
             match serial::serial_reconnect(self.port.clone(), BAUD, bridge, || !self.over()) {
                 Ok(()) => return Ok(()),
                 Err(e) if e.needs_cable() => e,
-                Err(_) if attempt < 3 || self.port == wifi::HOST => {
+                Err(e)
+                    if attempt < 3
+                        || self.port == wifi::HOST
+                        || matches!(e, BridgeError::NoPort(_)) =>
+                {
                     self.try_later(attempt + 1);
                     return Ok(());
                 }
@@ -659,16 +693,36 @@ mod tests {
         // The search for an older loss ends at once and leaves the new one alone.
         assert!(search(0).try_now(&link.bridge, 3).is_ok());
         assert!(lock(&link.view).reconnecting);
-        search(1).try_later(1);
+        // A port that is gone may come back, whatever the attempt.
+        assert!(search(1).try_now(&link.bridge, 3).is_ok());
+        assert!(lock(&link.view).reconnecting);
         let (done, wait) = mpsc::channel();
         link.run(move |_| {
             done.send(()).unwrap();
             Ok(())
         });
         assert!(wait.recv_timeout(Duration::from_secs(1)).is_ok());
-        // The third refusal ends the search and says so.
+        // Stop ends the search, and the next start still connects by itself.
+        link.bridge.lock().user_settings.auto_connect = true;
+        link.take_over();
+        assert!(search(1).over());
+        assert!(link.bridge.lock().user_settings.auto_connect);
+    }
+
+    /// Nothing listens there: the port is known, but does not open.
+    #[test]
+    fn the_third_refusal_ends_the_search_and_says_so() {
+        let link = Link::new(Bridge::new(cab_bridge::state::AppState::default()), || {});
+        let closed = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = closed.local_addr().unwrap().to_string();
+        drop(closed);
+        Search::begin(&link.view, &link.manual, (*link.jobs).clone(), port.clone());
         let said = link.problems.recv_timeout(Duration::from_secs(5));
         assert!(matches!(said, Ok(BridgeError::NotReconnected(_))));
+        assert!(!lock(&link.view).reconnecting);
+        // After a manual action nothing is looked for.
+        link.take_over();
+        Search::begin(&link.view, &link.manual, (*link.jobs).clone(), port);
         assert!(!lock(&link.view).reconnecting);
     }
 }

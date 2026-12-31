@@ -1,5 +1,7 @@
 //! The levers: their function in the game, zones, steps and calibration.
 
+use std::collections::BTreeMap;
+
 use crate::i18n::Value;
 use crate::widgets::side_name;
 use cab_bridge::models::{AXIS_CENTER, AXIS_MAX, AxisMapping, KNOB_AXIS, axis_at};
@@ -12,7 +14,7 @@ use crate::controller::{LeverStatus, Problem, Source};
 use crate::desk_buttons::EMERGENCY_BUTTON;
 use crate::i18n::{self, tr};
 use crate::lever::{TRAVEL, cruise_travel, is_calibrated, needs_manual_neutral};
-use crate::levers_assignment::{Assigned, Stepped, function, steps};
+use crate::levers_assignment::{Assigned, Input, Stepped, function, steps};
 use crate::levers_calibration::{Calibration, Measured, kind, without_desk};
 use crate::levers_haptics::{Tuned, Tuning};
 use crate::number;
@@ -58,9 +60,10 @@ pub struct Levers {
     drawn: u64,
     /// What the unfinished input below belongs to.
     of: Option<Subject>,
-    captured: Option<Vec<i32>>,
+    input: Input,
     calibration: Calibration,
-    tuning: Tuning,
+    /// By the number of the lever. What is not on the desk yet stays while other pages are open.
+    tunings: BTreeMap<usize, Tuning>,
 }
 
 /// The chosen lever, as the page shows it.
@@ -274,7 +277,7 @@ impl Levers {
             if let Some(axis) = axis.filter(|a| a.is_labelled()) {
                 let step = chosen.readout.step.map(|s| s.at);
                 let stepped = Stepped { axis, step, first };
-                steps(ui, cx, &stepped, &mut self.captured);
+                steps(ui, cx, &stepped, &mut self.input);
                 first = false;
             }
             let assigned = Assigned {
@@ -356,9 +359,8 @@ impl Content for Levers {
         });
         if self.of != of {
             self.of = of;
-            self.captured = None;
+            self.input = Input::default();
             self.calibration.reset();
-            self.tuning.reset();
         }
         Self::position(ui, &chosen);
         match tunable {
@@ -378,7 +380,8 @@ impl Content for Levers {
                     live,
                     angle,
                 };
-                if self.tuning.show(ui, cx, &shown) {
+                let tuning = self.tunings.entry(chosen.index).or_default();
+                if tuning.show(ui, cx, &shown) {
                     self.tab = Tab::Calibration;
                 }
             }

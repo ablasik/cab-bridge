@@ -1,14 +1,18 @@
-//! The connection at the start: the port of the last time, once more when it stays silent.
+//! The connection at the start: the port of the last time as soon as it is there, once more when it stays silent.
 
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::mpsc::Sender;
+use std::sync::{Arc, Mutex, Weak};
 use std::time::{Duration, Instant};
 
 use cab_bridge::commands::serial;
 use cab_bridge::error::Result;
 use cab_bridge::state::Bridge;
 
-use crate::live::{View, there};
+use crate::live::{Job, View, there};
+
+/// How long until a missing port is looked for again.
+const LOOK: Duration = Duration::from_secs(1);
 
 pub trait Desk {
     fn there(&mut self, port: &str) -> bool;
@@ -17,14 +21,18 @@ pub trait Desk {
     fn wait(&mut self, time: Duration);
     /// Waits for a frame, at most this long.
     fn receiving(&mut self, time: Duration) -> bool;
-    /// A manual action came: nothing more happens by itself.
+    /// A manual action came, or the window is gone: nothing more happens by itself.
     fn taken_over(&self) -> bool;
 }
 
 /// Only the start may reset a stale Pico CDC session.
 pub fn run(mut desk: impl Desk, port: &str, baud: u32) -> Result {
     desk.wait(Duration::from_millis(800));
-    if desk.taken_over() || !desk.there(port) || desk.taken_over() {
+    // The desk may be plugged in later.
+    while !desk.taken_over() && !desk.there(port) {
+        desk.wait(LOOK);
+    }
+    if desk.taken_over() {
         return Ok(());
     }
     desk.connect(port, baud)?;
@@ -47,6 +55,8 @@ pub struct Real {
     pub bridge: Bridge,
     pub view: Arc<Mutex<View>>,
     pub manual: Arc<AtomicBool>,
+    /// Gone with the window.
+    pub open: Weak<Sender<Job>>,
 }
 
 impl Desk for Real {
@@ -84,7 +94,7 @@ impl Desk for Real {
     }
 
     fn taken_over(&self) -> bool {
-        self.manual.load(Ordering::Relaxed)
+        self.manual.load(Ordering::Relaxed) || self.open.strong_count() == 0
     }
 }
 
@@ -100,6 +110,8 @@ mod tests {
         calls: Option<&'a RefCell<Vec<String>>>,
         acts_at: Option<u64>,
         acts_at_discovery: bool,
+        /// How often the port is not there yet.
+        missing: u32,
         healthy: bool,
         acted: bool,
     }
@@ -113,7 +125,9 @@ mod tests {
     impl Desk for Fake<'_> {
         fn there(&mut self, _port: &str) -> bool {
             self.acted |= self.acts_at_discovery;
-            true
+            let there = self.missing == 0;
+            self.missing = self.missing.saturating_sub(1);
+            there
         }
         fn connect(&mut self, port: &str, _baud: u32) -> Result {
             self.called(port);
@@ -167,5 +181,13 @@ mod tests {
             ..Default::default()
         };
         assert_eq!(calls(&healthy), ["COM1"]);
+        let plugged_in_later = |acts_at| Fake {
+            healthy: true,
+            missing: 3,
+            acts_at,
+            ..Default::default()
+        };
+        assert_eq!(calls(&plugged_in_later(None)), ["COM1"]);
+        assert_eq!(calls(&plugged_in_later(Some(1000))), [""; 0]);
     }
 }
