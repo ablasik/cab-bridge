@@ -157,31 +157,28 @@ fn connection_lost(app: &Bridge, s: &mut AppState, connection: &mut rumqttc::Con
 
 /// Takes a message of the game. True when it changes what the desk shows.
 fn heard(s: &mut AppState, topic: String, payload: &[u8]) -> bool {
-    let other_cab = !topic.is_empty() && topic == s.game.cab_topic && cab_reported(s, payload);
+    if !topic.is_empty() && topic == s.game.cab_topic {
+        cab_reported(s, payload);
+    }
     if payload.is_empty() {
         // The value is gone, as with a gauge that the new vehicle does not have.
         let lamp = s.simulator_state.lamps.remove(&topic).is_some();
-        return s.simulator_state.gauges.remove(&topic).is_some() || lamp || other_cab;
+        return s.simulator_state.gauges.remove(&topic).is_some() || lamp;
     }
     let Some(value) = decode(payload) else {
-        return other_cab;
+        return false;
     };
     reported(s, topic, value);
     true
 }
 
-/// The game told which cab the driver is in, in its own words: only a change counts. True when it is another one.
-fn cab_reported(s: &mut AppState, payload: &[u8]) -> bool {
-    if s.reported_cab.as_deref() == Some(payload) {
-        return false;
+/// The game told which cab the driver is in, in its own words: only a change counts. The lamps and gauges stay, because the
+/// game sends only what is different in the other cab.
+fn cab_reported(s: &mut AppState, payload: &[u8]) {
+    if s.reported_cab.as_deref() != Some(payload) {
+        s.reported_cab = Some(payload.to_vec());
+        cab_changed(s);
     }
-    // The first one after a connect comes among the values of this cab, in any order: those stay.
-    let another = s.reported_cab.replace(payload.to_vec()).is_some();
-    if another {
-        s.simulator_state = SimulatorState::default();
-    }
-    cab_changed(s);
-    another
 }
 
 /// The game told a value: for a gauge, and for a lamp that is lit above its threshold.
@@ -1429,13 +1426,11 @@ mod tests {
         let on = b"\x01\0\0\x80\x3f";
         let lit = |s: &AppState| s.simulator_state.lamps.get(shp).copied();
         assert!(heard(&mut s, shp.into(), on));
-        // The first report comes among the values of the same cab.
+        // MaSzyna sends a lamp that is lit in the other cab too only once.
         heard(&mut s, "vehicle/session".into(), b"1");
+        heard(&mut s, "vehicle/session".into(), b"2");
         assert_eq!(lit(&s), Some(true));
         assert!(heard(&mut s, shp.into(), b""));
-        assert_eq!(lit(&s), None);
-        heard(&mut s, shp.into(), on);
-        assert!(heard(&mut s, "vehicle/session".into(), b"2"));
         assert_eq!(lit(&s), None);
     }
 

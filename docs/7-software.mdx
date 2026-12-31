@@ -509,7 +509,7 @@ The files of the games are in `profiles/games`, and in the folder `profiles/game
 | `cabTopic` | a topic whose value changes with every other cab or vehicle. The app then holds the power back and sends the levers again. Leave it out when the game does not tell |
 | `texts`    | by language: `start`, how to start the game so that the app can connect, and `option`, the option that it needs        |
 
-An empty message on a topic means that its value is gone: the lamp or the gauge goes away.
+An empty message on a topic means that its value is gone: the lamp or the gauge goes away. The others stay in another cab, so the game has to send only what is different there.
 
 ### Roles in a vehicle profile
 
