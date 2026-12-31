@@ -178,7 +178,7 @@ motor. The belt has 64 and 16 teeth: both numbers stand in `crates/firmware/src/
 | broken or shorted wire of the temperature sensor | no force, the lever still works. A shorted sensor looks like a motor above 75 degrees             |
 | encoder dead or unplugged at the start           | no zero, so no angle for the game and no force. The desk says "let go of the lever"               |
 | motor at 70 degrees                              | no force until it is below 60                                                                     |
-| short at the motor, chip or motor too hot        | no force until its module or the desk starts again, the lever works                                   |
+| short at the motor, chip or motor too hot        | no force until its module or the desk starts again, the lever works                               |
 | range not calibrated or not the whole travel     | no force                                                                                          |
 | charger gone or too weak                         | both reset lines go down                                                                          |
 
@@ -255,13 +255,13 @@ a new fault once after three seconds. Each input has its own timer. If SHP or CA
 starts again when both signals stop. Several pending faults share one tone. The screen still identifies the faults. The volume is in the settings, 0 is silent. "Play Merry
 Christmas" and "Play Jingle Bells" are there too, and SHP and CA end a song. More songs go into `crates/firmware/src/sound.rs`.
 
-| Page     | Shows                                                                                                                                        |
-| -------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Home     | vehicle, ready or what is missing, faults, position of up to four levers, links to CabBridge and the game |
-| Controls | vehicle functions in profile order, value selection and command confirmation                                                                 |
-| Status   | links to CabBridge and Wi-Fi, levers, lamp supply, headlight knob, password of the desk or version of the firmware |
-| Levers   | state, motor and its temperature for every lever                                                                                             |
-| Buttons  | every button                                                                                                                                 |
+| Page     | Shows                                                                                                                                                                          |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Home     | vehicle, ready or what is missing, faults, position of up to four levers, links to CabBridge and the game                                                                      |
+| Controls | vehicle functions in profile order, value selection and command confirmation                                                                                                   |
+| Status   | links to CabBridge and Wi-Fi, levers, lamp supply, headlight knob, password of the desk or version of the firmware                                                             |
+| Levers   | state, motor and its temperature for every lever                                                                                                                               |
+| Buttons  | every button                                                                                                                                                                   |
 | Settings | for each lever calibration, module, type and feel; language, dark or light theme, brightness; volume, songs; direction, bright or dim lamps, glow; Wi-Fi, USB gamepad, restart |
 
 ## Settings and updates
@@ -328,12 +328,12 @@ The words of the display on the left, in Polish and English.
 
 ### The game does not react
 
-| What you see                                  | Look here first                                                                                                  |
-| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| What you see                               | Look here first                                                                                                  |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
 | CabBridge finds the desk, but not the game | External input in the control options of SimRail, then restart the session: the connection exists only in a game |
-| the train gives no power after a break        | move the drive lever to zero once. That is on purpose, see [When the link breaks](#when-the-link-breaks)         |
-| a button does nothing                         | Buttons in CabBridge shows whether the contact arrives. Then check the profile of the vehicle                 |
-| KABINA or PANTO shows the wrong state         | the game does not report them. The lamp shows what the desk sent last, so a click with the mouse is not seen     |
+| the train gives no power after a break     | move the drive lever to zero once. That is on purpose, see [When the link breaks](#when-the-link-breaks)         |
+| a button does nothing                      | Buttons in CabBridge shows whether the contact arrives. Then check the profile of the vehicle                    |
+| KABINA or PANTO shows the wrong state      | the game does not report them. The lamp shows what the desk sent last, so a click with the mouse is not seen     |
 
 ### Ask for help
 

@@ -1,0 +1,4 @@
+#!/bin/sh
+# Formats the documents that go into the commit. On with: git config core.hooksPath .githooks
+git diff --cached --quiet --diff-filter=d -- '*.md' '*.mdx' && exit 0
+exec cargo tool format --staged

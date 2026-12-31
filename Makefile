@@ -32,7 +32,7 @@ PACKAGE_Windows-x86_64 := mingw-w64-x86_64
 SHA256_Windows-x86_64 := 0e6e7ee43b38a3a108c4afd37b0418d28688e5b85a79b6b0bde60154717087a1
 FORM := $(if $(filter Windows-%,$(HOST)),zip,tar.xz)
 
-.PHONY: help all app check test lint sdk firmware desk page licenses tables package clean
+.PHONY: help all app check test lint sdk firmware desk page format licenses tables package clean
 
 help: ## this list
 	@awk -F ':.*## ' '/^[a-z]+:.*## / { printf "  make %-10s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
@@ -50,7 +50,12 @@ test: ## the firmware, with a simulated desk
 
 lint: ## format and Clippy
 	cargo fmt --all -- --check
+	cargo tool format --check
 	cargo clippy --locked --workspace --all-targets
+
+format: ## code and documents
+	cargo fmt --all
+	cargo tool format
 
 # Each folder gets its name when it is complete. After a break the next call goes on.
 sdk: ## installs the Pico SDK and the compiler into PICO_DIR, if they are not there
