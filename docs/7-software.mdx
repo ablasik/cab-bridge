@@ -4,22 +4,22 @@
 
 Everything is Rust, in one workspace. Only the part of the firmware that touches the chip is a package of its own, because it is built for the Pico.
 
-| Folder               | Content                                                                     |
-| -------------------- | --------------------------------------------------------------------------- |
-| `crates/app`         | the app: its window with egui                                               |
-| `crates/brand`       | the logo and the colours, one source for the app, the website and the desk  |
-| `crates/bridge`      | serial port, Wi-Fi, MQTT, profiles; the virtual desk is in its `examples`   |
-| `crates/diagnostics` | the log of the app, its last events for the window, and the report for help |
-| `crates/scene`       | the 3D desk, drawn with threers                                             |
-| `crates/ui`          | fonts, texts and every component of the window, in `src/components`         |
-| `crates/site`        | writes the website with these chapters                                      |
-| `crates/firmware`    | the firmware without its hardware: levers, motors, screen, page, network    |
-| `crates/simulator`   | a desk for it: chips, motors, levers and the hands of a driver              |
-| `crates/tools`       | the commands below, licences and what goes with a release                   |
-| `crates/pico`        | the firmware on the Pico itself, built by CMake, a workspace of its own     |
-| `profiles`           | vehicle profiles                                                            |
-| `hardware/platform`  | the desk: CAD, circuit boards, print files                                  |
-| `docs`               | these chapters, `tables.json` with their tables, `simrail-mqtt-fields.json` |
+| Folder               | Content                                                                                                                                 |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `crates/app`         | the app: its window with egui                                                                                                           |
+| `crates/brand`       | the logo and the colours, one source for the app, the website and the desk                                                              |
+| `crates/bridge`      | serial port, Wi-Fi, MQTT, profiles; the virtual desk is in its `examples`                                                               |
+| `crates/diagnostics` | the log of the app, its last events for the window, and the report for help                                                             |
+| `crates/scene`       | the 3D desk, drawn with threers                                                                                                         |
+| `crates/ui`          | fonts, texts and every component of the window, in `src/components`                                                                     |
+| `crates/site`        | writes the website with these chapters                                                                                                  |
+| `crates/firmware`    | the firmware without its hardware: levers, motors, screen, page, network                                                                |
+| `crates/simulator`   | a desk for it: chips, motors, levers and the hands of a driver                                                                          |
+| `crates/tools`       | the commands below, licences and what goes with a release                                                                               |
+| `crates/pico`        | the firmware on the Pico itself, built by CMake, a workspace of its own                                                                 |
+| `profiles`           | vehicle profiles                                                                                                                        |
+| `hardware/platform`  | the desk: CAD, circuit boards, print files                                                                                              |
+| `docs`               | these chapters, `tables.json` with their tables, `simrail-mqtt-fields.json` and `maszyna-mqtt-topics.json` with the topics of the games |
 
 ```bash
 make            # the list of all commands
@@ -506,75 +506,6 @@ On the simulated hardware, so only an order of magnitude for the real one:
 - The emergency brake reaches the game 30 ms after a pull from full power to the end of the travel.
 - After the Wi-Fi is back the controller joins again within 15 s, its retry time.
 
-### Another game
-
-A game is data: one file for the game and one profile for each vehicle. The app needs no change for a train simulator that has an MQTT broker on the same computer and writes its values like [SimRail](8-simrail.mdx). With more than one game the page Settings offers the choice, and the page Vehicles shows only the vehicles of the chosen one.
-
-The files of the games are in `profiles/games`, and in the folder `profiles/games` of the user, which counts more. The app reads them when it starts:
-
-| Field      | What it is                                                                                                                                                                                                                                 |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `id`       | profiles name it with `game`. A profile without it is for `simrail`                                                                                                                                                                        |
-| `name`     | what the window calls the game                                                                                                                                                                                                             |
-| `port`     | the port of its broker                                                                                                                                                                                                                     |
-| `cabTopic` | a topic whose value changes with every other cab or vehicle. The app then holds the power back and sends the levers again. Leave it out when the game does not tell                                                                        |
-| `texts`    | by language: `start`, how to start the game so that the app can connect, `option`, the option that it needs, and for the screen of the desk `waiting`, what it waits for, and `help`, how the game connects, with up to 32 characters each |
-
-An empty message on a topic means that its value is gone: the lamp or the gauge goes away. The others stay in another cab, so the game has to send only what is different there.
-
-### A lever that the game tells about
-
-MaSzyna reports the levers of the cab, so one profile fits many vehicles. `reported` of an axis names the topics:
-
-| Field       | What it is                                                                   |
-| ----------- | ---------------------------------------------------------------------------- |
-| `outputMax` | the highest position of the lever. It takes the place of `outputMax`         |
-| `neutral`   | the last position without power. It takes the place of `neutral`             |
-| `present`   | any topic that has a value only while the cab has this lever                 |
-| `emergency` | the topics `position`, `low` and `high`, see below                           |
-
-In some vehicles the lowest position of the lever is the emergency brake. The game names it on the topic `position`, and its range on `low` and `high`. There full braking stops one position earlier, and only the emergency brake behind the ridge or its button goes further. A vehicle without such an end has no value on `position` and gets the whole range.
-
-Until each of them but `position` has a value the lever gives no power, and the page Desk says that the vehicle in the game has no such lever. That is also how the app notices that you drive another vehicle than the chosen one. After a change of the range the lever has to go to zero again.
-
-### MaSzyna
-
-[MaSzyna](https://eu07.pl) gets its MQTT broker with [a change that is not merged yet](https://github.com/MaSzyna-EU07/maszyna/pull/1622), so the names of its topics can still change. Turn it on with the line `mqtt.enable yes` in `eu07.ini`. `docs/maszyna-mqtt-topics.json` has what the game says about itself, and a test checks the profiles against it:
-
-| Profile             | For                                                                             | Tried in the game                                       |
-| ------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| `maszyna-eu07-desk` | EU07, EP07, EP08: a controller with positions and a brake valve with nine       | EP07-424                                                |
-| `maszyna-unit-desk` | Impuls, ED78 and other units with one lever to drive and brake                  | ED78-019A. Its doors get a permission, but did not open |
-
-Tried with the simulated desk, on a standing vehicle: full braking of the ED78 leaves the brake pipe at 5 bar, and the emergency brake vents it. No power after connecting with the lever pushed forward, after another cab and after connecting again, until the lever was at zero. The emergency brake goes through while the power is held, and the power goes off when the app dies. Nobody has driven a train with it, and the main switch did not close in the short time.
-
-The pantographs of a unit with a selector: choose with "Panto select" on the screen, then press the button.
-
-The game takes no power before it heard a zero after a connection or another cab. The app sends that zero again when the lever gets there.
-
-After an emergency brake the Impuls and the ED78 keep their brake pipe locked, and the lamp "Pipe Locked" is lit. Put the levers to neutral, switch "Unlock pipe" on on the screen, wait until the lamp goes out, about 10 to 15 seconds, and switch it off. The emergency brake works in that time too.
-
-Release of the emergency brake: the game leaves its brake in the emergency position, so the app sends the position of the brake lever again, or the running position without a lever.
-
-### Roles in a vehicle profile
-
-The safety rules never look at the name of a topic. A profile says with `role` what a control is:
-
-| Where                       | `role`                  | What the app does                                                                                          |
-| --------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `axes`                      | `drive`                 | no power before the lever was at zero. Zero is `neutral`, or 0 for a lever without names for its steps     |
-| `buttons`, `functions`      | `emergency_brake`       | it goes out while the power is held, and stays after a lost link until the levers are back                 |
-| `buttons`, `screenControls` | `cab`                   | a command holds the power, and the levers go out again a second later                                      |
-| `buttons`, `screenControls` | `cruise`                | no power before the levers were at zero, and off after a lost link or another cab. Its lowest value is off |
-| `buttons`                   | `pantographs`, `cruise` | the lamp of a `Switch` without `stateTopic` shows the last command                                         |
-| `leds`                      | `shp`, `alerter`        | the buzzer sounds, and the lamp takes the first or the second place on the screen                          |
-
-A cruise control also gets no power while a drive lever has no position, whether from a button, the screen or a lever for it.
-
-A button on the topic of a lever is an emergency brake when its value gives no power there, whatever its role says. A drive lever with names for its steps needs `neutral`, or the profile cannot be saved. So does one whose range leaves 0 out. A drive lever whose range starts at 0 needs it too when it rests in the middle: without it the middle is half the power, and the editor warns. With `steps` the game gets whole numbers and the ends of the range, as long as the range has room for that many positions. With more of them a step is the range divided by `steps`. The steps count from the value without power, so the last one at an end can be shorter. A cruise control lever has `offBelow` instead of a role, and decides for its topic. The cruise buttons of CD 163 and Impuls have no role: they only step or press, so no value of theirs is known to be off.
-
-Without a `role` the names of SimRail count, as in the profiles that players made before there were roles. They are in `crates/bridge/src/models/role.rs` and nowhere else. The editor drops the role when the topic changes.
-
 ### What the game gets
 
 The files in `crates/bridge/tests/sent` hold every message that the app sends for each vehicle: all levers, buttons and functions of the screen, and the changes of the cab, lost links and restarts that the safety rules know. `make check` compares them with what the app sends now, so a difference is a change that the driver notices. The same files count for profiles without roles, and for a game with invented names. When it is wanted, write the files again, look at the diff and commit both together:
@@ -600,6 +531,77 @@ RECORD=1 cargo test -p cab-bridge --lib recorded
 - SimRail itself: that the topics and values are right, that its broker behaves like this one, and what the game does
   with a held button or a changed cab.
 - A broken wire of a potentiometer on the button panel: the pin floats, and the firmware cannot tell it from a lever.
+
+## Another game
+
+A game is data: one file for the game and one profile for each vehicle. The app needs no change for a train simulator that has an MQTT broker on the same computer and writes its values like [SimRail](8-simrail.mdx). With more than one game the page Settings offers the choice, and the page Vehicles shows only the vehicles of the chosen one.
+
+The files of the games are in `profiles/games`, and in the folder `profiles/games` of the user, which counts more. The app reads them when it starts:
+
+| Field      | What it is                                                                                                                                                                                                                                 |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `id`       | profiles name it with `game`. A profile without it is for `simrail`                                                                                                                                                                        |
+| `name`     | what the window calls the game                                                                                                                                                                                                             |
+| `port`     | the port of its broker                                                                                                                                                                                                                     |
+| `cabTopic` | a topic whose value changes with every other cab or vehicle. The app then holds the power back and sends the levers again. Leave it out when the game does not tell                                                                        |
+| `texts`    | by language: `start`, how to start the game so that the app can connect, `option`, the option that it needs, and for the screen of the desk `waiting`, what it waits for, and `help`, how the game connects, with up to 32 characters each |
+
+An empty message on a topic means that its value is gone: the lamp or the gauge goes away. The others stay in another cab, so the game has to send only what is different there.
+
+### Add it step by step
+
+1. Check that its broker is on this computer, asks for no password and takes MQTT 3.1.1. A value to the game is a little-endian float of 4 bytes. A value from the game is the byte `0x01` and the same float. Texts are ignored.
+2. Write `profiles/games/<id>.json` in the data folder of the app:
+
+```json
+{
+    "id": "mygame",
+    "name": "My game",
+    "port": 1883,
+    "texts": { "en": { "start": "Start My game and sit in a cab." } }
+}
+```
+
+3. Start the app again and choose the game under **Settings → Game**. A file with a fault is left out, and the log says why. There is no limit to the number of games.
+4. Make a vehicle under **Vehicles**: a new one belongs to the chosen game. A profile that you write by hand needs `"game": "mygame"`.
+5. Give each control that moves the train its [role](#roles-in-a-vehicle-profile) in the file of the vehicle, and the power lever its `neutral`. Without the roles the emergency brake, another cab and a cruise control are not protected. The editor does not set them.
+6. Try it standing: no power after connecting until the lever was at zero, the emergency brake, and power off when the desk is unplugged.
+
+The data folder stands under [Folders and commands](#folders-and-commands). To bring the game to everyone, put the file into `profiles/games` and the vehicles into `profiles/` of the repository, with Polish texts beside the English ones. A list of the topics of the game in `docs/` with a test like `every_topic_of_maszyna_is_in_the_game` keeps the profiles right.
+
+### A lever that the game tells about
+
+[MaSzyna](9-maszyna.mdx) reports the levers of the cab, so one profile fits many vehicles. `reported` of an axis names the topics:
+
+| Field       | What it is                                                           |
+| ----------- | -------------------------------------------------------------------- |
+| `outputMax` | the highest position of the lever. It takes the place of `outputMax` |
+| `neutral`   | the last position without power. It takes the place of `neutral`     |
+| `present`   | any topic that has a value only while the cab has this lever         |
+| `emergency` | the topics `position`, `low` and `high`, see below                   |
+
+In some vehicles the lowest position of the lever is the emergency brake. The game names it on the topic `position`, and its range on `low` and `high`. There full braking stops one position earlier, and only the emergency brake behind the ridge or its button goes further. A vehicle without such an end has no value on `position` and gets the whole range.
+
+Until each of them but `position` has a value the lever gives no power, and the page Desk says that the vehicle in the game has no such lever. That is also how the app notices that you drive another vehicle than the chosen one. After a change of the range the lever has to go to zero again.
+
+### Roles in a vehicle profile
+
+The safety rules never look at the name of a topic. A profile says with `role` what a control is:
+
+| Where                       | `role`                  | What the app does                                                                                          |
+| --------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `axes`                      | `drive`                 | no power before the lever was at zero. Zero is `neutral`, or 0 for a lever without names for its steps     |
+| `buttons`, `functions`      | `emergency_brake`       | it goes out while the power is held, and stays after a lost link until the levers are back                 |
+| `buttons`, `screenControls` | `cab`                   | a command holds the power, and the levers go out again a second later                                      |
+| `buttons`, `screenControls` | `cruise`                | no power before the levers were at zero, and off after a lost link or another cab. Its lowest value is off |
+| `buttons`                   | `pantographs`, `cruise` | the lamp of a `Switch` without `stateTopic` shows the last command                                         |
+| `leds`                      | `shp`, `alerter`        | the buzzer sounds, and the lamp takes the first or the second place on the screen                          |
+
+A cruise control also gets no power while a drive lever has no position, whether from a button, the screen or a lever for it.
+
+A button on the topic of a lever is an emergency brake when its value gives no power there, whatever its role says. A drive lever with names for its steps needs `neutral`, or the profile cannot be saved. So does one whose range leaves 0 out. A drive lever whose range starts at 0 needs it too when it rests in the middle: without it the middle is half the power, and the editor warns. With `steps` the game gets whole numbers and the ends of the range, as long as the range has room for that many positions. With more of them a step is the range divided by `steps`. The steps count from the value without power, so the last one at an end can be shorter. A cruise control lever has `offBelow` instead of a role, and decides for its topic. The cruise buttons of CD 163 and Impuls have no role: they only step or press, so no value of theirs is known to be off.
+
+Without a `role` the names of SimRail count, as in the profiles that players made before there were roles. They are in `crates/bridge/src/models/role.rs` and nowhere else. The editor drops the role when the topic changes.
 
 ## Operate the window from the terminal
 

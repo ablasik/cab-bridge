@@ -79,7 +79,7 @@ impl Frame<'_> {
                     meta charset="utf-8";
                     meta name="viewport" content="width=device-width, initial-scale=1";
                     title { (title) }
-                    meta name="description" content="An open, 3D-printable control desk for SimRail: how to build it, parts list, documentation.";
+                    meta name="description" content="An open, 3D-printable control desk for train simulators such as SimRail and MaSzyna: how to build it, parts list, documentation.";
                     link rel="icon" type="image/svg+xml" href={ (root) "favicon.svg" };
                     link rel="stylesheet" href={ (root) "style.css?v=" (version) };
                 }
@@ -97,7 +97,7 @@ impl Frame<'_> {
                     footer {
                         p {
                             "© Andrzej Błasik. An independent project without any connection to the makers of the \
-                             vehicles or of SimRail. "
+                             vehicles or games. "
                             a href={ (root) "licences.html" } { "Licences" }
                         }
                     }
@@ -144,10 +144,10 @@ fn home() -> Result<Html, Error> {
         main {
             section.hero {
                 img src="night.webp" width="2880" height="1440" alt="Control desk in a dark cab: a T-shaped drive lever in front, a lit display, buttons with glowing rings and a brake lever with a ball grip";
-                h1 { "Drive SimRail with real levers, buttons and lamps" }
+                h1 { "Drive train simulators with real levers, buttons and lamps" }
                 div {
                     p {
-                        "CabBridge is an open control desk you print and build yourself. The game gets the position \
+                        "CabBridge is an open control desk for SimRail and MaSzyna that you print and build yourself. The game gets the position \
                          of the lever, the desk gets the lamps and pressures of the train back."
                     }
                     p.links {

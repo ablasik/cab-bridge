@@ -1,4 +1,4 @@
-//! MQTT client of the game. Protocol notes: docs/8-simrail.mdx.
+//! MQTT client of the game. Protocol notes: docs/8-simrail.mdx and docs/9-maszyna.mdx.
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
