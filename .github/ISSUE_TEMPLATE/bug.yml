@@ -1,0 +1,42 @@
+name: Something does not work
+description: The app, the desk or a vehicle does the wrong thing
+labels: [bug]
+body:
+    - type: markdown
+      attributes:
+          value: |
+              Thank you for telling us. Look first at [what to do when something is wrong](https://github.com/ablasik/cab-bridge/blob/master/docs/4-use.mdx#faults).
+              You can write in English or Polish.
+    - type: textarea
+      id: what
+      attributes:
+          label: What happened
+          description: What did you do, what did you expect, and what happened instead? If the display of the desk says something, write it here.
+      validations:
+          required: true
+    - type: input
+      id: version
+      attributes:
+          label: CabBridge version and system
+          placeholder: 0.1.2, Windows 11
+      validations:
+          required: true
+    - type: input
+      id: vehicle
+      attributes:
+          label: Game and vehicle
+          description: The name of the vehicle as CabBridge shows it.
+          placeholder: SimRail, Dragon 2
+    - type: input
+      id: desk
+      attributes:
+          label: Boards and firmware
+          description: The revision is printed on each board. The page of the desk in the browser shows the firmware. Leave it empty if you have no desk.
+          placeholder: Pico 2 W, main and lever, firmware 3.3.0
+    - type: textarea
+      id: report
+      attributes:
+          label: Report
+          description: |
+              In CabBridge open Service, then Diagnostics, press "Save report" (in Polish "Zapisz raport") and drag the file here.
+              It holds the log, the settings and the state of the desk, but not its password. Look through it before you post it: everyone can read it.
