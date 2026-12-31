@@ -1,0 +1,49 @@
+# Publishes the result of an internal review as github-actions[bot], so that it does not look like a remark of its author. Only
+# somebody who may write to the repository can start it. How to: "Review" in AGENTS.md.
+name: Review
+
+on:
+    workflow_dispatch:
+        inputs:
+            pr:
+                description: Number of the pull request
+                required: true
+                type: number
+            review:
+                description: 'The review as JSON: commit_id, body and comments with path, line and body'
+                type: string
+            replies:
+                description: 'Answers in threads as JSON: a list of comment_id and body'
+                type: string
+
+run-name: 'Review of #${{ inputs.pr }}'
+
+permissions: {}
+
+jobs:
+    publish:
+        runs-on: ubuntu-slim
+        timeout-minutes: 5
+        permissions:
+            pull-requests: write
+        steps:
+            - env:
+                  GH_TOKEN: ${{ github.token }}
+                  PULL: repos/${{ github.repository }}/pulls/${{ inputs.pr }}
+                  REVIEW: ${{ inputs.review }}
+                  REPLIES: ${{ inputs.replies }}
+              # With pipefail, unlike the default.
+              shell: bash
+              run: |
+                  [ -n "$REVIEW$REPLIES" ] || { echo "::error::Nothing to publish."; exit 1; }
+                  if [ -n "$REVIEW" ]; then
+                      # Always a comment: a bot does not approve and does not block. Built before it is sent, because GitHub keeps
+                      # a review without an event as a draft.
+                      review=$(jq -e '{commit_id, body, comments: (.comments // []), event: "COMMENT"}' <<< "$REVIEW")
+                      gh api "$PULL/reviews" --input - --jq .html_url <<< "$review"
+                  fi
+                  jq -c '.[]' <<< "${REPLIES:-[]}" | while read -r reply; do
+                      comment=$(jq '.comment_id | tonumber' <<< "$reply")
+                      answer=$(jq -e '{body}' <<< "$reply")
+                      gh api "$PULL/comments/$comment/replies" --input - --jq .html_url <<< "$answer"
+                  done

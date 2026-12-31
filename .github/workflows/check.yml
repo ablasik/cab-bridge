@@ -42,7 +42,7 @@ jobs:
                   files=$(gh api --paginate "repos/$REPO/pulls/$NUMBER/files?per_page=100" --jq '.[] | .filename, (.previous_filename // empty)')
                   # `check` always runs and looks at all of these.
                   aside='docs/(.*\.mdx|images/.*|tables\.json)$|hardware/|crates/site/|LICENSE-HARDWARE$|[^/]*\.md$|\.coderabbit\.yaml$|\.githooks/|deny\.toml$'
-                  aside+='|\.github/([^/]*$|ISSUE_TEMPLATE/|workflows/(codeql|labels|release|site|title)\.yml$)'
+                  aside+='|\.github/([^/]*$|ISSUE_TEMPLATE/|workflows/(codeql|labels|release|review|site|title)\.yml$)'
                   needed() {
                       if grep -qvP "^($aside|$2)" <<< "$files"; then echo "$1=true"; else echo "$1=false"; fi | tee -a "$GITHUB_OUTPUT"
                   }
