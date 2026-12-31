@@ -285,15 +285,18 @@ drive lever goes to zero, pressed buttons are released, and brakes and the emerg
 online the train does not pull until the drive lever was at zero once. The app keeps looking for a controller on
 Wi-Fi until it is back.
 
+An emergency brake that was on when the link broke stays on until every lever that had a position before has one again. After a restart
+the desk needs a while for that. If a lever does not come back, because its module is dead for example, pull the emergency brake again and let go of it.
+
 What was pressed on the desk during such a break, or while the app hung, is not done later. A press in a shorter gap is done later. Only an
 emergency brake that the app finds in the waiting data is sent late, for half a second.
 
 The same holds for every start of the game: power comes only after the drive lever was at zero. An emergency brake that
-is already pressed is sent at once.
+is already pressed is sent at once, and once more after a second.
 
 ## Changing the cab
 
-One second after CabBridge sends a change of cab, it sends every lever and the headlight knob again, because the
+One second after CabBridge sends a change of cab, it sends every lever, the headlight knob and a held emergency brake again, because the
 other cab does not know them. Power comes back only after the drive lever was at zero. A change made with the keyboard
 in the game is not noticed.
 

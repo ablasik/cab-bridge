@@ -475,7 +475,7 @@ while the lever looks for its zero. The motor chip aligns its motor in 0.05 s an
 | `game-start`, `game-restart`, `game-hangs`  | the game starts with the lever in power or in the emergency zone, restarts, stops reading               |
 | `cab-change`                                | another cab in power                                                                                    |
 | `brake-without-lever`                       | EU07 sends the first emergency command even without a separate brake lever                              |
-| `emergency-brake`                           | end of the travel, with a lost link and a dead lever module on top                                      |
+| `emergency-brake`                           | end of the travel, with a lost link, a dead lever module and a restart of the Pico on top               |
 | `sensor-failure`, `module-failure`          | a cut ribbon, no module, a hanging I2C bus, and a lever that looks for its zero meanwhile               |
 | `motor-fault`                               | a shorted motor: no force, but the lever goes on. Settings are saved while the other motor works        |
 | `motor-hot`, `supply-lost`                  | a hot motor or a weak charger takes the force away: no motor is asked for a current any more            |
@@ -529,7 +529,7 @@ The safety rules never look at the name of a topic. A profile says with `role` w
 | Where                       | `role`            | What the app does                                                                                          |
 | --------------------------- | ----------------- | ---------------------------------------------------------------------------------------------------------- |
 | `axes`                      | `drive`           | no power before the lever was at zero. Zero is `neutral`, or 0 for a lever without names for its steps     |
-| `buttons`, `functions`      | `emergency_brake` | it goes out while the power is held, and stays after a lost link                                           |
+| `buttons`, `functions`      | `emergency_brake` | it goes out while the power is held, and stays after a lost link until the levers are back                 |
 | `buttons`, `screenControls` | `cab`             | a command holds the power, and the levers go out again a second later                                      |
 | `buttons`, `screenControls` | `cruise`          | no power before the levers were at zero, and off after a lost link or another cab. Its lowest value is off |
 | `buttons`                   | `pantographs`     | the lamp of a `Switch` without `stateTopic` shows the last command                                         |

@@ -1096,6 +1096,15 @@ fn emergency_brake() -> String {
     w.desk.wait_levers(1);
     w.game.stays(STOP, 1.0, 300);
 
+    // Nor does a Pico that starts again: it looks for its levers first.
+    w.desk.forget_usb();
+    w.desk.tell("restart");
+    w.app.wait_lost(5000);
+    w.app.connect_usb(&w.desk);
+    w.game.stays(STOP, 1.0, 1500);
+    w.desk.wait_levers(1);
+    w.game.stays(STOP, 1.0, 300);
+
     w.desk.drive(0.0);
     w.game.expect(STOP, -1.0, 1000);
     sleep(300); // the brake lets go before the lever is at neutral
