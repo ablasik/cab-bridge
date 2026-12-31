@@ -10,6 +10,8 @@ unmaintained = "workspace"
 [bans]
 # The window and 3D libraries bring several versions of the same crates, which we cannot change.
 multiple-versions = "allow"
+# With a second wgpu, the window on Windows silently loses the compiler for shaders that crates/app asks for.
+deny = [{ crate = "wgpu", deny-multiple-versions = true }]
 
 # Only crates.io.
 [sources]
