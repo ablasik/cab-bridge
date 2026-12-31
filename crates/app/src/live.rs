@@ -349,9 +349,11 @@ impl Link {
                 [only] if last.is_none() => Some(only.name.clone()),
                 _ => None,
             };
+            // Before the view is locked: the bridge tells its news with its own state locked, and that needs the view.
+            let chosen = game::get_game(bridge);
             {
                 let mut v = lock(&view);
-                (v.chosen_game, v.profile, v.profiles) = (game::get_game(bridge), last, profiles);
+                (v.chosen_game, v.profile, v.profiles) = (chosen, last, profiles);
             }
             if let Some(name) = only {
                 let active = profile::set_active_profile(&name, bridge)?;
@@ -668,6 +670,44 @@ mod tests {
             std::thread::sleep(Duration::from_millis(5));
         }
         assert_eq!(Arc::strong_count(&window), 1);
+    }
+
+    /// The news of the game comes with the bridge locked and needs the view. Whoever holds the view must not wait for the bridge.
+    #[test]
+    fn choosing_a_game_does_not_block_the_news_of_the_bridge() {
+        let folder = std::env::temp_dir().join(format!("cabbridge-games-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let bridge = Bridge::new(cab_bridge::state::AppState {
+            settings_dir: folder.clone(),
+            bridge_mode: cab_bridge::settings::BridgeMode::Disabled,
+            ..Default::default()
+        });
+        let link = Link::new(bridge.clone(), || {});
+        let (done, wait) = mpsc::channel();
+        let over = Arc::new(AtomicBool::new(false));
+        let stop = Arc::clone(&over);
+        std::thread::spawn(move || {
+            while !stop.load(Ordering::Relaxed) {
+                let state = bridge.lock();
+                bridge.emit(&Event::Mqtt(true));
+                drop(state);
+            }
+        });
+        for _ in 0..300 {
+            link.choose_game("simrail".into());
+        }
+        link.run(move |_| {
+            done.send(()).unwrap();
+            Ok(())
+        });
+        // Only a test that fails waits that long.
+        let chosen = wait.recv_timeout(Duration::from_secs(60));
+        over.store(true, Ordering::Relaxed);
+        std::fs::remove_dir_all(folder).unwrap();
+        assert!(
+            chosen.is_ok(),
+            "the window and the bridge wait for each other"
+        );
     }
 
     #[test]
