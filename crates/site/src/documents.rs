@@ -241,17 +241,35 @@ mod tests {
         assert_eq!(wrong, Vec::<String>::new());
     }
 
+    /// The Markdown files outside of the chapters. GitHub finds those in `.github` only by these names.
+    const OTHERS: [&str; 6] = [
+        "README.md",
+        "AGENTS.md",
+        ".github/CODE_OF_CONDUCT.md",
+        ".github/CONTRIBUTING.md",
+        ".github/SECURITY.md",
+        ".github/pull_request_template.md",
+    ];
+
     #[test]
-    fn every_link_of_the_readme_and_the_agents_leads_somewhere() {
-        let read = |f| std::fs::read_to_string(Path::new(REPOSITORY).join(f)).unwrap();
-        let readme = read("README.md") + &read("AGENTS.md");
+    fn every_link_outside_of_the_chapters_leads_somewhere() {
         let link = Regex::new(r"\]\(([^)\s]+)\)").unwrap();
-        for m in link.captures_iter(&readme) {
+        let read = |f: &str| std::fs::read_to_string(Path::new(REPOSITORY).join(f)).unwrap();
+        let texts = OTHERS.map(|f| (f, read(f)));
+        let links = texts
+            .iter()
+            .flat_map(|(from, text)| link.captures_iter(text).map(move |m| (*from, m)));
+        for (from, m) in links {
             let (file, place) = m[1].split_once('#').unwrap_or((&m[1], ""));
             if m[1].contains(':') || file.is_empty() {
                 continue;
             }
-            assert!(Path::new(REPOSITORY).join(file).exists(), "{}", &m[1]);
+            let file = match (from.strip_prefix(".github/"), file.strip_prefix("../")) {
+                (Some(_), Some(root)) => root.to_owned(),
+                (Some(_), None) => format!(".github/{file}"),
+                (None, _) => file.to_owned(),
+            };
+            assert!(Path::new(REPOSITORY).join(&file).exists(), "{}", &m[1]);
             let chapter = CHAPTERS
                 .iter()
                 .find(|c| file == format!("docs/{}.mdx", c.id));
@@ -284,11 +302,9 @@ mod tests {
             .map(|c| format!("docs/{}.mdx", c.id))
             .collect();
         let files = String::from_utf8(files.stdout).unwrap();
-        // GitHub takes the template of a pull request only as this file.
-        let others = ["README.md", "AGENTS.md", ".github/pull_request_template.md"];
         let other = files
             .lines()
-            .filter(|f| !others.contains(f) && !known.contains(*f))
+            .filter(|f| !OTHERS.contains(f) && !known.contains(*f))
             .filter(|f| Path::new(REPOSITORY).join(f).exists());
         assert_eq!(other.collect::<Vec<_>>(), Vec::<&str>::new());
     }
