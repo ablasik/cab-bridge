@@ -609,6 +609,7 @@ impl eframe::App for App {
         self.call_for_a_lost_desk(ui.ctx(), &v);
         let gpu = frame.wgpu_render_state();
         self.pages.haptics.follow(&v);
+        self.pages.service.follow(&v, ui.input(|i| i.time));
         // First of all: a question over the window would take the Escape that stops the lever.
         if self.nav.page == Page::Haptics {
             self.pages.haptics.before(ui.ctx(), &v, &self.link);

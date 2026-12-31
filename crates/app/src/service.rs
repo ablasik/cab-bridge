@@ -11,7 +11,7 @@ use cab_bridge_ui as kit;
 use egui::Ui;
 
 use crate::i18n::tr;
-use crate::live::Link;
+use crate::live::{Link, View};
 use crate::page::{Content, Cx};
 use cab_bridge_ui::INSET;
 
@@ -23,6 +23,11 @@ pub struct Service {
 }
 
 impl Service {
+    /// In every frame, whatever page is open: the minute before a fault is of use after it.
+    pub fn follow(&mut self, v: &View, now: f64) {
+        self.history.follow(v, now);
+    }
+
     fn list(&mut self, ui: &mut Ui, cx: &Cx<'_>) {
         let hint = tr("Connect the desk and close the game before testing.");
         kit::page_title(ui, tr("Service"), Some(hint));
@@ -42,7 +47,6 @@ impl Content for Service {
 
     fn open(&mut self, _cx: &mut Cx<'_>) {
         self.panel.reset();
-        self.history = history::History::default();
     }
 
     fn show(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {
