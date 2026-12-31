@@ -10,7 +10,7 @@ use egui::{Align2, FontId, Sense, Stroke, Ui, pos2, vec2};
 
 use crate::controller::{Config, Lever, LeverStatus, Live};
 use crate::feels::{Feel, NO_FORCE, factory, usual};
-use crate::i18n::tr;
+use crate::i18n::{Value, format, tr};
 use crate::lever::{is_calibrated, needs_manual_neutral};
 use crate::page::{CurveStart, Cx, Page};
 use cab_bridge_ui::Palette;
@@ -74,6 +74,19 @@ fn stored(lever: &Lever) -> Option<desk::Tuning> {
     })
 }
 
+/// The curve that is assigned to the vehicle: assigning alone changes nothing at the lever.
+fn linked_curve(ui: &mut Ui, cx: &Cx<'_>, side: Side) {
+    let vehicle = cx.v.profile.as_ref().map_or("", |p| p.name.as_str());
+    let link = crate::haptics_curve::binding(vehicle, side);
+    if let Some(curve) = cx.prefs.values.curve_links.get(&link) {
+        let text = format(
+            "Curve of this vehicle: {name}. Apply it in the haptics editor.",
+            &[Value::new("name", curve)],
+        );
+        note(ui, text);
+    }
+}
+
 impl Tuning {
     fn reset(&mut self) {
         self.draft = None;
@@ -115,6 +128,7 @@ impl Tuning {
             cx.nav
                 .open_curve(curve_start(shown, brake, of.side, cx.nav.page));
         }
+        linked_curve(ui, cx, of.side);
         if custom {
             let text = tr("Custom curve active. Saving a preset restores factory tuning.");
             ui.colored_label(p.warning, text);

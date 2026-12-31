@@ -58,33 +58,35 @@ pub fn show(ui: &mut Ui, editor: &mut Editor, cx: &mut Cx<'_>) {
         let deletable = cx.v.profiles.iter().any(own);
         ui.add_space(8.0);
         if changed {
-            changed_actions(ui, editor);
+            changed_actions(ui, editor, cx);
         } else {
-            selected_actions(ui, editor, deletable);
+            selected_actions(ui, editor, cx, deletable);
         }
     }
 }
 
 /// What can be done with the selected profile. One that comes with the app cannot be deleted.
-fn selected_actions(ui: &mut Ui, editor: &mut Editor, deletable: bool) {
+fn selected_actions(ui: &mut Ui, editor: &mut Editor, cx: &Cx<'_>, deletable: bool) {
     ui.columns_const(|[left, right]| {
         if kit::wide_button(left, tr("Duplicate"), kit::Button::Normal).clicked() {
-            editor.name_dialog(Name::Duplicate);
+            editor.name_dialog(Name::Duplicate, cx);
         }
         let bin = egui::RichText::new(tr("Delete")).color(Palette::get().danger);
         let delete = right.add_enabled_ui(deletable, |ui| {
             kit::wide_button(ui, bin, kit::Button::Normal)
         });
-        if delete.inner.clicked() {
+        let comes_with_it = tr("A vehicle that comes with CabBridge cannot be deleted");
+        let delete = delete.inner.on_disabled_hover_text(comes_with_it);
+        if delete.clicked() {
             editor.ask_delete();
         }
     });
 }
 
 /// The same for one that comes with the app and was changed.
-fn changed_actions(ui: &mut Ui, editor: &mut Editor) {
+fn changed_actions(ui: &mut Ui, editor: &mut Editor, cx: &Cx<'_>) {
     if kit::wide_button(ui, tr("Duplicate"), kit::Button::Normal).clicked() {
-        editor.name_dialog(Name::Duplicate);
+        editor.name_dialog(Name::Duplicate, cx);
     }
     ui.add_space(4.0);
     if kit::wide_button(ui, tr("Restore original"), kit::Button::Normal).clicked() {

@@ -156,11 +156,11 @@ fn a_new_profile_is_refused_until_it_is_complete_and_leaving_it_asks() {
 }
 
 #[test]
-fn copies_and_imports_get_their_own_names_and_revert_reads_the_file_again() {
+fn copies_and_imports_get_their_own_names_and_undo_leads_back_to_the_file() {
     let mut own = Own::new(Language::English, "copy");
     own.edit("eu07-desk");
     own.type_into("Description", "!");
-    own.click("Revert");
+    own.click("Undo");
     assert!(!own.editor().dirty && !own.draft().description.contains('!'));
 
     own.click("Duplicate");
@@ -390,4 +390,63 @@ fn a_vehicle_that_comes_with_the_app_has_nothing_to_delete() {
     // The question is answered first.
     own.ctrl(Key::Num1);
     assert_eq!(own.window.state().nav.page, Page::Editor);
+}
+
+#[test]
+fn changes_go_back_and_forth_and_a_copy_needs_a_free_name() {
+    let mut own = Own::new(Language::English, "steps");
+    own.edit("eu07-desk");
+    let axes = own.draft().axes.len();
+    own.click("Axes");
+    own.click("Add Axis");
+    // Without a text field the keys are for the vehicle.
+    own.ctrl(Key::Z);
+    assert_eq!(own.draft().axes.len(), axes);
+    assert!(!own.editor().dirty, "as the file has it");
+    own.ctrl(Key::Y);
+    assert_eq!(own.draft().axes.len(), axes + 1);
+    assert!(own.editor().dirty);
+    own.ctrl(Key::Z);
+
+    own.click("Duplicate");
+    own.type_into("Name of the new vehicle", "EU07-Desk");
+    own.window
+        .get_by_label("There is a vehicle with this name already.");
+    own.window.key_press(Key::Enter);
+    own.window.run_steps(8);
+    assert_eq!(own.editor().selected.as_deref(), Some("eu07-desk"));
+}
+
+#[test]
+fn many_steps_still_lead_back_to_the_file() {
+    let profile = include_str!("../../../profiles/impuls2-desk.json");
+    let profile: ControllerProfile = serde_json::from_str(profile).unwrap();
+    let mut steps = super::Steps::default();
+    for n in 0..200u8 {
+        let mut before = profile.clone();
+        before.name = n.to_string();
+        steps.changed(before, f64::from(n) * 10.0);
+    }
+    assert_eq!(steps.undo.len(), super::STEPS);
+    assert_eq!(steps.undo[0].name, "0");
+    assert_eq!(steps.undo.last().unwrap().name, "199");
+}
+
+#[test]
+fn a_fault_leads_to_its_tab() {
+    let mut own = Own::new(Language::English, "faults");
+    own.edit("eu07-desk");
+    own.click("Axes");
+    own.click("Add Axis");
+    own.click("General");
+    own.ctrl(Key::S);
+    assert!(own.editor().dirty && own.editor().faults_open);
+    let unnamed = own.draft().axes.iter().find(|a| a.name.is_empty());
+    let number = unnamed.map(|a| a.index);
+    let fault = format!("Axis {} needs a name", number.unwrap());
+    own.window
+        .get_by_role_and_label(egui::Role::Link, &fault)
+        .click();
+    own.window.run_steps(8);
+    assert_eq!(own.editor().tab, super::Tab::Axes);
 }

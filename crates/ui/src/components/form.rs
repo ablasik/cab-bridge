@@ -18,6 +18,18 @@ pub fn remove_button(ui: &mut Ui, name: &str) -> Response {
     icon_button(ui, Lucide::Trash, name, Palette::get().danger)
 }
 
+/// Selects what a text field suggests, so that typing replaces it.
+pub fn select_all(ui: &Ui, field: egui::Id, text: &str) {
+    use egui::text::{CCursor, CCursorRange};
+    if let Some(mut state) = egui::TextEdit::load_state(ui.ctx(), field) {
+        let (start, end) = (CCursor::new(0), CCursor::new(text.chars().count()));
+        state
+            .cursor
+            .set_char_range(Some(CCursorRange::two(start, end)));
+        state.store(ui.ctx(), field);
+    }
+}
+
 /// A text field. `max` cuts what is typed, never what a file already holds.
 pub fn text(ui: &mut Ui, value: &mut String, hint: &str, max: Option<usize>) -> Response {
     let response = text_field(ui, value, hint);

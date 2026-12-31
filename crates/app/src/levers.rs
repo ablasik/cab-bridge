@@ -15,7 +15,7 @@ use crate::desk_buttons::EMERGENCY_BUTTON;
 use crate::i18n::{self, tr};
 use crate::lever::{TRAVEL, cruise_travel, is_calibrated, needs_manual_neutral};
 use crate::levers_assignment::{Assigned, Input, Stepped, function, steps};
-use crate::levers_calibration::{Calibration, Measured, kind, without_desk};
+use crate::levers_calibration::{Calibration, Kind, Measured, kind, without_desk};
 use crate::levers_haptics::{Tuned, Tuning};
 use crate::number;
 use crate::page::LeverView;
@@ -270,7 +270,12 @@ impl Levers {
         if calibration && let Some(lever) = lever.as_ref().filter(|l| l.source != Source::Off) {
             let measured = Measured { index, lever, raw };
             self.calibration.show(ui, cx, &measured);
-            kind(ui, cx, &self.calibration, index, chosen.two_ends);
+            let kind_of = Kind {
+                index,
+                two_ends: chosen.two_ends,
+                stored: lever.points != 0,
+            };
+            kind(ui, cx, &mut self.calibration, &kind_of);
         }
         if !calibration {
             let axis = chosen.axis();

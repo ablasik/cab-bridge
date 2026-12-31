@@ -2,7 +2,7 @@
 
 use crate::number::{byte, narrow};
 use std::sync::Arc;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 use cab_bridge::commands::controller::{self as desk, LeverPoint, LeverSettings};
 use cab_bridge::error::{BridgeError, Refusal, Result};
@@ -36,6 +36,10 @@ pub struct Calibration {
     emergency: Slide,
     /// Changes on their way to the desk.
     pending: Arc<AtomicUsize>,
+    /// The desk took a position, and the window has not said so yet.
+    stored: Arc<AtomicBool>,
+    /// The type that waits for the answer, as the range would be lost: true for two ends.
+    asked: Option<bool>,
 }
 
 /// A lever of the desk, and where it stands.
@@ -71,7 +75,7 @@ fn set_lever(bridge: &Bridge, index: usize, change: impl FnOnce(&mut LeverSettin
 
 impl Calibration {
     pub fn reset(&mut self) {
-        (self.zone, self.emergency) = Default::default();
+        (self.zone, self.emergency, self.asked) = Default::default();
     }
 
     /// Beside the window: the desk stores it at once and answers when it is done.
@@ -92,9 +96,14 @@ impl Calibration {
     }
 
     /// Range and zones of a lever that the desk has.
-    pub fn show(&mut self, ui: &mut Ui, cx: &Cx<'_>, of: &Measured<'_>) {
+    pub fn show(&mut self, ui: &mut Ui, cx: &mut Cx<'_>, of: &Measured<'_>) {
         let &Measured { index, lever, .. } = of;
-        range(ui, cx, of);
+        if self.stored.swap(false, Ordering::SeqCst) {
+            cx.nav.say(tr("Position stored"));
+        }
+        ui.add_space(8.0);
+        note(ui, tr("The desk stores every change here at once."));
+        range(ui, cx, of, &self.stored);
         if lever.brake || lever.cruise_from_stop() {
             return;
         }
@@ -245,13 +254,17 @@ fn stops(lever: &Lever) -> Vec<Stop> {
     let mut all = vec![
         stop(
             LeverPoint::Low,
-            /* tr */ "Brake, to the stop",
+            /* tr */ "Store full braking",
             /* tr */ "Emergency brake",
         ),
-        stop(LeverPoint::Neutral, /* tr */ "Neutral", "Neutral"),
+        stop(
+            LeverPoint::Neutral,
+            /* tr */ "Store neutral",
+            "Neutral",
+        ),
         stop(
             LeverPoint::High,
-            /* tr */ "Throttle, to the stop",
+            /* tr */ "Store full throttle",
             /* tr */ "Full throttle",
         ),
     ];
@@ -262,7 +275,7 @@ fn stops(lever: &Lever) -> Vec<Stop> {
 }
 
 /// A live picture of the travel, and a button for each position to store.
-fn range(ui: &mut Ui, cx: &Cx<'_>, of: &Measured<'_>) {
+fn range(ui: &mut Ui, cx: &Cx<'_>, of: &Measured<'_>, stored: &Arc<AtomicBool>) {
     let &Measured { index, lever, raw } = of;
     let stops = stops(lever);
     let hint = tr(if lever.cruise_from_stop() {
@@ -286,7 +299,17 @@ fn range(ui: &mut Ui, cx: &Cx<'_>, of: &Measured<'_>) {
             travel_bar(ui, lever, raw);
             end_names(ui, &stops);
             ui.add_space(8.0);
-            stop_buttons(ui, cx, index, lever, &stops);
+            if let Some(point) = stop_buttons(ui, lever, &stops) {
+                let stored = Arc::clone(stored);
+                cx.link.change_desk(
+                    move |bridge| {
+                        desk::calibrate_lever(byte(index), point, bridge)?;
+                        stored.store(true, Ordering::SeqCst);
+                        Ok(())
+                    },
+                    || {},
+                );
+            }
         },
     );
 }
@@ -336,8 +359,9 @@ fn end_names(ui: &mut Ui, stops: &[Stop]) {
     name(under.right_center(), Align2::RIGHT_CENTER, stops.last());
 }
 
-/// A button for each position. Those that are stored have a tick.
-fn stop_buttons(ui: &mut Ui, cx: &Cx<'_>, index: usize, lever: &Lever, stops: &[Stop]) {
+/// A button for each position. Those that are stored have a tick. Returns the position to store.
+fn stop_buttons(ui: &mut Ui, lever: &Lever, stops: &[Stop]) -> Option<LeverPoint> {
+    let mut chosen = None;
     // The desk takes neutral only between two known ends.
     let ends_first = lever::manual_drive(lever) && !lever::is_calibrated(lever);
     ui.columns(stops.len(), |columns| {
@@ -362,18 +386,29 @@ fn stop_buttons(ui: &mut Ui, cx: &Cx<'_>, index: usize, lever: &Lever, stops: &[
                     .widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, &name));
             }
             if button.clicked() {
-                let point = stop.point;
-                cx.link.change_desk(
-                    move |bridge| desk::calibrate_lever(byte(index), point, bridge),
-                    || {},
-                );
+                chosen = Some(stop.point);
             }
         }
     });
+    chosen
+}
+
+/// The type of a lever.
+pub struct Kind {
+    pub index: usize,
+    /// Without a neutral position.
+    pub two_ends: bool,
+    /// The desk has a range of it.
+    pub stored: bool,
 }
 
 /// Driving lever or brake. Changing it clears the stored range.
-pub fn kind(ui: &mut Ui, cx: &Cx<'_>, calibration: &Calibration, index: usize, two_ends: bool) {
+pub fn kind(ui: &mut Ui, cx: &Cx<'_>, calibration: &mut Calibration, of: &Kind) {
+    let &Kind {
+        index,
+        two_ends,
+        stored,
+    } = of;
     let title = tr("Type");
     let hint = tr(
         "Changing it clears the stored range. A lever with neutral gives no power when its sensor fails, any other stays where it was.",
@@ -396,8 +431,20 @@ pub fn kind(ui: &mut Ui, cx: &Cx<'_>, calibration: &Calibration, index: usize, t
             kit::dropdown(ui, "lever-type", &mut chosen, &options).labelled_by(label);
         },
     );
-    if chosen != usize::from(two_ends) {
-        calibration.set(cx, index, move |l| l.brake = chosen == 1);
+    let mut other = (chosen != usize::from(two_ends)).then_some(chosen == 1);
+    if stored && other.is_some() {
+        calibration.asked = other.take();
+    }
+    if let Some(wanted) = calibration.asked {
+        let text = tr("This deletes the stored range of this lever.");
+        let answer = kit::ask_danger(ui.ctx(), title, text, tr("Change the type"));
+        if answer.is_some() {
+            calibration.asked = None;
+        }
+        other = answer.filter(|yes| *yes).map(|_| wanted);
+    }
+    if let Some(brake) = other {
+        calibration.set(cx, index, move |l| l.brake = brake);
     }
 }
 

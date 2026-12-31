@@ -66,7 +66,10 @@ pub fn steps(ui: &mut Ui, cx: &mut Cx<'_>, of: &Stepped<'_>, input: &mut Input) 
                         let store = ui.add_enabled_ui(cx.v.port.is_some(), |ui| {
                             kit::button(ui, tr("Store the positions"), kit::Button::Normal)
                         });
-                        if store.inner.clicked() {
+                        let store = store
+                            .inner
+                            .on_disabled_hover_text(tr("Connect the desk first."));
+                        if store.clicked() {
                             *captured = Some(Vec::new());
                         }
                         let stored = has_calibration(axis.index, cx.link.bridge());
@@ -84,7 +87,7 @@ pub fn steps(ui: &mut Ui, cx: &mut Cx<'_>, of: &Stepped<'_>, input: &mut Input) 
     let mut said = tr("Positions stored");
     if *forget {
         let text = tr("This deletes the stored positions of this lever.");
-        let answer = kit::ask(ui.ctx(), tr("Even spacing"), text, tr("Delete"));
+        let answer = kit::ask_danger(ui.ctx(), tr("Even spacing"), text, tr("Delete"));
         *forget = answer.is_none();
         if answer == Some(true) {
             save = Some(AxisCalibration::default());

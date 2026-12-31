@@ -99,7 +99,7 @@ pub fn state(v: &View, lever: Option<usize>, base: u8, valid: bool) -> State {
             "First select the matching factory preset and calibrate the lever."
         } else if !healthy {
             /* tr */
-            "Close the game, disable gamepad mode and check the lever in Service."
+            "Close the game, turn off USB gamepad on the page of the desk and check the lever in Service."
         } else {
             /* tr */
             "Move the lever to neutral, OFF or released."

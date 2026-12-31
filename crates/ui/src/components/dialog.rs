@@ -27,8 +27,17 @@ pub fn dialog<R>(ctx: &Context, id: Id, width: f32, add: impl FnOnce(&mut Ui) ->
 
 /// A question over the window. None as long as it is not answered. Escape is a no.
 pub fn ask(ctx: &Context, title: &str, text: &str, yes: &str) -> Option<bool> {
+    ask_as(ctx, title, text, yes, Button::Primary)
+}
+
+/// The same before something is lost.
+pub fn ask_danger(ctx: &Context, title: &str, text: &str, yes: &str) -> Option<bool> {
+    ask_as(ctx, title, text, yes, Button::Danger)
+}
+
+fn ask_as(ctx: &Context, title: &str, text: &str, yes: &str, kind: Button) -> Option<bool> {
     question(ctx, title, text, false, |ui| {
-        let agreed = button(ui, yes, Button::Primary).clicked();
+        let agreed = button(ui, yes, kind).clicked();
         let refused = button(ui, tr("Cancel"), Button::Normal).clicked();
         agreed.then_some(true).or_else(|| refused.then_some(false))
     })

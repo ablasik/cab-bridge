@@ -82,12 +82,15 @@ impl Haptics {
                     tr("Assign to vehicle")
                 };
                 let can = clean && !vehicle(cx.v).is_empty() && stored;
-                if kit::action(ui, None, text, kit::Button::Normal, can).clicked() {
+                let assign = kit::action(ui, None, text, kit::Button::Normal, can)
+                    .on_disabled_hover_text(tr("Save the curve and choose a vehicle first."));
+                if assign.clicked() {
                     let links = &mut cx.prefs.values.curve_links;
                     if linked {
                         links.remove(&link);
                     } else {
                         links.insert(link.clone(), self.p.name.clone());
+                        cx.nav.say(tr("Assignments load a preview only. Activation always requires confirmation."));
                     }
                 }
             });
@@ -95,10 +98,6 @@ impl Haptics {
         if let Some(name) = assigned {
             kit::note(ui, format!("{} · {name}", tr("Assigned to this vehicle")));
         }
-        kit::note(
-            ui,
-            tr("Assignments load a preview only. Activation always requires confirmation."),
-        );
     }
 
     fn comparison(&self, v: &View, curves: &[Profile]) -> Option<Overlay> {

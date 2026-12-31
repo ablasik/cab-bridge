@@ -21,13 +21,14 @@ mod toolbar;
 
 use crate::i18n::Value;
 use cab_bridge::commands::profile;
+use cab_bridge::error::BridgeError;
 use cab_bridge::models::{ControllerProfile, ProfileSummary};
 use cab_bridge_ui as kit;
 use egui::{Key, Modifiers, Stroke, Ui, UiBuilder};
 
 use crate::i18n::{self, tr};
 use crate::page::{Content, Cx, Page};
-use crate::widgets::{self};
+use crate::widgets::{self, Step};
 use cab_bridge_ui::Choice;
 use cab_bridge_ui::Palette;
 
@@ -68,12 +69,43 @@ enum Dialog {
     Name(Name, String),
 }
 
+/// The most steps back.
+const STEPS: usize = 50;
+/// What is typed without a longer rest is one step, in seconds.
+const ONE_STEP: f64 = 1.0;
+
+/// The profile before each change since it was opened or saved.
+#[derive(Default)]
+struct Steps {
+    undo: Vec<ControllerProfile>,
+    redo: Vec<ControllerProfile>,
+    changed_at: Option<f64>,
+}
+
+impl Steps {
+    /// `before` is the profile as it was.
+    fn changed(&mut self, before: ControllerProfile, now: f64) {
+        self.redo.clear();
+        let same = self.changed_at.is_some_and(|at| now - at < ONE_STEP);
+        self.changed_at = Some(now);
+        if same && !self.undo.is_empty() {
+            return;
+        }
+        if self.undo.len() == STEPS {
+            // The first one stays: it is what the file has.
+            self.undo.remove(1);
+        }
+        self.undo.push(before);
+    }
+}
+
 #[derive(Default)]
 pub struct Editor {
     /// The name the draft was loaded or saved with. None for a new one.
     selected: Option<String>,
     draft: Option<ControllerProfile>,
     dirty: bool,
+    steps: Steps,
     tab: Tab,
     /// The opened entry of the list on the tab.
     open: Option<usize>,
@@ -131,6 +163,11 @@ impl Content for Editor {
         if self.dialog.is_none() && ui.input_mut(|i| i.consume_key(Modifiers::COMMAND, Key::N)) {
             self.request(cx, Then::New);
         }
+        if self.dialog.is_none()
+            && let Some(step) = widgets::step_keys(ui)
+        {
+            self.step(step);
+        }
 
         if toolbar::show(ui, self, cx) {
             cx.nav.go(Page::Vehicles);
@@ -173,7 +210,9 @@ impl Editor {
         ui.add_space(12.0);
         let Some(draft) = &mut self.draft else { return };
         let faults = profile::validate_profile(draft);
-        toolbar::validation(ui, &mut self.faults_open, &faults);
+        if let Some(tab) = toolbar::validation(ui, &mut self.faults_open, &faults) {
+            (self.tab, self.open) = (tab, None);
+        }
         kit::scroll(ui, (&self.selected, self.tab), |ui| {
             // Whatever a tab changes in any way counts.
             let before = serde_json::to_string(draft).ok();
@@ -187,6 +226,10 @@ impl Editor {
             }
             if before != serde_json::to_string(draft).ok() {
                 self.dirty = true;
+                let before = before.and_then(|json| serde_json::from_str(&json).ok());
+                if let Some(before) = before {
+                    self.steps.changed(before, ui.input(|i| i.time));
+                }
                 ui.ctx().request_repaint();
             }
         });
@@ -277,6 +320,7 @@ impl Editor {
 
     fn show_profile(&mut self, selected: Option<String>, profile: ControllerProfile) {
         (self.selected, self.draft, self.dirty) = (selected, Some(profile), false);
+        self.steps = Steps::default();
         (self.tab, self.open) = (Tab::General, None);
     }
 
@@ -293,6 +337,7 @@ impl Editor {
             None => self.selected.clone(),
         };
         if let Err(e) = profile::save_profile(data.clone(), original.clone(), cx.link.bridge()) {
+            self.faults_open |= matches!(e, BridgeError::Faulty(_));
             return cx.nav.fail(&e);
         }
         let name = data.name.clone();
@@ -305,6 +350,7 @@ impl Editor {
         }
         cx.link.reload_profiles();
         (self.selected, self.draft, self.dirty) = (Some(name.clone()), Some(data), false);
+        self.steps = Steps::default();
         if new.is_some() {
             say(cx, r#"Saved as "{name}""#, &name);
         } else {
@@ -312,14 +358,17 @@ impl Editor {
         }
     }
 
-    fn revert(&mut self, cx: &mut Cx<'_>) {
-        let Some(name) = self.selected.clone() else {
-            return;
+    fn step(&mut self, way: Step) {
+        let (from, to) = match way {
+            Step::Undo => (&mut self.steps.undo, &mut self.steps.redo),
+            Step::Redo => (&mut self.steps.redo, &mut self.steps.undo),
         };
-        match profile::load_profile(&name, cx.link.bridge()) {
-            Ok(loaded) => (self.draft, self.dirty, self.open) = (Some(loaded), false, None),
-            Err(e) => cx.nav.fail(&e),
-        }
+        let Some(next) = from.pop() else { return };
+        to.extend(self.draft.replace(next));
+        self.steps.changed_at = None;
+        // Without a step left it is what the file has. A new one has no file.
+        self.dirty = self.selected.is_none() || !self.steps.undo.is_empty();
+        self.open = None;
     }
 
     fn import(&mut self, cx: &mut Cx<'_>) {
@@ -359,8 +408,13 @@ impl Editor {
         }
     }
 
-    fn name_dialog(&mut self, name: Name) {
-        self.dialog = Some(Dialog::Name(name, String::new()));
+    fn name_dialog(&mut self, name: Name, cx: &Cx<'_>) {
+        let typed = self.selected.as_ref().map_or_else(String::new, |old| {
+            let numbered = (2..).map(|n| format!("{old}-{n}"));
+            let mut free = numbered.filter(|new| !is_taken(cx, new));
+            free.next().unwrap_or_default()
+        });
+        self.dialog = Some(Dialog::Name(name, typed));
     }
 
     fn ask_delete(&mut self) {
@@ -404,10 +458,10 @@ impl Editor {
                     let title = i18n::format(r#"Bring back the original of "{name}"?"#, &name);
                     let text =
                         tr("Your changes to this vehicle are deleted. This cannot be undone.");
-                    kit::ask(ui.ctx(), &title, text, tr("Restore original"))
+                    kit::ask_danger(ui.ctx(), &title, text, tr("Restore original"))
                 } else {
                     let title = i18n::format(r#"Delete "{name}"?"#, &name);
-                    kit::ask(ui.ctx(), &title, tr("This cannot be undone."), tr("Delete"))
+                    kit::ask_danger(ui.ctx(), &title, tr("This cannot be undone."), tr("Delete"))
                 };
                 match answer {
                     None => self.dialog = Some(Dialog::Delete),
@@ -432,10 +486,15 @@ impl Editor {
             let entered = field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
             if !field.lost_focus() && ui.memory(|m| m.focused().is_none()) {
                 field.request_focus();
+                kit::form::select_all(ui, field.id, &typed);
+            }
+            let taken = is_taken(cx, typed.trim());
+            if taken {
+                kit::note(ui, tr("There is a vehicle with this name already."));
             }
             ui.add_space(16.0);
             ui.horizontal(|ui| {
-                let named = !typed.trim().is_empty();
+                let named = !typed.trim().is_empty() && !taken;
                 let agreed = ui
                     .add_enabled_ui(named, |ui| kit::button(ui, yes, kit::Button::Primary))
                     .inner
@@ -457,6 +516,12 @@ impl Editor {
             self.dialog = Some(Dialog::Name(kind, typed));
         }
     }
+}
+
+/// Names that differ only in big and small letters would be hard to tell apart.
+fn is_taken(cx: &Cx<'_>, name: &str) -> bool {
+    let name = name.to_lowercase();
+    cx.v.profiles.iter().any(|p| p.name.to_lowercase() == name)
 }
 
 fn say(cx: &mut Cx<'_>, pattern: &str, name: &str) {
