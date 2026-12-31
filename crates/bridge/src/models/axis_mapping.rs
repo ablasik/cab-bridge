@@ -32,6 +32,10 @@ pub struct AxisMapping {
     /// sends `output_min`, above it the value runs from here to `output_max`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub off_below: Option<f64>,
+    /// Train brake without names for its steps: the value of full service. The lever reaches it at four fifths of its travel and
+    /// stays there. Only its end gives `output_max`, the emergency brake.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub service_end: Option<f64>,
     /// What the game tells about this lever.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reported: Option<ReportedLever>,
@@ -60,6 +64,43 @@ pub struct ReportedLever {
     /// The end of the lever that is the emergency brake.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub emergency: Option<EmergencyEnd>,
+    /// The positions of a brake valve. They take the place of `outputMin` and `serviceEnd`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub valve: Option<BrakeValve>,
+}
+
+/// Positions of the brake valve of the vehicle, on the scale from `low` to `high` that the lever sends as 0 to 1.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BrakeValve {
+    pub low: String,
+    pub high: String,
+    pub running: String,
+    pub full: String,
+}
+
+impl BrakeValve {
+    fn topics(&self) -> [&String; 4] {
+        [&self.low, &self.high, &self.running, &self.full]
+    }
+
+    /// The values of running and of full service. None until the game told all of it.
+    fn service(&self, values: &HashMap<String, f64>) -> Option<Service> {
+        let [low, high, running, full] = self.topics().map(|t| values.get(t).copied());
+        let (low, high) = (low?, high?);
+        let part = |position: f64| (position - low) / (high - low);
+        let service = Service {
+            running: part(running?),
+            full: part(full?),
+        };
+        let in_order = high > low && service.running < service.full && service.full < 1.0;
+        in_order.then_some(service)
+    }
+}
+
+struct Service {
+    running: f64,
+    full: f64,
 }
 
 /// Positions of a lever whose last one brakes in emergency in some vehicles. There the lever stops one position before it, and
@@ -92,7 +133,8 @@ impl EmergencyEnd {
 impl ReportedLever {
     pub fn topics(&self) -> impl Iterator<Item = &String> {
         let end = self.emergency.iter().map(|e| &e.position);
-        self.needed().chain(end)
+        let valve = self.valve.iter().flat_map(BrakeValve::topics);
+        self.needed().chain(end).chain(valve)
     }
 
     /// Those that every vehicle with this lever has.
@@ -151,6 +193,10 @@ impl AxisMapping {
         let Some(reported) = &self.reported else {
             return false;
         };
+        // A brake gives no power, so nothing has to go to zero for it.
+        if let Some(service) = reported.valve.as_ref().and_then(|v| v.service(values)) {
+            (self.output_min, self.service_end) = (service.running, Some(service.full));
+        }
         let value = |topic: &Option<String>| values.get(topic.as_ref()?).copied();
         let max = value(&reported.output_max).unwrap_or(self.output_max);
         let neutral = value(&reported.neutral).or(self.neutral);
@@ -222,6 +268,16 @@ impl AxisMapping {
 
     /// A continuous axis for a 0..1 position: `travel`, or off below the neutral notch.
     fn level(&self, normalized: f64) -> f64 {
+        if let Some(full) = self.service_end {
+            // The fifth and the sixth position of the brake lever S10. Halfway between them the sixth begins, as with names.
+            const FULL: f64 = 0.8;
+            const EMERGENCY: f64 = 0.9;
+            return if normalized < EMERGENCY {
+                self.output_min + (normalized / FULL).min(1.0) * (full - self.output_min)
+            } else {
+                self.output_max
+            };
+        }
         match self.off_below {
             Some(_) if normalized <= place_on_axis(AXIS_CENTER) => self.output_min,
             Some(zero) => zero + (normalized - 0.5) * 2.0 * (self.output_max - zero),

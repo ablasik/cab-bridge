@@ -2,7 +2,7 @@
 The buzzer sounds for: state/shp, state/alerter
 
 ## every place of every lever
-levers at rest: command/jointcontrollerset 0.5, command/trainbrakeset 0.625
+levers at rest: command/jointcontrollerset 0.5, command/trainbrakeset 0.575
 Drive/Brake at 0: command/jointcontrollerset 0.05
 Drive/Brake at 2047: command/jointcontrollerset 0.162
 Drive/Brake at 4095: command/jointcontrollerset 0.275
@@ -14,20 +14,20 @@ Drive/Brake at 12287: command/jointcontrollerset 0.75
 Drive/Brake at 14335: command/jointcontrollerset 0.875
 Drive/Brake at 16383: command/jointcontrollerset 1
 Drive/Brake at rest: command/jointcontrollerset 0.5
-Train Brake at 0: command/trainbrakeset 0.25
-Train Brake at 2047: command/trainbrakeset 0.344
-Train Brake at 4095: command/trainbrakeset 0.437
-Train Brake at 6143: command/trainbrakeset 0.531
-Train Brake at 8191: command/trainbrakeset 0.625
+Train Brake at 0: command/trainbrakeset 0.2
+Train Brake at 2047: command/trainbrakeset 0.294
+Train Brake at 4095: command/trainbrakeset 0.387
+Train Brake at 6143: command/trainbrakeset 0.481
+Train Brake at 8191: command/trainbrakeset 0.575
 Train Brake at 8192: nothing
-Train Brake at 10239: command/trainbrakeset 0.719
-Train Brake at 12287: command/trainbrakeset 0.812
-Train Brake at 14335: command/trainbrakeset 0.906
+Train Brake at 10239: command/trainbrakeset 0.669
+Train Brake at 12287: command/trainbrakeset 0.762
+Train Brake at 14335: command/trainbrakeset 0.8
 Train Brake at 16383: command/trainbrakeset 1
-Train Brake at rest: command/trainbrakeset 0.625
+Train Brake at rest: command/trainbrakeset 0.575
 
 ## every button, twice
-levers at rest: command/jointcontrollerset 0.5, command/trainbrakeset 0.625
+levers at rest: command/jointcontrollerset 0.5, command/trainbrakeset 0.575
 0 Direction Fwd pressed: command/reverserforward 1
 let go: command/reverserforward 0
 0 Direction Fwd pressed: command/reverserforward 1
@@ -65,9 +65,9 @@ let go: command/hornlowactivate 0
 8 Horn Low pressed: command/hornlowactivate 1
 let go: command/hornlowactivate 0
 9 Emergency Stop pressed: command/trainbrakeset 1
-let go: command/trainbrakeset 0.625
+let go: command/trainbrakeset 0.575
 9 Emergency Stop pressed: command/trainbrakeset 1
-let go: command/trainbrakeset 0.625
+let go: command/trainbrakeset 0.575
 10 Horn High pressed: command/hornhighactivate 1
 let go: command/hornhighactivate 0
 10 Horn High pressed: command/hornhighactivate 1
@@ -89,12 +89,12 @@ let go: command/springbrakeenable 0
 60 Spring brake pressed: command/springbrakeenable 1
 let go: command/springbrakeenable 0
 all pressed at once: command/trainbrakeset 1, command/reverserforward 1, command/reverserneutral 1, command/reverserbackward 1, command/doorpermitleft 1, command/doorcloseall 1, command/doorpermitright 1, command/alerteracknowledge 1, command/sandboxactivate 1, command/hornlowactivate 1, command/hornhighactivate 1, command/linebreakerclose 1, command/pantographvalvesupdate 1, command/cabactivationenable 1, command/springbrakeenable 1
-let go: command/jointcontrollerset 0.5, command/trainbrakeset 0.625, command/reverserforward 0, command/reverserneutral 0, command/reverserbackward 0, command/doorpermitleft 0, command/doorcloseall 0, command/doorpermitright 0, command/alerteracknowledge 0, command/sandboxactivate 0, command/hornlowactivate 0, command/hornhighactivate 0, command/linebreakerclose 0, command/pantographvalvesupdate 0, command/cabactivationenable 0, command/springbrakeenable 0
+let go: command/jointcontrollerset 0.5, command/trainbrakeset 0.575, command/reverserforward 0, command/reverserneutral 0, command/reverserbackward 0, command/doorpermitleft 0, command/doorcloseall 0, command/doorpermitright 0, command/alerteracknowledge 0, command/sandboxactivate 0, command/hornlowactivate 0, command/hornhighactivate 0, command/linebreakerclose 0, command/pantographvalvesupdate 0, command/cabactivationenable 0, command/springbrakeenable 0
 
 ## every function on the screen
-levers at rest: command/jointcontrollerset 0.5, command/trainbrakeset 0.625
+levers at rest: command/jointcontrollerset 0.5, command/trainbrakeset 0.575
 Unlock pipe pressed: command/universalbrakebutton1 1
-a second later: command/jointcontrollerset 0.5, command/trainbrakeset 0.625
+a second later: command/jointcontrollerset 0.5, command/trainbrakeset 0.575
 Unlock pipe pressed: command/universalbrakebutton1 0
 a second later: nothing
 Battery pressed: command/batterytoggle 1
@@ -186,14 +186,14 @@ then the button Spring brake: command/jointcontrollerset 0.5, command/springbrak
 let go: command/springbrakeenable 0
 
 ## the last choice of every function, then silence
-levers at rest: command/jointcontrollerset 0.5, command/trainbrakeset 0.625
+levers at rest: command/jointcontrollerset 0.5, command/trainbrakeset 0.575
 Radio channel 10: command/radiochannelset 10
 the desk goes silent: nothing
 
 ## the screen while the power is held
-levers in power: command/jointcontrollerset 0.5, command/trainbrakeset 0.625
+levers in power: command/jointcontrollerset 0.5, command/trainbrakeset 0.575
 Unlock pipe pressed: command/universalbrakebutton1 1
-a second later: command/jointcontrollerset 0.5, command/trainbrakeset 0.625
+a second later: command/jointcontrollerset 0.5, command/trainbrakeset 0.575
 Unlock pipe pressed: command/universalbrakebutton1 0
 a second later: nothing
 Battery pressed: command/batterytoggle 1
@@ -279,47 +279,47 @@ the desk goes silent: nothing
 
 ## connected in power
 levers in power, emergency brake pressed: command/jointcontrollerset 0.5, command/trainbrakeset 1
-let go: command/trainbrakeset 0.625
-a second later: command/jointcontrollerset 0.5, command/trainbrakeset 0.625
+let go: command/trainbrakeset 0.575
+a second later: command/jointcontrollerset 0.5, command/trainbrakeset 0.575
 levers in power: nothing
 levers at rest: command/jointcontrollerset 0.5
 levers in power: command/jointcontrollerset 1
 emergency brake pressed: command/trainbrakeset 1
-let go: command/trainbrakeset 0.625
+let go: command/trainbrakeset 0.575
 
 ## the cab is changed in power
-levers at rest: command/jointcontrollerset 0.5, command/trainbrakeset 0.625
+levers at rest: command/jointcontrollerset 0.5, command/trainbrakeset 0.575
 levers in power: command/jointcontrollerset 1
 cab button pressed: command/cabactivationenable 1
 let go: command/jointcontrollerset 0.5, command/cabactivationenable 0
-a second later: command/jointcontrollerset 0.5, command/trainbrakeset 0.625
+a second later: command/jointcontrollerset 0.5, command/trainbrakeset 0.575
 levers in power: nothing
 levers at rest: command/jointcontrollerset 0.5
 levers in power: command/jointcontrollerset 1
 
 ## the desk goes silent in power
-levers at rest: command/jointcontrollerset 0.5, command/trainbrakeset 0.625
+levers at rest: command/jointcontrollerset 0.5, command/trainbrakeset 0.575
 levers in power, all momentary buttons pressed: command/jointcontrollerset 1, command/trainbrakeset 1, command/reverserforward 1, command/reverserneutral 1, command/reverserbackward 1, command/doorpermitleft 1, command/doorcloseall 1, command/doorpermitright 1, command/alerteracknowledge 1, command/sandboxactivate 1, command/hornlowactivate 1, command/hornhighactivate 1
 the desk goes silent: command/jointcontrollerset 0.5, command/reverserforward 0, command/reverserneutral 0, command/reverserbackward 0, command/doorpermitleft 0, command/doorcloseall 0, command/doorpermitright 0, command/alerteracknowledge 0, command/sandboxactivate 0, command/hornlowactivate 0, command/hornhighactivate 0
-levers in power: command/trainbrakeset 0.625
+levers in power: command/trainbrakeset 0.575
 levers at rest: command/jointcontrollerset 0.5
 levers in power: command/jointcontrollerset 1
 
 ## the game connects again in power
-levers at rest: command/jointcontrollerset 0.5, command/trainbrakeset 0.625
+levers at rest: command/jointcontrollerset 0.5, command/trainbrakeset 0.575
 levers in power, all momentary buttons but the brake pressed: command/jointcontrollerset 1, command/reverserforward 1, command/reverserneutral 1, command/reverserbackward 1, command/doorpermitleft 1, command/doorcloseall 1, command/doorpermitright 1, command/alerteracknowledge 1, command/sandboxactivate 1, command/hornlowactivate 1, command/hornhighactivate 1
-connected again, all let go: command/jointcontrollerset 0.5, command/trainbrakeset 0.625, command/reverserforward 0, command/reverserneutral 0, command/reverserbackward 0, command/doorpermitleft 0, command/doorcloseall 0, command/doorpermitright 0, command/alerteracknowledge 0, command/sandboxactivate 0, command/hornlowactivate 0, command/hornhighactivate 0
-a second later: command/jointcontrollerset 0.5, command/trainbrakeset 0.625
+connected again, all let go: command/jointcontrollerset 0.5, command/trainbrakeset 0.575, command/reverserforward 0, command/reverserneutral 0, command/reverserbackward 0, command/doorpermitleft 0, command/doorcloseall 0, command/doorpermitright 0, command/alerteracknowledge 0, command/sandboxactivate 0, command/hornlowactivate 0, command/hornhighactivate 0
+a second later: command/jointcontrollerset 0.5, command/trainbrakeset 0.575
 levers in power: nothing
 levers at rest: command/jointcontrollerset 0.5
 levers in power: command/jointcontrollerset 1
 
 ## the levers disappear in power
-levers at rest: command/jointcontrollerset 0.5, command/trainbrakeset 0.625
+levers at rest: command/jointcontrollerset 0.5, command/trainbrakeset 0.575
 levers in power: command/jointcontrollerset 1
 no levers: command/jointcontrollerset 0.5
 emergency brake pressed: command/trainbrakeset 1
-let go: command/trainbrakeset 0.25
+let go: command/trainbrakeset 0.2
 levers in power: nothing
-levers at rest: command/jointcontrollerset 0.5, command/trainbrakeset 0.625
+levers at rest: command/jointcontrollerset 0.5, command/trainbrakeset 0.575
 levers in power: command/jointcontrollerset 1

@@ -573,16 +573,19 @@ The data folder stands under [Folders and commands](#folders-and-commands). To b
 
 [MaSzyna](9-maszyna.mdx) reports the levers of the cab, so one profile fits many vehicles. `reported` of an axis names the topics:
 
-| Field       | What it is                                                           |
-| ----------- | -------------------------------------------------------------------- |
-| `outputMax` | the highest position of the lever. It takes the place of `outputMax` |
-| `neutral`   | the last position without power. It takes the place of `neutral`     |
-| `present`   | any topic that has a value only while the cab has this lever         |
-| `emergency` | the topics `position`, `low` and `high`, see below                   |
+| Field       | What it is                                                                 |
+| ----------- | -------------------------------------------------------------------------- |
+| `outputMax` | the highest position of the lever. It takes the place of `outputMax`       |
+| `neutral`   | the last position without power. It takes the place of `neutral`           |
+| `present`   | any topic that has a value only while the cab has this lever               |
+| `emergency` | the topics `position`, `low` and `high`, see below                         |
+| `valve`     | the topics `low`, `high`, `running` and `full` of a brake valve, see below |
 
 In some vehicles the lowest position of the lever is the emergency brake. The game names it on the topic `position`, and its range on `low` and `high`. There full braking stops one position earlier, and only the emergency brake behind the ridge or its button goes further. A vehicle without such an end has no value on `position` and gets the whole range.
 
-Until each of them but `position` has a value the lever gives no power, and the page Desk says that the vehicle in the game has no such lever. That is also how the app notices most vehicles that are not the chosen one. A vehicle with the same lever and another use of it, such as the Elf with the profile of the EU07, it does not notice. After a change of the range the lever has to go to zero again.
+A train brake without names for its steps has `serviceEnd`, the value of full service. The lever goes from `outputMin` to it over the first four fifths of its travel and stays there. Only the last tenth gives `outputMax`, the emergency brake. With `valve` the game tells where running and full service are, so the lever fits every valve. Until then the numbers of the profile count.
+
+Until each of them but `position` and `valve` has a value the lever gives no power, and the page Desk says that the vehicle in the game has no such lever. That is also how the app notices most vehicles that are not the chosen one. A vehicle with the same lever and another use of it, such as the Elf with the profile of the EU07, it does not notice. After a change of the range the lever has to go to zero again.
 
 ### Roles in a vehicle profile
 

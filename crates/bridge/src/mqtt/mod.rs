@@ -966,6 +966,12 @@ fn outputs(profile: &ControllerProfile, controls: &ControllerState) -> Vec<Outpu
         })
         .collect();
 
+    // Without a lever the button goes back to running, where the game says that is.
+    let let_go = |b: &ButtonMapping, topic: &String| {
+        let mut brakes = profile.axes.iter().filter(|a| a.service_end.is_some());
+        let lever = brakes.find(|a| a.mqtt_topic == *topic);
+        lever.map_or(b.value_off, |a| a.output_min)
+    };
     let held: Vec<_> = profile.buttons.iter().filter(|b| !b.acts_once()).collect();
     for button in &held {
         for topic in button.topics().filter(|t| !t.is_empty()) {
@@ -984,7 +990,7 @@ fn outputs(profile: &ControllerProfile, controls: &ControllerState) -> Vec<Outpu
                 Some(_) => {}
                 None => out.push(Output {
                     topic: topic.clone(),
-                    value: to_game(pressed.map_or(button.value_off, |b| b.value_on)),
+                    value: to_game(pressed.map_or_else(|| let_go(button, topic), |b| b.value_on)),
                     is_axis: false,
                     pressed: pressed.is_some(),
                     emergency: pressed.is_some_and(|b| brakes(profile, b, topic)),
@@ -3099,6 +3105,41 @@ mod tests {
         fit_levers(&mut s);
         publish(&mut s, &frame(0, 0));
         assert_eq!(last_sent(&mut connection, JOINT), braking);
+    }
+
+    /// The positions of three valves of the game: Elf, Impuls and EN57.
+    #[test]
+    fn the_brake_lever_follows_the_valve_and_brakes_in_emergency_only_at_its_end() {
+        const BRAKE: &str = "command/trainbrakeset";
+        let (mut s, _connection) = playing("maszyna-unit-desk");
+        for (high, full, running_value, full_value) in [
+            (3.0, 2.0, 0.25, 0.75),
+            (4.0, 3.0, 0.2, 0.8),
+            (10.0, 9.0, 0.091, 0.909),
+        ] {
+            told(&mut s, "lever/trainbrakeset/high", high);
+            told(&mut s, "lever/trainbrakeset/full", full);
+            // The six positions of S10, and the way from the fifth to the last.
+            for (place, value) in [
+                (0.0, running_value),
+                (0.8, full_value),
+                (0.89, full_value),
+                (0.9, 1.0),
+                (1.0, 1.0),
+            ] {
+                read(&mut s, 8192, crate::models::axis_at(place), 0);
+                assert_eq!(s.mqtt_sent[BRAKE], value, "{high} at {place}");
+            }
+            // Without the lever the emergency brake goes back to running too.
+            read(&mut s, 8192, -1, 1 << 9);
+            assert_eq!(s.mqtt_sent[BRAKE], 1.0);
+            read(&mut s, 8192, -1, 0);
+            assert!((s.mqtt_sent[BRAKE] - running_value).abs() < 0.001, "{high}");
+        }
+        // Positions that make no sense change nothing.
+        told(&mut s, "lever/trainbrakeset/full", -5.0);
+        read(&mut s, 8192, crate::models::axis_at(0.8), 0);
+        assert_eq!(s.mqtt_sent[BRAKE], 0.909);
     }
 
     /// Both sides of the lever have a scale of their own in the game.

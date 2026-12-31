@@ -224,6 +224,11 @@ pub mod tests {
             if let Some(end) = reported.emergency {
                 values.extend([(end.position, -10.0), (end.low, -10.0), (end.high, 10.0)]);
             }
+            // The valve of the Impuls: 0 is running, 3 full service and 4 the emergency brake.
+            if let Some(valve) = reported.valve {
+                values.extend([(valve.low, -1.0), (valve.high, 4.0)]);
+                values.extend([(valve.running, 0.0), (valve.full, 3.0)]);
+            }
             values.extend(
                 reported
                     .neutral

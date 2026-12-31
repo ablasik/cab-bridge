@@ -123,7 +123,7 @@ fn apply(axis: &mut AxisMapping, preset: &Preset) {
     (axis.output_min, axis.output_max, axis.steps) = (preset.min, preset.max, preset.steps);
     axis.step_labels = preset.step_labels.iter().map(|l| tr(l).into()).collect();
     // The others belong to the old range.
-    (axis.neutral, axis.off_below) = (preset.neutral, None);
+    (axis.neutral, axis.off_below, axis.service_end) = (preset.neutral, None, None);
     axis.step_values.clear();
 }
 
@@ -141,6 +141,7 @@ fn new_axis(index: u8) -> AxisMapping {
         step_values: Vec::new(),
         neutral: None,
         off_below: None,
+        service_end: None,
         reported: None,
         full_service: None,
         manipulator_type: ManipulatorType::Universal,
@@ -262,7 +263,7 @@ fn fields(ui: &mut Ui, axis: &mut AxisMapping) {
                 text(ui, &mut axis.mqtt_topic, &hint, None)
             });
             if topic.changed() {
-                (axis.role, axis.reported) = (None, None);
+                (axis.role, axis.reported, axis.service_end) = (None, None, None);
             }
         }
         {

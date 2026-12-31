@@ -36,6 +36,15 @@
             "steps": 0,
             "inverted": false,
             "stepLabels": [],
+            "serviceEnd": 0.75,
+            "reported": {
+                "valve": {
+                    "low": "lever/trainbrakeset/low",
+                    "high": "lever/trainbrakeset/high",
+                    "running": "lever/trainbrakeset/running",
+                    "full": "lever/trainbrakeset/full"
+                }
+            },
             "manipulatorType": "universal"
         }
     ],
