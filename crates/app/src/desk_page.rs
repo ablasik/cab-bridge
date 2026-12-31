@@ -347,6 +347,7 @@ fn ready(ui: &mut egui::Ui, cx: &mut Cx<'_>) {
     let step = next_step(cx.v, sending);
     let (picture, color, title) = match (&step, &cx.v.port) {
         (None, _) => (Lucide::CircleCheck, p.success, tr("Ready to drive")),
+        (_, None) if cx.v.reconnecting => (Lucide::Unplug, p.dim, tr("Looking for the desk")),
         (_, None) => (Lucide::Unplug, p.dim, tr("Connect the desk")),
         _ => (Lucide::CircleAlert, p.warning, tr("Before driving")),
     };
@@ -355,11 +356,17 @@ fn ready(ui: &mut egui::Ui, cx: &mut Cx<'_>) {
         .map_or_else(|| tr("All set. You can drive."), |s| &*s.text);
     kit::status_title(ui, picture, color, title, hint);
     if let Some(action) = step.and_then(|s| s.action) {
-        let clicked = kit::button(ui, action.label(), kit::Button::Primary).clicked();
+        let kind = if action == Action::Stop {
+            kit::Button::Normal
+        } else {
+            kit::Button::Primary
+        };
+        let clicked = kit::button(ui, action.label(), kind).clicked();
         ui.add_space(12.0);
         if clicked {
             match action {
-                Action::Stop => cx.link.disconnect(),
+                // Only the search ends: the next start still connects by itself.
+                Action::Stop => cx.link.take_over(),
                 Action::Connect => {
                     if !cx.link.connect() {
                         cx.nav.go(Page::Settings);

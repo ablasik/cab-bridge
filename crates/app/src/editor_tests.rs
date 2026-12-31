@@ -128,8 +128,7 @@ fn a_new_profile_is_refused_until_it_is_complete_and_leaving_it_asks() {
 
     own.window.state_mut().nav.go(Page::Vehicles);
     own.window.run_steps(8);
-    own.window
-        .get_by_label("You have unsaved changes. Discard them?");
+    own.window.get_by_label("Save them before you go on?");
     own.click("Cancel");
     assert_eq!(own.window.state().nav.page, Page::Editor);
 
@@ -211,6 +210,32 @@ fn the_active_vehicle_follows_its_saved_profile_and_shared_changes_are_asked_abo
         let active = w.state().link.view().profile;
         active.is_some_and(|p| p.description.contains('!'))
     });
+}
+
+#[test]
+fn leaving_can_save_and_a_refused_save_stays() {
+    let mut own = Own::new(Language::English, "leave");
+    let leave = |own: &mut Own| {
+        own.window.state_mut().nav.go(Page::Vehicles);
+        own.window.run();
+        // The toolbar has one too, below the question.
+        let save = own.window.get_all_by_label("Save").last().unwrap();
+        save.click();
+        own.window.run();
+    };
+    own.edit("eu07-desk");
+    own.ctrl(Key::N);
+    leave(&mut own);
+    assert_eq!(own.window.state().nav.page, Page::Editor);
+    assert!(own.editor().dirty, "a profile without a name was given up");
+
+    own.edit("eu07-desk");
+    own.type_into("Description", "!");
+    leave(&mut own);
+    assert_eq!(own.window.state().nav.page, Page::Vehicles);
+    let bridge = own.window.state().link.bridge();
+    let saved = cab_bridge::commands::profile::load_profile("eu07-desk", bridge).unwrap();
+    assert!(saved.description.contains('!'));
 }
 
 /// A horn in place of the emergency brake must not go on as one.

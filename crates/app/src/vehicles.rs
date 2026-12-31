@@ -201,11 +201,19 @@ impl Vehicles {
         if self.pending.is_none() {
             return;
         }
-        let Some(yes) = widgets::ask_to_discard(ui.ctx()) else {
+        let Some(answer) = widgets::ask_to_save(ui.ctx()) else {
             return;
         };
-        if let Some(then) = self.pending.take().filter(|_| yes) {
-            cx.draft.discard();
+        match answer {
+            kit::Unsaved::Stay => {}
+            kit::Unsaved::Discard => cx.draft.discard(),
+            kit::Unsaved::Save => {
+                if let Err(e) = cx.draft.save(cx.link) {
+                    cx.nav.fail(&e);
+                }
+            }
+        }
+        if let Some(then) = self.pending.take().filter(|_| !cx.draft.dirty()) {
             go(cx, then);
         }
     }

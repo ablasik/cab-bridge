@@ -63,17 +63,17 @@ use cab_bridge_ui as kit;
 use egui::{Align2, Color32, Key, Rangef, Rect, Sense, Stroke, UiBuilder, pos2, vec2};
 use egui_lucide::Lucide;
 
-use cab_bridge_ui::Palette;
 use cab_bridge_ui::{INSET, heading, paint_icon};
+use cab_bridge_ui::{Mood, Palette, Unsaved};
 use i18n::{Language, tr};
 use live::{Link, View};
 use page::{Content, Cx, Draft, Nav, Notice, Page};
 use prefs::{Prefs, Theme};
-use widgets::ask_to_discard;
+use widgets::ask_to_save;
 
 const HEADER: f32 = 66.0;
 const SAVE_BAR: f32 = 52.0;
-/// How long a message stays.
+/// How long a good message stays.
 const NOTICE: Duration = Duration::from_secs(6);
 
 /// Every page keeps its state while another one is open.
@@ -125,7 +125,8 @@ struct App {
     log: Log,
     /// The language the bridge knows.
     language: Language,
-    notice: Option<Said>,
+    /// The newest at the end, which is the one that shows. Errors wait below it until they are closed.
+    notices: Vec<Said>,
     /// The window was asked to close while something was unsaved.
     closing: bool,
 }
@@ -160,7 +161,7 @@ impl App {
             drawer: log_drawer::LogDrawer::default(),
             log,
             language,
-            notice: None,
+            notices: Vec::new(),
             closing: false,
         })
     }
@@ -333,7 +334,7 @@ impl App {
             if kit::button(ui, tr("Save"), kit::Button::Primary).clicked() {
                 self.save_draft();
             }
-            if kit::button(ui, tr("Undo"), kit::Button::Normal).clicked() {
+            if kit::button(ui, tr("Discard changes"), kit::Button::Normal).clicked() {
                 self.draft.discard();
             }
             ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
@@ -369,26 +370,30 @@ impl App {
     fn travel(&mut self, ctx: &egui::Context, v: &View, gpu: Option<&egui_wgpu::RenderState>) {
         let Some(next) = self.nav.wanted else { return };
         let page = self.nav.page;
-        let current = self.pages.get(page);
-        if next != page && current.dirty() {
-            match ask_to_discard(ctx) {
+        if next != page && self.pages.get(page).dirty() {
+            match ask_to_save(ctx) {
                 None => return,
-                Some(false) => {
-                    self.nav.wanted = None;
-                    return;
-                }
-                Some(true) => current.discard(),
+                Some(Unsaved::Stay) => {}
+                Some(Unsaved::Save) => _ = self.save_page(v, gpu),
+                Some(Unsaved::Discard) => self.pages.get(page).discard(),
+            }
+            // Refused, or another question comes first.
+            if self.pages.get(page).dirty() {
+                self.nav.wanted = None;
+                return;
             }
         }
         // The editor reads the saved vehicle: changes of the desk pages would be lost under it.
         if next == Page::Editor && self.draft.dirty() {
-            match ask_to_discard(ctx) {
+            match ask_to_save(ctx) {
                 None => return,
-                Some(false) => {
-                    self.nav.wanted = None;
-                    return;
-                }
-                Some(true) => self.draft.discard(),
+                Some(Unsaved::Stay) => {}
+                Some(Unsaved::Save) => self.save_draft(),
+                Some(Unsaved::Discard) => self.draft.discard(),
+            }
+            if self.draft.dirty() {
+                self.nav.wanted = None;
+                return;
             }
         }
         self.nav.wanted = None;
@@ -433,25 +438,28 @@ impl App {
         if pressed(Key::J) {
             self.nav.log_open = !self.nav.log_open;
         }
-        if pressed(Key::S) {
-            let page = self.nav.page;
-            let mut cx = Cx {
-                v,
-                link: &self.link,
-                nav: &mut self.nav,
-                draft: &mut self.draft,
-                prefs: &mut self.prefs,
-                desk: &mut self.desk,
-                log: &self.log,
-                gpu,
-            };
-            if !self.pages.get(page).save(&mut cx) {
-                self.save_draft();
-            }
+        if pressed(Key::S) && !self.save_page(v, gpu) {
+            self.save_draft();
         }
     }
 
-    fn close_guard(&mut self, ctx: &egui::Context) {
+    /// True when the open page saves something of its own.
+    fn save_page(&mut self, v: &View, gpu: Option<&egui_wgpu::RenderState>) -> bool {
+        let page = self.nav.page;
+        let mut cx = Cx {
+            v,
+            link: &self.link,
+            nav: &mut self.nav,
+            draft: &mut self.draft,
+            prefs: &mut self.prefs,
+            desk: &mut self.desk,
+            log: &self.log,
+            gpu,
+        };
+        self.pages.get(page).save(&mut cx)
+    }
+
+    fn close_guard(&mut self, ctx: &egui::Context, v: &View, gpu: Option<&egui_wgpu::RenderState>) {
         if ctx.input(|i| i.viewport().close_requested()) && self.dirty() {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
             self.closing = true;
@@ -459,50 +467,73 @@ impl App {
         if !self.closing {
             return;
         }
-        match ask_to_discard(ctx) {
-            None => {}
-            Some(false) => self.closing = false,
-            Some(true) => {
-                self.closing = false;
-                self.draft.discard();
-                let page = self.nav.page;
-                self.pages.get(page).discard();
-                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+        let page = self.nav.page;
+        match ask_to_save(ctx) {
+            None => return,
+            Some(Unsaved::Stay) => {}
+            Some(Unsaved::Save) => {
+                if self.pages.get(page).dirty() {
+                    self.save_page(v, gpu);
+                }
+                self.save_draft();
             }
+            Some(Unsaved::Discard) => {
+                self.draft.discard();
+                self.pages.get(page).discard();
+            }
+        }
+        self.closing = false;
+        // What was refused keeps the window open.
+        if !self.dirty() {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
         }
     }
 
     fn notices(&mut self, ui: &egui::Ui, free: Rect) {
-        // The last one stays on the screen, the log has them all.
-        for problem in self.link.problems() {
+        let said = self.nav.take_notice();
+        self.say(said);
+        let problems: Vec<_> = self.link.problems().collect();
+        for problem in problems {
             self.nav.fail(&problem);
+            let said = self.nav.take_notice();
+            self.say(said);
         }
-        if let Some(notice) = self.nav.take_notice() {
-            let since = Instant::now();
-            self.notice = Some(Said { notice, since });
-        }
-        let Some(Said { notice, since }) = &self.notice else {
+        // Whoever drives looks at the game: an error waits until it is closed.
+        self.notices
+            .retain(|n| n.notice.mood == Mood::Bad || n.since.elapsed() < NOTICE);
+        let Some(Said { notice, since }) = self.notices.last() else {
             return;
         };
         let left = NOTICE.saturating_sub(since.elapsed());
-        let part = left.as_secs_f32() / NOTICE.as_secs_f32();
+        let left = left.as_secs_f32() / NOTICE.as_secs_f32();
+        let passes = notice.mood == Mood::Good;
         let message = kit::Message {
             text: &notice.text,
             mood: notice.mood,
             details: notice.event.map(|_| tr("Details")),
             close: tr("Close"),
-            left: part,
+            left: passes.then_some(left),
         };
         let pressed = kit::notice(ui.ctx(), free.shrink(INSET), &message);
-        ui.ctx().request_repaint_after(Duration::from_millis(100));
+        if passes {
+            ui.ctx().request_repaint_after(Duration::from_millis(100));
+        }
         if pressed == Some(kit::Pressed::Details)
             && let Some(event) = notice.event
         {
             self.nav.show_event(event);
         }
-        if pressed.is_some() || left.is_zero() {
-            self.notice = None;
+        if pressed.is_some() {
+            self.notices.pop();
         }
+    }
+
+    /// The same words are there once.
+    fn say(&mut self, notice: Option<Notice>) {
+        let Some(notice) = notice else { return };
+        self.notices.retain(|n| n.notice.text != notice.text);
+        let since = Instant::now();
+        self.notices.push(Said { notice, since });
     }
 }
 
@@ -541,7 +572,7 @@ impl eframe::App for App {
             ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
         }
         self.shortcuts(ui, &v, gpu);
-        self.close_guard(ui.ctx());
+        self.close_guard(ui.ctx(), &v, gpu);
         self.travel(ui.ctx(), &v, gpu);
 
         let whole = ui.max_rect();
@@ -861,7 +892,7 @@ mod tests {
         window.run();
         window.get_by_label("Unsaved changes: Other");
         picture(&mut window, "save-bar");
-        window.get_by_label("Undo").click();
+        window.get_by_label("Discard changes").click();
         window.run();
         assert!(!window.state().draft.dirty());
     }
@@ -894,7 +925,35 @@ mod tests {
         let mut answers = answers.flat_map(|v| &v.commands);
         assert!(answers.any(|c| matches!(c, egui::ViewportCommand::CancelClose)));
         window.run();
-        window.get_by_label("You have unsaved changes. Discard them?");
+        window.get_by_label("Save them before you go on?");
+    }
+
+    /// Whoever drives does not look at this window for minutes.
+    #[test]
+    fn an_error_waits_until_it_is_closed() {
+        let mut window = window(Language::English, Page::Desk);
+        for text in ["First", "Second", "First"] {
+            window.state_mut().nav.complain(text);
+            window.run();
+        }
+        window.state_mut().nav.say("Saved");
+        window.run_steps(1);
+        let texts = |window: &testing::Window| {
+            let all = window.state().notices.iter();
+            all.map(|n| n.notice.text.clone()).collect::<Vec<_>>()
+        };
+        assert_eq!(texts(&window), ["Second", "First", "Saved"]);
+        // Long after all of them came.
+        let long_ago = Instant::now().checked_sub(NOTICE * 2).unwrap();
+        for said in &mut window.state_mut().notices {
+            said.since = long_ago;
+        }
+        window.run();
+        assert_eq!(texts(&window), ["Second", "First"]);
+        window.get_by_label("First");
+        window.get_by_label("Close").click();
+        window.run();
+        window.get_by_label("Second");
     }
 
     #[test]

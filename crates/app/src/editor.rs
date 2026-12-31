@@ -60,6 +60,9 @@ enum Name {
 }
 
 enum Dialog {
+    /// The changes of the editor would get lost.
+    Leave(Then),
+    /// Those of the desk pages would.
     Discard(Then),
     Delete,
     Name(Name, String),
@@ -192,7 +195,9 @@ impl Editor {
     /// Does it, or asks first when changes of the editor or of the desk pages would get lost.
     fn request(&mut self, cx: &mut Cx<'_>, then: Then) {
         let own = self.dirty() && matches!(then, Then::New | Then::Select(_) | Then::Duplicate(_));
-        if own || self.changes_active(cx, &then) && cx.draft.dirty() {
+        if own {
+            self.dialog = Some(Dialog::Leave(then));
+        } else if self.changes_active(cx, &then) && cx.draft.dirty() {
             self.dialog = Some(Dialog::Discard(then));
         } else {
             self.run(cx, then);
@@ -359,6 +364,17 @@ impl Editor {
     fn dialogs(&mut self, ui: &Ui, cx: &mut Cx<'_>) {
         match self.dialog.take() {
             None => {}
+            Some(Dialog::Leave(then)) => match widgets::ask_to_save(ui.ctx()) {
+                None => self.dialog = Some(Dialog::Leave(then)),
+                Some(kit::Unsaved::Stay) => {}
+                Some(kit::Unsaved::Discard) => self.run(cx, then),
+                Some(kit::Unsaved::Save) => {
+                    self.store(cx, None);
+                    if !self.dirty() {
+                        self.run(cx, then);
+                    }
+                }
+            },
             Some(Dialog::Discard(then)) => match widgets::ask_to_discard(ui.ctx()) {
                 None => self.dialog = Some(Dialog::Discard(then)),
                 Some(false) => {}

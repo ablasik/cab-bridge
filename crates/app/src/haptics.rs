@@ -366,11 +366,7 @@ impl Haptics {
                 tr("Delete this curve and its vehicle links?").to_owned(),
                 tr("Delete"),
             ),
-            Question::Open(..) => (
-                editor,
-                tr("Discard unsaved curve changes?").to_owned(),
-                tr("Discard"),
-            ),
+            Question::Open(..) => return self.ask_to_replace(ui, cx),
             Question::Write(request, text) => {
                 let yes = match request.command {
                     CurveCommand::Trial(_) => tr("Test 5 s · 25 %"),
@@ -392,7 +388,6 @@ impl Haptics {
                 let values = &mut cx.prefs.values;
                 curve::remove(&mut values.curves, &mut values.curve_links, &name);
             }
-            Some(Question::Open(next, from)) => self.load(next, from),
             Some(Question::Write(request, _)) => {
                 // The desk, the game or the lever may have changed while the question was open.
                 let state = self.device_state(cx.v);
@@ -410,8 +405,30 @@ impl Haptics {
                     self.device.refuse();
                 }
             }
-            None => {}
+            Some(Question::Open(..)) | None => {}
         }
+    }
+
+    /// Another curve is to be opened over unsaved changes.
+    fn ask_to_replace(&mut self, ui: &Ui, cx: &mut Cx<'_>) {
+        let Some(answer) = widgets::ask_to_save(ui.ctx()) else {
+            return;
+        };
+        let Some(Question::Open(next, from)) = self.question.take() else {
+            return;
+        };
+        match answer {
+            kit::Unsaved::Stay => return,
+            kit::Unsaved::Discard => {}
+            kit::Unsaved::Save => {
+                self.keep(cx);
+                // Refused, or it would replace another curve.
+                if self.dirty_curve() {
+                    return;
+                }
+            }
+        }
+        self.load(next, from);
     }
 
     fn head(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {
@@ -619,6 +636,11 @@ impl Content for Haptics {
 
     fn discard(&mut self) {
         self.saved = self.p.clone();
+    }
+
+    fn save(&mut self, cx: &mut Cx<'_>) -> bool {
+        self.keep(cx);
+        true
     }
 
     fn open(&mut self, cx: &mut Cx<'_>) {

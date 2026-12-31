@@ -108,15 +108,15 @@ fn leaving_the_page_ends_the_lamp_test() {
     for _ in 0..100 {
         std::thread::sleep(Duration::from_millis(5));
         window.run_steps(1);
-        if window.state().notice.is_some() {
+        if !window.state().notices.is_empty() {
             break;
         }
     }
     assert!(
         window
             .state()
-            .notice
-            .as_ref()
+            .notices
+            .last()
             .is_some_and(|n| n.notice.mood == cab_bridge_ui::Mood::Bad)
     );
 }
@@ -197,7 +197,7 @@ fn the_details_of_a_message_lead_to_its_event_and_the_list_is_filtered() {
     window.get_by_label("Details").click();
     window.run_steps(4);
     assert_eq!(window.state().nav.page, Page::Service);
-    assert!(window.state().notice.is_none());
+    assert!(window.state().notices.is_empty());
     window.get_by_label("Cause");
     window.get_by_label("permission denied");
     window.get_by_label_contains("Warning: MQTT connection lost ×4");

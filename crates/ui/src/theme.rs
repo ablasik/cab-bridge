@@ -124,6 +124,8 @@ fn restyle(style: &mut Style, dark: bool) {
     style.spacing.item_spacing = vec2(8.0, 4.0);
     style.spacing.button_padding = vec2(14.0, 7.0);
     style.spacing.slider_rail_height = 6.0;
+    // A list that ends on a whole row looks complete without its bar.
+    style.spacing.scroll.dormant_handle_opacity = 0.5;
     style.interaction.tooltip_delay = 0.3;
     style.interaction.show_tooltips_only_when_still = false;
     for (name, size) in [

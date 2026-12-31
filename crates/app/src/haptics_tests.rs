@@ -190,7 +190,7 @@ fn escape_stops_a_curve_under_the_question_about_unsaved_changes() {
     click(&mut window, "Insert point");
     window.state_mut().nav.go(crate::page::Page::Levers);
     window.run();
-    window.get_by_label("You have unsaved changes. Discard them?");
+    window.get_by_label("Save them before you go on?");
     press(&mut window, Key::Escape);
     assert_eq!(modes(&log, 1), ["stop"]);
 }
@@ -417,7 +417,7 @@ fn a_point_is_dragged_and_leaving_with_changes_asks() {
     assert_eq!(haptics(&window).selected, at + 2);
     window.state_mut().nav.go(Page::Desk);
     window.run();
-    window.get_by_label("You have unsaved changes. Discard them?");
+    window.get_by_label("Save them before you go on?");
     click(&mut window, "Discard");
     assert_eq!(window.state().nav.page, Page::Desk);
 }

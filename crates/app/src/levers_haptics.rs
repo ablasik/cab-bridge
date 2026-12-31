@@ -75,7 +75,7 @@ fn stored(lever: &Lever) -> Option<desk::Tuning> {
 }
 
 impl Tuning {
-    pub fn reset(&mut self) {
+    fn reset(&mut self) {
         self.draft = None;
         self.failed.store(false, Ordering::SeqCst);
     }
@@ -142,9 +142,8 @@ impl Tuning {
         }
         ui.add_space(8.0);
         if self.draft.is_some() {
-            let undo =
-                ui.add_enabled_ui(!busy, |ui| kit::button(ui, tr("Undo"), kit::Button::Normal));
-            if undo.inner.clicked() {
+            let label = tr("Discard changes");
+            if kit::action(ui, None, label, kit::Button::Normal, !busy).clicked() {
                 self.reset();
             }
         }

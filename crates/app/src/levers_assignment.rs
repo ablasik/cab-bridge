@@ -1,7 +1,7 @@
 //! The function of a lever in the game, and the stored positions of a lever that stops at each.
 
 use crate::i18n::Value;
-use cab_bridge::commands::serial::save_calibration;
+use cab_bridge::commands::serial::{has_calibration, save_calibration};
 use cab_bridge::models::{AxisCalibration, AxisMapping};
 use cab_bridge_ui as kit;
 use egui::{Align2, Sense, Ui, vec2};
@@ -23,8 +23,18 @@ pub struct Stepped<'a> {
     pub first: bool,
 }
 
-/// Stops that are not evenly spaced can be stored. `captured` is what was stored so far.
-pub fn steps(ui: &mut Ui, cx: &mut Cx<'_>, of: &Stepped<'_>, captured: &mut Option<Vec<i32>>) {
+/// What the driver has begun with the stored positions.
+#[derive(Default)]
+pub struct Input {
+    /// The positions taken so far.
+    captured: Option<Vec<i32>>,
+    /// The question before the stored ones are deleted is open.
+    forget: bool,
+}
+
+/// Stops that are not evenly spaced can be stored.
+pub fn steps(ui: &mut Ui, cx: &mut Cx<'_>, of: &Stepped<'_>, input: &mut Input) {
+    let Input { captured, forget } = input;
     let &Stepped { axis, step, first } = of;
     let labels = &axis.step_labels;
     let raw = cx.v.raw_axes.get(usize::from(axis.index));
@@ -59,17 +69,31 @@ pub fn steps(ui: &mut Ui, cx: &mut Cx<'_>, of: &Stepped<'_>, captured: &mut Opti
                         if store.inner.clicked() {
                             *captured = Some(Vec::new());
                         }
-                        if kit::button(ui, tr("Even spacing"), kit::Button::Ghost).clicked() {
-                            save = Some(AxisCalibration::default());
+                        let stored = has_calibration(axis.index, cx.link.bridge());
+                        let even = ui.add_enabled_ui(stored, |ui| {
+                            kit::button(ui, tr("Even spacing"), kit::Button::Ghost)
+                        });
+                        if even.inner.clicked() {
+                            *forget = true;
                         }
                     });
                 }
             }
         },
     );
+    let mut said = tr("Positions stored");
+    if *forget {
+        let text = tr("This deletes the stored positions of this lever.");
+        let answer = kit::ask(ui.ctx(), tr("Even spacing"), text, tr("Delete"));
+        *forget = answer.is_none();
+        if answer == Some(true) {
+            save = Some(AxisCalibration::default());
+            said = tr("Stored positions deleted");
+        }
+    }
     if let Some(stops) = save {
         match save_calibration(axis.index, stops, cx.link.bridge()) {
-            Ok(()) => cx.nav.say(tr("Positions stored")),
+            Ok(()) => cx.nav.say(said),
             Err(e) => cx.nav.fail(&e),
         }
         *captured = None;

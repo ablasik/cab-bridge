@@ -1,8 +1,10 @@
 use std::time::{Duration, Instant};
 
+use cab_bridge::commands::serial::has_calibration;
+use cab_bridge::models::AxisCalibration;
 use cab_bridge_scene::Side;
 use egui::accesskit::Role;
-use egui_kittest::kittest::Queryable as _;
+use egui_kittest::kittest::{NodeT as _, Queryable as _};
 
 use crate::page::Page;
 use crate::testing::{Language, Window, picture, window};
@@ -25,7 +27,7 @@ fn click(window: &mut Window, label: &str) {
 }
 
 fn noticed(window: &Window) -> String {
-    let notice = window.state().notice.as_ref();
+    let notice = window.state().notices.last();
     notice.map_or(String::new(), |n| n.notice.text.clone())
 }
 
@@ -95,6 +97,41 @@ fn the_positions_are_stored_one_by_one() {
 }
 
 #[test]
+fn stored_positions_are_deleted_only_after_a_question() {
+    let mut window = lever(Language::English, 1, false);
+    let bridge = window.state().link.bridge().clone();
+    let stored = || has_calibration(1, &bridge);
+    let folder = std::env::temp_dir().join(format!("cabbridge-stops-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let even = |window: &Window| {
+        let role = Role::Button;
+        let button = window.get_by_role_and_label(role, "Even spacing");
+        !button.accesskit_node().is_disabled()
+    };
+    assert!(!even(&window), "nothing is stored");
+    {
+        let mut s = bridge.lock();
+        s.settings_dir = folder.clone();
+        s.active_profile = window.state().link.view().profile;
+        let name = s.active_profile.as_ref().unwrap().name.clone();
+        let stops = AxisCalibration {
+            step_thresholds: vec![1, 2, 3],
+            hysteresis: 1,
+        };
+        s.user_settings.set_calibration(&name, 1, stops);
+    }
+    window.run();
+    click(&mut window, "Even spacing");
+    window.get_by_label("This deletes the stored positions of this lever.");
+    click(&mut window, "Cancel");
+    assert!(stored());
+    click(&mut window, "Even spacing");
+    click(&mut window, "Delete");
+    assert!(!stored() && !even(&window));
+    std::fs::remove_dir_all(folder).unwrap();
+}
+
+#[test]
 fn the_calibration_stores_through_the_desk() {
     let mut window = lever(Language::English, 0, true);
     window.get_by_label("Neutral zone");
@@ -117,7 +154,19 @@ fn the_haptics_tab_drafts_a_preset_and_opens_the_curve() {
         .click();
     window.run();
     click(&mut window, "S5 Traxx, drive");
-    window.get_by_label("Undo");
+    window.get_by_label("Discard changes");
+    // A look at another tab, lever or page does not cost the draft.
+    click(&mut window, "Calibration");
+    for page in [Page::Buttons, Page::Levers] {
+        window.state_mut().nav.go(page);
+        window.run();
+    }
+    window.state_mut().nav.open_lever(1);
+    window.run();
+    window.state_mut().nav.open_lever(0);
+    window.run();
+    click(&mut window, "Haptics");
+    window.get_by_label("Discard changes");
     window
         .state()
         .link
