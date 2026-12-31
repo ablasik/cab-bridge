@@ -22,6 +22,8 @@ pub struct Values {
     #[serde(deserialize_with = "language")]
     pub language: Option<Language>,
     pub theme: Theme,
+    /// How much larger everything is, in percent. None is the size of the system.
+    pub zoom: Option<u16>,
     /// The force curves of the haptics editor.
     pub curves: Vec<serde_json::Value>,
     /// The curve of a lever of a vehicle, by the name of the curve.
@@ -105,6 +107,23 @@ impl Prefs {
         })
     }
 
+    /// Command with + and - makes everything larger and smaller, which egui forgets.
+    pub fn follow_zoom(&mut self, ctx: &egui::Context) {
+        #[expect(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            reason = "egui keeps it between 0.2 and 5"
+        )]
+        let percent = (ctx.zoom_factor() * 100.0).round() as u16;
+        self.values.zoom = Some(percent).filter(|z| *z != 100);
+    }
+
+    /// The zoom of the last time, before the window opens: its size is counted in zoomed points.
+    pub fn restore_zoom(&self, ctx: &egui::Context) {
+        let percent = self.values.zoom.unwrap_or(100).clamp(50, 300);
+        ctx.options_mut(|o| o.zoom_factor = f32::from(percent) / 100.0);
+    }
+
     pub fn dark(&self, ctx: &egui::Context) -> bool {
         match self.values.theme {
             Theme::System => ctx.system_theme() == Some(egui::Theme::Dark),
@@ -125,6 +144,26 @@ mod tests {
         for system in [r#"{"language": "system"}"#, r#"{"language": ""}"#, "{}"] {
             assert_eq!(read(system), None);
         }
+    }
+
+    #[test]
+    fn the_zoom_of_the_last_time_comes_back() {
+        let ctx = egui::Context::default();
+        // The zoom takes effect in the next pass.
+        let pass = |ctx: &egui::Context| {
+            let mut drawn = ctx.run_ui(egui::RawInput::default(), |_| {});
+            drawn.textures_delta.clear();
+        };
+        let mut prefs = Prefs::default();
+        prefs.follow_zoom(&ctx);
+        assert_eq!(prefs.values, Values::default());
+        ctx.set_zoom_factor(1.25);
+        pass(&ctx);
+        prefs.follow_zoom(&ctx);
+        assert_eq!(prefs.values.zoom, Some(125));
+        let next = egui::Context::default();
+        prefs.restore_zoom(&next);
+        assert!((next.zoom_factor() - 1.25).abs() < 0.001);
     }
 
     #[test]

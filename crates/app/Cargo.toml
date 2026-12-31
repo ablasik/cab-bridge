@@ -19,7 +19,7 @@ cab-bridge-scene = { path = "../scene" }
 cab-bridge-simulator = { path = "../simulator" }
 cab-bridge-ui = { path = "../ui" }
 directories = "6.0.0"
-eframe = { version = "0.38", default-features = false, features = ["wgpu", "accesskit", "wayland", "x11", "clipboard", "links"] }
+eframe = { version = "0.38", default-features = false, features = ["wgpu", "accesskit", "wayland", "x11", "clipboard", "links", "persistence"] }
 egui = { version = "0.38", default-features = false }
 egui-lucide = "0.2.10"
 egui-wgpu = "0.38"

@@ -337,11 +337,15 @@ fn dock(ui: &egui::Ui, stage: Rect, cx: &mut Cx<'_>) {
             let fill = if active { p.primary } else { p.hover };
             ui.painter().rect_filled(rect, kit::RADIUS, fill);
         }
+        kit::focus_ring(ui, &button);
         let middle = rect.left_center();
         paint_icon(ui, entry.picture, middle + vec2(21.0, 0.0), kit::ICON, ink);
         let at = middle + vec2(38.0, 0.0);
         ui.painter()
             .text(at, Align2::LEFT_CENTER, &entry.label, font.clone(), ink);
+        // The levers share a page, and its keys open the one that was last.
+        let keys = entry.page.keys().filter(|_| entry.lever.is_none());
+        let button = kit::with_keys(button, &entry.label, keys);
         if button.clicked() {
             go(cx, entry);
         }

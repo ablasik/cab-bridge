@@ -7,7 +7,7 @@ use egui::{
 };
 use egui_lucide::Lucide;
 
-use super::controls::paint_icon;
+use super::controls::{focus_ring_at, paint_icon};
 use super::layout::{PADDING, framed, line};
 use super::typography::{note, strong};
 use crate::fonts::heading;
@@ -121,6 +121,7 @@ pub struct Placed {
 /// stands in line with what is above and below the list.
 pub fn row_back(ui: &Ui, rect: Rect, row: &Response, chosen: bool) {
     let p = Palette::get();
+    let whole = rect.expand2(vec2(PADDING, 0.0));
     let fill = if chosen {
         p.chosen
     } else if row.hovered() || row.has_focus() {
@@ -128,8 +129,8 @@ pub fn row_back(ui: &Ui, rect: Rect, row: &Response, chosen: bool) {
     } else {
         return;
     };
-    ui.painter()
-        .rect_filled(rect.expand2(vec2(PADDING, 0.0)), RADIUS, fill);
+    ui.painter().rect_filled(whole, RADIUS, fill);
+    focus_ring_at(ui, row, whole.shrink(2.0));
 }
 
 /// A word at the end of a row, with an icon before it.

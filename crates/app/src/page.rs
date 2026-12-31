@@ -6,6 +6,8 @@ use cab_bridge_diagnostics::{EventId, Log, last_event};
 use cab_bridge_scene::Side;
 use cab_bridge_ui::Mood;
 
+use egui::{Key, KeyboardShortcut, Modifiers};
+
 use crate::errors;
 use crate::feels;
 use crate::i18n::tr;
@@ -38,6 +40,27 @@ impl Page {
         Self::Vehicles,
         Self::Service,
     ];
+
+    pub const NUMBERS: [Key; 7] = [
+        Key::Num1,
+        Key::Num2,
+        Key::Num3,
+        Key::Num4,
+        Key::Num5,
+        Key::Num6,
+        Key::Num7,
+    ];
+
+    /// The keys that open it. The settings have those of every other program too.
+    pub fn keys(self) -> Option<KeyboardShortcut> {
+        let key = if self == Self::Settings {
+            Key::Comma
+        } else {
+            let mut all = Self::NUMBERS.into_iter().zip(Self::SHORTCUTS);
+            all.find(|(_, page)| *page == self)?.0
+        };
+        Some(KeyboardShortcut::new(Modifiers::COMMAND, key))
+    }
 
     /// Shown beside the 3D desk.
     pub fn beside_the_desk(self) -> bool {
