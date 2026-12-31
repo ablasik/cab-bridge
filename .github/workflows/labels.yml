@@ -2,14 +2,15 @@
 name: Labels
 
 on:
-    # A pull request from a fork may not write labels otherwise. Nothing of it is checked out or run here.
-    pull_request_target: # zizmor: ignore[dangerous-triggers]
+    pull_request:
         types: [opened, reopened, synchronize]
 
 permissions: {}
 
 jobs:
     labels:
+        # A pull request from a fork may not write labels, it gets them by hand. GitHub blocks pull_request_target, which could.
+        if: github.event.pull_request.head.repo.full_name == github.repository
         runs-on: ubuntu-slim
         timeout-minutes: 5
         permissions:
