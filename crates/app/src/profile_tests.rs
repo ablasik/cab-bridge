@@ -405,6 +405,7 @@ fn every_topic_of_maszyna_is_in_the_game() {
         };
         for axis in &p.axes {
             input(&axis.mqtt_topic, &[axis.output_min, axis.output_max]);
+            input(&axis.mqtt_topic, &axis.step_values);
             assert!(has("values", &axis.mqtt_topic), "{}", axis.mqtt_topic);
             for topic in axis.reported.iter().flat_map(ReportedLever::topics) {
                 assert!(has("reported", topic), "{topic}");
@@ -414,6 +415,7 @@ fn every_topic_of_maszyna_is_in_the_game() {
             let off = &b.extra.off_topic;
             for topic in b.topics().chain(Some(off).filter(|t| !t.is_empty())) {
                 input(topic, &[b.value_off, b.value_on]);
+                input(topic, b.extra.rest.as_slice());
             }
             let state = &b.extra.state_topic;
             assert!(state.is_empty() || has("reported", state), "{state}");
