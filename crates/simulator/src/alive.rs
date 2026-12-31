@@ -427,9 +427,9 @@ fn exchange(socket: &mut TcpStream, unsent: &mut Vec<u8>, heard: &mut Vec<u8>) -
 mod tests {
     use super::*;
 
-    /// The settings are saved in each round of the clicks once, so that the clicks meet rounds of every length.
+    /// Longer than a contact stays closed, at every moment of the clicks once.
     #[test]
-    fn no_click_of_a_knob_gets_lost_while_the_settings_are_saved() {
+    fn no_click_of_a_knob_gets_lost_in_a_long_round() {
         let (_hands, orders) = channel();
         let (_visits, visitors) = channel();
         let mut running = Running {
@@ -449,20 +449,20 @@ mod tests {
             let state = running.whole.station.desk().state();
             i32::from(state.menu_knob.turn)
         };
-        for save in 0..100 {
+        for long in 0..100 {
             let before = turn(&mut running);
             for clicks in [-1, 1, 1, 1, 1] {
                 running.touch(Hand::Menu(clicks));
             }
             for round in 0..200 {
-                if round == save {
-                    running.whole.station.desk().save();
-                }
                 running.follow_plan();
                 running.whole.round();
+                if round == long {
+                    running.whole.bench.spin(9000);
+                }
             }
             let clicks = (turn(&mut running) - before).rem_euclid(24);
-            assert_eq!(clicks, 3, "saved in round {save}");
+            assert_eq!(clicks, 3, "round {long} was long");
         }
     }
 }
