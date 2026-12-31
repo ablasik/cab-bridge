@@ -1,5 +1,5 @@
 //! MQTT client of the game. Protocol notes: docs/8-simrail.mdx.
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
@@ -11,7 +11,7 @@ use zerocopy::{FromBytes, Immutable, KnownLayout, Unaligned};
 use crate::events::Event as Told;
 use crate::models::{
     AxisMapping, ButtonMapping, ButtonType, ControlRole, ControllerProfile, ControllerState,
-    SimulatorState, now_ms, place_on_axis, same_value, to_game,
+    KNOB_AXIS, SimulatorState, now_ms, place_on_axis, same_value, to_game,
 };
 use crate::settings::BridgeMode;
 use crate::state::{AppState, Bridge};
@@ -52,6 +52,8 @@ pub fn restart(app: &Bridge) {
     s.drive_held.clear();
     s.given_power.clear();
     s.resend_levers = None;
+    s.unheard.clear();
+    s.missing_levers.clear();
     s.reported_cab = None;
     s.simulator_state = SimulatorState::default();
     emit_connected(app, false);
@@ -115,7 +117,8 @@ fn run(app: &Bridge, client: &Client, mut connection: rumqttc::Connection, cance
                     emit_state(app, &s.simulator_state);
                 }
             }
-            Ok(_) => {}
+            // At least every few seconds, also without a desk.
+            Ok(_) => send_later(&mut s),
             Err(e) => {
                 if s.mqtt_connected {
                     tracing::warn!(cause = %e, "MQTT connection lost");
@@ -196,19 +199,44 @@ fn reported(s: &mut AppState, topic: String, value: f64) {
 pub(crate) fn connected(s: &mut AppState) {
     let profile = s.active_profile.as_ref();
     let buttons = profile.map_or_default(|p| &p.buttons[..]);
-    // A button held when the connection broke: publish() lets go of it, unless it is still held.
+    let axes = profile.map_or_default(|p| &p.axes[..]);
+    // A button held when the connection broke: publish() lets go of it, unless it is still held. What a lever gave is known as
+    // long as the lever has no position: it may have braked.
     s.mqtt_sent.retain(|topic, sent| {
         let mut momentary = buttons
             .iter()
             .filter(|b| b.button_type == ButtonType::Momentary);
-        momentary.any(|b| {
-            b.topics().any(|t| t == topic) && same_value(to_game(b.value_on).into(), (*sent).into())
-        })
+        axes.iter().any(|a| a.mqtt_topic == *topic)
+            || momentary.any(|b| {
+                b.topics().any(|t| t == topic)
+                    && same_value(to_game(b.value_on).into(), (*sent).into())
+            })
     });
+    // A zero sent just before the connection broke may be lost, and without a desk no frame sends it again.
+    for axis in axes {
+        if let Some(sent) = s.mqtt_sent.get(&axis.mqtt_topic)
+            && let Some(off) = axis.power_off()
+            && (axis.has_power(*sent) || same_value(to_game(off).into(), (*sent).into()))
+        {
+            s.unsent_releases.insert(axis.mqtt_topic.clone(), off);
+        }
+    }
     s.last_buttons = None;
     s.switched_on.clear();
     s.mqtt_connected = true;
+    s.unheard = profile.map_or_default(unheard);
     cab_changed(s);
+    send_later(s);
+}
+
+/// The levers and emergency brakes: a new session or another cab has to hear them again.
+fn unheard(profile: &ControllerProfile) -> HashSet<String> {
+    let levers = profile.axes.iter().map(|a| &a.mqtt_topic);
+    let brakes = profile
+        .buttons
+        .iter()
+        .flat_map(|b| b.topics().filter(|t| brakes(profile, b, t)));
+    levers.chain(brakes).cloned().collect()
 }
 
 /// Whether the driver has to move a lever to zero before it gives power.
@@ -231,53 +259,97 @@ fn free_levers_at_zero(s: &mut AppState, controls: &ControllerState) {
     });
 }
 
-/// Send the controls that changed since the last frame. After a connect only the
-/// levers are sent: replaying every switch would operate the cab on its own.
-pub fn publish(s: &mut AppState, controls: &ControllerState) {
-    free_levers_at_zero(s, controls);
-    if !s.mqtt_connected {
-        return;
-    }
-    let (Some(profile), Some(client)) = (&s.active_profile, &s.mqtt_client) else {
+/// After a restart the desk knows neither its levers nor the emergency brake at the end of one: until all are back, that brake
+/// stays on. A driver who pulls it again also decides when to let go.
+fn find_missing_levers(s: &mut AppState, controls: &ControllerState) {
+    s.missing_levers.retain(|i| controls.axis(*i).is_none());
+    let Some(profile) = &s.active_profile else {
         return;
     };
-    // A drive lever that disappeared (its type was changed, or it was reset) gives no power any more. Before the resend, which
-    // forgets what the game has.
-    for axis in &profile.axes {
+    // On some vehicles the end of the brake lever is the emergency brake.
+    let at_its_end = |a: &AxisMapping| {
+        axis_value(a, controls).is_some_and(|v| is_emergency(profile, &a.mqtt_topic, v))
+    };
+    let pulled = emergency(profile, controls.buttons) != 0 || profile.axes.iter().any(at_its_end);
+    if pulled && !s.missing_levers.is_empty() {
+        s.missing_levers.clear();
+        // The driver may have released it in the game meanwhile.
+        let kept = s.mqtt_sent.keys();
+        let kept = kept.filter(|t| emergency_sent(profile, t, &s.mqtt_sent).is_some());
+        s.unheard.extend(kept.cloned());
+    }
+}
+
+/// A drive lever that disappeared (its type was changed, or it was reset) gives no power any more.
+fn hold_lost_levers(s: &mut AppState, controls: &ControllerState) {
+    for axis in s.active_profile.iter().flat_map(|p| &p.axes) {
         let gone = controls.axis(axis.index).is_none();
         let sent = s.mqtt_sent.get(&axis.mqtt_topic);
         if gone && sent.is_some_and(|v| axis.has_power(*v)) {
             s.drive_held.insert(axis.mqtt_topic.clone());
         }
     }
-    if s.resend_levers.is_some_and(|at| Instant::now() >= at) {
-        s.resend_levers = None;
-        for axis in &profile.axes {
-            s.mqtt_sent.remove(&axis.mqtt_topic);
-        }
-    }
+}
+
+/// The zero of every lever that is held.
+fn send_zeros(s: &mut AppState, controls: &ControllerState) {
+    let (Some(profile), Some(client)) = (&s.active_profile, &s.mqtt_client) else {
+        return;
+    };
     for axis in &profile.axes {
-        if !s.drive_held.contains(&axis.mqtt_topic) {
+        let braked = !s.missing_levers.is_empty()
+            && emergency_sent(profile, &axis.mqtt_topic, &s.mqtt_sent).is_some();
+        if braked || !s.drive_held.contains(&axis.mqtt_topic) {
             continue;
         }
         let sent = s.mqtt_sent.get(&axis.mqtt_topic);
+        // A lever without a position may have braked: its zero would let go of that.
+        let again = s.unheard.contains(&axis.mqtt_topic) && controls.axis(axis.index).is_some();
         if let Some(off) = axis.power_off()
-            && sent.is_none_or(|v| axis.has_power(*v))
+            && (again || sent.is_none_or(|v| axis.has_power(*v)))
             && try_send(client, &axis.mqtt_topic, to_game(off))
         {
+            s.unheard.remove(&axis.mqtt_topic);
             s.mqtt_sent.insert(axis.mqtt_topic.clone(), to_game(off));
             s.given_power.remove(&axis.mqtt_topic);
         }
     }
+}
+
+/// Send the controls that changed since the last frame. After a connect only the levers and a held emergency brake are sent:
+/// replaying every switch would operate the cab on its own.
+pub fn publish(s: &mut AppState, controls: &ControllerState) {
+    free_levers_at_zero(s, controls);
+    find_missing_levers(s, controls);
+    if !s.mqtt_connected {
+        return;
+    }
+    // Before anything newer on the same topics.
+    send_later(s);
+    hold_lost_levers(s, controls);
+    if s.resend_levers.is_some_and(|at| Instant::now() >= at) {
+        s.resend_levers = None;
+        s.unheard = s.active_profile.as_ref().map_or_default(unheard);
+    }
+    send_zeros(s, controls);
+    let (Some(profile), Some(client)) = (&s.active_profile, &s.mqtt_client) else {
+        return;
+    };
     let mut cab = false;
-    for output in outputs(profile, controls) {
+    for mut output in outputs(profile, controls) {
+        if !s.missing_levers.is_empty()
+            && let Some(on) = emergency_sent(profile, &output.topic, &s.mqtt_sent)
+        {
+            (output.value, output.emergency) = (on, true);
+        }
         let held = s.drive_held.contains(&output.topic) && !output.emergency;
         let power = !output.is_axis && profile.has_power(&output.topic, output.value);
         if held || power && waits_for_zero(s, controls) {
             continue;
         }
         let previous = s.mqtt_sent.get(&output.topic).copied();
-        if previous == Some(output.value) {
+        let again = (output.is_axis || output.emergency) && s.unheard.contains(&output.topic);
+        if previous == Some(output.value) && !again {
             continue;
         }
         // The lever of this topic is not there. Only what the button did is undone, a brake stays.
@@ -288,6 +360,10 @@ pub fn publish(s: &mut AppState, controls: &ControllerState) {
         if baseline || try_send(client, &output.topic, output.value) {
             if !baseline && profile.is_cab(&output.topic) {
                 cab = true;
+            }
+            if !baseline {
+                s.unheard.remove(&output.topic);
+                s.unsent_releases.remove(&output.topic);
             }
             remember(&mut s.given_power, &output.topic, power);
             s.mqtt_sent.insert(output.topic, output.value);
@@ -364,24 +440,43 @@ fn cab_changed(s: &mut AppState) {
     );
 }
 
-/// Switch off what gave power without a lever. What cannot be sent now is switched off with the next connection.
+/// Switch off what gave power without a lever.
 fn take_power_back(s: &mut AppState) {
-    let Some(client) = s.mqtt_client.as_ref().filter(|_| s.mqtt_connected) else {
-        return;
-    };
-    s.given_power.retain(|topic| {
+    for topic in s.given_power.clone() {
         let profile = s.active_profile.as_ref();
-        let Some(off) = profile.and_then(|p| p.power_off(topic)) else {
-            return false;
-        };
-        let sent = try_send(client, topic, to_game(off));
-        if sent {
-            s.mqtt_sent.insert(topic.clone(), to_game(off));
-            // The next press of its button switches it on.
-            s.switched_on.remove(topic);
+        if let Some(off) = profile.and_then(|p| p.power_off(&topic)) {
+            switch_off(s, &topic, off);
+        } else {
+            s.given_power.remove(&topic);
         }
-        !sent
-    });
+    }
+}
+
+/// Takes the power of a lever or of a cruise control away, now or as soon as the game takes it.
+fn switch_off(s: &mut AppState, topic: &str, off: f64) {
+    if release(s, topic, off) {
+        s.mqtt_sent.insert(topic.to_owned(), to_game(off));
+        // The next press of its button switches it on.
+        s.switched_on.remove(topic);
+    }
+}
+
+/// What the game did not take before. Not only with a frame: the desk may be gone.
+fn send_later(s: &mut AppState) {
+    if !s.mqtt_connected {
+        return;
+    }
+    for (topic, value) in std::mem::take(&mut s.unsent_releases) {
+        let profile = s.active_profile.as_ref();
+        // It may come from another vehicle, whose zero can be power here.
+        if let Some(off) = profile.and_then(|p| p.power_off(&topic)) {
+            switch_off(s, &topic, off);
+        } else if release(s, &topic, value)
+            && let Some(sent) = s.mqtt_sent.get_mut(&topic)
+        {
+            *sent = to_game(value);
+        }
+    }
 }
 
 fn try_send(client: &Client, topic: &str, value: f32) -> bool {
@@ -399,9 +494,24 @@ pub fn send(s: &mut AppState, topic: &str, value: f64) -> bool {
     let connected = s.mqtt_connected && !topic.is_empty();
     let client = s.mqtt_client.as_ref().filter(|_| connected);
     let sent = client.is_some_and(|c| try_send(c, topic, to_game(value)));
+    if sent {
+        s.unheard.remove(topic);
+        s.unsent_releases.remove(topic);
+    }
     let profile = s.active_profile.as_ref();
     if sent && profile.is_some_and(|p| p.is_cab(topic)) {
         cab_changed(s);
+    }
+    sent
+}
+
+/// Lets go of something, or takes its power away. Without it the game goes on with it, so it goes out later when it cannot go out
+/// now.
+pub fn release(s: &mut AppState, topic: &str, value: f64) -> bool {
+    let sent = give(s, topic, value);
+    // An empty topic is a control without MQTT.
+    if !sent && !topic.is_empty() {
+        s.unsent_releases.insert(topic.to_owned(), value);
     }
     sent
 }
@@ -454,11 +564,36 @@ pub fn emergency(profile: &ControllerProfile, buttons: u64) -> u64 {
     buttons & mask.fold(0, |all, bit| all | bit)
 }
 
-/// The controller went silent: take the power away and let go of the pressed buttons. Brakes stay as
-/// they are, the emergency brake too.
+/// The value of an emergency brake, when the game has it on this topic.
+fn emergency_sent(
+    profile: &ControllerProfile,
+    topic: &str,
+    sent: &HashMap<String, f32>,
+) -> Option<f32> {
+    let sent = sent.get(topic).copied();
+    sent.filter(|v| is_emergency(profile, topic, *v))
+}
+
+/// Whether a value on this topic is that of an emergency brake.
+fn is_emergency(profile: &ControllerProfile, topic: &str, value: f32) -> bool {
+    profile.buttons.iter().any(|b| {
+        same_value(to_game(b.value_on).into(), value.into())
+            && b.topics().any(|t| t == topic)
+            && brakes(profile, b, topic)
+    })
+}
+
+/// The controller went silent: take the power away and let go of the pressed buttons. Brakes stay as they are, the emergency
+/// brake until all levers have a position again.
 pub fn link_lost(s: &mut AppState) {
     // A lever with stored stops comes back where it is, not step by step from where it was: on that way it would seem to pass zero.
     s.stepped_last_step.clear();
+    let profile = s.active_profile.as_ref();
+    let mut sent = s.mqtt_sent.keys();
+    if profile.is_some_and(|p| sent.any(|t| emergency_sent(p, t, &s.mqtt_sent).is_some())) {
+        let levers = (0..KNOB_AXIS).filter(|i| s.controller_state.axis(*i).is_some());
+        s.missing_levers.extend(levers);
+    }
     take_power_back(s);
     let Some(profile) = &s.active_profile else {
         return;
@@ -484,7 +619,7 @@ pub fn link_lost(s: &mut AppState) {
         }
     }
     for (topic, value) in changes {
-        if send(s, &topic, value) {
+        if release(s, &topic, value) {
             s.mqtt_sent.insert(topic, to_game(value));
         }
     }
@@ -1125,7 +1260,8 @@ mod tests {
         assert_eq!(s.mqtt_sent[&topic("horn")], 1.0);
         connected(&mut s);
         // The horn was let go of meanwhile, the brake was pressed.
-        assert_eq!(s.mqtt_sent.len(), 1);
+        assert_eq!(s.mqtt_sent[&topic("horn")], 1.0);
+        assert!(!s.mqtt_sent.contains_key(&topic("sanding_rq")));
         publish(&mut s, &frame(8192, 1 << 9));
         assert_eq!(s.mqtt_sent[&topic("horn")], 0.0);
         let Some(client) = &s.mqtt_client else {
@@ -1133,6 +1269,323 @@ mod tests {
         };
         assert!(try_send(client, "still/room", 0.0));
         assert_eq!(s.mqtt_sent[&topic("emergency_brake_bt")], 1.0);
+    }
+
+    /// The last value on its way to the game since the last look.
+    fn last_sent(connection: &mut rumqttc::Connection, topic: &str) -> Option<f32> {
+        connection.eventloop.clean();
+        let sent = connection.eventloop.pending.drain(..);
+        let values = sent.filter_map(|request| {
+            let rumqttc::Request::Publish(p) = request else {
+                return None;
+            };
+            let value = f32::from_le_bytes(p.payload[..].try_into().unwrap());
+            (p.topic == topic).then_some(value)
+        });
+        values.last()
+    }
+
+    /// What the reader does with a frame.
+    fn read(s: &mut AppState, drive: i32, brake: i32, buttons: u64) {
+        let controls = ControllerState {
+            axes: vec![drive, brake],
+            buttons,
+            timestamp: 0,
+        };
+        s.controller_state = controls.clone();
+        publish(s, &controls);
+    }
+
+    fn fill(s: &AppState) {
+        while try_send(s.mqtt_client.as_ref().unwrap(), "full", 0.0) {}
+    }
+
+    /// The topic of the emergency brake of a desk and its value.
+    fn emergency_of(profile: &ControllerProfile) -> (String, f32) {
+        let button = profile.buttons.iter().find(|b| b.index == 9).unwrap();
+        let mut topics = button.topics().filter(|t| brakes(profile, button, t));
+        (topics.next().unwrap().clone(), to_game(button.value_on))
+    }
+
+    /// The Pico starts without its levers and without the emergency brake that a lever at its end gives.
+    #[test]
+    fn a_restarted_desk_keeps_the_emergency_brake_until_its_levers_are_back() {
+        for profile in desks() {
+            let name = &profile.name;
+            let (topic, on) = emergency_of(&profile);
+            // Pressed by a button, and by the end of the brake lever where that is the same value.
+            for (brake, buttons) in [(0, 1 << 9), (16383, 1 << 9), (16383, 0)] {
+                let (mut s, mut connection) = playing(name);
+                read(&mut s, 8192, brake, buttons);
+                if s.mqtt_sent.get(&topic) != Some(&on) {
+                    continue;
+                }
+                last_sent(&mut connection, &topic);
+                link_lost(&mut s);
+                read(&mut s, -1, -1, 0);
+                // It breaks once more, and one lever is back before the other.
+                link_lost(&mut s);
+                read(&mut s, 8192, -1, 0);
+                assert_eq!(last_sent(&mut connection, &topic), None, "{name}");
+                // Another session of the game gets it too.
+                connected(&mut s);
+                read(&mut s, 8192, -1, 0);
+                assert_eq!(last_sent(&mut connection, &topic), Some(on), "{name}");
+                read(&mut s, 8192, 0, 0);
+                assert!(
+                    last_sent(&mut connection, &topic)
+                        .is_some_and(|v| !same_value(v.into(), on.into())),
+                    "{name}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn a_desk_that_comes_back_with_its_levers_can_release_the_brake_at_once() {
+        let (mut s, _connection) = playing("impuls2-desk");
+        let (topic, on) = emergency_of(s.active_profile.as_ref().unwrap());
+        read(&mut s, 8192, 0, 1 << 9);
+        link_lost(&mut s);
+        read(&mut s, 8192, 0, 0);
+        assert_ne!(s.mqtt_sent[&topic], on);
+    }
+
+    /// The zero of one vehicle can be power, or the emergency brake, in another.
+    #[test]
+    fn a_zero_that_waits_is_the_zero_of_the_vehicle_that_runs() {
+        for (before, after) in [("elf-desk", "ed250-desk"), ("eu07-desk", "elf-desk")] {
+            let (mut s, _connection) = playing(before);
+            read(&mut s, 16383, 0, 0);
+            s.mqtt_connected = false;
+            link_lost(&mut s);
+            assert!(!s.unsent_releases.is_empty());
+            let (mut next, mut connection) = playing(after);
+            next.unsent_releases = s.unsent_releases;
+            let drive = next.active_profile.as_ref().unwrap().axes[0].clone();
+            connected(&mut next);
+            let off = Some(to_game(drive.power_off().unwrap()));
+            assert_eq!(
+                last_sent(&mut connection, &drive.mqtt_topic),
+                off,
+                "{after}"
+            );
+        }
+    }
+
+    /// The drive lever stays dead. On these vehicles the emergency brake is the last position of the brake lever. The driver may
+    /// have released it in the game, so pulling it again reaches the game, once.
+    #[test]
+    fn a_brake_lever_pulled_to_its_end_works_again_without_the_others() {
+        for name in ["eu07-desk", "ep08-desk", "cd163-desk", "en57-desk"] {
+            let (mut s, mut connection) = playing(name);
+            let (topic, on) = emergency_of(s.active_profile.as_ref().unwrap());
+            read(&mut s, 8192, 0, 1 << 9);
+            last_sent(&mut connection, &topic);
+            link_lost(&mut s);
+            for (brake, sent) in [(-1, None), (0, None), (16383, Some(on)), (16383, None)] {
+                read(&mut s, -1, brake, 0);
+                assert_eq!(
+                    last_sent(&mut connection, &topic),
+                    sent,
+                    "{name} at {brake}"
+                );
+            }
+            read(&mut s, -1, 0, 0);
+            let released = last_sent(&mut connection, &topic).unwrap();
+            assert!(!same_value(released.into(), on.into()), "{name}");
+        }
+    }
+
+    /// Another desk with fewer levers, or a module that stays dead.
+    #[test]
+    fn a_lever_that_is_missing_without_an_emergency_brake_holds_nothing() {
+        let (mut s, _connection) = playing("eu07-desk");
+        let (topic, on) = emergency_of(s.active_profile.as_ref().unwrap());
+        read(&mut s, 8192, 0, 0);
+        link_lost(&mut s);
+        read(&mut s, -1, 16383, 0);
+        assert_eq!(s.mqtt_sent[&topic], on);
+        read(&mut s, -1, 0, 0);
+        assert_ne!(s.mqtt_sent[&topic], on);
+    }
+
+    /// The drive lever is back in power, on the topic of the emergency brake, and the brake lever is not.
+    #[test]
+    fn the_zero_of_the_elf_does_not_release_its_emergency_brake() {
+        let (mut s, _connection) = playing("elf-desk");
+        let (topic, on) = emergency_of(s.active_profile.as_ref().unwrap());
+        read(&mut s, 8192, 0, 1 << 9);
+        link_lost(&mut s);
+        read(&mut s, 16383, -1, 0);
+        connected(&mut s);
+        read(&mut s, 16383, -1, 0);
+        assert_eq!(s.mqtt_sent[&topic], on);
+    }
+
+    #[test]
+    fn a_button_that_is_still_held_works_again_after_its_late_release() {
+        const HORN: &str = "physics_input_impuls/horn";
+        let (mut s, mut connection) = playing("impuls2-desk");
+        read(&mut s, 8192, 0, 1 << 8);
+        fill(&s);
+        link_lost(&mut s);
+        last_sent(&mut connection, HORN);
+        read(&mut s, 8192, 0, 1 << 8);
+        assert_eq!(last_sent(&mut connection, HORN), Some(1.0));
+    }
+
+    /// Also in the frame in which every lever goes out again.
+    #[test]
+    fn an_emergency_brake_without_its_lever_can_be_released_with_the_resend() {
+        let (mut s, _connection) = playing("eu07-desk");
+        let (topic, on) = emergency_of(s.active_profile.as_ref().unwrap());
+        read(&mut s, 8192, -1, 1 << 9);
+        assert_eq!(s.mqtt_sent[&topic], on);
+        s.resend_levers = Some(Instant::now());
+        read(&mut s, 8192, -1, 0);
+        assert_ne!(s.mqtt_sent[&topic], on);
+    }
+
+    #[test]
+    fn a_held_horn_is_not_pressed_again_in_a_new_session() {
+        const HORN: &str = "physics_input_impuls/horn";
+        let (mut s, mut connection) = playing("impuls2-desk");
+        read(&mut s, 8192, 0, 1 << 8);
+        connected(&mut s);
+        last_sent(&mut connection, HORN);
+        read(&mut s, 8192, 0, 1 << 8);
+        s.resend_levers = Some(Instant::now());
+        read(&mut s, 8192, 0, 1 << 8);
+        assert_eq!(last_sent(&mut connection, HORN), None);
+        read(&mut s, 8192, 0, 0);
+        assert_eq!(last_sent(&mut connection, HORN), Some(0.0));
+    }
+
+    /// The module of a lever is dead for good.
+    #[test]
+    fn pulling_the_emergency_brake_again_makes_it_possible_to_release_it() {
+        let (mut s, mut connection) = playing("impuls2-desk");
+        let (topic, on) = emergency_of(s.active_profile.as_ref().unwrap());
+        read(&mut s, 8192, 0, 1 << 9);
+        link_lost(&mut s);
+        read(&mut s, -1, 0, 0);
+        assert_eq!(s.mqtt_sent[&topic], on);
+        last_sent(&mut connection, &topic);
+        read(&mut s, -1, 0, 1 << 9);
+        assert_eq!(last_sent(&mut connection, &topic), Some(on));
+        read(&mut s, -1, 0, 0);
+        assert_ne!(s.mqtt_sent[&topic], on);
+    }
+
+    /// At once, after the game had its second to settle, and not in every frame.
+    #[test]
+    fn a_held_emergency_brake_reaches_a_new_session_and_another_cab() {
+        for profile in desks() {
+            let name = &profile.name;
+            let (topic, on) = emergency_of(&profile);
+            let (mut s, mut connection) = playing(name);
+            read(&mut s, 8192, 0, 1 << 9);
+            assert_eq!(last_sent(&mut connection, &topic), Some(on), "{name}");
+            connected(&mut s);
+            for again in [true, false] {
+                read(&mut s, 8192, 0, 1 << 9);
+                let sent = last_sent(&mut connection, &topic);
+                assert_eq!(sent, again.then_some(on), "{name}");
+            }
+            s.resend_levers = Some(Instant::now());
+            for again in [true, false] {
+                read(&mut s, 8192, 0, 1 << 9);
+                let sent = last_sent(&mut connection, &topic);
+                assert_eq!(sent, again.then_some(on), "{name}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_lever_without_a_position_does_not_release_its_brake() {
+        for profile in desks() {
+            let name = &profile.name;
+            let topic = &profile.axes[0].mqtt_topic;
+            let (mut s, mut connection) = playing(name);
+            read(&mut s, 0, 0, 0);
+            let braking = last_sent(&mut connection, topic).unwrap();
+            link_lost(&mut s);
+            for session in [true, false] {
+                if session {
+                    connected(&mut s);
+                } else {
+                    s.resend_levers = Some(Instant::now());
+                }
+                read(&mut s, -1, -1, 0);
+                let sent = last_sent(&mut connection, topic);
+                assert!(
+                    sent.is_none_or(|v| same_value(v.into(), braking.into())),
+                    "{name}: {sent:?}"
+                );
+            }
+            // The game hears it again from the lever itself.
+            read(&mut s, 0, 0, 0);
+            assert_eq!(last_sent(&mut connection, topic), Some(braking), "{name}");
+        }
+    }
+
+    /// Without a desk no frame comes that could send it.
+    #[test]
+    fn a_power_off_that_did_not_reach_the_game_goes_out_without_a_desk() {
+        for profile in desks() {
+            let (name, drive) = (&profile.name, &profile.axes[0]);
+            let topic = &drive.mqtt_topic;
+            let off = Some(to_game(drive.power_off().unwrap()));
+            let in_power = || {
+                let (mut s, mut connection) = playing(name);
+                read(&mut s, 16383, 0, 0);
+                assert!(last_sent(&mut connection, topic).is_some_and(|v| drive.has_power(v)));
+                (s, connection)
+            };
+
+            // The queue is full.
+            let (mut s, mut connection) = in_power();
+            fill(&s);
+            link_lost(&mut s);
+            assert_eq!(last_sent(&mut connection, topic), None, "{name}");
+            send_later(&mut s);
+            assert_eq!(last_sent(&mut connection, topic), off, "{name}");
+            send_later(&mut s);
+            assert_eq!(last_sent(&mut connection, topic), None, "{name}");
+
+            // The connection is away, or it breaks right after the zero.
+            for away in [true, false] {
+                let (mut s, mut connection) = in_power();
+                s.mqtt_connected = !away;
+                link_lost(&mut s);
+                last_sent(&mut connection, topic);
+                connected(&mut s);
+                assert_eq!(last_sent(&mut connection, topic), off, "{name}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_cruise_control_that_was_refused_its_off_gets_it_later() {
+        let (mut s, mut connection) = playing("traxx-e186-desk");
+        let profile = s.active_profile.clone().unwrap();
+        let button = profile.buttons.iter().find(|b| {
+            b.topics()
+                .any(|t| b.role_on(t) == Some(ControlRole::Cruise))
+        });
+        let topic = button.unwrap().mqtt_topic.clone();
+        let on = profile.power_off(&topic).unwrap() + 1.0;
+        read(&mut s, 8192, 0, 0);
+        assert!(give(&mut s, &topic, on));
+        last_sent(&mut connection, &topic);
+        fill(&s);
+        cab_changed(&mut s);
+        assert!(s.given_power.contains(&topic));
+        assert_eq!(last_sent(&mut connection, &topic), None);
+        read(&mut s, 8192, 0, 0);
+        assert_eq!(last_sent(&mut connection, &topic), Some(to_game(on - 1.0)));
+        assert!(s.given_power.is_empty());
     }
 
     #[test]
@@ -1311,19 +1764,6 @@ mod tests {
     }
 
     /// The last value of the cruise control that went out since the last look.
-    fn last_cruise(connection: &mut rumqttc::Connection) -> Option<f32> {
-        connection.eventloop.clean();
-        let sent = connection.eventloop.pending.drain(..);
-        let values = sent.filter_map(|request| {
-            let rumqttc::Request::Publish(p) = request else {
-                return None;
-            };
-            let value = f32::from_le_bytes(p.payload[..].try_into().unwrap());
-            (p.topic == CRUISE).then_some(value)
-        });
-        values.last()
-    }
-
     #[test]
     fn a_lost_link_and_another_cab_switch_a_cruise_control_without_a_lever_off() {
         for (name, off, power) in WITHOUT_LEVER {
@@ -1333,12 +1773,16 @@ mod tests {
                 s.controller_state = frame(8192, 0);
                 publish(&mut s, &frame(8192, 0));
                 assert!(send_from_screen(&mut s, CRUISE, power));
-                assert_eq!(last_cruise(&mut connection), Some(to_game(power)), "{name}");
+                assert_eq!(
+                    last_sent(&mut connection, CRUISE),
+                    Some(to_game(power)),
+                    "{name}"
+                );
                 change(&mut s);
-                assert_eq!(last_cruise(&mut connection), Some(off), "{name}");
+                assert_eq!(last_sent(&mut connection, CRUISE), Some(off), "{name}");
                 // Only once, and not when it was off already.
                 change(&mut s);
-                assert_eq!(last_cruise(&mut connection), None, "{name}");
+                assert_eq!(last_sent(&mut connection, CRUISE), None, "{name}");
             }
         }
     }

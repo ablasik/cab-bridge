@@ -26,6 +26,8 @@ pub fn set_game(id: &str, app: &Bridge) -> Result<Option<ControllerProfile>> {
     let mut s = app.lock();
     let (dirs, language) = (s.profile_dirs.clone(), s.language);
     mqtt::link_lost(&mut s);
+    // The next game does not know their topics.
+    s.unsent_releases.clear();
     // Holds until the restart below: a frame in between must not reach the old game with the new vehicle.
     s.mqtt_connected = false;
     s.stepped_last_step.clear();

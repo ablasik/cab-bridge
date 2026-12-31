@@ -1,4 +1,4 @@
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex, MutexGuard, RwLock};
@@ -78,6 +78,12 @@ pub struct AppState {
     pub given_power: BTreeSet<String>,
     /// When to send every lever again, because another cab is active.
     pub resend_levers: Option<std::time::Instant>,
+    /// Topics of levers and emergency brakes that the game has to hear again, also unchanged.
+    pub unheard: HashSet<String>,
+    /// Releases and zeros that did not go out. They go out as soon as the game takes them.
+    pub unsent_releases: BTreeMap<String, f64>,
+    /// Levers without a position since the desk was lost with the emergency brake on. It stays on until they have one.
+    pub missing_levers: BTreeSet<u8>,
     pub bridge_mode: BridgeMode,
     /// Language of the app and of the controller's screen.
     pub language: Language,
@@ -127,6 +133,9 @@ impl Default for AppState {
             drive_held: HashSet::new(),
             given_power: BTreeSet::new(),
             resend_levers: None,
+            unheard: HashSet::new(),
+            unsent_releases: BTreeMap::new(),
+            missing_levers: BTreeSet::new(),
             bridge_mode: BridgeMode::default(),
             language: Language::default(),
             stepped_last_step: HashMap::new(),
