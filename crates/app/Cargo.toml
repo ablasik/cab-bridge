@@ -36,13 +36,13 @@ winit = { version = "0.30", default-features = false }
 # The old compiler of Windows for Direct3D fails at the shaders of the scene. This one is built in.
 # Has to be the version that egui-wgpu uses, or the window does not get it.
 [target.'cfg(windows)'.dependencies]
-wgpu = { version = "30", default-features = false, features = ["static-dxc"] }
+wgpu = { version = "31", default-features = false, features = ["static-dxc"] }
 
 [target.'cfg(windows)'.build-dependencies]
 winresource = "0.1"
 
 [dev-dependencies]
-resvg = { version = "0.50", default-features = false }
+resvg = { version = "0.51", default-features = false }
 image = { version = "0.25", default-features = false, features = ["png"] }
 fancy-regex = "0.22.0"
 egui_kittest = { version = "0.38", features = ["wgpu", "eframe", "snapshot"] }
