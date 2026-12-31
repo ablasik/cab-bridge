@@ -39,8 +39,8 @@ comment `@coderabbitai review`. Its rules are in `.coderabbit.yaml`.
   the emergency brake always works. This holds on every way to the game: levers, buttons, functions on the screen of
   the desk and what the app sends by itself. It holds for every vehicle, also for one without a lever for the function.
 - A message to the game can be refused, because the queue is full. What counts as sent, held or released changes only
-  after it went out, and a zero, a release or a brake that was refused goes out later. The comments of
-  `connected` and `publish` in `crates/bridge/src/mqtt/mod.rs` say what is only remembered after a connect, and why.
+  after it went out, and a zero, a release or a brake that was refused goes out later. Right after a
+  connect the state of a button is only remembered, unless it is an emergency brake or the game still has it as pressed.
 - No new dependency for a few lines. New ones come from crates.io in their newest stable version. Run
   `cargo tool licenses` after every change of a dependency.
 - The texts of the window are English in the code and Polish in `crates/app/locales/pl.json`.
@@ -80,8 +80,8 @@ fix(bridge): drop old presses when the app was kept from reading
   and resolved.
 - A fault that was there before the change gets a pull request or an issue of its own.
 - A new commit needs a re-review of what changed since the last one, and so does a finding that was settled without a commit.
-  When `git range-diff` shows the same patches after a rebase, the re-review only says so.
-- The merge waits for a clean verdict on the last commit and for green CI.
+  When `git range-diff` shows the same patches after a rebase, the re-review says so and repeats the verdict.
+- The merge waits for green CI and a clean verdict on the last commit: every finding is fixed, rejected or moved.
 
 ```text
 Automated internal code review at <commit>.
@@ -100,7 +100,7 @@ Read: <the diff and the files read beside it>. Not checked: <what was not read, 
 - <fault>: <its pull request or issue>.
 
 **Findings** ("None." when there are none)
-- 🔴 blocks the merge, 🟠 major, 🟡 minor: <file and line, what goes wrong, the fix>.
+- 🔴 critical, 🟠 major, 🟡 minor: <file and line, what goes wrong, the fix>.
 
 **Verdict:** Changes needed: <findings>. Or: Clean at <commit>. CI: <green, running or failed>.
 ```
