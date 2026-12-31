@@ -30,7 +30,13 @@ pub fn show(ui: &mut Ui, editor: &mut Editor, cx: &mut Cx<'_>) {
     });
     ui.add_space(4.0);
     kit::list_line(ui);
-    let actions = if editor.selected.is_some() { 48.0 } else { 0.0 };
+    let changed = editor.is_changed(cx);
+    let actions = match editor.selected {
+        // One below the other: the text is too long for half of the width.
+        Some(_) if changed => 92.0,
+        Some(_) => 48.0,
+        None => 0.0,
+    };
     let mut list = ui.available_rect_before_wrap();
     list.max.y -= actions;
     ui.scope_builder(egui::UiBuilder::new().max_rect(list), |ui| {
@@ -51,7 +57,11 @@ pub fn show(ui: &mut Ui, editor: &mut Editor, cx: &mut Cx<'_>) {
         let own = |s: &ProfileSummary| s.own && Some(&s.name) == editor.selected.as_ref();
         let deletable = cx.v.profiles.iter().any(own);
         ui.add_space(8.0);
-        selected_actions(ui, editor, deletable);
+        if changed {
+            changed_actions(ui, editor);
+        } else {
+            selected_actions(ui, editor, deletable);
+        }
     }
 }
 
@@ -71,6 +81,17 @@ fn selected_actions(ui: &mut Ui, editor: &mut Editor, deletable: bool) {
     });
 }
 
+/// The same for one that comes with the app and was changed.
+fn changed_actions(ui: &mut Ui, editor: &mut Editor) {
+    if kit::wide_button(ui, tr("Duplicate"), kit::Button::Normal).clicked() {
+        editor.name_dialog(Name::Duplicate);
+    }
+    ui.add_space(4.0);
+    if kit::wide_button(ui, tr("Restore original"), kit::Button::Normal).clicked() {
+        editor.ask_delete();
+    }
+}
+
 fn profile_row(ui: &mut Ui, s: &ProfileSummary, marks: Marks) -> Response {
     let mut detail = s.name.clone();
     if marks.active {
@@ -78,9 +99,7 @@ fn profile_row(ui: &mut Ui, s: &ProfileSummary, marks: Marks) -> Response {
     }
     if s.changed {
         detail += "\n";
-        detail += tr(
-            "Changed by you, so updates of CabBridge leave it as it is. Delete it to get the original back.",
-        );
+        detail += tr("Changed by you, so updates of CabBridge leave it as it is.");
     }
     let row = Row {
         detail: Some(&detail).filter(|d| !d.is_empty()).map(String::as_str),
