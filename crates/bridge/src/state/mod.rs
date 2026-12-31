@@ -82,7 +82,7 @@ pub struct AppState {
     pub unheard: HashSet<String>,
     /// Releases and zeros that did not go out. They go out as soon as the game takes them.
     pub unsent_releases: BTreeMap<String, f64>,
-    /// Levers without a position since the desk was lost. Until they have one, an emergency brake stays on.
+    /// Levers without a position since the desk was lost with the emergency brake on. It stays on until they have one.
     pub missing_levers: BTreeSet<u8>,
     pub bridge_mode: BridgeMode,
     /// Language of the app and of the controller's screen.

@@ -614,8 +614,8 @@ impl LeverFilter {
             self.now.position = None;
             return;
         }
-        let safe = self.now.position.map(|old| old.min(config.rest()));
-        self.now.position = safe.or_else(|| Some(config.rest()));
+        // One that was not read since the start has none: neutral would let go of what the game still has.
+        self.now.position = self.now.position.map(|old| old.min(config.rest()));
         self.now.held = true;
     }
 }
@@ -764,6 +764,21 @@ mod tests {
             settle(&mut filter, &lever, 1590).position,
             Some(Position::MAX)
         );
+    }
+
+    #[test]
+    fn a_lever_that_was_not_found_yet_has_no_position() {
+        let lever = drive(2500, 2045, 1590);
+        let mut filter = LeverFilter::default();
+        filter.lose(&lever);
+        assert_eq!(filter.now().position, None);
+        // Found in power, it still has to go to neutral.
+        let found = settle(&mut filter, &lever, 1590);
+        assert_eq!(
+            (found.position, found.held),
+            (Some(Position::NEUTRAL), true)
+        );
+        assert!(!settle(&mut filter, &lever, 2045).held);
     }
 
     #[test]

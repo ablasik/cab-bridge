@@ -1096,12 +1096,20 @@ fn emergency_brake() -> String {
     w.desk.wait_levers(1);
     w.game.stays(STOP, 1.0, 300);
 
-    // Nor does a Pico that starts again: it looks for its levers first.
+    // Nor does a Pico that starts again: it looks for its levers first, and finds the brake lever before the drive lever.
+    w.desk.brake(0.5);
+    w.desk.tell("module 0 0");
     w.desk.forget_usb();
     w.desk.tell("restart");
     w.app.wait_lost(5000);
     w.app.connect_usb(&w.desk);
+    let start = Instant::now();
+    while w.app.state().controller_state.axis(1).is_none() {
+        assert!(start.elapsed() < Duration::from_secs(20), "no brake lever");
+        sleep(20);
+    }
     w.game.stays(STOP, 1.0, 1500);
+    w.desk.tell("module 0 1");
     w.desk.wait_levers(1);
     w.game.stays(STOP, 1.0, 300);
 

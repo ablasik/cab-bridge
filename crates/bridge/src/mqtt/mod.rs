@@ -286,7 +286,9 @@ fn send_zeros(s: &mut AppState, controls: &ControllerState) {
         return;
     };
     for axis in &profile.axes {
-        if !s.drive_held.contains(&axis.mqtt_topic) {
+        let braked = !s.missing_levers.is_empty()
+            && emergency_sent(profile, &axis.mqtt_topic, &s.mqtt_sent).is_some();
+        if braked || !s.drive_held.contains(&axis.mqtt_topic) {
             continue;
         }
         let sent = s.mqtt_sent.get(&axis.mqtt_topic);
@@ -455,10 +457,13 @@ fn send_later(s: &mut AppState) {
     }
     for (topic, value) in std::mem::take(&mut s.unsent_releases) {
         let profile = s.active_profile.as_ref();
-        if profile.is_some_and(|p| p.power_off(&topic).is_some()) {
-            switch_off(s, &topic, value);
-        } else {
-            release(s, &topic, value);
+        // It may come from another vehicle, whose zero can be power here.
+        if let Some(off) = profile.and_then(|p| p.power_off(&topic)) {
+            switch_off(s, &topic, off);
+        } else if release(s, &topic, value)
+            && let Some(sent) = s.mqtt_sent.get_mut(&topic)
+        {
+            *sent = to_game(value);
         }
     }
 }
@@ -568,8 +573,12 @@ fn emergency_sent(
 pub fn link_lost(s: &mut AppState) {
     // A lever with stored stops comes back where it is, not step by step from where it was: on that way it would seem to pass zero.
     s.stepped_last_step.clear();
-    let levers = (0..KNOB_AXIS).filter(|i| s.controller_state.axis(*i).is_some());
-    s.missing_levers.extend(levers);
+    let profile = s.active_profile.as_ref();
+    let mut sent = s.mqtt_sent.keys();
+    if profile.is_some_and(|p| sent.any(|t| emergency_sent(p, t, &s.mqtt_sent).is_some())) {
+        let levers = (0..KNOB_AXIS).filter(|i| s.controller_state.axis(*i).is_some());
+        s.missing_levers.extend(levers);
+    }
     take_power_back(s);
     let Some(profile) = &s.active_profile else {
         return;
@@ -1325,6 +1334,66 @@ mod tests {
         link_lost(&mut s);
         read(&mut s, 8192, 0, 0);
         assert_ne!(s.mqtt_sent[&topic], on);
+    }
+
+    /// The zero of one vehicle can be power, or the emergency brake, in another.
+    #[test]
+    fn a_zero_that_waits_is_the_zero_of_the_vehicle_that_runs() {
+        for (before, after) in [("elf-desk", "ed250-desk"), ("eu07-desk", "elf-desk")] {
+            let (mut s, _connection) = playing(before);
+            read(&mut s, 16383, 0, 0);
+            s.mqtt_connected = false;
+            link_lost(&mut s);
+            assert!(!s.unsent_releases.is_empty());
+            let (mut next, mut connection) = playing(after);
+            next.unsent_releases = s.unsent_releases;
+            let drive = next.active_profile.as_ref().unwrap().axes[0].clone();
+            connected(&mut next);
+            let off = Some(to_game(drive.power_off().unwrap()));
+            assert_eq!(
+                last_sent(&mut connection, &drive.mqtt_topic),
+                off,
+                "{after}"
+            );
+        }
+    }
+
+    /// Another desk with fewer levers, or a module that stays dead.
+    #[test]
+    fn a_lever_that_is_missing_without_an_emergency_brake_holds_nothing() {
+        let (mut s, _connection) = playing("eu07-desk");
+        let (topic, on) = emergency_of(s.active_profile.as_ref().unwrap());
+        read(&mut s, 8192, 0, 0);
+        link_lost(&mut s);
+        read(&mut s, -1, 16383, 0);
+        assert_eq!(s.mqtt_sent[&topic], on);
+        read(&mut s, -1, 0, 0);
+        assert_ne!(s.mqtt_sent[&topic], on);
+    }
+
+    /// The drive lever is back in power, on the topic of the emergency brake, and the brake lever is not.
+    #[test]
+    fn the_zero_of_the_elf_does_not_release_its_emergency_brake() {
+        let (mut s, _connection) = playing("elf-desk");
+        let (topic, on) = emergency_of(s.active_profile.as_ref().unwrap());
+        read(&mut s, 8192, 0, 1 << 9);
+        link_lost(&mut s);
+        read(&mut s, 16383, -1, 0);
+        connected(&mut s);
+        read(&mut s, 16383, -1, 0);
+        assert_eq!(s.mqtt_sent[&topic], on);
+    }
+
+    #[test]
+    fn a_button_that_is_still_held_works_again_after_its_late_release() {
+        const HORN: &str = "physics_input_impuls/horn";
+        let (mut s, mut connection) = playing("impuls2-desk");
+        read(&mut s, 8192, 0, 1 << 8);
+        fill(&s);
+        link_lost(&mut s);
+        last_sent(&mut connection, HORN);
+        read(&mut s, 8192, 0, 1 << 8);
+        assert_eq!(last_sent(&mut connection, HORN), Some(1.0));
     }
 
     /// Also in the frame in which every lever goes out again.
