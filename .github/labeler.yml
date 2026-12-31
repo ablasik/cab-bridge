@@ -1,0 +1,48 @@
+# Which part of the system a pull request changes, read by workflows/labels.yml. For an issue the label is set by hand.
+area:app:
+    - changed-files:
+          - any-glob-to-any-file: ['crates/app/**', 'crates/brand/**', 'crates/diagnostics/**', 'crates/ui/**']
+
+area:bridge:
+    - changed-files:
+          - any-glob-to-any-file: 'crates/bridge/**'
+
+area:firmware:
+    - changed-files:
+          - any-glob-to-any-file: ['crates/firmware/**', 'crates/pico/**', 'crates/simulator/**']
+
+area:haptics:
+    - changed-files:
+          - any-glob-to-any-file:
+                - 'crates/app/src/{feels,haptics,levers_haptics}*'
+                - 'crates/firmware/src/{cogging,curve,feels,haptic,motor,motors,motor_text,tmc}.rs'
+                - 'crates/firmware/src/motor/**'
+                - 'crates/simulator/tests/motors.rs'
+
+area:scene:
+    - changed-files:
+          - any-glob-to-any-file: 'crates/scene/**'
+
+area:profiles:
+    - changed-files:
+          - any-glob-to-any-file: 'profiles/**'
+
+area:hardware:
+    - changed-files:
+          - any-glob-to-any-file: ['hardware/**', 'crates/tools/src/cad/**']
+
+area:pcb:
+    - changed-files:
+          - any-glob-to-any-file: ['hardware/platform/pcb/**', 'crates/tools/src/boards/**']
+
+area:site:
+    - changed-files:
+          - any-glob-to-any-file: 'crates/site/**'
+
+area:infra:
+    - changed-files:
+          - any-glob-to-any-file: ['.cargo/**', '.coderabbit.yaml', '.github/**', 'clippy.toml', 'crates/tools/**', 'deny.toml', 'Makefile']
+
+documentation:
+    - changed-files:
+          - any-glob-to-all-files: ['docs/**', '*.md']
