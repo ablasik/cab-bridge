@@ -127,6 +127,8 @@ struct App {
     language: Language,
     /// The newest at the end, which is the one that shows. Errors wait below it until they are closed.
     notices: Vec<Said>,
+    /// Frames came in during the last pass.
+    received: bool,
     /// The window was asked to close while something was unsaved.
     closing: bool,
 }
@@ -162,6 +164,7 @@ impl App {
             log,
             language,
             notices: Vec::new(),
+            received: false,
             closing: false,
         })
     }
@@ -297,18 +300,13 @@ impl App {
             state(v.game),
             false,
         );
-        let (plug, port) = match &v.port {
-            None => (Lucide::Unplug, tr("No desk")),
-            Some(_) if v.is_virtual() => (Lucide::Monitor, tr("Virtual desk")),
-            Some(_) if v.wireless() => (Lucide::Wifi, "Wi-Fi"),
-            Some(_) => (Lucide::Usb, "USB"),
-        };
-        let (desk, color) = match &v.port {
-            None => (tr("Desk not connected"), p.dim),
-            Some(_) if v.receiving() => (tr("Desk connected"), p.success),
-            Some(_) => (tr("No data from the desk"), p.warning),
-        };
-        settings |= item(ui, plug, port, desk, color, false);
+        let DeskStatus {
+            picture,
+            text,
+            tip,
+            color,
+        } = desk_status(v);
+        settings |= item(ui, picture, text, tip, color, false);
         // Opening the page again would throw away what is open on it.
         if settings && !here {
             self.nav.go(Page::Settings);
@@ -459,6 +457,17 @@ impl App {
         self.pages.get(page).save(&mut cx)
     }
 
+    /// The icon of the app asks for a look when the desk goes silent behind the game. Not after a disconnect by hand.
+    fn call_for_a_lost_desk(&mut self, ctx: &egui::Context, v: &View) {
+        let receiving = v.receiving();
+        let lost = self.received && !receiving && (v.reconnecting || v.port.is_some());
+        if lost && !ctx.input(|i| i.focused) {
+            let once = egui::UserAttentionType::Informational;
+            ctx.send_viewport_cmd(egui::ViewportCommand::RequestUserAttention(once));
+        }
+        self.received = receiving;
+    }
+
     fn close_guard(&mut self, ctx: &egui::Context, v: &View, gpu: Option<&egui_wgpu::RenderState>) {
         if ctx.input(|i| i.viewport().close_requested()) && self.dirty() {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
@@ -537,6 +546,44 @@ impl App {
     }
 }
 
+/// The desk in the header.
+struct DeskStatus {
+    picture: Lucide,
+    text: &'static str,
+    tip: &'static str,
+    color: Color32,
+}
+
+/// A fault has a picture and words of its own: the colour alone is not seen by everyone.
+fn desk_status(v: &View) -> DeskStatus {
+    let p = Palette::get();
+    let fault = |text| DeskStatus {
+        picture: Lucide::TriangleAlert,
+        text,
+        tip: text,
+        color: p.warning,
+    };
+    let connected = |picture, text| DeskStatus {
+        picture,
+        text,
+        tip: tr("Desk connected"),
+        color: p.success,
+    };
+    match &v.port {
+        None if v.reconnecting => fault(tr("Looking for the desk")),
+        None => DeskStatus {
+            picture: Lucide::Unplug,
+            text: tr("No desk"),
+            tip: tr("Desk not connected"),
+            color: p.dim,
+        },
+        Some(_) if !v.receiving() => fault(tr("No data from the desk")),
+        Some(_) if v.is_virtual() => connected(Lucide::Monitor, tr("Virtual desk")),
+        Some(_) if v.wireless() => connected(Lucide::Wifi, "Wi-Fi"),
+        Some(_) => connected(Lucide::Usb, "USB"),
+    }
+}
+
 fn game_text(v: &View) -> String {
     let name = [Value::new("game", &v.chosen_game.name)];
     if v.game {
@@ -561,6 +608,7 @@ impl eframe::App for App {
         self.virtual_desk
             .follow(ui.ctx(), &mut self.nav, &self.link);
         let v = self.link.view();
+        self.call_for_a_lost_desk(ui.ctx(), &v);
         let gpu = frame.wgpu_render_state();
         self.pages.haptics.follow(&v);
         // First of all: a question over the window would take the Escape that stops the lever.
@@ -926,6 +974,31 @@ mod tests {
         assert!(answers.any(|c| matches!(c, egui::ViewportCommand::CancelClose)));
         window.run();
         window.get_by_label("Save them before you go on?");
+    }
+
+    #[test]
+    fn a_desk_that_went_silent_is_said_in_words() {
+        let mut window = window(Language::Polish, Page::Desk);
+        window.set_size(vec2(1280.0, 720.0));
+        window.get_by_label("Ciemny").click();
+        window.run();
+        picture(&mut window, "status-connected");
+        window.input_mut().focused = false;
+        window.state().link.change(|v| v.heard = None);
+        window.step();
+        let commands = window.output().viewport_output.values();
+        let mut commands = commands.flat_map(|v| &v.commands);
+        assert!(commands.any(|c| matches!(c, egui::ViewportCommand::RequestUserAttention(_))));
+        window.run();
+        window.get_by_role_and_label(egui::Role::Button, "Pulpit nie wysyła danych");
+        picture(&mut window, "status-silent");
+        window.state().link.change(|v| {
+            v.port = None;
+            v.reconnecting = true;
+        });
+        window.run();
+        window.get_by_role_and_label(egui::Role::Button, "Szukam pulpitu");
+        picture(&mut window, "status-lost");
     }
 
     /// Whoever drives does not look at this window for minutes.
