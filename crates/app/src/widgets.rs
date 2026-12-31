@@ -159,7 +159,7 @@ mod tests {
     fn an_editor_keeps_the_margin_of_the_page() {
         let window = window(Language::English, Page::Editor);
         let role = egui::accesskit::Role::Label;
-        let profiles = window.get_by_role_and_label(role, "Profiles").rect();
+        let profiles = window.get_by_role_and_label(role, "Vehicles").rect();
         assert_eq!(profiles.left(), cab_bridge_ui::INSET);
     }
 

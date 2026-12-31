@@ -34,16 +34,16 @@ pub fn text(error: &BridgeError) -> String {
         BridgeError::Refused(refusal) => refused(refusal),
         BridgeError::InvalidCurve => tr("Invalid curve").into(),
         BridgeError::NotJson => tr("Choose a JSON file").into(),
-        BridgeError::NoActiveProfile => tr("No active profile").into(),
-        BridgeError::NoProfile(name) => format("Profile '{name}' not found", &[Value::new("name", name)]),
+        BridgeError::NoActiveProfile => tr("No active vehicle").into(),
+        BridgeError::NoProfile(name) => format("There is no vehicle '{name}'", &[Value::new("name", name)]),
         BridgeError::ProfileExists(name) => {
-            format("A profile named '{name}' already exists", &[Value::new("name", name)])
+            format("A vehicle named '{name}' already exists", &[Value::new("name", name)])
         }
         BridgeError::NoGame(id) => format("Game '{id}' not found", &[Value::new("id", id)]),
         BridgeError::OtherGame(name) => {
-            format("Profile '{name}' belongs to another game", &[Value::new("name", name)])
+            format("The vehicle '{name}' belongs to another game", &[Value::new("name", name)])
         }
-        BridgeError::Bundled => tr("A bundled profile cannot be deleted").into(),
+        BridgeError::Bundled => tr("A vehicle that comes with CabBridge cannot be deleted").into(),
         BridgeError::Faulty(faults) => {
             let faults: Vec<_> = faults.iter().map(fault).collect();
             faults.join("; ")
@@ -68,7 +68,7 @@ fn refused(refusal: &Refusal) -> String {
         Refusal::Changed | Refusal::Stale => {
             tr("The settings of the desk have just changed. Try again.")
         }
-        Refusal::DriveNotReady => tr("The drive of the lever is not ready"),
+        Refusal::DriveNotReady => tr("The motor of the lever is not ready"),
         Refusal::UnknownLever | Refusal::WrongLever => {
             tr("The desk cannot do that with this lever")
         }
@@ -88,9 +88,9 @@ fn refused(refusal: &Refusal) -> String {
 
 pub fn fault(fault: &Fault) -> String {
     match fault {
-        Fault::NoName => tr("Profile name is required").into(),
+        Fault::NoName => tr("The vehicle needs a name").into(),
         Fault::NoLocomotive => tr("Locomotive required").into(),
-        Fault::Empty => tr("Profile must have at least 1 axis or button").into(),
+        Fault::Empty => tr("The vehicle needs at least 1 axis or button").into(),
         Fault::TooMany { item, most, found } => too_many(*item, *most, *found),
         Fault::Unnamed { item, number } => unnamed(*item, *number),
         Fault::SameIndex { item, index } => same_index(*item, *index),

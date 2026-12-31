@@ -44,7 +44,7 @@ impl Haptics {
                         chosen = Some(a.clone());
                     }
                 }
-                ui.weak(tr("Factory profiles"));
+                ui.weak(tr("Factory presets"));
                 for f in feels::factory() {
                     if ui.selectable_label(false, f.name()).clicked() {
                         chosen = Some(from_preset(f, f.name()));

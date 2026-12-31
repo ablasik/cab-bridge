@@ -148,7 +148,7 @@ impl Content for Screen {
             .profile(cx.v)
             .map_or_else(Vec::new, |p| p.screen_controls.clone());
         let hint = tr(if controls.is_empty() {
-            "This vehicle has no functions for the screen. Add them in the profile editor."
+            "This vehicle has no functions for the screen. Add them in the vehicle editor."
         } else {
             "Functions you operate with the knob on the screen of the desk."
         });

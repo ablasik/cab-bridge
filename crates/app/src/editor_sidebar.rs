@@ -15,14 +15,14 @@ pub fn show(ui: &mut Ui, editor: &mut Editor, cx: &mut Cx<'_>) {
     kit::controls(ui, |ui| {
         kit::ends(
             ui,
-            |ui| kit::subtitle(ui, tr("Profiles")),
+            |ui| kit::subtitle(ui, tr("Vehicles")),
             |ui| {
-                let import = tr("Import profile");
+                let import = tr("Import a vehicle");
                 if kit::icon_button(ui, Lucide::FolderInput, import, ink).clicked() {
                     editor.import(cx);
                 }
                 let keys = egui::KeyboardShortcut::new(egui::Modifiers::COMMAND, egui::Key::N);
-                if kit::icon_button_with_keys(ui, Lucide::Plus, tr("New profile"), keys).clicked() {
+                if kit::icon_button_with_keys(ui, Lucide::Plus, tr("New vehicle"), keys).clicked() {
                     editor.request(cx, Then::New);
                 }
             },

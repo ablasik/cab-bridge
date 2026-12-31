@@ -98,7 +98,7 @@ impl Content for Telemetry {
             tr(if from_desk {
                 "Lamp commands from the desk"
             } else {
-                "Lamp mapping from profile"
+                "Lamps as set in the vehicle"
             }),
         );
     }

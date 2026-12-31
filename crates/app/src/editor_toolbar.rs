@@ -17,16 +17,16 @@ pub fn show(ui: &mut Ui, editor: &mut Editor, cx: &mut Cx<'_>) -> bool {
     let name = editor.draft.as_ref().map(|d| d.name.clone());
     let vehicle = editor.draft.as_ref().map(|d| d.title().to_owned());
     let title = match &name {
-        None => tr("Profile editor"),
-        Some(name) if name.is_empty() => tr("New profile"),
+        None => tr("Vehicle editor"),
+        Some(name) if name.is_empty() => tr("New vehicle"),
         Some(name) => vehicle.as_ref().unwrap_or(name),
     };
     let (saved, dirty) = (editor.selected.is_some(), editor.dirty);
     // Without a profile that is the title already.
     let mut note = match &name {
         None => String::new(),
-        Some(name) if name.is_empty() => tr("Profile editor").to_owned(),
-        Some(name) => format!("{} · {name}", tr("Profile editor")),
+        Some(name) if name.is_empty() => tr("Vehicle editor").to_owned(),
+        Some(name) => format!("{} · {name}", tr("Vehicle editor")),
     };
     if dirty {
         note = format!("{note} · {}", tr("Unsaved changes"));
@@ -55,7 +55,7 @@ pub fn show(ui: &mut Ui, editor: &mut Editor, cx: &mut Cx<'_>) -> bool {
             editor.revert(cx);
         }
         let play = Some(Lucide::Play);
-        if kit::action(ui, play, tr("Activate"), normal, saved && !dirty).clicked() {
+        if kit::action(ui, play, tr("Use"), normal, saved && !dirty).clicked() {
             editor.request(cx, Then::Activate);
         }
     })
@@ -69,7 +69,7 @@ pub fn validation(ui: &mut Ui, expanded: &mut bool, result: &ValidationResult) {
         return;
     }
     let what = if errors > 0 {
-        tr("Profile has issues")
+        tr("The vehicle has faults")
     } else {
         tr("Warnings")
     };

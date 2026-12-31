@@ -134,7 +134,7 @@ fn a_desk_that_changed_or_a_game_that_started_refuses_the_confirmed_curve() {
     });
     window.run();
     click(&mut window, APPLY);
-    window.get_by_label("Write rejected. Check drive and connection.");
+    window.get_by_label("Write rejected. Check the motor and the connection.");
     assert_eq!(
         sent(&log, 0),
         [] as [cab_bridge::commands::controller::CurveRequest; 0]
@@ -154,7 +154,7 @@ fn a_desk_that_changed_or_a_game_that_started_refuses_the_confirmed_curve() {
     // While the game runs the button does not even ask.
     click(&mut window, APPLY);
     assert!(haptics(&window).question.is_none());
-    window.get_by_label("Close the game, disable gamepad mode and check the drive.");
+    window.get_by_label("Close the game, disable gamepad mode and check the lever in Service.");
 }
 
 #[test]

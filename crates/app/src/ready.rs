@@ -104,7 +104,7 @@ fn desk_step(problem: Option<Problem>) -> Option<Step> {
             tr("Check the lamp and 5 V supplies."),
             Action::Service,
         )),
-        Problem::MotorFault => Some(step(tr("A drive reports a fault."), Action::Service)),
+        Problem::MotorFault => Some(step(tr("A lever motor reports a fault."), Action::Service)),
         Problem::WeakCharger => Some(say(tr(
             "Levers and button lamps need a USB-C charger with 20 V and 1.5 A (30 W or more).",
         ))),

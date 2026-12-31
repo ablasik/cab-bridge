@@ -164,7 +164,7 @@ impl Vehicles {
         if kit::wide_action(
             ui,
             Lucide::FilePenLine,
-            tr("Profile editor"),
+            tr("Vehicle editor"),
             kit::Button::Normal,
         )
         .clicked()
@@ -294,7 +294,7 @@ mod tests {
         assert!(own.window.query_by_label(OTHER).is_none());
         own.window.state_mut().nav.go(Page::Vehicles);
         own.window.run_steps(8);
-        own.click("Profile editor");
+        own.click("Vehicle editor");
         assert_eq!(own.window.state().nav.page, Page::Editor);
         assert_eq!(
             own.window.state().nav.edited.as_deref(),

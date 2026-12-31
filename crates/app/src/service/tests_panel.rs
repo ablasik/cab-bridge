@@ -213,7 +213,7 @@ impl Panel {
             (false, _) =>
             /* tr */
             {
-                "Write rejected. Check drive and connection."
+                "Write rejected. Check the motor and the connection."
             }
             (true, true) =>
             /* tr */
@@ -324,7 +324,7 @@ fn lever(ui: &mut Ui, side: Side, reading: Option<&Reading>, travel: Option<Trav
     ui.label(format!("{} {raw} · {temperature}", tr("Sensor")));
     ui.label(reading.map_or_else(none, |l| match l.fault {
         0 => status(l.status).to_owned(),
-        fault => format!("{} · {} {fault}", status(l.status), tr("Drive fault")),
+        fault => format!("{} · {} {fault}", status(l.status), tr("Motor fault")),
     }));
     if let Some(Travel { low, high }) = travel {
         let recorded = tr("Travel recorded");

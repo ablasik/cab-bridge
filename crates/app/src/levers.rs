@@ -326,7 +326,7 @@ impl Content for Levers {
         }
         self.drawn = pass;
         let Some(chosen) = Chosen::of(cx) else {
-            let hint = tr("This vehicle has no levers. Add them in the profile editor.");
+            let hint = tr("This vehicle has no levers. Add them in the vehicle editor.");
             kit::title(ui, tr("Levers"), Some(hint));
             return;
         };
