@@ -10,6 +10,9 @@ use core::net::Ipv4Addr;
 /// The limit for a whole request. The longest one is a force curve.
 pub const LIMIT: usize = 6 * 1024;
 const HEADERS: usize = 40;
+/// The largest form, the settings of eight levers, has about 60. Each field takes much more memory than the two bytes it needs in
+/// a request.
+const FIELDS: usize = 128;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Method {
@@ -48,11 +51,18 @@ pub enum Received {
     Bad,
 }
 
-fn fields(text: &[u8]) -> impl Iterator<Item = Field> {
-    form_urlencoded::parse(text).map(|(name, value)| Field {
-        name: name.into_owned(),
-        value: value.into_owned(),
-    })
+/// Adds the fields of a form. False when there are more than the server takes.
+fn add_fields(all: &mut Vec<Field>, text: &[u8]) -> bool {
+    for (name, value) in form_urlencoded::parse(text) {
+        if all.len() == FIELDS {
+            return false;
+        }
+        all.push(Field {
+            name: name.into_owned(),
+            value: value.into_owned(),
+        });
+    }
+    true
 }
 
 impl Request {
@@ -69,33 +79,44 @@ impl Request {
             Some("POST") => Method::Post,
             _ => return Received::Bad,
         };
-        let headers: Vec<Field> = head
-            .headers
-            .iter()
-            .map(|header| Field {
+        // Text only: what is none takes three times its length, once it is made into text.
+        let headers = head.headers.iter().map(|header| {
+            let value = core::str::from_utf8(header.value).ok()?;
+            Some(Field {
                 name: header.name.into(),
-                value: String::from_utf8_lossy(header.value).into_owned(),
+                value: value.into(),
             })
-            .collect();
+        });
+        let Some(headers) = headers.collect::<Option<Vec<_>>>() else {
+            return Received::Bad;
+        };
         let target = head.path.unwrap_or_default();
         let (path, query) = target.split_once('?').unwrap_or((target, ""));
         let mut request = Self {
             method,
             path: path.into(),
             headers,
-            fields: fields(query.as_bytes()).collect(),
+            fields: Vec::new(),
         };
+        if !add_fields(&mut request.fields, query.as_bytes()) {
+            return Received::Bad;
+        }
         let length = match request.header("Content-Length") {
             None => 0,
             Some(length) => match length.parse::<usize>() {
-                Ok(length) if length <= LIMIT => length,
-                Ok(_) | Err(_) => return Received::Bad,
+                Ok(length) => length,
+                Err(_) => return Received::Bad,
             },
         };
+        if start.saturating_add(length) > LIMIT {
+            return Received::Bad;
+        }
         let Some(body) = bytes.get(start..start + length) else {
             return Received::Part;
         };
-        request.fields.extend(fields(body));
+        if core::str::from_utf8(body).is_err() || !add_fields(&mut request.fields, body) {
+            return Received::Bad;
+        }
         Received::Whole(request)
     }
 
@@ -277,6 +298,47 @@ mod tests {
             whole("GET /?a=01&b=+1&c=1 HTTP/1.1\r\n\r\n").number("a"),
             None
         );
+    }
+
+    /// Thousands of them fit into a request and would take the whole memory of the Pico. Nobody has said a password yet.
+    #[test]
+    fn a_request_with_too_many_fields_is_refused() {
+        let post = |query: usize, body: usize| {
+            let (query, body) = ("a&".repeat(query), "a&".repeat(body));
+            let length = body.len();
+            format!("POST /?{query} HTTP/1.1\r\nContent-Length: {length}\r\n\r\n{body}")
+        };
+        for (query, body) in [(FIELDS + 1, 0), (0, FIELDS + 1), (FIELDS, 1), (2800, 3000)] {
+            let text = post(query, body);
+            let read = Request::read(text.as_bytes());
+            assert_eq!(read, Received::Bad, "{query} and {body}");
+        }
+        assert_eq!(whole(&post(FIELDS - 1, 1)).fields.len(), FIELDS);
+    }
+
+    /// Four visitors with a long head and a long body each took more memory than is free.
+    #[test]
+    fn the_head_and_the_body_share_one_limit() {
+        let post = |body: usize| {
+            let cookie = "x".repeat(LIMIT / 2);
+            format!("POST / HTTP/1.1\r\nCookie: {cookie}\r\nContent-Length: {body}\r\n\r\n")
+        };
+        let room = LIMIT - post(1000).len();
+        assert_eq!(Request::read(post(room).as_bytes()), Received::Part);
+        for body in [room + 1, usize::MAX] {
+            // Refused at once, before the body comes.
+            assert_eq!(Request::read(post(body).as_bytes()), Received::Bad);
+        }
+        whole(&(post(room) + &"x".repeat(room)));
+    }
+
+    #[test]
+    fn what_is_no_text_is_refused() {
+        let header = b"GET / HTTP/1.1\r\nCookie: \xFF\r\n\r\n";
+        let body = b"POST / HTTP/1.1\r\nContent-Length: 3\r\n\r\na=\xFF";
+        for bytes in [&header[..], &body[..]] {
+            assert_eq!(Request::read(bytes), Received::Bad);
+        }
     }
 
     #[test]

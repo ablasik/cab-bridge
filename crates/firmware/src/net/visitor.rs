@@ -1,7 +1,7 @@
 //! One connection to the web server.
 
 use super::{WEB_PORT, tcp_socket};
-use crate::http::{Ends, LIMIT, Received, Request, Response, Status};
+use crate::http::{Ends, Received, Request, Response, Status};
 use crate::time::{Duration, Instant, seconds, since};
 use alloc::borrow::Cow;
 use alloc::collections::VecDeque;
@@ -10,7 +10,7 @@ use smoltcp::iface::{SocketHandle, SocketSet};
 use smoltcp::socket::tcp::Socket;
 use smoltcp::wire::IpAddress;
 
-/// Somebody who says nothing, or takes nothing, makes room for others.
+/// Somebody who does not get to the end of the question, or takes nothing of the answer, makes room for others.
 const PATIENCE: Duration = seconds(8);
 
 enum Stage {
@@ -67,18 +67,19 @@ impl Visitor {
         if let Stage::Reading(got) = &mut self.stage
             && socket.can_recv()
         {
-            self.moved = now;
             let read = socket.recv(|bytes| {
                 got.extend_from_slice(bytes);
                 (bytes.len(), ())
             });
             let request = match Request::read(got) {
-                Received::Part if read.is_ok() && got.len() < 2 * LIMIT => return,
+                Received::Part if read.is_ok() => return,
                 Received::Part | Received::Bad => {
                     return self.answer(&Response::text(Status::BadRequest, ""));
                 }
                 Received::Whole(request) => request,
             };
+            // Only now: one byte at a time would keep the place for hours.
+            self.moved = now;
             self.stage = Stage::Asked(request);
         }
         self.send(socket, now);
