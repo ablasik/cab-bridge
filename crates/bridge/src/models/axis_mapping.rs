@@ -12,7 +12,7 @@ pub struct AxisMapping {
     pub role: Option<AxisRole>,
     pub output_min: f64,
     pub output_max: f64,
-    /// 0 = continuous
+    /// How many parts the range has. 0 = continuous
     pub steps: u32,
     /// The lever turns the other way. Stored stops belong to their labels already, so they do not need it.
     #[serde(default)]
@@ -105,11 +105,13 @@ impl AxisMapping {
 
     /// Place between two ends for a 0..1 position, by way of the neutral notch in the middle.
     fn travel(&self, normalized: f64, from: f64, to: f64) -> f64 {
+        // The neutral of the firmware lies half a step beside the middle: there a wide axis would never give zero.
+        if (normalized - 0.5).abs() < 0.6 / f64::from(AXIS_MAX) {
+            return self.neutral.unwrap_or_else(|| f64::midpoint(from, to));
+        }
         match self.neutral {
             Some(notch) if normalized < 0.5 => from + normalized * 2.0 * (notch - from),
             Some(notch) => notch + (normalized - 0.5) * 2.0 * (to - notch),
-            // The neutral of the firmware lies half a step beside the middle: there a wide axis would never give zero.
-            None if (normalized - 0.5).abs() < 0.6 / f64::from(AXIS_MAX) => f64::midpoint(from, to),
             None => from + normalized * (to - from),
         }
     }
@@ -151,11 +153,32 @@ impl AxisMapping {
         if self.is_labelled() {
             return self.step_value(self.step(normalized));
         }
-        let val = self.level(normalized);
-        if self.steps > 0 {
-            val.round()
-        } else {
-            (val * 1000.0).round() / 1000.0
+        (self.stepped(self.level(normalized)) * 1000.0).round() / 1000.0
+    }
+
+    /// The size of one step. None for a continuous lever.
+    fn step_size(&self) -> Option<f64> {
+        let range = (self.output_max - self.output_min).abs();
+        // The game takes whole numbers from a lever with few positions in a wide range.
+        (self.steps > 0).then(|| (range / f64::from(self.steps)).min(1.0))
+    }
+
+    /// Whether the lever gives whole numbers only.
+    pub fn is_whole(&self) -> bool {
+        self.step_size().is_some_and(|size| size >= 1.0)
+    }
+
+    /// The nearest step of a value. They count from the value without power, so neutral stays exactly that.
+    pub fn stepped(&self, value: f64) -> f64 {
+        match self.step_size() {
+            Some(size) if size >= 1.0 => value.round(),
+            Some(size) if size > 0.0 => {
+                let zero = self.power_off().unwrap_or(self.output_min);
+                let (min, max) = (self.output_min, self.output_max);
+                let step = zero + ((value - zero) / size).round() * size;
+                step.max(min.min(max)).min(max.max(min))
+            }
+            _ => value,
         }
     }
 
@@ -166,9 +189,9 @@ impl AxisMapping {
         {
             return label.clone();
         }
-        let val = self.level(normalized);
-        if self.steps > 0 {
-            format!("{}", val.round() as i64)
+        let val = self.stepped(self.level(normalized));
+        if self.is_whole() {
+            format!("{}", val as i64)
         } else {
             format!("{val:.1}")
         }
@@ -215,6 +238,37 @@ mod tests {
         let at = |raw: i32| a.output_value(f64::from(raw) / 16383.0);
         assert_eq!([8191, 8192].map(at), [0.0, 0.0]);
         assert!(at(8190) < 0.0 && at(8193) > 0.0);
+        // The same with a neutral of its own, where the lower half gives nothing.
+        (a.output_min, a.output_max, a.neutral) = (0.0, 43.0, Some(0.0));
+        let at = |raw: i32| a.output_value(f64::from(raw) / 16383.0);
+        assert_eq!([0, 8191, 8192].map(at), [0.0; 3]);
+        assert!(at(8193) > 0.0);
+    }
+
+    /// A combined lever from full braking to full power does not jump between its ends.
+    #[test]
+    fn the_steps_of_a_small_range_are_parts_of_it() {
+        let mut profile: ControllerProfile = serde_json::from_str(BUNDLED[0]).unwrap();
+        let a = &mut profile.axes[0];
+        a.mqtt_topic = "physics_input_general/drive_handle".into();
+        (a.role, a.neutral, a.off_below) = (None, None, None);
+        a.step_labels.clear();
+        a.step_values.clear();
+        let places = [0.0, 0.3, 0.5, 0.54, 0.7, 1.0];
+        for (min, max, steps, expected) in [
+            (-1.0, 1.0, 10, [-1.0, -0.4, 0.0, 0.0, 0.4, 1.0]),
+            // No step lies on neutral when they count from the end.
+            (-1.0, 1.0, 5, [-1.0, -0.4, 0.0, 0.0, 0.4, 1.0]),
+            (-1.0, 1.0, 2, [-1.0, 0.0, 0.0, 0.0, 0.0, 1.0]),
+            (0.0, 43.0, 43, [0.0, 13.0, 22.0, 23.0, 30.0, 43.0]),
+            (0.0, 43.0, 10, [0.0, 13.0, 22.0, 23.0, 30.0, 43.0]),
+            (1.0, 1.0, 4, [1.0; 6]),
+        ] {
+            (a.output_min, a.output_max, a.steps) = (min, max, steps);
+            assert_eq!(places.map(|n| a.output_value(n)), expected, "{steps}");
+        }
+        (a.output_min, a.output_max, a.steps) = (-1.0, 1.0, 10);
+        assert_eq!(a.compute_display_output(0.7), "0.4");
     }
 
     /// Profiles that players made before `neutral` was there say nothing about zero.

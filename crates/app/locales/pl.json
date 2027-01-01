@@ -522,6 +522,7 @@
     "Two levers have the same topic: {topic}": "Dwie dźwignie mają ten sam temat: {topic}",
     "Conflicting LED thresholds for {topic}": "Różne progi lampek dla tematu MQTT {topic}",
     "Two levers have the index {n}": "Dwie dźwignie mają indeks {n}",
+    "Lever '{name}' gives power in the middle of its travel: enter the value without power under Neutral": "Dźwignia „{name}” daje moc w połowie ruchu: w polu „Zero” wpisz wartość bez mocy",
     "Lever '{name}' has steps, but no position names": "Dźwignia „{name}” ma pozycje, ale nie ma ich nazw",
     "Screen control '{name}' is not valid: type '{type}' with {n} options": "Funkcja ekranu „{name}” jest błędna: typ „{type}”, liczba wartości: {n}",
     "'{name}' has no MQTT topic": "„{name}” nie ma tematu MQTT",

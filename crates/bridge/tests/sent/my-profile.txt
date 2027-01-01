@@ -4,14 +4,14 @@ The buzzer sounds for: none, none
 ## every place of every lever
 levers at rest: physics_input_general/drive_handle 0
 Throttle at 0: nothing
-Throttle at 2047: physics_input_general/drive_handle 5.373
-Throttle at 4095: physics_input_general/drive_handle 10.748
-Throttle at 6143: physics_input_general/drive_handle 16.123
-Throttle at 8191: physics_input_general/drive_handle 21.5
+Throttle at 2047: nothing
+Throttle at 4095: nothing
+Throttle at 6143: nothing
+Throttle at 8191: nothing
 Throttle at 8192: nothing
-Throttle at 10239: physics_input_general/drive_handle 26.874
-Throttle at 12287: physics_input_general/drive_handle 32.249
-Throttle at 14335: physics_input_general/drive_handle 37.625
+Throttle at 10239: physics_input_general/drive_handle 10.748
+Throttle at 12287: physics_input_general/drive_handle 21.499
+Throttle at 14335: physics_input_general/drive_handle 32.249
 Throttle at 16383: physics_input_general/drive_handle 43
 Throttle at rest: physics_input_general/drive_handle 0
 
