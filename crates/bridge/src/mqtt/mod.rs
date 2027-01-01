@@ -255,6 +255,8 @@ fn game_answered(s: &mut AppState) {
 
 /// Nobody knows what the game has now. It gets power only after the lever was at zero.
 pub(crate) fn connected(s: &mut AppState) {
+    // What the last session told about its levers is gone.
+    fit_levers(s);
     let profile = s.active_profile.as_ref();
     let buttons = profile.map_or_default(|p| &p.buttons[..]);
     let axes = profile.map_or_default(|p| &p.axes[..]);
@@ -3221,6 +3223,25 @@ mod tests {
         assert_eq!(s.mqtt_sent[BRAKE], 0.909);
         heard(&mut s, "lever/trainbrakeset/full".into(), b"");
         profile_counts(&mut s);
+        // Nor those of the last session, before the new one told anything.
+        told(&mut s, "lever/trainbrakeset/full", 9.0);
+        s.simulator_state.gauges.clear();
+        connected(&mut s);
+        profile_counts(&mut s);
+        // A profile may leave all of it to the game.
+        for axis in &mut s.active_profile.as_mut().unwrap().axes {
+            axis.service_end = None;
+        }
+        for (position, value) in [
+            ("low", -1.0),
+            ("high", 4.0),
+            ("running", 0.0),
+            ("full", 3.0),
+        ] {
+            told(&mut s, &format!("lever/trainbrakeset/{position}"), value);
+        }
+        read(&mut s, 8192, crate::models::axis_at(0.85), 0);
+        assert_eq!(s.mqtt_sent[BRAKE], 0.8);
     }
 
     /// Both sides of the lever have a scale of their own in the game.

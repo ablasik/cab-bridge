@@ -219,9 +219,9 @@ impl AxisMapping {
 
     /// Running and full service of a train brake without names for its steps: those of the game, else those of the profile.
     pub fn service(&self) -> Option<Service> {
-        let full = self.service_end?;
         let running = self.output_min;
-        Some(self.valve_service.unwrap_or(Service { running, full }))
+        let of_profile = || self.service_end.map(|full| Service { running, full });
+        self.valve_service.or_else(of_profile)
     }
 
     /// What to send to take the power away. None for a lever that gives no power.
