@@ -80,13 +80,8 @@ pub fn read_lever(
             ..only()
         };
     };
-    let output = match a.off_below {
-        None => travel(a.neutral, part, a.output_min, a.output_max),
-        Some(_) if raw <= AXIS_CENTER => a.output_min,
-        Some(zero) => zero + (part - 0.5) * 2.0 * (a.output_max - zero),
-    };
     Readout {
-        value: Some(decimal(a.shown(output), lang)),
+        value: Some(decimal(a.compute_display_output(part), lang)),
         ..only()
     }
 }
@@ -139,6 +134,21 @@ mod tests {
         assert_eq!(said(16383), ("100 %".into(), "Driving"));
         assert_eq!(said(0), ("100 %".into(), "Braking"));
         assert_eq!(said(-1), (String::new(), "Not calibrated"));
+    }
+
+    /// Also where it rests, half a step beside the middle.
+    #[test]
+    fn a_lever_shows_what_the_game_gets() {
+        let mut profile = impuls();
+        let a = &mut profile.axes[0];
+        for (neutral, max, steps) in [(None, 43.0, 43), (Some(2.6), 10.0, 10), (None, 1.0, 4)] {
+            (a.output_min, a.output_max, a.steps, a.neutral) = (0.0, max, steps, neutral);
+            for raw in [0, 4096, 8191, 8192, 12_287, 16_383] {
+                let shown = read_lever(Some(a), raw, false, Language::English).value;
+                let sent = a.output_value(place_on_axis(raw));
+                assert_eq!(shown.unwrap(), sent.to_string(), "{max} at {raw}");
+            }
+        }
     }
 
     #[test]

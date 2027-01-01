@@ -159,34 +159,28 @@ impl AxisMapping {
     /// The nearest value that the lever gives: whole numbers when the range has room for all positions, otherwise parts of it.
     /// They count from the value without power.
     fn rounded(&self, value: f64) -> f64 {
-        // Rounded up it would be power.
         if let Some(neutral) = self.neutral.filter(|n| super::same_value(*n, value)) {
             return neutral;
         }
-        let (min, max) = (self.output_min, self.output_max);
-        let (range, steps) = ((max - min).abs(), f64::from(self.steps));
-        if self.steps > 0 && steps <= range + 1.0 {
-            return value.round();
-        }
-        let value = if self.steps > 0 && range > 0.0 {
-            let zero = self.power_off().unwrap_or(min);
-            let size = range / steps;
-            let step = zero + ((value - zero) / size).round() * size;
-            step.max(min.min(max)).min(max.max(min))
-        } else {
+        let low = self.output_min.min(self.output_max);
+        let high = self.output_min.max(self.output_max);
+        let (first, last) = (low.ceil(), high.floor());
+        let steps = f64::from(self.steps);
+        let off = self.power_off();
+        let near = if self.steps == 0 || low >= high {
             value
-        };
-        (value * 1000.0).round() / 1000.0
-    }
-
-    /// A value of a lever without names for its positions, as the driver reads it.
-    pub fn shown(&self, value: f64) -> String {
-        if self.steps > 0 {
-            // Without the sign of a negative zero.
-            (self.rounded(value) + 0.0).to_string()
+        } else if steps <= last - first + 1.0 {
+            value.round().max(first).min(last)
         } else {
-            format!("{value:.1}")
-        }
+            let zero = off.unwrap_or(self.output_min);
+            let size = (high - low) / steps;
+            let step = zero + ((value - zero) / size).round() * size;
+            step.max(low).min(high)
+        };
+        let near = (near * 1000.0).round() / 1000.0;
+        // Rounded up, a value without power would be power.
+        off.filter(|off| value <= *off)
+            .map_or(near, |off| near.min(off))
     }
 
     pub fn compute_display_output(&self, normalized: f64) -> String {
@@ -195,7 +189,13 @@ impl AxisMapping {
         {
             return label.clone();
         }
-        self.shown(self.level(normalized))
+        let value = self.level(normalized);
+        if self.steps > 0 {
+            // Without the sign of a negative zero.
+            (self.rounded(value) + 0.0).to_string()
+        } else {
+            format!("{value:.1}")
+        }
     }
 }
 
@@ -265,6 +265,9 @@ mod tests {
             // As many steps as positions, the ends count too.
             (-1.0, 1.0, 3, [-1.0, 0.0, 0.0, 0.0, 0.0, 1.0]),
             (0.0, 8.0, 9, [0.0, 2.0, 4.0, 4.0, 6.0, 8.0]),
+            // Only one whole number lies in it, and no lever leaves its range.
+            (-0.5, 0.5, 2, [-0.5, 0.0, 0.0, 0.0, 0.0, 0.5]),
+            (0.0, 5.6, 6, [0.0, 2.0, 3.0, 3.0, 4.0, 5.0]),
             (0.0, 43.0, 43, [0.0, 13.0, 22.0, 23.0, 30.0, 43.0]),
             (0.0, 43.0, 10, [0.0, 13.0, 22.0, 23.0, 30.0, 43.0]),
             (1.0, 1.0, 4, [1.0; 6]),
@@ -286,14 +289,16 @@ mod tests {
         a.off_below = None;
         a.step_labels.clear();
         a.step_values.clear();
-        for neutral in [0.1, 0.3, 0.6667, 2.5] {
+        for neutral in [0.1, 0.3, 0.6667, 2.5, 2.6] {
             for steps in [0, 10, 100] {
                 (a.output_max, a.steps, a.neutral) = (10.0, steps, Some(neutral));
                 for min in [0.0, neutral] {
                     a.output_min = min;
                     let sent = |raw: i32| to_game(a.output_value(f64::from(raw) / 16383.0));
-                    let power = [0, 8191, 8192, 12_000].map(|raw| a.has_power(sent(raw)));
-                    assert_eq!(power, [false, false, false, true], "{neutral} {steps}");
+                    let power = |raw| a.has_power(sent(raw));
+                    assert!(!(0..=8192).any(power), "{neutral} {steps}");
+                    assert!(power(12_000), "{neutral} {steps}");
+                    assert_eq!(sent(8192), to_game(neutral));
                 }
             }
         }
