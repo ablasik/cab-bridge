@@ -602,3 +602,23 @@ fn a_button_panel_works_without_the_desk() {
         lever.low.unwrap().0.abs_diff(4000) < 40 && lever.high.unwrap().0.abs_diff(12_000) < 40
     );
 }
+
+/// No app holds the power back for a gamepad.
+#[test]
+fn a_gamepad_gets_no_power_after_a_restart_before_the_lever_was_at_zero() {
+    let mut panel = Whole::new(World::new(false));
+    panel.station.desk().config.gamepad = true;
+    panel.station.desk().save();
+    panel.world().pots[0] = 4095;
+    panel.restart();
+    for (pot, given) in [
+        (4095, Position::MIN),
+        (0, Position::MIN),
+        (4095, Position::MAX),
+    ] {
+        panel.world().pots[0] = pot;
+        panel.go(300);
+        let report = panel.world().gamepad.unwrap();
+        assert_eq!(report.axes[0], Some(given), "{pot}");
+    }
+}
