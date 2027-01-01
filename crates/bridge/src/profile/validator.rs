@@ -1,11 +1,11 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::error::{Doubt, Fault, Item};
-use crate::models::same_value;
 use crate::models::{
     AxisMapping, ButtonMapping, ControlType, ControllerProfile, DashboardGauge, LedMapping,
     MAX_AXES, MAX_BUTTONS, ManipulatorType,
 };
+use crate::models::{same_value, to_game};
 use crate::serial::menu::MAX_CONTROLS;
 
 #[derive(Debug, Clone, Default)]
@@ -103,6 +103,11 @@ impl ValidationResult {
             }
             if axis.drives() && axis.power_off().is_none() {
                 self.error(Fault::NoZero(name.clone()));
+            }
+            // A lever that rests in the middle would drive off.
+            let middle = to_game(axis.output_value(0.5));
+            if axis.neutral.is_none() && axis.off_below.is_none() && axis.has_power(middle) {
+                self.warning(Doubt::PowerInTheMiddle(name.clone()));
             }
             if !axis.step_values.is_empty() && axis.step_values.len() != axis.step_labels.len() {
                 self.error(Fault::StepValues(name.clone()));
@@ -305,6 +310,21 @@ mod tests {
         p.leds[1].mqtt_topic = p.leds[0].mqtt_topic.clone();
         p.leds[1].threshold = p.leds[0].threshold;
         assert_eq!(validate(&p).errors, []);
+    }
+
+    #[test]
+    fn a_drive_lever_with_power_in_the_middle_gets_a_warning() {
+        let doubts = |neutral, min| {
+            let json = include_str!("../../../../profiles/_template.json");
+            let mut p: ControllerProfile = serde_json::from_str(json).unwrap();
+            assert_eq!(validate(&p).warnings, [], "as the template has it");
+            (p.axes[0].neutral, p.axes[0].output_min) = (neutral, min);
+            validate(&p).warnings
+        };
+        let middle = Doubt::PowerInTheMiddle("Throttle".into());
+        assert_eq!(doubts(None, 0.0), [middle]);
+        assert_eq!(doubts(None, -43.0), []);
+        assert_eq!(doubts(Some(0.0), 0.0), []);
     }
 
     #[test]

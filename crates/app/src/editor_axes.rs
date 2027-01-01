@@ -28,6 +28,7 @@ struct Preset {
     max: f64,
     steps: u32,
     step_labels: &'static [&'static str],
+    neutral: Option<f64>,
 }
 
 const PRESETS: [Preset; 6] = [
@@ -39,6 +40,7 @@ const PRESETS: [Preset; 6] = [
         max: 43.0,
         steps: 43,
         step_labels: &[],
+        neutral: Some(0.0),
     },
     Preset {
         kind: ManipulatorType::Universal,
@@ -48,6 +50,7 @@ const PRESETS: [Preset; 6] = [
         max: 6.0,
         steps: 6,
         step_labels: &[],
+        neutral: None,
     },
     Preset {
         kind: ManipulatorType::Universal,
@@ -57,6 +60,7 @@ const PRESETS: [Preset; 6] = [
         max: 1.0,
         steps: 0,
         step_labels: &[],
+        neutral: None,
     },
     Preset {
         kind: ManipulatorType::Kombihebel,
@@ -66,6 +70,7 @@ const PRESETS: [Preset; 6] = [
         max: 1.0,
         steps: 0,
         step_labels: &[],
+        neutral: None,
     },
     Preset {
         kind: ManipulatorType::Stepped,
@@ -85,6 +90,7 @@ const PRESETS: [Preset; 6] = [
             /* tr */ "Re-apply",
             /* tr */ "Emergency",
         ],
+        neutral: None,
     },
     Preset {
         kind: ManipulatorType::Stepped,
@@ -107,6 +113,7 @@ const PRESETS: [Preset; 6] = [
             /* tr */ "Full Svc",
             /* tr */ "Emergency",
         ],
+        neutral: None,
     },
 ];
 
@@ -115,8 +122,8 @@ fn apply(axis: &mut AxisMapping, preset: &Preset) {
     axis.manipulator_type = preset.kind;
     (axis.output_min, axis.output_max, axis.steps) = (preset.min, preset.max, preset.steps);
     axis.step_labels = preset.step_labels.iter().map(|l| tr(l).into()).collect();
-    // They belong to the old range.
-    (axis.neutral, axis.off_below) = (None, None);
+    // The others belong to the old range.
+    (axis.neutral, axis.off_below) = (preset.neutral, None);
     axis.step_values.clear();
 }
 
@@ -270,4 +277,25 @@ fn fields(ui: &mut Ui, axis: &mut AxisMapping) {
         }
     });
     kit::checkbox(ui, tr("Inverted"), &mut axis.inverted);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The drive lever of a desk rests in the middle.
+    #[test]
+    fn no_preset_gives_power_at_neutral() {
+        for preset in &PRESETS {
+            let mut axis = new_axis(0);
+            apply(&mut axis, preset);
+            if preset.name == "Throttle" || preset.name == "Drive/Brake" {
+                axis.mqtt_topic = "physics_input_general/drive_handle".into();
+                let middle = axis.output_value(0.5);
+                assert_eq!(axis.power_off(), Some(middle), "{}", preset.label);
+            } else {
+                assert_eq!(axis.neutral, None, "{}", preset.label);
+            }
+        }
+    }
 }

@@ -13,7 +13,8 @@
             "outputMin": 0,
             "outputMax": 43,
             "steps": 0,
-            "inverted": false
+            "inverted": false,
+            "neutral": 0
         }
     ],
     "buttons": [

@@ -1,10 +1,7 @@
 //! What a lever says in the game, and which lever does what.
 
 use crate::i18n::Language;
-use crate::number::index;
 use cab_bridge::models::{AXIS_CENTER, AxisMapping, ControllerProfile, place_on_axis};
-
-use crate::lever::travel;
 
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Readout {
@@ -48,14 +45,12 @@ pub fn read_lever(
     }
     let part = place_on_axis(raw);
     if let Some(a) = axis.filter(|a| a.is_labelled()) {
-        let last = a.step_labels.len() - 1;
-        let at = index(round(travel(a.neutral, part, 0.0, last as f64)));
-        let at = at.min(last);
+        let at = a.step(part);
         return Readout {
             value: a.step_labels.get(at).cloned(),
             step: Some(Step {
                 at,
-                count: last + 1,
+                count: a.step_labels.len(),
             }),
             ..only()
         };
@@ -80,18 +75,8 @@ pub fn read_lever(
             ..only()
         };
     };
-    let output = match a.off_below {
-        None => travel(a.neutral, part, a.output_min, a.output_max),
-        Some(_) if raw <= AXIS_CENTER => a.output_min,
-        Some(zero) => zero + (part - 0.5) * 2.0 * (a.output_max - zero),
-    };
-    let value = if a.steps > 0 {
-        format!("{}", round(output))
-    } else {
-        decimal(format!("{output:.1}"), lang)
-    };
     Readout {
-        value: Some(value),
+        value: Some(decimal(a.compute_display_output(part), lang)),
         ..only()
     }
 }
@@ -144,6 +129,37 @@ mod tests {
         assert_eq!(said(16383), ("100 %".into(), "Driving"));
         assert_eq!(said(0), ("100 %".into(), "Braking"));
         assert_eq!(said(-1), (String::new(), "Not calibrated"));
+    }
+
+    /// Also where it rests, half a step beside the middle.
+    #[test]
+    fn a_lever_shows_what_the_game_gets() {
+        let mut profile = impuls();
+        let a = &mut profile.axes[0];
+        for (neutral, max, steps) in [(None, 43.0, 43), (Some(2.6), 10.0, 10), (None, 1.0, 4)] {
+            (a.output_min, a.output_max, a.steps, a.neutral) = (0.0, max, steps, neutral);
+            for raw in [0, 4096, 8191, 8192, 12_287, 16_383] {
+                let shown = read_lever(Some(a), raw, false, Language::English).value;
+                let sent = a.output_value(place_on_axis(raw));
+                assert_eq!(shown.unwrap(), sent.to_string(), "{max} at {raw}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_position_has_the_name_that_the_desk_shows() {
+        let mut profile = impuls();
+        let brake = &mut profile.axes[1];
+        for raw in [0, 4096, 8191, 8192, 16_383] {
+            let shown = read_lever(Some(brake), raw, false, Language::English).value;
+            let desk = brake.compute_display_output(place_on_axis(raw));
+            assert_eq!(shown, Some(desk), "{raw}");
+        }
+        // One name is not a name for each position.
+        brake.step_labels.truncate(1);
+        (brake.output_min, brake.output_max, brake.steps) = (0.0, 8.0, 8);
+        let shown = read_lever(Some(brake), 16_383, false, Language::English).value;
+        assert_eq!(shown.as_deref(), Some("8"));
     }
 
     #[test]

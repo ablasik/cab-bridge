@@ -263,6 +263,8 @@ pub enum Doubt {
     NoStepLabels(String),
     #[error("No lever has the role 'drive', so nothing holds the power back")]
     NoDrive,
+    #[error("Axis '{0}' gives power in the middle of its travel, because it has no 'neutral'")]
+    PowerInTheMiddle(String),
     #[error("'{0}' has no MQTT topic")]
     NoTopic(String),
     #[error("'{name}' needs a full MQTT topic (category/field), found '{topic}'")]
