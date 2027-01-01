@@ -8,7 +8,9 @@ use cab_bridge::models::same_value;
 
 use crate::damage::Random;
 use crate::desk::{Desk, memory};
-use crate::scenarios::{BRAKE, CAB, HANDLE, LIGHTS, MAIN_SWITCH, STOP, World, select_cab, world};
+use crate::scenarios::{
+    BRAKE, CAB, HANDLE, LIGHTS, MAIN_SWITCH, STOP, World, at_neutral, select_cab, world,
+};
 use crate::{sleep, wait};
 
 /// Long enough for a computer that is busy with something else. What it really takes is in the report.
@@ -192,7 +194,7 @@ impl Soak {
         sleep(ms);
         self.all_released();
         self.drive(0.0);
-        sleep(200);
+        at_neutral(&mut self.w.desk, &self.w.app);
         self.w.game.forbid(None);
         self.power();
     }
@@ -382,7 +384,7 @@ impl Soak {
         // On a busy computer it may have counted.
         if !self.w.app.state().drive_held.is_empty() {
             self.drive(0.0);
-            sleep(200);
+            at_neutral(&mut self.w.desk, &self.w.app);
         }
         self.drive(place);
         format!("gap of {ms} ms")
@@ -448,7 +450,7 @@ impl Soak {
             self.connect();
             // The game has 0 already, so wait until the lever is there too.
             self.drive(0.0);
-            sleep(200);
+            at_neutral(&mut self.w.desk, &self.w.app);
         }
         format!("main switch on the screen, disconnected in it: {cut}")
     }
