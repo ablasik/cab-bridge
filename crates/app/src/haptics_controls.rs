@@ -53,8 +53,8 @@ pub fn field(
 }
 
 fn parsed(text: &str, range: RangeInclusive<i32>) -> Option<i32> {
-    let number: f64 = text.trim().replace(',', ".").parse().ok()?;
+    let number = kit::typed_number(text)?;
     let hundredths = (number * 100.0).round();
     let (min, max) = (f64::from(*range.start()), f64::from(*range.end()));
-    (number.is_finite() && min <= max).then(|| whole(hundredths.clamp(min, max)))
+    (min <= max).then(|| whole(hundredths.clamp(min, max)))
 }
