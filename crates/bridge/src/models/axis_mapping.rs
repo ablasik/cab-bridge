@@ -344,11 +344,16 @@ impl AxisMapping {
         let (low, high) = (from.min(self.output_max), from.max(self.output_max));
         let positions = high.floor() - low.ceil() + 1.0;
         let steps = f64::from(self.steps);
+        // The steps belong to the range of the profile. The game counts positions.
+        let told = self
+            .reported
+            .as_ref()
+            .is_some_and(|r| r.output_max.is_some());
         let off = self.power_off();
         // The places of a valve are its steps already.
         let mut near = if self.steps == 0 || low >= high || self.service().is_some() {
             value
-        } else if steps <= positions {
+        } else if steps <= positions || told {
             value.round().max(low).min(high)
         } else {
             let zero = off.unwrap_or(from);

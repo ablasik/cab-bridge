@@ -574,13 +574,13 @@ The data folder stands under [Folders and commands](#folders-and-commands). To b
 
 [MaSzyna](9-maszyna.mdx) reports the levers of the cab, so one profile fits many vehicles. `reported` of an axis names the topics:
 
-| Field       | What it is                                                                 |
-| ----------- | -------------------------------------------------------------------------- |
-| `outputMax` | the highest position of the lever. It takes the place of `outputMax`       |
-| `neutral`   | the last position without power. It takes the place of `neutral`           |
-| `present`   | any topic that has a value only while the cab has this lever               |
-| `emergency` | the topics `position`, `low` and `high`, see below                         |
-| `valve`     | the topics `low`, `high`, `running` and `full` of a brake valve, see below |
+| Field       | What it is                                                                                                              |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `outputMax` | the highest position of the lever. It takes the place of `outputMax`. With `steps` the lever gives whole positions then |
+| `neutral`   | the last position without power. It takes the place of `neutral`                                                        |
+| `present`   | any topic that has a value only while the cab has this lever                                                            |
+| `emergency` | the topics `position`, `low` and `high`, see below                                                                      |
+| `valve`     | the topics `low`, `high`, `running` and `full` of a brake valve, see below                                              |
 
 In some vehicles the lowest position of the lever is the emergency brake. The game names it on the topic `position`, and its range on `low` and `high`. There full braking stops one position earlier, and only the emergency brake behind the ridge or its button goes further. A vehicle without such an end has no value on `position` and gets the whole range.
 

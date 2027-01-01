@@ -111,7 +111,9 @@ impl ValidationResult {
             }
             // A lever that rests in the middle would drive off.
             let middle = to_game(axis.output_value(0.5));
-            if axis.neutral.is_none() && axis.off_below.is_none() && axis.has_power(middle) {
+            let told = axis.reported.as_ref().is_some_and(|r| r.neutral.is_some());
+            let zero = axis.neutral.is_some() || axis.off_below.is_some() || told;
+            if !zero && axis.has_power(middle) {
                 self.warning(Doubt::PowerInTheMiddle(name.clone()));
             }
             if !axis.step_values.is_empty() && axis.step_values.len() != axis.step_labels.len() {
@@ -349,6 +351,11 @@ mod tests {
         assert_eq!(doubts(None, 0.0), [middle]);
         assert_eq!(doubts(None, -43.0), []);
         assert_eq!(doubts(Some(0.0), 0.0), []);
+        // The game tells where its neutral is, and holds the lever until then.
+        let json = include_str!("../../../../profiles/maszyna-eu07-desk.json");
+        let mut p: ControllerProfile = serde_json::from_str(json).unwrap();
+        p.axes[0].neutral = None;
+        assert_eq!(validate(&p).warnings, []);
     }
 
     #[test]

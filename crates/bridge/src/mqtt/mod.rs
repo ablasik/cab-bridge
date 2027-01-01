@@ -3026,6 +3026,10 @@ mod tests {
         told(&mut s, NO_POWER, 0.0);
         assert_eq!(drive(&mut s, 16383), 0.0, "in power when the game told");
         assert_eq!([8192, 16383].map(|l| drive(&mut s, l)), [0.0, 28.0]);
+        // Fewer positions than the profile has steps, and no lever stands between two of them.
+        for lever in (8192..16383).step_by(97) {
+            assert_eq!(drive(&mut s, lever).fract(), 0.0, "{lever}");
+        }
         // Another vehicle. The same again changes nothing.
         told(&mut s, HIGH, 43.0);
         assert_eq!(drive(&mut s, 16383), 0.0);
