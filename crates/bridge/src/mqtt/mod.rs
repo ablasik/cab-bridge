@@ -224,6 +224,15 @@ fn fit_levers(s: &mut AppState) {
         if (another || !axis.is_there(values)) && axis.power_off().is_some() {
             s.drive_held.insert(axis.mqtt_topic.clone());
         }
+        // The brake was let go of before the game told where running is. Later it may be the valve of another vehicle.
+        if let Some(valve) = axis.valve_service
+            && let Some(release) = s.sent_releases.get(&axis.mqtt_topic)
+            && release.at.elapsed() < RESEND
+            && !same_in_game(release.value, valve.running)
+        {
+            let topic = axis.mqtt_topic.clone();
+            s.unsent_releases.insert(topic, valve.running);
+        }
     }
 }
 
@@ -3242,6 +3251,43 @@ mod tests {
         }
         read(&mut s, 8192, crate::models::axis_at(0.85), 0);
         assert_eq!(s.mqtt_sent[BRAKE], 0.8);
+    }
+
+    /// Without a brake lever nothing else would correct the position. Later it would let go of the brake of another vehicle.
+    #[test]
+    fn a_brake_let_go_of_before_the_valve_is_known_goes_to_its_running_position() {
+        const BRAKE: &str = "command/trainbrakeset";
+        for late in [false, true] {
+            let (mut s, mut connection) = playing("maszyna-unit-desk");
+            read(&mut s, 8192, -1, 1 << 9);
+            s.simulator_state.gauges.clear();
+            connected(&mut s);
+            read(&mut s, 8192, -1, 0);
+            assert_eq!(last_sent(&mut connection, BRAKE), Some(0.25));
+            // No test waits, and none depends on how fast the computer is.
+            let now = Instant::now();
+            s.sent_releases.get_mut(BRAKE).unwrap().at = if late {
+                now.checked_sub(RESEND).unwrap()
+            } else {
+                now + Duration::from_mins(1)
+            };
+            for (position, value) in [
+                ("low", -1.0),
+                ("high", 4.0),
+                ("running", 0.0),
+                ("full", 3.0),
+            ] {
+                told(&mut s, &format!("lever/trainbrakeset/{position}"), value);
+            }
+            read(&mut s, 8192, -1, 0);
+            let sent = last_sent(&mut connection, BRAKE);
+            assert_eq!(sent, (!late).then_some(0.2));
+            read(&mut s, 8192, -1, 0);
+            assert_eq!(last_sent(&mut connection, BRAKE), None);
+            // The emergency brake still works, and counts more than the release.
+            read(&mut s, 8192, -1, 1 << 9);
+            assert_eq!(last_sent(&mut connection, BRAKE), Some(1.0));
+        }
     }
 
     /// Both sides of the lever have a scale of their own in the game.
