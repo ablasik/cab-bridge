@@ -2,7 +2,7 @@
 
 use crate::buttons::Buttons;
 use crate::config::LEVERS;
-use crate::lever::{Position, Raw};
+use crate::lever::{LeverConfig, Position, Raw};
 use crate::module::{ModuleId, ModuleSet};
 use crate::motor::MotorView;
 use crate::protocol::Line;
@@ -155,6 +155,8 @@ impl Default for InputState {
 #[derive(Debug, Clone, Copy)]
 pub struct GamepadReport {
     sent: Option<Gamepad>,
+    /// The zero where each lever was since the start, so that it may give power. Other settings of the lever move it.
+    free: [Option<Position>; LEVERS],
 }
 
 /// What a report says.
@@ -168,14 +170,29 @@ impl Default for GamepadReport {
     fn default() -> Self {
         Self {
             sent: Some(Gamepad::default()),
+            free: [None; LEVERS],
         }
     }
 }
 
 impl GamepadReport {
-    /// The PC went away and knows nothing any more: the next report goes out whatever it says.
+    /// The PC went away and knows nothing any more: the next report goes out whatever it says, but without power.
     pub const fn forget(&mut self) {
         self.sent = None;
+        self.free = [None; LEVERS];
+    }
+
+    /// No app holds the power back here, so a drive lever stays at its zero until it was there. So does one without a
+    /// position: the middle of the gamepad would be half the power.
+    pub fn hold(&mut self, mut axes: Axes, levers: &[Option<LeverConfig>; LEVERS]) -> Axes {
+        for ((axis, free), lever) in axes.iter_mut().zip(&mut self.free).zip(levers) {
+            let zero = lever.as_ref().and_then(LeverConfig::zero);
+            *free = zero.filter(|zero| axis.is_some_and(|at| *free == Some(*zero) || at <= *zero));
+            if free.is_none() {
+                *axis = zero.or(*axis);
+            }
+        }
+        axes
     }
 
     pub fn due(&mut self, new: Gamepad, ready: bool) -> bool {
@@ -191,6 +208,7 @@ impl GamepadReport {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::lever::{LeverKind, Source};
 
     #[test]
     fn a_report_the_pc_is_not_ready_for_is_not_lost() {
@@ -202,5 +220,65 @@ mod tests {
         assert!(!pad.due(now, false) && pad.due(now, true));
         pad.forget();
         assert!(!pad.due(now, false) && pad.due(now, true) && !pad.due(now, true));
+    }
+
+    #[test]
+    fn a_lever_gives_the_gamepad_no_power_before_it_was_at_zero() {
+        let lever = |kind, neutral: Option<u16>| LeverConfig {
+            low: Some(Raw(2500)),
+            neutral: neutral.map(Raw),
+            high: Some(Raw(1590)),
+            ..LeverConfig::new(Source::Angle, kind)
+        };
+        let drive = lever(LeverKind::Drive, Some(2045));
+        let straight = lever(LeverKind::Drive, None);
+        let brake = lever(LeverKind::Brake, None);
+        let (min, zero, max) = (Position::MIN, Position::NEUTRAL, Position::MAX);
+        let mut pad = GamepadReport::default();
+        let mut given = |positions: [Option<Position>; 3]| {
+            let mut axes: Axes = [None; AXES];
+            let mut levers = [None; LEVERS];
+            axes[..3].copy_from_slice(&positions);
+            levers[..3].copy_from_slice(&[Some(drive), Some(straight), Some(brake)]);
+            let held = pad.hold(axes, &levers);
+            [held[0], held[1], held[2]]
+        };
+        // The start, also before the first reading.
+        let at_rest = [Some(zero), Some(min), Some(max)];
+        assert_eq!(given([None, None, Some(max)]), at_rest);
+        assert_eq!(given([Some(max); 3]), at_rest);
+        // The middle is half the power of a lever without a neutral point.
+        assert_eq!(given([Some(zero); 3]), [Some(zero), Some(min), Some(zero)]);
+        assert_eq!(
+            given([Some(max), Some(min), None]),
+            [Some(max), Some(min), None]
+        );
+        assert_eq!(given([Some(max); 3]), [Some(max); 3]);
+        // A lever that loses its position starts again.
+        assert_eq!(given([None, None, Some(max)]), at_rest);
+        assert_eq!(given([Some(max); 3]), at_rest);
+        // The brake half of a combined lever works at once.
+        assert_eq!(given([Some(min); 3]), [Some(min); 3]);
+        assert_eq!(given([Some(max); 3]), [Some(max); 3]);
+        // For a PC that was away every lever starts again, and so does one with other settings.
+        let first = |pad: &mut GamepadReport, lever: LeverConfig, at| {
+            let mut axes: Axes = [None; AXES];
+            axes[0] = Some(at);
+            let mut levers = [None; LEVERS];
+            levers[0] = Some(lever);
+            pad.hold(axes, &levers)[0]
+        };
+        pad.forget();
+        assert_eq!(first(&mut pad, drive, max), Some(zero));
+        assert_eq!(first(&mut pad, drive, zero), Some(zero));
+        assert_eq!(first(&mut pad, straight, zero), Some(min));
+        assert_eq!(first(&mut pad, straight, min), Some(min));
+        assert_eq!(first(&mut pad, straight, zero), Some(zero));
+        let reset = LeverConfig {
+            high: None,
+            ..straight
+        };
+        assert_eq!(first(&mut pad, reset, zero), Some(zero));
+        assert_eq!(first(&mut pad, straight, zero), Some(min));
     }
 }

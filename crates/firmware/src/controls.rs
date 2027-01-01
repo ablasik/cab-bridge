@@ -397,14 +397,14 @@ impl<H: Hardware, W: MotorWires> Controls<H, W> {
         self.health.levers = self.levers.map(|lever| lever.watch());
         self.field.hardware.send_frame(&state.frame);
         if self.with_gamepad {
-            let report = Gamepad {
-                axes: state.axes,
-                buttons: pressed,
-            };
             let port = self.field.hardware.gamepad();
             if port == GamepadPort::Away {
                 self.gamepad.forget();
             }
+            let report = Gamepad {
+                axes: self.gamepad.hold(state.axes, &wishes.levers),
+                buttons: pressed,
+            };
             if self.gamepad.due(report, port == GamepadPort::Ready) {
                 self.field.hardware.send_gamepad(&report);
             }

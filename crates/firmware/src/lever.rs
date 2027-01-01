@@ -438,6 +438,12 @@ impl LeverConfig {
         self.travel().is_some()
     }
 
+    /// What a calibrated drive lever gives without power. One without a neutral point drives from end to end.
+    pub fn zero(&self) -> Option<Position> {
+        let drives = self.kind == LeverKind::Drive && self.calibrated();
+        drives.then(|| self.neutral.map_or(Position::MIN, |_| self.rest()))
+    }
+
     /// Nothing without a usable calibration.
     pub fn position(&self, raw: Raw) -> Option<Position> {
         let travel = self.travel()?;
