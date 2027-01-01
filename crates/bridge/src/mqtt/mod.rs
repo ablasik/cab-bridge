@@ -401,7 +401,7 @@ pub fn publish(s: &mut AppState, controls: &ControllerState) {
                 s.unheard.remove(&output.topic);
                 s.unsent_releases.remove(&output.topic);
                 s.sent_releases.remove(&output.topic);
-                if !output.is_axis && !output.pressed {
+                if !output.is_axis && !output.pressed && !output.emergency {
                     let release = SentRelease::now(output.value.into());
                     s.sent_releases.insert(output.topic.clone(), release);
                 }
@@ -510,9 +510,15 @@ fn send_later(s: &mut AppState) {
     }
     for (topic, value) in std::mem::take(&mut s.unsent_releases) {
         let profile = s.active_profile.as_ref();
-        // It may come from another vehicle, whose zero can be power here.
+        // It may come from another vehicle, whose zero can be power here. Only what a button here lets go with stays as it is.
+        let let_go = profile.is_some_and(|p| {
+            let mut buttons = p.buttons.iter();
+            !p.has_power(&topic, to_game(value))
+                && buttons
+                    .any(|b| b.topics().any(|t| *t == topic) && same_value(b.value_off, value))
+        });
         if let Some(off) = profile.and_then(|p| p.power_off(&topic)) {
-            switch_off(s, &topic, off);
+            switch_off(s, &topic, if let_go { value } else { off });
         } else if release(s, &topic, value)
             && let Some(sent) = s.mqtt_sent.get_mut(&topic)
         {
@@ -1802,6 +1808,43 @@ mod tests {
         connected(&mut s);
         read(&mut s, -1, 0, 0);
         assert_eq!(last_sent(&mut connection, &topic), None);
+    }
+
+    /// The same when the end of the lever was the brake: what was kept for it is no release.
+    #[test]
+    fn a_brake_kept_for_a_dead_lever_does_not_come_back_with_the_vehicle() {
+        for name in ["eu07-desk", "ep08-desk", "cd163-desk", "en57-desk"] {
+            let (mut s, mut connection) = playing(name);
+            let (topic, on) = emergency_of(s.active_profile.as_ref().unwrap());
+            read(&mut s, 8192, 16383, 0);
+            link_lost(&mut s);
+            read(&mut s, 8192, -1, 0);
+            last_sent(&mut connection, &topic);
+            connected(&mut s);
+            read(&mut s, 8192, -1, 0);
+            assert_eq!(last_sent(&mut connection, &topic), Some(on), "{name}");
+            let app = vehicle_chosen_again(s);
+            let (next, mut connection) = playing(name);
+            let mut s = app.lock();
+            s.mqtt_client = next.mqtt_client;
+            connected(&mut s);
+            read(&mut s, 8192, -1, 0);
+            assert_eq!(last_sent(&mut connection, &topic), None, "{name}");
+        }
+    }
+
+    /// Let go of means full brake there, and the zero of the lever would be neutral.
+    #[test]
+    fn a_repeated_release_on_the_topic_of_the_drive_lever_keeps_its_value() {
+        let (mut s, mut connection) = playing("elf-desk");
+        let (topic, _) = emergency_of(s.active_profile.as_ref().unwrap());
+        for buttons in [0, 1 << 9, 0] {
+            read(&mut s, -1, 0, buttons);
+        }
+        assert_eq!(last_sent(&mut connection, &topic), Some(1.0));
+        connected(&mut s);
+        read(&mut s, -1, 0, 0);
+        assert_eq!(last_sent(&mut connection, &topic), Some(1.0));
     }
 
     /// Nobody pressed the button: the brake came from the lever.
