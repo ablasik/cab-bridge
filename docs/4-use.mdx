@@ -291,6 +291,14 @@ brake again and let go of it. On EU07, EP08, ČD 163 and EN57 the end of the bra
 with an emergency brake, release it in the game with the keyboard. CabBridge still sends it with the next connect or change of cab, until
 you choose the vehicle again.
 
+When you choose the vehicle again with the emergency brake on, letting go of it still releases it in the game, also before the game is connected again.
+
+When the connection to the game breaks, CabBridge does not know whether the game heard the last seconds. So it lets go once more of what you
+let go of in that time: the horn or the emergency brake does not stay on in a game that only hung. This happens however long the break was, so it also lets go of an emergency brake that you pulled in the game meanwhile: pull it again. It repeats no press. A switch or a choice
+on the screen that the game did not take counts as not pressed, so press it again. Only switching a cruise control off is done later by itself.
+
+A brake lever that loses its position at its end keeps the emergency brake on. To release it, pull the emergency brake with its button and let go of it.
+
 What was pressed on the desk during such a break, or while the app hung, is not done later. A press in a shorter gap is done later. Only an
 emergency brake that the app finds in the waiting data is sent late, for half a second.
 

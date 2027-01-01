@@ -28,6 +28,8 @@ pub fn set_game(id: &str, app: &Bridge) -> Result<Option<ControllerProfile>> {
     mqtt::link_lost(&mut s);
     // The next game does not know their topics.
     s.unsent_releases.clear();
+    s.sent_releases.clear();
+    s.mqtt_sent.clear();
     // Holds until the restart below: a frame in between must not reach the old game with the new vehicle.
     s.mqtt_connected = false;
     s.stepped_last_step.clear();
@@ -45,4 +47,41 @@ pub fn set_game(id: &str, app: &Bridge) -> Result<Option<ControllerProfile>> {
     drop(s);
     mqtt::restart(app);
     Ok(active)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::settings::BridgeMode;
+    use crate::state::AppState;
+
+    /// Another game can use the same topics, but it never got the brake or the release.
+    #[test]
+    fn the_next_game_hears_nothing_of_the_last_one() {
+        let root = std::env::temp_dir().join(format!("cabbridge-game-{}", std::process::id()));
+        let profiles = concat!(env!("CARGO_MANIFEST_DIR"), "/../../profiles");
+        let json = include_str!("../../../../profiles/impuls2-desk.json");
+        let brake = "physics_input_impuls/emergency_brake_bt";
+        let mut s = AppState {
+            settings_dir: root.clone(),
+            profile_dirs: profile::ProfileDirs {
+                user: root.clone(),
+                bundled: profiles.into(),
+            },
+            active_profile: serde_json::from_str(json).unwrap(),
+            bridge_mode: BridgeMode::Disabled,
+            ..Default::default()
+        };
+        s.user_settings
+            .set_last_vehicle("simrail", Some("impuls2-desk".into()));
+        s.game.id = "other".into();
+        s.mqtt_sent.insert(brake.into(), 1.0);
+        let release = crate::state::SentRelease::now(-1.0);
+        s.sent_releases.insert(brake.into(), release);
+        let app = Bridge::new(s);
+        assert!(set_game("simrail", &app).unwrap().is_some());
+        let s = app.lock();
+        assert!(s.mqtt_sent.is_empty() && s.sent_releases.is_empty());
+        drop(std::fs::remove_dir_all(&root));
+    }
 }
