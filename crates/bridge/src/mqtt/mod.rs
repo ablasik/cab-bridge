@@ -503,6 +503,11 @@ fn switch_off(s: &mut AppState, topic: &str, off: f64) {
     }
 }
 
+/// Whether the game gets the same command for both values.
+fn same_in_game(a: f64, b: f64) -> bool {
+    same_value(to_game(a).into(), to_game(b).into())
+}
+
 /// What the game did not take before. Not only with a frame: the desk may be gone.
 fn send_later(s: &mut AppState) {
     if !s.mqtt_connected {
@@ -516,7 +521,8 @@ fn send_later(s: &mut AppState) {
             !p.has_power(&topic, to_game(value))
                 && buttons.any(|b| {
                     b.topics().any(|t| *t == topic)
-                        && same_value(to_game(b.value_off).into(), to_game(value).into())
+                        && (same_in_game(b.value_off, value)
+                            || b.extra.rest.is_some_and(|rest| same_in_game(rest, value)))
                 })
         });
         if let Some(off) = profile.and_then(|p| p.power_off(&topic)) {
@@ -592,7 +598,7 @@ fn give(s: &mut AppState, topic: &str, value: f64) -> bool {
     let sent = send(s, topic, value);
     if sent {
         remember(&mut s.given_power, topic, power);
-    } else if off == Some(value) && !topic.is_empty() {
+    } else if off.is_some_and(|off| same_in_game(off, value)) && !topic.is_empty() {
         s.unsent_releases.insert(topic.to_owned(), value);
     }
     sent
@@ -1863,6 +1869,40 @@ mod tests {
         assert_eq!(last_sent(&mut connection, &topic), Some(-0.1));
         connected(&mut s);
         assert_eq!(last_sent(&mut connection, &topic), Some(-0.1));
+    }
+
+    /// A switch lets go with a value of its own.
+    #[test]
+    fn the_repeated_rest_of_a_switch_on_the_topic_of_the_drive_lever_keeps_its_value() {
+        let (mut s, mut connection) = playing("impuls2-desk");
+        let profile = s.active_profile.as_mut().unwrap();
+        let topic = profile.axes[0].mqtt_topic.clone();
+        let switch = profile.buttons.iter_mut().find(|b| b.index == 37).unwrap();
+        switch.mqtt_topic.clone_from(&topic);
+        (switch.value_on, switch.value_off, switch.extra.rest) = (-1.0, 0.0, Some(-0.5));
+        for buttons in [0, 1 << 37, 0] {
+            read(&mut s, -1, 0, buttons);
+        }
+        assert_eq!(last_sent(&mut connection, &topic), Some(-0.5));
+        connected(&mut s);
+        assert_eq!(last_sent(&mut connection, &topic), Some(-0.5));
+    }
+
+    /// The lever counts its zero up from its lowest value, and the sum is not exactly the number in the profile.
+    #[test]
+    fn a_refused_power_off_goes_out_later_despite_the_rounding() {
+        let (mut s, mut connection) = playing("impuls2-desk");
+        let lever = &mut s.active_profile.as_mut().unwrap().axes[0];
+        (lever.output_min, lever.output_max, lever.neutral) = (0.14, 2.14, Some(1.0));
+        lever.step_labels = ["Brake", "Off", "Power"].map(String::from).into();
+        assert_ne!(lever.power_off(), Some(1.14));
+        let topic = lever.mqtt_topic.clone();
+        read(&mut s, -1, 0, 0);
+        fill(&s);
+        assert!(!send_from_screen(&mut s, &topic, 1.14));
+        last_sent(&mut connection, &topic);
+        send_later(&mut s);
+        assert_eq!(last_sent(&mut connection, &topic), Some(1.14));
     }
 
     /// Its zero would let go of the brake that the lost lever gave.
