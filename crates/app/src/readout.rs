@@ -139,7 +139,9 @@ mod tests {
         let mut profile = impuls();
         let a = &mut profile.axes[0];
         for (neutral, max, steps) in [(None, 43.0, 43), (Some(2.6), 10.0, 10), (None, 1.0, 4)] {
-            (a.output_min, a.output_max, a.steps, a.neutral) = (0.0, max, steps, neutral);
+            // One with its neutral higher up also brakes, and shows how far it is from there.
+            a.output_min = neutral.unwrap_or(0.0);
+            (a.output_max, a.steps, a.neutral) = (max, steps, neutral);
             for raw in [0, 4096, 8191, 8192, 12_287, 16_383] {
                 let shown = read_lever(Some(a), raw, false, Language::English).value;
                 let sent = a.output_value(place_on_axis(raw));

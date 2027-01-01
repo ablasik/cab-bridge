@@ -339,17 +339,19 @@ impl AxisMapping {
         if let Some(neutral) = self.neutral.filter(|n| super::same_value(*n, value)) {
             return neutral;
         }
-        let low = self.output_min.min(self.output_max);
-        let high = self.output_min.max(self.output_max);
+        // Below full service lies the emergency brake, which is no step.
+        let from = self.full_service.unwrap_or(self.output_min);
+        let (low, high) = (from.min(self.output_max), from.max(self.output_max));
         let positions = high.floor() - low.ceil() + 1.0;
         let steps = f64::from(self.steps);
         let off = self.power_off();
-        let mut near = if self.steps == 0 || low >= high {
+        // The places of a valve are its steps already.
+        let mut near = if self.steps == 0 || low >= high || self.service().is_some() {
             value
         } else if steps <= positions {
             value.round().max(low).min(high)
         } else {
-            let zero = off.unwrap_or(self.output_min);
+            let zero = off.unwrap_or(from);
             let size = (high - low) / steps;
             let step = zero + ((value - zero) / size).round() * size;
             step.max(low).min(high)
@@ -466,6 +468,31 @@ mod tests {
         assert_eq!(a.compute_display_output(0.7), "0.4");
         (a.output_min, a.steps) = (0.0, 4);
         assert_eq!(a.compute_display_output(0.25), "0.25");
+    }
+
+    /// Full braking and full service lie close to the emergency brake.
+    #[test]
+    fn steps_do_not_round_a_lever_into_the_emergency_brake() {
+        let json = include_str!("../../../../profiles/maszyna-unit-desk.json");
+        let mut profile: ControllerProfile = serde_json::from_str(json).unwrap();
+        for steps in [0, 1, 2, 3, 10, 20] {
+            let drive = &mut profile.axes[0];
+            (drive.output_min, drive.output_max, drive.steps) = (0.0, 1.0, steps);
+            (drive.neutral, drive.full_service) = (Some(0.5), Some(0.05));
+            for raw in (0..=16_383).step_by(13) {
+                let sent = drive.output_value(f64::from(raw) / 16383.0);
+                assert!(sent >= 0.05, "{sent} at {raw}, {steps} steps");
+            }
+            assert_eq!(drive.output_value(0.0), 0.05);
+            let brake = &mut profile.axes[1];
+            (brake.output_min, brake.output_max, brake.steps) = (0.0, 1.0, steps);
+            brake.service_end = Some(0.909);
+            assert_eq!(
+                [0.2, 0.8, 0.89].map(|n| brake.output_value(n)),
+                [0.0, 0.909, 0.909]
+            );
+            assert_eq!(brake.output_value(0.9), 1.0);
+        }
     }
 
     /// Whatever a player enters: no power up to neutral, no way back, and both ends can be reached.
