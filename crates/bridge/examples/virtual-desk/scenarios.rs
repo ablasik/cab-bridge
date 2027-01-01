@@ -6,7 +6,7 @@ use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
 use cab_bridge::commands::{game as games, profile};
-use cab_bridge::models::{ControllerProfile, ControllerState};
+use cab_bridge::models::{AXIS_CENTER, AXIS_MAX, ControllerProfile, ControllerState};
 
 use crate::app::App;
 use cab_bridge_simulator::game::Game;
@@ -93,12 +93,30 @@ pub fn world() -> World {
     app.wait_game();
     game.expect(BRAKE, 0.0, 2000);
     game.expect(HANDLE, 0.0, 1000);
-    // The game has this 0 from the start. The first reading of the drive lever can come some frames after the brake lever's,
-    // and power needs a reading at neutral.
-    sleep(100);
+    // The game has this 0 from the start. The first reading of the drive lever can come some frames after the brake lever's.
+    at_neutral(&mut desk, &app);
     // Most of them use the functions, the second page.
     desk.turn(1);
     World { game, app, desk }
+}
+
+/// The drive lever at neutral, so that it may give power.
+pub fn at_neutral(desk: &mut Desk, app: &App) {
+    desk.drive(0.0);
+    // A lever that the desk holds says neutral before it is there.
+    desk.settle(0);
+    wait("lever at neutral", Duration::from_secs(5), || {
+        let s = app.state();
+        let lever = s.controller_state.axis(0);
+        lever == Some(AXIS_CENTER) && !cab_bridge::mqtt::waits_for_zero(&s, &s.controller_state)
+    });
+}
+
+/// Until a value of `/api/state` is this one.
+fn state_has(desk: &mut Desk, name: &str, value: i64) {
+    wait(name, Duration::from_secs(10), || {
+        json(desk, "/api/state")[name] == value
+    });
 }
 
 impl World {
@@ -111,8 +129,7 @@ impl World {
     fn needs_neutral(&mut self) {
         self.desk.wait_levers(1);
         self.game.stays(HANDLE, 0.0, 700);
-        self.desk.drive(0.0);
-        sleep(300);
+        at_neutral(&mut self.desk, &self.app);
         self.full_power();
     }
 
@@ -177,9 +194,9 @@ pub fn shows(desk: &mut Desk, text: &str) {
 fn auto_neutral() -> String {
     let mut desk = Desk::fresh();
     desk.wait_levers(4);
-    for (angle, point) in [(-4430, "low"), (4430, "high")] {
-        desk.tell(&format!("angle 0 {angle}"));
-        sleep(350);
+    for (angle, point) in [(-44.3, "low"), (44.3, "high")] {
+        desk.angle(0, angle);
+        desk.settle(0);
         let reply = desk.ask(
             "/point",
             &format!("lever=0&point={point}&source0=6&brake0=0&feel0=1"),
@@ -198,7 +215,7 @@ fn auto_neutral() -> String {
     // Boot waits for both levers. The train brake also uses two stops but must never acquire a centre.
     for (place, point) in [(0.0, "low"), (1.0, "high")] {
         desk.brake(place);
-        sleep(350);
+        desk.settle(1);
         let reply = desk.ask(
             "/point",
             &format!("lever=1&point={point}&source1=10&brake1=1&feel1=10"),
@@ -343,9 +360,9 @@ fn cruise_stop() -> String {
     sleep(900);
     desk.tell("gpio 11 1");
     sleep(120);
-    for (angle, point) in [(-4430, "low"), (4430, "high")] {
-        desk.tell(&format!("angle 0 {angle}"));
-        sleep(350);
+    for (angle, point) in [(-44.3, "low"), (44.3, "high")] {
+        desk.angle(0, angle);
+        desk.settle(0);
         assert_eq!(
             desk.ask("/api/calibrate", &format!("lever=0&point={point}")),
             "200 OK"
@@ -354,9 +371,9 @@ fn cruise_stop() -> String {
     let cfg = config(&mut desk);
     assert_eq!(cfg["levers"][0]["points"], 5);
     assert_eq!(cfg["levers"][0]["feel"], 4);
-    for (angle, expected) in [(-4390, -1.0), (-2170, 30.0), (0, 60.0), (4430, 120.0)] {
-        desk.tell(&format!("angle 0 {angle}"));
-        sleep(300);
+    for (angle, expected) in [(-43.9, -1.0), (-21.7, 30.0), (0.0, 60.0), (44.3, 120.0)] {
+        desk.angle(0, angle);
+        desk.settle(0);
         let reply = desk.ask("/api/state", "");
         let state: serde_json::Value =
             serde_json::from_str(reply.split_once(' ').unwrap().1).unwrap();
@@ -445,7 +462,7 @@ fn neutral_at_an_end_is_refused(desk: &mut Desk) {
 /// Returns the lever with the preset back.
 fn preset_recentres_neutral(desk: &mut Desk) -> serde_json::Value {
     desk.drive(-0.7);
-    sleep(300);
+    desk.settle(0);
     assert_eq!(
         desk.ask("/api/calibrate", "lever=0&point=neutral"),
         "200 OK"
@@ -465,8 +482,8 @@ fn preset_recentres_neutral(desk: &mut Desk) -> serde_json::Value {
 
 fn moved_end_recentres_neutral(desk: &mut Desk, centered: &serde_json::Value) {
     // Move one end alone, within the accepted mechanical span.
-    desk.tell("angle 0 -4000");
-    sleep(300);
+    desk.angle(0, -40.0);
+    desk.settle(0);
     assert_eq!(desk.ask("/api/calibrate", "lever=0&point=low"), "200 OK");
     let new = config(desk)["levers"][0].clone();
     assert_ne!(middle(&new), middle(centered));
@@ -524,7 +541,9 @@ fn custom_curve() -> String {
     desk.brake(0.0);
     desk.wait_levers(1);
     let link = desk.open_usb(Duration::from_millis(100));
-    sleep(120);
+    wait("desk with an app", Duration::from_secs(5), || {
+        json(&mut desk, "/api/state")["app"] == true
+    });
     let before = config(&mut desk);
     let trial = curve_form(&mut desk, "trial");
     bad_curves_are_refused(&mut desk, &trial);
@@ -557,59 +576,52 @@ fn bad_curves_are_refused(desk: &mut Desk, trial: &str) {
 }
 
 fn trial_times_out(desk: &mut Desk, trial: &str) {
+    let start = Instant::now();
     assert_eq!(desk.ask(CURVE, trial), "200 OK");
-    sleep(140);
-    assert_eq!(json(desk, "/api/state")["trialMask"], 1);
+    state_has(desk, "trialMask", 1);
     assert!(desk.ask(CURVE, trial).starts_with("409"));
-    sleep(5050);
-    assert_eq!(json(desk, "/api/state")["customMask"], 0);
+    state_has(desk, "customMask", 0);
+    assert!(start.elapsed() > Duration::from_secs(4), "ended too early");
 }
 
 fn applied_curve_can_be_stopped(desk: &mut Desk, before: &serde_json::Value) {
     let apply = curve_form(desk, "apply");
     assert_eq!(desk.ask(CURVE, &apply), "200 OK");
-    sleep(120);
-    let state = json(desk, "/api/state");
-    assert_eq!(state["customMask"], 1);
-    assert_eq!(state["trialMask"], 0);
+    state_has(desk, "customMask", 1);
+    assert_eq!(json(desk, "/api/state")["trialMask"], 0);
     assert_eq!(config(desk)["levers"], before["levers"]);
     assert_eq!(desk.ask(CURVE, "lever=0&mode=stop"), "200 OK");
-    sleep(120);
-    assert_eq!(json(desk, "/api/state")["customMask"], 0);
+    state_has(desk, "customMask", 0);
     assert!(desk.ask(CURVE, &apply).starts_with("409"));
 }
 
 fn curve_starts_only_at_rest(desk: &mut Desk) {
     desk.drive(1.0);
-    sleep(220);
+    desk.settle(0);
     let apply = curve_form(desk, "apply");
     assert!(
         desk.ask(CURVE, &apply).starts_with("409"),
         "must start at rest"
     );
     desk.drive(0.0);
-    sleep(250);
+    desk.settle(0);
     assert_eq!(desk.ask(CURVE, &apply), "200 OK");
-    sleep(150);
-    assert_eq!(json(desk, "/api/state")["customMask"], 1);
+    state_has(desk, "customMask", 1);
 }
 
 fn new_feel_drops_curve(desk: &mut Desk) {
     let rev = config(desk)["revision"].as_u64().unwrap();
     let reset = format!("lever=0&feel=1&strength=80&damping=10&revision={rev}");
     assert_eq!(desk.ask("/api/haptics", &reset), "200 OK");
-    sleep(160);
-    assert_eq!(json(desk, "/api/state")["customMask"], 0);
+    state_has(desk, "customMask", 0);
 }
 
 fn closed_link_drops_curve(desk: &mut Desk, link: UsbPort) {
     let apply = curve_form(desk, "apply");
     assert_eq!(desk.ask(CURVE, &apply), "200 OK");
-    sleep(120);
-    assert_eq!(json(desk, "/api/state")["customMask"], 1);
+    state_has(desk, "customMask", 1);
     drop(link);
-    sleep(350);
-    assert_eq!(json(desk, "/api/state")["customMask"], 0);
+    state_has(desk, "customMask", 0);
 }
 
 fn game_locks_curve() -> String {
@@ -665,17 +677,14 @@ fn tuning_is_stored_once(desk: &mut Desk, form: &str) {
 
 fn lamps_and_knob_are_read_back(desk: &mut Desk) {
     assert_eq!(desk.ask("/api/test-lamps", "enabled=1"), "200 OK");
-    sleep(120);
-    let state = json(desk, "/api/state");
-    assert_ne!(
-        u64::from_str_radix(state["lights"].as_str().unwrap(), 16).unwrap(),
-        0
-    );
+    wait("lamps of the test", Duration::from_secs(5), || {
+        let state = json(desk, "/api/state");
+        u64::from_str_radix(state["lights"].as_str().unwrap(), 16).unwrap() != 0
+    });
     assert_eq!(desk.ask("/api/test-lamps", "enabled=0"), "200 OK");
     desk.turn(2);
-    sleep(120);
+    state_has(desk, "menuTurn", 2);
     let next = json(desk, "/api/state");
-    assert_eq!(next["menuTurn"], 2);
     assert_eq!(next["knobPush"], 0);
     assert!(next.get("vehicle").is_none());
 }
@@ -708,11 +717,13 @@ fn lamp_supply() -> String {
     w.desk.tell("short 1");
     sleep(1500);
     assert!(!w.desk.screen().contains("Short in the lamp supply"));
+    assert_eq!(json(&mut w.desk, "/api/state")["lampShort"], false);
     w.desk.ask("/lamps", "count=24");
     shows(&mut w.desk, "Short in the lamp supply");
     w.desk.tell("short 0");
-    sleep(3000);
-    assert!(!w.desk.screen().contains("Short in the lamp supply"));
+    wait("end of the short", Duration::from_secs(10), || {
+        json(&mut w.desk, "/api/state")["lampShort"] == false
+    });
 
     w.desk.tell("gpio 11 0");
     sleep(60);
@@ -871,8 +882,7 @@ fn port_closed() -> String {
 fn wifi_drop() -> String {
     let mut w = world();
     w.app.go_wireless(&w.desk);
-    w.desk.drive(0.0);
-    sleep(300);
+    at_neutral(&mut w.desk, &w.app);
     w.full_power();
     w.desk.tell("wifi 0");
     let off = w.game.expect(HANDLE, 0.0, SILENCE_MS);
@@ -955,8 +965,7 @@ fn wifi_password() -> String {
     wait("new password", Duration::from_secs(5), || {
         w.app.learned() != key
     });
-    w.desk.drive(0.0);
-    sleep(300);
+    at_neutral(&mut w.desk, &w.app);
     w.app.go_wireless(&w.desk);
     w.full_power();
     w.done(String::new())
@@ -968,7 +977,10 @@ fn game_start() -> String {
     w.game.stop();
     w.desk.drive(1.0);
     w.desk.press(8, true);
-    sleep(300);
+    wait("lever and horn", Duration::from_secs(5), || {
+        let s = w.app.state();
+        s.controller_state.axis(0) == Some(AXIS_MAX) && s.controller_state.is_button_pressed(8)
+    });
     w.game.start();
     w.app.wait_game();
     w.game.expect(HANDLE, 0.0, 1000);
@@ -1062,8 +1074,12 @@ fn cab_change() -> String {
     w.game.expect(CAB, 1.0, 1000);
     // With the next frame. Without one the lost link does it.
     w.game.expect(HANDLE, 0.0, SILENCE_MS);
-    sleep(1500);
     // The other cab hears of both levers, and gets no power.
+    wait("levers for the other cab", Duration::from_secs(5), || {
+        w.game.since(start, BRAKE) == [3.0] && w.game.since(start, HANDLE) == [0.0, 0.0]
+    });
+    // Once, and nothing else.
+    sleep(500);
     assert_eq!(w.game.since(start, BRAKE), [3.0]);
     assert_eq!(w.game.since(start, HANDLE), [0.0, 0.0]);
     w.needs_neutral();
@@ -1117,7 +1133,8 @@ fn emergency_brake() -> String {
 
     w.desk.drive(0.0);
     w.game.expect(STOP, -1.0, 1000);
-    sleep(300); // the brake lets go before the lever is at neutral
+    // The brake lets go before the lever is at neutral.
+    at_neutral(&mut w.desk, &w.app);
     // From full power in one pull.
     w.full_power();
     w.desk.emergency();
@@ -1179,8 +1196,7 @@ fn sensor_failure() -> String {
         );
         w.desk.tell(alive);
         w.needs_neutral();
-        w.desk.drive(0.0);
-        sleep(300);
+        at_neutral(&mut w.desk, &w.app);
     }
     // A lever that looks for its zero moves by itself: nothing of that may reach the game.
     w.desk.tell("module 0 0");
@@ -1190,8 +1206,7 @@ fn sensor_failure() -> String {
     w.game.stays(HANDLE, 0.0, 1500);
     w.desk.wait_levers(1);
     w.game.stays(HANDLE, 0.0, 300);
-    w.desk.drive(0.0);
-    sleep(300);
+    at_neutral(&mut w.desk, &w.app);
     // A brake keeps its position.
     w.desk.brake(0.6);
     w.game.expect(BRAKE, 3.0, 1000);
@@ -1345,8 +1360,7 @@ fn module_failure() -> String {
     w.desk.press(36, false);
     w.desk.tell("bus 1");
     w.desk.wait_levers(1);
-    w.desk.drive(0.0);
-    sleep(300);
+    at_neutral(&mut w.desk, &w.app);
     w.full_power();
     w.done(format!("buttons of a lost module released after {released:.0?}, with a hanging I2C bus after {hung:.0?}"))
 }
@@ -1743,7 +1757,9 @@ fn button_panel() -> String {
     // Its button calibrates a lever that does not reach the ends of its potentiometer.
     desk.tell("pot 0 2000");
     desk.tell("gpio 17 0");
-    sleep(3300);
+    wait("calibration", Duration::from_secs(10), || {
+        desk.ask("/api/state", "").contains("\"sweeping\":true")
+    });
     desk.tell("gpio 17 1");
     for place in [500, 3500, 500, 2000] {
         desk.tell(&format!("pot 0 {place}"));
@@ -1798,7 +1814,7 @@ fn damaged_frames() -> String {
     w.desk.brake(0.6);
     w.game.expect(BRAKE, 3.0, 1000);
     w.desk.drive(-0.5);
-    sleep(500);
+    w.desk.settle(0);
     let start = Instant::now();
     let braking = w.game.last(HANDLE).unwrap();
     // Every read, then every third.
@@ -1814,8 +1830,7 @@ fn damaged_frames() -> String {
         .iter()
         .all(|(t, v)| t.as_str() == HANDLE && v.iter().all(|v| silent(*v)));
     assert!(fine, "the game got {got:?}");
-    w.desk.drive(0.0);
-    sleep(300);
+    at_neutral(&mut w.desk, &w.app);
     w.full_power();
     w.done(String::new())
 }
@@ -1861,8 +1876,7 @@ fn another_game() -> String {
     w.app.wait_game();
     w.game.expect(&handle, 0.0, 2000);
     w.game.stays(&handle, 0.0, 1500);
-    w.desk.drive(0.0);
-    sleep(300);
+    at_neutral(&mut w.desk, &w.app);
     w.desk.drive(1.0);
     w.game.expect(&handle, 1.0, 1000);
     // Another cab, changed with the keyboard: only the game knows.
@@ -1871,8 +1885,7 @@ fn another_game() -> String {
     w.game.stays(&handle, 0.0, 1500);
     w.desk.emergency();
     w.game.expect(&stop.mqtt_topic, stop.value_on as f32, 1000);
-    w.desk.drive(0.0);
-    sleep(300);
+    at_neutral(&mut w.desk, &w.app);
     w.desk.drive(1.0);
     w.game.expect(&handle, 1.0, 1000);
     // Back again, with the vehicle of the last time.
@@ -1915,7 +1928,9 @@ fn rename_topics(value: &mut serde_json::Value, names: &mut HashMap<String, Stri
 
 /// Every bundled desk profile: a start in power, neutral, power, emergency brake, lost link.
 fn vehicles() -> String {
-    let w = world();
+    let mut w = world();
+    // The first vehicle may use the same topic: the game has this power before the choice.
+    w.full_power();
     let World {
         game,
         app,
@@ -1940,13 +1955,15 @@ fn vehicles() -> String {
         let full = axis.output_value(1.0) as f32;
         let stop = profile.buttons.iter().find(|b| b.index == 9).unwrap();
         desk.drive(1.0);
-        sleep(300);
+        desk.settle(0);
+        let start = Instant::now();
         app.choose(name);
         app.wait_game();
-        sleep(300);
-        game.stays(&axis.mqtt_topic, off, 300);
-        desk.drive(0.0);
-        sleep(300);
+        game.expect(&axis.mqtt_topic, off, 2000);
+        game.stays(&axis.mqtt_topic, off, 500);
+        let sent = game.since(start, &axis.mqtt_topic);
+        assert!(!sent.iter().any(|v| axis.has_power(*v)), "{name}: {sent:?}");
+        at_neutral(&mut desk, &app);
         desk.drive(1.0);
         game.expect(&axis.mqtt_topic, full, 1000);
         desk.emergency();

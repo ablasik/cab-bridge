@@ -3,9 +3,9 @@ use std::io::{BufRead, BufReader, Write};
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
 use std::sync::{Arc, Mutex, OnceLock};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
-use crate::{sleep, wait};
+use crate::wait;
 
 /// Travel of both levers in degrees from the first end, and the place of neutral on the drive lever.
 pub const FIRST_END: f64 = -44.3;
@@ -13,6 +13,10 @@ const TRAVEL: f64 = -2.0 * FIRST_END;
 const NEUTRAL: f64 = 0.5;
 /// The brake lever is the first module on the right.
 const MODULES: [usize; 2] = [0, 4];
+/// A turn of the lever in counts of its encoder, the count at its mark, and the degrees where the mark is. Each lever has only one in its travel.
+const COUNTS: f64 = 16000.0;
+const CENTER: f64 = 8192.0;
+const MARK: [f64; 2] = [10.0, -35.0];
 
 fn file(name: &str) -> PathBuf {
     let dir = std::env::var("VIRTUAL_DESK").expect("start this with cargo tool virtual-desk");
@@ -30,6 +34,8 @@ pub struct Desk {
     panel: bool,
     lines: Arc<Mutex<Vec<String>>>,
     flash: PathBuf,
+    /// Where the hand put each lever, in degrees.
+    target: [f64; 2],
 }
 
 /// Flash of a desk with calibrated levers, English texts and Wi-Fi.
@@ -93,6 +99,7 @@ impl Desk {
             panel,
             lines: Arc::default(),
             flash,
+            target: [0.0; 2],
         };
         desk.listen();
         desk
@@ -242,10 +249,26 @@ impl Desk {
         });
     }
 
+    /// Until a lever has been where the hand put it for a quarter of a second, however long a busy computer needs for that.
+    pub fn settle(&mut self, lever: usize) {
+        let target = CENTER + (self.target[lever] - MARK[lever]) * COUNTS / 360.0;
+        let mut away = Instant::now();
+        wait("lever at its place", Duration::from_secs(20), || {
+            let reply = self.ask("/api/state", "");
+            let state: serde_json::Value =
+                serde_json::from_str(reply.split_once(' ').unwrap().1).unwrap();
+            let raw = state["levers"][lever]["raw"].as_f64().unwrap();
+            if (raw - target).abs() > 40.0 {
+                away = Instant::now();
+            }
+            away.elapsed() > Duration::from_millis(250)
+        });
+    }
+
     fn set_up(&mut self, lever: usize, points: &[(&str, f64)]) {
         for (point, place) in points {
             self.put(lever, *place);
-            sleep(250);
+            self.settle(lever);
             let answer = self.ask("/api/calibrate", &format!("lever={lever}&point={point}"));
             assert_eq!(answer, "200 OK", "calibration of lever {lever}");
         }
@@ -253,7 +276,11 @@ impl Desk {
 
     /// Place of a lever, 0 to 1. The drive lever is in its emergency zone at 0.
     fn put(&mut self, lever: usize, place: f64) {
-        let degrees = FIRST_END + TRAVEL * place;
+        self.angle(lever, FIRST_END + TRAVEL * place);
+    }
+
+    pub fn angle(&mut self, lever: usize, degrees: f64) {
+        self.target[lever] = degrees;
         self.tell(&format!(
             "angle {} {}",
             MODULES[lever],
