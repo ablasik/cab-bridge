@@ -205,6 +205,12 @@ impl ScreenMenu {
         }
     }
 
+    /// What lets go of the last press, when that function does not stay on.
+    pub fn last_release(&self) -> Option<f64> {
+        let release = self.releases.get(self.before.as_ref()?.releases)?;
+        Some(release.command.value)
+    }
+
     /// Momentary functions whose time is up, in the game that runs.
     pub fn take_releases(&mut self, now: Instant, game: &str) -> Vec<Command> {
         let due = self.releases.extract_if(.., |release| now >= release.at);

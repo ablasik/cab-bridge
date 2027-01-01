@@ -483,6 +483,9 @@ impl SerialReader {
         {
             if mqtt::send_from_screen(&mut s, &topic, value) {
                 mqtt::switched_on_screen(&mut s, &topic, value);
+                if let Some(off) = self.screen.menu.last_release() {
+                    s.screen_releases.insert(topic, off);
+                }
             } else {
                 self.screen.menu.refused();
             }
@@ -505,8 +508,8 @@ impl SerialReader {
         s.controller_state = state.clone();
         mqtt::publish(&mut s, &state);
         if s.mqtt_connected {
-            for Command { topic, value } in self.screen.menu.take_releases(now, &s.game.id) {
-                mqtt::send(&mut s, &topic, value);
+            for Command { topic, .. } in self.screen.menu.take_releases(now, &s.game.id) {
+                mqtt::release_from_screen(&mut s, &topic);
             }
         } else {
             self.screen.menu.reset();
@@ -540,8 +543,8 @@ impl SerialReader {
             .screen
             .menu
             .take_releases((self.now)() + Self::SILENCE, &s.game.id);
-        for Command { topic, value } in pressed {
-            mqtt::send(&mut s, &topic, value);
+        for Command { topic, .. } in pressed {
+            mqtt::release_from_screen(&mut s, &topic);
         }
     }
 
@@ -572,7 +575,7 @@ mod recorded;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::models::{ControlType, ControllerProfile};
+    use crate::models::{ControlType, ControllerProfile, ScreenControl};
     use crate::serial::menu::ScreenAction;
     use rumqttc::{Client, MqttOptions, QoS};
     use std::cell::Cell;
@@ -987,6 +990,98 @@ mod tests {
         reader.run();
         let room = || client.try_publish("t", QoS::AtMostOnce, false, []).is_ok();
         assert!(room() && !room(), "one press and one release were sent");
+    }
+
+    /// Another game is chosen, or the sending is switched off, while a function chosen on the screen is still pressed.
+    #[test]
+    fn the_old_game_hears_the_release_of_the_screen_function() {
+        let json = include_str!("../../../../profiles/impuls2-desk.json");
+        let profile: ControllerProfile = serde_json::from_str(json).unwrap();
+        let main_switch = |c: &ScreenControl| c.label == "Main switch";
+        let slot = profile.visible_controls().position(main_switch).unwrap();
+        let control = profile.visible_controls().nth(slot).unwrap();
+        let (topic, off) = (control.mqtt_topic.clone(), control.options[0].value);
+        let (client, _connection) = Client::new(MqttOptions::new("test", "127.0.0.1", 1), 9);
+        let leaving = Arc::new(crate::state::Leaving::default());
+        let (mut reader, app) = reader(AppState {
+            active_profile: Some(profile),
+            mqtt_client: Some(client),
+            mqtt_cancel: Some(Arc::clone(&leaving)),
+            mqtt_connected: true,
+            ..Default::default()
+        });
+        let last = || {
+            mqtt::leave_releases(&app.lock());
+            leaving.last().clone()
+        };
+        let action = ScreenAction::Press;
+        reader.handle_screen(ScreenEvent { slot, action });
+        assert_eq!(last(), [(topic.clone(), off)].into());
+
+        reader.now = || Instant::now() + PULSE;
+        reader.handle_frame(&ControllerState::default());
+        assert!(!last().contains_key(&topic), "it was let go of already");
+    }
+
+    /// The brake of the screen and the brake lever have one topic. The lever is newer: it stays, also when another game is chosen.
+    #[test]
+    fn a_release_of_the_screen_does_not_loosen_the_brake_of_the_lever() {
+        let json = include_str!("../../../../profiles/elf-desk.json");
+        let profile: ControllerProfile = serde_json::from_str(json).unwrap();
+        let brake = |c: &ScreenControl| c.label == "Local brake +";
+        let slot = profile.visible_controls().position(brake).unwrap();
+        let topic = profile.axes.iter().find(|a| a.index == 1).unwrap();
+        let topic = topic.mqtt_topic.clone();
+        let (client, _connection) = Client::new(MqttOptions::new("test", "127.0.0.1", 1), 99);
+        let leaving = Arc::new(crate::state::Leaving::default());
+        let (mut reader, app) = reader(AppState {
+            active_profile: Some(profile),
+            mqtt_client: Some(client),
+            mqtt_cancel: Some(Arc::clone(&leaving)),
+            mqtt_connected: true,
+            ..Default::default()
+        });
+        let action = ScreenAction::Press;
+        reader.handle_screen(ScreenEvent { slot, action });
+        assert!(app.lock().screen_releases.contains_key(&topic));
+
+        let mut full = ControllerState::default();
+        full.axes[1] = AXIS_MAX;
+        reader.handle_frame(&full);
+        assert_eq!(app.lock().mqtt_sent.get(&topic), Some(&4.0));
+        mqtt::leave_releases(&app.lock());
+        assert!(!leaving.last().contains_key(&topic));
+
+        // Room for one message, and it stays free at the end of the pulse.
+        let (client, _connection) = Client::new(MqttOptions::new("test", "127.0.0.1", 1), 1);
+        app.lock().mqtt_client = Some(client.clone());
+        reader.now = || Instant::now() + PULSE;
+        reader.handle_frame(&full);
+        let free = client.try_publish("t", QoS::AtMostOnce, false, []);
+        assert!(free.is_ok(), "the brake was let go of");
+    }
+
+    /// The desk goes away before the game is connected again. The release waits for the game.
+    #[test]
+    fn a_release_of_the_screen_waits_for_the_game() {
+        let json = include_str!("../../../../profiles/impuls2-desk.json");
+        let profile: ControllerProfile = serde_json::from_str(json).unwrap();
+        let main_switch = |c: &ScreenControl| c.label == "Main switch";
+        let slot = profile.visible_controls().position(main_switch).unwrap();
+        let topic = profile.visible_controls().nth(slot).unwrap();
+        let topic = topic.mqtt_topic.clone();
+        let (client, _connection) = Client::new(MqttOptions::new("test", "127.0.0.1", 1), 9);
+        let (mut reader, app) = reader(AppState {
+            active_profile: Some(profile),
+            mqtt_client: Some(client),
+            mqtt_connected: true,
+            ..Default::default()
+        });
+        let action = ScreenAction::Press;
+        reader.handle_screen(ScreenEvent { slot, action });
+        app.lock().mqtt_connected = false;
+        reader.power_off(&AtomicBool::new(false));
+        assert!(app.lock().unsent_releases.contains_key(&topic));
     }
 
     /// The queue to the game is full. The next press then means the same as this one.

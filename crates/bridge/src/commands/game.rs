@@ -29,6 +29,7 @@ pub fn set_game(id: &str, app: &Bridge) -> Result<Option<ControllerProfile>> {
     mqtt::leave_releases(&s);
     // The next game does not know their topics.
     s.unsent_releases.clear();
+    s.screen_releases.clear();
     s.sent_releases.clear();
     s.mqtt_sent.clear();
     // Holds until the restart below: a frame in between must not reach the old game with the new vehicle.
@@ -83,13 +84,15 @@ mod tests {
             let leaving = std::sync::Arc::new(crate::state::Leaving::default());
             (s.mqtt_cancel, s.mqtt_connected) = (Some(std::sync::Arc::clone(&leaving)), known);
             s.unsent_releases.insert("a/horn".into(), 0.0);
+            s.screen_releases.insert("a/whistle".into(), 0.0);
             let app = Bridge::new(s);
             assert!(set_game("simrail", &app).unwrap().is_some());
             let s = app.lock();
             assert!(s.mqtt_sent.is_empty() && s.sent_releases.is_empty());
-            // The old game still hears what its full queue refused, if it is there.
-            assert!(s.unsent_releases.is_empty());
+            // The old game still hears what its full queue refused and what the screen still presses, if it is there.
+            assert!(s.unsent_releases.is_empty() && s.screen_releases.is_empty());
             assert_eq!(leaving.last().contains_key("a/horn"), known);
+            assert_eq!(leaving.last().contains_key("a/whistle"), known);
             drop(std::fs::remove_dir_all(&root));
         }
     }
