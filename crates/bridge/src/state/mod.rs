@@ -1,7 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
-use std::sync::{Arc, Mutex, MutexGuard, RwLock};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError, RwLock};
 use std::time::Instant;
 
 use crate::events::Event;
@@ -61,6 +61,26 @@ impl SentRelease {
     }
 }
 
+/// What a button gives when it is let go of, on the topics where its press went out.
+pub struct Rest {
+    pub topics: Vec<String>,
+    pub value: f64,
+}
+
+/// The end of a connection to the game.
+#[derive(Default)]
+pub struct Leaving {
+    pub now: AtomicBool,
+    /// Releases that the full queue refused. Nobody else tells the game about them any more.
+    pub last: Mutex<BTreeMap<String, f64>>,
+}
+
+impl Leaving {
+    pub fn last(&self) -> MutexGuard<'_, BTreeMap<String, f64>> {
+        self.last.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
 /// The state behind a [`Bridge`].
 pub struct AppState {
     /// Directory for user settings (resolved via the data folder of the system).
@@ -78,12 +98,14 @@ pub struct AppState {
     /// The last value of the cab topic of the game.
     pub reported_cab: Option<Vec<u8>>,
     pub mqtt_client: Option<rumqttc::Client>,
-    pub mqtt_cancel: Option<Arc<AtomicBool>>,
+    pub mqtt_cancel: Option<Arc<Leaving>>,
     pub mqtt_thread: Option<std::thread::JoinHandle<()>>,
     /// Last value sent per topic.
     pub mqtt_sent: HashMap<String, f32>,
     /// Buttons of the last frame. None after a connect: what is pressed then has not been pressed now.
     pub last_buttons: Option<u64>,
+    /// By the index of a button whose press went out. It can be let go of while the game is not connected.
+    pub rests: BTreeMap<u8, Rest>,
     /// Topics of the switching buttons whose last press meant "on".
     pub switched_on: HashSet<String>,
     /// Drive levers that stay without power after a lost link, until they pass through zero.
@@ -147,6 +169,7 @@ impl Default for AppState {
             mqtt_thread: None,
             mqtt_sent: HashMap::new(),
             last_buttons: None,
+            rests: BTreeMap::new(),
             switched_on: HashSet::new(),
             drive_held: HashSet::new(),
             given_power: BTreeSet::new(),

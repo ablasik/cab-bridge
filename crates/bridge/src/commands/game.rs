@@ -26,6 +26,7 @@ pub fn set_game(id: &str, app: &Bridge) -> Result<Option<ControllerProfile>> {
     let mut s = app.lock();
     let (dirs, language) = (s.profile_dirs.clone(), s.language);
     mqtt::link_lost(&mut s);
+    mqtt::leave_releases(&s);
     // The next game does not know their topics.
     s.unsent_releases.clear();
     s.sent_releases.clear();
@@ -58,30 +59,38 @@ mod tests {
     /// Another game can use the same topics, but it never got the brake or the release.
     #[test]
     fn the_next_game_hears_nothing_of_the_last_one() {
-        let root = std::env::temp_dir().join(format!("cabbridge-game-{}", std::process::id()));
-        let profiles = concat!(env!("CARGO_MANIFEST_DIR"), "/../../profiles");
-        let json = include_str!("../../../../profiles/impuls2-desk.json");
-        let brake = "physics_input_impuls/emergency_brake_bt";
-        let mut s = AppState {
-            settings_dir: root.clone(),
-            profile_dirs: profile::ProfileDirs {
-                user: root.clone(),
-                bundled: profiles.into(),
-            },
-            active_profile: serde_json::from_str(json).unwrap(),
-            bridge_mode: BridgeMode::Disabled,
-            ..Default::default()
-        };
-        s.user_settings
-            .set_last_vehicle("simrail", Some("impuls2-desk".into()));
-        s.game.id = "other".into();
-        s.mqtt_sent.insert(brake.into(), 1.0);
-        let release = crate::state::SentRelease::now(-1.0);
-        s.sent_releases.insert(brake.into(), release);
-        let app = Bridge::new(s);
-        assert!(set_game("simrail", &app).unwrap().is_some());
-        let s = app.lock();
-        assert!(s.mqtt_sent.is_empty() && s.sent_releases.is_empty());
-        drop(std::fs::remove_dir_all(&root));
+        for known in [true, false] {
+            let root = std::env::temp_dir().join(format!("cabbridge-game-{}", std::process::id()));
+            let profiles = concat!(env!("CARGO_MANIFEST_DIR"), "/../../profiles");
+            let json = include_str!("../../../../profiles/impuls2-desk.json");
+            let brake = "physics_input_impuls/emergency_brake_bt";
+            let mut s = AppState {
+                settings_dir: root.clone(),
+                profile_dirs: profile::ProfileDirs {
+                    user: root.clone(),
+                    bundled: profiles.into(),
+                },
+                active_profile: serde_json::from_str(json).unwrap(),
+                bridge_mode: BridgeMode::Disabled,
+                ..Default::default()
+            };
+            s.user_settings
+                .set_last_vehicle("simrail", Some("impuls2-desk".into()));
+            s.game.id = "other".into();
+            s.mqtt_sent.insert(brake.into(), 1.0);
+            let release = crate::state::SentRelease::now(-1.0);
+            s.sent_releases.insert(brake.into(), release);
+            let leaving = std::sync::Arc::new(crate::state::Leaving::default());
+            (s.mqtt_cancel, s.mqtt_connected) = (Some(std::sync::Arc::clone(&leaving)), known);
+            s.unsent_releases.insert("a/horn".into(), 0.0);
+            let app = Bridge::new(s);
+            assert!(set_game("simrail", &app).unwrap().is_some());
+            let s = app.lock();
+            assert!(s.mqtt_sent.is_empty() && s.sent_releases.is_empty());
+            // The old game still hears what its full queue refused, if it is there.
+            assert!(s.unsent_releases.is_empty());
+            assert_eq!(leaving.last().contains_key("a/horn"), known);
+            drop(std::fs::remove_dir_all(&root));
+        }
     }
 }

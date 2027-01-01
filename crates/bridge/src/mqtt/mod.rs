@@ -1,7 +1,7 @@
 //! MQTT client of the game. Protocol notes: docs/8-simrail.mdx.
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
 use rumqttc::{Client, Event, MqttOptions, Packet, QoS, SubscribeFilter};
@@ -14,7 +14,7 @@ use crate::models::{
     KNOB_AXIS, SimulatorState, now_ms, place_on_axis, same_value, to_game,
 };
 use crate::settings::BridgeMode;
-use crate::state::{AppState, Bridge, SentRelease};
+use crate::state::{AppState, Bridge, Leaving, Rest, SentRelease};
 
 // shortcut: the game must run on this PC, add a host setting when someone uses two machines
 const HOST: &str = "127.0.0.1";
@@ -40,12 +40,13 @@ const RESEND: Duration = Duration::from_secs(1);
 pub fn restart(app: &Bridge) {
     let mut s = app.lock();
 
-    if let Some(cancel) = s.mqtt_cancel.take() {
-        cancel.store(true, Ordering::Relaxed);
+    let (client, leaving) = (s.mqtt_client.take(), s.mqtt_cancel.take());
+    if let Some(leaving) = &leaving {
+        leaving.now.store(true, Ordering::Relaxed);
     }
-    if let Some(client) = s.mqtt_client.take() {
+    if let Some((client, leaving)) = client.zip(leaving) {
         // When the queue is full, `run` does it as soon as there is room.
-        drop(client.try_disconnect());
+        leave(&client, &leaving);
     }
     s.mqtt_connected = false;
     keep_emergency_brakes(&mut s);
@@ -67,7 +68,7 @@ pub fn restart(app: &Bridge) {
     let mut options = MqttOptions::new("cab-bridge", HOST, s.game.port);
     options.set_keep_alive(KEEP_ALIVE);
     let (client, connection) = Client::new(options, 256);
-    let cancel = Arc::new(AtomicBool::new(false));
+    let cancel = Arc::new(Leaving::default());
     s.mqtt_client = Some(client.clone());
     s.mqtt_cancel = Some(Arc::clone(&cancel));
 
@@ -104,26 +105,45 @@ fn keep_emergency_brakes(s: &mut AppState) {
     }
 }
 
-fn run(app: &Bridge, client: &Client, mut connection: rumqttc::Connection, cancel: &AtomicBool) {
-    let mut leaving = false;
+/// What the full queue refused goes out with the end of this connection, because none may follow to this game. Without a
+/// connection nobody knows which game comes next on the port.
+pub(crate) fn leave_releases(s: &AppState) {
+    if s.mqtt_connected
+        && let Some(leaving) = &s.mqtt_cancel
+    {
+        leaving.last().clone_from(&s.unsent_releases);
+    }
+}
+
+/// Says the last words and goodbye. False while the queue is full.
+fn leave(client: &Client, leaving: &Leaving) -> bool {
+    let mut last = leaving.last();
+    last.retain(|topic, value| !try_send(client, topic, to_game(*value)));
+    last.is_empty() && client.try_disconnect().is_ok()
+}
+
+fn run(app: &Bridge, client: &Client, mut connection: rumqttc::Connection, cancel: &Leaving) {
+    let mut left = false;
     loop {
         // Longer than rumqttc takes to connect: this timeout would start the connecting over.
         let event = match connection.recv_timeout(Duration::from_secs(10)) {
             Ok(event) => event,
-            Err(rumqttc::RecvTimeoutError::Timeout) if !cancel.load(Ordering::Relaxed) => continue,
+            Err(rumqttc::RecvTimeoutError::Timeout) if !cancel.now.load(Ordering::Relaxed) => {
+                continue;
+            }
             Err(_) => break,
         };
 
         let mut s = app.lock();
         // Checked under the lock: a newer client may own the state by now.
-        if cancel.load(Ordering::Relaxed) {
+        if cancel.now.load(Ordering::Relaxed) {
             drop(s);
             // What waits is still sent, the disconnect is the last of it.
             if event.is_err() {
                 break;
             }
             // `restart` could not ask for it when the queue was full.
-            leaving = leaving || client.try_disconnect().is_ok();
+            left = left || leave(client, cancel);
             continue;
         }
 
@@ -694,8 +714,32 @@ pub fn link_lost(s: &mut AppState) {
     s.last_buttons = None;
 }
 
+/// Gives the value of a button that is let go of. Not when it is power that was taken back, or that the button never gave.
+fn give_rest(s: &mut AppState, topic: &str, value: f64) {
+    let profile = s.active_profile.as_ref();
+    let power = profile.is_some_and(|p| p.has_power(topic, to_game(value)));
+    let has_it = s.given_power.contains(topic) && !s.unsent_releases.contains_key(topic);
+    if (!power || has_it) && release(s, topic, value) {
+        s.mqtt_sent.insert(topic.to_owned(), to_game(value));
+    }
+}
+
+/// Gives the rest values of the buttons that are not pressed any more, also of those let go of while the game was not connected.
+/// Returns their indexes.
+fn let_go_of(s: &mut AppState, now: &ControllerState) -> Vec<u8> {
+    let free = s.rests.extract_if(.., |i, _| !now.is_button_pressed(*i));
+    let free: BTreeMap<u8, Rest> = free.collect();
+    for rest in free.values() {
+        for topic in &rest.topics {
+            give_rest(s, topic, rest.value);
+        }
+    }
+    free.into_keys().collect()
+}
+
 /// Buttons that act once: "Set" sends when it is pressed, "Switch" turns a function on and off.
 fn press_buttons(s: &mut AppState, now: &ControllerState) {
+    let free = let_go_of(s, now);
     let Some(buttons) = s.last_buttons.replace(now.buttons) else {
         return;
     };
@@ -709,7 +753,7 @@ fn press_buttons(s: &mut AppState, now: &ControllerState) {
     };
     for b in profile.buttons.clone().iter().filter(|b| b.acts_once()) {
         let pressed = now.is_button_pressed(b.index);
-        if pressed == before.is_button_pressed(b.index) {
+        if pressed == before.is_button_pressed(b.index) || free.contains(&b.index) {
             continue;
         }
         let topic = &b.mqtt_topic;
@@ -743,17 +787,24 @@ fn press_buttons(s: &mut AppState, now: &ControllerState) {
             b.topics().collect()
         };
         let (mut any, mut all) = (false, true);
-        for topic in topics {
-            let sent = if pressed {
-                give(s, topic, value)
-            } else {
-                release(s, topic, value)
-            };
+        for topic in topics.iter().copied() {
+            if !pressed {
+                give_rest(s, topic, value);
+                continue;
+            }
+            let sent = give(s, topic, value);
             if sent {
                 s.mqtt_sent.insert(topic.clone(), to_game(value));
             }
             any |= sent;
             all &= sent;
+        }
+        if pressed
+            && any
+            && let Some(value) = b.extra.rest
+        {
+            let topics = topics.into_iter().cloned().collect();
+            s.rests.insert(b.index, Rest { topics, value });
         }
         // A press that the game did not get means the same the next time. It is on while one of its topics is.
         if pressed && on && any {
@@ -1743,6 +1794,122 @@ mod tests {
         }
     }
 
+    /// The game only hung and keeps what it has.
+    #[test]
+    fn a_switch_let_go_of_during_a_break_gets_its_rest_after_it() {
+        for (index, field) in [(60, "springbrake_on"), (37, "pantograph_set_rq")] {
+            let topic = format!("physics_input_impuls/{field}");
+            let rest = Some(if index == 60 { 0.0 } else { 1.0 });
+            // Without a break, let go of during it, and held until after it.
+            for (broken, held) in [(false, false), (true, false), (true, true)] {
+                let (mut s, mut connection) = playing("impuls2-desk");
+                read(&mut s, 8192, 0, 0);
+                read(&mut s, 8192, 0, 1 << index);
+                assert_ne!(last_sent(&mut connection, &topic), rest);
+                if broken {
+                    s.mqtt_connected = false;
+                    read(&mut s, 8192, 0, if held { 1 << index } else { 0 });
+                    connected(&mut s);
+                    read(&mut s, 8192, 0, if held { 1 << index } else { 0 });
+                }
+                if held {
+                    assert_eq!(last_sent(&mut connection, &topic), None, "still held");
+                }
+                read(&mut s, 8192, 0, 0);
+                assert_eq!(last_sent(&mut connection, &topic), rest, "{field}");
+                read(&mut s, 8192, 0, 0);
+                assert_eq!(last_sent(&mut connection, &topic), None, "only once");
+            }
+        }
+    }
+
+    /// For a cruise control everything above its lowest value is power.
+    #[test]
+    fn a_rest_value_gives_no_power_after_a_break() {
+        enum Break {
+            None,
+            Game,
+            Desk,
+            /// The lever was never at zero.
+            Held,
+        }
+        for (break_, expected) in [
+            (Break::None, Some(0.0)),
+            (Break::Game, Some(-1.0)),
+            (Break::Desk, Some(-1.0)),
+            (Break::Held, None),
+        ] {
+            let (mut s, mut connection) = playing("impuls2-desk");
+            let profile = s.active_profile.as_mut().unwrap();
+            let button = profile.buttons.iter_mut().find(|b| b.index == 37).unwrap();
+            (button.mqtt_topic, button.extra.role) = (CRUISE.into(), Some(ControlRole::Cruise));
+            (button.value_on, button.value_off) = (1.0, -1.0);
+            button.extra.rest = Some(0.0);
+            let lever = if matches!(break_, Break::Held) {
+                link_lost(&mut s);
+                16383
+            } else {
+                8192
+            };
+            read(&mut s, lever, 0, 0);
+            read(&mut s, lever, 0, 1 << 37);
+            let sent = last_sent(&mut connection, CRUISE);
+            assert_eq!(sent, (lever == 8192).then_some(1.0));
+            match break_ {
+                Break::None | Break::Held => {}
+                Break::Game => {
+                    s.mqtt_connected = false;
+                    read(&mut s, 16383, 0, 0);
+                    connected(&mut s);
+                }
+                Break::Desk => {
+                    link_lost(&mut s);
+                    read(&mut s, 16383, 0, 1 << 37);
+                }
+            }
+            read(
+                &mut s,
+                if matches!(break_, Break::None) {
+                    8192
+                } else {
+                    16383
+                },
+                0,
+                0,
+            );
+            assert_eq!(last_sent(&mut connection, CRUISE), expected);
+        }
+    }
+
+    /// Nobody else tells this game about them. Without a connection the next one on the port may be another game.
+    #[test]
+    fn refused_releases_leave_with_the_connection() {
+        for (known, mode, left) in [
+            (true, BridgeMode::Disabled, true),
+            (false, BridgeMode::Disabled, false),
+            (true, BridgeMode::Mqtt, false),
+        ] {
+            let (mut s, _connection) = playing("impuls2-desk");
+            s.settings_dir =
+                std::env::temp_dir().join(format!("cabbridge-leave-{}", std::process::id()));
+            let settings = s.settings_dir.clone();
+            fill(&s);
+            let leaving = Arc::new(Leaving::default());
+            (s.mqtt_cancel, s.mqtt_connected) = (Some(Arc::clone(&leaving)), known);
+            s.unsent_releases.insert("a/horn".into(), 0.0);
+            s.game.port = 1;
+            let app = Bridge::new(s);
+            crate::commands::bridge::set_bridge_mode(mode, &app);
+            assert_eq!(leaving.last().contains_key("a/horn"), left, "{mode:?}");
+            // The game may hang until after the end of the connection, and the sending may be switched on again.
+            let s = app.lock();
+            assert!(s.unsent_releases.contains_key("a/horn") && !s.mqtt_connected);
+            drop(s);
+            crate::commands::bridge::set_bridge_mode(BridgeMode::Disabled, &app);
+            drop(std::fs::remove_dir_all(settings));
+        }
+    }
+
     fn vehicle_chosen_again(mut s: AppState) -> Bridge {
         link_lost(&mut s);
         s.mqtt_connected = false;
@@ -1956,7 +2123,9 @@ mod tests {
         let (client, connection) = Client::new(MqttOptions::new("test", HOST, port), 4);
         while try_send(&client, "last", 0.0) {}
         assert!(client.try_disconnect().is_err());
-        let cancel = AtomicBool::new(true);
+        let cancel = Leaving::default();
+        cancel.now.store(true, Ordering::Relaxed);
+        cancel.last().insert("release".into(), 0.0);
         let app = Bridge::new(AppState::default());
         std::thread::spawn(move || run(&app, &client, connection, &cancel));
 
@@ -1975,6 +2144,8 @@ mod tests {
         }
         let sent = all.windows(4).filter(|w| w == b"last").count();
         assert_eq!(sent, 4, "what waited goes out before it");
+        let count = all.windows(7).filter(|w| w == b"release").count();
+        assert_eq!(count, 1, "and so does what the queue refused");
     }
 
     #[test]
