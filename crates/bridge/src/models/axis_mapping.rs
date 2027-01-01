@@ -12,7 +12,7 @@ pub struct AxisMapping {
     pub role: Option<AxisRole>,
     pub output_min: f64,
     pub output_max: f64,
-    /// How many parts the range has. 0 = continuous
+    /// How many positions or parts the range has. 0 = continuous
     pub steps: u32,
     /// The lever turns the other way. Stored stops belong to their labels already, so they do not need it.
     #[serde(default)]
@@ -84,13 +84,13 @@ impl AxisMapping {
     /// Whether a sent value asks for power, or holds the power there is.
     pub fn has_power(&self, sent: f32) -> bool {
         if self.off_below.is_some() {
-            return f64::from(sent) > self.output_min;
+            return sent > super::to_game(self.output_min);
         }
         let Some(notch) = self.notch() else {
             return false;
         };
         if !self.is_labelled() {
-            return f64::from(sent) > notch;
+            return sent > super::to_game(notch);
         }
         let step = (0..self.step_labels.len())
             .find(|i| super::same_value(super::to_game(self.step_value(*i)).into(), sent.into()));
@@ -153,54 +153,56 @@ impl AxisMapping {
         if self.is_labelled() {
             return self.step_value(self.step(normalized));
         }
-        (self.stepped(self.level(normalized)) * 1000.0).round() / 1000.0
+        self.rounded(self.level(normalized))
     }
 
-    /// The size of one step. None for a continuous lever.
-    fn step_size(&self) -> Option<f64> {
-        let range = (self.output_max - self.output_min).abs();
-        // The game takes whole numbers from a lever with few positions in a wide range.
-        (self.steps > 0).then(|| (range / f64::from(self.steps)).min(1.0))
+    /// The nearest value that the lever gives: whole numbers when the range has room for all positions, otherwise parts of it.
+    /// They count from the value without power.
+    fn rounded(&self, value: f64) -> f64 {
+        // Rounded up it would be power.
+        if let Some(neutral) = self.neutral.filter(|n| super::same_value(*n, value)) {
+            return neutral;
+        }
+        let (min, max) = (self.output_min, self.output_max);
+        let (range, steps) = ((max - min).abs(), f64::from(self.steps));
+        if self.steps > 0 && steps <= range + 1.0 {
+            return value.round();
+        }
+        let value = if self.steps > 0 && range > 0.0 {
+            let zero = self.power_off().unwrap_or(min);
+            let size = range / steps;
+            let step = zero + ((value - zero) / size).round() * size;
+            step.max(min.min(max)).min(max.max(min))
+        } else {
+            value
+        };
+        (value * 1000.0).round() / 1000.0
     }
 
-    /// Whether the lever gives whole numbers only.
-    pub fn is_whole(&self) -> bool {
-        self.step_size().is_some_and(|size| size >= 1.0)
-    }
-
-    /// The nearest step of a value. They count from the value without power, so neutral stays exactly that.
-    pub fn stepped(&self, value: f64) -> f64 {
-        match self.step_size() {
-            Some(size) if size >= 1.0 => value.round(),
-            Some(size) if size > 0.0 => {
-                let zero = self.power_off().unwrap_or(self.output_min);
-                let (min, max) = (self.output_min, self.output_max);
-                let step = zero + ((value - zero) / size).round() * size;
-                step.max(min.min(max)).min(max.max(min))
-            }
-            _ => value,
+    /// A value of a lever without names for its positions, as the driver reads it.
+    pub fn shown(&self, value: f64) -> String {
+        if self.steps > 0 {
+            // Without the sign of a negative zero.
+            (self.rounded(value) + 0.0).to_string()
+        } else {
+            format!("{value:.1}")
         }
     }
 
-    #[expect(clippy::cast_possible_truncation, reason = "already rounded")]
     pub fn compute_display_output(&self, normalized: f64) -> String {
         if !self.step_labels.is_empty()
             && let Some(label) = self.step_labels.get(self.step(normalized))
         {
             return label.clone();
         }
-        let val = self.stepped(self.level(normalized));
-        if self.is_whole() {
-            format!("{}", val as i64)
-        } else {
-            format!("{val:.1}")
-        }
+        self.shown(self.level(normalized))
     }
 }
 
 #[cfg(test)]
 mod tests {
     use crate::models::controller_profile::{ControllerProfile, tests::BUNDLED};
+    use crate::models::to_game;
 
     /// One lever of each kind, at the ends, the quarters and the middle of its travel.
     #[test]
@@ -260,6 +262,9 @@ mod tests {
             // No step lies on neutral when they count from the end.
             (-1.0, 1.0, 5, [-1.0, -0.4, 0.0, 0.0, 0.4, 1.0]),
             (-1.0, 1.0, 2, [-1.0, 0.0, 0.0, 0.0, 0.0, 1.0]),
+            // As many steps as positions, the ends count too.
+            (-1.0, 1.0, 3, [-1.0, 0.0, 0.0, 0.0, 0.0, 1.0]),
+            (0.0, 8.0, 9, [0.0, 2.0, 4.0, 4.0, 6.0, 8.0]),
             (0.0, 43.0, 43, [0.0, 13.0, 22.0, 23.0, 30.0, 43.0]),
             (0.0, 43.0, 10, [0.0, 13.0, 22.0, 23.0, 30.0, 43.0]),
             (1.0, 1.0, 4, [1.0; 6]),
@@ -269,6 +274,29 @@ mod tests {
         }
         (a.output_min, a.output_max, a.steps) = (-1.0, 1.0, 10);
         assert_eq!(a.compute_display_output(0.7), "0.4");
+        (a.output_min, a.steps) = (0.0, 4);
+        assert_eq!(a.compute_display_output(0.25), "0.25");
+    }
+
+    /// The game has less precision than the profile, and a whole number would be more than such a neutral.
+    #[test]
+    fn a_neutral_that_is_no_round_number_gives_no_power() {
+        let mut profile: ControllerProfile = serde_json::from_str(BUNDLED[0]).unwrap();
+        let a = &mut profile.axes[0];
+        a.off_below = None;
+        a.step_labels.clear();
+        a.step_values.clear();
+        for neutral in [0.1, 0.3, 0.6667, 2.5] {
+            for steps in [0, 10, 100] {
+                (a.output_max, a.steps, a.neutral) = (10.0, steps, Some(neutral));
+                for min in [0.0, neutral] {
+                    a.output_min = min;
+                    let sent = |raw: i32| to_game(a.output_value(f64::from(raw) / 16383.0));
+                    let power = [0, 8191, 8192, 12_000].map(|raw| a.has_power(sent(raw)));
+                    assert_eq!(power, [false, false, false, true], "{neutral} {steps}");
+                }
+            }
+        }
     }
 
     /// Profiles that players made before `neutral` was there say nothing about zero.

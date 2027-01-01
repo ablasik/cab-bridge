@@ -214,7 +214,7 @@ pub fn doubt(doubt: &Doubt) -> String {
             tr("No lever has a neutral position for the power, so nothing holds it back").into()
         }
         Doubt::PowerInTheMiddle(name) => format(
-            "Lever '{name}' gives power in the middle of its travel: enter the value without power under Neutral",
+            "Lever '{name}' gives power in the middle of its travel: if it rests there, enter the value without power under Neutral",
             &[Value::new("name", name)],
         ),
         Doubt::NoTopic(name) => format("'{name}' has no MQTT topic", &[Value::new("name", name)]),

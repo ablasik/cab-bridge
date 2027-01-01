@@ -85,18 +85,8 @@ pub fn read_lever(
         Some(_) if raw <= AXIS_CENTER => a.output_min,
         Some(zero) => zero + (part - 0.5) * 2.0 * (a.output_max - zero),
     };
-    let output = if a.is_whole() {
-        round(output)
-    } else {
-        a.stepped(output)
-    };
-    let value = if a.is_whole() {
-        output.to_string()
-    } else {
-        decimal(format!("{output:.1}"), lang)
-    };
     Readout {
-        value: Some(value),
+        value: Some(decimal(a.shown(output), lang)),
         ..only()
     }
 }
