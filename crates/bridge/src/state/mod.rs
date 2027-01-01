@@ -2,6 +2,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex, MutexGuard, RwLock};
+use std::time::Instant;
 
 use crate::events::Event;
 use crate::models::{ControllerProfile, ControllerState, Game, Language, SimulatorState};
@@ -47,6 +48,19 @@ impl Bridge {
     }
 }
 
+/// A release that went out. Until the game answers it may be lost with the connection.
+pub struct SentRelease {
+    pub value: f64,
+    pub at: Instant,
+}
+
+impl SentRelease {
+    pub fn now(value: f64) -> Self {
+        let at = Instant::now();
+        Self { value, at }
+    }
+}
+
 /// The state behind a [`Bridge`].
 pub struct AppState {
     /// Directory for user settings (resolved via the data folder of the system).
@@ -77,11 +91,15 @@ pub struct AppState {
     /// Topics that got power from a button or from the desk's screen, not from a lever.
     pub given_power: BTreeSet<String>,
     /// When to send every lever again, because another cab is active.
-    pub resend_levers: Option<std::time::Instant>,
+    pub resend_levers: Option<Instant>,
     /// Topics of levers and emergency brakes that the game has to hear again, also unchanged.
     pub unheard: HashSet<String>,
     /// Releases and zeros that did not go out. They go out as soon as the game takes them.
     pub unsent_releases: BTreeMap<String, f64>,
+    /// The last releases that the game may not have heard. They go out again after a connect.
+    pub sent_releases: BTreeMap<String, SentRelease>,
+    /// Topics whose last value came from a pressed button. A lever at its end can give the same value.
+    pub from_button: BTreeSet<String>,
     /// Levers without a position since the desk was lost with the emergency brake on. It stays on until they have one.
     pub missing_levers: BTreeSet<u8>,
     pub bridge_mode: BridgeMode,
@@ -135,6 +153,8 @@ impl Default for AppState {
             resend_levers: None,
             unheard: HashSet::new(),
             unsent_releases: BTreeMap::new(),
+            sent_releases: BTreeMap::new(),
+            from_button: BTreeSet::new(),
             missing_levers: BTreeSet::new(),
             bridge_mode: BridgeMode::default(),
             language: Language::default(),

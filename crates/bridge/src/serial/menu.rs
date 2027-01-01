@@ -45,6 +45,13 @@ struct Release {
     command: Command,
 }
 
+/// A control and the releases before it was pressed.
+struct Before {
+    slot: usize,
+    chosen: Option<usize>,
+    releases: usize,
+}
+
 #[derive(Default)]
 pub struct ScreenMenu {
     profile: String,
@@ -52,6 +59,8 @@ pub struct ScreenMenu {
     chosen: Vec<Option<usize>>,
     editing: Option<Editing>,
     releases: Vec<Release>,
+    /// What the last press changed.
+    before: Option<Before>,
 }
 
 impl ScreenMenu {
@@ -164,6 +173,11 @@ impl ScreenMenu {
                     ControlType::Momentary => 1,
                 };
                 self.editing = None;
+                self.before = Some(Before {
+                    slot,
+                    chosen: self.chosen.get(slot).copied().flatten(),
+                    releases: self.releases.len(),
+                });
                 if control.control_type == ControlType::Momentary {
                     let release = Release {
                         at: now + PULSE,
@@ -178,6 +192,17 @@ impl ScreenMenu {
             }
         }
         None
+    }
+
+    /// The game did not get the last press: it counts as never done.
+    pub fn refused(&mut self) {
+        let Some(before) = self.before.take() else {
+            return;
+        };
+        self.releases.truncate(before.releases);
+        if let Some(chosen) = self.chosen.get_mut(before.slot) {
+            *chosen = before.chosen;
+        }
     }
 
     /// Momentary functions whose time is up, in the game that runs.

@@ -480,9 +480,12 @@ impl SerialReader {
         if let Some(profile) = s.active_profile.as_ref().filter(|_| s.mqtt_connected)
             && let Some(Command { topic, value }) =
                 self.screen.menu.handle(event, profile, (self.now)())
-            && mqtt::send_from_screen(&mut s, &topic, value)
         {
-            mqtt::switched_on_screen(&mut s, &topic, value);
+            if mqtt::send_from_screen(&mut s, &topic, value) {
+                mqtt::switched_on_screen(&mut s, &topic, value);
+            } else {
+                self.screen.menu.refused();
+            }
         }
     }
 
@@ -569,7 +572,7 @@ mod recorded;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::models::ControllerProfile;
+    use crate::models::{ControlType, ControllerProfile};
     use crate::serial::menu::ScreenAction;
     use rumqttc::{Client, MqttOptions, QoS};
     use std::cell::Cell;
@@ -984,5 +987,52 @@ mod tests {
         reader.run();
         let room = || client.try_publish("t", QoS::AtMostOnce, false, []).is_ok();
         assert!(room() && !room(), "one press and one release were sent");
+    }
+
+    /// The queue to the game is full. The next press then means the same as this one.
+    #[test]
+    fn a_press_on_the_screen_that_was_refused_counts_as_never_done() {
+        let json = include_str!("../../../../profiles/eu07-desk.json");
+        let profile: ControllerProfile = serde_json::from_str(json).unwrap();
+        let slot = |kind| {
+            let mut controls = profile.visible_controls();
+            controls.position(|c| c.control_type == kind).unwrap()
+        };
+        for (kind, releases) in [
+            (ControlType::Toggle, 0),
+            (ControlType::Choice, 0),
+            (ControlType::Momentary, 1),
+        ] {
+            let slot = slot(kind);
+            let (client, _connection) = Client::new(MqttOptions::new("test", "127.0.0.1", 1), 1);
+            let (mut reader, app) = reader(AppState {
+                active_profile: Some(profile.clone()),
+                mqtt_client: Some(client.clone()),
+                mqtt_connected: true,
+                ..Default::default()
+            });
+            let mut shown = || reader.screen.menu.lines(&profile)[slot].clone();
+            let before = shown();
+            let full = client.try_publish("full", QoS::AtMostOnce, false, []);
+            assert!(full.is_ok());
+            let press = |reader: &mut SerialReader| {
+                for action in [
+                    ScreenAction::Edit,
+                    ScreenAction::Turn(1),
+                    ScreenAction::Press,
+                ] {
+                    reader.handle_screen(ScreenEvent { slot, action });
+                }
+                let later = Instant::now() + PULSE;
+                reader.screen.menu.take_releases(later, "simrail").len()
+            };
+            assert_eq!(press(&mut reader), 0, "{kind:?}");
+            assert_eq!(reader.screen.menu.lines(&profile)[slot], before, "{kind:?}");
+            let (client, _connection) = Client::new(MqttOptions::new("test", "127.0.0.1", 1), 9);
+            app.lock().mqtt_client = Some(client);
+            assert_eq!(press(&mut reader), releases, "{kind:?}");
+            let now = &reader.screen.menu.lines(&profile)[slot];
+            assert_eq!(*now == before, kind == ControlType::Momentary, "{now}");
+        }
     }
 }

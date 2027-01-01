@@ -100,7 +100,10 @@ impl Desk {
         write!(self.sent, "\n## {title}\n").unwrap();
         self.at_rest();
         self.buttons = 0;
-        self.app.lock().mqtt_sent.clear();
+        let mut s = self.app.lock();
+        s.mqtt_sent.clear();
+        s.sent_releases.clear();
+        drop(s);
         self.connect();
         self.taken();
     }

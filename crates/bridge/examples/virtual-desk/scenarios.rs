@@ -1381,7 +1381,9 @@ fn stuck_button() -> String {
     w.game.start();
     w.app.wait_game();
     sleep(700);
-    assert_eq!((w.game.last(sand), w.game.last(spring)), (None, None));
+    // The spring brake was let go of just before, and the game may not have heard that. Neither is pressed again.
+    assert_eq!(w.game.last(sand), None);
+    assert!(matches!(w.game.last(spring), None | Some(0.0)));
     w.done(String::new())
 }
 
