@@ -10,6 +10,11 @@ pub fn get_bridge_mode(app: &Bridge) -> BridgeMode {
 pub fn set_bridge_mode(mode: BridgeMode, app: &Bridge) {
     let mut s = app.lock();
     mqtt::link_lost(&mut s);
+    if mode != BridgeMode::Mqtt {
+        mqtt::leave_releases(&s);
+    }
+    // Until the restart below: a frame in between would press a held button again.
+    s.mqtt_connected = false;
     s.user_settings.bridge_mode = Some(mode);
     s.bridge_mode = mode;
     s.try_save_settings();
