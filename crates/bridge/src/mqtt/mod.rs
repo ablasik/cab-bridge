@@ -514,8 +514,10 @@ fn send_later(s: &mut AppState) {
         let let_go = profile.is_some_and(|p| {
             let mut buttons = p.buttons.iter();
             !p.has_power(&topic, to_game(value))
-                && buttons
-                    .any(|b| b.topics().any(|t| *t == topic) && same_value(b.value_off, value))
+                && buttons.any(|b| {
+                    b.topics().any(|t| *t == topic)
+                        && same_value(to_game(b.value_off).into(), to_game(value).into())
+                })
         });
         if let Some(off) = profile.and_then(|p| p.power_off(&topic)) {
             switch_off(s, &topic, if let_go { value } else { off });
@@ -590,7 +592,7 @@ fn give(s: &mut AppState, topic: &str, value: f64) -> bool {
     let sent = send(s, topic, value);
     if sent {
         remember(&mut s.given_power, topic, power);
-    } else if !power && off.is_some() && !topic.is_empty() {
+    } else if off == Some(value) && !topic.is_empty() {
         s.unsent_releases.insert(topic.to_owned(), value);
     }
     sent
@@ -1845,6 +1847,40 @@ mod tests {
         connected(&mut s);
         read(&mut s, -1, 0, 0);
         assert_eq!(last_sent(&mut connection, &topic), Some(1.0));
+    }
+
+    /// What was sent has the precision of the game, the profile has more.
+    #[test]
+    fn a_repeated_release_is_found_in_the_profile_despite_the_rounding() {
+        let (mut s, mut connection) = playing("impuls2-desk");
+        let profile = s.active_profile.as_mut().unwrap();
+        let topic = profile.axes[0].mqtt_topic.clone();
+        let horn = profile.buttons.iter_mut().find(|b| b.index == 8).unwrap();
+        (horn.mqtt_topic, horn.value_on, horn.value_off) = (topic.clone(), -0.5, -0.1);
+        for buttons in [0, 1 << 8, 0] {
+            read(&mut s, -1, 0, buttons);
+        }
+        assert_eq!(last_sent(&mut connection, &topic), Some(-0.1));
+        connected(&mut s);
+        assert_eq!(last_sent(&mut connection, &topic), Some(-0.1));
+    }
+
+    /// Its zero would let go of the brake that the lost lever gave.
+    #[test]
+    fn a_refused_brake_from_the_screen_does_not_become_neutral() {
+        let (mut s, mut connection) = playing("impuls2-desk");
+        let topic = s.active_profile.as_ref().unwrap().axes[0]
+            .mqtt_topic
+            .clone();
+        read(&mut s, 4096, 0, 0);
+        read(&mut s, -1, 0, 0);
+        fill(&s);
+        assert!(!send_from_screen(&mut s, &topic, -1.0));
+        last_sent(&mut connection, &topic);
+        send_later(&mut s);
+        connected(&mut s);
+        read(&mut s, -1, 0, 0);
+        assert_eq!(last_sent(&mut connection, &topic), None);
     }
 
     /// Nobody pressed the button: the brake came from the lever.
