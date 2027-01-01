@@ -45,15 +45,6 @@ pub fn step_hysteresis(captured: &[i32]) -> Option<i32> {
     one_way.then_some(least / 3)
 }
 
-/// The same way as `travel` in `crates/bridge/src/models/axis_mapping.rs`.
-pub fn travel(neutral: Option<f64>, part: f64, from: f64, to: f64) -> f64 {
-    match neutral {
-        None => from + part * (to - from),
-        Some(notch) if part < 0.5 => from + part * 2.0 * (notch - from),
-        Some(notch) => notch + (part - 0.5) * 2.0 * (to - notch),
-    }
-}
-
 /// The desk finds its neutral in the middle: `LeverConfig::is_centered_drive` in crates/firmware/src/lever.rs.
 pub fn centered_drive(l: &Lever) -> bool {
     l.is_module_drive() && matches!(l.feel, Some(feels::IMPULS_DRIVE | feels::DRAGON_DRIVE))

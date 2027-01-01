@@ -141,8 +141,8 @@ impl AxisMapping {
         clippy::cast_sign_loss,
         reason = "the number of a label, 0 when below"
     )]
-    fn step(&self, normalized: f64) -> usize {
-        let last = self.step_labels.len() - 1;
+    pub fn step(&self, normalized: f64) -> usize {
+        let last = self.step_labels.len().saturating_sub(1);
         let step = self.travel(normalized, 0.0, last as f64).round();
         (step as usize).min(last)
     }
@@ -164,13 +164,13 @@ impl AxisMapping {
         }
         let low = self.output_min.min(self.output_max);
         let high = self.output_min.max(self.output_max);
-        let (first, last) = (low.ceil(), high.floor());
+        let positions = high.floor() - low.ceil() + 1.0;
         let steps = f64::from(self.steps);
         let off = self.power_off();
         let near = if self.steps == 0 || low >= high {
             value
-        } else if steps <= last - first + 1.0 {
-            value.round().max(first).min(last)
+        } else if steps <= positions {
+            value.round().max(low).min(high)
         } else {
             let zero = off.unwrap_or(self.output_min);
             let size = (high - low) / steps;
@@ -178,13 +178,16 @@ impl AxisMapping {
             step.max(low).min(high)
         };
         let near = (near * 1000.0).round() / 1000.0;
-        // Rounded up, a value without power would be power.
-        off.filter(|off| value <= *off)
-            .map_or(near, |off| near.min(off))
+        // Rounded past the value without power it would be power, or braking.
+        match off {
+            Some(off) if value <= off => near.min(off),
+            Some(off) => near.max(off),
+            None => near,
+        }
     }
 
     pub fn compute_display_output(&self, normalized: f64) -> String {
-        if !self.step_labels.is_empty()
+        if self.is_labelled()
             && let Some(label) = self.step_labels.get(self.step(normalized))
         {
             return label.clone();
@@ -267,7 +270,8 @@ mod tests {
             (0.0, 8.0, 9, [0.0, 2.0, 4.0, 4.0, 6.0, 8.0]),
             // Only one whole number lies in it, and no lever leaves its range.
             (-0.5, 0.5, 2, [-0.5, 0.0, 0.0, 0.0, 0.0, 0.5]),
-            (0.0, 5.6, 6, [0.0, 2.0, 3.0, 3.0, 4.0, 5.0]),
+            (0.0, 5.6, 6, [0.0, 2.0, 3.0, 3.0, 4.0, 5.6]),
+            (0.0, 0.5, 1, [0.0, 0.0, 0.0, 0.0, 0.0, 0.5]),
             (0.0, 43.0, 43, [0.0, 13.0, 22.0, 23.0, 30.0, 43.0]),
             (0.0, 43.0, 10, [0.0, 13.0, 22.0, 23.0, 30.0, 43.0]),
             (1.0, 1.0, 4, [1.0; 6]),
@@ -289,7 +293,7 @@ mod tests {
         a.off_below = None;
         a.step_labels.clear();
         a.step_values.clear();
-        for neutral in [0.1, 0.3, 0.6667, 2.5, 2.6] {
+        for neutral in [0.1, 0.3, 0.6667, 2.4, 2.5, 2.6] {
             for steps in [0, 10, 100] {
                 (a.output_max, a.steps, a.neutral) = (10.0, steps, Some(neutral));
                 for min in [0.0, neutral] {
@@ -299,6 +303,8 @@ mod tests {
                     assert!(!(0..=8192).any(power), "{neutral} {steps}");
                     assert!(power(12_000), "{neutral} {steps}");
                     assert_eq!(sent(8192), to_game(neutral));
+                    // No way towards power leads back to the brakes.
+                    assert!((0..=16_383).map(sent).is_sorted(), "{neutral} {steps}");
                 }
             }
         }
