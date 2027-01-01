@@ -966,9 +966,9 @@ fn outputs(profile: &ControllerProfile, controls: &ControllerState) -> Vec<Outpu
 
     // Without a lever the button goes back to running, where the game says that is.
     let let_go = |b: &ButtonMapping, topic: &String| {
-        let mut brakes = profile.axes.iter().filter(|a| a.service_end.is_some());
-        let lever = brakes.find(|a| a.mqtt_topic == *topic);
-        lever.map_or(b.value_off, |a| a.output_min)
+        let mut levers = profile.axes.iter().filter(|a| a.mqtt_topic == *topic);
+        let service = levers.find_map(AxisMapping::service);
+        service.map_or(b.value_off, |s| s.running)
     };
     let held: Vec<_> = profile.buttons.iter().filter(|b| !b.acts_once()).collect();
     for button in &held {
@@ -3203,10 +3203,24 @@ mod tests {
             read(&mut s, 8192, -1, 0);
             assert!((s.mqtt_sent[BRAKE] - running_value).abs() < 0.001, "{high}");
         }
-        // Positions that make no sense change nothing.
+        // Positions that make no sense, or none in the next vehicle: the values of the profile count again, not those of the last
+        // vehicle.
+        let profile_counts = |s: &mut AppState| {
+            for (place, value) in [(0.2, 0.25), (0.8, 0.75)] {
+                read(s, 8192, crate::models::axis_at(place), 0);
+                assert_eq!(s.mqtt_sent[BRAKE], value, "{place}");
+            }
+            read(s, 8192, -1, 1 << 9);
+            read(s, 8192, -1, 0);
+            assert_eq!(s.mqtt_sent[BRAKE], 0.25);
+        };
         told(&mut s, "lever/trainbrakeset/full", -5.0);
+        profile_counts(&mut s);
+        told(&mut s, "lever/trainbrakeset/full", 9.0);
         read(&mut s, 8192, crate::models::axis_at(0.8), 0);
         assert_eq!(s.mqtt_sent[BRAKE], 0.909);
+        heard(&mut s, "lever/trainbrakeset/full".into(), b"");
+        profile_counts(&mut s);
     }
 
     /// Both sides of the lever have a scale of their own in the game.

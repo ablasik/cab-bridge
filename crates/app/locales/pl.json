@@ -533,6 +533,7 @@
     "'{name}' has no MQTT topic": "„{name}” nie ma tematu MQTT",
     "'{name}' needs a full MQTT topic (category/field), found '{topic}'": "„{name}” wymaga pełnego tematu MQTT (kategoria/pole), jest „{topic}”",
     "Lever '{name}' needs one value for each position name": "Dźwignia „{name}” musi mieć jedną wartość na każdą nazwę pozycji",
+    "The values of '{name}' need to go up, because the vehicle tells the highest one": "Wartości „{name}” muszą rosnąć, bo pojazd podaje najwyższą z nich",
     "Locomotive required": "Podaj pojazd",
     "The vehicle needs at least 1 lever or button": "Pojazd musi mieć co najmniej jedną dźwignię lub przycisk",
     "Duplicate button index: {n}": "Powtórzony indeks przycisku: {n}",

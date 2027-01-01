@@ -144,6 +144,7 @@ fn new_axis(index: u8) -> AxisMapping {
         service_end: None,
         reported: None,
         full_service: None,
+        valve_service: None,
         manipulator_type: ManipulatorType::Universal,
     }
 }

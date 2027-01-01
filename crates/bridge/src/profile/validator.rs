@@ -242,6 +242,13 @@ impl ValidationResult {
                     options,
                 });
             }
+            // The screen offers them up to the highest one, from the first.
+            if kind == ControlType::Choice
+                && control.highest.is_some()
+                && !control.options.is_sorted_by(|a, b| a.value <= b.value)
+            {
+                self.error(Fault::Unordered(label.clone()));
+            }
         }
     }
 
@@ -415,6 +422,23 @@ mod tests {
                 "{message}: {errors:?}"
             );
         }
+    }
+
+    /// The screen offers the options from the first up to the highest value of the vehicle.
+    #[test]
+    fn options_up_to_a_highest_value_have_to_go_up() {
+        let json = include_str!("../../../../profiles/maszyna-eu07-desk.json");
+        let mut p: ControllerProfile = serde_json::from_str(json).unwrap();
+        let shunt = |c: &&mut crate::models::ScreenControl| c.highest.is_some();
+        let control = p.screen_controls.iter_mut().find(shunt).unwrap();
+        control.options.swap(1, 2);
+        let name = control.label.clone();
+        assert_eq!(validate(&p).errors, [Fault::Unordered(name)]);
+        // Without a highest value any order will do.
+        for control in &mut p.screen_controls {
+            control.highest = None;
+        }
+        assert_eq!(validate(&p).errors, []);
     }
 
     /// The spelling the editor took before. An unknown type does not load.

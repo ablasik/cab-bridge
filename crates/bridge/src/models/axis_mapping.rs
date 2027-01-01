@@ -42,6 +42,9 @@ pub struct AxisMapping {
     /// Takes the place of `output_min`, where that is the emergency brake of the vehicle in the game.
     #[serde(skip)]
     pub full_service: Option<f64>,
+    /// Takes the place of `output_min` and `service_end`, as long as the game tells the positions of the valve.
+    #[serde(skip)]
+    pub valve_service: Option<Service>,
     /// The editor offers the presets of this type.
     #[serde(default)]
     pub manipulator_type: ManipulatorType,
@@ -98,9 +101,11 @@ impl BrakeValve {
     }
 }
 
-struct Service {
-    running: f64,
-    full: f64,
+/// Values of a train brake without names for its steps.
+#[derive(Debug, Clone, Copy)]
+pub struct Service {
+    pub running: f64,
+    pub full: f64,
 }
 
 /// Positions of a lever whose last one brakes in emergency in some vehicles. There the lever stops one position before it, and
@@ -187,16 +192,15 @@ impl AxisMapping {
 
     /// Takes the range that the game reported. True when it is another one than before.
     pub fn fit(&mut self, values: &HashMap<String, f64>) -> bool {
+        // A brake gives no power, so nothing has to go to zero for it.
+        let valve = self.reported.as_ref().and_then(|r| r.valve.as_ref());
+        self.valve_service = valve.and_then(|v| v.service(values));
         if !self.is_there(values) {
             return false;
         }
         let Some(reported) = &self.reported else {
             return false;
         };
-        // A brake gives no power, so nothing has to go to zero for it.
-        if let Some(service) = reported.valve.as_ref().and_then(|v| v.service(values)) {
-            (self.output_min, self.service_end) = (service.running, Some(service.full));
-        }
         let value = |topic: &Option<String>| values.get(topic.as_ref()?).copied();
         let max = value(&reported.output_max).unwrap_or(self.output_max);
         let neutral = value(&reported.neutral).or(self.neutral);
@@ -211,6 +215,13 @@ impl AxisMapping {
         (self.output_max, self.neutral) = (max, neutral);
         self.full_service = full_service;
         !same
+    }
+
+    /// Running and full service of a train brake without names for its steps: those of the game, else those of the profile.
+    pub fn service(&self) -> Option<Service> {
+        let full = self.service_end?;
+        let running = self.output_min;
+        Some(self.valve_service.unwrap_or(Service { running, full }))
     }
 
     /// What to send to take the power away. None for a lever that gives no power.
@@ -268,7 +279,7 @@ impl AxisMapping {
 
     /// A continuous axis for a 0..1 position: `travel`, or off below the neutral notch.
     fn level(&self, normalized: f64) -> f64 {
-        if let Some(full) = self.service_end {
+        if let Some(Service { running, full }) = self.service() {
             // The brake lever S10 rests at every fifth: the second position is running, the fifth full service, and halfway to
             // the sixth the emergency brake begins, as with names.
             const RUNNING: f64 = 0.25;
@@ -276,7 +287,7 @@ impl AxisMapping {
             const EMERGENCY: f64 = 0.9;
             return if normalized < EMERGENCY {
                 let braking = ((normalized - RUNNING) / (FULL - RUNNING)).clamp(0.0, 1.0);
-                self.output_min + braking * (full - self.output_min)
+                running + braking * (full - running)
             } else {
                 self.output_max
             };

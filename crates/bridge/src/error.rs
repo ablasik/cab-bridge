@@ -245,6 +245,8 @@ pub enum Fault {
     NoZero(String),
     #[error("Axis '{0}' needs one stepValue for each label")]
     StepValues(String),
+    #[error("The values of '{0}' need to go up, because the vehicle tells the highest one")]
+    Unordered(String),
     #[error("'{0}' needs a minimum below its maximum")]
     NoSpan(String),
     #[error("A topic must not contain + or #: {0}")]
