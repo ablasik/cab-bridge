@@ -60,7 +60,10 @@ pub fn restart(app: &Bridge) {
     let mut options = MqttOptions::new("cab-bridge", HOST, s.game.port);
     options.set_keep_alive(KEEP_ALIVE);
     let (client, connection) = Client::new(options, 256);
-    let cancel = Arc::new(Leaving::default());
+    let cancel = Arc::new(Leaving {
+        game: s.game.clone(),
+        ..Leaving::default()
+    });
     s.mqtt_client = Some(client.clone());
     s.mqtt_cancel = Some(Arc::clone(&cancel));
 
@@ -112,7 +115,7 @@ pub(crate) fn leave_releases(s: &AppState) {
 /// Says the last words and goodbye. False while the queue is full.
 fn leave(client: &Client, leaving: &Leaving) -> bool {
     let mut last = leaving.last();
-    last.retain(|topic, value| !try_send(client, topic, to_game(*value)));
+    last.retain(|topic, value| !try_send(client, &leaving.game, topic, to_game(*value)));
     last.is_empty() && client.try_disconnect().is_ok()
 }
 
@@ -2507,7 +2510,11 @@ mod tests {
         let (client, connection) = Client::new(MqttOptions::new("test", HOST, port), 4);
         while try_send(&client, &Game::default(), "last", 0.0) {}
         assert!(client.try_disconnect().is_err());
-        let cancel = Leaving::default();
+        let cancel = Leaving {
+            game: serde_json::from_str(include_str!("../../../../profiles/games/maszyna.json"))
+                .unwrap(),
+            ..Leaving::default()
+        };
         cancel.now.store(true, Ordering::Relaxed);
         cancel.last().insert("release".into(), 0.0);
         let app = Bridge::new(AppState::default());
@@ -2528,7 +2535,9 @@ mod tests {
         }
         let sent = all.windows(4).filter(|w| w == b"last").count();
         assert_eq!(sent, 4, "what waited goes out before it");
-        let count = all.windows(7).filter(|w| w == b"release").count();
+        // In the way in which the old game reads it.
+        let release = b"release\x01\0\0\0\0";
+        let count = all.windows(release.len()).filter(|w| w == release).count();
         assert_eq!(count, 1, "and so does what the queue refused");
     }
 

@@ -71,6 +71,8 @@ pub struct Rest {
 #[derive(Default)]
 pub struct Leaving {
     pub now: AtomicBool,
+    /// The game of this connection. The next one may read its values in another way.
+    pub game: Game,
     /// Releases that the full queue refused, and those of the screen that were not due yet. Nobody else tells the game about them any more.
     pub last: Mutex<BTreeMap<String, f64>>,
 }
