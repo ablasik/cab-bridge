@@ -167,7 +167,7 @@ impl AxisMapping {
         let positions = high.floor() - low.ceil() + 1.0;
         let steps = f64::from(self.steps);
         let off = self.power_off();
-        let near = if self.steps == 0 || low >= high {
+        let mut near = if self.steps == 0 || low >= high {
             value
         } else if steps <= positions {
             value.round().max(low).min(high)
@@ -177,6 +177,12 @@ impl AxisMapping {
             let step = zero + ((value - zero) / size).round() * size;
             step.max(low).min(high)
         };
+        // An end beside the steps is a position too.
+        for end in [low, high] {
+            if (value - end).abs() < (value - near).abs() {
+                near = end;
+            }
+        }
         let near = (near * 1000.0).round() / 1000.0;
         // Rounded past the value without power it would be power, or braking.
         match off {
@@ -271,7 +277,7 @@ mod tests {
             // Only one whole number lies in it, and no lever leaves its range.
             (-0.5, 0.5, 2, [-0.5, 0.0, 0.0, 0.0, 0.0, 0.5]),
             (0.0, 5.6, 6, [0.0, 2.0, 3.0, 3.0, 4.0, 5.6]),
-            (0.0, 0.5, 1, [0.0, 0.0, 0.0, 0.0, 0.0, 0.5]),
+            (0.0, 0.5, 1, [0.0, 0.0, 0.0, 0.5, 0.5, 0.5]),
             (0.0, 43.0, 43, [0.0, 13.0, 22.0, 23.0, 30.0, 43.0]),
             (0.0, 43.0, 10, [0.0, 13.0, 22.0, 23.0, 30.0, 43.0]),
             (1.0, 1.0, 4, [1.0; 6]),
@@ -283,6 +289,41 @@ mod tests {
         assert_eq!(a.compute_display_output(0.7), "0.4");
         (a.output_min, a.steps) = (0.0, 4);
         assert_eq!(a.compute_display_output(0.25), "0.25");
+    }
+
+    /// Whatever a player enters: no power up to neutral, no way back, and both ends can be reached.
+    #[test]
+    fn a_drive_lever_of_any_range_is_safe_over_its_whole_travel() {
+        let mut profile: ControllerProfile = serde_json::from_str(BUNDLED[0]).unwrap();
+        let a = &mut profile.axes[0];
+        a.off_below = None;
+        a.step_labels.clear();
+        a.step_values.clear();
+        let ends = [
+            -1.0, -0.7, -0.5, -0.1, 0.0, 0.1, 0.4, 0.5, 1.0, 5.4, 5.6, 8.0,
+        ];
+        for (min, max) in ends.iter().flat_map(|a| ends.map(|b| (*a, b))) {
+            for steps in [0, 1, 2, 3, 5, 9, 10, 100] {
+                for part in [0.0, 0.1, 0.37, 0.5, 1.0] {
+                    // As somebody writes it.
+                    let neutral: f64 = min + part * (max - min);
+                    let neutral = (neutral * 1e6).round() / 1e6;
+                    (a.output_min, a.output_max) = (min, max);
+                    (a.steps, a.neutral) = (steps, Some(neutral));
+                    let case = format!("{min} to {max}, {steps} steps, neutral {neutral}");
+                    let sent = |raw: i32| a.output_value(f64::from(raw) / 16383.0);
+                    let all: Vec<f64> = (0..=16_383).step_by(13).map(sent).collect();
+                    let up = all.is_sorted();
+                    assert!(up || all.iter().rev().is_sorted(), "{case}");
+                    assert_eq!([sent(8191), sent(8192)], [neutral; 2], "{case}");
+                    assert_eq!([0, 16_383].map(sent).map(to_game), [min, max].map(to_game));
+                    if min < max {
+                        let power = all.iter().take(630).any(|v| a.has_power(to_game(*v)));
+                        assert!(up && !power, "{case}");
+                    }
+                }
+            }
+        }
     }
 
     /// The game has less precision than the profile, and a whole number would be more than such a neutral.
