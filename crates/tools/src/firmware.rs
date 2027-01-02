@@ -4,6 +4,7 @@ use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use crate::licenses::hash;
 use crate::{Done, Error, command, root, run};
 
 const FOLDER: &str = "crates/pico";
@@ -77,11 +78,60 @@ const BOARDS: [Board; 2] = [
     },
 ];
 
+/// What the firmware is made of.
+pub const SOURCES: [&str; 3] = ["crates/pico", "crates/firmware", "crates/brand"];
+/// Beside the images: the digest of the source they were built from.
+const SOURCE: &str = "source.txt";
+
+pub fn images() -> PathBuf {
+    root().join("build/firmware")
+}
+
+/// A digest of everything in `SOURCES`, also of what is not committed.
+fn source() -> Result<String, Error> {
+    let list = [
+        "ls-files",
+        "--cached",
+        "--others",
+        "--exclude-standard",
+        "-z",
+    ];
+    let out = command("git").args(list).args(SOURCES).output()?;
+    if !out.status.success() {
+        return Err(format!("git: {}", String::from_utf8_lossy(&out.stderr)).into());
+    }
+    let mut all = format!("{SDK}\0{COMPILER}\0").into_bytes();
+    for file in String::from_utf8(out.stdout)?.split_terminator('\0') {
+        // One that was deleted is still in the list.
+        let content = fs::read(root().join(file)).unwrap_or_default();
+        all.extend(format!("{file}\0{}\0", hash(&content)).bytes());
+    }
+    Ok(hash(&all))
+}
+
+/// Whether the images come from the source that is here now.
+pub fn check_source() -> Done {
+    built_from(&images(), &source()?)
+}
+
+fn built_from(images: &Path, source: &str) -> Done {
+    let built = fs::read_to_string(images.join(SOURCE)).unwrap_or_default();
+    if built.trim() == source {
+        return Ok(());
+    }
+    let place = images.display();
+    Err(format!("{place} was built from another source: run cargo tool firmware").into())
+}
+
 /// Both images. `lint` also runs Clippy on what only the Pico has.
 pub fn build(lint: bool) -> Done {
     let (sdk, compiler) = (sdk()?, compiler()?);
-    let out = root().join("build/firmware");
+    let out = images();
     fs::create_dir_all(&out)?;
+    // Until both are done nobody knows what they are.
+    fs::write(out.join(SOURCE), "")?;
+    // A downloaded archive of the source has no git. It can be built, but not bundled.
+    let before = source().ok();
     run(command("rustup").args(["target", "add", "thumbv8m.main-none-eabi"]))?;
     for Board { name, image } in BOARDS {
         let work = root().join("build/firmware-work").join(name);
@@ -124,7 +174,11 @@ pub fn build(lint: bool) -> Done {
         fs::write(out.join(image), uf2(&fs::read(work.join("firmware.bin"))?)?)?;
         println!("build/firmware/{image}");
     }
-    Ok(())
+    let Some(before) = before else { return Ok(()) };
+    if source()? != before {
+        return Err("The source changed during the build: run it again.".into());
+    }
+    Ok(fs::write(out.join(SOURCE), before + "\n")?)
 }
 
 /// A folder here, and what the image calls it.
@@ -212,6 +266,22 @@ pub fn virtual_desk(names: &[String]) -> Done {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn images_of_another_source_are_refused() {
+        let folder = tempfile::tempdir().unwrap();
+        let now = source().unwrap();
+        let built = || built_from(folder.path(), &now).is_ok();
+        assert!(!built(), "nobody wrote down what they are");
+        for (text, fits) in [
+            ("", false),
+            ("other\n", false),
+            (&*format!("{now}\n"), true),
+        ] {
+            fs::write(folder.path().join(SOURCE), text).unwrap();
+            assert_eq!(built(), fits, "{text}");
+        }
+    }
 
     #[test]
     fn the_file_for_the_pico_has_a_block_for_each_page() {
