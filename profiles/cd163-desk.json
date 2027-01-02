@@ -4,6 +4,7 @@
     "version": "1.0",
     "description": "CD 163 on the modular desk; old-vehicle functions on the screen",
     "locomotive": "CD 163",
+    "picture": "cd163",
     "axes": [
         {
             "index": 0,

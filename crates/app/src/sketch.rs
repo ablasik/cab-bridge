@@ -6,12 +6,20 @@ use egui::{Image, Rect, Ui};
 /// How wide a sketch is for a height of one.
 pub const RATIO: f32 = 216.0 / 56.0;
 
-/// The sketch that a profile names. None when nobody drew the vehicle yet.
+/// The sketch that a profile names. None for a vehicle that nobody drew.
 fn find(name: &str) -> Option<&'static str> {
     Some(match name {
+        "br285" => include_str!("../vehicles/br285.svg"),
+        "cd163" => include_str!("../vehicles/cd163.svg"),
         "dragon" => include_str!("../vehicles/dragon.svg"),
+        "ed250" => include_str!("../vehicles/ed250.svg"),
+        "elf" => include_str!("../vehicles/elf.svg"),
+        "en57" => include_str!("../vehicles/en57.svg"),
+        "ep08" => include_str!("../vehicles/ep08.svg"),
+        "et22" => include_str!("../vehicles/et22.svg"),
         "eu07" => include_str!("../vehicles/eu07.svg"),
         "impuls" => include_str!("../vehicles/impuls.svg"),
+        "traxx" => include_str!("../vehicles/traxx.svg"),
         _ => return None,
     })
 }
@@ -41,19 +49,19 @@ mod tests {
 
     /// The profiles name the sketches, so a wrong name would leave the place empty.
     #[test]
-    fn every_named_sketch_is_there() {
+    fn every_vehicle_has_its_sketch() {
         let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/../../profiles");
-        let mut named = 0;
         for file in std::fs::read_dir(folder).unwrap() {
             let path = file.unwrap().path();
-            if path.is_dir() {
+            // The games are in a folder among them, and the template is no vehicle.
+            if path.is_dir() || path.ends_with("_template.json") {
                 continue;
             }
             let profile: ControllerProfile =
                 serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
-            let Some(name) = profile.picture else {
-                continue;
-            };
+            let name = profile
+                .picture
+                .unwrap_or_else(|| panic!("no sketch in {}", path.display()));
             let svg = find(&name).unwrap_or_else(|| panic!("{name} of {}", path.display()));
             let size = usvg::Tree::from_str(svg, &usvg::Options::default())
                 .unwrap()
@@ -62,8 +70,6 @@ mod tests {
                 (size.width() / size.height() - RATIO).abs() < 0.01,
                 "{name}"
             );
-            named += 1;
         }
-        assert!(named > 0);
     }
 }

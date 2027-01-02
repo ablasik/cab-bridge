@@ -4,6 +4,7 @@
     "version": "1.0",
     "description": "BR 285 (Traxx DE) on the modular desk",
     "locomotive": "BR 285 (Traxx DE)",
+    "picture": "br285",
     "axes": [
         {
             "index": 0,

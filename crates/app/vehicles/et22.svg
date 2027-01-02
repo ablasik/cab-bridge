@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="216" height="56" viewBox="0 0 216 56" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+  <clipPath id="body"><path d="M16.5 42 V33 Q16.5 30.5 17.5 28 L21 20 Q24.5 13.5 34 13.5 H182 Q191.5 13.5 195 20 L198.5 28 Q199.5 30.5 199.5 33 V42 Z"/></clipPath>
+  <g clip-path="url(#body)" stroke="none">
+    <path d="M12 10 H204 V44 H12 Z" fill="#cfe3cb"/>
+    <path d="M12 10 H204 V19 H12 Z" fill="#c9cccd"/>
+    <path d="M12 19 H38 V28.5 H12 Z M204 19 H178 V28.5 H204 Z" fill="#eef1ef"/>
+    <path d="M30 28.5 H186 V37.5 H30 Z" fill="#4a4b35"/>
+    <path d="M12 28.5 H31 V38 H12 Z M204 28.5 H185 V38 H204 Z" fill="#d9b53c"/>
+    <path d="M12 37.5 H204 V44 H12 Z" fill="#4fc3a1"/>
+  </g>
+  <path d="M19 27.5 L21.8 21 H25 V27.5 Z M197 27.5 L194.2 21 H191 V27.5 Z M28 21 h7.5 v6.5 h-7.5 Z M180.5 21 h7.5 v6.5 h-7.5 Z M52 21.5 h4.5 v6.5 h-4.5 Z M159.5 21.5 h4.5 v6.5 h-4.5 Z" fill="#9fc0d4" stroke="#1a1b1d" stroke-width="1"/>
+  <path d="M50 20 V38 M58.5 20 V38 M157.5 20 V38 M166 20 V38" stroke="#e3c14a" stroke-width="0.9"/>
+  <path d="M62 21 h10 v6 h-10 Z M62 30 h10 v6.5 h-10 Z" fill="#a9b88f" stroke="#1a1b1d" stroke-width="0.8"/>
+  <path d="M82 30 h8 v6.5 h-8 Z M93 30 h8 v6.5 h-8 Z M104 30 h6 v6.5 h-6 Z M113 30 h6 v6.5 h-6 Z M122 30 h6 v6.5 h-6 Z M131 30 h6 v6.5 h-6 Z M140 30 h6 v6.5 h-6 Z M112 21.5 h5 v5 h-5 Z" fill="#2b2d33" stroke="#1a1b1d" stroke-width="0.8"/>
+  <path d="M16.5 42 V33 Q16.5 30.5 17.5 28 L21 20 Q24.5 13.5 34 13.5 H182 Q191.5 13.5 195 20 L198.5 28 Q199.5 30.5 199.5 33 V42 Z"/>
+  <path d="M21.5 19.5 H194.5" stroke="#1a1b1d" stroke-width="0.9"/>
+  <path d="M88 13.5 v-2.5 h42 v2.5" fill="#8a9098"/>
+  <path d="M16.5 42 h9 M199.5 42 h-9" stroke="#e07a35" stroke-width="3"/>
+  <g fill="#f2d98b" stroke-width="1"><circle cx="26" cy="14" r="2.7"/><circle cx="190" cy="14" r="2.7"/><circle cx="17.5" cy="34.5" r="2"/><circle cx="198.5" cy="34.5" r="2"/></g>
+  <path d="M16.5 43.5 H12 M12 41.0 V46.0 M199.5 43.5 H204 M204 41.0 V46.0"/>
+  <path d="M50 11 H74 M53 11 v2.5 M71 11 v2.5 M54 10.5 L70 9 M70 10.5 L54 9 M55 8.3 H69" stroke="#a8362f"/>
+  <path d="M138 11 H162 M141 11 v2.5 M159 11 v2.5 M150 2.5 L139.5 7 L146 11 M150 2.5 L160.5 7 L154 11 M143.5 2.5 H156.5" stroke="#a8362f"/>
+  <path d="M31 42 h51 v4 h-51 Z M134 42 h51 v4 h-51 Z M92 42 h32 v6 h-32 Z" fill="#3b424b"/>
+  <g fill="#8a9098"><circle cx="39" cy="45.8" r="6.2"/><circle cx="56.5" cy="45.8" r="6.2"/><circle cx="74" cy="45.8" r="6.2"/><circle cx="142" cy="45.8" r="6.2"/><circle cx="159.5" cy="45.8" r="6.2"/><circle cx="177" cy="45.8" r="6.2"/></g>
+  <g fill="currentColor" stroke="none"><circle cx="39" cy="45.8" r="1.3"/><circle cx="56.5" cy="45.8" r="1.3"/><circle cx="74" cy="45.8" r="1.3"/><circle cx="142" cy="45.8" r="1.3"/><circle cx="159.5" cy="45.8" r="1.3"/><circle cx="177" cy="45.8" r="1.3"/></g>
+  <path d="M7 52.7 H200 M205 52.7 H209" stroke-width="1"/>
+</svg>

@@ -4,6 +4,7 @@
     "version": "1.0",
     "description": "ED250 Pendolino on the modular desk: drive lever, brake lever, headlight knob, control module",
     "locomotive": "ED250 Pendolino",
+    "picture": "ed250",
     "axes": [
         {
             "index": 0,

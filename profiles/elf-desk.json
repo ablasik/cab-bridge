@@ -4,6 +4,7 @@
     "version": "1.0",
     "description": "Elf EN76/EN96 on the modular desk: combined lever, optional local brake lever, headlight knob, control module",
     "locomotive": "EN76 / EN96 Elf",
+    "picture": "elf",
     "axes": [
         {
             "index": 0,
