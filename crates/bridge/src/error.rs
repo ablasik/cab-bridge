@@ -75,6 +75,12 @@ pub enum BridgeError {
         path: PathBuf,
         source: serde_json::Error,
     },
+    #[error("The own profile {path} is not used")]
+    DamagedVehicle {
+        path: PathBuf,
+        #[source]
+        cause: Box<Self>,
+    },
     #[error("Failed to save")]
     Save(#[source] io::Error),
     #[error("Failed to delete")]

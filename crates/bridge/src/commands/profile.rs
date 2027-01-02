@@ -33,6 +33,11 @@ pub fn localize_profile(profile_data: ControllerProfile, app: &Bridge) -> Contro
     profile_data.localized(library(app).language.id())
 }
 
+/// Why own vehicles are missing, of every game.
+pub fn unreadable_profiles(app: &Bridge) -> Vec<BridgeError> {
+    profile::unreadable_profiles(&library(app).dirs)
+}
+
 /// The vehicles of the chosen game. An unreadable profile is left out.
 pub fn list_profiles(app: &Bridge) -> Vec<ProfileSummary> {
     let Library {
