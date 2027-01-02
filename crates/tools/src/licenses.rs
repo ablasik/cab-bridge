@@ -68,12 +68,14 @@ const NOTICES: &str = "crates/tools/notices";
 /// Names the version of htmx in its address.
 const WEB: &str = "crates/firmware/src/web.rs";
 
-/// Everything the list is made from. A change in one of them makes the list stale.
-const INPUTS: [&str; 6] = [
+/// Everything the list is made from, with the files that `sources.json` names. A change in one of them makes the list stale.
+const INPUTS: [&str; 8] = [
     "Cargo.lock",
     "crates/pico/Cargo.lock",
     "crates/tools/license-decisions.json",
     "crates/ui/fonts/OFL-Plex-Sans.txt",
+    "crates/ui/fonts/OFL-Plex-Mono.txt",
+    "crates/tools/htmx-license.txt",
     "crates/tools/notices/solidcraft.txt",
     "crates/tools/notices/sources.json",
 ];
@@ -173,11 +175,35 @@ fn read(path: impl AsRef<Path>) -> Result<String, Error> {
 }
 
 fn inputs() -> Result<String, Error> {
-    let mut all = format!("{SDK}\0{COMPILER}\0");
-    for file in INPUTS {
-        write!(all, "{file}\0{}\0", read(file)?)?;
+    let mut all = format!("{SDK}\0{COMPILER}\0{}\0", htmx()?);
+    for file in input_files()? {
+        write!(all, "{file}\0{}\0", read(&file)?)?;
     }
     Ok(hash(all.as_bytes()))
+}
+
+/// With `/` on every system: the names are in the digest.
+fn input_files() -> Result<Vec<String>, Error> {
+    let fetched = sources()?.into_values().flat_map(|f| f.files);
+    let mut fetched: Vec<_> = fetched.map(|f| format!("{NOTICES}/{f}")).collect();
+    fetched.sort();
+    Ok(INPUTS
+        .map(String::from)
+        .into_iter()
+        .chain(fetched)
+        .collect())
+}
+
+fn sources() -> Result<HashMap<String, Fetched>, Error> {
+    let file = Path::new(NOTICES).join("sources.json");
+    Ok(serde_json::from_str(&read(file)?)?)
+}
+
+/// The version of htmx in the firmware.
+fn htmx() -> Result<String, Error> {
+    let web = read(WEB)?;
+    let version = Regex::new(r"/htmx-(\d[\d.]*)\.js")?.captures(&web);
+    Ok(version.ok_or("web.rs: no version of htmx")?[1].to_owned())
 }
 
 fn decisions() -> Result<HashMap<String, Decision>, Error> {
@@ -192,7 +218,7 @@ pub fn check() -> Done {
     let list: List = serde_json::from_str(&read(APP)?)?;
     if list.inputs != now {
         return Err(format!(
-            "{APP} is out of date: a lock file, the tools of the firmware or the decisions changed. Run cargo tool licenses."
+            "{APP} is out of date: a lock file, a licence text, htmx, the tools of the firmware or the decisions changed. Run cargo tool licenses."
         )
         .into());
     }
@@ -308,7 +334,7 @@ impl Collector {
     fn new() -> Result<Self, Error> {
         Ok(Self {
             decisions: decisions()?,
-            sources: serde_json::from_str(&read(Path::new(NOTICES).join("sources.json"))?)?,
+            sources: sources()?,
             entries: Vec::new(),
             texts: BTreeMap::new(),
             problems: Vec::new(),
@@ -515,14 +541,11 @@ impl Collector {
             license: "OFL-1.1",
             texts: vec![plex],
         })?;
-        let web = read(WEB)?;
-        let version = Regex::new(r"/htmx-(\d[\d.]*)\.js")?.captures(&web);
-        let version = version.ok_or("web.rs: no version of htmx")?;
         let text = read("crates/tools/htmx-license.txt")?;
         self.add(Found {
             kind: Kind::Firmware,
             name: "htmx",
-            version: &version[1],
+            version: &htmx()?,
             license: "0BSD",
             texts: vec![text],
         })
@@ -580,6 +603,26 @@ pub fn write() -> Done {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A licence text that nobody counts could change without a new list.
+    #[test]
+    fn every_text_in_the_repository_is_an_input() {
+        let known = input_files().unwrap();
+        for folder in [NOTICES, "crates/tools/notices/crates", "crates/ui/fonts"] {
+            for entry in fs::read_dir(root().join(folder)).unwrap() {
+                let path = entry.unwrap().path();
+                if path.is_dir() || path.extension().is_some_and(|e| e == "ttf") {
+                    continue;
+                }
+                let path = path.strip_prefix(root()).unwrap();
+                assert!(
+                    known.iter().any(|k| Path::new(k) == path),
+                    "{}",
+                    path.display()
+                );
+            }
+        }
+    }
 
     #[test]
     fn a_list_without_entries_or_texts_is_refused() {

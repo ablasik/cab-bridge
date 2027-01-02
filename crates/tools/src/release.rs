@@ -70,6 +70,11 @@ fn app_run() -> Done {
         || PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".cache"),
         PathBuf::from,
     );
+    let sum = match std::env::consts::ARCH {
+        "x86_64" => "f30140a43a0a59e46db21bdefdf749b9e9f2c6946e92afabbacf98b8ae73fb4f",
+        "aarch64" => "072f17c0895a85c490282fe5395c5007e5fc75da727e553b3b8fb680feb11578",
+        other => return Err(format!("no AppImage for {other}").into()),
+    };
     let name = format!("AppRun-{}", std::env::consts::ARCH);
     let file = cache.join(".cargo-packager/AppImage").join(&name);
     run(command("curl")
@@ -79,6 +84,11 @@ fn app_run() -> Done {
         .arg(format!(
             "https://github.com/tauri-apps/binary-releases/releases/download/apprun-old/{name}"
         )))?;
+    // It goes into the AppImage and runs on every computer that starts it.
+    if hash(&fs::read(&file)?) != sum {
+        fs::remove_file(&file)?;
+        return Err(format!("{name} is not the file that we know").into());
+    }
     run(command("chmod").arg("755").arg(&file))
 }
 

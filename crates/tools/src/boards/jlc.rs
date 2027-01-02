@@ -824,16 +824,26 @@ mod tests {
             let placed: BTreeSet<&str> = cpl[1..].iter().map(|r| r[0].as_str()).collect();
             assert_eq!(labels(&bom), placed);
             assert!(!placed.iter().any(|l| l.starts_with("SW")));
-            // The saved file has the same rows, in the order of KiCad.
-            let saved = folder().join(format!("desk-{name}-placement.csv"));
+            // The saved files have the same rows and parts, in the order of KiCad.
             let sorted = |text: Vec<u8>| {
-                let text = String::from_utf8(text).unwrap();
-                text.lines().map(String::from).collect::<BTreeSet<_>>()
+                let mut file = csv::ReaderBuilder::new()
+                    .has_headers(false)
+                    .from_reader(&text[..]);
+                let rows = file.records().map(|row| {
+                    let cells = row.unwrap();
+                    let parts = |cell: &str| cell.split(',').map(String::from).collect();
+                    cells.iter().map(parts).collect()
+                });
+                rows.collect::<BTreeSet<Vec<BTreeSet<String>>>>()
             };
-            assert_eq!(
-                sorted(lines(&cpl).unwrap()),
-                sorted(std::fs::read(saved).unwrap())
-            );
+            for (kind, rows) in [("placement", &cpl), ("parts", &bom)] {
+                let saved = folder().join(format!("desk-{name}-{kind}.csv"));
+                assert_eq!(
+                    sorted(lines(rows).unwrap()),
+                    sorted(std::fs::read(saved).unwrap()),
+                    "{name} {kind}"
+                );
+            }
         }
     }
 
