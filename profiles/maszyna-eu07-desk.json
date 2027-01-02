@@ -417,6 +417,7 @@
         {
             "label": "Shunt field",
             "type": "choice",
+            "role": "cruise",
             "mqttTopic": "command/secondcontrollerset",
             "highest": "lever/secondcontrollerset/high",
             "options": [

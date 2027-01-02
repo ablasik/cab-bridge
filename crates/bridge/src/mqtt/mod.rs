@@ -408,12 +408,18 @@ fn find_missing_levers(s: &mut AppState, controls: &ControllerState) {
 /// A drive lever that disappeared (its type was changed, or it was reset) gives no power any more, and none when it is back
 /// before it was at zero. Nobody knows where it was moved meanwhile.
 fn hold_lost_levers(s: &mut AppState, controls: &ControllerState) {
+    let mut stuck = false;
     for axis in s.active_profile.iter().flat_map(|p| &p.axes) {
         let gone = controls.axis(axis.index).is_none();
         let used = s.mqtt_sent.contains_key(&axis.mqtt_topic);
         if gone && used && axis.power_off().is_some() {
-            s.drive_held.insert(axis.mqtt_topic.clone());
+            let new = s.drive_held.insert(axis.mqtt_topic.clone());
+            stuck |= new && axis.reported.is_some();
         }
+    }
+    // Its zero may not do before the shunt field is off, see `repeat_zeros`.
+    if stuck {
+        take_power_back(s);
     }
 }
 
@@ -648,7 +654,14 @@ fn send_later(s: &mut AppState) {
     if !s.mqtt_connected {
         return;
     }
-    for (topic, value) in std::mem::take(&mut s.unsent_releases) {
+    let mut waiting: Vec<_> = std::mem::take(&mut s.unsent_releases).into_iter().collect();
+    // The levers last: there is a vehicle whose controller stays while its shunt field is on.
+    let is_lever = |t: &String| {
+        let mut axes = s.active_profile.iter().flat_map(|p| &p.axes);
+        axes.any(|a| a.mqtt_topic == *t)
+    };
+    waiting.sort_by_key(|(topic, _)| is_lever(topic));
+    for (topic, value) in waiting {
         let profile = s.active_profile.as_ref();
         // It may come from another vehicle, whose zero can be power here. Only what a button here lets go with stays as it is.
         let let_go = profile.is_some_and(|p| {
@@ -773,11 +786,30 @@ fn give(s: &mut AppState, topic: &str, value: f64) -> bool {
     let off = profile.and_then(|p| p.power_off(topic));
     let sent = send(s, topic, value);
     if sent {
+        let gave = s.given_power.contains(topic);
         remember(&mut s.given_power, topic, power);
+        if gave && !power {
+            repeat_zeros(s);
+        }
     } else if off.is_some_and(|off| same_in_game(off, value)) && !topic.is_empty() {
         s.unsent_releases.insert(topic.to_owned(), value);
     }
     sent
+}
+
+/// What gave power beside the levers is off. There is a vehicle whose controller could not go to zero before, so the levers that
+/// stand there say it again. Only those of a profile for many vehicles, where the game tells about the lever.
+fn repeat_zeros(s: &mut AppState) {
+    let axes = s.active_profile.iter().flat_map(|p| &p.axes);
+    let zeros = axes.filter(|a| a.drives() && a.reported.is_some());
+    let zeros = zeros.filter_map(|a| {
+        let off = a.power_off()?;
+        let sent = s.mqtt_sent.get(&a.mqtt_topic)?;
+        same_value(to_game(off).into(), (*sent).into()).then(|| (a.mqtt_topic.clone(), off))
+    });
+    for (lever, off) in zeros.collect::<Vec<_>>() {
+        release(s, &lever, off);
+    }
 }
 
 fn remember(given: &mut BTreeSet<String>, topic: &str, power: bool) {
@@ -3158,6 +3190,62 @@ mod tests {
         assert_eq!(last_sent(&mut connection, CONTROLLER), Some(5.0));
         link_lost(&mut s);
         assert_eq!(last_sent(&mut connection, CONTROLLER), Some(0.0));
+    }
+
+    /// The topics of the controller and its shunt field with what they got, in order.
+    fn drive_messages(connection: &mut rumqttc::Connection) -> Vec<(String, f32)> {
+        connection.eventloop.clean();
+        let all = std::mem::take(&mut connection.eventloop.pending);
+        let all = all.into_iter().filter_map(|request| {
+            let rumqttc::Request::Publish(p) = request else {
+                return None;
+            };
+            let value = p.payload.last_chunk().map(|b| f32::from_le_bytes(*b))?;
+            p.topic
+                .contains("controllerset")
+                .then_some((p.topic, value))
+        });
+        all.collect()
+    }
+
+    /// The ET22 does not let its controller move down while the shunt field is on.
+    #[test]
+    fn the_shunt_field_goes_off_before_the_controller() {
+        type Off = fn(&mut AppState);
+        const FIELD: &str = "command/secondcontrollerset";
+        let zeros = [(FIELD.to_owned(), 0.0), (CONTROLLER.to_owned(), 0.0)];
+        // The link lost in power and after the lever was pulled back, the field switched off after that, and the lever lost.
+        let choose: Off = |s| assert!(send_from_screen(s, FIELD, 0.0));
+        let fault: Off = |s| publish(s, &frame(-1, 0));
+        for (lever, off) in [
+            (16383, link_lost as Off),
+            (8192, link_lost),
+            (8192, choose),
+            (16383, fault),
+            (8192, fault),
+        ] {
+            let (mut s, mut connection) = playing("maszyna-eu07-desk");
+            s.controller_state = frame(16383, 0);
+            publish(&mut s, &frame(8192, 0));
+            publish(&mut s, &frame(16383, 0));
+            assert!(send_from_screen(&mut s, FIELD, 1.0));
+            publish(&mut s, &frame(lever, 0));
+            drive_messages(&mut connection);
+            off(&mut s);
+            assert_eq!(drive_messages(&mut connection), zeros, "{lever}");
+        }
+
+        // The queue is full just then.
+        let (mut s, mut connection) = playing("maszyna-eu07-desk");
+        s.controller_state = frame(16383, 0);
+        publish(&mut s, &frame(8192, 0));
+        publish(&mut s, &frame(16383, 0));
+        assert!(send_from_screen(&mut s, FIELD, 1.0));
+        fill(&s);
+        link_lost(&mut s);
+        drive_messages(&mut connection);
+        send_later(&mut s);
+        assert_eq!(drive_messages(&mut connection)[..2], zeros);
     }
 
     /// There is a game that takes no power before it heard a zero in this cab, and forgets what it refused.

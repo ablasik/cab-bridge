@@ -218,7 +218,7 @@ levers at rest: command/mastercontrollerset 0, command/trainbrakeset 0.5
 Shunt field 6: command/secondcontrollerset 6
 Local brake 100%: command/independentbrakeset 1
 Radio channel 10: command/radiochannelset 10
-the desk goes silent: nothing
+the desk goes silent: command/secondcontrollerset 0, command/mastercontrollerset 0
 
 ## the screen while the power is held
 levers in power: command/mastercontrollerset 0, command/trainbrakeset 0.5
@@ -243,12 +243,12 @@ a second later: nothing
 Heating pressed: command/heatingtoggle 1
 a second later: nothing
 Shunt field 0: command/secondcontrollerset 0
-Shunt field 1: command/secondcontrollerset 1
-Shunt field 2: command/secondcontrollerset 2
-Shunt field 3: command/secondcontrollerset 3
-Shunt field 4: command/secondcontrollerset 4
-Shunt field 5: command/secondcontrollerset 5
-Shunt field 6: command/secondcontrollerset 6
+Shunt field 1: nothing
+Shunt field 2: nothing
+Shunt field 3: nothing
+Shunt field 4: nothing
+Shunt field 5: nothing
+Shunt field 6: nothing
 a second later: nothing
 Local brake 0%: command/independentbrakeset 0
 Local brake 25%: command/independentbrakeset 0.25

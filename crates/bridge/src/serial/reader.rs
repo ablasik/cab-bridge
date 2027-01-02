@@ -1217,6 +1217,8 @@ mod tests {
         };
         let high = "lever/secondcontrollerset/high";
         state.simulator_state.gauges.insert(high.into(), 2.0);
+        // The shunt field waits for the position of the drive lever.
+        state.controller_state.axes = vec![8192];
         let (mut reader, app) = reader(state);
         for action in [
             ScreenAction::Edit,
