@@ -4,6 +4,7 @@
     "version": "1.0",
     "description": "36WEd Impuls 2 on the modular desk: combined lever, optional brake lever, headlight knob, control module with lit buttons",
     "locomotive": "36WEd Impuls 2",
+    "picture": "impuls",
     "axes": [
         {
             "index": 0,

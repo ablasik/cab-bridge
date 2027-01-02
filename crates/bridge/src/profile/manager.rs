@@ -129,6 +129,7 @@ pub fn list_profiles(dirs: &ProfileDirs, game: &str, language: &str) -> Vec<Prof
             own: has(&own, &p.name),
             name: p.name,
             locomotive: p.locomotive,
+            picture: p.picture,
             description: p.description,
         });
     }

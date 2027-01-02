@@ -4,6 +4,7 @@
     "version": "1.0",
     "description": "36WEd Impuls 2 for SimRail over MQTT: combined lever on axis 0, 16 buttons",
     "locomotive": "36WEd Impuls 2 (panel)",
+    "picture": "impuls",
     "axes": [
         {
             "index": 0,

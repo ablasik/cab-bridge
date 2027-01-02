@@ -23,6 +23,9 @@ pub struct ControllerProfile {
     pub description: String,
     #[serde(default)]
     pub locomotive: String,
+    /// The sketch of the vehicle in the app, such as "eu07".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub picture: Option<String>,
     #[serde(default)]
     pub axes: Vec<AxisMapping>,
     #[serde(default)]
@@ -171,6 +174,8 @@ fn default_version() -> String {
 pub struct ProfileSummary {
     pub name: String,
     pub locomotive: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub picture: Option<String>,
     pub description: String,
     /// The user's copy of a bundled profile. Updates of the app do not reach it.
     #[serde(default)]

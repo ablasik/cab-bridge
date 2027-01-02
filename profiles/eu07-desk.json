@@ -4,6 +4,7 @@
     "version": "1.0",
     "description": "EU07/EP07 on the modular desk; old-vehicle functions on the screen",
     "locomotive": "EU07/EP07",
+    "picture": "eu07",
     "axes": [
         {
             "index": 0,

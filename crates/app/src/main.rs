@@ -48,6 +48,7 @@ mod screen;
 mod service;
 mod settings;
 mod signals;
+mod sketch;
 mod telemetry;
 mod twin;
 mod vehicles;

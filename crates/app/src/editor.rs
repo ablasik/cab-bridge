@@ -121,6 +121,7 @@ fn empty_profile(game: &str) -> ControllerProfile {
         version: "1.0".into(),
         description: String::new(),
         locomotive: String::new(),
+        picture: None,
         axes: Vec::new(),
         buttons: Vec::new(),
         functions: Vec::new(),

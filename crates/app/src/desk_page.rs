@@ -17,7 +17,7 @@ use crate::ready::{Action, next_step};
 use crate::viewport::Shown;
 use crate::virtual_desk::VirtualDesk;
 use crate::widgets::side_name;
-use crate::{desk_stage, screen, signals, twin, viewport};
+use crate::{desk_stage, screen, signals, sketch, twin, viewport};
 use cab_bridge_ui::{INSET, Panels, heading, note, paint_icon, split_panel, title};
 
 /// `panel` is the page beside the desk.
@@ -227,8 +227,16 @@ fn head(ui: &mut egui::Ui, stage: Rect, cx: &mut Cx<'_>) {
         // It leads to another page, so the arrow points there.
         let arrow = kit::icon(Lucide::ChevronRight, 18.0, p.ink);
         let vehicle = egui::Button::new((title, arrow)).frame(false).truncate();
-        if ui.add(vehicle).clicked() {
+        let named = ui.add(vehicle);
+        if named.clicked() {
             cx.nav.go(Page::Vehicles);
+        }
+        let size = vec2(34.0 * sketch::RATIO, 34.0);
+        let at = pos2(named.rect.right() + 12.0, named.rect.center().y - 20.0);
+        let place = Rect::from_min_size(at, size);
+        // A long name or a narrow window leaves no room for it.
+        if place.right() <= head.right() {
+            sketch::paint(ui, place, profile.and_then(|p| p.picture.as_deref()));
         }
     });
 }
