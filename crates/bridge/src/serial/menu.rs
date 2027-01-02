@@ -86,7 +86,7 @@ impl ScreenMenu {
         }
     }
 
-    /// The cab and the pantographs have buttons too: show what was sent last, from either of them.
+    /// The cab, the pantographs and the cruise control have buttons too: show what was sent last, from either of them.
     pub fn follow_buttons(&mut self, profile: &ControllerProfile, sent: &HashMap<String, f32>) {
         self.sync(profile);
         for (control, chosen) in profile.visible_controls().zip(&mut self.chosen) {
@@ -275,6 +275,20 @@ mod tests {
         };
         assert_eq!([press(), press(), press()], [1.0, -1.0, 1.0]);
         assert_eq!(m.lines(&p)[0], "$M,0,p,0,On,Heating");
+    }
+
+    #[test]
+    fn the_cruise_control_shows_what_its_button_sent() {
+        let json = include_str!("../../../../profiles/ed250-desk.json");
+        let p: ControllerProfile = serde_json::from_str(json).unwrap();
+        let label = "Cruise control";
+        let slot = p.visible_controls().position(|c| c.label == label).unwrap();
+        let topic = p.visible_controls().nth(slot).unwrap().mqtt_topic.clone();
+        let mut m = ScreenMenu::default();
+        for (value, option) in [(2.0, 2), (0.0, 0)] {
+            m.follow_buttons(&p, &HashMap::from([(topic.clone(), value)]));
+            assert_eq!(m.chosen[slot], Some(option));
+        }
     }
 
     #[test]
