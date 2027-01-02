@@ -66,10 +66,12 @@ pub enum StreamOrder {
     Close(Vec<u8>),
 }
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone)]
 pub struct Radio {
     /// The router works.
     pub on: bool,
+    /// What the router gives to the desk.
+    pub address: Ipv4Addr,
     pub joined: bool,
     /// It answers to its name in the home network, until it loses that.
     pub name: Option<String>,
@@ -155,7 +157,10 @@ impl World {
             stream_orders: vec![],
             radio: Radio {
                 on: true,
-                ..Radio::default()
+                address: Ipv4Addr::LOCALHOST,
+                joined: false,
+                name: None,
+                setup: false,
             },
             gamepad: None,
             faults: vec![],
@@ -677,7 +682,7 @@ impl Platform for Core0 {
             radio.name = None;
         }
         match (radio.on, radio.joined) {
-            (_, true) => RadioLink::Up(Ipv4Addr::LOCALHOST),
+            (_, true) => RadioLink::Up(radio.address),
             (true, false) => RadioLink::Down,
             (false, false) => RadioLink::Failed(WifiProblem::NotFound),
         }
