@@ -101,9 +101,10 @@ impl ValidationResult {
             if axis.neutral.is_some_and(|n| !travel.contains(&n)) {
                 self.error(Fault::NeutralOutside(name.clone()));
             }
-            // Without a neutral of its own the power waits until the lever gives 0.
-            let own = axis.neutral.is_some() || axis.off_below.is_some();
-            if !own && axis.power_off().is_some_and(|off| !travel.contains(&off)) {
+            // Without a neutral of its own, or from the game, the power waits until the lever gives 0.
+            let told = axis.reported.as_ref().is_some_and(|r| r.neutral.is_some());
+            let zero = axis.neutral.is_some() || axis.off_below.is_some() || told;
+            if !zero && axis.power_off().is_some_and(|off| !travel.contains(&off)) {
                 self.error(Fault::NeverZero(name.clone()));
             }
             if axis.drives() && axis.power_off().is_none() {
@@ -111,8 +112,6 @@ impl ValidationResult {
             }
             // A lever that rests in the middle would drive off.
             let middle = to_game(axis.output_value(0.5));
-            let told = axis.reported.as_ref().is_some_and(|r| r.neutral.is_some());
-            let zero = axis.neutral.is_some() || axis.off_below.is_some() || told;
             if !zero && axis.has_power(middle) {
                 self.warning(Doubt::PowerInTheMiddle(name.clone()));
             }
@@ -356,6 +355,21 @@ mod tests {
         let mut p: ControllerProfile = serde_json::from_str(json).unwrap();
         p.axes[0].neutral = None;
         assert_eq!(validate(&p).warnings, []);
+    }
+
+    #[test]
+    fn a_neutral_that_the_game_tells_is_enough() {
+        let json = include_str!("../../../../profiles/maszyna-eu07-desk.json");
+        let mut p: ControllerProfile = serde_json::from_str(json).unwrap();
+        let drive = &mut p.axes[0];
+        (drive.output_min, drive.neutral) = (1.0, None);
+        drive.step_labels.clear();
+        assert_eq!(validate(&p).errors, []);
+        p.axes[0].reported = None;
+        assert_eq!(
+            validate(&p).errors,
+            [Fault::NeverZero(p.axes[0].name.clone())]
+        );
     }
 
     #[test]
