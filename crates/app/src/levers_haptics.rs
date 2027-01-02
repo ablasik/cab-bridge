@@ -219,15 +219,15 @@ fn asks_for_neutral(ui: &mut Ui) -> bool {
     kit::button(ui, tr("Calibration"), kit::Button::Normal).clicked()
 }
 
-/// The curve editor starts from the preset, or from the usual one of a lever without force.
+/// The curve editor starts from the preset, or from the usual one of a lever without a known one.
 fn curve_start(from: desk::Tuning, brake: bool, side: Side, origin: Page) -> CurveStart {
     let kind = if brake { Side::Brake } else { Side::Drive };
     CurveStart {
         side,
-        feel: if from.feel == NO_FORCE {
-            usual(kind)
-        } else {
+        feel: if factory().iter().any(|f| f.id == from.feel) {
             from.feel
+        } else {
+            usual(kind)
         },
         strength: from.strength,
         damping: from.damping,
@@ -258,12 +258,18 @@ fn sliders(ui: &mut Ui, shown: desk::Tuning, of: &Sliders) -> desk::Tuning {
     names.extend(offered.iter().map(|f| f.name()));
     let place = offered.iter().position(|f| f.id == shown.feel);
     let mut chosen = place.map_or(0, |i| i + 1);
+    // Of a newer firmware. Taken for no force, it would be lost with the next change.
+    let unknown = place.is_none() && shown.feel != NO_FORCE;
+    if unknown {
+        chosen = names.len();
+        names.push(tr("Unknown force profile"));
+    }
     ui.add_enabled_ui(!busy, |ui| {
         ui.spacing_mut().interact_size.x = ui.available_width();
         kit::dropdown(ui, "lever-feel", &mut chosen, &names).labelled_by(label);
     });
-    let feel = chosen.checked_sub(1).and_then(|i| offered.get(i));
-    now.feel = feel.map_or(NO_FORCE, |f| f.id);
+    let feel = chosen.checked_sub(1).map(|i| offered.get(i));
+    now.feel = feel.map_or(NO_FORCE, |f| f.map_or(shown.feel, |f| f.id));
 
     ui.add_space(8.0);
     let curve = factory().iter().find(|f| f.id == shown.feel);

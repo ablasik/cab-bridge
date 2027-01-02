@@ -6,6 +6,7 @@ use cab_bridge_scene::Side;
 use egui::accesskit::Role;
 use egui_kittest::kittest::{NodeT as _, Queryable as _};
 
+use crate::feels::usual;
 use crate::page::Page;
 use crate::testing::{Language, Window, picture, window};
 
@@ -186,6 +187,23 @@ fn the_haptics_tab_drafts_a_preset_and_opens_the_curve() {
     let app = window.state();
     assert_eq!(app.nav.page, Page::Haptics);
     assert_eq!((app.nav.curve.side, app.nav.curve.feel), (Side::Drive, 5));
+}
+
+/// A newer firmware may have more of them.
+#[test]
+fn an_unknown_force_profile_is_no_change() {
+    let mut window = lever(Language::English, 0, false);
+    window.state().link.change(|v| {
+        v.config.as_mut().unwrap().levers[0].feel = Some(200);
+    });
+    click(&mut window, "Haptics");
+    answer(&mut window);
+    assert!(window.query_by_label("Discard changes").is_none());
+    let profile = window.get_by_role_and_label(Role::ComboBox, "Force profile");
+    assert_eq!(profile.value().as_deref(), Some("Unknown force profile"));
+    click(&mut window, "Haptics editor");
+    let curve = &window.state().nav.curve;
+    assert_eq!(curve.feel, usual(Side::Drive));
 }
 
 #[test]
