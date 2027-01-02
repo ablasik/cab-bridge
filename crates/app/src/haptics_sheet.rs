@@ -417,11 +417,14 @@ impl Haptics {
                 }
             });
         }
-        // After the values, which go by the number of the row.
-        if let Some(index) = removed {
-            next.detents.remove(index);
-        }
         self.change(next, now);
+        if let Some(index) = removed {
+            // Another step to undo than what was typed.
+            self.changed_at = f64::NEG_INFINITY;
+            let mut next = self.p.clone();
+            next.detents.remove(index);
+            self.change(next, now);
+        }
     }
 
     pub(super) fn sheet(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {

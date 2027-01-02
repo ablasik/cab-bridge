@@ -225,6 +225,10 @@ impl Haptics {
     }
 
     fn export(&self, cx: &mut Cx<'_>) {
+        // The button was there before the last typed value.
+        if self.valid(cx.v).is_none() {
+            return cx.nav.complain(tr("Correct the graph before testing."));
+        }
         self.device.stop_trial(cx.link.bridge());
         let suggested = format!("{}.json", self.p.name.trim().replace('/', "-"));
         let dialog = rfd::FileDialog::new()

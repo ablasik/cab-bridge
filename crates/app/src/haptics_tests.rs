@@ -658,6 +658,25 @@ fn the_buttons_at_the_top_take_what_is_still_being_typed() {
     assert_eq!(haptics(&window).p.points[at].away, -150);
 }
 
+/// Otherwise a file goes out that the import refuses.
+#[test]
+fn a_typed_value_that_breaks_the_curve_is_not_exported() {
+    let (mut window, _) = desk(Language::English);
+    window.state_mut().pages.haptics.simulator.seek(20.0);
+    window.run();
+    click(&mut window, "Add detent");
+    window.state_mut().pages.haptics.p.detents[0].force = 400;
+    window.run();
+    window.get_by_label("Width (°)").focus();
+    window.run();
+    window.key_press_modifiers(Modifiers::COMMAND, Key::A);
+    window.get_by_label("Width (°)").type_text("1");
+    window.run();
+    click(&mut window, "Export");
+    let notice = window.state().notices.last().unwrap();
+    assert_eq!(notice.notice.text, "Correct the graph before testing.");
+}
+
 #[test]
 fn a_typed_detent_stays_when_another_one_is_removed() {
     let (mut window, _) = desk(Language::English);
@@ -682,6 +701,9 @@ fn a_typed_detent_stays_when_another_one_is_removed() {
     let detents = &haptics(&window).p.detents;
     assert_eq!(detents.len(), 1);
     assert_eq!((detents[0].x, detents[0].force), (2000, 250));
+    click(&mut window, "Undo");
+    let detents = &haptics(&window).p.detents;
+    assert_eq!((detents.len(), detents[1].force), (2, 250));
 }
 
 #[test]
