@@ -200,7 +200,7 @@
             "mqttTopic": "physics_output_163/main_circuit_breaker_status",
             "threshold": 0.01,
             "color": "green",
-            "button": 37
+            "button": 36
         }
     ],
     "gauges": [

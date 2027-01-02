@@ -237,7 +237,7 @@
             "mqttTopic": "physics_output_ed250/main_circuit_breaker_status",
             "threshold": 0.01,
             "color": "green",
-            "button": 37
+            "button": 36
         },
         {
             "index": 4,
