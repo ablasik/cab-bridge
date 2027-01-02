@@ -146,16 +146,16 @@ fn desk_step(problem: Option<Problem>) -> Option<Step> {
 
 /// The levers give what the driver expects of them.
 fn lever_step(v: &View, profile: &ControllerProfile, problem: Option<Problem>) -> Option<Step> {
-    if v.drive_held {
-        return Some(say(tr(
-            "Move the drive lever to zero. After that it gives power.",
-        )));
-    }
     if let Some(drive) = profile.axes.first()
         && v.controller.axis(drive.index).is_none()
     {
         let action = Action::Calibrate(drive.index.into());
         return Some(step(tr("The drive lever is not calibrated yet."), action));
+    }
+    if v.drive_held {
+        return Some(say(tr(
+            "Move the drive lever to zero. After that it gives power.",
+        )));
     }
     if let Some(Problem::Calibrate(lever)) = problem {
         return Some(step(
@@ -261,6 +261,9 @@ mod tests {
         assert_eq!(text(&v), None);
         v.drive_held = true;
         assert!(text(&v).unwrap().contains("to zero"));
+        // Another lever is held, because this one has no position: that comes first.
+        v.controller.axes[0] = -1;
+        assert!(text(&v).unwrap().contains("not calibrated"));
     }
 
     #[test]
