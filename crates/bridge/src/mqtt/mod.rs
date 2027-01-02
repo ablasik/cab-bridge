@@ -467,13 +467,16 @@ pub fn unreported(profile: &ControllerProfile) -> impl Iterator<Item = &ButtonMa
     })
 }
 
+fn uses(button: &ButtonMapping, topic: &str) -> bool {
+    button.extra.off_topic == topic || button.topics().any(|t| t == topic)
+}
+
 /// The cab or a pantograph was switched on the screen: its button goes on from there. It is on while one of its topics is.
 pub fn switched_on_screen(s: &mut AppState, topic: &str, value: f64) {
     let Some(profile) = &s.active_profile else {
         return;
     };
-    let used = |b: &&ButtonMapping| b.extra.off_topic == topic || b.topics().any(|t| t == topic);
-    let Some(b) = unreported(profile).find(used) else {
+    let Some(b) = unreported(profile).find(|b| uses(b, topic)) else {
         return;
     };
     s.mqtt_sent.insert(topic.to_owned(), to_game(value));
@@ -551,9 +554,13 @@ fn send_later(s: &mut AppState) {
                             || b.extra.rest.is_some_and(|rest| same_in_game(rest, value)))
                 })
         });
+        // What the screen did on the topic of a lever is not noted, or the lever would answer with its position.
+        let lever = profile.is_some_and(|p| p.axes.iter().any(|a| a.mqtt_topic == topic));
+        let noted = !lever || s.from_button.contains(&topic);
         if let Some(off) = profile.and_then(|p| p.power_off(&topic)) {
             switch_off(s, &topic, if let_go { value } else { off });
         } else if release(s, &topic, value)
+            && noted
             && let Some(sent) = s.mqtt_sent.get_mut(&topic)
         {
             *sent = to_game(value);
@@ -612,11 +619,17 @@ pub fn send_from_screen(s: &mut AppState, topic: &str, value: f64) -> bool {
 
 /// Lets go of a function of the screen, unless the game has a newer value on its topic, as from a brake lever.
 pub fn release_from_screen(s: &mut AppState, topic: &str) {
-    if let Some(off) = s.screen_releases.remove(topic)
-        && release(s, topic, off)
+    let Some(off) = s.screen_releases.remove(topic) else {
+        return;
+    };
+    let noted = s.active_profile.as_ref();
+    let noted = noted.is_some_and(|p| unreported(p).any(|b| uses(b, topic)));
+    // A button that does the same has to send its press again. Other topics stay as they are: a lever would answer with its
+    // position.
+    if release(s, topic, off)
+        && noted
         && let Some(sent) = s.mqtt_sent.get_mut(topic)
     {
-        // A button that does the same has to send its press again.
         *sent = to_game(off);
     }
 }
@@ -1842,6 +1855,30 @@ mod tests {
         last_sent(&mut connection, topic);
         read(&mut s, 8192, 0, 1 << 62);
         assert_eq!(last_sent(&mut connection, topic), Some(2.0));
+    }
+
+    /// "Local brake +" of the Elf has the topic of its brake lever, which stands at release.
+    #[test]
+    fn a_lever_does_not_answer_the_end_of_a_press_on_the_screen() {
+        let topic = "physics_input_general/main_brake";
+        for full in [false, true] {
+            let (mut s, mut connection) = playing("elf-desk");
+            read(&mut s, 8192, 0, 0);
+            assert_eq!(last_sent(&mut connection, topic), Some(-1.0));
+            assert!(send_from_screen(&mut s, topic, 3.0));
+            s.screen_releases.insert(topic.into(), 2.0);
+            if full {
+                fill(&s);
+            }
+            release_from_screen(&mut s, topic);
+            if full {
+                last_sent(&mut connection, topic);
+                read(&mut s, 8192, 0, 0);
+            }
+            assert_eq!(last_sent(&mut connection, topic), Some(2.0), "{full}");
+            read(&mut s, 8192, 0, 0);
+            assert_eq!(last_sent(&mut connection, topic), None, "{full}");
+        }
     }
 
     #[test]
