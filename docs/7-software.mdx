@@ -557,7 +557,7 @@ RECORD=1 cargo test -p cab-bridge --lib recorded
   buttons, slow edges on the ribbon and a chip that answers wrongly are not in them.
 - Timing on the Pico. A Mac core is much faster. Only the bus transfers and one flash erase of 45 ms take real time.
   Threads of macOS stand in for the two cores.
-- Memory of the Pico. The 4 KB stack of core 0 and the heap have no limit here.
+- Memory of the Pico. The 32 KB stack of core 0 and the heap have no limit here.
 - USB enumeration, the USB network, the gamepad, the DHCP server, the Wi-Fi radio and the web server's parsing.
 - The picture on the screen: only its texts are kept, not pixels, colours or the SPI transfer.
 - The window of the app. In real life it starts the reconnects; here the scenarios do.
