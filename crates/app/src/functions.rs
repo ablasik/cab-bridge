@@ -6,8 +6,18 @@ use cab_bridge::models::{
     ButtonExtra, ButtonFunction, ButtonMapping, ButtonType, ControllerProfile,
 };
 
+/// What a function does, whatever its name is. Two can send the same value when pressed: one that raises the pantographs, and
+/// one that raises and lowers them by turns.
 pub fn function_key(f: &ButtonFunction) -> String {
-    format!("{}={}", f.mqtt_topic, f.value_on)
+    let ButtonFunction {
+        name: _,
+        button_type,
+        mqtt_topic,
+        value_off,
+        value_on,
+        extra,
+    } = f;
+    format!("{mqtt_topic}={value_on} {value_off} {button_type:?} {extra:?}")
 }
 
 pub fn function_of(b: &ButtonMapping) -> ButtonFunction {
@@ -146,6 +156,53 @@ mod tests {
         let mut none = profile.clone();
         assign_button(&mut none, 8, None);
         assert_eq!(none.buttons.len(), profile.buttons.len() - 1);
+    }
+
+    /// Also one whose value the screen sends too, as "Pantographs" and "Raise panto" do.
+    #[test]
+    fn no_function_is_lost_when_it_is_taken_off_its_button() {
+        for file in std::fs::read_dir("../../profiles").unwrap() {
+            let path = file.unwrap().path();
+            if path.extension().is_none_or(|e| e != "json") {
+                continue;
+            }
+            let text = std::fs::read_to_string(&path).unwrap();
+            let profile: ControllerProfile = serde_json::from_str(&text).unwrap();
+            for b in profile.buttons.iter().filter(|b| !b.mqtt_topic.is_empty()) {
+                let wanted = function_key(&function_of(b));
+                let mut changed = profile.clone();
+                assign_button(&mut changed, b.index, None);
+                let mut free = all_functions(&changed).into_iter();
+                let free = free.find(|f| function_key(f) == wanted).unwrap();
+                // The screen may have another name for the same.
+                let unnamed = |f: ButtonFunction| {
+                    json(&ButtonFunction {
+                        name: String::new(),
+                        ..f
+                    })
+                };
+                assert_eq!(
+                    unnamed(free),
+                    unnamed(function_of(b)),
+                    "{} in {path:?}",
+                    b.name
+                );
+            }
+        }
+    }
+
+    /// A switch and a function of the screen with the same value can both be chosen, also side by side.
+    #[test]
+    fn functions_that_send_the_same_value_stay_apart() {
+        let mut profile = desk();
+        let all = keys(&profile);
+        let [both, raise] = ["Pantographs", "Raise panto"].map(|name| named(&profile, name));
+        assign_button(&mut profile, 62, Some(&raise));
+        for (index, next) in [(37, None), (62, Some(&both)), (62, None)] {
+            assign_button(&mut profile, index, next);
+            assert_eq!(keys(&profile), all);
+        }
+        assert_eq!(json(&named(&profile, "Pantographs")), json(&both));
     }
 
     #[test]
