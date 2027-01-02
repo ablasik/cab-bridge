@@ -65,6 +65,22 @@ fn ready(config: &Config, live: &Live, index: usize, feel: u8, brake: bool) -> b
         && (feel == NO_FORCE || works())
 }
 
+/// Why this profile cannot be written now.
+fn hindrance(feel: u8) -> &'static str {
+    if feel == NO_FORCE || is_known(feel) {
+        tr("Preview only. Connect a ready desk with firmware 3.2 or newer and close the game.")
+    } else {
+        tr(
+            "The desk has a force profile that this CabBridge does not know. Get the newer CabBridge, or choose another one.",
+        )
+    }
+}
+
+/// Not for no force, and not for a profile of a newer firmware.
+fn is_known(feel: u8) -> bool {
+    factory().iter().any(|f| f.id == feel)
+}
+
 /// What the desk has. None when it does not say all of it.
 fn stored(lever: &Lever) -> Option<desk::Tuning> {
     Some(desk::Tuning {
@@ -177,12 +193,7 @@ impl Tuning {
             let text = tr("Write rejected. Check the motor and the connection.");
             ui.colored_label(p.danger, text);
         } else if !ready {
-            note(
-                ui,
-                tr(
-                    "Preview only. Connect a ready desk with firmware 3.2 or newer and close the game.",
-                ),
-            );
+            note(ui, hindrance(now.feel));
         } else if !differs && !needs_neutral && !custom {
             note(ui, tr("In sync with desk"));
         }
@@ -224,7 +235,7 @@ fn curve_start(from: desk::Tuning, brake: bool, side: Side, origin: Page) -> Cur
     let kind = if brake { Side::Brake } else { Side::Drive };
     CurveStart {
         side,
-        feel: if factory().iter().any(|f| f.id == from.feel) {
+        feel: if is_known(from.feel) {
             from.feel
         } else {
             usual(kind)
@@ -274,7 +285,7 @@ fn sliders(ui: &mut Ui, shown: desk::Tuning, of: &Sliders) -> desk::Tuning {
     ui.add_space(8.0);
     let curve = factory().iter().find(|f| f.id == shown.feel);
     preview(ui, curve, now.strength, angle);
-    let movable = now.feel != NO_FORCE && !busy;
+    let movable = is_known(now.feel) && !busy;
     force(ui, tr("Force scale"), &mut now.strength, 25..=100, movable);
     force(ui, tr("Extra damping"), &mut now.damping, 0..=100, movable);
     note(

@@ -6,7 +6,6 @@ use cab_bridge_scene::Side;
 use egui::accesskit::Role;
 use egui_kittest::kittest::{NodeT as _, Queryable as _};
 
-use crate::feels::usual;
 use crate::page::Page;
 use crate::testing::{Language, Window, picture, window};
 
@@ -201,9 +200,20 @@ fn an_unknown_force_profile_is_no_change() {
     assert!(window.query_by_label("Discard changes").is_none());
     let profile = window.get_by_role_and_label(Role::ComboBox, "Force profile");
     assert_eq!(profile.value().as_deref(), Some("Unknown force profile"));
+    profile.click();
+    window.run();
+    window.get_by_label_contains("does not know");
+    let movable = |window: &Window| {
+        let slider = window.get_by_role_and_label(Role::Slider, "Force scale");
+        !slider.accesskit_node().is_disabled()
+    };
+    assert!(!movable(&window));
+    click(&mut window, "S5 Traxx, drive");
+    window.get_by_label("Discard changes");
+    assert!(movable(&window));
     click(&mut window, "Haptics editor");
     let curve = &window.state().nav.curve;
-    assert_eq!(curve.feel, usual(Side::Drive));
+    assert_eq!(curve.feel, 5);
 }
 
 #[test]
