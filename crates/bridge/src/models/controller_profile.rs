@@ -229,11 +229,6 @@ pub mod tests {
                 values.extend([(valve.low, -1.0), (valve.high, 4.0)]);
                 values.extend([(valve.running, 0.0), (valve.full, 3.0)]);
             }
-            values.extend(
-                reported
-                    .neutral
-                    .map(|t| (t, axis.neutral.unwrap_or_default())),
-            );
         }
         for control in &profile.screen_controls {
             let last = control.options.last().map(|o| o.value);

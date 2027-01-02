@@ -3112,7 +3112,6 @@ mod tests {
 
     const CONTROLLER: &str = "command/mastercontrollerset";
     const HIGH: &str = "lever/mastercontrollerset/high";
-    const NO_POWER: &str = "lever/mastercontrollerset/nopower";
 
     #[test]
     fn a_lever_takes_the_range_that_the_game_reports() {
@@ -3128,8 +3127,6 @@ mod tests {
             assert_eq!(drive(&mut s, lever), 0.0);
         }
         told(&mut s, HIGH, 28.0);
-        assert_eq!([8192, 16383].map(|l| drive(&mut s, l)), [0.0, 0.0]);
-        told(&mut s, NO_POWER, 0.0);
         assert_eq!(drive(&mut s, 16383), 0.0, "in power when the game told");
         assert_eq!([8192, 16383].map(|l| drive(&mut s, l)), [0.0, 28.0]);
         // Fewer positions than the profile has steps, and no lever stands between two of them.
@@ -3148,6 +3145,19 @@ mod tests {
         // A range of nothing is none.
         told(&mut s, HIGH, 0.0);
         assert_eq!([8192, 16383].map(|l| drive(&mut s, l)), [0.0; 2]);
+    }
+
+    /// The Elf has the controller too, but its last position "without power" holds the power that it had. Only 0 takes it off.
+    #[test]
+    fn a_lost_lever_takes_the_power_off_where_the_position_without_power_holds_it() {
+        let (mut s, mut connection) = playing("maszyna-eu07-desk");
+        told(&mut s, HIGH, 5.0);
+        told(&mut s, "lever/mastercontrollerset/nopower", 4.0);
+        publish(&mut s, &frame(8192, 0));
+        publish(&mut s, &frame(16383, 0));
+        assert_eq!(last_sent(&mut connection, CONTROLLER), Some(5.0));
+        link_lost(&mut s);
+        assert_eq!(last_sent(&mut connection, CONTROLLER), Some(0.0));
     }
 
     /// There is a game that takes no power before it heard a zero in this cab, and forgets what it refused.

@@ -61,9 +61,6 @@ pub struct ReportedLever {
     /// Takes the place of `outputMax`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub output_max: Option<String>,
-    /// Takes the place of `neutral`.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub neutral: Option<String>,
     /// The end of the lever that is the emergency brake.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub emergency: Option<EmergencyEnd>,
@@ -145,7 +142,7 @@ impl ReportedLever {
     /// Those that every vehicle with this lever has.
     fn needed(&self) -> impl Iterator<Item = &String> {
         let range = self.emergency.iter().flat_map(|e| [&e.low, &e.high]);
-        [&self.present, &self.output_max, &self.neutral]
+        [&self.present, &self.output_max]
             .into_iter()
             .flatten()
             .chain(range)
@@ -203,16 +200,13 @@ impl AxisMapping {
         };
         let value = |topic: &Option<String>| values.get(topic.as_ref()?).copied();
         let max = value(&reported.output_max).unwrap_or(self.output_max);
-        let neutral = value(&reported.neutral).or(self.neutral);
         let one = reported.emergency.as_ref();
-        let middle = neutral.filter(|n| *n > self.output_min);
+        let middle = self.neutral.filter(|n| *n > self.output_min);
         let one = one.and_then(|e| e.one_position(middle.is_some(), values));
         let top = middle.unwrap_or(max);
         let full_service = one.map(|part| self.output_min + part * (top - self.output_min));
-        let same = super::same_value(max, self.output_max)
-            && neutral == self.neutral
-            && full_service == self.full_service;
-        (self.output_max, self.neutral) = (max, neutral);
+        let same = super::same_value(max, self.output_max) && full_service == self.full_service;
+        self.output_max = max;
         self.full_service = full_service;
         !same
     }

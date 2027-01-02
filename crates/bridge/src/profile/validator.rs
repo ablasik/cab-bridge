@@ -101,9 +101,8 @@ impl ValidationResult {
             if axis.neutral.is_some_and(|n| !travel.contains(&n)) {
                 self.error(Fault::NeutralOutside(name.clone()));
             }
-            // Without a neutral of its own, or from the game, the power waits until the lever gives 0.
-            let told = axis.reported.as_ref().is_some_and(|r| r.neutral.is_some());
-            let zero = axis.neutral.is_some() || axis.off_below.is_some() || told;
+            // Without a neutral of its own the power waits until the lever gives 0.
+            let zero = axis.neutral.is_some() || axis.off_below.is_some();
             if !zero && axis.power_off().is_some_and(|off| !travel.contains(&off)) {
                 self.error(Fault::NeverZero(name.clone()));
             }
@@ -350,22 +349,15 @@ mod tests {
         assert_eq!(doubts(None, 0.0), [middle]);
         assert_eq!(doubts(None, -43.0), []);
         assert_eq!(doubts(Some(0.0), 0.0), []);
-        // The game tells where its neutral is, and holds the lever until then.
-        let json = include_str!("../../../../profiles/maszyna-eu07-desk.json");
-        let mut p: ControllerProfile = serde_json::from_str(json).unwrap();
-        p.axes[0].neutral = None;
-        assert_eq!(validate(&p).warnings, []);
     }
 
     #[test]
-    fn a_neutral_that_the_game_tells_is_enough() {
+    fn a_drive_lever_without_a_zero_is_an_error() {
         let json = include_str!("../../../../profiles/maszyna-eu07-desk.json");
         let mut p: ControllerProfile = serde_json::from_str(json).unwrap();
         let drive = &mut p.axes[0];
         (drive.output_min, drive.neutral) = (1.0, None);
         drive.step_labels.clear();
-        assert_eq!(validate(&p).errors, []);
-        p.axes[0].reported = None;
         assert_eq!(
             validate(&p).errors,
             [Fault::NeverZero(p.axes[0].name.clone())]

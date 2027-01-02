@@ -18,8 +18,7 @@
             "stepLabels": [],
             "neutral": 0,
             "reported": {
-                "outputMax": "lever/mastercontrollerset/high",
-                "neutral": "lever/mastercontrollerset/nopower"
+                "outputMax": "lever/mastercontrollerset/high"
             },
             "manipulatorType": "kombihebel"
         },
