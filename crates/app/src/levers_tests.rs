@@ -181,6 +181,21 @@ fn the_haptics_tab_drafts_a_preset_and_opens_the_curve() {
 }
 
 #[test]
+fn a_silent_desk_shows_no_old_position() {
+    let mut window = lever(Language::English, 0, false);
+    let shown = |window: &Window| window.query_all_by_label_contains("100 %").count();
+    window.state().link.change(|v| {
+        v.controller.axes = vec![16383, 0, -1];
+        v.hear_a_frame();
+    });
+    window.run();
+    assert!(shown(&window) > 0);
+    window.state().link.change(|v| v.heard = None);
+    window.run();
+    assert_eq!(shown(&window), 0);
+}
+
+#[test]
 fn a_foreign_controller_shows_a_list_of_its_parts() {
     let mut window = lever(Language::Polish, 0, false);
     window
