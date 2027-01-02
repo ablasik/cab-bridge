@@ -95,6 +95,8 @@ pub struct World {
     /// What the display shows, in the order of its bytes.
     pub panel: Vec<u16>,
     pub flash: [Image; 2],
+    /// How many more times the flash takes nothing.
+    pub flash_refuses: u8,
     /// Keeps the flash when the program ends.
     pub flash_file: Option<PathBuf>,
     /// The USB cable is out.
@@ -145,6 +147,7 @@ impl World {
             status_lamp: false,
             panel: vec![0; WIDTH * HEIGHT],
             flash: [[0xFF; SIZE]; 2],
+            flash_refuses: 0,
             flash_file: None,
             unplugged: false,
             cable: Pipe::default(),
@@ -549,6 +552,11 @@ impl Platform for Core0 {
     }
 
     fn store(&mut self, slot: Slot, image: &Image) -> bool {
+        let refuses = self.bench.world().flash_refuses;
+        if refuses > 0 {
+            self.bench.world().flash_refuses = refuses - 1;
+            return false;
+        }
         self.bench.write_flash(slot, image);
         true
     }

@@ -520,6 +520,62 @@ fn a_game_keeps_the_settings_as_they_are() {
     assert_eq!(desk.station.desk().config, before);
 }
 
+#[test]
+fn what_the_flash_does_not_take_is_not_called_saved() {
+    let mut desk = ready();
+    let refused = |desk: &mut Whole, path: &str, form: &str| {
+        desk.world().flash_refuses = 1;
+        let answer = desk.ask("POST", path, form);
+        body(&answer).contains("could not be stored")
+    };
+    assert!(refused(&mut desk, "/api/calibrate", "lever=0&point=reset"));
+    assert!(refused(
+        &mut desk,
+        "/api/lever",
+        "lever=0&zone=7&emergency=14.5&brake=0"
+    ));
+    let before = desk.station.desk().config.clone();
+    let revision = desk.station.desk().revision();
+    let form = format!("layout=1&was=1&revision={revision}");
+    assert!(refused(&mut desk, "/save", &form));
+    assert_eq!(desk.station.desk().config, before);
+    assert!(desk.station.desk().restarts().is_none());
+}
+
+#[test]
+fn the_lamps_of_a_game_are_not_tested() {
+    let mut desk = ready();
+    desk.hear("$S,1");
+    let answer = desk.ask("POST", "/lamps", "count=5");
+    assert!(body(&answer).contains("Close the game first"));
+    let answer = desk.ask("POST", "/lamps", "count=0");
+    assert!(!body(&answer).contains("Close the game first"));
+}
+
+/// Without power a module tells no angle.
+#[test]
+fn a_sweep_takes_no_missing_reading_for_an_end() {
+    let mut desk = ready();
+    let ends = |desk: &mut Whole| {
+        let lever = *desk.station.desk().config.lever(0).unwrap();
+        [lever.low.unwrap().0, lever.high.unwrap().0]
+    };
+    let before = ends(&mut desk);
+    let full = desk.world().vbus;
+    desk.station.desk().start_sweep();
+    put(&mut desk, DRIVE, -44.3);
+    put(&mut desk, DRIVE, 44.3);
+    desk.world().vbus = 0;
+    desk.go(1000);
+    assert_ne!(status(&mut desk, 0), LeverStatus::Ok);
+    desk.world().vbus = full;
+    desk.wait("the end", |desk| !desk.station.desk().sweeping());
+    let after = ends(&mut desk);
+    for (before, after) in before.into_iter().zip(after) {
+        assert!(before.abs_diff(after) < 40, "{before} {after}");
+    }
+}
+
 /// The form in the browser may be older than what was changed on the screen since.
 #[test]
 fn an_old_form_does_not_become_a_new_one() {

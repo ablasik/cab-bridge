@@ -271,6 +271,7 @@ impl Screen {
                 self.settings.mode = Mode::Browse;
                 if choice == Choice::Live {
                     desk.save();
+                    self.settings.notice = refused(desk);
                 }
             }
             (Mode::Browse | Mode::Edit(_), KnobAction::Pressed)
@@ -282,7 +283,8 @@ impl Screen {
             (Mode::Browse, KnobAction::Pressed) => self.open(desk, sounder, item, now),
             (Mode::Edit(choice), KnobAction::Pressed) => {
                 self.settings.mode = Mode::Browse;
-                self.settings.notice = store(desk, item, choice);
+                let notice = store(desk, item, choice);
+                self.settings.notice = refused(desk).or(notice);
             }
             (_, KnobAction::PushedAndTurned(_)) | (Mode::Setup | Mode::Calibrate(_), _) => {}
         }
@@ -365,6 +367,7 @@ impl Screen {
             self.settings.mode = Mode::Edit(choice);
         } else {
             desk.save();
+            self.settings.notice = refused(desk);
         }
     }
 
@@ -434,7 +437,7 @@ impl Screen {
                 } else {
                     ["Sprawdź zakres dźwigni", "Check lever travel"]
                 };
-                end(self, Some(notice));
+                end(self, refused(desk).or(Some(notice)));
             }
             Ok(()) => {
                 let step = step + 1;
@@ -674,6 +677,11 @@ fn turn<P: Platform>(
     }
 }
 
+/// After a save that the flash did not take.
+fn refused<P: Platform>(desk: &Desk<P>) -> Option<[&'static str; 2]> {
+    (!desk.stored()).then_some(["Nie zapisano, spróbuj ponownie", "Not saved, try again"])
+}
+
 /// Returns what the driver has to know about it.
 fn store<P: Platform>(desk: &mut Desk<P>, item: Item, choice: Choice) -> Option<[&'static str; 2]> {
     match (choice, item) {
@@ -719,9 +727,13 @@ fn store_module<P: Platform>(
     if next.problem().is_some() {
         return Some(["Ten moduł jest zajęty", "That module is in use"]);
     }
-    desk.config = next;
+    let before = core::mem::replace(&mut desk.config, next);
     desk.save();
-    desk.restart_soon(Start::Firmware);
+    if desk.stored() {
+        desk.restart_soon(Start::Firmware);
+    } else {
+        desk.config = before;
+    }
     None
 }
 

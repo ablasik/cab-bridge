@@ -28,6 +28,13 @@ pub enum LeverStatus {
     NoPower,
 }
 
+impl LeverStatus {
+    /// The sensor tells where the lever is.
+    pub const fn works(self) -> bool {
+        matches!(self, Self::Ok | Self::NotCalibrated)
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct LeverState {
     pub raw: Raw,
