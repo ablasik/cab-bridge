@@ -16,9 +16,9 @@ const MOST_WAITING: usize = 32;
 const PERIOD: Duration = Duration::from_millis(100);
 /// Unchanged items are repeated: the screen drops what it has not heard for three seconds.
 const REFRESH: Duration = Duration::from_secs(1);
-/// Pause after a failed write, so a controller that does not read cannot slow down the levers. Short enough that one failure
-/// takes nothing off the screen.
-const BACKOFF: Duration = Duration::from_secs(2);
+/// Pause after a failed write, so a controller that does not read cannot slow down the levers. Together with `REFRESH`
+/// less than the three seconds, so that one failure takes nothing off the screen.
+const BACKOFF: Duration = Duration::from_millis(1500);
 
 #[derive(Default)]
 pub struct TelemetrySender {
@@ -303,8 +303,10 @@ mod tests {
             2
         );
         sender.failed(at(1100));
-        // The screen keeps a value for three seconds.
-        assert!(!sender.due(at(3000)) && sender.due(at(3100)));
+        assert!(!sender.due(at(2500)) && sender.due(at(2600)));
+        // It was the refresh that failed: the values are from before it, and the screen keeps them for three seconds.
+        let longest = REFRESH + PERIOD + BACKOFF + PERIOD;
+        assert!(longest < Duration::from_secs(3), "{longest:?}");
     }
 
     #[test]
