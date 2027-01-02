@@ -408,10 +408,13 @@ pub fn publish(s: &mut AppState, controls: &ControllerState) {
             remember(&mut s.from_button, &output.topic, output.pressed);
             continue;
         }
-        // The lever of this topic is not there. Only what the button did is undone, a brake stays.
-        let undo = previous == output.on && s.from_button.contains(&output.topic);
-        let gives = output.pressed || output.emergency;
-        if output.on.is_some() && !gives && !undo {
+        // Only what the button did is undone. A switch on the same topic keeps its value, and a brake stays when the lever of
+        // this topic is not there.
+        let undo =
+            s.from_button.contains(&output.topic) && (output.on.is_none() || previous == output.on);
+        let gives = output.is_axis || output.pressed || output.emergency;
+        let known = previous.is_some() || output.on.is_some();
+        if known && !gives && !undo {
             continue;
         }
         let baseline = previous.is_none() && !output.is_axis && !output.emergency;
@@ -1806,6 +1809,30 @@ mod tests {
     }
 
     /// The game only hung and keeps what it has.
+    /// "Raise panto" on another button has the same topic, and lets go with 1.
+    #[test]
+    fn a_button_that_nobody_pressed_does_not_end_the_press_of_a_switch() {
+        let (mut s, mut connection) = playing("impuls2-desk");
+        let topic = "physics_input_impuls/pantograph_set_rq";
+        let buttons = &mut s.active_profile.as_mut().unwrap().buttons;
+        let both = buttons.iter().find(|b| b.index == 37).unwrap();
+        let mut raise = both.clone();
+        (raise.index, raise.button_type) = (62, ButtonType::Momentary);
+        (raise.value_off, raise.extra) = (1.0, crate::models::ButtonExtra::default());
+        buttons.push(raise);
+        read(&mut s, 8192, 0, 0);
+        for (pressed, sent) in [(37, 2.0), (37, 0.0), (62, 2.0)] {
+            read(&mut s, 8192, 0, 1 << pressed);
+            assert_eq!(last_sent(&mut connection, topic), Some(sent));
+            read(&mut s, 8192, 0, 1 << pressed);
+            assert_eq!(last_sent(&mut connection, topic), None, "still held");
+            read(&mut s, 8192, 0, 0);
+            assert_eq!(last_sent(&mut connection, topic), Some(1.0));
+            read(&mut s, 8192, 0, 0);
+            assert_eq!(last_sent(&mut connection, topic), None, "only once");
+        }
+    }
+
     #[test]
     fn a_switch_let_go_of_during_a_break_gets_its_rest_after_it() {
         for (index, field) in [(60, "springbrake_on"), (37, "pantograph_set_rq")] {
