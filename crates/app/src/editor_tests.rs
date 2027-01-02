@@ -94,6 +94,9 @@ impl Own {
 #[test]
 fn an_edit_is_saved_beside_the_bundled_profile_and_the_original_comes_back() {
     let mut own = Own::new(Language::English, "save");
+    let key = crate::haptics_curve::binding("eu07-desk", cab_bridge_scene::Side::Brake);
+    let links = &mut own.window.state_mut().prefs.values.curve_links;
+    links.insert(key.clone(), "Soft".into());
     own.edit("eu07-desk");
     assert!(!own.editor().dirty);
     own.type_into("Description", "!");
@@ -119,11 +122,23 @@ fn an_edit_is_saved_beside_the_bundled_profile_and_the_original_comes_back() {
     assert!(!own.saved("eu07-desk").description.contains('!'));
     own.until(|w| w.state().link.view().profiles.iter().all(|p| !p.changed));
     own.window.get_by_label("Delete");
+    // They belong to the name, which the original has again.
+    assert!(
+        own.window
+            .state()
+            .prefs
+            .values
+            .curve_links
+            .contains_key(&key)
+    );
 }
 
 #[test]
 fn a_new_profile_is_refused_until_it_is_complete_and_leaving_it_asks() {
     let mut own = Own::new(Language::English, "new");
+    let old = crate::haptics_curve::binding("Mine", cab_bridge_scene::Side::Drive);
+    let links = &mut own.window.state_mut().prefs.values.curve_links;
+    links.insert(old, "Hard".into());
     own.edit("eu07-desk");
     own.ctrl(Key::N);
     assert!(own.editor().selected.is_none() && own.editor().dirty);
@@ -149,6 +164,10 @@ fn a_new_profile_is_refused_until_it_is_complete_and_leaving_it_asks() {
     // A rename leaves one file, and the curves of the levers stay with the vehicle.
     let key = |vehicle| crate::haptics_curve::binding(vehicle, cab_bridge_scene::Side::Brake);
     let links = &mut own.window.state_mut().prefs.values.curve_links;
+    assert!(
+        links.is_empty(),
+        "left behind by an earlier vehicle of this name"
+    );
     links.insert(key("Mine"), "Soft".into());
     own.click("General");
     own.type_into("Name", "2");
@@ -211,6 +230,10 @@ fn copies_and_imports_get_their_own_names_and_undo_leads_back_to_the_file() {
         assert_eq!(curve(&own, name).as_deref(), Some("Soft"), "{name}");
     }
     // A later vehicle with this name begins without them.
+    own.until(|w| {
+        let all = w.state().link.view().profiles;
+        all.iter().any(|p| p.own && p.name == "Third")
+    });
     own.click("Delete");
     own.window
         .get_all_by_label("Delete")
@@ -226,6 +249,9 @@ fn copies_and_imports_get_their_own_names_and_undo_leads_back_to_the_file() {
     let file = own.folder.join("in.json");
     std::fs::write(&file, serde_json::to_vec(own.draft()).unwrap()).unwrap();
     let app = own.window.state_mut();
+    // Left behind by an older version.
+    let links = &mut app.prefs.values.curve_links;
+    links.insert(key("Copy-2"), "Soft".into());
     let v = app.link.view();
     let mut cx = Cx {
         v: &v,
@@ -239,6 +265,7 @@ fn copies_and_imports_get_their_own_names_and_undo_leads_back_to_the_file() {
     };
     app.pages.editor.import_from(&mut cx, &file);
     assert_eq!(own.editor().selected.as_deref(), Some("Copy-2"));
+    assert_eq!(curve(&own, "Copy-2"), None);
 }
 
 #[test]
