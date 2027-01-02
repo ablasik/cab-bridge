@@ -85,22 +85,23 @@ so read it as a guide; the exact lists are in the JSON.
 | ------------------------------------------------------------------- | ------------ | ----------- | ----------- | --------- | ---- | ------- | ---------- | ----------- | -------- | ----- | ------ | ------ | -------------- | ---- | ----- | ---------- | -------------- | --------- |
 | [EU07 / EP07](https://wiki.simrail.eu/en/MQTT/Trains/4E)            | ✔            | ✔           | ✔           | ✔         | ✔    | ✔       | ✔          | ✔           | ✔        | ✔     | ✔      | ✔      | ✔              | ✔    | ✔     | ✔          | ✔              | ✔         |
 | [EP08](https://wiki.simrail.eu/en/MQTT/Trains/102E)                 | ✔            | ✔           | ✔           | ✔         | ✔    | ✔       | ✔          | ✔           | ✔        | ◌     | ✔      | ✔      | ✔              | –    | –     | ✔          | ✔              | ✔         |
-| [ČD 163](https://wiki.simrail.eu/en/MQTT/Trains/71E)                | ✔            | ✔           | ✔           | ✔         | ✔    | ✔       | ✔          | ✔           | ✔        | ✔     | ✔      | –      | ✔              | –    | ✔     | ✔          | –              | ✔         |
+| [ČD 163](https://wiki.simrail.eu/en/MQTT/Trains/71E)                | ✔            | ✔           | ✔           | ✔         | ✔    | ✔       | ✔          | ✔           | ✔        | ✔     | ✔      | –      | ✔              | –    | ✔     | ✔          | ✔              | ✔         |
 | [ET22](https://wiki.simrail.eu/en/MQTT/Trains/201E)                 | ✔            | ✔           | ✔           | ✔         | ✔    | ✔       | ✔          | ✔           | ✔        | –     | ✔      | ✔      | ✔              | –    | –     | ✔          | ✔              | ✔         |
 | [ET25 Dragon 2](https://wiki.simrail.eu/en/MQTT/Trains/Dragon2)     | ✔            | ✔           | ✔           | ✔         | ✔    | ✔       | ✔          | ✔           | ✔        | ✔     | ✔      | ✔      | ✔              | ✔    | –     | ✔          | ✔              | ✔         |
 | [E186 / EU43 Traxx](https://wiki.simrail.eu/en/MQTT/Trains/Traxx)   | ✔            | ✔           | ✔           | ✔         | ✔    | ✔       | ✔          | ✔           | ✔        | –     | ✔      | ✔      | ✔              | –    | –     | ✔          | ✔              | –         |
 | [BR 285 Traxx DE](https://wiki.simrail.eu/en/MQTT/Trains/TraxxDE)   | ✔            | ✔           | ✔           | ✔         | ✔    | ✔       | ✔          | ✔           | ✔        | ✔     | ✔      | ✔      | ✔              | –    | –     | ✔          | ✔              | –         |
 | [ED250 Pendolino](https://wiki.simrail.eu/en/MQTT/Trains/Pendolino) | ✔            | ✔           | –           | ✔         | ✔    | ✔       | ✔          | ✔           | ✔        | ○     | ✔      | ✔      | ✔              | ✔    | –     | ✔          | ✔              | ✔         |
 | [EN57 / EN71](https://wiki.simrail.eu/en/MQTT/Trains/Kibel)         | ✔            | ✔           | –           | ✔         | ✔    | –       | ✔          | ✔           | ✔        | ✔     | ✔      | ✔      | ✔              | –    | –     | ✔          | ✔              | ✔         |
-| [EN76 / EN96 Elf](https://wiki.simrail.eu/en/MQTT/Trains/Elf)       | ✔            | ✔           | –           | ✔         | ✔    | ✔       | ✔          | ✔           | ✔        | ◌     | ✔      | ✔      | ✔              | –    | –     | ✔          | ✔              | ✔         |
-| [36WEd Impuls 2](https://wiki.simrail.eu/en/MQTT/Trains/Impuls2)    | ✔            | ✔           | –           | ✔         | ✔    | ✔       | ✔          | ✔           | ✔        | –     | ✔      | ✔      | ✔              | ✔    | –     | ✔          | –              | ✔         |
+| [EN76 / EN96 Elf](https://wiki.simrail.eu/en/MQTT/Trains/Elf)       | ✔            | –           | ✔           | ✔         | ✔    | ✔       | ✔          | ✔           | ✔        | ◌     | ✔      | ✔      | ✔              | –    | –     | ✔          | ✔              | ✔         |
+| [36WEd Impuls 2](https://wiki.simrail.eu/en/MQTT/Trains/Impuls2)    | ✔            | ✔           | –           | ✔         | ✔    | ✔       | ✔          | ✔           | ✔        | –     | ✔      | ✔      | ✔              | ✔    | –     | ✔          | ✔              | ✔         |
 
 Gaps in the wiki, not a choice of the desk:
 
 - **Speed**: only the EU07 (`velocity`, `hasler_speed`) and ČD 163 (`speedometer`) have a speed output.
 - **ETCS**: outputs exist only on the EU07, Dragon 2, ED250 and Impuls 2 pages; the `/fields` page says only "output only".
 - **Radio**: `/fields` says the panel is "often universal" but the ET22, E186 and Impuls 2 pages list no radio input.
-- **Local brake**: ED250, EN57, Elf and Impuls 2 pages have none.
+- **Local brake**: ED250, EN57 and Impuls 2 pages have none.
+- **Train brake**: on the Elf it is a part of the power handle, and `main_brake` is its local brake.
 
 ### Values without a source
 
