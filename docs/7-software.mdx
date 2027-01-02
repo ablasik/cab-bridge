@@ -526,14 +526,14 @@ An empty message on a topic means that its value is gone: the lamp or the gauge 
 
 The safety rules never look at the name of a topic. A profile says with `role` what a control is:
 
-| Where                       | `role`            | What the app does                                                                                                                                 |
-| --------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `axes`                      | `drive`           | no power before the lever was at zero. Zero is `neutral`, or 0 for a lever without names for its steps                                            |
-| `buttons`, `functions`      | `emergency_brake` | it goes out while the power is held, and stays after a lost link until the levers are back                                                        |
-| `buttons`, `screenControls` | `cab`             | a command holds the power, and the levers go out again a second later                                                                             |
-| `buttons`, `screenControls` | `cruise`          | no power before the levers were at zero or while a drive lever has no position, and off after a lost link or another cab. Its lowest value is off |
-| `buttons`                   | `pantographs`     | the lamp of a `Switch` without `stateTopic` shows the last command                                                                                |
-| `leds`                      | `shp`, `alerter`  | the buzzer sounds, and the lamp takes the first or the second place on the screen                                                                 |
+| Where                       | `role`            | What the app does                                                                                                                                                           |
+| --------------------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `axes`                      | `drive`           | no power before the lever was at zero. Zero is `neutral`, or 0 for a lever without names for its steps                                                                      |
+| `buttons`, `functions`      | `emergency_brake` | it goes out while the power is held, and stays after a lost link until the levers are back                                                                                  |
+| `buttons`, `screenControls` | `cab`             | a command holds the power, and the levers go out again a second later                                                                                                       |
+| `buttons`, `screenControls` | `cruise`          | no power before the levers were at zero or while a drive lever has no position, also from a lever for it, and off after a lost link or another cab. Its lowest value is off |
+| `buttons`                   | `pantographs`     | the lamp of a `Switch` without `stateTopic` shows the last command                                                                                                          |
+| `leds`                      | `shp`, `alerter`  | the buzzer sounds, and the lamp takes the first or the second place on the screen                                                                                           |
 
 A button on the topic of a lever is an emergency brake when its value gives no power there, whatever its role says. A drive lever with names for its steps needs `neutral`, or the profile cannot be saved. So does one whose range leaves 0 out. A drive lever whose range starts at 0 needs it too when it rests in the middle: without it the middle is half the power, and the editor warns. With `steps` the game gets whole numbers and the ends of the range, as long as the range has room for that many positions. With more of them a step is the range divided by `steps`. The steps count from the value without power, so the last one at an end can be shorter. A cruise control lever has `offBelow` instead of a role, and decides for its topic. The cruise buttons of CD 163 and Impuls have no role: they only step or press, so no value of theirs is known to be off.
 

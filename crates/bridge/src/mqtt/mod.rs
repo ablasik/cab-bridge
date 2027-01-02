@@ -411,10 +411,17 @@ pub fn publish(s: &mut AppState, controls: &ControllerState) {
         // Without the lever a button on its topic can still be let go of.
         let waits = s.drive_held.contains(&output.topic) && (output.is_axis || power);
         let held = waits && !output.emergency;
-        if held || power && waits_for_zero(s, controls) {
+        let unknown = drive_is_unknown(profile, controls, &output.topic);
+        if held || power && (waits_for_zero(s, controls) || unknown && output.pressed) {
             continue;
         }
         let previous = s.mqtt_sent.get(&output.topic).copied();
+        let gave = previous.is_some_and(|v| profile.has_power(&output.topic, v));
+        if output.is_axis && unknown && !gave && profile.has_power(&output.topic, output.value) {
+            // The lever of a cruise control: it has to be at its off once more.
+            s.drive_held.insert(output.topic);
+            continue;
+        }
         let again = (output.is_axis || output.emergency) && s.unheard.contains(&output.topic);
         if previous == Some(output.value) && !again {
             remember(&mut s.from_button, &output.topic, output.pressed);
@@ -650,14 +657,19 @@ pub fn release_from_screen(s: &mut AppState, topic: &str) {
     }
 }
 
-/// Whether a value would give power while a lever still has to go to zero, or while nobody knows where a drive lever stands.
+/// Whether a value would give power while a lever still has to go to zero, or while nobody knows where the drive lever stands.
 fn too_early(s: &AppState, controls: &ControllerState, topic: &str, value: f64) -> bool {
     let Some(profile) = &s.active_profile else {
         return false;
     };
-    let mut drives = profile.axes.iter().filter(|a| a.drives());
     profile.has_power(topic, to_game(value))
-        && (waits_for_zero(s, controls) || drives.any(|a| controls.axis(a.index).is_none()))
+        && (waits_for_zero(s, controls) || drive_is_unknown(profile, controls, topic))
+}
+
+/// Whether a drive lever has no position, for something that gives power beside it: a cruise control.
+fn drive_is_unknown(profile: &ControllerProfile, controls: &ControllerState, topic: &str) -> bool {
+    let drives = || profile.axes.iter().filter(|a| a.drives());
+    drives().all(|a| a.mqtt_topic != topic) && drives().any(|a| controls.axis(a.index).is_none())
 }
 
 /// Send one value that does not come from a lever, and remember whether it gave power. To switch the power off is a release.
@@ -838,6 +850,10 @@ fn press_buttons(s: &mut AppState, now: &ControllerState) {
         };
         // Also of an "off" that only holds the speed.
         if pressed && topics.iter().any(|t| too_early(s, now, t, value)) {
+            if !on {
+                // It may hold less than the game has now.
+                take_power_back(s);
+            }
             continue;
         }
         let (mut any, mut all) = (false, true);
@@ -2633,6 +2649,53 @@ mod tests {
             publish(&mut s, &frame(lever, 1 << 62));
             assert_eq!(s.mqtt_sent.get(CRUISE), sent, "{lever}");
         }
+        // It runs, and the sensor of the lever fails: then off is really off.
+        publish(&mut s, &frame(8192, 0));
+        publish(&mut s, &frame(8192, 1 << 62));
+        assert_eq!(s.mqtt_sent.get(CRUISE), Some(&3.0));
+        publish(&mut s, &frame(-1, 0));
+        publish(&mut s, &frame(-1, 1 << 62));
+        assert_eq!(s.mqtt_sent.get(CRUISE), Some(&0.0));
+        assert!(s.given_power.is_empty());
+    }
+
+    /// A button that acts while it is held takes another way than a switch.
+    #[test]
+    fn a_held_cruise_button_waits_for_the_position_of_the_drive_lever() {
+        let (mut s, mut connection) = playing("traxx-e186-desk");
+        let profile = s.active_profile.as_mut().unwrap();
+        let button = profile.buttons.iter_mut().find(|b| b.index == 62).unwrap();
+        button.button_type = ButtonType::Momentary;
+        for (lever, pressed, off) in [(-1, None, None), (8192, Some(2.0), Some(0.0))] {
+            publish(&mut s, &frame(lever, 0));
+            last_sent(&mut connection, CRUISE);
+            publish(&mut s, &frame(lever, 1 << 62));
+            assert_eq!(last_sent(&mut connection, CRUISE), pressed, "{lever}");
+            publish(&mut s, &frame(lever, 0));
+            assert_eq!(last_sent(&mut connection, CRUISE), off, "{lever}");
+        }
+    }
+
+    /// The Dragon 2 has a lever for it. What it gives already goes on, also less or more of it.
+    #[test]
+    fn the_cruise_lever_waits_for_the_position_of_the_drive_lever() {
+        let (mut s, mut connection) = playing("dragon2-desk");
+        let mut at = |drive: i32, cruise: i32| {
+            let controls = ControllerState {
+                axes: vec![drive, 0, cruise],
+                ..Default::default()
+            };
+            publish(&mut s, &controls);
+            last_sent(&mut connection, CRUISE)
+        };
+        assert_eq!(at(-1, 0), Some(-1.0));
+        assert_eq!(at(-1, 12000), None);
+        // The drive lever is back, and nothing starts by itself.
+        assert_eq!(at(8192, 12000), None);
+        assert_eq!(at(8192, 0), None);
+        let given = at(8192, 12000).unwrap();
+        let less = at(-1, 10000).unwrap();
+        assert!(0.0 < less && less < given);
     }
 
     /// The last value of the cruise control that went out since the last look.
