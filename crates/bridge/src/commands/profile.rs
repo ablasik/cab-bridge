@@ -34,6 +34,10 @@ pub fn localize_profile(profile_data: ControllerProfile, app: &Bridge) -> Contro
 }
 
 /// The vehicles of the chosen game. An unreadable profile is left out.
+pub fn unreadable_profiles(app: &Bridge) -> Vec<BridgeError> {
+    profile::unreadable_profiles(&library(app).dirs)
+}
+
 pub fn list_profiles(app: &Bridge) -> Vec<ProfileSummary> {
     let Library {
         dirs,

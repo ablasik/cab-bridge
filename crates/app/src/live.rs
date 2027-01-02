@@ -243,6 +243,11 @@ impl Link {
                 _ => None,
             });
             lock(&view).profiles = profiles;
+            if let Some(jobs) = jobs.upgrade() {
+                for damaged in profile::unreadable_profiles(bridge) {
+                    drop(jobs.send(Box::new(|_| Err(damaged))));
+                }
+            }
             // A vehicle with a fault is no reason to leave the desk alone.
             let vehicle = name.map_or(Ok(()), |name| {
                 let active = profile::set_active_profile(&name, bridge)?;
@@ -753,6 +758,29 @@ mod tests {
         link.drive_with(serde_json::from_str(json).unwrap());
         assert!(link.view().profile.is_some());
         drop(go);
+    }
+
+    /// Without a word the original would take its place, or the vehicle would be gone.
+    #[test]
+    fn the_start_names_an_own_vehicle_that_cannot_be_read() {
+        let user = std::env::temp_dir().join(format!("cabbridge-damaged-{}", std::process::id()));
+        std::fs::create_dir_all(&user).unwrap();
+        let damaged = user.join("impuls2.json");
+        std::fs::write(&damaged, "{").unwrap();
+        let link = Link::new(
+            Bridge::new(cab_bridge::state::AppState {
+                profile_dirs: cab_bridge::profile::ProfileDirs {
+                    user: user.clone(),
+                    ..Default::default()
+                },
+                ..Default::default()
+            }),
+            || {},
+        );
+        link.resume();
+        let said = link.problems.recv_timeout(Duration::from_secs(5));
+        std::fs::remove_dir_all(&user).unwrap();
+        assert!(matches!(said, Ok(BridgeError::Parse { path, .. }) if path == damaged));
     }
 
     /// A lost Wi-Fi is looked for without an end, and what the driver does goes on.

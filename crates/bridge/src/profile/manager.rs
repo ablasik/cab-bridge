@@ -42,17 +42,25 @@ struct Stored {
     profile: ControllerProfile,
 }
 
-/// Every readable profile in one directory with its file. A leading underscore marks a template.
+/// The files of the profiles in one directory. A leading underscore marks a template.
+fn files_in(dir: &Path) -> impl Iterator<Item = PathBuf> {
+    let files = fs::read_dir(dir).into_iter().flatten().flatten();
+    files.map(|entry| entry.path()).filter(|path| {
+        let name = path.file_name().unwrap_or_default().to_string_lossy();
+        path.extension().is_some_and(|ext| ext == "json") && !name.starts_with('_')
+    })
+}
+
+/// Why profiles of the user are missing. The original of a damaged copy takes its place.
+pub fn unreadable_profiles(dirs: &ProfileDirs) -> Vec<BridgeError> {
+    let read = files_in(&dirs.user).map(|path| load_profile_from_path(&path));
+    read.filter_map(Result::err).collect()
+}
+
+/// Every readable profile in one directory with its file.
 fn profiles_in(dir: &Path) -> Vec<Stored> {
     let mut found = Vec::new();
-    for entry in fs::read_dir(dir).into_iter().flatten().flatten() {
-        let path = entry.path();
-        let template = path
-            .file_name()
-            .is_some_and(|n| n.to_string_lossy().starts_with('_'));
-        if path.extension().is_none_or(|ext| ext != "json") || template {
-            continue;
-        }
+    for path in files_in(dir) {
         match load_profile_from_path(&path) {
             Ok(profile) => found.push(Stored { path, profile }),
             Err(e) => tracing::warn!(cause = %e.full(), "An unreadable profile is left out"),
