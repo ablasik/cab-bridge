@@ -4,6 +4,7 @@
 use cab_bridge_firmware::buttons::Buttons;
 use cab_bridge_firmware::config::{Config, Language, Layout, Theme};
 use cab_bridge_firmware::drawing::channels;
+use cab_bridge_firmware::feels::Feel;
 use cab_bridge_firmware::hardware::LampPower;
 use cab_bridge_firmware::http::Status;
 use cab_bridge_firmware::lever::{LeverKind, Position, Source};
@@ -312,29 +313,43 @@ fn a_long_list_scrolls_with_the_chosen_function() {
 /// A text that is too wide ends in dots, and here the end names the button to press.
 #[test]
 fn the_calibration_shows_its_whole_texts() {
-    for language in [Language::Polish, Language::English] {
-        let mut levers = 0;
-        for row in 0..12 {
+    let whole = |desk: &mut Whole, part: &str| {
+        desk.go(100);
+        let screen = desk.screen();
+        assert!(screen.contains(part), "{part}: {screen}");
+        assert!(!screen.contains(".."), "{screen}");
+    };
+    // The row in the settings, the module of the lever, its feel and its steps.
+    let levers = [
+        (0, DRIVE, Feel::S1, 2),
+        (0, DRIVE, Feel::S2, 3),
+        (0, DRIVE, Feel::S4, 2),
+        (4, BRAKE, Feel::S10, 2),
+    ];
+    for (language, word) in [(Language::Polish, "Krok"), (Language::English, "Step")] {
+        for (row, id, feel, steps) in levers {
             let mut desk = ready();
-            desk.station.desk().config.language = language;
+            let config = &mut desk.station.desk().config;
+            config.language = language;
+            let lever = config.levers[row / 4].as_mut().unwrap();
+            lever.change_feel(Some(feel));
             desk.turn_menu(5);
             desk.push_menu(60);
-            desk.turn_menu(row);
-            desk.go(100);
-            let screen = desk.screen();
-            if !screen.contains(">Calibration") && !screen.contains(">Kalibracja") {
-                continue;
-            }
-            levers += 1;
+            desk.turn_menu(row.try_into().unwrap());
             desk.push_menu(60);
-            for _ in 0..2 {
-                desk.go(100);
-                let screen = desk.screen();
-                assert!(!screen.contains(".."), "{screen}");
+            for (step, degrees) in (1..=steps).zip([-44.3, 44.3, 44.3]) {
+                whole(&mut desk, &format!("{word} {step}/{steps}"));
+                put(&mut desk, id, degrees);
                 desk.push_menu(60);
             }
+            if steps == 3 {
+                // The zero was not in the middle.
+                whole(
+                    &mut desk,
+                    language.say("Zero za blisko", "Neutral too near"),
+                );
+            }
         }
-        assert!(levers >= 2, "the drive and the brake");
     }
 }
 

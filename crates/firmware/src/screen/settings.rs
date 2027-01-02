@@ -414,10 +414,7 @@ impl Screen {
         self.settings.notice = None;
         match desk.calibrate(number, point) {
             Err(CalibrationError::NeutralAtStop) => {
-                self.settings.notice = Some([
-                    "Zero zbyt blisko ogranicznika",
-                    "Neutral too close to an end stop",
-                ]);
+                self.settings.notice = Some(["Zero za blisko końca", "Neutral too near a stop"]);
             }
             Err(_) => {
                 cancelled(desk);
