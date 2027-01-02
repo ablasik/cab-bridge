@@ -113,6 +113,18 @@ impl View {
         self.port.is_some() && !self.heard_any() && fresh
     }
 
+    /// How long until the desk counts as silent, when nothing comes any more.
+    pub fn silent_in(&self) -> Option<Duration> {
+        let (since, limit) = if self.receiving() {
+            (self.heard, SILENCE)
+        } else if self.waking() {
+            (self.opened, FIRST_FRAME)
+        } else {
+            return None;
+        };
+        since.map(|at| limit.saturating_sub(at.elapsed()))
+    }
+
     pub fn problem(&self) -> Option<Problem> {
         self.port.as_ref()?;
         let silent = self.answers == Answers::Silent;
