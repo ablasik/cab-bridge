@@ -72,15 +72,10 @@ pub fn lines(profile: &ControllerProfile, state: &SimulatorState, own: Option<u6
     let gauges = gauges.filter_map(|(i, g)| {
         let value = *state.gauges.get(&g.mqtt_topic)?;
         let part = ((value - g.min) / (g.max - g.min)).clamp(0.0, 1.0);
-        let zone = g
-            .zones
-            .iter()
-            .find(|z| value <= z.hi)
-            .or_else(|| g.zones.last());
-        let severity = match zone.map(|z| z.severity) {
-            Some(Severity::Critical) => 2,
-            Some(Severity::Warning) => 1,
-            _ => 0,
+        let severity = match g.severity(value) {
+            Severity::Critical => 2,
+            Severity::Warning => 1,
+            Severity::Normal => 0,
         };
         let text = format!("{value:.*} {}", usize::from(g.decimals), g.unit);
         Some(format!(

@@ -217,6 +217,10 @@ pub fn doubt(doubt: &Doubt) -> String {
             "Lever '{name}' gives power in the middle of its travel: if it rests there, enter the value without power under Neutral",
             &[Value::new("name", name)],
         ),
+        Doubt::SameLamp(index) => format(
+            "Two lamps have the index {n}: a button gets both",
+            &[Value::new("n", &index.to_string())],
+        ),
         Doubt::NoTopic(name) => format("'{name}' has no MQTT topic", &[Value::new("name", name)]),
         Doubt::BareTopic { name, topic } => format(
             "'{name}' needs a full MQTT topic (category/field), found '{topic}'",

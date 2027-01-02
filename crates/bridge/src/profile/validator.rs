@@ -98,7 +98,10 @@ impl ValidationResult {
                 (axis.output_min, axis.output_max)
             };
             let travel = from.min(to)..=from.max(to);
-            if axis.neutral.is_some_and(|n| !travel.contains(&n)) {
+            // Without one of its own the zero of a drive lever is 0. Power that waits for it would never come.
+            let own = axis.neutral;
+            let zero = own.or_else(|| axis.power_off().filter(|_| axis.off_below.is_none()));
+            if zero.is_some_and(|n| !travel.contains(&n)) {
                 self.error(Fault::NeutralOutside(name.clone()));
             }
             if axis.drives() && axis.power_off().is_none() {
@@ -154,11 +157,15 @@ impl ValidationResult {
     fn leds(&mut self, leds: &[LedMapping]) {
         // Lamp state is shared by MQTT topic in the simulator and on the desk.
         let mut thresholds = HashMap::new();
+        let mut indexes = HashSet::new();
         for led in leds {
             let (name, index, topic) = (&led.name, led.index, &led.mqtt_topic);
             let other = |old: f64| !same_value(old, led.threshold);
             if !topic.is_empty() && thresholds.insert(topic, led.threshold).is_some_and(other) {
                 self.error(Fault::Thresholds(topic.clone()));
+            }
+            if !indexes.insert(index) {
+                self.warning(Doubt::SameLamp(index));
             }
             if name.is_empty() {
                 self.error(Fault::Unnamed {
@@ -328,9 +335,23 @@ mod tests {
     }
 
     #[test]
+    fn two_lamps_with_one_index_get_a_warning() {
+        let json = include_str!("../../../../profiles/impuls2-desk.json");
+        let mut p: ControllerProfile = serde_json::from_str(json).unwrap();
+        let before = validate(&p).warnings;
+        assert!(!before.contains(&Doubt::SameLamp(p.leds[0].index)));
+        p.leds[1].index = p.leds[0].index;
+        assert!(
+            validate(&p)
+                .warnings
+                .contains(&Doubt::SameLamp(p.leds[0].index))
+        );
+    }
+
+    #[test]
     fn each_fault_is_found() {
         type Break = fn(&mut ControllerProfile);
-        let faults: [(&str, Break); 18] = [
+        let faults: [(&str, Break); 19] = [
             ("Locomotive required", |p| p.locomotive.clear()),
             ("Profile must have", |p| {
                 p.axes.clear();
@@ -344,6 +365,7 @@ mod tests {
             ("Duplicate axis topic", |p| {
                 p.axes[1].mqtt_topic = p.axes[0].mqtt_topic.clone();
             }),
+            ("neutral position outside", |p| p.axes[0].output_min = 0.5),
             // Names for the positions, and none of them is said to be zero.
             ("gives power, so it needs", |p| {
                 p.axes[0].step_labels = vec!["-".into(), "0".into(), "+".into()];

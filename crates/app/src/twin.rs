@@ -204,11 +204,6 @@ fn gauge(g: &DashboardGauge, value: Option<f64>) -> Gauge {
             severity: Severity::Normal,
         };
     };
-    let zone = g
-        .zones
-        .iter()
-        .find(|z| v <= z.hi)
-        .or_else(|| g.zones.last());
     let part = if g.max > g.min {
         ((v - g.min) / (g.max - g.min)).clamp(0.0, 1.0)
     } else {
@@ -218,7 +213,7 @@ fn gauge(g: &DashboardGauge, value: Option<f64>) -> Gauge {
         name,
         value: format!("{v:.*} {}", usize::from(g.decimals), g.unit),
         part: crate::number::narrow(part),
-        severity: zone.map_or_default(|z| z.severity),
+        severity: g.severity(v),
     }
 }
 

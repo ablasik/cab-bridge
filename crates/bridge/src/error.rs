@@ -265,6 +265,8 @@ pub enum Doubt {
     NoDrive,
     #[error("Axis '{0}' gives power in the middle of its travel, because it has no 'neutral'")]
     PowerInTheMiddle(String),
+    #[error("Two lamps have the index {0}")]
+    SameLamp(u8),
     #[error("'{0}' has no MQTT topic")]
     NoTopic(String),
     #[error("'{name}' needs a full MQTT topic (category/field), found '{topic}'")]
