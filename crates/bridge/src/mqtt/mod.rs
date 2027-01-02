@@ -358,8 +358,11 @@ fn send_zeros(s: &mut AppState, controls: &ControllerState) {
             continue;
         }
         let sent = s.mqtt_sent.get(&axis.mqtt_topic);
+        // The screen may have given power while the lever was away.
+        let other =
+            s.unheard.contains(&axis.mqtt_topic) || s.given_power.contains(&axis.mqtt_topic);
         // A lever without a position may have braked: its zero would let go of that.
-        let again = s.unheard.contains(&axis.mqtt_topic) && controls.axis(axis.index).is_some();
+        let again = other && controls.axis(axis.index).is_some();
         if let Some(off) = axis.power_off()
             && (again || sent.is_none_or(|v| axis.has_power(*v)))
             && try_send(client, &axis.mqtt_topic, to_game(off))
@@ -435,6 +438,9 @@ pub fn publish(s: &mut AppState, controls: &ControllerState) {
             remember(&mut s.given_power, &output.topic, power);
             remember(&mut s.from_button, &output.topic, output.pressed);
             s.mqtt_sent.insert(output.topic, output.value);
+        } else if output.is_axis && previous.is_none() {
+            // The game never heard its zero: lost now, it would come back unknown.
+            s.drive_held.insert(output.topic);
         }
     }
     if cab {
@@ -1221,7 +1227,47 @@ mod tests {
         }
     }
 
-    /// Its value without the button is the lowest braking, which is no power.
+    /// The screen gave power meanwhile, and zero is where the desk asks the driver to move the lever to.
+    #[test]
+    fn a_cruise_lever_that_is_back_switches_off_what_the_screen_gave() {
+        const CRUISE: &str = "physics_input_general/speed_ctrl";
+        let (mut s, mut connection) = playing("dragon2-desk");
+        let mut at = |s: &mut AppState, cruise: i32| {
+            let controls = ControllerState {
+                axes: vec![8192, 0, cruise],
+                buttons: 0,
+                timestamp: 0,
+            };
+            s.controller_state = controls.clone();
+            publish(s, &controls);
+            last_sent(&mut connection, CRUISE)
+        };
+        assert_eq!(at(&mut s, 0), Some(-1.0));
+        assert_eq!(at(&mut s, -1), None);
+        assert!(send_from_screen(&mut s, CRUISE, 60.0));
+        assert_eq!(at(&mut s, -1), Some(60.0));
+        assert_eq!(at(&mut s, 12000), Some(-1.0));
+        assert_eq!(at(&mut s, 0), None);
+        assert!(at(&mut s, 12000).unwrap() > 0.0);
+    }
+
+    #[test]
+    fn a_lever_whose_first_zero_was_refused_gives_no_power_when_it_is_back() {
+        let (mut s, mut connection) = playing("impuls2-desk");
+        let topic = "physics_input_impuls/drive_handle";
+        connected(&mut s);
+        fill(&s);
+        read(&mut s, 8192, 0, 0);
+        read(&mut s, -1, 0, 0);
+        last_sent(&mut connection, topic);
+        read(&mut s, 16383, 0, 0);
+        assert_eq!(last_sent(&mut connection, topic), Some(0.0));
+        read(&mut s, 8192, 0, 0);
+        read(&mut s, 16383, 0, 0);
+        assert_eq!(last_sent(&mut connection, topic), Some(1.0));
+    }
+
+    /// Its value without the button is the full brake of the lever, which is no power.
     #[test]
     fn the_emergency_brake_of_the_elf_can_be_released_without_the_drive_lever() {
         for reset in [|_: &mut AppState| {}, connected] {
