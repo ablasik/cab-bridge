@@ -40,6 +40,8 @@ const HTMX: &str = include_str!("../assets/htmx.js");
 
 const PLAYING: &str = "Close the game first: this changes what the lever does.";
 const FIRST_SAVE: &str = "Save the change first, then calibrate the lever.";
+const NOT_STORED: &str = "The settings could not be stored. Try again.";
+const NO_LAMPS: &str = "Close the game first: its lamps are in use.";
 const NO_ZONE: &str = "The neutral zone is 0 to 15 %";
 const NO_EMERGENCY: &str = "The emergency brake zone is 0 to 25 %";
 
@@ -241,12 +243,16 @@ impl<P: Platform> Visit<'_, P> {
             }
             "/wifi/join" => self.join_wifi(),
             "/wifi/forget" => {
-                self.desk.forget_wifi();
+                if !self.desk.forget_wifi() {
+                    return self.message(NOT_STORED, Look::Bad);
+                }
                 self.desk.search_wifi();
                 self.show(true, |page| page.wifi(List::WhenNeeded, false))
             }
             "/wifi/key" => {
-                self.desk.new_key();
+                if !self.desk.renew_key() {
+                    return self.message(NOT_STORED, Look::Bad);
+                }
                 self.show(true, |page| page.wifi(List::WhenNeeded, false))
             }
             "/lamps" => {
@@ -256,6 +262,9 @@ impl<P: Platform> Visit<'_, P> {
                     || count.map(|count| LampTest::First(count.min(MAX_LAMPS))),
                     |bit| Some(LampTest::One(Buttons::from_bits_retain(1 << bit))),
                 );
+                if test.is_some() && self.desk.game_runs() {
+                    return self.message(NO_LAMPS, Look::Bad);
+                }
                 self.test_lamps(test);
                 self.message("", Look::Plain)
             }
@@ -334,6 +343,17 @@ impl<P: Platform> Visit<'_, P> {
         } else {
             answer
         }
+    }
+
+    /// Why nothing was stored. The attempt moved the revision on, so a form that was `current` gets the new one to try again.
+    fn refused(&mut self, problem: &str, current: bool) -> Response {
+        let answer = self.show(false, |page| {
+            maud::html! {
+                @if current { (page.new_revision()) }
+                (page.message(problem, Look::Bad))
+            }
+        });
+        answer.as_status(Status::BadRequest)
     }
 
     fn page(&mut self, shown: &Config, draft: Draft) -> Html {
@@ -555,8 +575,10 @@ impl<P: Platform> Visit<'_, P> {
             return self.message(problem, Look::Bad);
         }
         next.assigned = true;
-        self.desk.config = next;
-        self.desk.save();
+        let before = core::mem::replace(&mut self.desk.config, next);
+        if !self.desk.save_or(before) {
+            return self.refused(NOT_STORED, true);
+        }
         self.desk.restart_soon(Start::Firmware);
         self.message("Saved. The controller restarts.", Look::Restarting)
     }
@@ -576,7 +598,7 @@ impl<P: Platform> Visit<'_, P> {
         }
         let current = self.is_current();
         if let Err(problem) = self.calibrate() {
-            return self.message(problem, Look::Bad);
+            return self.refused(problem, current);
         }
         // The rest of the form stays as it is, only its revision moves on. Not when it was old already: its save would undo
         // what was changed since.
@@ -600,8 +622,8 @@ impl<P: Platform> Visit<'_, P> {
         }
         let point = match self.request.field("point") {
             Some("reset") => {
-                self.desk.reset_lever(number);
-                return Ok(());
+                let stored = self.desk.reset_lever(number);
+                return stored.then_some(()).ok_or(NOT_STORED);
             }
             Some("low") => CalPoint::Low,
             Some("high") => CalPoint::High,
@@ -615,6 +637,7 @@ impl<P: Platform> Visit<'_, P> {
             CalibrationError::NeutralAtStop => "Neutral is too close to an end stop.",
             CalibrationError::Travel => "Check the sensor and store both hard stops again.",
             CalibrationError::Sensor => "The lever sensor does not answer",
+            CalibrationError::NotStored => NOT_STORED,
         })
     }
 
@@ -666,8 +689,8 @@ impl<P: Platform> Visit<'_, P> {
         if self.desk.game_runs() && changes {
             return Err(bad(PLAYING));
         }
-        self.desk.store_lever(number, Some(lever));
-        Ok(())
+        let stored = self.desk.store_lever(number, Some(lever));
+        stored.then_some(()).ok_or(bad(NOT_STORED))
     }
 
     /// Only chooses a built-in curve. No request can command a position or go around a limit of the drive.
@@ -704,8 +727,8 @@ impl<P: Platform> Visit<'_, P> {
         lever.change_feel(feel);
         lever.haptics.strength = strength;
         lever.haptics.damping = damping;
-        self.desk.store_lever(number, Some(lever));
-        Ok(())
+        let stored = self.desk.store_lever(number, Some(lever));
+        stored.then_some(()).ok_or(bad(NOT_STORED))
     }
 
     /// A curve of the haptics editor never gets into the flash and never changes the calibration.

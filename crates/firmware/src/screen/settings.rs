@@ -270,7 +270,7 @@ impl Screen {
             (Mode::Edit(choice), KnobAction::Held) => {
                 self.settings.mode = Mode::Browse;
                 if choice == Choice::Live {
-                    desk.save();
+                    self.settings.notice = (!desk.save()).then_some(NOT_SAVED);
                 }
             }
             (Mode::Browse | Mode::Edit(_), KnobAction::Pressed)
@@ -295,6 +295,7 @@ impl Screen {
         item: Item,
         now: Instant,
     ) {
+        let before = desk.config.clone();
         let config = &mut desk.config;
         let edit = match item {
             Item::Calibrate(number) => {
@@ -357,14 +358,15 @@ impl Screen {
             }
             Item::Gamepad => {
                 config.gamepad = !config.gamepad;
-                desk.restart_soon(Start::Firmware);
                 None
             }
         };
         if let Some(choice) = edit {
             self.settings.mode = Mode::Edit(choice);
-        } else {
-            desk.save();
+        } else if !desk.save_or(before) {
+            self.settings.notice = Some(NOT_SAVED);
+        } else if item == Item::Gamepad {
+            desk.restart_soon(Start::Firmware);
         }
     }
 
@@ -396,16 +398,19 @@ impl Screen {
             ];
             return end(self, Some(changed));
         }
-        // Every step was stored at once: put the lever back as it was.
-        let cancelled = |desk: &mut Desk<P>| desk.store_lever(number, Some(before));
-        match action {
-            KnobAction::Held => {
-                cancelled(desk);
-                return end(self, None);
+        // Every step was stored at once: put the lever back as it was. Refused, it still has the steps, so the driver tries again.
+        let cancel = |screen: &mut Self, desk: &mut Desk<P>, notice| {
+            let unchanged = desk.config.lever(number) == Some(&before);
+            if unchanged || desk.store_lever(number, Some(before)) {
+                end(screen, notice);
+            } else {
+                screen.settings.notice = Some(NOT_SAVED);
             }
+        };
+        match action {
+            KnobAction::Held => return cancel(self, desk, None),
             KnobAction::Pressed if desk.game_runs() => {
-                cancelled(desk);
-                return end(self, Some(CLOSE_GAME));
+                return cancel(self, desk, Some(CLOSE_GAME));
             }
             KnobAction::Pressed => {}
             KnobAction::Turned(_) | KnobAction::PushedAndTurned(_) => return,
@@ -419,10 +424,10 @@ impl Screen {
                     "Neutral too close to an end stop",
                 ]);
             }
+            Err(CalibrationError::NotStored) => self.settings.notice = Some(NOT_SAVED),
             Err(_) => {
-                cancelled(desk);
                 let check = ["Sprawdź czujnik i oba końce", "Check sensor and both stops"];
-                end(self, Some(check));
+                cancel(self, desk, Some(check));
             }
             Ok(()) if step + 1 == steps_of(&before) => {
                 let good = desk
@@ -674,6 +679,9 @@ fn turn<P: Platform>(
     }
 }
 
+/// The flash refused it, and everything is as it was.
+const NOT_SAVED: [&str; 2] = ["Nie zapisano, ponów", "Not saved, try again"];
+
 /// Returns what the driver has to know about it.
 fn store<P: Platform>(desk: &mut Desk<P>, item: Item, choice: Choice) -> Option<[&'static str; 2]> {
     match (choice, item) {
@@ -682,19 +690,22 @@ fn store<P: Platform>(desk: &mut Desk<P>, item: Item, choice: Choice) -> Option<
             let lever = desk.config.lever(number).copied()?;
             if kind != lever.kind {
                 let lever = lever.replaced(lever.source, kind);
-                desk.store_lever(number, Some(lever));
+                let stored = desk.store_lever(number, Some(lever));
+                return (!stored).then_some(NOT_SAVED);
             }
         }
         (Choice::Feel(feel), Item::Feel(number)) => {
             let mut lever = desk.config.lever(number).copied()?;
             if feel != lever.haptics.feel {
                 lever.change_feel(feel);
-                desk.store_lever(number, Some(lever));
+                if !desk.store_lever(number, Some(lever)) {
+                    return Some(NOT_SAVED);
+                }
                 let ready = lever.kind == LeverKind::Brake || lever.calibrated();
                 return (!ready).then_some(["Skalibruj dźwignię", "Calibrate the lever"]);
             }
         }
-        (Choice::Live, _) => desk.save(),
+        (Choice::Live, _) => return (!desk.save()).then_some(NOT_SAVED),
         (Choice::Kind(_) | Choice::Feel(_), _) => {}
     }
     None
@@ -719,8 +730,10 @@ fn store_module<P: Platform>(
     if next.problem().is_some() {
         return Some(["Ten moduł jest zajęty", "That module is in use"]);
     }
-    desk.config = next;
-    desk.save();
+    let before = core::mem::replace(&mut desk.config, next);
+    if !desk.save_or(before) {
+        return Some(NOT_SAVED);
+    }
     desk.restart_soon(Start::Firmware);
     None
 }

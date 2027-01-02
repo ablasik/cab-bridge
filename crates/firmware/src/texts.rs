@@ -575,6 +575,14 @@ static TEXTS: &[Text] = &[
         "Ta siła należy do innego rodzaju dźwigni",
     ),
     text(
+        "The settings could not be stored. Try again.",
+        "Nie udało się zapisać ustawień. Spróbuj ponownie.",
+    ),
+    text(
+        "Close the game first: its lamps are in use.",
+        "Najpierw zamknij grę: używa teraz lampek.",
+    ),
+    text(
         "Close the game first: this changes what the lever does.",
         "Najpierw zamknij grę: to zmienia działanie dźwigni.",
     ),

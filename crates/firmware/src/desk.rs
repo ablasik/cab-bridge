@@ -23,6 +23,8 @@ pub enum CalibrationError {
     MissingStops,
     NeutralAtStop,
     Travel,
+    /// The flash refused it.
+    NotStored,
 }
 
 /// How the desk starts again.
@@ -60,7 +62,7 @@ impl Links {
 #[derive(Debug, Clone, Copy)]
 struct Sweep {
     began: Instant,
-    levers: [LeverSweep; LEVERS],
+    levers: [Option<LeverSweep>; LEVERS],
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -244,22 +246,42 @@ impl<P: Platform> Desk<P> {
         planned.map(|planned| planned.start)
     }
 
-    /// The old copy stays in use when the flash does not take the new one. The next save tries again.
-    pub fn save(&mut self) {
+    /// False when the flash does not take it: the old copy stays there, and the next save tries again.
+    pub fn save(&mut self) -> bool {
         self.revise();
         let count = self.notes.saves.wrapping_add(1);
         let next = self.notes.newest.other();
         let image = settings::write(&self.config, count);
-        if image.is_some_and(|image| self.platform.store(next, &image)) {
+        let stored = image.is_some_and(|image| self.platform.store(next, &image));
+        if stored {
             self.notes.newest = next;
             self.notes.saves = count;
         }
+        stored
+    }
+
+    /// For what somebody waits for: refused by the flash, it is as it was `before`, so that the same can be tried again.
+    #[must_use]
+    pub fn save_or(&mut self, before: Config) -> bool {
+        let stored = self.save();
+        if !stored {
+            for number in 0..LEVERS {
+                let lever = before.lever(number).copied();
+                if self.config.lever(number).copied() != lever {
+                    self.use_lever(number, lever);
+                }
+            }
+            self.config = before;
+        }
+        stored
     }
 
     /// Changes one lever for both cores and stores it.
-    pub fn store_lever(&mut self, number: usize, lever: Option<LeverConfig>) {
+    #[must_use]
+    pub fn store_lever(&mut self, number: usize, lever: Option<LeverConfig>) -> bool {
+        let before = self.config.clone();
         self.use_lever(number, lever);
-        self.save();
+        self.save_or(before)
     }
 
     fn use_lever(&mut self, number: usize, lever: Option<LeverConfig>) {
@@ -276,9 +298,10 @@ impl<P: Platform> Desk<P> {
     pub fn calibrate(&mut self, number: usize, point: CalPoint) -> Result<(), CalibrationError> {
         let state = self.state();
         let now = state.levers.get(number).copied().unwrap_or_default();
-        let works = matches!(now.status, LeverStatus::Ok | LeverStatus::NotCalibrated);
         let lever = self.config.lever(number).copied();
-        let mut next = lever.filter(|_| works).ok_or(CalibrationError::Sensor)?;
+        let mut next = lever
+            .filter(|_| now.status.works())
+            .ok_or(CalibrationError::Sensor)?;
         if point == CalPoint::Neutral {
             if !next.needs_neutral_point() {
                 return Err(CalibrationError::NoManualNeutral);
@@ -299,22 +322,25 @@ impl<P: Platform> Desk<P> {
         if next.source.is_module() && point == CalPoint::Neutral && !next.calibrated() {
             return Err(CalibrationError::NeutralAtStop);
         }
-        self.store_lever(number, Some(next));
-        Ok(())
+        if self.store_lever(number, Some(next)) {
+            Ok(())
+        } else {
+            Err(CalibrationError::NotStored)
+        }
     }
 
-    pub fn reset_lever(&mut self, number: usize) {
+    #[must_use]
+    pub fn reset_lever(&mut self, number: usize) -> bool {
         let lever = self.config.lever(number);
         let reset = lever.map(|lever| lever.replaced(lever.source, lever.kind));
-        self.store_lever(number, reset);
+        self.store_lever(number, reset)
     }
 
     /// Follow every lever for five seconds and take the ends.
     pub fn start_sweep(&mut self) {
-        let state = self.state();
         self.notes.sweep = Some(Sweep {
             began: self.now(),
-            levers: state.levers.map(|lever| LeverSweep::begin(lever.raw)),
+            levers: [None; LEVERS],
         });
     }
 
@@ -325,9 +351,12 @@ impl<P: Platform> Desk<P> {
         };
         let state = self.state();
         for used in self.config.used() {
-            let raw = state.levers.get(used.number).map(|lever| lever.raw);
-            if let (Some(sweep), Some(raw)) = (sweep.levers.get_mut(used.number), raw) {
-                sweep.update(used.lever.source, raw);
+            // A lever without a reading says 0, which is no end of it.
+            let now = state.levers.get(used.number);
+            let now = now.filter(|lever| lever.status.works());
+            if let (Some(sweep), Some(now)) = (sweep.levers.get_mut(used.number), now) {
+                let sweep = sweep.get_or_insert_with(|| LeverSweep::begin(now.raw));
+                sweep.update(used.lever.source, now.raw);
             }
         }
         if since(self.now(), sweep.began) < LENGTH {
@@ -338,7 +367,7 @@ impl<P: Platform> Desk<P> {
         for (number, sweep) in sweep.levers.iter().enumerate() {
             let lever = self.config.lever(number).copied();
             if let Some(mut lever) = lever
-                && sweep.finish(&mut lever)
+                && sweep.is_some_and(|sweep| sweep.finish(&mut lever))
             {
                 self.use_lever(number, Some(lever));
             }

@@ -488,6 +488,7 @@
     "Check the sensor and store both hard stops again.": "Sprawdź czujnik i ponownie zapisz oba skrajne położenia.",
     "The lever sensor does not answer": "Czujnik dźwigni nie odpowiada",
     "The neutral zone is 0 to 15 %": "Strefa zera musi mieć od 0 do 15 %",
+    "The settings could not be stored. Try again.": "Nie udało się zapisać ustawień. Spróbuj ponownie.",
     "The emergency brake zone is 0 to 25 %": "Strefa hamowania nagłego musi mieć od 0 do 25 %",
     "Failed to save. Check the free space and whether you may write to the folder.": "Nie udało się zapisać. Sprawdź wolne miejsce i uprawnienia do folderu.",
     "Failed to delete. Another program may have the file open.": "Nie udało się usunąć. Plik może być otwarty w innym programie.",

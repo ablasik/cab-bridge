@@ -520,6 +520,175 @@ fn a_game_keeps_the_settings_as_they_are() {
     assert_eq!(desk.station.desk().config, before);
 }
 
+/// It is as before then, and the same again works.
+#[test]
+fn what_the_flash_refuses_can_be_tried_again() {
+    let mut desk = ready();
+    desk.station.desk().config.network.name = b"home".iter().copied().collect();
+    for (path, form) in [
+        ("/api/lever", "lever=0&zone=9&emergency=14.5&brake=0"),
+        ("/api/calibrate", "lever=0&point=reset"),
+        ("/wifi/key", ""),
+        ("/wifi/forget", ""),
+    ] {
+        let before = desk.station.desk().config.clone();
+        desk.world().flash_refuses = 1;
+        let answer = body(&desk.ask("POST", path, form));
+        assert!(answer.contains("could not be stored"), "{path}: {answer}");
+        assert_eq!(desk.station.desk().config, before, "{path}");
+        let answer = desk.ask("POST", path, form);
+        assert_eq!(answer.status(), Status::Ok, "{path}");
+        assert_ne!(desk.station.desk().config, before, "{path}");
+    }
+}
+
+/// The answer brings the new revision, or the next save would be one of an old form.
+#[test]
+fn a_form_that_the_flash_refuses_can_be_saved_again() {
+    let mut desk = ready();
+    let before = desk.station.desk().config.clone();
+    let mut revision = desk.station.desk().revision().to_string();
+    for (path, form) in [
+        ("/point", "lever=0&point=low&source0=6&brake0=0"),
+        ("/save", "layout=1&was=1"),
+    ] {
+        desk.world().flash_refuses = 1;
+        let form = format!("{form}&revision={revision}");
+        let answer = body(&desk.ask("POST", path, &form));
+        assert!(answer.contains("could not be stored"), "{path}: {answer}");
+        assert_eq!(desk.station.desk().config, before);
+        desk.go(1000);
+        let new = answer.split("value=\"").nth(1).unwrap();
+        revision = new.split('"').next().unwrap().to_owned();
+    }
+    let form = format!("layout=1&was=1&revision={revision}");
+    let answer = body(&desk.ask("POST", "/save", &form));
+    assert!(answer.contains("class=\"ok stay\""), "{answer}");
+}
+
+#[test]
+fn a_setting_on_the_screen_that_the_flash_refuses_can_be_chosen_again() {
+    const REFUSED: &str = "Not saved, try again";
+    let mut desk = ready();
+    desk.turn_menu(5);
+    desk.push_menu(60);
+    // The type of the first lever, then the theme, then the gamepad above the last line.
+    let kind = |desk: &mut Whole| desk.station.desk().config.lever(0).unwrap().kind;
+    desk.turn_menu(2);
+    for (refuses, now) in [(1, LeverKind::Drive), (0, LeverKind::Brake)] {
+        desk.push_menu(60);
+        desk.turn_menu(1);
+        desk.world().flash_refuses = refuses;
+        desk.push_menu(60);
+        assert_eq!(kind(&mut desk), now);
+        assert_eq!(desk.screen().contains(REFUSED), refuses == 1);
+    }
+    desk.turn_menu(8);
+    for (refuses, now) in [(1, Theme::Dark), (0, Theme::Light)] {
+        desk.world().flash_refuses = refuses;
+        desk.push_menu(60);
+        assert_eq!(desk.station.desk().config.theme, now);
+        assert_eq!(desk.screen().contains(REFUSED), refuses == 1);
+    }
+    // No module for the first lever any more.
+    let before = desk.station.desk().config.clone();
+    desk.turn_menu(-9);
+    desk.push_menu(60);
+    desk.turn_menu(-1);
+    desk.world().flash_refuses = 1;
+    desk.push_menu(60);
+    assert!(desk.screen().contains(REFUSED), "{}", desk.screen());
+    assert_eq!(desk.station.desk().config, before);
+    desk.turn_menu(40);
+    desk.turn_menu(-1);
+    desk.world().flash_refuses = 1;
+    desk.push_menu(60);
+    assert!(desk.screen().contains(REFUSED), "{}", desk.screen());
+    desk.go(1000);
+    assert!(!desk.station.desk().config.gamepad);
+    assert!(desk.station.desk().restarts().is_none());
+}
+
+#[test]
+fn a_step_of_the_calibration_that_the_flash_refuses_is_done_again() {
+    const REFUSED: &str = "Not saved, try again";
+    let mut desk = ready();
+    let before = desk.station.desk().config.clone();
+    desk.turn_menu(5);
+    desk.push_menu(60);
+    desk.push_menu(60);
+    put(&mut desk, DRIVE, -40.0);
+    for refuses in [1, 0] {
+        assert!(desk.screen().contains("Brake all the way"));
+        desk.world().flash_refuses = refuses;
+        desk.push_menu(60);
+    }
+    assert!(desk.screen().contains("Apply full throttle"));
+    // Cancelled: the first step is stored already.
+    desk.world().flash_refuses = 1;
+    desk.push_menu(900);
+    assert!(desk.screen().contains(REFUSED), "{}", desk.screen());
+    desk.push_menu(900);
+    assert_eq!(desk.station.desk().config, before);
+}
+
+/// Nothing was changed, so nothing has to be put back.
+#[test]
+fn a_flash_that_always_refuses_does_not_keep_the_driver_in_the_calibration() {
+    let mut desk = ready();
+    desk.turn_menu(5);
+    desk.push_menu(60);
+    desk.push_menu(60);
+    put(&mut desk, DRIVE, -40.0);
+    desk.world().flash_refuses = 9;
+    desk.push_menu(60);
+    assert!(desk.screen().contains("Brake all the way"));
+    // The notice has less room here than in the settings, and dots stand for what is cut.
+    for language in [Language::Polish, Language::English] {
+        desk.station.desk().config.language = language;
+        desk.go(1000);
+        let screen = desk.screen();
+        let notice = language.say("Nie zapisano, ponów", "Not saved, try again");
+        assert!(screen.contains(notice), "{screen}");
+    }
+    desk.push_menu(900);
+    assert!(!desk.screen().contains("Brake all the way"));
+}
+
+#[test]
+fn the_lamps_of_a_game_are_not_tested() {
+    let mut desk = ready();
+    desk.hear("$S,1");
+    let answer = desk.ask("POST", "/lamps", "count=5");
+    assert!(body(&answer).contains("Close the game first"));
+    let answer = desk.ask("POST", "/lamps", "count=0");
+    assert!(!body(&answer).contains("Close the game first"));
+}
+
+/// Without power a module tells no angle.
+#[test]
+fn a_sweep_takes_no_missing_reading_for_an_end() {
+    let mut desk = ready();
+    let ends = |desk: &mut Whole| {
+        let lever = *desk.station.desk().config.lever(0).unwrap();
+        [lever.low.unwrap().0, lever.high.unwrap().0]
+    };
+    let before = ends(&mut desk);
+    let full = desk.world().vbus;
+    desk.station.desk().start_sweep();
+    put(&mut desk, DRIVE, -44.3);
+    put(&mut desk, DRIVE, 44.3);
+    desk.world().vbus = 0;
+    desk.go(1000);
+    assert_ne!(status(&mut desk, 0), LeverStatus::Ok);
+    desk.world().vbus = full;
+    desk.wait("the end", |desk| !desk.station.desk().sweeping());
+    let after = ends(&mut desk);
+    for (before, after) in before.into_iter().zip(after) {
+        assert!(before.abs_diff(after) < 40, "{before} {after}");
+    }
+}
+
 /// The form in the browser may be older than what was changed on the screen since.
 #[test]
 fn an_old_form_does_not_become_a_new_one() {
