@@ -612,8 +612,12 @@ pub fn send_from_screen(s: &mut AppState, topic: &str, value: f64) -> bool {
 
 /// Lets go of a function of the screen, unless the game has a newer value on its topic, as from a brake lever.
 pub fn release_from_screen(s: &mut AppState, topic: &str) {
-    if let Some(off) = s.screen_releases.remove(topic) {
-        release(s, topic, off);
+    if let Some(off) = s.screen_releases.remove(topic)
+        && release(s, topic, off)
+        && let Some(sent) = s.mqtt_sent.get_mut(topic)
+    {
+        // A button that does the same has to send its press again.
+        *sent = to_game(off);
     }
 }
 
@@ -712,7 +716,9 @@ pub fn link_lost(s: &mut AppState) {
     for button in &profile.buttons {
         if button.button_type == ButtonType::Momentary {
             for topic in button.topics().filter(|t| !brakes(profile, button, t)) {
-                if s.mqtt_sent.get(topic) == Some(&to_game(button.value_on)) {
+                // A switch on the same topic may have sent it, and keeps it.
+                let pressed = s.from_button.contains(topic);
+                if pressed && s.mqtt_sent.get(topic) == Some(&to_game(button.value_on)) {
                     changes.push((topic.clone(), button.value_off));
                 }
             }
@@ -1808,18 +1814,58 @@ mod tests {
         }
     }
 
-    /// The game only hung and keeps what it has.
+    /// Button 62 sends the "on" of a switch for as long as it is held, and then `off`.
+    fn put_beside(s: &mut AppState, switch: u8, off: f64) {
+        let buttons = &mut s.active_profile.as_mut().unwrap().buttons;
+        let switch = buttons.iter().find(|b| b.index == switch).unwrap();
+        let beside = ButtonMapping {
+            index: 62,
+            button_type: ButtonType::Momentary,
+            value_off: off,
+            extra: crate::models::ButtonExtra::default(),
+            ..switch.clone()
+        };
+        buttons.push(beside);
+    }
+
+    /// The screen did the same before, and the pantographs may be down again since.
+    #[test]
+    fn a_button_does_again_what_the_screen_did() {
+        let (mut s, mut connection) = playing("impuls2-desk");
+        let topic = "physics_input_impuls/pantograph_set_rq";
+        put_beside(&mut s, 37, 1.0);
+        read(&mut s, 8192, 0, 0);
+        assert!(send_from_screen(&mut s, topic, 2.0));
+        switched_on_screen(&mut s, topic, 2.0);
+        s.screen_releases.insert(topic.into(), 1.0);
+        release_from_screen(&mut s, topic);
+        last_sent(&mut connection, topic);
+        read(&mut s, 8192, 0, 1 << 62);
+        assert_eq!(last_sent(&mut connection, topic), Some(2.0));
+    }
+
+    #[test]
+    fn a_lost_link_does_not_switch_off_what_no_button_holds() {
+        let (mut s, mut connection) = playing("impuls2-desk");
+        let topic = "physics_input_impuls/active_cab";
+        put_beside(&mut s, 38, 0.0);
+        read(&mut s, 8192, 0, 0);
+        read(&mut s, 8192, 0, 1 << 38);
+        read(&mut s, 8192, 0, 0);
+        assert_eq!(last_sent(&mut connection, topic), Some(1.0));
+        link_lost(&mut s);
+        assert_eq!(last_sent(&mut connection, topic), None);
+        read(&mut s, 8192, 0, 1 << 62);
+        link_lost(&mut s);
+        assert_eq!(last_sent(&mut connection, topic), Some(0.0));
+    }
+
     /// "Raise panto" on another button has the same topic, and lets go with 1.
     #[test]
     fn a_button_that_nobody_pressed_does_not_end_the_press_of_a_switch() {
         let (mut s, mut connection) = playing("impuls2-desk");
         let topic = "physics_input_impuls/pantograph_set_rq";
-        let buttons = &mut s.active_profile.as_mut().unwrap().buttons;
-        let both = buttons.iter().find(|b| b.index == 37).unwrap();
-        let mut raise = both.clone();
-        (raise.index, raise.button_type) = (62, ButtonType::Momentary);
-        (raise.value_off, raise.extra) = (1.0, crate::models::ButtonExtra::default());
-        buttons.push(raise);
+        put_beside(&mut s, 37, 1.0);
         read(&mut s, 8192, 0, 0);
         for (pressed, sent) in [(37, 2.0), (37, 0.0), (62, 2.0)] {
             read(&mut s, 8192, 0, 1 << pressed);
@@ -1833,6 +1879,7 @@ mod tests {
         }
     }
 
+    /// The game only hung and keeps what it has.
     #[test]
     fn a_switch_let_go_of_during_a_break_gets_its_rest_after_it() {
         for (index, field) in [(60, "springbrake_on"), (37, "pantograph_set_rq")] {
