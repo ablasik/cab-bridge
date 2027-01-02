@@ -512,6 +512,7 @@
     "Button '{name}' needs an index below {max}": "Przycisk „{name}” musi mieć indeks mniejszy niż {max}",
     "Lever '{name}' gives power, so it needs its neutral position": "Dźwignia „{name}” daje moc, więc musi mieć zero",
     "Lever '{name}' has its neutral position outside the travel": "Dźwignia „{name}” ma zero poza zakresem",
+    "Lever '{name}' never reaches 0: enter its value without power under Neutral, or correct the range": "Dźwignia „{name}” nigdy nie daje 0: w polu „Zero” wpisz wartość bez mocy albo popraw zakres",
     "Max {max} screen controls allowed, found {n}": "Dozwolonych funkcji ekranu: {max}, jest {n}",
     "'{name}' needs a minimum below its maximum": "„{name}”: minimum musi być mniejsze niż maksimum",
     "A topic must not contain + or #: {topic}": "Temat MQTT nie może zawierać + ani #: {topic}",

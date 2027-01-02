@@ -98,11 +98,13 @@ impl ValidationResult {
                 (axis.output_min, axis.output_max)
             };
             let travel = from.min(to)..=from.max(to);
-            // Without one of its own the zero of a drive lever is 0. Power that waits for it would never come.
-            let own = axis.neutral;
-            let zero = own.or_else(|| axis.power_off().filter(|_| axis.off_below.is_none()));
-            if zero.is_some_and(|n| !travel.contains(&n)) {
+            if axis.neutral.is_some_and(|n| !travel.contains(&n)) {
                 self.error(Fault::NeutralOutside(name.clone()));
+            }
+            // Without a neutral of its own the power waits until the lever gives 0.
+            let own = axis.neutral.is_some() || axis.off_below.is_some();
+            if !own && axis.power_off().is_some_and(|off| !travel.contains(&off)) {
+                self.error(Fault::NeverZero(name.clone()));
             }
             if axis.drives() && axis.power_off().is_none() {
                 self.error(Fault::NoZero(name.clone()));
@@ -351,7 +353,7 @@ mod tests {
     #[test]
     fn each_fault_is_found() {
         type Break = fn(&mut ControllerProfile);
-        let faults: [(&str, Break); 19] = [
+        let faults: [(&str, Break); 20] = [
             ("Locomotive required", |p| p.locomotive.clear()),
             ("Profile must have", |p| {
                 p.axes.clear();
@@ -365,7 +367,10 @@ mod tests {
             ("Duplicate axis topic", |p| {
                 p.axes[1].mqtt_topic = p.axes[0].mqtt_topic.clone();
             }),
-            ("neutral position outside", |p| p.axes[0].output_min = 0.5),
+            ("neutral position outside", |p| {
+                p.axes[0].neutral = Some(1.5);
+            }),
+            ("never reaches 0", |p| p.axes[0].output_min = 0.5),
             // Names for the positions, and none of them is said to be zero.
             ("gives power, so it needs", |p| {
                 p.axes[0].step_labels = vec!["-".into(), "0".into(), "+".into()];

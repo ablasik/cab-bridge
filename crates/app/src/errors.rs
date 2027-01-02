@@ -103,6 +103,10 @@ pub fn fault(fault: &Fault) -> String {
             "Lever '{name}' gives power, so it needs its neutral position",
             &[Value::new("name", name)],
         ),
+        Fault::NeverZero(name) => format(
+            "Lever '{name}' never reaches 0: enter its value without power under Neutral, or correct the range",
+            &[Value::new("name", name)],
+        ),
         Fault::NeutralOutside(name) => format(
             "Lever '{name}' has its neutral position outside the travel",
             &[Value::new("name", name)],
