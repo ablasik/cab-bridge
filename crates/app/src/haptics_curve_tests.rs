@@ -207,6 +207,17 @@ fn the_neutral_point_of_the_desk_moves_the_protected_segment() {
 }
 
 #[test]
+fn a_renamed_vehicle_gets_no_curve_of_an_earlier_one() {
+    let key = |name| binding(name, Side::Brake);
+    let mut links = BTreeMap::from([
+        (key("Old"), "Soft".to_owned()),
+        (binding("New", Side::Drive), "Stale".to_owned()),
+    ]);
+    rename(&mut links, "Old", "New", false);
+    assert_eq!(links, BTreeMap::from([(key("New"), "Soft".to_owned())]));
+}
+
+#[test]
 fn vehicle_links_are_independent_per_side_and_removed_with_the_document() {
     let (mut saved, mut links) = (vec![json!({ "from": "a later version" })], BTreeMap::new());
     assert_eq!(
