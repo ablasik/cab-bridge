@@ -232,7 +232,7 @@
             "mqttTopic": "physics_output_elf_34we/main_circuit_breaker_ready",
             "threshold": 0.01,
             "color": "green",
-            "button": 37
+            "button": 36
         },
         {
             "index": 4,

@@ -971,6 +971,17 @@ mod tests {
         serde_json::from_str(include_str!("../../../../profiles/impuls2.json")).unwrap()
     }
 
+    /// The rings of the cab and the pantographs show what the desk sent last, so no lamp of the game may sit in them.
+    #[test]
+    fn no_lamp_of_the_game_sits_in_a_button_that_lights_by_itself() {
+        for profile in desks() {
+            for own in unreported(&profile) {
+                let lamp = profile.leds.iter().find(|l| l.button == Some(own.index));
+                assert!(lamp.is_none(), "{}: {lamp:?}", profile.name);
+            }
+        }
+    }
+
     fn value(axis: i32, buttons: u64, field: &str) -> f32 {
         let controls = ControllerState {
             axes: vec![axis, 0, 0, 0],
