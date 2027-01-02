@@ -464,6 +464,10 @@ impl App {
 
     /// The icon of the app asks for a look when the desk goes silent behind the game. Not after a disconnect by hand.
     fn call_for_a_lost_desk(&mut self, ctx: &egui::Context, v: &View) {
+        // Nothing else wakes an idle window when the desk goes silent.
+        if let Some(time) = v.silent_in() {
+            ctx.request_repaint_after(time);
+        }
         let receiving = v.receiving();
         let lost = self.received && !receiving && (v.reconnecting || v.port.is_some());
         if lost && !ctx.input(|i| i.focused) {
@@ -1202,6 +1206,21 @@ mod tests {
         let mut window = window(Language::English, Page::Desk);
         eframe::App::on_exit(window.state_mut());
         assert!(window.state().gone.load(Ordering::Relaxed));
+    }
+
+    #[test]
+    fn an_idle_window_wakes_up_when_the_desk_goes_silent() {
+        let mut window = window(Language::English, Page::Desk);
+        let wakes = |window: &mut testing::Window| {
+            window.run();
+            let wanted = window.output().viewport_output.values();
+            wanted.map(|v| v.repaint_delay).min().unwrap()
+        };
+        window.state().link.change(|v| *v = View::default());
+        let never = wakes(&mut window);
+        window.state().link.change(View::hear_a_frame);
+        let wanted = wakes(&mut window);
+        assert!(wanted < never && wanted > Duration::ZERO, "{wanted:?}");
     }
 
     /// Whoever drives does not look at this window for minutes.
