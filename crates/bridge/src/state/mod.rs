@@ -71,7 +71,7 @@ pub struct Rest {
 #[derive(Default)]
 pub struct Leaving {
     pub now: AtomicBool,
-    /// Releases that the full queue refused. Nobody else tells the game about them any more.
+    /// Releases that the full queue refused, and those of the screen that were not due yet. Nobody else tells the game about them any more.
     pub last: Mutex<BTreeMap<String, f64>>,
 }
 
@@ -118,6 +118,9 @@ pub struct AppState {
     pub unheard: HashSet<String>,
     /// Releases and zeros that did not go out. They go out as soon as the game takes them.
     pub unsent_releases: BTreeMap<String, f64>,
+    /// Functions pressed on the screen that are still to be let go of, with the value for that. The screen does it after a
+    /// moment. A newer value on the topic takes its place.
+    pub screen_releases: BTreeMap<String, f64>,
     /// The last releases that the game may not have heard. They go out again after a connect.
     pub sent_releases: BTreeMap<String, SentRelease>,
     /// Topics whose last value came from a pressed button. A lever at its end can give the same value.
@@ -176,6 +179,7 @@ impl Default for AppState {
             resend_levers: None,
             unheard: HashSet::new(),
             unsent_releases: BTreeMap::new(),
+            screen_releases: BTreeMap::new(),
             sent_releases: BTreeMap::new(),
             from_button: BTreeSet::new(),
             missing_levers: BTreeSet::new(),

@@ -105,13 +105,15 @@ fn keep_emergency_brakes(s: &mut AppState) {
     }
 }
 
-/// What the full queue refused goes out with the end of this connection, because none may follow to this game. Without a
-/// connection nobody knows which game comes next on the port.
+/// What the full queue refused, and what is still pressed on the screen, goes out with the end of this connection, because none
+/// may follow to this game. Without a connection nobody knows which game comes next on the port.
 pub(crate) fn leave_releases(s: &AppState) {
     if s.mqtt_connected
         && let Some(leaving) = &s.mqtt_cancel
     {
-        leaving.last().clone_from(&s.unsent_releases);
+        let mut last = leaving.last();
+        last.clone_from(&s.screen_releases);
+        last.extend(s.unsent_releases.clone());
     }
 }
 
@@ -420,6 +422,7 @@ pub fn publish(s: &mut AppState, controls: &ControllerState) {
             if !baseline {
                 s.unheard.remove(&output.topic);
                 s.unsent_releases.remove(&output.topic);
+                s.screen_releases.remove(&output.topic);
                 s.sent_releases.remove(&output.topic);
                 if !output.is_axis && !output.pressed && !output.emergency {
                     let release = SentRelease::now(output.value.into());
@@ -574,6 +577,7 @@ pub fn send(s: &mut AppState, topic: &str, value: f64) -> bool {
     if sent {
         s.unheard.remove(topic);
         s.unsent_releases.remove(topic);
+        s.screen_releases.remove(topic);
         s.sent_releases.remove(topic);
     }
     let profile = s.active_profile.as_ref();
@@ -601,6 +605,13 @@ pub fn release(s: &mut AppState, topic: &str, value: f64) -> bool {
 #[must_use]
 pub fn send_from_screen(s: &mut AppState, topic: &str, value: f64) -> bool {
     !too_early(s, &s.controller_state, topic, value) && give(s, topic, value)
+}
+
+/// Lets go of a function of the screen, unless the game has a newer value on its topic, as from a brake lever.
+pub fn release_from_screen(s: &mut AppState, topic: &str) {
+    if let Some(off) = s.screen_releases.remove(topic) {
+        release(s, topic, off);
+    }
 }
 
 /// Whether a value would give power while a lever still has to go to zero.
