@@ -618,7 +618,7 @@ impl Screen {
         } else if step == 2 {
             desk.say("Ustaw w zatrzasku zera", "Use the neutral detent")
         } else {
-            desk.say("Ustaw i wciśnij MENU", "Then press MENU")
+            desk.say("Wciśnij żółtą gałkę", "Press the yellow knob")
         };
         let notice = self.settings.notice;
         let color = if notice.is_some() {
