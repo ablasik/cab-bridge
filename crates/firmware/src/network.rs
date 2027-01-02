@@ -51,7 +51,8 @@ pub struct Wifi {
     searched: Option<Instant>,
     tried: Option<Instant>,
     strength: Option<Strength>,
-    announced: bool,
+    /// The address in the home network that the name was told with.
+    announced: Option<Ipv4Addr>,
 }
 
 /// The text of a network name, which need not be valid text.
@@ -138,6 +139,14 @@ impl<P: Platform> Desk<P> {
         if self.config.network.key.is_empty() {
             self.new_key();
         }
+        // A network that is joined again is a new one, which knows no name yet. Another address has to be told too.
+        let home = self.joined();
+        if self.wifi.announced != home {
+            self.wifi.announced = home;
+            if home.is_some() {
+                self.platform.radio_announce(HOST);
+            }
+        }
         let now = self.now();
         if let Some(attempt) = self.wifi.attempt.clone() {
             self.wifi.tried = Some(now);
@@ -154,11 +163,7 @@ impl<P: Platform> Desk<P> {
             return;
         }
         let known = !self.config.network.name.is_empty();
-        if known && self.joined().is_some() {
-            if !self.wifi.announced {
-                self.wifi.announced = true;
-                self.platform.radio_announce(HOST);
-            }
+        if known && home.is_some() {
             return;
         }
         let early = |tried: Instant| since(now, tried) < RETRY;

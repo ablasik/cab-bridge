@@ -569,6 +569,44 @@ fn the_stream_opens_for_the_password_only() {
     assert!(refused.starts_with("Some(Refuse") && desk.world().stream.open);
 }
 
+fn named(desk: &mut Whole) -> bool {
+    desk.world().radio.name.as_deref() == Some("cabbridge")
+}
+
+#[test]
+fn the_desk_has_its_name_again_when_the_home_network_is_back() {
+    let mut desk = ready();
+    desk.station.desk().config.network.name = b"home".iter().copied().collect();
+    desk.station.desk().save();
+    desk.restart();
+    for _ in 0..2 {
+        desk.world().radio.on = true;
+        desk.wait("its name", named);
+        desk.world().radio.on = false;
+        desk.wait("the loss", |desk| desk.world().radio.name.is_none());
+    }
+    // The router may give another address without a loss.
+    desk.world().radio.on = true;
+    desk.wait("its name", named);
+    desk.world().radio.name = None;
+    desk.go(100);
+    assert!(!named(&mut desk));
+    desk.world().radio.address = [192, 168, 0, 7].into();
+    desk.wait("its name at the new address", named);
+}
+
+/// The phone that set it up is still in the network of the desk.
+#[test]
+fn the_desk_has_its_name_before_the_setup_is_closed() {
+    let mut desk = ready();
+    desk.wait("setup", |desk| desk.world().radio.setup);
+    let name = b"home".iter().copied().collect();
+    let password = desk.station.desk().config.network.password.clone();
+    desk.station.desk().join_wifi(name, password);
+    desk.go(1000);
+    assert!(named(&mut desk) && desk.world().radio.setup);
+}
+
 /// The panel has no screen and no motors: buttons at the pins and potentiometers.
 #[test]
 fn a_button_panel_works_without_the_desk() {

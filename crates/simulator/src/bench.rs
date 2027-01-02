@@ -66,11 +66,15 @@ pub enum StreamOrder {
     Close(Vec<u8>),
 }
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone)]
 pub struct Radio {
     /// The router works.
     pub on: bool,
+    /// What the router gives to the desk.
+    pub address: Ipv4Addr,
     pub joined: bool,
+    /// It answers to its name in the home network, until it loses that.
+    pub name: Option<String>,
     /// The own network of the desk.
     pub setup: bool,
 }
@@ -153,7 +157,10 @@ impl World {
             stream_orders: vec![],
             radio: Radio {
                 on: true,
-                ..Radio::default()
+                address: Ipv4Addr::LOCALHOST,
+                joined: false,
+                name: None,
+                setup: false,
             },
             gamepad: None,
             faults: vec![],
@@ -660,7 +667,7 @@ impl Platform for Core0 {
 
     fn radio_join(&mut self, _: &[u8], _: &str, with_setup: bool) {
         let radio = &mut self.bench.world().radio;
-        radio.joined = radio.on;
+        (radio.joined, radio.name) = (radio.on, None);
         radio.setup = with_setup;
     }
 
@@ -671,8 +678,11 @@ impl Platform for Core0 {
     fn radio_link(&self) -> RadioLink {
         let radio = &mut self.bench.world().radio;
         radio.joined &= radio.on;
+        if !radio.joined {
+            radio.name = None;
+        }
         match (radio.on, radio.joined) {
-            (_, true) => RadioLink::Up(Ipv4Addr::LOCALHOST),
+            (_, true) => RadioLink::Up(radio.address),
             (true, false) => RadioLink::Down,
             (false, false) => RadioLink::Failed(WifiProblem::NotFound),
         }
@@ -699,5 +709,7 @@ impl Platform for Core0 {
         true
     }
 
-    fn radio_announce(&mut self, _: &str) {}
+    fn radio_announce(&mut self, name: &str) {
+        self.bench.world().radio.name = Some(name.into());
+    }
 }
