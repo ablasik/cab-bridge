@@ -56,6 +56,15 @@ pub fn parse_key(line: &str) -> Option<&str> {
     checked(line)?.strip_prefix("$W,")
 }
 
+/// A damaged line may hold a part of the password, so only its shape is shown.
+pub fn for_the_log(line: &str) -> String {
+    if checked(line).is_some() {
+        return line.to_owned();
+    }
+    let hide = |c| if matches!(c, ',' | '|') { c } else { '?' };
+    line.chars().map(hide).collect()
+}
+
 /// Finish a line for the Pico.
 pub fn with_checksum(data: &str) -> String {
     format!("{data}|C,{:04X}\n", crc16(data))

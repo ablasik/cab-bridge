@@ -415,9 +415,8 @@ impl SerialReader {
                 self.learn_key(key);
                 continue; // not for the log on the screen
             }
-            // Also a damaged line may hold the password. No other line has a W before a comma.
-            if !line.is_empty() && !line.contains("W,") {
-                self.app.emit(&Event::Raw(line.to_owned()));
+            if !line.is_empty() {
+                self.app.emit(&Event::Raw(protocol::for_the_log(line)));
             }
 
             match (protocol::parse(line), age) {
@@ -648,8 +647,15 @@ mod tests {
                 log.lock().unwrap().push(line.clone());
             }
         });
-        reader.process_bytes(b"$W,secret|C,0000\nW,secret\n$A,1|C,0000\n", Age::Fresh);
-        assert_eq!(*seen.lock().unwrap(), ["$A,1|C,0000"]);
+        let whole = protocol::with_checksum("$A,1,2,3|B,0000000000000000");
+        reader.process_bytes(whole.as_bytes(), Age::Fresh);
+        // The port opens in the middle of a line, and bytes are lost between two lines.
+        let damaged = b"$W,secret|C,0000\nsecret|C,0000\n$A,12$ecret|C,0000\n";
+        reader.process_bytes(damaged, Age::Fresh);
+        let seen = seen.lock().unwrap();
+        let hidden = ["??,??????|?,????", "??????|?,????", "??,????????|?,????"];
+        assert_eq!(seen[0], whole.trim());
+        assert_eq!(seen[1..], hidden);
     }
 
     /// The desk protects the levers only while it hears of a game.
