@@ -143,6 +143,8 @@ pub struct Pose {
     /// Numbers of the pressed buttons.
     pub pressed: Vec<u8>,
     pub lights: Vec<Light>,
+    /// Numbers of the scale plates in the panels of the levers, by [`Side`]. An unknown one leaves the pocket empty.
+    pub plates: [Option<String>; 2],
 }
 
 /// What the pointer hits.
@@ -181,6 +183,7 @@ pub struct Desk {
     scene: Scene,
     levers: [ObjectId; 2],
     knobs: [ObjectId; 2],
+    plates: Vec<Plate>,
     caps: Vec<Cap>,
     rings: Vec<Ring>,
     parts: HashMap<ObjectId, Part>,
@@ -244,6 +247,7 @@ impl Desk {
         });
         let Movable {
             knobs,
+            plates,
             caps,
             rings,
             mut parts,
@@ -272,6 +276,7 @@ impl Desk {
             scene,
             levers,
             knobs,
+            plates,
             caps,
             rings,
             parts,
@@ -299,6 +304,12 @@ impl Desk {
                 let angle = -turns as f32 * std::f32::consts::PI / 12.0;
                 knob.set_rotation_from_axis_angle(Vector3::new(0.0, 0.0, 1.0), angle);
                 knob.position.z = if pressed { -TRAVEL } else { 0.0 };
+            }
+        }
+        for Plate { side, number, id } in &self.plates {
+            if let Some(plate) = self.scene.get_mut(*id) {
+                let [drive, brake] = &pose.plates;
+                plate.visible = side.of([drive, brake]).as_ref() == Some(number);
             }
         }
         for Cap { button, id, axis } in &self.caps {
@@ -367,9 +378,26 @@ impl Desk {
 /// The parts that move or light up.
 struct Movable {
     knobs: [ObjectId; 2],
+    plates: Vec<Plate>,
     caps: Vec<Cap>,
     rings: Vec<Ring>,
     parts: HashMap<ObjectId, Part>,
+}
+
+/// A mesh of a scale plate: its body, or its letters of one colour.
+struct Plate {
+    side: Side,
+    number: String,
+    id: ObjectId,
+}
+
+/// The knob that a mesh of the model belongs to.
+fn knob(name: &str) -> Knob {
+    if name == "menu" {
+        Knob::Menu
+    } else {
+        Knob::Lights
+    }
 }
 
 /// Puts the parts of the model into the scene, each on what it turns with.
@@ -382,13 +410,14 @@ fn assemble(
 ) -> Result<Movable, SceneError> {
     let mut knobs = [turned; 2];
     let (mut caps, mut rings, mut parts) = (Vec::new(), Vec::new(), HashMap::new());
+    let (mut dots, mut plates) = (Vec::new(), Vec::new());
     for id in gltf_add_to_scene(scene, model) {
         let Some(node) = scene.get_mut(id) else {
             continue;
         };
         let name = node.name.clone();
         let (kind, number) = name.split_once('_').unwrap_or((&name, ""));
-        node.cast_shadow = !matches!(kind, "ink" | "red" | "lamp");
+        node.cast_shadow = !matches!(kind, "ink" | "red" | "lamp" | "dot");
         node.receive_shadow = true;
         let mut parent = turned;
         match kind {
@@ -403,17 +432,29 @@ fn assemble(
                 parts.insert(id, Part::Lever(side));
             }
             "knob" => {
-                let knob = if number == "menu" {
-                    Knob::Menu
-                } else {
-                    Knob::Lights
-                };
+                let knob = knob(number);
                 let mut seat = Object3D::group();
                 seat.position = pivot(pivots, &name)?;
                 seat.rotate_x(LEAN.to_radians());
                 parent = scene.add_to(turned, seat);
                 *knob.of_mut(&mut knobs) = id;
                 parts.insert(id, Part::Knob(knob));
+            }
+            "drivePlate" | "brakePlate" => {
+                let side = if kind == "drivePlate" {
+                    Side::Drive
+                } else {
+                    Side::Brake
+                };
+                // Hidden until a pose asks for it.
+                node.visible = false;
+                let number = number.split('_').next().unwrap_or(number).to_owned();
+                plates.push(Plate { side, number, id });
+            }
+            // Turns and goes down with its knob, which may come later.
+            "dot" => {
+                dots.push((id, knob(number)));
+                continue;
             }
             "cap" | "lamp" => {
                 let button = number.parse().map_err(|source| SceneError::OddPart {
@@ -433,8 +474,13 @@ fn assemble(
         }
         scene.arena.add_child(parent, id);
     }
+    for (id, knob) in dots {
+        scene.arena.add_child(knob.of(knobs), id);
+        parts.insert(id, Part::Knob(knob));
+    }
     Ok(Movable {
         knobs,
+        plates,
         caps,
         rings,
         parts,
@@ -640,6 +686,12 @@ mod tests {
         let mut desk = Desk::new().unwrap();
         assert_eq!((desk.caps.len(), desk.rings.len()), (18, 18));
         assert_ne!(desk.knobs[0], desk.knobs[1]);
+        // Each dot hangs on its own knob, so it turns and goes down with it.
+        for (knob, dot) in desk.knobs.into_iter().zip(["dot_lights", "dot_menu"]) {
+            let hung = desk.scene.get_mut(knob).unwrap().children.clone();
+            let mut name = |id: &ObjectId| desk.scene.get_mut(*id).unwrap().name.clone();
+            assert_eq!(hung.iter().map(&mut name).collect::<Vec<_>>(), [dot]);
+        }
         assert!(desk.set_pose(&Pose {
             levers: [10.0, 0.0],
             ..Default::default()
@@ -648,6 +700,36 @@ mod tests {
             levers: [10.0, 0.0],
             ..Default::default()
         }));
+    }
+
+    /// The profiles name the plates, so a wrong number would leave a pocket empty.
+    #[test]
+    fn every_vehicle_has_its_plates_in_the_model() {
+        let mut desk = Desk::new().unwrap();
+        let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/../../profiles");
+        for file in std::fs::read_dir(folder).unwrap() {
+            let path = file.unwrap().path();
+            if !path.to_string_lossy().ends_with("-desk.json") {
+                continue;
+            }
+            let profile: serde_json::Value =
+                serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+            let plate = |lever| profile["axes"][lever]["plate"].as_str().map(str::to_owned);
+            let plates = [plate(0), plate(1)];
+            desk.set_pose(&Pose {
+                plates: plates.clone(),
+                ..Default::default()
+            });
+            for (side, wanted) in [Side::Drive, Side::Brake].into_iter().zip(plates) {
+                let seen: std::collections::BTreeSet<_> = desk
+                    .plates
+                    .iter()
+                    .filter(|p| p.side == side && desk.scene.get(p.id).unwrap().visible)
+                    .map(|p| Some(p.number.clone()))
+                    .collect();
+                assert_eq!(seen, [wanted].into(), "{}", path.display());
+            }
+        }
     }
 
     #[test]

@@ -6,6 +6,7 @@
         { "material": "PETG-CF Dusk Blue", "roughness": 0.59, "metallic": 0 },
         { "material": "PETG black", "roughness": 0.39, "metallic": 0 },
         { "material": "PETG yellow", "roughness": 0.36, "metallic": 0 },
+        { "material": "PETG blue", "roughness": 0.36, "metallic": 0 },
         { "material": "PETG red", "roughness": 0.54, "metallic": 0 },
         { "material": "PETG white", "roughness": 0.54, "metallic": 0 },
         { "material": "Aluminium black anodised", "roughness": 0.43, "metallic": 0.65 },
@@ -18,11 +19,17 @@
         "cap": { "radius": 4.73, "depth": 0.35 }
     },
     "knobs": ["knob_menu", "knob_lights"],
+    "plates": {
+        "drivePlate": ["N1", "N2", "N3", "N4", "N5", "N6", "N9", "N12", "N14", "N15", "N16"],
+        "brakePlate": ["N7", "N10", "N11", "N13", "N17", "N18", "N19", "N20"]
+    },
     "parts": { "drive_black": 3, "brake_black": 4 },
     "meshes": [
-        { "body": "^(Panel N[2-6] |Grip G[14] )", "mesh": null },
-        { "body": "^Knob lights$", "mesh": "knob_lights" },
-        { "body": "^Knob menu$", "mesh": "knob_menu" },
+        { "body": "^Grip G[14] ", "mesh": null },
+        { "body": "^Knob upper$", "mesh": "knob_lights" },
+        { "body": "^Knob upper dot$", "mesh": "dot_lights" },
+        { "body": "^Knob lower dot$", "mesh": "dot_menu" },
+        { "body": "^Knob lower$", "mesh": "knob_menu" },
         { "body": "^Alerter ring$", "mesh": "alerter" },
         { "body": "^LCD 3.5 image$", "mesh": "image" },
         { "body": "^LCD 3.5 glass$", "mesh": "glass" },

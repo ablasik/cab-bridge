@@ -2477,174 +2477,6 @@
 ],
 "mm3": 501.6
 },
-"Display legend": {
-"in": "Control module/Display plate and holders",
-"size": [
-3.3,
-3.0,
-4.1
-],
-"at": [
-163.1,
-83.4,
-74.0
-],
-"mm3": 4.0
-},
-"Display legend (10)": {
-"in": "Control module/Display plate and holders",
-"size": [
-2.8,
-2.9,
-4.1
-],
-"at": [
-172.4,
-77.8,
-65.4
-],
-"mm3": 4.1
-},
-"Display legend (11)": {
-"in": "Control module/Display plate and holders",
-"size": [
-3.3,
-2.9,
-4.1
-],
-"at": [
-176.2,
-77.8,
-65.4
-],
-"mm3": 5.1
-},
-"Display legend (12)": {
-"in": "Control module/Display plate and holders",
-"size": [
-3.2,
-3.0,
-4.1
-],
-"at": [
-180.4,
-77.8,
-65.3
-],
-"mm3": 4.0
-},
-"Display legend (2)": {
-"in": "Control module/Display plate and holders",
-"size": [
-1.4,
-1.0,
-1.1
-],
-"at": [
-163.4,
-85.0,
-76.4
-],
-"mm3": 0.4
-},
-"Display legend (3)": {
-"in": "Control module/Display plate and holders",
-"size": [
-5.1,
-2.9,
-4.1
-],
-"at": [
-167.7,
-83.4,
-74.0
-],
-"mm3": 5.9
-},
-"Display legend (4)": {
-"in": "Control module/Display plate and holders",
-"size": [
-0.7,
-2.9,
-4.1
-],
-"at": [
-171.2,
-83.4,
-74.0
-],
-"mm3": 1.8
-},
-"Display legend (5)": {
-"in": "Control module/Display plate and holders",
-"size": [
-3.8,
-2.9,
-4.1
-],
-"at": [
-174.0,
-83.4,
-74.0
-],
-"mm3": 3.9
-},
-"Display legend (6)": {
-"in": "Control module/Display plate and holders",
-"size": [
-3.1,
-2.9,
-4.1
-],
-"at": [
-177.6,
-83.4,
-74.0
-],
-"mm3": 2.7
-},
-"Display legend (7)": {
-"in": "Control module/Display plate and holders",
-"size": [
-3.3,
-2.9,
-4.1
-],
-"at": [
-180.9,
-83.4,
-74.0
-],
-"mm3": 3.1
-},
-"Display legend (8)": {
-"in": "Control module/Display plate and holders",
-"size": [
-3.8,
-2.9,
-4.1
-],
-"at": [
-184.7,
-83.4,
-74.0
-],
-"mm3": 3.9
-},
-"Display legend (9)": {
-"in": "Control module/Display plate and holders",
-"size": [
-3.8,
-2.9,
-4.1
-],
-"at": [
-168.0,
-77.8,
-65.4
-],
-"mm3": 5.8
-},
 "Display plate": {
 "in": "Control module/Display plate and holders",
 "size": [
@@ -2657,51 +2489,9 @@
 84.7,
 69.1
 ],
-"mm3": 26527.9
+"mm3": 26572.6
 },
-"Encoder lights": {
-"in": "Control module/Display unit",
-"size": [
-14.0,
-30.7,
-24.9
-],
-"at": [
-174.0,
-93.0,
-84.5
-],
-"mm3": 1431.7
-},
-"Encoder lights nut": {
-"in": "Control module/Display unit",
-"size": [
-11.5,
-7.1,
-9.5
-],
-"at": [
-174.0,
-91.5,
-86.5
-],
-"mm3": 95.1
-},
-"Encoder lights washer": {
-"in": "Control module/Display unit",
-"size": [
-12.0,
-7.0,
-10.3
-],
-"at": [
-174.0,
-92.5,
-85.8
-],
-"mm3": 36.8
-},
-"Encoder menu": {
+"Encoder lower": {
 "in": "Control module/Display unit/Encoder Bourns PEC11R-4220K-S0024",
 "size": [
 14.0,
@@ -2715,7 +2505,7 @@
 ],
 "mm3": 1431.7
 },
-"Encoder menu nut": {
+"Encoder lower nut": {
 "in": "Control module/Display unit",
 "size": [
 11.5,
@@ -2729,7 +2519,7 @@
 ],
 "mm3": 95.1
 },
-"Encoder menu washer": {
+"Encoder lower washer": {
 "in": "Control module/Display unit",
 "size": [
 12.0,
@@ -2740,6 +2530,48 @@
 174.0,
 71.8,
 53.9
+],
+"mm3": 36.8
+},
+"Encoder upper": {
+"in": "Control module/Display unit",
+"size": [
+14.0,
+30.7,
+24.9
+],
+"at": [
+174.0,
+93.0,
+84.5
+],
+"mm3": 1431.7
+},
+"Encoder upper nut": {
+"in": "Control module/Display unit",
+"size": [
+11.5,
+7.1,
+9.5
+],
+"at": [
+174.0,
+91.5,
+86.5
+],
+"mm3": 95.1
+},
+"Encoder upper washer": {
+"in": "Control module/Display unit",
+"size": [
+12.0,
+7.0,
+10.3
+],
+"at": [
+174.0,
+92.5,
+85.8
 ],
 "mm3": 36.8
 },
@@ -4703,33 +4535,61 @@
 ],
 "mm3": 522.1
 },
-"Knob lights": {
-"in": "Control module/Display unit",
+"Knob lower": {
+"in": "Control module/Display unit/Knobs",
 "size": [
 15.0,
-20.7,
-20.7
+20.9,
+20.6
 ],
 "at": [
 174.0,
-84.9,
+64.0,
+59.0
+],
+"mm3": 2009.0
+},
+"Knob lower dot": {
+"in": "Control module/Display unit/Knobs",
+"size": [
+2.0,
+1.6,
+2.0
+],
+"at": [
+174.0,
+57.3,
+63.4
+],
+"mm3": 1.9
+},
+"Knob upper": {
+"in": "Control module/Display unit/Knobs",
+"size": [
+15.0,
+20.9,
+20.6
+],
+"at": [
+174.0,
+84.7,
 90.8
 ],
-"mm3": 1984.4
+"mm3": 2009.0
 },
-"Knob menu": {
-"in": "Control module/Display unit",
+"Knob upper dot": {
+"in": "Control module/Display unit/Knobs",
 "size": [
-15.0,
-20.7,
-20.7
+2.0,
+1.6,
+2.0
 ],
 "at": [
 174.0,
-64.2,
-58.9
+78.0,
+95.2
 ],
-"mm3": 1984.4
+"mm3": 1.9
 },
 "Knobs C1": {
 "in": "Control module/Knob electronics/Knob board",
@@ -31175,17 +31035,17 @@
 -16.0,
 24.3
 ],
-"mm3": 37202.3
+"mm3": 40262.5
 },
 "Panel N1 legend red": {
 "in": "Drive kit/Panel N1",
 "size": [
 4.5,
-8.3,
+8.2,
 0.6
 ],
 "at": [
-20.2,
+24.2,
 -44.7,
 33.7
 ],
@@ -31199,8 +31059,8 @@
 0.6
 ],
 "at": [
-20.2,
-2.3,
+24.2,
+2.2,
 33.7
 ],
 "mm3": 43.7
@@ -31213,7 +31073,7 @@
 0.6
 ],
 "at": [
-20.2,
+24.2,
 -28.9,
 33.7
 ],
@@ -31227,7 +31087,7 @@
 0.6
 ],
 "at": [
-25.6,
+29.5,
 15.1,
 33.7
 ],
@@ -31241,7 +31101,7 @@
 0.6
 ],
 "at": [
-20.2,
+24.1,
 -16.0,
 33.7
 ],
@@ -31255,7 +31115,7 @@
 0.6
 ],
 "at": [
-25.8,
+29.3,
 -36.3,
 33.7
 ],
@@ -31269,7 +31129,7 @@
 0.6
 ],
 "at": [
-28.9,
+32.4,
 -36.3,
 33.7
 ],
@@ -31283,7 +31143,7 @@
 0.6
 ],
 "at": [
-25.7,
+29.2,
 -44.7,
 33.7
 ],
@@ -31297,1453 +31157,11 @@
 0.6
 ],
 "at": [
-28.6,
+32.1,
 -44.7,
 33.7
 ],
 "mm3": 3.1
-},
-"Panel N2 Dragon drive": {
-"in": "Other levers (not in this desk)",
-"size": [
-99.8,
-119.6,
-19.4
-],
-"at": [
-0.0,
--16.0,
-24.3
-],
-"mm3": 37200.0
-},
-"Panel N2 legend white": {
-"in": "Other levers (not in this desk)",
-"size": [
-4.5,
-28.2,
-0.6
-],
-"at": [
-20.2,
-2.8,
-33.7
-],
-"mm3": 42.2
-},
-"Panel N2 legend white (10)": {
-"in": "Other levers (not in this desk)",
-"size": [
-3.2,
-5.7,
-0.6
-],
-"at": [
-30.2,
--12.4,
-33.7
-],
-"mm3": 1.8
-},
-"Panel N2 legend white (11)": {
-"in": "Other levers (not in this desk)",
-"size": [
-1.6,
-5.7,
-0.6
-],
-"at": [
-25.8,
-14.8,
-33.7
-],
-"mm3": 3.2
-},
-"Panel N2 legend white (12)": {
-"in": "Other levers (not in this desk)",
-"size": [
-3.2,
-5.8,
-0.6
-],
-"at": [
-30.1,
-14.8,
-33.7
-],
-"mm3": 6.3
-},
-"Panel N2 legend white (13)": {
-"in": "Other levers (not in this desk)",
-"size": [
-3.2,
-5.8,
-0.6
-],
-"at": [
-34.0,
-14.8,
-33.7
-],
-"mm3": 6.3
-},
-"Panel N2 legend white (14)": {
-"in": "Other levers (not in this desk)",
-"size": [
-1.5,
-2.1,
-0.6
-],
-"at": [
-39.0,
-12.9,
-33.7
-],
-"mm3": 1.3
-},
-"Panel N2 legend white (15)": {
-"in": "Other levers (not in this desk)",
-"size": [
-1.5,
-2.1,
-0.6
-],
-"at": [
-37.2,
-16.6,
-33.7
-],
-"mm3": 1.3
-},
-"Panel N2 legend white (16)": {
-"in": "Other levers (not in this desk)",
-"size": [
-3.2,
-5.7,
-0.6
-],
-"at": [
-38.1,
-14.8,
-33.7
-],
-"mm3": 1.8
-},
-"Panel N2 legend white (17)": {
-"in": "Other levers (not in this desk)",
-"size": [
-3.2,
-5.8,
-0.6
-],
-"at": [
-26.1,
--19.7,
-33.7
-],
-"mm3": 6.3
-},
-"Panel N2 legend white (18)": {
-"in": "Other levers (not in this desk)",
-"size": [
-1.5,
-2.1,
-0.6
-],
-"at": [
-31.1,
--21.5,
-33.7
-],
-"mm3": 1.3
-},
-"Panel N2 legend white (19)": {
-"in": "Other levers (not in this desk)",
-"size": [
-1.5,
-2.1,
-0.6
-],
-"at": [
-29.3,
--17.9,
-33.7
-],
-"mm3": 1.3
-},
-"Panel N2 legend white (2)": {
-"in": "Other levers (not in this desk)",
-"size": [
-4.5,
-0.8,
-0.6
-],
-"at": [
-20.2,
--12.3,
-33.7
-],
-"mm3": 2.2
-},
-"Panel N2 legend white (20)": {
-"in": "Other levers (not in this desk)",
-"size": [
-3.2,
-5.7,
-0.6
-],
-"at": [
-30.2,
--19.7,
-33.7
-],
-"mm3": 1.8
-},
-"Panel N2 legend white (21)": {
-"in": "Other levers (not in this desk)",
-"size": [
-1.6,
-5.7,
-0.6
-],
-"at": [
-25.8,
--46.8,
-33.7
-],
-"mm3": 3.2
-},
-"Panel N2 legend white (22)": {
-"in": "Other levers (not in this desk)",
-"size": [
-3.2,
-5.8,
-0.6
-],
-"at": [
-30.1,
--46.8,
-33.7
-],
-"mm3": 6.3
-},
-"Panel N2 legend white (23)": {
-"in": "Other levers (not in this desk)",
-"size": [
-3.2,
-5.8,
-0.6
-],
-"at": [
-34.0,
--46.8,
-33.7
-],
-"mm3": 6.3
-},
-"Panel N2 legend white (24)": {
-"in": "Other levers (not in this desk)",
-"size": [
-1.5,
-2.1,
-0.6
-],
-"at": [
-39.0,
--48.6,
-33.7
-],
-"mm3": 1.3
-},
-"Panel N2 legend white (25)": {
-"in": "Other levers (not in this desk)",
-"size": [
-1.5,
-2.1,
-0.6
-],
-"at": [
-37.2,
--45.0,
-33.7
-],
-"mm3": 1.3
-},
-"Panel N2 legend white (26)": {
-"in": "Other levers (not in this desk)",
-"size": [
-3.2,
-5.7,
-0.6
-],
-"at": [
-38.1,
--46.8,
-33.7
-],
-"mm3": 1.8
-},
-"Panel N2 legend white (27)": {
-"in": "Other levers (not in this desk)",
-"size": [
-2.8,
-4.1,
-0.6
-],
-"at": [
-26.1,
--34.3,
-33.7
-],
-"mm3": 4.3
-},
-"Panel N2 legend white (28)": {
-"in": "Other levers (not in this desk)",
-"size": [
-2.9,
-4.1,
-0.6
-],
-"at": [
-36.1,
--16.0,
-33.7
-],
-"mm3": 3.6
-},
-"Panel N2 legend white (29)": {
-"in": "Other levers (not in this desk)",
-"size": [
-2.6,
-4.1,
-0.6
-],
-"at": [
-39.7,
--16.0,
-33.7
-],
-"mm3": 2.8
-},
-"Panel N2 legend white (3)": {
-"in": "Other levers (not in this desk)",
-"size": [
-2.8,
-4.1,
-0.6
-],
-"at": [
-25.6,
-2.2,
-33.7
-],
-"mm3": 2.2
-},
-"Panel N2 legend white (30)": {
-"in": "Other levers (not in this desk)",
-"size": [
-2.6,
-4.1,
-0.6
-],
-"at": [
-42.9,
--16.0,
-33.7
-],
-"mm3": 2.8
-},
-"Panel N2 legend white (4)": {
-"in": "Other levers (not in this desk)",
-"size": [
-4.5,
-28.2,
-0.6
-],
-"at": [
-20.2,
--34.8,
-33.7
-],
-"mm3": 42.2
-},
-"Panel N2 legend white (5)": {
-"in": "Other levers (not in this desk)",
-"size": [
-4.5,
-0.8,
-0.6
-],
-"at": [
-20.2,
--19.7,
-33.7
-],
-"mm3": 2.2
-},
-"Panel N2 legend white (6)": {
-"in": "Other levers (not in this desk)",
-"size": [
-15.2,
-0.8,
-0.6
-],
-"at": [
-25.6,
--16.0,
-33.7
-],
-"mm3": 7.3
-},
-"Panel N2 legend white (7)": {
-"in": "Other levers (not in this desk)",
-"size": [
-3.2,
-5.8,
-0.6
-],
-"at": [
-26.1,
--12.4,
-33.7
-],
-"mm3": 6.3
-},
-"Panel N2 legend white (8)": {
-"in": "Other levers (not in this desk)",
-"size": [
-1.5,
-2.1,
-0.6
-],
-"at": [
-31.1,
--14.2,
-33.7
-],
-"mm3": 1.3
-},
-"Panel N2 legend white (9)": {
-"in": "Other levers (not in this desk)",
-"size": [
-1.5,
-2.1,
-0.6
-],
-"at": [
-29.3,
--10.5,
-33.7
-],
-"mm3": 1.3
-},
-"Panel N3 Pendolino drive": {
-"in": "Other levers (not in this desk)",
-"size": [
-99.8,
-119.6,
-19.4
-],
-"at": [
-0.0,
--16.0,
-24.3
-],
-"mm3": 37308.3
-},
-"Panel N3 legend white": {
-"in": "Other levers (not in this desk)",
-"size": [
-4.5,
-66.5,
-0.6
-],
-"at": [
-20.2,
--16.0,
-33.7
-],
-"mm3": 36.6
-},
-"Panel N3 legend white (2)": {
-"in": "Other levers (not in this desk)",
-"size": [
-1.6,
-5.7,
-0.6
-],
-"at": [
-25.8,
-16.8,
-33.7
-],
-"mm3": 3.2
-},
-"Panel N3 legend white (3)": {
-"in": "Other levers (not in this desk)",
-"size": [
-3.2,
-5.8,
-0.6
-],
-"at": [
-30.1,
-16.8,
-33.7
-],
-"mm3": 6.3
-},
-"Panel N3 legend white (4)": {
-"in": "Other levers (not in this desk)",
-"size": [
-3.2,
-5.8,
-0.6
-],
-"at": [
-34.0,
-16.8,
-33.7
-],
-"mm3": 6.3
-},
-"Panel N3 legend white (5)": {
-"in": "Other levers (not in this desk)",
-"size": [
-1.5,
-2.1,
-0.6
-],
-"at": [
-39.0,
-15.0,
-33.7
-],
-"mm3": 1.3
-},
-"Panel N3 legend white (6)": {
-"in": "Other levers (not in this desk)",
-"size": [
-1.5,
-2.1,
-0.6
-],
-"at": [
-37.2,
-18.6,
-33.7
-],
-"mm3": 1.3
-},
-"Panel N3 legend white (7)": {
-"in": "Other levers (not in this desk)",
-"size": [
-3.2,
-5.7,
-0.6
-],
-"at": [
-38.1,
-16.8,
-33.7
-],
-"mm3": 1.8
-},
-"Panel N3 legend white (8)": {
-"in": "Other levers (not in this desk)",
-"size": [
-3.5,
-4.1,
-0.6
-],
-"at": [
-26.4,
--32.4,
-33.7
-],
-"mm3": 4.8
-},
-"Panel N3 legend white (9)": {
-"in": "Other levers (not in this desk)",
-"size": [
-2.3,
-4.1,
-0.6
-],
-"at": [
-25.6,
--48.9,
-33.7
-],
-"mm3": 3.2
-},
-"Panel N4 Elf drive": {
-"in": "Other levers (not in this desk)",
-"size": [
-99.8,
-119.6,
-19.4
-],
-"at": [
-0.0,
--16.0,
-24.3
-],
-"mm3": 37306.5
-},
-"Panel N4 legend red": {
-"in": "Other levers (not in this desk)",
-"size": [
-4.5,
-2.4,
-0.6
-],
-"at": [
-20.2,
--46.4,
-33.7
-],
-"mm3": 6.5
-},
-"Panel N4 legend white": {
-"in": "Other levers (not in this desk)",
-"size": [
-4.5,
-0.8,
-0.6
-],
-"at": [
-20.2,
-16.8,
-33.7
-],
-"mm3": 2.2
-},
-"Panel N4 legend white (10)": {
-"in": "Other levers (not in this desk)",
-"size": [
-2.9,
-0.4,
-0.6
-],
-"at": [
-29.1,
-2.2,
-33.7
-],
-"mm3": 0.8
-},
-"Panel N4 legend white (11)": {
-"in": "Other levers (not in this desk)",
-"size": [
-2.8,
-4.1,
-0.6
-],
-"at": [
-34.2,
-3.4,
-33.7
-],
-"mm3": 4.3
-},
-"Panel N4 legend white (12)": {
-"in": "Other levers (not in this desk)",
-"size": [
-2.9,
-0.4,
-0.6
-],
-"at": [
-37.7,
-2.8,
-33.7
-],
-"mm3": 0.8
-},
-"Panel N4 legend white (13)": {
-"in": "Other levers (not in this desk)",
-"size": [
-2.6,
-4.1,
-0.6
-],
-"at": [
-25.9,
--6.7,
-33.7
-],
-"mm3": 2.8
-},
-"Panel N4 legend white (14)": {
-"in": "Other levers (not in this desk)",
-"size": [
-2.9,
-0.4,
-0.6
-],
-"at": [
-29.1,
--7.2,
-33.7
-],
-"mm3": 0.8
-},
-"Panel N4 legend white (15)": {
-"in": "Other levers (not in this desk)",
-"size": [
-2.8,
-4.1,
-0.6
-],
-"at": [
-34.2,
--6.7,
-33.7
-],
-"mm3": 4.3
-},
-"Panel N4 legend white (16)": {
-"in": "Other levers (not in this desk)",
-"size": [
-2.9,
-0.4,
-0.6
-],
-"at": [
-37.7,
--6.7,
-33.7
-],
-"mm3": 0.8
-},
-"Panel N4 legend white (17)": {
-"in": "Other levers (not in this desk)",
-"size": [
-2.9,
-0.4,
-0.6
-],
-"at": [
-37.7,
--7.8,
-33.7
-],
-"mm3": 0.8
-},
-"Panel N4 legend white (18)": {
-"in": "Other levers (not in this desk)",
-"size": [
-2.8,
-4.1,
-0.6
-],
-"at": [
-26.1,
--15.4,
-33.7
-],
-"mm3": 4.3
-},
-"Panel N4 legend white (19)": {
-"in": "Other levers (not in this desk)",
-"size": [
-2.9,
-2.9,
-0.6
-],
-"at": [
-29.5,
--16.0,
-33.7
-],
-"mm3": 1.4
-},
-"Panel N4 legend white (2)": {
-"in": "Other levers (not in this desk)",
-"size": [
-2.6,
-4.1,
-0.6
-],
-"at": [
-25.9,
-16.8,
-33.7
-],
-"mm3": 2.8
-},
-"Panel N4 legend white (20)": {
-"in": "Other levers (not in this desk)",
-"size": [
-2.8,
-4.1,
-0.6
-],
-"at": [
-26.1,
--24.0,
-33.7
-],
-"mm3": 4.3
-},
-"Panel N4 legend white (21)": {
-"in": "Other levers (not in this desk)",
-"size": [
-4.0,
-2.9,
-0.6
-],
-"at": [
-30.2,
--24.6,
-33.7
-],
-"mm3": 3.7
-},
-"Panel N4 legend white (22)": {
-"in": "Other levers (not in this desk)",
-"size": [
-2.3,
-3.0,
-0.6
-],
-"at": [
-34.1,
--24.6,
-33.7
-],
-"mm3": 2.6
-},
-"Panel N4 legend white (23)": {
-"in": "Other levers (not in this desk)",
-"size": [
-2.6,
-2.9,
-0.6
-],
-"at": [
-37.1,
--24.6,
-33.7
-],
-"mm3": 2.1
-},
-"Panel N4 legend white (24)": {
-"in": "Other levers (not in this desk)",
-"size": [
-2.6,
-4.1,
-0.6
-],
-"at": [
-25.9,
--46.4,
-33.7
-],
-"mm3": 3.4
-},
-"Panel N4 legend white (25)": {
-"in": "Other levers (not in this desk)",
-"size": [
-2.8,
-4.1,
-0.6
-],
-"at": [
-29.3,
--46.4,
-33.7
-],
-"mm3": 4.3
-},
-"Panel N4 legend white (3)": {
-"in": "Other levers (not in this desk)",
-"size": [
-2.9,
-2.9,
-0.6
-],
-"at": [
-29.1,
-16.2,
-33.7
-],
-"mm3": 1.4
-},
-"Panel N4 legend white (4)": {
-"in": "Other levers (not in this desk)",
-"size": [
-4.5,
-0.8,
-0.6
-],
-"at": [
-20.2,
-3.4,
-33.7
-],
-"mm3": 2.2
-},
-"Panel N4 legend white (5)": {
-"in": "Other levers (not in this desk)",
-"size": [
-4.5,
-0.8,
-0.6
-],
-"at": [
-20.2,
--6.6,
-33.7
-],
-"mm3": 2.2
-},
-"Panel N4 legend white (6)": {
-"in": "Other levers (not in this desk)",
-"size": [
-4.5,
-0.8,
-0.6
-],
-"at": [
-20.2,
--15.3,
-33.7
-],
-"mm3": 2.2
-},
-"Panel N4 legend white (7)": {
-"in": "Other levers (not in this desk)",
-"size": [
-4.5,
-0.8,
-0.6
-],
-"at": [
-20.2,
--24.0,
-33.7
-],
-"mm3": 2.2
-},
-"Panel N4 legend white (8)": {
-"in": "Other levers (not in this desk)",
-"size": [
-2.6,
-4.1,
-0.6
-],
-"at": [
-25.9,
-3.4,
-33.7
-],
-"mm3": 2.8
-},
-"Panel N4 legend white (9)": {
-"in": "Other levers (not in this desk)",
-"size": [
-2.9,
-0.4,
-0.6
-],
-"at": [
-29.1,
-3.4,
-33.7
-],
-"mm3": 0.8
-},
-"Panel N5 Traxx drive": {
-"in": "Other levers (not in this desk)",
-"size": [
-99.8,
-119.6,
-19.4
-],
-"at": [
-0.0,
--16.0,
-24.3
-],
-"mm3": 36677.2
-},
-"Panel N5 legend blue": {
-"in": "Other levers (not in this desk)",
-"size": [
-18.6,
-35.2,
-0.6
-],
-"at": [
-27.3,
-2.9,
-33.7
-],
-"mm3": 361.3
-},
-"Panel N5 legend blue (2)": {
-"in": "Other levers (not in this desk)",
-"size": [
-1.2,
-0.7,
-0.6
-],
-"at": [
-29.2,
-15.7,
-33.7
-],
-"mm3": 0.5
-},
-"Panel N5 legend blue (3)": {
-"in": "Other levers (not in this desk)",
-"size": [
-1.2,
-1.8,
-0.6
-],
-"at": [
-24.1,
--3.6,
-33.7
-],
-"mm3": 1.1
-},
-"Panel N5 legend white": {
-"in": "Other levers (not in this desk)",
-"size": [
-2.8,
-4.1,
-0.6
-],
-"at": [
-21.4,
-5.6,
-33.7
-],
-"mm3": 2.2
-},
-"Panel N5 legend white (10)": {
-"in": "Other levers (not in this desk)",
-"size": [
-2.4,
-3.0,
-0.6
-],
-"at": [
-24.1,
--3.6,
-33.7
-],
-"mm3": 2.4
-},
-"Panel N5 legend white (11)": {
-"in": "Other levers (not in this desk)",
-"size": [
-2.3,
-2.9,
-0.6
-],
-"at": [
-27.1,
--3.6,
-33.7
-],
-"mm3": 2.4
-},
-"Panel N5 legend white (12)": {
-"in": "Other levers (not in this desk)",
-"size": [
-2.5,
-3.0,
-0.6
-],
-"at": [
-30.1,
--3.6,
-33.7
-],
-"mm3": 2.4
-},
-"Panel N5 legend white (13)": {
-"in": "Other levers (not in this desk)",
-"size": [
-1.3,
-3.8,
-0.6
-],
-"at": [
-32.4,
--3.2,
-33.7
-],
-"mm3": 1.6
-},
-"Panel N5 legend white (14)": {
-"in": "Other levers (not in this desk)",
-"size": [
-2.3,
-4.1,
-0.6
-],
-"at": [
-21.4,
--18.6,
-33.7
-],
-"mm3": 3.2
-},
-"Panel N5 legend white (2)": {
-"in": "Other levers (not in this desk)",
-"size": [
-2.9,
-2.9,
-0.6
-],
-"at": [
-24.7,
-5.0,
-33.7
-],
-"mm3": 1.4
-},
-"Panel N5 legend white (3)": {
-"in": "Other levers (not in this desk)",
-"size": [
-2.8,
-4.1,
-0.6
-],
-"at": [
-21.4,
--11.1,
-33.7
-],
-"mm3": 2.2
-},
-"Panel N5 legend white (4)": {
-"in": "Other levers (not in this desk)",
-"size": [
-2.9,
-0.4,
-0.6
-],
-"at": [
-24.7,
--11.7,
-33.7
-],
-"mm3": 0.8
-},
-"Panel N5 legend white (5)": {
-"in": "Other levers (not in this desk)",
-"size": [
-2.8,
-4.1,
-0.6
-],
-"at": [
-21.4,
-16.8,
-33.7
-],
-"mm3": 2.2
-},
-"Panel N5 legend white (6)": {
-"in": "Other levers (not in this desk)",
-"size": [
-4.0,
-2.9,
-0.6
-],
-"at": [
-25.4,
-16.2,
-33.7
-],
-"mm3": 3.7
-},
-"Panel N5 legend white (7)": {
-"in": "Other levers (not in this desk)",
-"size": [
-2.3,
-3.0,
-0.6
-],
-"at": [
-29.2,
-16.2,
-33.7
-],
-"mm3": 2.6
-},
-"Panel N5 legend white (8)": {
-"in": "Other levers (not in this desk)",
-"size": [
-2.6,
-2.9,
-0.6
-],
-"at": [
-32.2,
-16.2,
-33.7
-],
-"mm3": 2.1
-},
-"Panel N5 legend white (9)": {
-"in": "Other levers (not in this desk)",
-"size": [
-2.4,
-3.0,
-0.6
-],
-"at": [
-21.3,
--3.6,
-33.7
-],
-"mm3": 1.9
-},
-"Panel N5 legend yellow": {
-"in": "Other levers (not in this desk)",
-"size": [
-18.6,
-29.0,
-0.6
-],
-"at": [
-27.3,
--38.0,
-33.7
-],
-"mm3": 300.6
-},
-"Panel N5 legend yellow (2)": {
-"in": "Other levers (not in this desk)",
-"size": [
-1.2,
-1.8,
-0.6
-],
-"at": [
-24.1,
--37.8,
-33.7
-],
-"mm3": 1.1
-},
-"Panel N6 Traxx cruise control": {
-"in": "Other levers (not in this desk)",
-"size": [
-99.8,
-119.6,
-19.4
-],
-"at": [
-0.0,
--16.0,
-24.3
-],
-"mm3": 37340.4
-},
-"Panel N6 legend white": {
-"in": "Other levers (not in this desk)",
-"size": [
-3.2,
-4.1,
-0.6
-],
-"at": [
-21.6,
-14.4,
-33.7
-],
-"mm3": 2.7
-},
-"Panel N6 legend white (10)": {
-"in": "Other levers (not in this desk)",
-"size": [
-2.5,
-3.0,
-0.6
-],
-"at": [
-30.1,
--16.6,
-33.7
-],
-"mm3": 2.4
-},
-"Panel N6 legend white (11)": {
-"in": "Other levers (not in this desk)",
-"size": [
-1.3,
-3.8,
-0.6
-],
-"at": [
-32.4,
--16.2,
-33.7
-],
-"mm3": 1.6
-},
-"Panel N6 legend white (12)": {
-"in": "Other levers (not in this desk)",
-"size": [
-3.2,
-4.1,
-0.6
-],
-"at": [
-21.6,
--29.8,
-33.7
-],
-"mm3": 2.7
-},
-"Panel N6 legend white (13)": {
-"in": "Other levers (not in this desk)",
-"size": [
-2.9,
-0.4,
-0.6
-],
-"at": [
-25.0,
--30.3,
-33.7
-],
-"mm3": 0.8
-},
-"Panel N6 legend white (14)": {
-"in": "Other levers (not in this desk)",
-"size": [
-2.3,
-4.1,
-0.6
-],
-"at": [
-21.4,
--46.4,
-33.7
-],
-"mm3": 3.2
-},
-"Panel N6 legend white (2)": {
-"in": "Other levers (not in this desk)",
-"size": [
-4.0,
-2.9,
-0.6
-],
-"at": [
-25.7,
-13.8,
-33.7
-],
-"mm3": 3.7
-},
-"Panel N6 legend white (3)": {
-"in": "Other levers (not in this desk)",
-"size": [
-2.3,
-3.0,
-0.6
-],
-"at": [
-29.6,
-13.8,
-33.7
-],
-"mm3": 2.6
-},
-"Panel N6 legend white (4)": {
-"in": "Other levers (not in this desk)",
-"size": [
-2.6,
-2.9,
-0.6
-],
-"at": [
-32.6,
-13.8,
-33.7
-],
-"mm3": 2.1
-},
-"Panel N6 legend white (5)": {
-"in": "Other levers (not in this desk)",
-"size": [
-3.2,
-4.1,
-0.6
-],
-"at": [
-21.6,
--2.3,
-33.7
-],
-"mm3": 2.7
-},
-"Panel N6 legend white (6)": {
-"in": "Other levers (not in this desk)",
-"size": [
-2.9,
-2.9,
-0.6
-],
-"at": [
-25.0,
--2.9,
-33.7
-],
-"mm3": 1.4
-},
-"Panel N6 legend white (7)": {
-"in": "Other levers (not in this desk)",
-"size": [
-2.4,
-3.0,
-0.6
-],
-"at": [
-21.3,
--16.6,
-33.7
-],
-"mm3": 1.9
-},
-"Panel N6 legend white (8)": {
-"in": "Other levers (not in this desk)",
-"size": [
-2.4,
-3.0,
-0.6
-],
-"at": [
-24.1,
--16.6,
-33.7
-],
-"mm3": 2.4
-},
-"Panel N6 legend white (9)": {
-"in": "Other levers (not in this desk)",
-"size": [
-2.3,
-2.9,
-0.6
-],
-"at": [
-27.1,
--16.6,
-33.7
-],
-"mm3": 2.4
 },
 "Panel N7 legend red": {
 "in": "Brake kit/Panel N7",
@@ -32753,7 +31171,7 @@
 0.6
 ],
 "at": [
-230.9,
+227.0,
 -46.4,
 33.7
 ],
@@ -32767,7 +31185,7 @@
 0.6
 ],
 "at": [
-230.9,
+227.0,
 16.8,
 33.7
 ],
@@ -32776,46 +31194,32 @@
 "Panel N7 legend white (10)": {
 "in": "Brake kit/Panel N7",
 "size": [
-2.5,
-3.5,
-0.6
-],
-"at": [
-220.0,
--10.1,
-33.7
-],
-"mm3": 2.8
-},
-"Panel N7 legend white (11)": {
-"in": "Brake kit/Panel N7",
-"size": [
 2.2,
 3.5,
 0.6
 ],
 "at": [
-223.0,
--10.1,
-33.7
-],
-"mm3": 2.5
-},
-"Panel N7 legend white (12)": {
-"in": "Brake kit/Panel N7",
-"size": [
-2.2,
-3.5,
-0.6
-],
-"at": [
-225.8,
+222.1,
 -10.1,
 33.7
 ],
 "mm3": 1.6
 },
-"Panel N7 legend white (13)": {
+"Panel N7 legend white (11)": {
+"in": "Brake kit/Panel N7",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+227.0,
+-19.3,
+33.7
+],
+"mm3": 2.2
+},
+"Panel N7 legend white (12)": {
 "in": "Brake kit/Panel N7",
 "size": [
 2.0,
@@ -32823,11 +31227,25 @@
 0.6
 ],
 "at": [
-225.8,
+222.2,
 -19.3,
 33.7
 ],
 "mm3": 2.3
+},
+"Panel N7 legend white (13)": {
+"in": "Brake kit/Panel N7",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+227.0,
+-29.7,
+33.7
+],
+"mm3": 2.2
 },
 "Panel N7 legend white (14)": {
 "in": "Brake kit/Panel N7",
@@ -32837,7 +31255,7 @@
 0.6
 ],
 "at": [
-222.5,
+218.9,
 -29.8,
 33.7
 ],
@@ -32851,7 +31269,7 @@
 0.6
 ],
 "at": [
-225.7,
+222.0,
 -29.8,
 33.7
 ],
@@ -32865,7 +31283,7 @@
 0.6
 ],
 "at": [
-222.7,
+219.0,
 -46.4,
 33.7
 ],
@@ -32879,7 +31297,7 @@
 0.6
 ],
 "at": [
-225.6,
+222.0,
 -46.4,
 33.7
 ],
@@ -32888,30 +31306,30 @@
 "Panel N7 legend white (2)": {
 "in": "Brake kit/Panel N7",
 "size": [
-4.5,
-0.8,
+2.2,
+3.5,
 0.6
 ],
 "at": [
-230.9,
-0.9,
+219.3,
+16.8,
 33.7
 ],
-"mm3": 2.2
+"mm3": 2.0
 },
 "Panel N7 legend white (3)": {
 "in": "Brake kit/Panel N7",
 "size": [
-4.5,
-0.8,
+2.5,
+3.5,
 0.6
 ],
 "at": [
-230.9,
--10.1,
+221.9,
+16.8,
 33.7
 ],
-"mm3": 2.2
+"mm3": 2.4
 },
 "Panel N7 legend white (4)": {
 "in": "Brake kit/Panel N7",
@@ -32921,8 +31339,8 @@
 0.6
 ],
 "at": [
-230.9,
--19.3,
+227.0,
+0.9,
 33.7
 ],
 "mm3": 2.2
@@ -32930,44 +31348,44 @@
 "Panel N7 legend white (5)": {
 "in": "Brake kit/Panel N7",
 "size": [
-4.5,
-0.8,
-0.6
-],
-"at": [
-230.9,
--29.7,
-33.7
-],
-"mm3": 2.2
-},
-"Panel N7 legend white (6)": {
-"in": "Brake kit/Panel N7",
-"size": [
-2.2,
-3.5,
-0.6
-],
-"at": [
-223.0,
-16.8,
-33.7
-],
-"mm3": 2.0
-},
-"Panel N7 legend white (7)": {
-"in": "Brake kit/Panel N7",
-"size": [
 2.5,
 3.5,
 0.6
 ],
 "at": [
-225.5,
-16.8,
+219.0,
+0.9,
+33.7
+],
+"mm3": 2.8
+},
+"Panel N7 legend white (6)": {
+"in": "Brake kit/Panel N7",
+"size": [
+2.4,
+3.5,
+0.6
+],
+"at": [
+222.0,
+0.9,
 33.7
 ],
 "mm3": 2.4
+},
+"Panel N7 legend white (7)": {
+"in": "Brake kit/Panel N7",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+227.0,
+-10.1,
+33.7
+],
+"mm3": 2.2
 },
 "Panel N7 legend white (8)": {
 "in": "Brake kit/Panel N7",
@@ -32977,8 +31395,8 @@
 0.6
 ],
 "at": [
-222.7,
-0.9,
+216.4,
+-10.1,
 33.7
 ],
 "mm3": 2.8
@@ -32986,16 +31404,16 @@
 "Panel N7 legend white (9)": {
 "in": "Brake kit/Panel N7",
 "size": [
-2.4,
+2.2,
 3.5,
 0.6
 ],
 "at": [
-225.7,
-0.9,
+219.3,
+-10.1,
 33.7
 ],
-"mm3": 2.4
+"mm3": 2.5
 },
 "Panel N7 train brake": {
 "in": "Brake kit/Panel N7",
@@ -33009,7 +31427,7 @@
 -16.0,
 24.3
 ],
-"mm3": 37255.9
+"mm3": 40262.5
 },
 "Panel N8 control": {
 "in": "Control module/Control panel/Panel N8 control",
@@ -39366,6 +37784,5494 @@
 -38.8
 ],
 "mm3": 0.0
+},
+"Plate N1 Impuls drive": {
+"in": "Drive kit/Panel N1",
+"size": [
+26.6,
+77.6,
+2.2
+],
+"at": [
+34.2,
+-16.0,
+32.9
+],
+"mm3": 4276.3
+},
+"Plate N10 Dragon train brake": {
+"in": "Other levers (not in this desk)",
+"size": [
+26.6,
+77.6,
+2.2
+],
+"at": [
+-48.0,
+-220.0,
+32.9
+],
+"mm3": 4322.6
+},
+"Plate N10 legend red": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+5.4,
+0.6
+],
+"at": [
+-38.0,
+-250.4,
+33.7
+],
+"mm3": 14.6
+},
+"Plate N10 legend white": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+-38.0,
+-187.2,
+33.7
+],
+"mm3": 2.2
+},
+"Plate N10 legend white (10)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+0.4,
+0.6
+],
+"at": [
+-43.1,
+-223.3,
+33.7
+],
+"mm3": 0.6
+},
+"Plate N10 legend white (11)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+0.4,
+0.6
+],
+"at": [
+-43.1,
+-224.3,
+33.7
+],
+"mm3": 0.6
+},
+"Plate N10 legend white (12)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.4,
+3.5,
+0.6
+],
+"at": [
+-46.1,
+-233.8,
+33.7
+],
+"mm3": 3.1
+},
+"Plate N10 legend white (13)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+2.5,
+0.6
+],
+"at": [
+-43.1,
+-234.3,
+33.7
+],
+"mm3": 1.0
+},
+"Plate N10 legend white (14)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.2,
+3.5,
+0.6
+],
+"at": [
+-46.0,
+-250.4,
+33.7
+],
+"mm3": 2.5
+},
+"Plate N10 legend white (15)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.4,
+3.5,
+0.6
+],
+"at": [
+-43.0,
+-250.4,
+33.7
+],
+"mm3": 3.1
+},
+"Plate N10 legend white (16)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.4,
+3.5,
+0.6
+],
+"at": [
+-46.1,
+-208.6,
+33.7
+],
+"mm3": 3.1
+},
+"Plate N10 legend white (17)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+0.4,
+0.6
+],
+"at": [
+-43.1,
+-209.1,
+33.7
+],
+"mm3": 0.6
+},
+"Plate N10 legend white (2)": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+-38.0,
+-223.3,
+33.7
+],
+"mm3": 2.2
+},
+"Plate N10 legend white (3)": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+-38.0,
+-233.7,
+33.7
+],
+"mm3": 2.2
+},
+"Plate N10 legend white (4)": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+11.7,
+0.6
+],
+"at": [
+-38.0,
+-208.6,
+33.7
+],
+"mm3": 9.2
+},
+"Plate N10 legend white (5)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.2,
+3.5,
+0.6
+],
+"at": [
+-49.8,
+-187.2,
+33.7
+],
+"mm3": 2.0
+},
+"Plate N10 legend white (6)": {
+"in": "Other levers (not in this desk)",
+"size": [
+0.5,
+3.5,
+0.6
+],
+"at": [
+-47.9,
+-187.2,
+33.7
+],
+"mm3": 1.1
+},
+"Plate N10 legend white (7)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.2,
+3.5,
+0.6
+],
+"at": [
+-45.7,
+-187.2,
+33.7
+],
+"mm3": 1.6
+},
+"Plate N10 legend white (8)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.2,
+3.5,
+0.6
+],
+"at": [
+-42.9,
+-187.2,
+33.7
+],
+"mm3": 1.6
+},
+"Plate N10 legend white (9)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.4,
+3.5,
+0.6
+],
+"at": [
+-46.1,
+-223.3,
+33.7
+],
+"mm3": 3.1
+},
+"Plate N11 Elf local brake": {
+"in": "Other levers (not in this desk)",
+"size": [
+26.6,
+77.6,
+2.2
+],
+"at": [
+-80.0,
+-306.0,
+32.9
+],
+"mm3": 4334.3
+},
+"Plate N11 legend white": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+-70.0,
+-273.2,
+33.7
+],
+"mm3": 2.2
+},
+"Plate N11 legend white (10)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+3.5,
+0.6
+],
+"at": [
+-85.2,
+-289.1,
+33.7
+],
+"mm3": 2.8
+},
+"Plate N11 legend white (11)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+3.5,
+0.6
+],
+"at": [
+-82.0,
+-289.1,
+33.7
+],
+"mm3": 2.8
+},
+"Plate N11 legend white (12)": {
+"in": "Other levers (not in this desk)",
+"size": [
+0.5,
+3.5,
+0.6
+],
+"at": [
+-79.9,
+-289.1,
+33.7
+],
+"mm3": 1.1
+},
+"Plate N11 legend white (13)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.7,
+3.5,
+0.6
+],
+"at": [
+-77.8,
+-289.1,
+33.7
+],
+"mm3": 2.0
+},
+"Plate N11 legend white (14)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.2,
+3.5,
+0.6
+],
+"at": [
+-74.9,
+-289.1,
+33.7
+],
+"mm3": 2.5
+},
+"Plate N11 legend white (15)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.4,
+3.5,
+0.6
+],
+"at": [
+-78.1,
+-300.1,
+33.7
+],
+"mm3": 3.1
+},
+"Plate N11 legend white (16)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+0.4,
+0.6
+],
+"at": [
+-75.1,
+-300.6,
+33.7
+],
+"mm3": 0.6
+},
+"Plate N11 legend white (17)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.4,
+3.5,
+0.6
+],
+"at": [
+-78.1,
+-309.3,
+33.7
+],
+"mm3": 3.1
+},
+"Plate N11 legend white (18)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+0.4,
+0.6
+],
+"at": [
+-75.1,
+-309.3,
+33.7
+],
+"mm3": 0.6
+},
+"Plate N11 legend white (19)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+0.4,
+0.6
+],
+"at": [
+-75.1,
+-310.3,
+33.7
+],
+"mm3": 0.6
+},
+"Plate N11 legend white (2)": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+-70.0,
+-289.1,
+33.7
+],
+"mm3": 2.2
+},
+"Plate N11 legend white (20)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.4,
+3.5,
+0.6
+],
+"at": [
+-78.1,
+-319.8,
+33.7
+],
+"mm3": 3.1
+},
+"Plate N11 legend white (21)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+2.5,
+0.6
+],
+"at": [
+-75.1,
+-320.3,
+33.7
+],
+"mm3": 1.0
+},
+"Plate N11 legend white (22)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.4,
+3.5,
+0.6
+],
+"at": [
+-84.3,
+-336.4,
+33.7
+],
+"mm3": 3.1
+},
+"Plate N11 legend white (23)": {
+"in": "Other levers (not in this desk)",
+"size": [
+3.5,
+2.5,
+0.6
+],
+"at": [
+-80.7,
+-336.9,
+33.7
+],
+"mm3": 2.7
+},
+"Plate N11 legend white (24)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.0,
+2.5,
+0.6
+],
+"at": [
+-77.4,
+-336.9,
+33.7
+],
+"mm3": 1.9
+},
+"Plate N11 legend white (25)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.2,
+2.5,
+0.6
+],
+"at": [
+-74.8,
+-336.9,
+33.7
+],
+"mm3": 1.6
+},
+"Plate N11 legend white (3)": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+-70.0,
+-300.1,
+33.7
+],
+"mm3": 2.2
+},
+"Plate N11 legend white (4)": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+-70.0,
+-309.3,
+33.7
+],
+"mm3": 2.2
+},
+"Plate N11 legend white (5)": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+-70.0,
+-319.7,
+33.7
+],
+"mm3": 2.2
+},
+"Plate N11 legend white (6)": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+-70.0,
+-336.4,
+33.7
+],
+"mm3": 2.2
+},
+"Plate N11 legend white (7)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+3.5,
+0.6
+],
+"at": [
+-80.6,
+-273.2,
+33.7
+],
+"mm3": 2.8
+},
+"Plate N11 legend white (8)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.2,
+3.5,
+0.6
+],
+"at": [
+-77.7,
+-273.2,
+33.7
+],
+"mm3": 2.5
+},
+"Plate N11 legend white (9)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.2,
+3.5,
+0.6
+],
+"at": [
+-74.9,
+-273.2,
+33.7
+],
+"mm3": 1.6
+},
+"Plate N12 EN57 drive": {
+"in": "Other levers (not in this desk)",
+"size": [
+26.6,
+77.6,
+2.2
+],
+"at": [
+48.0,
+-306.0,
+32.9
+],
+"mm3": 4342.8
+},
+"Plate N12 legend white": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+38.0,
+-336.6,
+33.7
+],
+"mm3": 2.2
+},
+"Plate N12 legend white (10)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+3.5,
+0.6
+],
+"at": [
+42.9,
+-314.1,
+33.7
+],
+"mm3": 2.4
+},
+"Plate N12 legend white (11)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+3.5,
+0.6
+],
+"at": [
+43.2,
+-305.4,
+33.7
+],
+"mm3": 2.8
+},
+"Plate N12 legend white (12)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.4,
+3.5,
+0.6
+],
+"at": [
+43.2,
+-296.7,
+33.7
+],
+"mm3": 3.1
+},
+"Plate N12 legend white (13)": {
+"in": "Other levers (not in this desk)",
+"size": [
+0.5,
+2.5,
+0.6
+],
+"at": [
+45.3,
+-297.2,
+33.7
+],
+"mm3": 0.7
+},
+"Plate N12 legend white (14)": {
+"in": "Other levers (not in this desk)",
+"size": [
+0.5,
+0.5,
+0.6
+],
+"at": [
+45.3,
+-295.2,
+33.7
+],
+"mm3": 0.1
+},
+"Plate N12 legend white (15)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.4,
+3.5,
+0.6
+],
+"at": [
+43.2,
+-286.6,
+33.7
+],
+"mm3": 3.1
+},
+"Plate N12 legend white (16)": {
+"in": "Other levers (not in this desk)",
+"size": [
+0.5,
+2.5,
+0.6
+],
+"at": [
+45.3,
+-287.1,
+33.7
+],
+"mm3": 0.7
+},
+"Plate N12 legend white (17)": {
+"in": "Other levers (not in this desk)",
+"size": [
+0.5,
+0.5,
+0.6
+],
+"at": [
+45.3,
+-285.2,
+33.7
+],
+"mm3": 0.1
+},
+"Plate N12 legend white (18)": {
+"in": "Other levers (not in this desk)",
+"size": [
+0.5,
+2.5,
+0.6
+],
+"at": [
+46.5,
+-287.1,
+33.7
+],
+"mm3": 0.7
+},
+"Plate N12 legend white (19)": {
+"in": "Other levers (not in this desk)",
+"size": [
+0.5,
+0.5,
+0.6
+],
+"at": [
+46.5,
+-285.2,
+33.7
+],
+"mm3": 0.1
+},
+"Plate N12 legend white (2)": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+38.0,
+-323.8,
+33.7
+],
+"mm3": 2.2
+},
+"Plate N12 legend white (20)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.4,
+3.5,
+0.6
+],
+"at": [
+43.2,
+-273.2,
+33.7
+],
+"mm3": 3.1
+},
+"Plate N12 legend white (21)": {
+"in": "Other levers (not in this desk)",
+"size": [
+0.5,
+2.5,
+0.6
+],
+"at": [
+45.3,
+-273.7,
+33.7
+],
+"mm3": 0.7
+},
+"Plate N12 legend white (22)": {
+"in": "Other levers (not in this desk)",
+"size": [
+0.5,
+0.5,
+0.6
+],
+"at": [
+45.3,
+-271.7,
+33.7
+],
+"mm3": 0.1
+},
+"Plate N12 legend white (23)": {
+"in": "Other levers (not in this desk)",
+"size": [
+0.5,
+2.5,
+0.6
+],
+"at": [
+46.5,
+-273.7,
+33.7
+],
+"mm3": 0.7
+},
+"Plate N12 legend white (24)": {
+"in": "Other levers (not in this desk)",
+"size": [
+0.5,
+0.5,
+0.6
+],
+"at": [
+46.5,
+-271.7,
+33.7
+],
+"mm3": 0.1
+},
+"Plate N12 legend white (25)": {
+"in": "Other levers (not in this desk)",
+"size": [
+0.5,
+2.5,
+0.6
+],
+"at": [
+47.8,
+-273.7,
+33.7
+],
+"mm3": 0.7
+},
+"Plate N12 legend white (26)": {
+"in": "Other levers (not in this desk)",
+"size": [
+0.5,
+0.5,
+0.6
+],
+"at": [
+47.8,
+-271.7,
+33.7
+],
+"mm3": 0.1
+},
+"Plate N12 legend white (3)": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+38.0,
+-314.1,
+33.7
+],
+"mm3": 2.2
+},
+"Plate N12 legend white (4)": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+38.0,
+-305.4,
+33.7
+],
+"mm3": 2.2
+},
+"Plate N12 legend white (5)": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+38.0,
+-296.7,
+33.7
+],
+"mm3": 2.2
+},
+"Plate N12 legend white (6)": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+38.0,
+-286.6,
+33.7
+],
+"mm3": 2.2
+},
+"Plate N12 legend white (7)": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+38.0,
+-273.2,
+33.7
+],
+"mm3": 2.2
+},
+"Plate N12 legend white (8)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.0,
+3.5,
+0.6
+],
+"at": [
+42.8,
+-336.6,
+33.7
+],
+"mm3": 2.3
+},
+"Plate N12 legend white (9)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.4,
+3.5,
+0.6
+],
+"at": [
+43.2,
+-323.8,
+33.7
+],
+"mm3": 2.4
+},
+"Plate N13 EN57 train brake": {
+"in": "Other levers (not in this desk)",
+"size": [
+26.6,
+77.6,
+2.2
+],
+"at": [
+80.0,
+-306.0,
+32.9
+],
+"mm3": 4267.9
+},
+"Plate N13 legend red": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+5.4,
+0.6
+],
+"at": [
+90.0,
+-336.4,
+33.7
+],
+"mm3": 14.6
+},
+"Plate N13 legend white": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+90.0,
+-273.2,
+33.7
+],
+"mm3": 2.2
+},
+"Plate N13 legend white (10)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.2,
+3.5,
+0.6
+],
+"at": [
+78.0,
+-273.2,
+33.7
+],
+"mm3": 1.6
+},
+"Plate N13 legend white (11)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.2,
+3.5,
+0.6
+],
+"at": [
+82.1,
+-273.2,
+33.7
+],
+"mm3": 2.5
+},
+"Plate N13 legend white (12)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.4,
+3.5,
+0.6
+],
+"at": [
+85.0,
+-273.2,
+33.7
+],
+"mm3": 2.4
+},
+"Plate N13 legend white (13)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+3.5,
+0.6
+],
+"at": [
+71.9,
+-285.2,
+33.7
+],
+"mm3": 2.8
+},
+"Plate N13 legend white (14)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+3.5,
+0.6
+],
+"at": [
+75.1,
+-285.2,
+33.7
+],
+"mm3": 2.8
+},
+"Plate N13 legend white (15)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.7,
+3.5,
+0.6
+],
+"at": [
+77.9,
+-285.2,
+33.7
+],
+"mm3": 2.0
+},
+"Plate N13 legend white (16)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.2,
+3.5,
+0.6
+],
+"at": [
+82.1,
+-285.2,
+33.7
+],
+"mm3": 2.5
+},
+"Plate N13 legend white (17)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.4,
+3.5,
+0.6
+],
+"at": [
+85.0,
+-285.2,
+33.7
+],
+"mm3": 2.4
+},
+"Plate N13 legend white (18)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+3.5,
+0.6
+],
+"at": [
+79.0,
+-294.4,
+33.7
+],
+"mm3": 2.8
+},
+"Plate N13 legend white (19)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+3.5,
+0.6
+],
+"at": [
+82.2,
+-294.4,
+33.7
+],
+"mm3": 2.8
+},
+"Plate N13 legend white (2)": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+90.0,
+-285.2,
+33.7
+],
+"mm3": 2.2
+},
+"Plate N13 legend white (20)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.7,
+3.5,
+0.6
+],
+"at": [
+85.0,
+-294.4,
+33.7
+],
+"mm3": 2.0
+},
+"Plate N13 legend white (21)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.4,
+3.5,
+0.6
+],
+"at": [
+74.8,
+-302.3,
+33.7
+],
+"mm3": 3.1
+},
+"Plate N13 legend white (22)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+3.5,
+0.6
+],
+"at": [
+77.9,
+-302.3,
+33.7
+],
+"mm3": 2.8
+},
+"Plate N13 legend white (23)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.2,
+3.5,
+0.6
+],
+"at": [
+82.1,
+-302.3,
+33.7
+],
+"mm3": 2.5
+},
+"Plate N13 legend white (24)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.4,
+3.5,
+0.6
+],
+"at": [
+85.0,
+-302.3,
+33.7
+],
+"mm3": 2.4
+},
+"Plate N13 legend white (25)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+3.5,
+0.6
+],
+"at": [
+71.3,
+-309.8,
+33.7
+],
+"mm3": 2.8
+},
+"Plate N13 legend white (26)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+3.5,
+0.6
+],
+"at": [
+74.5,
+-309.8,
+33.7
+],
+"mm3": 2.8
+},
+"Plate N13 legend white (27)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.7,
+3.5,
+0.6
+],
+"at": [
+77.3,
+-309.8,
+33.7
+],
+"mm3": 2.0
+},
+"Plate N13 legend white (28)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.4,
+3.5,
+0.6
+],
+"at": [
+81.6,
+-309.8,
+33.7
+],
+"mm3": 2.4
+},
+"Plate N13 legend white (29)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.6,
+3.5,
+0.6
+],
+"at": [
+84.7,
+-309.8,
+33.7
+],
+"mm3": 3.1
+},
+"Plate N13 legend white (3)": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+90.0,
+-294.4,
+33.7
+],
+"mm3": 2.2
+},
+"Plate N13 legend white (30)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.4,
+3.5,
+0.6
+],
+"at": [
+71.1,
+-317.6,
+33.7
+],
+"mm3": 2.6
+},
+"Plate N13 legend white (31)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.2,
+3.5,
+0.6
+],
+"at": [
+74.2,
+-317.6,
+33.7
+],
+"mm3": 1.6
+},
+"Plate N13 legend white (32)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+3.5,
+0.6
+],
+"at": [
+77.2,
+-317.6,
+33.7
+],
+"mm3": 2.8
+},
+"Plate N13 legend white (33)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.4,
+3.5,
+0.6
+],
+"at": [
+81.6,
+-317.6,
+33.7
+],
+"mm3": 2.4
+},
+"Plate N13 legend white (34)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.6,
+3.5,
+0.6
+],
+"at": [
+84.7,
+-317.6,
+33.7
+],
+"mm3": 3.1
+},
+"Plate N13 legend white (35)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.4,
+3.5,
+0.6
+],
+"at": [
+74.2,
+-326.8,
+33.7
+],
+"mm3": 3.1
+},
+"Plate N13 legend white (36)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+3.5,
+0.6
+],
+"at": [
+77.3,
+-326.8,
+33.7
+],
+"mm3": 2.8
+},
+"Plate N13 legend white (37)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.4,
+3.5,
+0.6
+],
+"at": [
+81.6,
+-326.8,
+33.7
+],
+"mm3": 2.4
+},
+"Plate N13 legend white (38)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.6,
+3.5,
+0.6
+],
+"at": [
+84.7,
+-326.8,
+33.7
+],
+"mm3": 3.1
+},
+"Plate N13 legend white (39)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.2,
+3.5,
+0.6
+],
+"at": [
+82.0,
+-336.4,
+33.7
+],
+"mm3": 2.5
+},
+"Plate N13 legend white (4)": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+90.0,
+-302.3,
+33.7
+],
+"mm3": 2.2
+},
+"Plate N13 legend white (40)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.4,
+3.5,
+0.6
+],
+"at": [
+85.0,
+-336.4,
+33.7
+],
+"mm3": 3.1
+},
+"Plate N13 legend white (5)": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+90.0,
+-309.7,
+33.7
+],
+"mm3": 2.2
+},
+"Plate N13 legend white (6)": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+90.0,
+-317.6,
+33.7
+],
+"mm3": 2.2
+},
+"Plate N13 legend white (7)": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+90.0,
+-326.8,
+33.7
+],
+"mm3": 2.2
+},
+"Plate N13 legend white (8)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+3.5,
+0.6
+],
+"at": [
+72.3,
+-273.2,
+33.7
+],
+"mm3": 2.8
+},
+"Plate N13 legend white (9)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.2,
+3.5,
+0.6
+],
+"at": [
+75.2,
+-273.2,
+33.7
+],
+"mm3": 2.5
+},
+"Plate N14 CD163 drive": {
+"in": "Other levers (not in this desk)",
+"size": [
+26.6,
+77.6,
+2.2
+],
+"at": [
+-80.0,
+-392.0,
+32.9
+],
+"mm3": 4355.9
+},
+"Plate N14 legend white": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+-90.0,
+-422.6,
+33.7
+],
+"mm3": 2.2
+},
+"Plate N14 legend white (10)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+0.4,
+0.6
+],
+"at": [
+-82.2,
+-405.2,
+33.7
+],
+"mm3": 0.6
+},
+"Plate N14 legend white (11)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.2,
+3.5,
+0.6
+],
+"at": [
+-84.9,
+-391.4,
+33.7
+],
+"mm3": 2.0
+},
+"Plate N14 legend white (12)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+0.4,
+0.6
+],
+"at": [
+-82.2,
+-391.4,
+33.7
+],
+"mm3": 0.6
+},
+"Plate N14 legend white (13)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+0.4,
+0.6
+],
+"at": [
+-82.2,
+-392.4,
+33.7
+],
+"mm3": 0.6
+},
+"Plate N14 legend white (14)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.2,
+3.5,
+0.6
+],
+"at": [
+-84.9,
+-377.9,
+33.7
+],
+"mm3": 2.0
+},
+"Plate N14 legend white (15)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+2.5,
+0.6
+],
+"at": [
+-82.2,
+-378.4,
+33.7
+],
+"mm3": 1.0
+},
+"Plate N14 legend white (16)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.2,
+3.5,
+0.6
+],
+"at": [
+-84.9,
+-359.2,
+33.7
+],
+"mm3": 2.0
+},
+"Plate N14 legend white (17)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+2.5,
+0.6
+],
+"at": [
+-82.2,
+-359.7,
+33.7
+],
+"mm3": 1.0
+},
+"Plate N14 legend white (18)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+2.5,
+0.6
+],
+"at": [
+-79.2,
+-359.7,
+33.7
+],
+"mm3": 1.0
+},
+"Plate N14 legend white (2)": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+-90.0,
+-404.7,
+33.7
+],
+"mm3": 2.2
+},
+"Plate N14 legend white (3)": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+-90.0,
+-391.4,
+33.7
+],
+"mm3": 2.2
+},
+"Plate N14 legend white (4)": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+-90.0,
+-377.9,
+33.7
+],
+"mm3": 2.2
+},
+"Plate N14 legend white (5)": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+-90.0,
+-359.2,
+33.7
+],
+"mm3": 2.2
+},
+"Plate N14 legend white (6)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.2,
+3.5,
+0.6
+],
+"at": [
+-84.9,
+-422.6,
+33.7
+],
+"mm3": 2.0
+},
+"Plate N14 legend white (7)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+0.4,
+0.6
+],
+"at": [
+-82.2,
+-423.1,
+33.7
+],
+"mm3": 0.6
+},
+"Plate N14 legend white (8)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+0.4,
+0.6
+],
+"at": [
+-79.2,
+-423.1,
+33.7
+],
+"mm3": 0.6
+},
+"Plate N14 legend white (9)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.2,
+3.5,
+0.6
+],
+"at": [
+-84.9,
+-404.7,
+33.7
+],
+"mm3": 2.0
+},
+"Plate N15 EU07 EP08 drive": {
+"in": "Other levers (not in this desk)",
+"size": [
+26.6,
+77.6,
+2.2
+],
+"at": [
+-16.0,
+-392.0,
+32.9
+],
+"mm3": 4304.4
+},
+"Plate N15 legend white": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+64.2,
+0.6
+],
+"at": [
+-26.1,
+-390.9,
+33.7
+],
+"mm3": 45.3
+},
+"Plate N15 legend white (10)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.2,
+3.5,
+0.6
+],
+"at": [
+-21.2,
+-365.5,
+33.7
+],
+"mm3": 1.9
+},
+"Plate N15 legend white (11)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.0,
+3.5,
+0.6
+],
+"at": [
+-18.8,
+-365.5,
+33.7
+],
+"mm3": 2.3
+},
+"Plate N15 legend white (12)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.2,
+3.5,
+0.6
+],
+"at": [
+-21.2,
+-359.2,
+33.7
+],
+"mm3": 1.9
+},
+"Plate N15 legend white (13)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.0,
+3.5,
+0.6
+],
+"at": [
+-18.9,
+-359.2,
+33.7
+],
+"mm3": 2.0
+},
+"Plate N15 legend white (14)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+3.5,
+0.6
+],
+"at": [
+-14.6,
+-359.2,
+33.7
+],
+"mm3": 2.8
+},
+"Plate N15 legend white (2)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.0,
+3.5,
+0.6
+],
+"at": [
+-21.2,
+-422.6,
+33.7
+],
+"mm3": 2.3
+},
+"Plate N15 legend white (3)": {
+"in": "Other levers (not in this desk)",
+"size": [
+1.0,
+3.5,
+0.6
+],
+"at": [
+-21.5,
+-405.8,
+33.7
+],
+"mm3": 1.2
+},
+"Plate N15 legend white (4)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.0,
+3.5,
+0.6
+],
+"at": [
+-18.8,
+-405.8,
+33.7
+],
+"mm3": 2.3
+},
+"Plate N15 legend white (5)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.0,
+3.5,
+0.6
+],
+"at": [
+-21.3,
+-393.2,
+33.7
+],
+"mm3": 2.0
+},
+"Plate N15 legend white (6)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.0,
+3.5,
+0.6
+],
+"at": [
+-18.8,
+-393.2,
+33.7
+],
+"mm3": 2.3
+},
+"Plate N15 legend white (7)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.0,
+3.5,
+0.6
+],
+"at": [
+-21.3,
+-383.5,
+33.7
+],
+"mm3": 2.0
+},
+"Plate N15 legend white (8)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.1,
+3.5,
+0.6
+],
+"at": [
+-18.8,
+-383.5,
+33.7
+],
+"mm3": 2.6
+},
+"Plate N15 legend white (9)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+3.5,
+0.6
+],
+"at": [
+-14.9,
+-383.5,
+33.7
+],
+"mm3": 2.4
+},
+"Plate N16 ET22 drive": {
+"in": "Other levers (not in this desk)",
+"size": [
+26.6,
+77.6,
+2.2
+],
+"at": [
+16.0,
+-392.0,
+32.9
+],
+"mm3": 4300.5
+},
+"Plate N16 legend white": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+64.2,
+0.6
+],
+"at": [
+5.9,
+-390.9,
+33.7
+],
+"mm3": 46.3
+},
+"Plate N16 legend white (10)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.0,
+3.5,
+0.6
+],
+"at": [
+10.7,
+-377.9,
+33.7
+],
+"mm3": 2.0
+},
+"Plate N16 legend white (11)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.0,
+3.5,
+0.6
+],
+"at": [
+13.2,
+-377.9,
+33.7
+],
+"mm3": 2.0
+},
+"Plate N16 legend white (12)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+3.5,
+0.6
+],
+"at": [
+17.1,
+-377.9,
+33.7
+],
+"mm3": 2.4
+},
+"Plate N16 legend white (13)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+3.5,
+0.6
+],
+"at": [
+20.3,
+-377.9,
+33.7
+],
+"mm3": 2.8
+},
+"Plate N16 legend white (14)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.2,
+3.5,
+0.6
+],
+"at": [
+10.8,
+-372.6,
+33.7
+],
+"mm3": 1.9
+},
+"Plate N16 legend white (15)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.0,
+3.5,
+0.6
+],
+"at": [
+13.2,
+-372.6,
+33.7
+],
+"mm3": 2.3
+},
+"Plate N16 legend white (16)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.2,
+3.5,
+0.6
+],
+"at": [
+10.8,
+-359.2,
+33.7
+],
+"mm3": 1.9
+},
+"Plate N16 legend white (17)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.1,
+3.5,
+0.6
+],
+"at": [
+13.2,
+-359.2,
+33.7
+],
+"mm3": 2.6
+},
+"Plate N16 legend white (18)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+3.5,
+0.6
+],
+"at": [
+17.4,
+-359.2,
+33.7
+],
+"mm3": 2.8
+},
+"Plate N16 legend white (2)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.0,
+3.5,
+0.6
+],
+"at": [
+10.8,
+-422.6,
+33.7
+],
+"mm3": 2.3
+},
+"Plate N16 legend white (3)": {
+"in": "Other levers (not in this desk)",
+"size": [
+1.0,
+3.5,
+0.6
+],
+"at": [
+10.5,
+-407.2,
+33.7
+],
+"mm3": 1.2
+},
+"Plate N16 legend white (4)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.0,
+3.5,
+0.6
+],
+"at": [
+13.2,
+-407.2,
+33.7
+],
+"mm3": 2.3
+},
+"Plate N16 legend white (5)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.0,
+3.5,
+0.6
+],
+"at": [
+10.7,
+-394.6,
+33.7
+],
+"mm3": 2.0
+},
+"Plate N16 legend white (6)": {
+"in": "Other levers (not in this desk)",
+"size": [
+1.0,
+3.5,
+0.6
+],
+"at": [
+13.0,
+-394.6,
+33.7
+],
+"mm3": 1.2
+},
+"Plate N16 legend white (7)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+3.5,
+0.6
+],
+"at": [
+17.1,
+-394.6,
+33.7
+],
+"mm3": 2.4
+},
+"Plate N16 legend white (8)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.0,
+3.5,
+0.6
+],
+"at": [
+10.7,
+-384.9,
+33.7
+],
+"mm3": 2.0
+},
+"Plate N16 legend white (9)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.0,
+3.5,
+0.6
+],
+"at": [
+13.2,
+-384.9,
+33.7
+],
+"mm3": 2.3
+},
+"Plate N17 Traxx train brake": {
+"in": "Other levers (not in this desk)",
+"size": [
+26.6,
+77.6,
+2.2
+],
+"at": [
+-16.0,
+-306.0,
+32.9
+],
+"mm3": 3314.1
+},
+"Plate N17 legend yellow": {
+"in": "Other levers (not in this desk)",
+"size": [
+24.6,
+75.0,
+0.6
+],
+"at": [
+-16.0,
+-306.0,
+33.7
+],
+"mm3": 1058.5
+},
+"Plate N17 legend yellow (10)": {
+"in": "Other levers (not in this desk)",
+"size": [
+1.3,
+1.0,
+0.6
+],
+"at": [
+-9.9,
+-319.0,
+33.7
+],
+"mm3": 0.7
+},
+"Plate N17 legend yellow (11)": {
+"in": "Other levers (not in this desk)",
+"size": [
+1.4,
+2.5,
+0.6
+],
+"at": [
+-9.8,
+-336.4,
+33.7
+],
+"mm3": 1.8
+},
+"Plate N17 legend yellow (2)": {
+"in": "Other levers (not in this desk)",
+"size": [
+1.0,
+1.5,
+0.6
+],
+"at": [
+-11.2,
+-273.7,
+33.7
+],
+"mm3": 0.8
+},
+"Plate N17 legend yellow (3)": {
+"in": "Other levers (not in this desk)",
+"size": [
+1.0,
+0.6,
+0.6
+],
+"at": [
+-8.8,
+-274.2,
+33.7
+],
+"mm3": 0.3
+},
+"Plate N17 legend yellow (4)": {
+"in": "Other levers (not in this desk)",
+"size": [
+1.0,
+1.5,
+0.6
+],
+"at": [
+-11.2,
+-289.6,
+33.7
+],
+"mm3": 0.8
+},
+"Plate N17 legend yellow (5)": {
+"in": "Other levers (not in this desk)",
+"size": [
+1.0,
+0.6,
+0.6
+],
+"at": [
+-8.8,
+-290.1,
+33.7
+],
+"mm3": 0.3
+},
+"Plate N17 legend yellow (6)": {
+"in": "Other levers (not in this desk)",
+"size": [
+1.4,
+1.0,
+0.6
+],
+"at": [
+-9.9,
+-300.8,
+33.7
+],
+"mm3": 0.8
+},
+"Plate N17 legend yellow (7)": {
+"in": "Other levers (not in this desk)",
+"size": [
+1.3,
+1.0,
+0.6
+],
+"at": [
+-9.9,
+-299.3,
+33.7
+],
+"mm3": 0.7
+},
+"Plate N17 legend yellow (8)": {
+"in": "Other levers (not in this desk)",
+"size": [
+1.0,
+1.5,
+0.6
+],
+"at": [
+-13.3,
+-309.8,
+33.7
+],
+"mm3": 0.8
+},
+"Plate N17 legend yellow (9)": {
+"in": "Other levers (not in this desk)",
+"size": [
+1.4,
+1.0,
+0.6
+],
+"at": [
+-9.9,
+-320.5,
+33.7
+],
+"mm3": 0.8
+},
+"Plate N18 Pendolino train brake": {
+"in": "Other levers (not in this desk)",
+"size": [
+26.6,
+77.6,
+2.2
+],
+"at": [
+48.0,
+-220.0,
+32.9
+],
+"mm3": 4313.2
+},
+"Plate N18 legend red": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+5.4,
+0.6
+],
+"at": [
+58.0,
+-250.4,
+33.7
+],
+"mm3": 14.6
+},
+"Plate N18 legend white": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+58.0,
+-187.2,
+33.7
+],
+"mm3": 2.2
+},
+"Plate N18 legend white (10)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+3.5,
+0.6
+],
+"at": [
+42.8,
+-203.1,
+33.7
+],
+"mm3": 2.8
+},
+"Plate N18 legend white (11)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+3.5,
+0.6
+],
+"at": [
+46.0,
+-203.1,
+33.7
+],
+"mm3": 2.8
+},
+"Plate N18 legend white (12)": {
+"in": "Other levers (not in this desk)",
+"size": [
+0.5,
+3.5,
+0.6
+],
+"at": [
+48.1,
+-203.1,
+33.7
+],
+"mm3": 1.1
+},
+"Plate N18 legend white (13)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.7,
+3.5,
+0.6
+],
+"at": [
+50.2,
+-203.1,
+33.7
+],
+"mm3": 2.0
+},
+"Plate N18 legend white (14)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.2,
+3.5,
+0.6
+],
+"at": [
+53.1,
+-203.1,
+33.7
+],
+"mm3": 2.5
+},
+"Plate N18 legend white (15)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.2,
+3.5,
+0.6
+],
+"at": [
+49.9,
+-214.1,
+33.7
+],
+"mm3": 2.5
+},
+"Plate N18 legend white (16)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+3.5,
+0.6
+],
+"at": [
+52.9,
+-214.1,
+33.7
+],
+"mm3": 2.8
+},
+"Plate N18 legend white (17)": {
+"in": "Other levers (not in this desk)",
+"size": [
+0.5,
+3.5,
+0.6
+],
+"at": [
+46.4,
+-223.3,
+33.7
+],
+"mm3": 1.1
+},
+"Plate N18 legend white (18)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.6,
+3.5,
+0.6
+],
+"at": [
+48.8,
+-223.3,
+33.7
+],
+"mm3": 3.1
+},
+"Plate N18 legend white (19)": {
+"in": "Other levers (not in this desk)",
+"size": [
+0.5,
+3.5,
+0.6
+],
+"at": [
+51.2,
+-223.3,
+33.7
+],
+"mm3": 1.1
+},
+"Plate N18 legend white (2)": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+58.0,
+-203.1,
+33.7
+],
+"mm3": 2.2
+},
+"Plate N18 legend white (20)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.4,
+3.5,
+0.6
+],
+"at": [
+53.1,
+-223.3,
+33.7
+],
+"mm3": 1.6
+},
+"Plate N18 legend white (21)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.4,
+3.5,
+0.6
+],
+"at": [
+49.9,
+-233.8,
+33.7
+],
+"mm3": 3.1
+},
+"Plate N18 legend white (22)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+3.5,
+0.6
+],
+"at": [
+53.0,
+-233.8,
+33.7
+],
+"mm3": 2.8
+},
+"Plate N18 legend white (23)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.2,
+3.5,
+0.6
+],
+"at": [
+50.0,
+-250.4,
+33.7
+],
+"mm3": 2.5
+},
+"Plate N18 legend white (24)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.4,
+3.5,
+0.6
+],
+"at": [
+53.0,
+-250.4,
+33.7
+],
+"mm3": 3.1
+},
+"Plate N18 legend white (3)": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+58.0,
+-214.1,
+33.7
+],
+"mm3": 2.2
+},
+"Plate N18 legend white (4)": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+58.0,
+-223.3,
+33.7
+],
+"mm3": 2.2
+},
+"Plate N18 legend white (5)": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+58.0,
+-233.7,
+33.7
+],
+"mm3": 2.2
+},
+"Plate N18 legend white (6)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.2,
+3.5,
+0.6
+],
+"at": [
+46.2,
+-187.2,
+33.7
+],
+"mm3": 2.0
+},
+"Plate N18 legend white (7)": {
+"in": "Other levers (not in this desk)",
+"size": [
+0.5,
+3.5,
+0.6
+],
+"at": [
+48.1,
+-187.2,
+33.7
+],
+"mm3": 1.1
+},
+"Plate N18 legend white (8)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.2,
+3.5,
+0.6
+],
+"at": [
+50.3,
+-187.2,
+33.7
+],
+"mm3": 1.6
+},
+"Plate N18 legend white (9)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.2,
+3.5,
+0.6
+],
+"at": [
+53.1,
+-187.2,
+33.7
+],
+"mm3": 1.6
+},
+"Plate N19 CD163 train brake": {
+"in": "Other levers (not in this desk)",
+"size": [
+26.6,
+77.6,
+2.2
+],
+"at": [
+-48.0,
+-392.0,
+32.9
+],
+"mm3": 4300.4
+},
+"Plate N19 legend red": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+5.4,
+0.6
+],
+"at": [
+-38.0,
+-422.4,
+33.7
+],
+"mm3": 14.6
+},
+"Plate N19 legend white": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+-38.0,
+-359.2,
+33.7
+],
+"mm3": 2.2
+},
+"Plate N19 legend white (10)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.2,
+3.5,
+0.6
+],
+"at": [
+-42.9,
+-359.2,
+33.7
+],
+"mm3": 1.6
+},
+"Plate N19 legend white (11)": {
+"in": "Other levers (not in this desk)",
+"size": [
+3.0,
+3.5,
+0.6
+],
+"at": [
+-54.1,
+-372.9,
+33.7
+],
+"mm3": 2.3
+},
+"Plate N19 legend white (12)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+3.5,
+0.6
+],
+"at": [
+-51.2,
+-372.9,
+33.7
+],
+"mm3": 2.4
+},
+"Plate N19 legend white (13)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+3.5,
+0.6
+],
+"at": [
+-48.3,
+-372.9,
+33.7
+],
+"mm3": 2.4
+},
+"Plate N19 legend white (14)": {
+"in": "Other levers (not in this desk)",
+"size": [
+0.5,
+3.5,
+0.6
+],
+"at": [
+-46.1,
+-372.9,
+33.7
+],
+"mm3": 1.1
+},
+"Plate N19 legend white (15)": {
+"in": "Other levers (not in this desk)",
+"size": [
+3.0,
+3.5,
+0.6
+],
+"at": [
+-43.5,
+-372.9,
+33.7
+],
+"mm3": 3.5
+},
+"Plate N19 legend white (16)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+3.5,
+0.6
+],
+"at": [
+-48.6,
+-383.1,
+33.7
+],
+"mm3": 2.6
+},
+"Plate N19 legend white (17)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.2,
+3.5,
+0.6
+],
+"at": [
+-45.5,
+-383.1,
+33.7
+],
+"mm3": 2.0
+},
+"Plate N19 legend white (18)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.2,
+3.5,
+0.6
+],
+"at": [
+-42.8,
+-383.1,
+33.7
+],
+"mm3": 2.0
+},
+"Plate N19 legend white (19)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+3.5,
+0.6
+],
+"at": [
+-48.6,
+-392.0,
+33.7
+],
+"mm3": 2.8
+},
+"Plate N19 legend white (2)": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+-38.0,
+-372.9,
+33.7
+],
+"mm3": 2.2
+},
+"Plate N19 legend white (20)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.2,
+3.5,
+0.6
+],
+"at": [
+-45.7,
+-392.0,
+33.7
+],
+"mm3": 2.5
+},
+"Plate N19 legend white (21)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.2,
+3.5,
+0.6
+],
+"at": [
+-42.9,
+-392.0,
+33.7
+],
+"mm3": 1.6
+},
+"Plate N19 legend white (22)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+3.5,
+0.6
+],
+"at": [
+-53.2,
+-400.9,
+33.7
+],
+"mm3": 2.8
+},
+"Plate N19 legend white (23)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+3.5,
+0.6
+],
+"at": [
+-50.0,
+-400.9,
+33.7
+],
+"mm3": 2.8
+},
+"Plate N19 legend white (24)": {
+"in": "Other levers (not in this desk)",
+"size": [
+0.5,
+3.5,
+0.6
+],
+"at": [
+-47.9,
+-400.9,
+33.7
+],
+"mm3": 1.1
+},
+"Plate N19 legend white (25)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.7,
+3.5,
+0.6
+],
+"at": [
+-45.8,
+-400.9,
+33.7
+],
+"mm3": 2.0
+},
+"Plate N19 legend white (26)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.2,
+3.5,
+0.6
+],
+"at": [
+-42.9,
+-400.9,
+33.7
+],
+"mm3": 2.5
+},
+"Plate N19 legend white (27)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.4,
+3.5,
+0.6
+],
+"at": [
+-46.1,
+-411.1,
+33.7
+],
+"mm3": 3.1
+},
+"Plate N19 legend white (28)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+3.5,
+0.6
+],
+"at": [
+-43.0,
+-411.1,
+33.7
+],
+"mm3": 2.8
+},
+"Plate N19 legend white (29)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.2,
+3.5,
+0.6
+],
+"at": [
+-46.0,
+-422.4,
+33.7
+],
+"mm3": 2.5
+},
+"Plate N19 legend white (3)": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+-38.0,
+-383.1,
+33.7
+],
+"mm3": 2.2
+},
+"Plate N19 legend white (30)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.4,
+3.5,
+0.6
+],
+"at": [
+-43.0,
+-422.4,
+33.7
+],
+"mm3": 3.1
+},
+"Plate N19 legend white (4)": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+-38.0,
+-392.0,
+33.7
+],
+"mm3": 2.2
+},
+"Plate N19 legend white (5)": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+-38.0,
+-400.9,
+33.7
+],
+"mm3": 2.2
+},
+"Plate N19 legend white (6)": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+-38.0,
+-411.1,
+33.7
+],
+"mm3": 2.2
+},
+"Plate N19 legend white (7)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.2,
+3.5,
+0.6
+],
+"at": [
+-49.8,
+-359.2,
+33.7
+],
+"mm3": 2.0
+},
+"Plate N19 legend white (8)": {
+"in": "Other levers (not in this desk)",
+"size": [
+0.5,
+3.5,
+0.6
+],
+"at": [
+-47.9,
+-359.2,
+33.7
+],
+"mm3": 1.1
+},
+"Plate N19 legend white (9)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.2,
+3.5,
+0.6
+],
+"at": [
+-45.7,
+-359.2,
+33.7
+],
+"mm3": 1.6
+},
+"Plate N2 Dragon drive": {
+"in": "Other levers (not in this desk)",
+"size": [
+26.6,
+77.6,
+2.2
+],
+"at": [
+-80.0,
+-220.0,
+32.9
+],
+"mm3": 4261.9
+},
+"Plate N2 legend white": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+27.4,
+0.6
+],
+"at": [
+-90.0,
+-200.9,
+33.7
+],
+"mm3": 41.1
+},
+"Plate N2 legend white (10)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.0,
+3.5,
+0.6
+],
+"at": [
+-85.2,
+-223.7,
+33.7
+],
+"mm3": 2.3
+},
+"Plate N2 legend white (11)": {
+"in": "Other levers (not in this desk)",
+"size": [
+1.0,
+3.5,
+0.6
+],
+"at": [
+-85.5,
+-251.1,
+33.7
+],
+"mm3": 1.2
+},
+"Plate N2 legend white (12)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.0,
+3.5,
+0.6
+],
+"at": [
+-82.8,
+-251.1,
+33.7
+],
+"mm3": 2.3
+},
+"Plate N2 legend white (13)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.0,
+3.5,
+0.6
+],
+"at": [
+-80.3,
+-251.1,
+33.7
+],
+"mm3": 2.3
+},
+"Plate N2 legend white (14)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.4,
+3.5,
+0.6
+],
+"at": [
+-85.2,
+-201.8,
+33.7
+],
+"mm3": 1.6
+},
+"Plate N2 legend white (15)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.4,
+3.5,
+0.6
+],
+"at": [
+-84.8,
+-238.3,
+33.7
+],
+"mm3": 3.1
+},
+"Plate N2 legend white (16)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+3.5,
+0.6
+],
+"at": [
+-80.5,
+-220.0,
+33.7
+],
+"mm3": 2.6
+},
+"Plate N2 legend white (17)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.2,
+3.5,
+0.6
+],
+"at": [
+-77.5,
+-220.0,
+33.7
+],
+"mm3": 2.0
+},
+"Plate N2 legend white (18)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.2,
+3.5,
+0.6
+],
+"at": [
+-74.7,
+-220.0,
+33.7
+],
+"mm3": 2.0
+},
+"Plate N2 legend white (2)": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+-90.0,
+-216.3,
+33.7
+],
+"mm3": 2.2
+},
+"Plate N2 legend white (3)": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+27.4,
+0.6
+],
+"at": [
+-90.0,
+-239.1,
+33.7
+],
+"mm3": 41.1
+},
+"Plate N2 legend white (4)": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+-90.0,
+-223.7,
+33.7
+],
+"mm3": 2.2
+},
+"Plate N2 legend white (5)": {
+"in": "Other levers (not in this desk)",
+"size": [
+9.6,
+0.8,
+0.6
+],
+"at": [
+-87.5,
+-220.0,
+33.7
+],
+"mm3": 4.6
+},
+"Plate N2 legend white (6)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.0,
+3.5,
+0.6
+],
+"at": [
+-85.2,
+-216.3,
+33.7
+],
+"mm3": 2.3
+},
+"Plate N2 legend white (7)": {
+"in": "Other levers (not in this desk)",
+"size": [
+1.0,
+3.5,
+0.6
+],
+"at": [
+-85.5,
+-188.9,
+33.7
+],
+"mm3": 1.2
+},
+"Plate N2 legend white (8)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.0,
+3.5,
+0.6
+],
+"at": [
+-82.8,
+-188.9,
+33.7
+],
+"mm3": 2.3
+},
+"Plate N2 legend white (9)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.0,
+3.5,
+0.6
+],
+"at": [
+-80.3,
+-188.9,
+33.7
+],
+"mm3": 2.3
+},
+"Plate N20 EU07 EP08 ET22 train brake": {
+"in": "Other levers (not in this desk)",
+"size": [
+26.6,
+77.6,
+2.2
+],
+"at": [
+48.0,
+-392.0,
+32.9
+],
+"mm3": 4281.9
+},
+"Plate N20 legend red": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+5.4,
+0.6
+],
+"at": [
+58.0,
+-422.4,
+33.7
+],
+"mm3": 14.6
+},
+"Plate N20 legend white": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+58.0,
+-359.2,
+33.7
+],
+"mm3": 2.2
+},
+"Plate N20 legend white (10)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.2,
+3.5,
+0.6
+],
+"at": [
+50.5,
+-359.2,
+33.7
+],
+"mm3": 2.0
+},
+"Plate N20 legend white (11)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.2,
+3.5,
+0.6
+],
+"at": [
+53.2,
+-359.2,
+33.7
+],
+"mm3": 2.0
+},
+"Plate N20 legend white (12)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.2,
+3.5,
+0.6
+],
+"at": [
+46.2,
+-369.9,
+33.7
+],
+"mm3": 2.0
+},
+"Plate N20 legend white (13)": {
+"in": "Other levers (not in this desk)",
+"size": [
+0.5,
+3.5,
+0.6
+],
+"at": [
+48.1,
+-369.9,
+33.7
+],
+"mm3": 1.1
+},
+"Plate N20 legend white (14)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.2,
+3.5,
+0.6
+],
+"at": [
+50.3,
+-369.9,
+33.7
+],
+"mm3": 1.6
+},
+"Plate N20 legend white (15)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.2,
+3.5,
+0.6
+],
+"at": [
+53.1,
+-369.9,
+33.7
+],
+"mm3": 1.6
+},
+"Plate N20 legend white (16)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+3.5,
+0.6
+],
+"at": [
+42.8,
+-378.3,
+33.7
+],
+"mm3": 2.8
+},
+"Plate N20 legend white (17)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+3.5,
+0.6
+],
+"at": [
+46.0,
+-378.3,
+33.7
+],
+"mm3": 2.8
+},
+"Plate N20 legend white (18)": {
+"in": "Other levers (not in this desk)",
+"size": [
+0.5,
+3.5,
+0.6
+],
+"at": [
+48.1,
+-378.3,
+33.7
+],
+"mm3": 1.1
+},
+"Plate N20 legend white (19)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.7,
+3.5,
+0.6
+],
+"at": [
+50.2,
+-378.3,
+33.7
+],
+"mm3": 2.0
+},
+"Plate N20 legend white (2)": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+58.0,
+-369.9,
+33.7
+],
+"mm3": 2.2
+},
+"Plate N20 legend white (20)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.2,
+3.5,
+0.6
+],
+"at": [
+53.1,
+-378.3,
+33.7
+],
+"mm3": 2.5
+},
+"Plate N20 legend white (21)": {
+"in": "Other levers (not in this desk)",
+"size": [
+0.5,
+3.5,
+0.6
+],
+"at": [
+46.4,
+-385.4,
+33.7
+],
+"mm3": 1.1
+},
+"Plate N20 legend white (22)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.6,
+3.5,
+0.6
+],
+"at": [
+48.8,
+-385.4,
+33.7
+],
+"mm3": 3.1
+},
+"Plate N20 legend white (23)": {
+"in": "Other levers (not in this desk)",
+"size": [
+0.5,
+3.5,
+0.6
+],
+"at": [
+51.2,
+-385.4,
+33.7
+],
+"mm3": 1.1
+},
+"Plate N20 legend white (24)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.4,
+3.5,
+0.6
+],
+"at": [
+53.1,
+-385.4,
+33.7
+],
+"mm3": 1.6
+},
+"Plate N20 legend white (25)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.4,
+3.5,
+0.6
+],
+"at": [
+50.5,
+-392.0,
+33.7
+],
+"mm3": 3.1
+},
+"Plate N20 legend white (26)": {
+"in": "Other levers (not in this desk)",
+"size": [
+1.0,
+3.5,
+0.6
+],
+"at": [
+53.0,
+-392.0,
+33.7
+],
+"mm3": 1.2
+},
+"Plate N20 legend white (27)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.4,
+3.5,
+0.6
+],
+"at": [
+50.5,
+-398.6,
+33.7
+],
+"mm3": 3.1
+},
+"Plate N20 legend white (28)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.0,
+3.5,
+0.6
+],
+"at": [
+53.2,
+-398.6,
+33.7
+],
+"mm3": 2.0
+},
+"Plate N20 legend white (29)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.2,
+3.5,
+0.6
+],
+"at": [
+44.4,
+-405.8,
+33.7
+],
+"mm3": 2.0
+},
+"Plate N20 legend white (3)": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+58.0,
+-378.3,
+33.7
+],
+"mm3": 2.2
+},
+"Plate N20 legend white (30)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+3.5,
+0.6
+],
+"at": [
+47.2,
+-405.8,
+33.7
+],
+"mm3": 2.4
+},
+"Plate N20 legend white (31)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.2,
+3.5,
+0.6
+],
+"at": [
+50.3,
+-405.8,
+33.7
+],
+"mm3": 1.6
+},
+"Plate N20 legend white (32)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.2,
+3.5,
+0.6
+],
+"at": [
+53.1,
+-405.8,
+33.7
+],
+"mm3": 1.6
+},
+"Plate N20 legend white (33)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+3.5,
+0.6
+],
+"at": [
+42.0,
+-414.1,
+33.7
+],
+"mm3": 2.8
+},
+"Plate N20 legend white (34)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.2,
+3.5,
+0.6
+],
+"at": [
+44.9,
+-414.1,
+33.7
+],
+"mm3": 2.5
+},
+"Plate N20 legend white (35)": {
+"in": "Other levers (not in this desk)",
+"size": [
+1.5,
+0.5,
+0.6
+],
+"at": [
+47.2,
+-414.5,
+33.7
+],
+"mm3": 0.4
+},
+"Plate N20 legend white (36)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.4,
+3.5,
+0.6
+],
+"at": [
+49.9,
+-414.1,
+33.7
+],
+"mm3": 3.1
+},
+"Plate N20 legend white (37)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+3.5,
+0.6
+],
+"at": [
+53.0,
+-414.1,
+33.7
+],
+"mm3": 2.8
+},
+"Plate N20 legend white (38)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.2,
+3.5,
+0.6
+],
+"at": [
+50.0,
+-422.4,
+33.7
+],
+"mm3": 2.5
+},
+"Plate N20 legend white (39)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.4,
+3.5,
+0.6
+],
+"at": [
+53.0,
+-422.4,
+33.7
+],
+"mm3": 3.1
+},
+"Plate N20 legend white (4)": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+58.0,
+-385.4,
+33.7
+],
+"mm3": 2.2
+},
+"Plate N20 legend white (5)": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+58.0,
+-392.0,
+33.7
+],
+"mm3": 2.2
+},
+"Plate N20 legend white (6)": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+58.0,
+-398.6,
+33.7
+],
+"mm3": 2.2
+},
+"Plate N20 legend white (7)": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+58.0,
+-405.7,
+33.7
+],
+"mm3": 2.2
+},
+"Plate N20 legend white (8)": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+58.0,
+-414.1,
+33.7
+],
+"mm3": 2.2
+},
+"Plate N20 legend white (9)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+3.5,
+0.6
+],
+"at": [
+47.4,
+-359.2,
+33.7
+],
+"mm3": 2.6
+},
+"Plate N3 Pendolino drive": {
+"in": "Other levers (not in this desk)",
+"size": [
+26.6,
+77.6,
+2.2
+],
+"at": [
+16.0,
+-220.0,
+32.9
+],
+"mm3": 4335.7
+},
+"Plate N3 legend white": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+66.5,
+0.6
+],
+"at": [
+5.9,
+-220.0,
+33.7
+],
+"mm3": 37.2
+},
+"Plate N3 legend white (2)": {
+"in": "Other levers (not in this desk)",
+"size": [
+1.0,
+3.5,
+0.6
+],
+"at": [
+10.5,
+-187.2,
+33.7
+],
+"mm3": 1.2
+},
+"Plate N3 legend white (3)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.0,
+3.5,
+0.6
+],
+"at": [
+13.2,
+-187.2,
+33.7
+],
+"mm3": 2.3
+},
+"Plate N3 legend white (4)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.0,
+3.5,
+0.6
+],
+"at": [
+15.7,
+-187.2,
+33.7
+],
+"mm3": 2.3
+},
+"Plate N3 legend white (5)": {
+"in": "Other levers (not in this desk)",
+"size": [
+3.0,
+3.5,
+0.6
+],
+"at": [
+11.4,
+-236.4,
+33.7
+],
+"mm3": 3.5
+},
+"Plate N3 legend white (6)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.0,
+3.5,
+0.6
+],
+"at": [
+10.8,
+-252.8,
+33.7
+],
+"mm3": 2.3
+},
+"Plate N4 Elf drive": {
+"in": "Other levers (not in this desk)",
+"size": [
+26.6,
+77.6,
+2.2
+],
+"at": [
+80.0,
+-220.0,
+32.9
+],
+"mm3": 4326.9
+},
+"Plate N4 legend red": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+5.4,
+0.6
+],
+"at": [
+70.0,
+-250.4,
+33.7
+],
+"mm3": 14.6
+},
+"Plate N4 legend white": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+70.0,
+-187.2,
+33.7
+],
+"mm3": 2.2
+},
+"Plate N4 legend white (10)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+0.4,
+0.6
+],
+"at": [
+77.8,
+-201.6,
+33.7
+],
+"mm3": 0.6
+},
+"Plate N4 legend white (11)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.4,
+3.5,
+0.6
+],
+"at": [
+82.2,
+-200.6,
+33.7
+],
+"mm3": 3.1
+},
+"Plate N4 legend white (12)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+0.4,
+0.6
+],
+"at": [
+85.1,
+-201.1,
+33.7
+],
+"mm3": 0.6
+},
+"Plate N4 legend white (13)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.2,
+3.5,
+0.6
+],
+"at": [
+75.1,
+-210.6,
+33.7
+],
+"mm3": 2.0
+},
+"Plate N4 legend white (14)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+0.4,
+0.6
+],
+"at": [
+77.8,
+-211.2,
+33.7
+],
+"mm3": 0.6
+},
+"Plate N4 legend white (15)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.4,
+3.5,
+0.6
+],
+"at": [
+82.2,
+-210.6,
+33.7
+],
+"mm3": 3.1
+},
+"Plate N4 legend white (16)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+0.4,
+0.6
+],
+"at": [
+85.1,
+-210.7,
+33.7
+],
+"mm3": 0.6
+},
+"Plate N4 legend white (17)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+0.4,
+0.6
+],
+"at": [
+85.1,
+-211.6,
+33.7
+],
+"mm3": 0.6
+},
+"Plate N4 legend white (18)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.4,
+3.5,
+0.6
+],
+"at": [
+75.2,
+-219.4,
+33.7
+],
+"mm3": 3.1
+},
+"Plate N4 legend white (19)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+2.5,
+0.6
+],
+"at": [
+78.1,
+-219.9,
+33.7
+],
+"mm3": 1.0
+},
+"Plate N4 legend white (2)": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+70.0,
+-200.6,
+33.7
+],
+"mm3": 2.2
+},
+"Plate N4 legend white (20)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.4,
+3.5,
+0.6
+],
+"at": [
+75.2,
+-228.0,
+33.7
+],
+"mm3": 3.1
+},
+"Plate N4 legend white (21)": {
+"in": "Other levers (not in this desk)",
+"size": [
+3.5,
+2.5,
+0.6
+],
+"at": [
+78.8,
+-228.5,
+33.7
+],
+"mm3": 2.7
+},
+"Plate N4 legend white (22)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.0,
+2.5,
+0.6
+],
+"at": [
+82.0,
+-228.5,
+33.7
+],
+"mm3": 1.9
+},
+"Plate N4 legend white (23)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.2,
+2.5,
+0.6
+],
+"at": [
+84.6,
+-228.5,
+33.7
+],
+"mm3": 1.6
+},
+"Plate N4 legend white (24)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.2,
+3.5,
+0.6
+],
+"at": [
+75.1,
+-250.4,
+33.7
+],
+"mm3": 2.5
+},
+"Plate N4 legend white (25)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.4,
+3.5,
+0.6
+],
+"at": [
+78.0,
+-250.4,
+33.7
+],
+"mm3": 3.1
+},
+"Plate N4 legend white (3)": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+70.0,
+-210.6,
+33.7
+],
+"mm3": 2.2
+},
+"Plate N4 legend white (4)": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+70.0,
+-219.3,
+33.7
+],
+"mm3": 2.2
+},
+"Plate N4 legend white (5)": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+70.0,
+-228.0,
+33.7
+],
+"mm3": 2.2
+},
+"Plate N4 legend white (6)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.2,
+3.5,
+0.6
+],
+"at": [
+75.1,
+-187.2,
+33.7
+],
+"mm3": 2.0
+},
+"Plate N4 legend white (7)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+2.5,
+0.6
+],
+"at": [
+77.8,
+-187.7,
+33.7
+],
+"mm3": 1.0
+},
+"Plate N4 legend white (8)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.2,
+3.5,
+0.6
+],
+"at": [
+75.1,
+-200.6,
+33.7
+],
+"mm3": 2.0
+},
+"Plate N4 legend white (9)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+0.4,
+0.6
+],
+"at": [
+77.8,
+-200.6,
+33.7
+],
+"mm3": 0.6
+},
+"Plate N5 Traxx drive": {
+"in": "Other levers (not in this desk)",
+"size": [
+26.6,
+77.6,
+2.2
+],
+"at": [
+-48.0,
+-306.0,
+32.9
+],
+"mm3": 3412.3
+},
+"Plate N5 legend blue": {
+"in": "Other levers (not in this desk)",
+"size": [
+24.6,
+36.2,
+0.6
+],
+"at": [
+-48.0,
+-286.6,
+33.7
+],
+"mm3": 512.3
+},
+"Plate N5 legend blue (2)": {
+"in": "Other levers (not in this desk)",
+"size": [
+1.0,
+0.6,
+0.6
+],
+"at": [
+-50.7,
+-274.2,
+33.7
+],
+"mm3": 0.3
+},
+"Plate N5 legend blue (3)": {
+"in": "Other levers (not in this desk)",
+"size": [
+1.0,
+1.5,
+0.6
+],
+"at": [
+-55.1,
+-293.5,
+33.7
+],
+"mm3": 0.8
+},
+"Plate N5 legend white": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.4,
+3.5,
+0.6
+],
+"at": [
+-57.4,
+-273.2,
+33.7
+],
+"mm3": 1.6
+},
+"Plate N5 legend white (10)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.1,
+2.5,
+0.6
+],
+"at": [
+-50.0,
+-293.5,
+33.7
+],
+"mm3": 1.7
+},
+"Plate N5 legend white (11)": {
+"in": "Other levers (not in this desk)",
+"size": [
+1.1,
+3.2,
+0.6
+],
+"at": [
+-48.0,
+-293.2,
+33.7
+],
+"mm3": 1.2
+},
+"Plate N5 legend white (12)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.4,
+3.5,
+0.6
+],
+"at": [
+-57.4,
+-301.1,
+33.7
+],
+"mm3": 1.6
+},
+"Plate N5 legend white (13)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+0.4,
+0.6
+],
+"at": [
+-54.6,
+-301.6,
+33.7
+],
+"mm3": 0.6
+},
+"Plate N5 legend white (14)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.0,
+3.5,
+0.6
+],
+"at": [
+-57.4,
+-308.9,
+33.7
+],
+"mm3": 2.3
+},
+"Plate N5 legend white (2)": {
+"in": "Other levers (not in this desk)",
+"size": [
+3.5,
+2.5,
+0.6
+],
+"at": [
+-54.0,
+-273.7,
+33.7
+],
+"mm3": 2.7
+},
+"Plate N5 legend white (3)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.0,
+2.5,
+0.6
+],
+"at": [
+-50.7,
+-273.7,
+33.7
+],
+"mm3": 1.9
+},
+"Plate N5 legend white (4)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.2,
+2.5,
+0.6
+],
+"at": [
+-48.1,
+-273.7,
+33.7
+],
+"mm3": 1.6
+},
+"Plate N5 legend white (5)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.4,
+3.5,
+0.6
+],
+"at": [
+-57.4,
+-284.4,
+33.7
+],
+"mm3": 1.6
+},
+"Plate N5 legend white (6)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+2.5,
+0.6
+],
+"at": [
+-54.6,
+-284.9,
+33.7
+],
+"mm3": 1.0
+},
+"Plate N5 legend white (7)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.0,
+2.5,
+0.6
+],
+"at": [
+-57.5,
+-293.5,
+33.7
+],
+"mm3": 1.4
+},
+"Plate N5 legend white (8)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.0,
+2.5,
+0.6
+],
+"at": [
+-55.1,
+-293.5,
+33.7
+],
+"mm3": 1.8
+},
+"Plate N5 legend white (9)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.0,
+2.5,
+0.6
+],
+"at": [
+-52.5,
+-293.5,
+33.7
+],
+"mm3": 1.7
+},
+"Plate N5 legend yellow": {
+"in": "Other levers (not in this desk)",
+"size": [
+24.6,
+30.4,
+0.6
+],
+"at": [
+-48.0,
+-328.3,
+33.7
+],
+"mm3": 433.1
+},
+"Plate N5 legend yellow (2)": {
+"in": "Other levers (not in this desk)",
+"size": [
+1.0,
+1.5,
+0.6
+],
+"at": [
+-55.1,
+-327.7,
+33.7
+],
+"mm3": 0.8
+},
+"Plate N6 Traxx cruise control": {
+"in": "Other levers (not in this desk)",
+"size": [
+26.6,
+77.6,
+2.2
+],
+"at": [
+16.0,
+-306.0,
+32.9
+],
+"mm3": 4349.5
+},
+"Plate N6 legend white": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+5.9,
+-273.2,
+33.7
+],
+"mm3": 2.2
+},
+"Plate N6 legend white (10)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.7,
+3.5,
+0.6
+],
+"at": [
+11.0,
+-292.3,
+33.7
+],
+"mm3": 2.0
+},
+"Plate N6 legend white (11)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+2.5,
+0.6
+],
+"at": [
+13.9,
+-292.8,
+33.7
+],
+"mm3": 1.0
+},
+"Plate N6 legend white (12)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.0,
+2.5,
+0.6
+],
+"at": [
+10.7,
+-306.5,
+33.7
+],
+"mm3": 1.4
+},
+"Plate N6 legend white (13)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.0,
+2.5,
+0.6
+],
+"at": [
+13.1,
+-306.5,
+33.7
+],
+"mm3": 1.8
+},
+"Plate N6 legend white (14)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.0,
+2.5,
+0.6
+],
+"at": [
+15.7,
+-306.5,
+33.7
+],
+"mm3": 1.7
+},
+"Plate N6 legend white (15)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.1,
+2.5,
+0.6
+],
+"at": [
+18.2,
+-306.5,
+33.7
+],
+"mm3": 1.7
+},
+"Plate N6 legend white (16)": {
+"in": "Other levers (not in this desk)",
+"size": [
+1.1,
+3.2,
+0.6
+],
+"at": [
+20.2,
+-306.1,
+33.7
+],
+"mm3": 1.2
+},
+"Plate N6 legend white (17)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.7,
+3.5,
+0.6
+],
+"at": [
+11.0,
+-319.8,
+33.7
+],
+"mm3": 2.0
+},
+"Plate N6 legend white (18)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+0.4,
+0.6
+],
+"at": [
+13.9,
+-320.3,
+33.7
+],
+"mm3": 0.6
+},
+"Plate N6 legend white (19)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.0,
+3.5,
+0.6
+],
+"at": [
+10.8,
+-338.8,
+33.7
+],
+"mm3": 2.3
+},
+"Plate N6 legend white (2)": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+5.9,
+-292.3,
+33.7
+],
+"mm3": 2.2
+},
+"Plate N6 legend white (3)": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+5.9,
+-306.0,
+33.7
+],
+"mm3": 2.2
+},
+"Plate N6 legend white (4)": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+5.9,
+-319.7,
+33.7
+],
+"mm3": 2.2
+},
+"Plate N6 legend white (5)": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+0.8,
+0.6
+],
+"at": [
+5.9,
+-338.8,
+33.7
+],
+"mm3": 2.2
+},
+"Plate N6 legend white (6)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.7,
+3.5,
+0.6
+],
+"at": [
+11.0,
+-273.2,
+33.7
+],
+"mm3": 2.0
+},
+"Plate N6 legend white (7)": {
+"in": "Other levers (not in this desk)",
+"size": [
+3.5,
+2.5,
+0.6
+],
+"at": [
+14.5,
+-273.7,
+33.7
+],
+"mm3": 2.7
+},
+"Plate N6 legend white (8)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.0,
+2.5,
+0.6
+],
+"at": [
+17.8,
+-273.7,
+33.7
+],
+"mm3": 1.9
+},
+"Plate N6 legend white (9)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.2,
+2.5,
+0.6
+],
+"at": [
+20.4,
+-273.7,
+33.7
+],
+"mm3": 1.6
+},
+"Plate N7 Impuls train brake": {
+"in": "Brake kit/Panel N7",
+"size": [
+26.6,
+77.6,
+2.2
+],
+"at": [
+217.0,
+-16.0,
+32.9
+],
+"mm3": 4328.6
+},
+"Plate N9 Dragon cruise control": {
+"in": "Other levers (not in this desk)",
+"size": [
+26.6,
+77.6,
+2.2
+],
+"at": [
+-16.0,
+-220.0,
+32.9
+],
+"mm3": 4304.1
+},
+"Plate N9 legend white": {
+"in": "Other levers (not in this desk)",
+"size": [
+4.5,
+65.8,
+0.6
+],
+"at": [
+-26.1,
+-220.3,
+33.7
+],
+"mm3": 44.0
+},
+"Plate N9 legend white (10)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.0,
+3.5,
+0.6
+],
+"at": [
+-18.8,
+-220.0,
+33.7
+],
+"mm3": 2.3
+},
+"Plate N9 legend white (11)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.1,
+3.5,
+0.6
+],
+"at": [
+-21.2,
+-211.2,
+33.7
+],
+"mm3": 2.6
+},
+"Plate N9 legend white (12)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.0,
+3.5,
+0.6
+],
+"at": [
+-18.8,
+-211.2,
+33.7
+],
+"mm3": 2.3
+},
+"Plate N9 legend white (13)": {
+"in": "Other levers (not in this desk)",
+"size": [
+1.0,
+3.5,
+0.6
+],
+"at": [
+-21.5,
+-201.2,
+33.7
+],
+"mm3": 1.2
+},
+"Plate N9 legend white (14)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.0,
+3.5,
+0.6
+],
+"at": [
+-18.8,
+-201.2,
+33.7
+],
+"mm3": 2.3
+},
+"Plate N9 legend white (15)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.0,
+3.5,
+0.6
+],
+"at": [
+-16.3,
+-201.2,
+33.7
+],
+"mm3": 2.3
+},
+"Plate N9 legend white (16)": {
+"in": "Other levers (not in this desk)",
+"size": [
+1.0,
+3.5,
+0.6
+],
+"at": [
+-21.5,
+-187.9,
+33.7
+],
+"mm3": 1.2
+},
+"Plate N9 legend white (17)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.0,
+3.5,
+0.6
+],
+"at": [
+-18.8,
+-187.8,
+33.7
+],
+"mm3": 2.0
+},
+"Plate N9 legend white (18)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.0,
+3.5,
+0.6
+],
+"at": [
+-16.3,
+-187.9,
+33.7
+],
+"mm3": 2.3
+},
+"Plate N9 legend white (2)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.5,
+3.5,
+0.6
+],
+"at": [
+-20.9,
+-252.8,
+33.7
+],
+"mm3": 2.6
+},
+"Plate N9 legend white (3)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.2,
+3.5,
+0.6
+],
+"at": [
+-17.9,
+-252.8,
+33.7
+],
+"mm3": 2.0
+},
+"Plate N9 legend white (4)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.2,
+3.5,
+0.6
+],
+"at": [
+-15.1,
+-252.8,
+33.7
+],
+"mm3": 2.0
+},
+"Plate N9 legend white (5)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.0,
+3.5,
+0.6
+],
+"at": [
+-21.3,
+-238.8,
+33.7
+],
+"mm3": 2.0
+},
+"Plate N9 legend white (6)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.0,
+3.5,
+0.6
+],
+"at": [
+-18.8,
+-238.8,
+33.7
+],
+"mm3": 2.3
+},
+"Plate N9 legend white (7)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.2,
+3.5,
+0.6
+],
+"at": [
+-21.2,
+-228.8,
+33.7
+],
+"mm3": 1.9
+},
+"Plate N9 legend white (8)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.0,
+3.5,
+0.6
+],
+"at": [
+-18.8,
+-228.8,
+33.7
+],
+"mm3": 2.3
+},
+"Plate N9 legend white (9)": {
+"in": "Other levers (not in this desk)",
+"size": [
+2.0,
+3.5,
+0.6
+],
+"at": [
+-21.2,
+-220.0,
+33.7
+],
+"mm3": 2.0
 },
 "Pulley 2GT 16": {
 "in": "Drive kit/Motor drive/Pulley 2GT 16",

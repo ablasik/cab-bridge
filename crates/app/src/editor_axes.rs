@@ -125,6 +125,7 @@ fn apply(axis: &mut AxisMapping, preset: &Preset) {
     // The others belong to the old range.
     (axis.neutral, axis.off_below) = (preset.neutral, None);
     axis.step_values.clear();
+    axis.plate = Some(String::new());
 }
 
 fn new_axis(index: u8) -> AxisMapping {
@@ -141,6 +142,7 @@ fn new_axis(index: u8) -> AxisMapping {
         step_values: Vec::new(),
         neutral: None,
         off_below: None,
+        plate: None,
         manipulator_type: ManipulatorType::Universal,
     }
 }
@@ -275,13 +277,32 @@ fn fields(ui: &mut Ui, axis: &mut AxisMapping) {
                 optional(ui, &mut axis.off_below, tr("None"));
             });
         }
+        plate_row(left, axis);
     });
     kit::checkbox(ui, tr("Inverted"), &mut axis.inverted);
+}
+
+fn plate_row(ui: &mut Ui, axis: &mut AxisMapping) {
+    let mut plate = axis.plate.clone().unwrap_or_default();
+    let field = kit::row(ui, tr("Scale plate"), |ui| {
+        text(ui, &mut plate, &example("N2"), None)
+    });
+    if field.changed() {
+        axis.plate = Some(plate.trim().to_uppercase());
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_preset_takes_the_plate_of_the_old_lever_out() {
+        let mut axis = new_axis(0);
+        axis.plate = Some("N2".into());
+        apply(&mut axis, &PRESETS[0]);
+        assert_eq!(axis.plate.as_deref(), Some(""));
+    }
 
     /// The drive lever of a desk rests in the middle.
     #[test]

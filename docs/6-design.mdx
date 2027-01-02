@@ -19,12 +19,18 @@ Read this before you change something.
 - **What a hand turns or pushes is held by the panel**, with a nut or screws, never by solder joints.
 - **Every screw must be reachable** with a hand and a tool in the order of assembly. Sub-assemblies are built on the bench.
 - **No sharp inner corners** in printed parts, except in seats that a bought part fills to the corner. A sharp corner weakens the print.
+- **No sharp edge where a hand or a finger goes.** Every outer edge of a panel, a plate, a pocket or a notch is rounded by 0.8 mm like the seams of the desk (`lp_seam_r`), also the edges that are only felt, such as the lower edge of a plate that is lifted out.
 - **Equal features are patterns**, sizes are parameters. Symmetry comes before printing without supports.
 - **One part, one file, one timeline.** The desk only links the parts.
 - **Print files are STEP**, so roundings are printed as arcs.
 - Bought parts are genuine, in production and the best for the job. The part decides, not the shop. If two parts are equal, buy from as few shops as possible.
 - Letters need strokes of 0.42 mm or more for a 0.4 mm nozzle.
-- Panel legends use DIN Alternate Bold with 0.10 mm extra letter spacing. Capital heights are 3.5 mm on N1 and N7, 4.1 mm on N8 and the optional scales, and 4.5 mm on the three upper plates. Percentage labels on N2 and N3 use 1.4 times the scale height for the small loops. Keep the 0.6 mm inlays flush with the face and print them in separate colours. Editing the text requires the font. Printing the STEP solids does not.
+- Panel legends use DIN Alternate Bold with 0.10 mm extra letter spacing. Capital heights are 3.5 mm on all scale plates, 4.1 mm on N8 and 4.5 mm on both button plates. Keep the 0.6 mm inlays flush with the face and print them in separate colours. Editing the text requires the font. Printing the STEP solids does not.
+
+- **The scale of a lever is a plate of its own, held only by magnets.** Another vehicle needs another plate, never another panel. All plates have one size, 26.6 × 77.6 × 2.2 mm, and lie level with the panel in a pocket with 0.2 mm of play at each side. A notch at the driver's end takes the fingernail. Number and vehicle stand on the back.
+- **Magnets are closed in by the print,** two of 5 × 1 mm in every panel and every plate, with 0.4 mm of plastic over them. None is glued, none can come loose.
+- **A pocket never thins the floor that carries a load.** The lugs that hold the lever hang under the pocket of the scale plate, so the panel is 2.2 mm thicker there, on both sides alike. The thicker floor is level with the inner faces of the lugs, and all its corners and roots are round.
+- A mark stands where the pointer of the lever is: 34 mm × tan(angle) from the axis. The angles are those of the feel, never an even scale that only looks right. Plates of drive levers have their marks on the left, those of brake levers on the right.
 
 ## Housing
 
@@ -84,7 +90,9 @@ The strongest detent needs 3.8 N. On a normal table the desk stands the 12 N wit
 - The alerter is a button on the panel. A raised yellow ring round it lets the thumb find it without a look, no other button has one. The nut of the button holds the ring. The desk needs nothing outside its housing, no pedal and no other add-on.
 - Control panel, front row nearest to the hand: CZUWAK/SHP, SYRENA 1, SYRENA 2, PIASEK. Middle row: ETCS, DRZWI L, ZAMKNIJ, DRZWI P. Back row: HAM. SPR., ODBL. HAM., TEMPOMAT, MANEWRY.
 - One function has one button: the same button switches it on and off.
-- Every knob has its name on the plate, ŚWIATŁA and MENU. The name below a knob keeps 4.4 mm from it, because, seen from the seat, the knob hides the plate right under it.
+- **The knobs are the upper and the lower one, without a name on the plate, a fixed job or a fixed colour.** What a knob does is a matter of the software and the vehicle, so a name for its job would soon be wrong. Every text, body and file names them by their place.
+- **The knobs are black, and only a small dot in the middle of the top has a colour.** A whole knob in colour looks like a toy. Everyone picks the two colours of the dots, those in the model are only an example. The dot is in the middle because the knobs turn without an end: a mark at the side would point at nothing.
+- The knobs are printed (`knobs.sc`), 15 mm wide and 16 mm high with 16 rounded flutes. The dot is 2 mm wide.
 - Direction (TYŁ, 0, PRZÓD) and start (KABINA, PANTO, WS) sit on the raised rear of the lever modules, because they are hardly used while driving. KABINA, PANTO and WS stand in the order of starting the vehicle.
 - KABINA switches the cab on and off, PANTO raises and lowers the pantographs, both by turns. Cab B, multiple traction and a single pantograph are on the display.
 - Buttons are ONPOW GQ16 with a lit ring, 16 mm. The ring of WS stays dark on the Impuls 2; the game does not report its state. The game does not report the cab, the pantographs and the cruise control either: the rings of KABINA, PANTO and TEMPOMAT show what the desk sent last.
@@ -164,11 +172,11 @@ still a guess. "Away" is away from the driver.
 | Dragon 2, drive and electric brake   | 100 % (T), 0 %, OFF, 0 %, 100 % (B)                                                                                                   | stepless wedges                                                                                                      | game cab in SimRail                                                                                                                                                                                            | S6, plate N2                                                                         |
 | Pendolino ED250, drive               | 100 %, M, 0                                                                                                                           | stepless M to 100 %; 0 to M is about a fifth of the travel                                                           | photo of a real desk, [transportszynowy.pl](https://transportszynowy.pl/kolej/galeriaezted250)                                                                                                                 | S7, plate N3                                                                         |
 | Elf EN76/EN96, drive and brake       | "Jazda", then symbols: more power, hold, power or brake release, more brake, emergency (red); "Hamowanie"                             | positions, not stepless                                                                                              | game cab, [SimRail wiki FR](https://simrail-wiki.fr/fr/Trains/EN76); meaning from [SimRail fields](8-simrail.mdx)                                                                                              | S8, plate N4. The plate has short letters (F power, B brake) in place of the symbols |
-| Elf EN76/EN96, local brake           | "Luzowanie", -, x, +, full brake symbol; "Hamowanie"                                                                                  | the two next to the middle spring back                                                                               | same                                                                                                                                                                                                           | S2, plate N11 missing                                                                |
+| Elf EN76/EN96, local brake           | "Luzowanie", -, x, +, full brake symbol; "Hamowanie"                                                                                  | the two next to the middle spring back                                                                               | same                                                                                                                                                                                                           | S10 for the six positions of the profile, plate N11                                  |
 | Traxx E186, drive and electric brake | blue: Tmax, T+, const, T-; 0; yellow: three brake marks, the middle one const                                                         | Tmax, both const and 0 hold, the others spring back                                                                  | game cab, [SimRail Wiki](https://wiki.simrail.cz/Electric_locomotive_E186_Traxx); values from [SimRail fields](8-simrail.mdx)                                                                                  | S5, plate N5                                                                         |
 | Traxx E186, cruise control           | Vmax, V+, const, V-, 0                                                                                                                | Vmax, const and 0 hold, V+ and V- spring back                                                                        | same, and the game [handle picture](https://wiki.simrail.cz/subdom/wiki/images/8/88/Descriptions_of_Handles_for_TRAXX.png)                                                                                     | S9, plate N6                                                                         |
-| Traxx E186, train brake              | fill, drive, decrease, maintain, increase, emergency (game labels)                                                                    | drive, maintain and emergency hold, fill springs back to drive, decrease and increase spring back to maintain (game) | game [handle picture](https://wiki.simrail.cz/subdom/wiki/images/8/88/Descriptions_of_Handles_for_TRAXX.png); values from [SimRail fields](8-simrail.mdx)                                                      | S10 (fill holds there), own plate missing                                            |
-| Traxx E186, local brake              | drive (release), decrease, maintain, increase, full brake (game labels)                                                               | drive, maintain and full brake hold, decrease and increase spring back to maintain (game)                            | game [handle picture](https://wiki.simrail.cz/subdom/wiki/images/8/88/Descriptions_of_Handles_for_TRAXX.png); [MaSzyna code](https://github.com/MaSzyna-EU07/maszyna/pull/1004) that cites the driver's manual | S2, plate N11 missing                                                                |
+| Traxx E186, train brake              | fill, drive, decrease, maintain, increase, emergency (game labels)                                                                    | drive, maintain and emergency hold, fill springs back to drive, decrease and increase spring back to maintain (game) | game [handle picture](https://wiki.simrail.cz/subdom/wiki/images/8/88/Descriptions_of_Handles_for_TRAXX.png); values from [SimRail fields](8-simrail.mdx)                                                      | S10 (fill holds there), plate N17                                                    |
+| Traxx E186, local brake              | drive (release), decrease, maintain, increase, full brake (game labels)                                                               | drive, maintain and full brake hold, decrease and increase spring back to maintain (game)                            | game [handle picture](https://wiki.simrail.cz/subdom/wiki/images/8/88/Descriptions_of_Handles_for_TRAXX.png); [MaSzyna code](https://github.com/MaSzyna-EU07/maszyna/pull/1004) that cites the driver's manual | S2, no plate yet                                                                     |
 | EU07/EP08, brake valve               | 7 positions on the real FV4a (cut-off, charging, driving, initial braking, full service, full supplementary, emergency), 9 in SimRail | detents                                                                                                              | [transportszynowy.pl](https://www.transportszynowy.pl/Kolej/lokehamowanie), [SimRail fields](8-simrail.mdx)                                                                                                    | S3 follows SimRail                                                                   |
 
 On trains the Impuls drive lever stays at the power it was left at. Only trams have the spring that brings it back to 0 (a member of the SimRail Discord, 2026-12-31). So S1 has no spring-back. The manual of the controller Schaltbau S334 C36 says its lever returns by itself from every position, at least to neutral, at most to full braking Bmax, and the arrow "return motion" in its drawing shows that. The manual does not say whether this version is for a train or a tram.
@@ -208,9 +216,27 @@ On the Pendolino the resting place 0 is a light braking, and driving is RP. This
 
 The line of every feel, with its angles and forces point by point, is in `crates/firmware/src/feels.rs`.
 
+### Scale plates
+
+N1 and N7 are in the files of their panels, the others in `part-files/other-levers.sc`. Labels are English, as in the game. Angles count from the middle, positive away from the driver.
+
+| Vehicle            | Drive        | Brake                         | Cruise control |
+| ------------------ | ------------ | ----------------------------- | -------------- |
+| Impuls             | N1           | N7                            |                |
+| Dragon 2           | N2           | N10                           | N9             |
+| Pendolino          | N3           | N18                           |                |
+| Elf                | N4           | N11, local brake              |                |
+| Traxx E186, BR 285 | N5           | N17, all yellow as in the cab | N6, E186 only  |
+| EN57               | N12          | N13                           |                |
+| ČD 163             | N14          | N19                           |                |
+| EU07, EP08         | N15, 0 to 43 | N20                           |                |
+| ET22               | N16, 0 to 48 | N20                           |                |
+
+The scales of N12, N14, N15 and N16 use the whole travel: [Old locomotives](#old-locomotives). On N15 and N16 the long marks with a letter are the positions without resistors: S series, SR series and parallel, R parallel.
+
 ### Levers that are not drawn yet
 
-What is known about these levers, each fact with its source. What no source gives is marked **GUESS**. "Away" is away from the driver; lever angle 0 is the middle, negative angles are away, positive towards the driver.
+What is known about these levers, each fact with its source. What no source gives is marked **GUESS**. "Away" is away from the driver; lever angle 0 is the middle, positive angles are away, negative towards the driver.
 
 These levers need no parts of their own: the motor makes the feel, so a new lever is a table in `feels.rs`, a grip and a plate.
 
@@ -222,10 +248,10 @@ These levers need no parts of their own: the motor makes the feel, so a new leve
 - **Name in the cab:** "Commande du frein indirect", in the middle of the desk next to the AFB lever and the drive/brake switch: [SimRail wiki FR](https://simrail-wiki.fr/fr/Trains/ET25). The pneumatic brake is Knorr-Bremse: [transportszynowy.pl](https://www.transportszynowy.pl/Kolej/e6acta-d).
 - **Direction:** a guide says to release by holding the pneumatic brake switch forward, the most forward setting charges the pipe faster: [Steam guide](https://steamcommunity.com/sharedfiles/filedetails/?id=3038535766). So fill is away from the driver, as on the Traxx. The cold-start text says to hold the brake in "reduce braking force" until the force is 0 %: [SimRail wiki CZ](https://wiki.simrail.cz/Electric_locomotive_ET25).
 - **Hold and spring back:** no source for the Dragon itself. The wiki says its drive and control are similar to the Traxx MS2 ([SimRail wiki FR](https://simrail-wiki.fr/fr/Trains/ET25)) and the Dragon fields are the Traxx service brake fields without "drive". On the Traxx the game shows fill, decrease and increase springing back, and maintain and emergency holding: [handle picture](https://wiki.simrail.cz/subdom/wiki/images/8/88/Descriptions_of_Handles_for_TRAXX.png) on [the Traxx page](https://wiki.simrail.cz/Electric_locomotive_E186_Traxx), seen in the picture. **GUESS:** the Dragon copies that. Fill has no neighbour that holds (the Traxx has "drive" next to it), so it springs back through decrease to maintain.
-- **Angles:** −40°, −20°, 0°, +20°, +40° (**GUESS**, as everywhere: no source gives a travel in degrees). Fill and emergency at the ends, the other three evenly between them.
+- **Angles:** +40°, +20°, 0°, −20°, −40° (**GUESS**, as everywhere: no source gives a travel in degrees). Fill and emergency at the ends, the other three evenly between them.
 - **Grip:** G2 ball. The game cab picture ([ET25 wiki, numbered buttons](https://wiki.simrail.cz/subdom/wiki/images/8/8b/et25_tlacitka2.jpg)) shows the service brake (35) as a tall slim stem with a rounded oval black knob in a curved slot with about five marks, near G2 (seen in the picture, size not known).
 - **Feel:** not written yet.
-- **Plate N10:** from away: FILL (or the symbol), decrease, maintain, increase, EB (red). Legends on the desk of the game: fill, decrease, maintain, increase, emergency.
+- **Plate N10:** from away: FILL, B− (two positions in a bracket), B=, B+, EB (red), at the angles of S10. Legends on the desk of the game: fill, decrease, maintain, increase, emergency.
 
 #### Dragon 2 (ET25) and Traxx: local brake
 
@@ -234,8 +260,8 @@ These levers need no parts of their own: the motor makes the feel, so a new leve
 - **Dragon: GUESS** that it is the same lever as the Traxx (same values, same desk family).
 - **Elf:** the table above says the two next to the middle spring back; that is the same pattern.
 - **Grip: open,** G1 cone or G2 ball. In the same cab picture ([wiki](https://wiki.simrail.cz/subdom/wiki/images/8/8b/et25_tlacitka2.jpg), number 8) the local brake is a short stick in a ribbed rubber boot with a black cylindrical flat-topped knob, the nearest of our grips is the cone (seen in the picture, size not known). Dragon and Traxx use different knobs, the segment is the same.
-- **Feel:** S2.
-- **Plate N11:** release, decrease, maintain, increase, full brake. Dragon, Traxx and Elf use different legends (Elf: "Luzowanie", −, x, +, full brake symbol, "Hamowanie"), the segment is the same.
+- **Feel:** S2 for the Dragon and the Traxx, whose lever has five positions. The profile of the Elf has six, as full release and driving send the same value, so the Elf needs S10: with S2 the lever would hold beside the marks of N11.
+- **Plate N11** (Elf): REL, DRIVE, B−, B=, B+, Bmax, at the angles of S10. Dragon, Traxx and Elf use different legends (Elf: "Luzowanie", −, x, +, full brake symbol, "Hamowanie"), the segment is the same.
 
 #### Dragon 2 (ET25): cruise control
 
@@ -244,7 +270,7 @@ These levers need no parts of their own: the motor makes the feel, so a new leve
 - **Different from the Traxx:** the Traxx cruise control has steps (disabled, decrease, maintain, increase, Vmax); the Dragon field is a number.
 - **Grip:** G2 ball. In the cab picture ([wiki](https://wiki.simrail.cz/subdom/wiki/images/8/8b/et25_tlacitka2.jpg), number 28) the cruise control is a short stem with a ball-like faceted knob in a short curved slot with small legends (too small to read); legends "Vmax, Vmin, OFF" seen in the cab give the order from away to the driver: Vmax, Vmin, OFF.
 - **Feel:** S4. The option `offBelow` of the axis is in the app, profile `dragon2-desk` axis 2.
-- **Plate N9:** Vmax away, Vmin, OFF at the driver end; ticks every 20 km/h from 0 to 120 are a guess (the wiki says 0 to 120 is 0 to 100 % of given force, so km/h is a guess too).
+- **Plate N9:** 120 away, OFF at the driver end; ticks every 20 km/h are a guess (the wiki says 0 to 120 is 0 to 100 % of given force, so km/h is a guess too).
 
 #### EN57 / EN71
 
@@ -257,7 +283,7 @@ These levers need no parts of their own: the motor makes the feel, so a new leve
 - **Angles:** 0 at 42° towards the driver, then every 86/6 = 14.33° to 44° away (**GUESS**, angles). `crates/bridge/tests/levers.rs` checks it with the real `lever.rs` and the real `en57-desk` profile.
 - **Grip:** G3 T, the drive grip of the desk. The real handle is a lever ("dźwigienkowy"); size not found.
 - **Feel:** S11, a detent at every position.
-- **Plate N12:** 0, P, S, R, Bi, Bii, Biii (Steam guide).
+- **Plate N12:** 0, P, S, R, Bi, Bii, Biii (Steam guide), even from −42° at the driver's end to 44° away.
 
 ##### Brake valve (Oerlikon FVel6)
 
@@ -267,7 +293,7 @@ These levers need no parts of their own: the motor makes the feel, so a new leve
 - **Open:** how the game's "2 driving" fits the real order I to VII (the real valve has no position between drive EP and brake EP). The profile keeps the order of the values; the plate must follow the profile.
 - **Grip:** G2 ball, as the other brakes (real handle not found).
 - **Feel:** not written yet, 7 notches and a ramp.
-- **Plate N13:** REL EP, DRIVE EP, DRIVE, BRAKE EP, DRIVE PN, HOLD PN, BRAKE PN, EB (red), from away to the driver.
+- **Plate N13:** REL EP, DRV EP, DRV, BR EP, DRV PN, HLD PN, BR PN, EB (red), from away to the driver, even over the travel.
 
 ### Old locomotives
 
@@ -346,7 +372,7 @@ SolidCraft may write here when its MCP server runs with `--allow-path <this repo
 
 [Bourns PEC11R, rev. 04/26](https://www.bourns.com/docs/product-datasheets/pec11r.pdf), pages 2 and 3, gives 14 mm across the free tabs and 13.2 mm across the **outside edges** of the recommended rectangular openings. With a width of 1.8 mm the centres are 11.4 mm apart. The PCB uses 1.8 × 3.6 mm routed slots at that pitch. Their rounded ends differ from the 1.8 × 2.6 mm nominal rectangles. Check the first board with the actual parts.
 
-The working model `cabbridge-desk.sc` keeps the free tabs of the supplier model so that `cargo tool cad fit` can detect contact outside those two bends. The KiCad STEP uses straight tabs for the mounted part. Both use a cylindrical envelope for the 6 mm, 18-tooth shaft. The [Cliff KM15B drawing](https://www.cliffuk.co.uk/products/knobs/KM15B.pdf) gives a height of 15 mm and a rear recess of 2.4 mm. The check moves the knob through the 0.5 mm switch travel. It does not predict insertion force, tooth engagement or the effect of manufacturing tolerances.
+The working model `cabbridge-desk.sc` keeps the free tabs of the supplier model so that `cargo tool cad fit` can detect contact outside those two bends. The KiCad STEP uses straight tabs for the mounted part. Both use a cylindrical envelope for the 6 mm, 18-tooth shaft. The printed knob has 13 × 2.4 mm of room for the nut and a bore of 6.1 mm, `knob_bore`. The check moves the knob through the 0.5 mm switch travel. It does not predict how tight the knob sits, tooth engagement or the effect of manufacturing tolerances.
 
 ### Print files
 

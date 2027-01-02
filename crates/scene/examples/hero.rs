@@ -3,7 +3,7 @@
 //! `cargo run --release -p cab-bridge-scene --example hero -- out.png screen.rgba`
 //!
 //! The second file has the pixels of the screen, 480 × 320 as RGBA. A test of the app paints that page:
-//! `PICTURES=folder cargo test -p cab-bridge-app every_face`, then lcd-driving.png.
+//! `PICTURES=folder cargo test -p cab-bridge-app every_face`, then lcd-list.png.
 
 use std::sync::Arc;
 
@@ -26,6 +26,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     });
     desk.set_pose(&Pose {
         levers: [-24.0, 8.0],
+        plates: ["N1", "N7"].map(|n| Some(n.to_owned())),
         lights: vec![
             light(63, Rgb::WHITE),
             light(6, Rgb::hex(0xff_b5_2e)),

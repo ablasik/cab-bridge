@@ -1,7 +1,7 @@
 {
     "$schema": "schema/publish.json",
     "replace": {
-        "bodies": ["Encoder lights", "Encoder menu"],
+        "bodies": ["Encoder upper", "Encoder lower"],
         "axis_of": "nut",
         "lean": 57,
         "material": "Moulded plastic black",

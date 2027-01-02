@@ -102,6 +102,15 @@ fn printed(name: &str) -> bool {
     let kind = name.split('_').next().unwrap_or(name);
     matches!(
         kind,
-        "alerter" | "black" | "ink" | "navy" | "red" | "brake" | "drive"
+        "alerter"
+            | "black"
+            | "ink"
+            | "navy"
+            | "red"
+            | "brake"
+            | "drive"
+            | "brakePlate"
+            | "drivePlate"
+            | "knob"
     )
 }

@@ -1,7 +1,7 @@
 {
 "housing-x2": {
 "g": 333.3,
-"min": 475,
+"min": 474,
 "warn": [],
 "brim": 4,
 "support": false,
@@ -19,7 +19,7 @@
 },
 "control-housing": {
 "g": 442.2,
-"min": 638,
+"min": 637,
 "warn": [],
 "brim": 4,
 "support": false,
@@ -37,7 +37,7 @@
 },
 "control-top": {
 "g": 96.6,
-"min": 187,
+"min": 189,
 "warn": [],
 "brim": 4,
 "support": true,
@@ -147,7 +147,7 @@
 },
 "grip-g3-t": {
 "g": 38.7,
-"min": 64,
+"min": 65,
 "warn": [],
 "brim": 4,
 "support": true,
@@ -182,21 +182,192 @@
 "solid": true
 },
 "panel-n1-impuls-drive": {
-"g": 32.8,
-"min": 56,
+"g": 38.2,
+"min": 69,
 "warn": [],
 "brim": 0,
-"support": false,
+"support": true,
 "part": "Panel N1 Impuls drive",
 "solid": true
 },
 "panel-n7-train-brake": {
-"g": 32.8,
-"min": 56,
+"g": 38.2,
+"min": 69,
+"warn": [],
+"brim": 0,
+"support": true,
+"part": "Panel N7 train brake",
+"solid": true
+},
+"plate-n1-impuls-drive": {
+"g": 5.0,
+"min": 9,
 "warn": [],
 "brim": 0,
 "support": false,
-"part": "Panel N7 train brake",
+"part": "Plate N1 Impuls drive",
+"solid": true
+},
+"plate-n7-impuls-train-brake": {
+"g": 5.0,
+"min": 9,
+"warn": [],
+"brim": 0,
+"support": false,
+"part": "Plate N7 Impuls train brake",
+"solid": true
+},
+"plate-n2-dragon-drive": {
+"g": 5.0,
+"min": 9,
+"warn": [],
+"brim": 0,
+"support": false,
+"part": "Plate N2 Dragon drive",
+"solid": true
+},
+"plate-n3-pendolino-drive": {
+"g": 5.0,
+"min": 9,
+"warn": [],
+"brim": 0,
+"support": false,
+"part": "Plate N3 Pendolino drive",
+"solid": true
+},
+"plate-n4-elf-drive": {
+"g": 5.0,
+"min": 9,
+"warn": [],
+"brim": 0,
+"support": false,
+"part": "Plate N4 Elf drive",
+"solid": true
+},
+"plate-n5-traxx-drive": {
+"g": 5.0,
+"min": 9,
+"warn": [],
+"brim": 0,
+"support": false,
+"part": "Plate N5 Traxx drive",
+"solid": true
+},
+"plate-n6-traxx-cruise-control": {
+"g": 5.0,
+"min": 9,
+"warn": [],
+"brim": 0,
+"support": false,
+"part": "Plate N6 Traxx cruise control",
+"solid": true
+},
+"plate-n9-dragon-cruise-control": {
+"g": 5.0,
+"min": 9,
+"warn": [],
+"brim": 0,
+"support": false,
+"part": "Plate N9 Dragon cruise control",
+"solid": true
+},
+"plate-n10-dragon-train-brake": {
+"g": 5.0,
+"min": 9,
+"warn": [],
+"brim": 0,
+"support": false,
+"part": "Plate N10 Dragon train brake",
+"solid": true
+},
+"plate-n11-elf-local-brake": {
+"g": 5.0,
+"min": 9,
+"warn": [],
+"brim": 0,
+"support": false,
+"part": "Plate N11 Elf local brake",
+"solid": true
+},
+"plate-n12-en57-drive": {
+"g": 5.0,
+"min": 9,
+"warn": [],
+"brim": 0,
+"support": false,
+"part": "Plate N12 EN57 drive",
+"solid": true
+},
+"plate-n13-en57-train-brake": {
+"g": 5.0,
+"min": 9,
+"warn": [],
+"brim": 0,
+"support": false,
+"part": "Plate N13 EN57 train brake",
+"solid": true
+},
+"plate-n14-cd163-drive": {
+"g": 5.0,
+"min": 9,
+"warn": [],
+"brim": 0,
+"support": false,
+"part": "Plate N14 CD163 drive",
+"solid": true
+},
+"plate-n15-eu07-ep08-drive": {
+"g": 5.0,
+"min": 9,
+"warn": [],
+"brim": 0,
+"support": false,
+"part": "Plate N15 EU07 EP08 drive",
+"solid": true
+},
+"plate-n16-et22-drive": {
+"g": 5.0,
+"min": 9,
+"warn": [],
+"brim": 0,
+"support": false,
+"part": "Plate N16 ET22 drive",
+"solid": true
+},
+"plate-n17-traxx-train-brake": {
+"g": 5.0,
+"min": 9,
+"warn": [],
+"brim": 0,
+"support": false,
+"part": "Plate N17 Traxx train brake",
+"solid": true
+},
+"plate-n18-pendolino-train-brake": {
+"g": 5.0,
+"min": 9,
+"warn": [],
+"brim": 0,
+"support": false,
+"part": "Plate N18 Pendolino train brake",
+"solid": true
+},
+"plate-n19-cd163-train-brake": {
+"g": 5.0,
+"min": 9,
+"warn": [],
+"brim": 0,
+"support": false,
+"part": "Plate N19 CD163 train brake",
+"solid": true
+},
+"plate-n20-eu07-ep08-et22-train-brake": {
+"g": 5.0,
+"min": 9,
+"warn": [],
+"brim": 0,
+"support": false,
+"part": "Plate N20 EU07 EP08 ET22 train brake",
 "solid": true
 },
 "panel-n8-control": {
@@ -254,12 +425,30 @@
 "solid": true
 },
 "display-plate": {
-"g": 25.3,
+"g": 25.7,
 "min": 53,
 "warn": [],
 "brim": 0,
 "support": false,
 "part": "Display plate",
+"solid": true
+},
+"knob-lower": {
+"g": 2.5,
+"min": 15,
+"warn": [],
+"brim": 0,
+"support": false,
+"part": "Knob lower",
+"solid": true
+},
+"knob-upper": {
+"g": 2.5,
+"min": 15,
+"warn": [],
+"brim": 0,
+"support": false,
+"part": "Knob upper",
 "solid": true
 },
 "display-holder-x4": {

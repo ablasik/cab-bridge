@@ -26,9 +26,9 @@
             "lean": 57,
             "laminate": "PCB knobs",
             "plate": "Display plate",
-            "encoder": "Encoder lights",
-            "beside": ["Encoder lights nut", "Encoder lights washer"],
-            "knob": "Knob lights",
+            "encoder": "Encoder upper",
+            "beside": ["Encoder upper nut", "Encoder upper washer"],
+            "knob": "Knob upper",
             "travel": [0, 0.25, 0.5]
         },
         {
@@ -37,9 +37,9 @@
             "lean": 57,
             "laminate": "PCB knobs",
             "plate": "Display plate",
-            "encoder": "Encoder menu",
-            "beside": ["Encoder menu nut", "Encoder menu washer"],
-            "knob": "Knob menu",
+            "encoder": "Encoder lower",
+            "beside": ["Encoder lower nut", "Encoder lower washer"],
+            "knob": "Knob lower",
             "travel": [0, 0.25, 0.5]
         }
     ],
