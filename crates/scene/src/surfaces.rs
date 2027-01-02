@@ -111,5 +111,6 @@ fn printed(name: &str) -> bool {
             | "drive"
             | "brakePlate"
             | "drivePlate"
+            | "knob"
     )
 }

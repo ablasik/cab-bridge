@@ -157,6 +157,96 @@
      "-"
     ],
     [
+     "`panel-n8-control.step`",
+     "1",
+     "52",
+     "1 h 29",
+     "-"
+    ],
+    [
+     "`direction-plate.step`",
+     "1",
+     "12",
+     "0 h 28",
+     "-"
+    ],
+    [
+     "`start-plate.step`",
+     "1",
+     "12",
+     "0 h 28",
+     "-"
+    ],
+    [
+     "`alerter-ring.step`",
+     "1",
+     "0.4",
+     "0 h 03",
+     "-"
+    ],
+    [
+     "`display-plate.step`",
+     "1",
+     "26",
+     "0 h 53",
+     "-"
+    ],
+    [
+     "`knob-lower.step`",
+     "1",
+     "2",
+     "0 h 15",
+     "-"
+    ],
+    [
+     "`knob-upper.step`",
+     "1",
+     "2",
+     "0 h 15",
+     "-"
+    ],
+    [
+     "`display-holder-x4.step`",
+     "4",
+     "0.7",
+     "0 h 04",
+     "-"
+    ]
+   ]
+  },
+  "Together 2658 g and 65 h 08 for the desk of three modules, without the time for changing plates.",
+  "Test pieces, the scale plates of other vehicles and the optional ballast box:",
+  {
+   "head": [
+    "File in `print/`",
+    "Pieces",
+    "g each",
+    "Time each",
+    "Settings"
+   ],
+   "rows": [
+    [
+     "`test-t1-bearing-seats.step`",
+     "1",
+     "26",
+     "0 h 51",
+     "-"
+    ],
+    [
+     "`test-t2-stem-sockets.step`",
+     "1",
+     "20",
+     "0 h 38",
+     "-"
+    ],
+    [
+     "`test-t3-nuts-and-inserts.step`",
+     "1",
+     "25",
+     "0 h 46",
+     "-"
+    ],
+    [
      "`plate-n2-dragon-drive.step`",
      "1",
      "5",
@@ -273,96 +363,6 @@
      "1",
      "5",
      "0 h 09",
-     "-"
-    ],
-    [
-     "`panel-n8-control.step`",
-     "1",
-     "52",
-     "1 h 29",
-     "-"
-    ],
-    [
-     "`direction-plate.step`",
-     "1",
-     "12",
-     "0 h 28",
-     "-"
-    ],
-    [
-     "`start-plate.step`",
-     "1",
-     "12",
-     "0 h 28",
-     "-"
-    ],
-    [
-     "`alerter-ring.step`",
-     "1",
-     "0.4",
-     "0 h 03",
-     "-"
-    ],
-    [
-     "`display-plate.step`",
-     "1",
-     "26",
-     "0 h 53",
-     "-"
-    ],
-    [
-     "`knob-lower.step`",
-     "1",
-     "2",
-     "0 h 15",
-     "-"
-    ],
-    [
-     "`knob-upper.step`",
-     "1",
-     "2",
-     "0 h 15",
-     "-"
-    ],
-    [
-     "`display-holder-x4.step`",
-     "4",
-     "0.7",
-     "0 h 04",
-     "-"
-    ]
-   ]
-  },
-  "Together 2743 g and 67 h 41 for the desk of three modules, without the time for changing plates.",
-  "Test pieces and the optional ballast box:",
-  {
-   "head": [
-    "File in `print/`",
-    "Pieces",
-    "g each",
-    "Time each",
-    "Settings"
-   ],
-   "rows": [
-    [
-     "`test-t1-bearing-seats.step`",
-     "1",
-     "26",
-     "0 h 51",
-     "-"
-    ],
-    [
-     "`test-t2-stem-sockets.step`",
-     "1",
-     "20",
-     "0 h 38",
-     "-"
-    ],
-    [
-     "`test-t3-nuts-and-inserts.step`",
-     "1",
-     "25",
-     "0 h 46",
      "-"
     ],
     [

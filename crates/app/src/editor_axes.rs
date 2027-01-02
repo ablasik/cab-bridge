@@ -288,7 +288,7 @@ fn plate_row(ui: &mut Ui, axis: &mut AxisMapping) {
         text(ui, &mut plate, &example("N2"), None)
     });
     if field.changed() {
-        axis.plate = Some(plate.trim().to_owned());
+        axis.plate = Some(plate.trim().to_uppercase());
     }
 }
 

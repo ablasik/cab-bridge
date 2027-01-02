@@ -220,23 +220,23 @@ The line of every feel, with its angles and forces point by point, is in `crates
 
 N1 and N7 are in the files of their panels, the others in `part-files/other-levers.sc`. Labels are English, as in the game. Angles count from the middle, positive away from the driver.
 
-| Vehicle    | Drive        | Brake                         | Cruise control |
-| ---------- | ------------ | ----------------------------- | -------------- |
-| Impuls     | N1           | N7                            |                |
-| Dragon 2   | N2           | N10                           | N9             |
-| Pendolino  | N3           | N18                           |                |
-| Elf        | N4           | N11, local brake              |                |
-| Traxx      | N5           | N17, all yellow as in the cab | N6             |
-| EN57       | N12          | N13                           |                |
-| ČD 163     | N14          | N19                           |                |
-| EU07, EP08 | N15, 0 to 43 | N20                           |                |
-| ET22       | N16, 0 to 48 | N20                           |                |
+| Vehicle            | Drive        | Brake                         | Cruise control |
+| ------------------ | ------------ | ----------------------------- | -------------- |
+| Impuls             | N1           | N7                            |                |
+| Dragon 2           | N2           | N10                           | N9             |
+| Pendolino          | N3           | N18                           |                |
+| Elf                | N4           | N11, local brake              |                |
+| Traxx E186, BR 285 | N5           | N17, all yellow as in the cab | N6, E186 only  |
+| EN57               | N12          | N13                           |                |
+| ČD 163             | N14          | N19                           |                |
+| EU07, EP08         | N15, 0 to 43 | N20                           |                |
+| ET22               | N16, 0 to 48 | N20                           |                |
 
 The scales of N12, N14, N15 and N16 use the whole travel: [Old locomotives](#old-locomotives). On N15 and N16 the long marks with a letter are the positions without resistors: S series, SR series and parallel, R parallel.
 
 ### Levers that are not drawn yet
 
-What is known about these levers, each fact with its source. What no source gives is marked **GUESS**. "Away" is away from the driver; lever angle 0 is the middle, negative angles are away, positive towards the driver.
+What is known about these levers, each fact with its source. What no source gives is marked **GUESS**. "Away" is away from the driver; lever angle 0 is the middle, positive angles are away, negative towards the driver.
 
 These levers need no parts of their own: the motor makes the feel, so a new lever is a table in `feels.rs`, a grip and a plate.
 
@@ -248,7 +248,7 @@ These levers need no parts of their own: the motor makes the feel, so a new leve
 - **Name in the cab:** "Commande du frein indirect", in the middle of the desk next to the AFB lever and the drive/brake switch: [SimRail wiki FR](https://simrail-wiki.fr/fr/Trains/ET25). The pneumatic brake is Knorr-Bremse: [transportszynowy.pl](https://www.transportszynowy.pl/Kolej/e6acta-d).
 - **Direction:** a guide says to release by holding the pneumatic brake switch forward, the most forward setting charges the pipe faster: [Steam guide](https://steamcommunity.com/sharedfiles/filedetails/?id=3038535766). So fill is away from the driver, as on the Traxx. The cold-start text says to hold the brake in "reduce braking force" until the force is 0 %: [SimRail wiki CZ](https://wiki.simrail.cz/Electric_locomotive_ET25).
 - **Hold and spring back:** no source for the Dragon itself. The wiki says its drive and control are similar to the Traxx MS2 ([SimRail wiki FR](https://simrail-wiki.fr/fr/Trains/ET25)) and the Dragon fields are the Traxx service brake fields without "drive". On the Traxx the game shows fill, decrease and increase springing back, and maintain and emergency holding: [handle picture](https://wiki.simrail.cz/subdom/wiki/images/8/88/Descriptions_of_Handles_for_TRAXX.png) on [the Traxx page](https://wiki.simrail.cz/Electric_locomotive_E186_Traxx), seen in the picture. **GUESS:** the Dragon copies that. Fill has no neighbour that holds (the Traxx has "drive" next to it), so it springs back through decrease to maintain.
-- **Angles:** −40°, −20°, 0°, +20°, +40° (**GUESS**, as everywhere: no source gives a travel in degrees). Fill and emergency at the ends, the other three evenly between them.
+- **Angles:** +40°, +20°, 0°, −20°, −40° (**GUESS**, as everywhere: no source gives a travel in degrees). Fill and emergency at the ends, the other three evenly between them.
 - **Grip:** G2 ball. The game cab picture ([ET25 wiki, numbered buttons](https://wiki.simrail.cz/subdom/wiki/images/8/8b/et25_tlacitka2.jpg)) shows the service brake (35) as a tall slim stem with a rounded oval black knob in a curved slot with about five marks, near G2 (seen in the picture, size not known).
 - **Feel:** not written yet.
 - **Plate N10:** from away: FILL, B− (two positions in a bracket), B=, B+, EB (red), at the angles of S10. Legends on the desk of the game: fill, decrease, maintain, increase, emergency.

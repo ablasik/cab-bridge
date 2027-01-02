@@ -748,9 +748,17 @@ impl Project {
                 optional.push(row);
                 continue;
             }
-            rows.push(row);
-            grams += pieces as f64 * g;
-            minutes += pieces as u64 * time;
+            // The desk has the plates of the Impuls.
+            let in_desk = ["plate-n1-", "plate-n7-"]
+                .iter()
+                .any(|p| name.starts_with(p));
+            if name.starts_with("plate-") && !in_desk {
+                optional.push(row);
+            } else {
+                rows.push(row);
+                grams += pieces as f64 * g;
+                minutes += pieces as u64 * time;
+            }
 
             let part = text(&v["part"], name)?;
             let copy = format!("{part} (");
@@ -781,7 +789,7 @@ impl Project {
                 "Together {grams:.0} g and {} for the desk of three modules, without the time for changing plates.",
                 hours(minutes)
             )),
-            json!("Test pieces and the optional ballast box:"),
+            json!("Test pieces, the scale plates of other vehicles and the optional ballast box:"),
             table(head, optional),
         ])
     }
