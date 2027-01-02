@@ -31,8 +31,8 @@ struct Grip {
     held: bool,
 }
 
-/// `mark` is the colour of its pointer. `turned` is where it stands, in clicks. With `keys` the arrows and Enter work it while nothing else has the focus.
-pub fn knob(ui: &mut Ui, name: &str, mark: egui::Color32, turned: i32, keys: bool) -> Touched {
+/// `color` is that of its cap. `turned` is where it stands, in clicks. With `keys` the arrows and Enter work it while nothing else has the focus.
+pub fn knob(ui: &mut Ui, name: &str, color: egui::Color32, turned: i32, keys: bool) -> Touched {
     let (rect, response) = ui.allocate_exact_size(vec2(72.0, 72.0), Sense::click_and_drag());
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, name));
     let id = response.id;
@@ -101,7 +101,7 @@ pub fn knob(ui: &mut Ui, name: &str, mark: egui::Color32, turned: i32, keys: boo
     let held = grip.held || enter;
     ui.data_mut(|d| d.insert_temp(id, grip));
 
-    paint(ui, &response, mark, turned + clicks, down || enter);
+    paint(ui, &response, color, turned + clicks, down || enter);
     super::controls::focus_ring(ui, &response);
     Touched {
         clicks,
@@ -110,7 +110,7 @@ pub fn knob(ui: &mut Ui, name: &str, mark: egui::Color32, turned: i32, keys: boo
     }
 }
 
-fn paint(ui: &Ui, response: &Response, mark: egui::Color32, turned: i32, down: bool) {
+fn paint(ui: &Ui, response: &Response, color: egui::Color32, turned: i32, down: bool) {
     let p = Palette::get();
     let centre = response.rect.center();
     let radius = response.rect.width() / 2.0;
@@ -123,13 +123,13 @@ fn paint(ui: &Ui, response: &Response, mark: egui::Color32, turned: i32, down: b
     }
     let cap = radius - if down { 9.0 } else { 7.0 };
     let fill = if down || response.hovered() {
-        p.hover
+        color.gamma_multiply(0.85)
     } else {
-        p.field
+        color
     };
     painter.circle(centre, cap, fill, Stroke::new(1.0, p.edge));
     let turned = i16::try_from(turned.rem_euclid(24)).unwrap_or(0);
     let way = Vec2::angled(f32::from(turned) * step - std::f32::consts::FRAC_PI_2);
     let pointer = [centre + way * (cap - 14.0), centre + way * (cap - 4.0)];
-    painter.line_segment(pointer, Stroke::new(3.0, mark));
+    painter.line_segment(pointer, Stroke::new(3.0, p.on_live));
 }
