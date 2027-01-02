@@ -2,7 +2,7 @@
 
 use cab_bridge::models::{
     AXIS_CENTER, AXIS_MAX, ControllerProfile, DashboardGauge, KNOB_AXIS, LampColor, MAX_AXES,
-    Severity, SimulatorState,
+    Severity, SimulatorState, same_value,
 };
 use cab_bridge_scene::{Light, Pose, Rgb, Side};
 use cab_bridge_ui::rgb;
@@ -204,10 +204,11 @@ fn gauge(g: &DashboardGauge, value: Option<f64>) -> Gauge {
             severity: Severity::Normal,
         };
     };
-    let part = if g.max > g.min {
-        ((v - g.min) / (g.max - g.min)).clamp(0.0, 1.0)
-    } else {
+    // From max to min it runs the other way, as in the line for the desk.
+    let part = if same_value(g.min, g.max) {
         0.0
+    } else {
+        ((v - g.min) / (g.max - g.min)).clamp(0.0, 1.0)
     };
     Gauge {
         name,
@@ -322,5 +323,18 @@ mod tests {
             [] as [cab_bridge_scene::Light; 0]
         );
         assert_eq!(dashboard(Some(&p), None, None).gauges[0].value, "—");
+    }
+
+    #[test]
+    fn a_gauge_from_high_to_low_runs_the_other_way() {
+        let json = include_str!("../../../profiles/impuls2-desk.json");
+        let mut g = serde_json::from_str::<ControllerProfile>(json)
+            .unwrap()
+            .gauges
+            .remove(0);
+        for (min, max, part) in [(0.0, 4.0, 0.25), (4.0, 0.0, 0.75), (4.0, 4.0, 0.0)] {
+            (g.min, g.max) = (min, max);
+            assert_eq!(gauge(&g, Some(1.0)).part, part);
+        }
     }
 }
