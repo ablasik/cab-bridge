@@ -419,10 +419,7 @@ impl Screen {
         self.settings.notice = None;
         match desk.calibrate(number, point) {
             Err(CalibrationError::NeutralAtStop) => {
-                self.settings.notice = Some([
-                    "Zero zbyt blisko ogranicznika",
-                    "Neutral too close to an end stop",
-                ]);
+                self.settings.notice = Some(["Zero za blisko końca", "Neutral too near a stop"]);
             }
             Err(CalibrationError::NotStored) => self.settings.notice = Some(NOT_SAVED),
             Err(_) => {
@@ -621,10 +618,7 @@ impl Screen {
         } else if step == 2 {
             desk.say("Ustaw w zatrzasku zera", "Use the neutral detent")
         } else {
-            desk.say(
-                "Ustaw dźwignię i wciśnij MENU",
-                "Move the lever and press MENU",
-            )
+            desk.say("Ustaw i wciśnij MENU", "Then press MENU")
         };
         let notice = self.settings.notice;
         let color = if notice.is_some() {
