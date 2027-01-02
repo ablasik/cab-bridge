@@ -469,7 +469,7 @@ pub fn own_lamps(s: &AppState) -> Option<u64> {
     Some(bits.fold(0, |all, bit| all | bit))
 }
 
-/// Buttons that switch the cab or the pantographs by turns.
+/// Buttons that switch the cab, the pantographs or the cruise control by turns.
 pub fn unreported(profile: &ControllerProfile) -> impl Iterator<Item = &ButtonMapping> {
     let all = profile.buttons.iter();
     all.filter(|b| {
@@ -478,7 +478,7 @@ pub fn unreported(profile: &ControllerProfile) -> impl Iterator<Item = &ButtonMa
             && b.extra.state_topic.is_empty()
             && matches!(
                 b.role_on(topic),
-                Some(ControlRole::Cab | ControlRole::Pantographs)
+                Some(ControlRole::Cab | ControlRole::Pantographs | ControlRole::Cruise)
             )
     })
 }
@@ -487,7 +487,7 @@ fn uses(button: &ButtonMapping, topic: &str) -> bool {
     button.extra.off_topic == topic || button.topics().any(|t| t == topic)
 }
 
-/// The cab or a pantograph was switched on the screen: its button goes on from there. It is on while one of its topics is.
+/// Something with such a button was switched on the screen: the button goes on from there. It is on while one of its topics is.
 pub fn switched_on_screen(s: &mut AppState, topic: &str, value: f64) {
     let Some(profile) = &s.active_profile else {
         return;
@@ -971,7 +971,7 @@ mod tests {
         serde_json::from_str(include_str!("../../../../profiles/impuls2.json")).unwrap()
     }
 
-    /// The rings of the cab and the pantographs show what the desk sent last, so no lamp of the game may sit in them.
+    /// The rings of these buttons show what the desk sent last, so no lamp of the game may sit in them.
     #[test]
     fn no_lamp_of_the_game_sits_in_a_button_that_lights_by_itself() {
         for profile in desks() {
@@ -2641,6 +2641,39 @@ mod tests {
     }
 
     /// TEMPOMAT, the button that switches it on and off by turns.
+    #[test]
+    fn the_cruise_button_goes_on_from_the_screen() {
+        for (name, off, power) in &WITHOUT_LEVER[1..] {
+            let (mut s, mut connection) = playing(name);
+            let at = |buttons| frame(8192, buttons);
+            let press = |s: &mut AppState| {
+                publish(s, &at(1 << 62));
+                publish(s, &at(0));
+            };
+            s.controller_state = at(0);
+            publish(&mut s, &at(0));
+            let lit = |s: &AppState| own_lamps(s).unwrap() >> 62 & 1 == 1;
+            assert!(!lit(&s), "{name}");
+            assert!(send_from_screen(&mut s, CRUISE, *power));
+            switched_on_screen(&mut s, CRUISE, *power);
+            assert!(lit(&s), "{name}");
+            last_sent(&mut connection, CRUISE);
+            press(&mut s);
+            assert_eq!(last_sent(&mut connection, CRUISE), Some(*off), "{name}");
+            assert!(!lit(&s), "{name}");
+            // And off on the screen means on for the next press.
+            press(&mut s);
+            assert!(lit(&s), "{name}");
+            assert!(send_from_screen(&mut s, CRUISE, (*off).into()));
+            switched_on_screen(&mut s, CRUISE, (*off).into());
+            assert!(!lit(&s), "{name}");
+            press(&mut s);
+            assert!(lit(&s), "{name}");
+            link_lost(&mut s);
+            assert!(!lit(&s), "{name}: its power is gone");
+        }
+    }
+
     #[test]
     fn the_cruise_button_waits_for_the_drive_lever_too() {
         for (name, off, _) in &WITHOUT_LEVER[1..] {
