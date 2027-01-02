@@ -223,20 +223,43 @@ fn fit_levers(s: &mut AppState) {
     let values = &s.simulator_state.gauges;
     let axes = s.active_profile.iter_mut().flat_map(|p| &mut p.axes);
     for axis in axes.filter(|a| a.reported.is_some()) {
+        let before = running(axis);
         let another = axis.fit(values);
         if (another || !axis.is_there(values)) && axis.power_off().is_some() {
             s.drive_held.insert(axis.mqtt_topic.clone());
         }
-        // The brake was let go of before the game told where running is. Later it may be the valve of another vehicle.
-        if let Some(valve) = axis.valve_service
-            && let Some(release) = s.sent_releases.get(&axis.mqtt_topic)
-            && release.at.elapsed() < RESEND
-            && !same_in_game(release.value, valve.running)
+        // A brake that was let go of stays at running, wherever that is now. Another value was meant as it is.
+        let now = running(axis);
+        if same_in_game(before, now) {
+            continue;
+        }
+        let topic = &axis.mqtt_topic;
+        if let Some(waiting) = s.unsent_releases.get_mut(topic)
+            && same_in_game(*waiting, before)
         {
-            let topic = axis.mqtt_topic.clone();
-            s.unsent_releases.insert(topic, valve.running);
+            *waiting = now;
+        }
+        if let Some(release) = s.sent_releases.get_mut(topic)
+            && same_in_game(release.value, before)
+        {
+            release.value = now;
+            // Later it may be the valve of another vehicle, whose brake stays as it is.
+            if release.at.elapsed() < RESEND {
+                s.unsent_releases.entry(topic.clone()).or_insert(now);
+            }
         }
     }
+}
+
+/// Where a brake runs: as the game told it, else as in the profile.
+fn running(axis: &AxisMapping) -> f64 {
+    axis.service().map_or(axis.output_min, |s| s.running)
+}
+
+/// Before another vehicle is chosen: what the game told about the levers of this one is gone with it.
+pub(crate) fn forget_levers(s: &mut AppState) {
+    s.simulator_state.gauges.clear();
+    fit_levers(s);
 }
 
 /// The game told which cab the driver is in, in its own words: only a change counts. The lamps and gauges stay, because the
@@ -3300,6 +3323,70 @@ mod tests {
             // The emergency brake still works, and counts more than the release.
             read(&mut s, 8192, -1, 1 << 9);
             assert_eq!(last_sent(&mut connection, BRAKE), Some(1.0));
+        }
+    }
+
+    /// Tells the valve of a brake that goes from -1 to 4.
+    fn tell_valve(s: &mut AppState, running: f32) {
+        let positions = [("low", -1.0), ("high", 4.0), ("full", 3.0)];
+        for (position, value) in positions.into_iter().chain([("running", running)]) {
+            told(s, &format!("lever/trainbrakeset/{position}"), value);
+        }
+    }
+
+    /// Only the running position follows the valve, also when the valve changes. A function with a value of its own keeps it.
+    #[test]
+    fn the_valve_corrects_no_release_but_the_running_position() {
+        const BRAKE: &str = "command/trainbrakeset";
+        for (off, corrected) in [(0.25, [Some(0.2), Some(0.4)]), (0.6, [None, None])] {
+            let (mut s, mut connection) = playing("maszyna-unit-desk");
+            read(&mut s, 8192, -1, 0);
+            forget_levers(&mut s);
+            assert!(release(&mut s, BRAKE, off));
+            last_sent(&mut connection, BRAKE);
+            for (running, expected) in [0.0, 1.0].into_iter().zip(corrected) {
+                // No test depends on how fast the computer is.
+                s.sent_releases.get_mut(BRAKE).unwrap().at =
+                    Instant::now() + Duration::from_mins(1);
+                tell_valve(&mut s, running);
+                read(&mut s, 8192, -1, 0);
+                assert_eq!(last_sent(&mut connection, BRAKE), expected);
+            }
+        }
+    }
+
+    /// The valve of the last session is forgotten, but what it was let go of to still means running: after a new connection,
+    /// after a new choice of the vehicle, and while the queue is full.
+    #[test]
+    fn a_brake_let_go_of_runs_with_the_valve_of_the_next_session() {
+        const BRAKE: &str = "command/trainbrakeset";
+        for (chosen_again, full) in [(false, false), (true, false), (false, true)] {
+            let (mut s, mut connection) = playing("maszyna-unit-desk");
+            read(&mut s, 8192, -1, 0);
+            tell_valve(&mut s, 0.0);
+            assert!(release(&mut s, BRAKE, 0.2));
+            // Too old for a correction at once, but the game may not have heard it.
+            s.sent_releases.get_mut(BRAKE).unwrap().at =
+                Instant::now().checked_sub(RESEND).unwrap();
+            last_sent(&mut connection, BRAKE);
+
+            if chosen_again {
+                forget_levers(&mut s);
+                let another = s.active_profile.as_mut().unwrap();
+                another.axes.iter_mut().for_each(|a| a.valve_service = None);
+            }
+            s.simulator_state.gauges.clear();
+            if full {
+                fill(&s);
+            }
+            connected(&mut s);
+            if let Some(release) = s.sent_releases.get_mut(BRAKE) {
+                release.at = Instant::now() + Duration::from_mins(1);
+            }
+            tell_valve(&mut s, 1.0);
+            last_sent(&mut connection, "");
+            send_later(&mut s);
+            assert_eq!(last_sent(&mut connection, BRAKE), Some(0.4));
         }
     }
 
