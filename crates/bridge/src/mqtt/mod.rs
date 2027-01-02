@@ -459,8 +459,8 @@ pub fn publish(s: &mut AppState, controls: &ControllerState) {
     press_buttons(s, controls);
 }
 
-/// Lit buttons the desk itself knows, as bits: the game reports neither the cab nor the pantographs, so their buttons show the
-/// last command. None without such buttons.
+/// Lit buttons the desk itself knows, as bits: the game reports neither the cab nor the pantographs or the cruise control, so
+/// their buttons show the last command. None without such buttons.
 pub fn own_lamps(s: &AppState) -> Option<u64> {
     let mut buttons = unreported(s.active_profile.as_ref()?).peekable();
     buttons.peek()?;
@@ -469,17 +469,19 @@ pub fn own_lamps(s: &AppState) -> Option<u64> {
     Some(bits.fold(0, |all, bit| all | bit))
 }
 
-/// Buttons that switch the cab, the pantographs or the cruise control by turns.
+/// Buttons that switch the cab, the pantographs or the cruise control by turns. Where a lever gives the cruise control, that one
+/// decides.
 pub fn unreported(profile: &ControllerProfile) -> impl Iterator<Item = &ButtonMapping> {
     let all = profile.buttons.iter();
     all.filter(|b| {
         let topic = &b.mqtt_topic;
         b.button_type == ButtonType::Switch
             && b.extra.state_topic.is_empty()
-            && matches!(
-                b.role_on(topic),
-                Some(ControlRole::Cab | ControlRole::Pantographs | ControlRole::Cruise)
-            )
+            && match b.role_on(topic) {
+                Some(ControlRole::Cab | ControlRole::Pantographs) => true,
+                Some(ControlRole::Cruise) => profile.axes.iter().all(|a| a.mqtt_topic != *topic),
+                _ => false,
+            }
     })
 }
 
@@ -503,7 +505,10 @@ pub fn switched_on_screen(s: &mut AppState, topic: &str, value: f64) {
             !same_value((*v).into(), off.into()) && Some(*v) != b.extra.rest.map(to_game)
         })
     };
-    let on = if b.extra.off_topic.is_empty() {
+    let on = if profile.power_off(topic).is_some() {
+        // Every value above the lowest one, also one that the button does not have.
+        profile.has_power(topic, to_game(value))
+    } else if b.extra.off_topic.is_empty() {
         b.topics().any(is_on)
     } else {
         b.extra.off_topic != topic
@@ -638,8 +643,9 @@ pub fn release_from_screen(s: &mut AppState, topic: &str) {
     let Some(off) = s.screen_releases.remove(topic) else {
         return;
     };
-    let noted = s.active_profile.as_ref();
-    let noted = noted.is_some_and(|p| unreported(p).any(|b| uses(b, topic)));
+    let profile = s.active_profile.as_ref();
+    let noted = profile.is_some_and(|p| unreported(p).any(|b| uses(b, topic)));
+    let power = profile.is_some_and(|p| p.power_off(topic).is_some());
     // A button that does the same has to send its press again. Other topics stay as they are: a lever would answer with its
     // position.
     if release(s, topic, off)
@@ -647,6 +653,9 @@ pub fn release_from_screen(s: &mut AppState, topic: &str) {
         && let Some(sent) = s.mqtt_sent.get_mut(topic)
     {
         *sent = to_game(off);
+        if power {
+            switched_on_screen(s, topic, off);
+        }
     }
 }
 
@@ -2671,6 +2680,60 @@ mod tests {
             assert!(lit(&s), "{name}");
             link_lost(&mut s);
             assert!(!lit(&s), "{name}: its power is gone");
+        }
+    }
+
+    /// What the lever gives would come right after the "off" of the screen, and without a lever "on" would last one frame.
+    #[test]
+    fn a_lever_for_the_cruise_control_shares_nothing_with_a_button() {
+        for (lever, chosen) in [(Some(12288), -1.0), (None, 60.0)] {
+            let (mut s, mut connection) = playing("dragon2-desk");
+            let profile = s.active_profile.as_mut().unwrap();
+            let button = serde_json::json!({"index": 62, "name": "Cruise", "type": "Switch",
+                "mqttTopic": CRUISE, "valueOff": -1.0, "valueOn": 60.0});
+            profile
+                .buttons
+                .push(serde_json::from_value(button).unwrap());
+            let all = ControllerState {
+                axes: vec![8192, 0, lever.unwrap_or(-1)],
+                ..Default::default()
+            };
+            s.controller_state = all.clone();
+            publish(&mut s, &all);
+            last_sent(&mut connection, CRUISE);
+            assert!(send_from_screen(&mut s, CRUISE, chosen));
+            switched_on_screen(&mut s, CRUISE, chosen);
+            publish(&mut s, &all);
+            publish(&mut s, &all);
+            assert_eq!(last_sent(&mut connection, CRUISE), Some(to_game(chosen)));
+        }
+    }
+
+    /// An own function on the screen that springs back to "off".
+    #[test]
+    fn the_cruise_button_switches_on_again_after_a_function_that_springs_back() {
+        let (mut s, _connection) = playing("traxx-e186-desk");
+        s.controller_state = frame(8192, 0);
+        publish(&mut s, &frame(8192, 0));
+        assert!(send_from_screen(&mut s, CRUISE, 3.0));
+        switched_on_screen(&mut s, CRUISE, 3.0);
+        s.screen_releases.insert(CRUISE.into(), 0.0);
+        release_from_screen(&mut s, CRUISE);
+        assert_eq!(own_lamps(&s).unwrap() >> 62 & 1, 0);
+        publish(&mut s, &frame(8192, 1 << 62));
+        assert_eq!(s.mqtt_sent.get(CRUISE), Some(&2.0));
+    }
+
+    /// Its "off" holds the speed, which is power: the "off" of the screen is another one.
+    #[test]
+    fn a_button_without_a_real_off_is_off_after_the_screen() {
+        let (mut s, _connection) = playing("traxx-e186-desk");
+        let profile = s.active_profile.as_mut().unwrap();
+        let button = profile.buttons.iter_mut().find(|b| b.index == 62).unwrap();
+        (button.value_off, button.value_on) = (2.0, 3.0);
+        for (value, on) in [(2.0, true), (0.0, false)] {
+            switched_on_screen(&mut s, CRUISE, value);
+            assert_eq!(s.switched_on.contains(CRUISE), on, "{value}");
         }
     }
 
