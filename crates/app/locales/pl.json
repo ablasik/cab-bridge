@@ -494,6 +494,7 @@
     "Failed to save the settings. Check the free space on the disk.": "Nie udało się zapisać ustawień. Sprawdź wolne miejsce na dysku.",
     "There is no vehicle '{name}'": "Nie znaleziono pojazdu „{name}”",
     "Error in {path}": "Błąd w pliku {path}",
+    "Your vehicle in {path} cannot be read and is not used. Repair the file or delete it.": "Nie da się odczytać Twojego pojazdu z pliku {path}, więc nie jest używany. Napraw ten plik albo go usuń.",
     "Port {port} not found": "Nie znaleziono portu {port}",
     "Failed to open {port}. Another program may be using it, such as a serial monitor.": "Nie udało się otworzyć {port}. Może go używać inny program, na przykład monitor portu szeregowego.",
     "Failed to set DTR on {port}": "Nie udało się ustawić DTR na {port}",

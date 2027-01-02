@@ -42,19 +42,23 @@ struct Stored {
     profile: ControllerProfile,
 }
 
-/// The files of the profiles in one directory. A leading underscore marks a template.
+/// The files of the profiles in one directory. A leading underscore marks a template, and macOS puts a hidden file beside each
+/// one on a foreign disk.
 fn files_in(dir: &Path) -> impl Iterator<Item = PathBuf> {
     let files = fs::read_dir(dir).into_iter().flatten().flatten();
     files.map(|entry| entry.path()).filter(|path| {
         let name = path.file_name().unwrap_or_default().to_string_lossy();
-        path.extension().is_some_and(|ext| ext == "json") && !name.starts_with('_')
+        path.extension().is_some_and(|ext| ext == "json") && !name.starts_with(['_', '.'])
     })
 }
 
 /// Why profiles of the user are missing. The original of a damaged copy takes its place.
 pub fn unreadable_profiles(dirs: &ProfileDirs) -> Vec<BridgeError> {
-    let read = files_in(&dirs.user).map(|path| load_profile_from_path(&path));
-    read.filter_map(Result::err).collect()
+    let damaged = files_in(&dirs.user).filter_map(|path| {
+        let cause = Box::new(load_profile_from_path(&path).err()?);
+        Some(BridgeError::DamagedVehicle { path, cause })
+    });
+    damaged.collect()
 }
 
 /// Every readable profile in one directory with its file.

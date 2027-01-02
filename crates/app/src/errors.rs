@@ -55,6 +55,10 @@ pub fn text(error: &BridgeError) -> String {
         BridgeError::Parse { path, .. } => {
             format("Error in {path}", &[Value::new("path", &path.display().to_string())])
         }
+        BridgeError::DamagedVehicle { path, .. } => format(
+            "Your vehicle in {path} cannot be read and is not used. Repair the file or delete it.",
+            &[Value::new("path", &path.display().to_string())],
+        ),
         BridgeError::Save(_) => tr("Failed to save. Check the free space and whether you may write to the folder.").into(),
         BridgeError::Delete(_) => tr("Failed to delete. Another program may have the file open.").into(),
         BridgeError::Export(_) => tr("Export failed. Choose another folder or check the free space.").into(),

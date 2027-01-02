@@ -767,6 +767,9 @@ mod tests {
         std::fs::create_dir_all(&user).unwrap();
         let damaged = user.join("impuls2.json");
         std::fs::write(&damaged, "{").unwrap();
+        for other in ["._impuls2.json", "_template.json", "notes.txt"] {
+            std::fs::write(user.join(other), "{").unwrap();
+        }
         let link = Link::new(
             Bridge::new(cab_bridge::state::AppState {
                 profile_dirs: cab_bridge::profile::ProfileDirs {
@@ -779,8 +782,9 @@ mod tests {
         );
         link.resume();
         let said = link.problems.recv_timeout(Duration::from_secs(5));
+        assert!(matches!(said, Ok(BridgeError::DamagedVehicle { path, .. }) if path == damaged));
+        assert_eq!(profile::unreadable_profiles(link.bridge()).len(), 1);
         std::fs::remove_dir_all(&user).unwrap();
-        assert!(matches!(said, Ok(BridgeError::Parse { path, .. }) if path == damaged));
     }
 
     /// A lost Wi-Fi is looked for without an end, and what the driver does goes on.
