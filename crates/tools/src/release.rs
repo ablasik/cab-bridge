@@ -4,8 +4,8 @@ use std::collections::HashMap;
 use std::fmt::Write as _;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::time::{Duration, UNIX_EPOCH};
 
+use crate::firmware::{self, SOURCES};
 use crate::licenses::{self, APP, List, hash};
 use crate::{Done, Error, command, root, run};
 
@@ -110,7 +110,7 @@ fn name(path: &Path) -> String {
 
 /// The images to pass on.
 fn images() -> Result<Vec<PathBuf>, Error> {
-    let mut images: Vec<PathBuf> = fs::read_dir(root().join("build/firmware"))?
+    let mut images: Vec<PathBuf> = fs::read_dir(firmware::images())?
         .filter_map(|e| Some(e.ok()?.path()))
         .filter(|p| p.extension().is_some_and(|e| e == "uf2"))
         .collect();
@@ -134,9 +134,6 @@ fn pass_images(images: &[PathBuf], out: &Path) -> Done {
     Ok(fs::write(out.join("SHA256SUMS.txt"), sums)?)
 }
 
-/// What the firmware is made of.
-const SOURCES: [&str; 3] = ["crates/pico", "crates/firmware", "crates/brand"];
-
 /// The images, once it is sure that they, the source and the tag belong together.
 fn matching() -> Result<Vec<PathBuf>, Error> {
     if !said("git", &["status", "--porcelain", "--untracked-files=no"])?.is_empty() {
@@ -153,22 +150,7 @@ fn matching() -> Result<Vec<PathBuf>, Error> {
         return Err(format!("the tag must be v{VERSION}, the version in Cargo.toml").into());
     }
     let images = images()?;
-    let last = ["log", "-1", "--format=%ct", "--"];
-    let last = said("git", &[&last[..], &SOURCES].concat())?;
-    let last = Duration::from_secs(String::from_utf8(last)?.trim().parse()?);
-    for image in &images {
-        if fs::metadata(image)?
-            .modified()?
-            .duration_since(UNIX_EPOCH)?
-            < last
-        {
-            return Err(format!(
-                "{} is older than the firmware: run cargo tool firmware",
-                image.display()
-            )
-            .into());
-        }
-    }
+    firmware::check_source()?;
     Ok(images)
 }
 
