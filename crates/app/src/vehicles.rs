@@ -178,6 +178,7 @@ impl Vehicles {
                 .axes
                 .iter()
                 .filter_map(|a| a.plate.as_deref())
+                .filter(|p| !p.is_empty())
                 .collect();
             if !plates.is_empty() {
                 kit::count_row(ui, tr("Scale plates"), plates.join(", "));

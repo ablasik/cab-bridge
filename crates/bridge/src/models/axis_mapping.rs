@@ -30,7 +30,7 @@ pub struct AxisMapping {
     /// sends `output_min`, above it the value runs from here to `output_max`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub off_below: Option<f64>,
-    /// The scale plate beside the lever, its number from the design chapter such as "N2".
+    /// The scale plate beside the lever, its number from the design chapter such as "N2". Empty when the driver took it out.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub plate: Option<String>,
     /// The editor offers the presets of this type.
