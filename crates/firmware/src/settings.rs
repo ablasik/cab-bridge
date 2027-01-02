@@ -329,7 +329,7 @@ mod tests {
         let first = config.levers[0].as_mut().unwrap();
         first.low = Some(Raw(6223));
         first.high = Some(Raw(10161));
-        assert!(first.center_drive());
+        assert!(first.find_neutral());
         config.gamepad = true;
         config.volume = Percent::new(30).unwrap();
         config.network.name = Vec::from_slice(&[b'c', 0xC4, 0x85, 0xFF]).unwrap();

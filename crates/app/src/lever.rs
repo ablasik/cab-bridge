@@ -45,13 +45,16 @@ pub fn step_hysteresis(captured: &[i32]) -> Option<i32> {
     one_way.then_some(least / 3)
 }
 
-/// The desk finds its neutral in the middle: `LeverConfig::is_centered_drive` in crates/firmware/src/lever.rs.
-pub fn centered_drive(l: &Lever) -> bool {
-    l.is_module_drive() && matches!(l.feel, Some(feels::IMPULS_DRIVE | feels::DRAGON_DRIVE))
+/// The desk finds its neutral from the stops: `LeverConfig::finds_neutral` in crates/firmware/src/lever.rs.
+pub fn finds_neutral(l: &Lever) -> bool {
+    l.is_module_drive()
+        && feels::factory()
+            .iter()
+            .any(|f| Some(f.id) == l.feel && f.zero.is_some())
 }
 
 pub fn manual_drive(l: &Lever) -> bool {
-    l.is_module_drive() && !centered_drive(l) && !l.cruise_from_stop()
+    l.is_module_drive() && !finds_neutral(l) && !l.cruise_from_stop()
 }
 
 pub fn needs_manual_neutral(l: &Lever) -> bool {
@@ -83,19 +86,19 @@ mod tests {
     use super::*;
 
     #[test]
-    fn auto_neutral_belongs_only_to_module_drives_with_the_s1_or_s6_curve() {
+    fn auto_neutral_belongs_only_to_module_drives_whose_curve_says_where_it_is() {
         for source in [6, 7, 10, 11] {
-            for feel in [1, 6] {
+            for feel in [1, 6, 11, 12, 13, 14] {
                 let drive = lever(source, feel, false, 5);
-                assert!(centered_drive(&drive) && !needs_manual_neutral(&drive));
-                assert!(!centered_drive(&lever(source, feel, true, 5)));
+                assert!(finds_neutral(&drive) && !needs_manual_neutral(&drive));
+                assert!(!finds_neutral(&lever(source, feel, true, 5)));
             }
         }
         for source in [0, 1, 2, 3, 4, 14] {
-            assert!(!centered_drive(&lever(source, 1, false, 5)));
+            assert!(!finds_neutral(&lever(source, 1, false, 5)));
         }
         for feel in [0, 5, 7, 8, 9] {
-            assert!(!centered_drive(&lever(6, feel, false, 5)));
+            assert!(!finds_neutral(&lever(6, feel, false, 5)));
             assert!(needs_manual_neutral(&lever(6, feel, false, 5)));
             assert!(!needs_manual_neutral(&lever(6, feel, false, 7)));
             assert!(!needs_manual_neutral(&lever(6, feel, true, 5)));
@@ -106,7 +109,7 @@ mod tests {
     fn dragon_s4_has_off_at_the_low_end_and_never_needs_a_neutral_point() {
         let cruise = lever(6, 4, false, 5);
         assert!(cruise.cruise_from_stop());
-        assert!(!needs_manual_neutral(&cruise) && !centered_drive(&cruise));
+        assert!(!needs_manual_neutral(&cruise) && !finds_neutral(&cruise));
         assert!(!lever(6, 4, true, 5).cruise_from_stop());
         assert!(!lever(4, 4, false, 5).cruise_from_stop());
     }

@@ -12,13 +12,21 @@ pub enum Event {
     Mqtt(bool),
 }
 
+/// What gives no power before the driver had it at zero.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Held {
+    Lever,
+    /// Only the knob: the drive lever works already.
+    Knob,
+}
+
 #[derive(Clone, Debug)]
 pub struct ControllerStatePayload {
     pub state: ControllerState,
     /// Raw ADC values before calibration normalization.
     pub raw_axes: Vec<i32>,
-    /// Power stays off after a lost link until the drive lever passes through zero.
-    pub drive_held: bool,
+    /// Power stays off after a lost link until its lever passes through zero.
+    pub held: Option<Held>,
 }
 
 #[derive(Clone, Debug)]

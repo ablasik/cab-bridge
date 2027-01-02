@@ -30,14 +30,14 @@ The currents and fuses: [Electronics](5-electronics.mdx#power-usb-c-with-power-d
 
 ### Levers
 
-| Property                | Value                                                                             | From       |
-| ----------------------- | --------------------------------------------------------------------------------- | ---------- |
-| Travel                  | from -44 to +44 degrees                                                           | model      |
-| Force at the grip       | 8 N at most by the firmware. The fuse chip alone would allow about 13 to 17 N     | calculated |
-| Feel                    | ten built-in force curves, S1 to S10, see [Real levers](6-design.mdx#real-levers) | firmware   |
-| Angle                   | encoder in the motor, 4000 steps for one turn, ratio 4:1 to the lever             | part       |
-| Without power           | the lever moves freely against a friction pad of 0.5 to 0.7 N                     | design     |
-| When the Pico is silent | the motor chip lets go after 25 ms                                                | design     |
+| Property                | Value                                                                            | From       |
+| ----------------------- | -------------------------------------------------------------------------------- | ---------- |
+| Travel                  | from -44 to +44 degrees                                                          | model      |
+| Force at the grip       | 8 N at most by the firmware. The fuse chip alone would allow about 13 to 17 N    | calculated |
+| Feel                    | 14 built-in force curves, S1 to S14, see [Real levers](6-design.mdx#real-levers) | firmware   |
+| Angle                   | encoder in the motor, 4000 steps for one turn, ratio 4:1 to the lever            | part       |
+| Without power           | the lever moves freely against a friction pad of 0.5 to 0.7 N                    | design     |
+| When the Pico is silent | the motor chip lets go after 25 ms                                               | design     |
 
 ### Controls and display
 
@@ -74,7 +74,7 @@ Limits of this version:
 
 - The build guide describes the desk with three modules: drive lever, control, brake lever.
 - A third or fourth lever module has no plate for its rear window yet.
-- Levers that are not drawn yet: train brake of the Dragon, local brake, cruise control of the Dragon, EN57.
+- Levers that are not drawn yet: train brake of the Dragon, local brake, cruise control of the Dragon, brake of the EN57.
 
 If you built a part of it, please tell us how it went in an [issue](https://github.com/ablasik/cab-bridge/issues).
 

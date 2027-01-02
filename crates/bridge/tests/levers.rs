@@ -7,7 +7,8 @@ use std::path::{Path, PathBuf};
 
 use cab_bridge::models::AxisMapping;
 use cab_bridge_firmware::feels::Feel;
-use cab_bridge_firmware::lever::{LeverConfig, LeverKind, Raw, Source};
+use cab_bridge_firmware::lever::{LeverConfig, LeverKind, MODULE_TURN, Position, Raw, Source};
+use cab_bridge_firmware::module::ModuleId;
 use serde_json::{Value, json};
 
 fn root() -> PathBuf {
@@ -90,8 +91,6 @@ fn every_notch_gives_the_game_its_value() {
     let up_to = |n: u8| (0..=n).map(f64::from).collect::<Vec<_>>();
     let five = [-40.0, -20.0, 0.0, 20.0, 40.0];
 
-    let en57 = lever(axis("en57-desk", 0), STOP, -STOP, Some(30.0));
-
     // The real profile has six steps, for the lever S10 of the Impuls 2.
     let train_brake = with(
         axis("dragon2-desk", 1),
@@ -113,21 +112,14 @@ fn every_notch_gives_the_game_its_value() {
     // Each value also `spread` degrees to both sides of its notch.
     for (title, lever, notches, meant, spread) in [
         (
-            "S13 EN57 drive, last notch at the stop",
-            en57,
-            notches(30.0, (30.0 + STOP) / 6.0, 7),
-            up_to(6),
-            1.0,
-        ),
-        (
-            "S12 EN57 brake",
+            "EN57 brake",
             lever(axis("en57-desk", 1), -STOP, STOP, None),
             notches(-40.0, -80.0 / 7.0, 8),
             vec![0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 5.6, 6.0],
             1.0,
         ),
         (
-            "S11 Dragon train brake, proposed axis",
+            "Dragon train brake, proposed axis",
             lever(train_brake, -STOP, STOP, None),
             five.to_vec(),
             up_to(4),
@@ -194,5 +186,91 @@ fn every_detent_of_the_elf_gives_its_own_value() {
             );
             assert_eq!(config.at_emergency(at, false), emergency, "S8 at {detent}");
         }
+    }
+}
+
+/// Encoder steps of a lever module, positive away from the driver.
+fn module_raw(angle: f64) -> Raw {
+    let steps = (angle * f64::from(MODULE_TURN) / 360.0 + 8000.0).round();
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "far from both ends"
+    )]
+    Raw(steps as u16)
+}
+
+/// The force of a feel at an angle, positive away from the driver.
+fn force(feel: Feel, at: f64) -> f64 {
+    let degrees = |deg: i16| f64::from(deg) / 100.0;
+    let points = feel.table().points;
+    let mut parts = points.iter().zip(points.iter().skip(1));
+    let (from, to) = parts.find(|(_, to)| at <= degrees(to.deg)).unwrap();
+    let part = (at - degrees(from.deg)) / (degrees(to.deg) - degrees(from.deg));
+    f64::from(from.newton) + part * f64::from(to.newton - from.newton)
+}
+
+/// The old vehicles: zero at -42 degrees and the last mark at 44, in even steps. Only the two stops are stored, and the marks are those of
+/// the plates N12, N14, N15 and N16.
+#[test]
+fn every_mark_of_the_old_vehicles_gives_the_game_its_value() {
+    for (profile, feel, last, held) in [
+        ("en57-desk", Feel::S11, 6_u8, vec![0, 1, 2, 3, 4, 5, 6]),
+        ("eu07-desk", Feel::S12, 43, vec![0, 28, 43]),
+        ("ep08-desk", Feel::S12, 43, vec![0, 28, 43]),
+        ("et22-desk", Feel::S13, 48, vec![0, 21, 36, 48]),
+        // F-- is 4 for the game and F++ is 0.
+        ("cd163-desk", Feel::S14, 4, vec![0, 2, 4]),
+    ] {
+        let axis: AxisMapping = serde_json::from_value(axis(profile, 0)).unwrap();
+        for [low, high] in [[-STOP, STOP], [STOP, -STOP]] {
+            let turn = |angle: f64| module_raw(angle * (high / STOP));
+            let mut lever =
+                LeverConfig::new(Source::Module(ModuleId::LEFT_FIRST), LeverKind::Drive);
+            (lever.low, lever.high) = (Some(module_raw(low)), Some(module_raw(high)));
+            lever.change_feel(Some(feel));
+            let value = |angle: f64| {
+                let position = lever.position(turn(angle)).unwrap();
+                axis.output_value(f64::from(position.get()) / 16383.0)
+            };
+            let meant = |mark: u8| {
+                let counted = f64::from(mark);
+                if profile == "cd163-desk" {
+                    4.0 - counted
+                } else {
+                    counted
+                }
+            };
+            let angle = |mark: u8| -42.0 + 86.0 * f64::from(mark) / f64::from(last);
+            for mark in 0..=last {
+                assert_eq!(value(angle(mark)), meant(mark), "{profile}, mark {mark}");
+            }
+            // The detents hold where the marks are, and up to the stop behind zero there is no power.
+            for mark in held.iter().copied() {
+                let middle = angle(mark);
+                assert!(
+                    force(feel, middle - 0.4) > 50.0 && force(feel, middle + 0.4) < -50.0,
+                    "{profile}, detent {mark}"
+                );
+            }
+            for at in [-STOP, -43.0, -42.0, -41.0] {
+                assert_eq!(lever.position(turn(at)), Some(Position::NEUTRAL));
+            }
+            assert_eq!(value(STOP), meant(last));
+        }
+    }
+}
+
+/// The knob has one click for each place of the shunt field, and zero at its end.
+#[test]
+fn every_click_of_the_knob_gives_its_shunt_field() {
+    for profile in ["eu07-desk", "ep08-desk", "et22-desk"] {
+        let axis: AxisMapping = serde_json::from_value(axis(profile, 2)).unwrap();
+        for click in 0..7 {
+            let place = cab_bridge_firmware::protocol::knob_position(click, 7);
+            let value = axis.output_value(f64::from(place.get()) / 16383.0);
+            assert_eq!(value, f64::from(click), "{profile}");
+        }
+        assert_eq!(axis.power_off(), Some(0.0));
     }
 }

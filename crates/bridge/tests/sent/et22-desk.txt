@@ -2,7 +2,7 @@
 The buzzer sounds for: physics_output_et22/shp, physics_output_et22/alerter
 
 ## every place of every lever
-levers at rest: physics_input_et22/main_controller 0, physics_input_et22/main_brake 4
+levers at rest: physics_input_et22/main_controller 0, physics_input_et22/main_brake 4, physics_input_et22/shunting_handle 0
 Drive at 0: nothing
 Drive at 2047: nothing
 Drive at 4095: nothing
@@ -25,9 +25,18 @@ Train Brake at 12287: physics_input_et22/main_brake 6
 Train Brake at 14335: physics_input_et22/main_brake 7
 Train Brake at 16383: physics_input_et22/main_brake 8
 Train Brake at rest: physics_input_et22/main_brake 4
+Shunt field at 0: nothing
+Shunt field at 2730: physics_input_et22/shunting_handle 1
+Shunt field at 5461: physics_input_et22/shunting_handle 2
+Shunt field at 8191: physics_input_et22/shunting_handle 3
+Shunt field at 8192: nothing
+Shunt field at 10922: physics_input_et22/shunting_handle 4
+Shunt field at 13652: physics_input_et22/shunting_handle 5
+Shunt field at 16383: physics_input_et22/shunting_handle 6
+Shunt field at rest: physics_input_et22/shunting_handle 0
 
 ## every button, twice
-levers at rest: physics_input_et22/main_controller 0, physics_input_et22/main_brake 4
+levers at rest: physics_input_et22/main_controller 0, physics_input_et22/main_brake 4, physics_input_et22/shunting_handle 0
 0 Direction Fwd pressed: physics_input_et22/direction_controller 1
 let go: nothing
 0 Direction Fwd pressed: physics_input_et22/direction_controller 1
@@ -69,26 +78,26 @@ let go: nothing
 37 Pantographs pressed: physics_input_et22/pantograph_back_rq -1, physics_input_et22/pantograph_front_rq_a -1
 let go: nothing
 38 Cab On/Off pressed: physics_input_et22/active_cabin_rq 1
-let go: physics_input_et22/main_controller 0
+let go: physics_input_et22/main_controller 0, physics_input_et22/shunting_handle 0
 38 Cab On/Off pressed: physics_input_et22/active_cabin_rq 0
-let go: physics_input_et22/main_controller 0
+let go: physics_input_et22/main_controller 0, physics_input_et22/shunting_handle 0
 61 Brake Release pressed: physics_input_et22/brake_release_button_rq 1
 let go: physics_input_et22/brake_release_button_rq -1
 61 Brake Release pressed: physics_input_et22/brake_release_button_rq 1
 let go: physics_input_et22/brake_release_button_rq -1
 all pressed at once: physics_input_et22/security_system_button 1, physics_input_et22/sanding 1, physics_input_et22/warning_signal_rq 1, physics_input_et22/emergency_brake_button_rq 4, physics_input_et22/close_main_switch_rq 1, physics_input_et22/brake_release_button_rq 1, physics_input_et22/direction_controller 1, physics_input_et22/direction_controller 2, physics_input_et22/direction_controller 3, physics_input_et22/pantograph_back_rq 1, physics_input_et22/pantograph_front_rq_a 1, physics_input_et22/active_cabin_rq 1
-let go: physics_input_et22/main_controller 0, physics_input_et22/security_system_button -1, physics_input_et22/sanding 0, physics_input_et22/warning_signal_rq 0, physics_input_et22/emergency_brake_button_rq -4, physics_input_et22/close_main_switch_rq -1, physics_input_et22/brake_release_button_rq -1
+let go: physics_input_et22/main_controller 0, physics_input_et22/shunting_handle 0, physics_input_et22/security_system_button -1, physics_input_et22/sanding 0, physics_input_et22/warning_signal_rq 0, physics_input_et22/emergency_brake_button_rq -4, physics_input_et22/close_main_switch_rq -1, physics_input_et22/brake_release_button_rq -1
 
 ## every function on the screen
-levers at rest: physics_input_et22/main_controller 0, physics_input_et22/main_brake 4
+levers at rest: physics_input_et22/main_controller 0, physics_input_et22/main_brake 4, physics_input_et22/shunting_handle 0
 Battery pressed: physics_input_general/battery_rq 1
-a second later: physics_input_et22/main_controller 0, physics_input_et22/main_brake 4
+a second later: physics_input_et22/main_controller 0, physics_input_et22/main_brake 4, physics_input_et22/shunting_handle 0
 Battery pressed: physics_input_general/battery_rq -1
 a second later: nothing
 Cab active pressed: physics_input_et22/active_cabin_rq 1
-a second later: physics_input_et22/main_controller 0, physics_input_et22/main_brake 4
+a second later: physics_input_et22/main_controller 0, physics_input_et22/main_brake 4, physics_input_et22/shunting_handle 0
 Cab active pressed: physics_input_et22/active_cabin_rq 0
-a second later: physics_input_et22/main_controller 0, physics_input_et22/main_brake 4
+a second later: physics_input_et22/main_controller 0, physics_input_et22/main_brake 4, physics_input_et22/shunting_handle 0
 Direction Reverse: physics_input_et22/direction_controller 3
 Direction Neutral: physics_input_et22/direction_controller 2
 Direction Fwd I: physics_input_et22/direction_controller 1
@@ -212,28 +221,28 @@ End rear R pressed: physics_input_et22/endsignal_individual_rr -1024
 a second later: nothing
 then the button Pantographs: physics_input_et22/pantograph_back_rq 1, physics_input_et22/pantograph_front_rq_a 1
 let go: nothing
-then the button Cab On/Off: physics_input_et22/active_cabin_rq 1
-let go: physics_input_et22/main_controller 0
+then the button Cab On/Off: physics_input_et22/active_cabin_rq 1, physics_input_et22/shunting_handle 0
+let go: physics_input_et22/main_controller 0, physics_input_et22/shunting_handle 0
 
 ## the last choice of every function, then silence
-levers at rest: physics_input_et22/main_controller 0, physics_input_et22/main_brake 4
+levers at rest: physics_input_et22/main_controller 0, physics_input_et22/main_brake 4, physics_input_et22/shunting_handle 0
 Direction Fwd II: physics_input_et22/direction_controller 0
 Shunt field 6: physics_input_et22/shunting_handle 6
 Local brake 100%: physics_input_et22/local_brake 1
 Brake regime R: physics_input_et22/brake_regime 2
 Wiper L speed 4: physics_input_et22/wiper_1_speed 4
-the desk goes silent: nothing
+the desk goes silent: physics_input_et22/shunting_handle 0
 
 ## the screen while the power is held
-levers in power: physics_input_et22/main_controller 0, physics_input_et22/main_brake 4
+levers in power: physics_input_et22/main_controller 0, physics_input_et22/shunting_handle 0, physics_input_et22/main_brake 4
 Battery pressed: physics_input_general/battery_rq 1
-a second later: physics_input_et22/main_controller 0, physics_input_et22/main_brake 4
+a second later: physics_input_et22/main_controller 0, physics_input_et22/shunting_handle 0, physics_input_et22/main_brake 4
 Battery pressed: physics_input_general/battery_rq -1
 a second later: nothing
 Cab active pressed: physics_input_et22/active_cabin_rq 1
-a second later: physics_input_et22/main_controller 0, physics_input_et22/main_brake 4
+a second later: physics_input_et22/main_controller 0, physics_input_et22/shunting_handle 0, physics_input_et22/main_brake 4
 Cab active pressed: physics_input_et22/active_cabin_rq 0
-a second later: physics_input_et22/main_controller 0, physics_input_et22/main_brake 4
+a second later: physics_input_et22/main_controller 0, physics_input_et22/shunting_handle 0, physics_input_et22/main_brake 4
 Direction Reverse: physics_input_et22/direction_controller 3
 Direction Neutral: physics_input_et22/direction_controller 2
 Direction Fwd I: physics_input_et22/direction_controller 1
@@ -264,12 +273,12 @@ a second later: nothing
 Heating pressed: physics_input_et22/heating_rq -1
 a second later: nothing
 Shunt field 0: physics_input_et22/shunting_handle 0
-Shunt field 1: physics_input_et22/shunting_handle 1
-Shunt field 2: physics_input_et22/shunting_handle 2
-Shunt field 3: physics_input_et22/shunting_handle 3
-Shunt field 4: physics_input_et22/shunting_handle 4
-Shunt field 5: physics_input_et22/shunting_handle 5
-Shunt field 6: physics_input_et22/shunting_handle 6
+Shunt field 1: nothing
+Shunt field 2: nothing
+Shunt field 3: nothing
+Shunt field 4: nothing
+Shunt field 5: nothing
+Shunt field 6: nothing
 a second later: nothing
 Local brake 0%: physics_input_et22/local_brake 0
 Local brake 25%: physics_input_et22/local_brake 0.25
@@ -358,48 +367,48 @@ a second later: nothing
 the desk goes silent: nothing
 
 ## connected in power
-levers in power, emergency brake pressed: physics_input_et22/main_controller 0, physics_input_et22/main_brake 4, physics_input_et22/emergency_brake_button_rq 4
+levers in power, emergency brake pressed: physics_input_et22/main_controller 0, physics_input_et22/shunting_handle 0, physics_input_et22/main_brake 4, physics_input_et22/emergency_brake_button_rq 4
 let go: physics_input_et22/emergency_brake_button_rq -4
-a second later: physics_input_et22/main_controller 0, physics_input_et22/main_brake 4
+a second later: physics_input_et22/main_controller 0, physics_input_et22/shunting_handle 0, physics_input_et22/main_brake 4
 levers in power: nothing
-levers at rest: physics_input_et22/main_controller 0
-levers in power: physics_input_et22/main_controller 48
+levers at rest: physics_input_et22/main_controller 0, physics_input_et22/shunting_handle 0
+levers in power: physics_input_et22/main_controller 48, physics_input_et22/shunting_handle 6
 emergency brake pressed: physics_input_et22/emergency_brake_button_rq 4
 let go: physics_input_et22/emergency_brake_button_rq -4
 
 ## the cab is changed in power
-levers at rest: physics_input_et22/main_controller 0, physics_input_et22/main_brake 4
-levers in power: physics_input_et22/main_controller 48
+levers at rest: physics_input_et22/main_controller 0, physics_input_et22/main_brake 4, physics_input_et22/shunting_handle 0
+levers in power: physics_input_et22/main_controller 48, physics_input_et22/shunting_handle 6
 cab button pressed: physics_input_et22/active_cabin_rq 1
-let go: physics_input_et22/main_controller 0
-a second later: physics_input_et22/main_controller 0, physics_input_et22/main_brake 4
+let go: physics_input_et22/main_controller 0, physics_input_et22/shunting_handle 0
+a second later: physics_input_et22/main_controller 0, physics_input_et22/shunting_handle 0, physics_input_et22/main_brake 4
 levers in power: nothing
-levers at rest: physics_input_et22/main_controller 0
-levers in power: physics_input_et22/main_controller 48
+levers at rest: physics_input_et22/main_controller 0, physics_input_et22/shunting_handle 0
+levers in power: physics_input_et22/main_controller 48, physics_input_et22/shunting_handle 6
 
 ## the desk goes silent in power
-levers at rest: physics_input_et22/main_controller 0, physics_input_et22/main_brake 4
-levers in power, all momentary buttons pressed: physics_input_et22/main_controller 48, physics_input_et22/security_system_button 1, physics_input_et22/sanding 1, physics_input_et22/warning_signal_rq 1, physics_input_et22/emergency_brake_button_rq 4, physics_input_et22/close_main_switch_rq 1, physics_input_et22/brake_release_button_rq 1
-the desk goes silent: physics_input_et22/main_controller 0, physics_input_et22/security_system_button -1, physics_input_et22/sanding 0, physics_input_et22/warning_signal_rq 0, physics_input_et22/close_main_switch_rq -1, physics_input_et22/brake_release_button_rq -1
+levers at rest: physics_input_et22/main_controller 0, physics_input_et22/main_brake 4, physics_input_et22/shunting_handle 0
+levers in power, all momentary buttons pressed: physics_input_et22/main_controller 48, physics_input_et22/shunting_handle 6, physics_input_et22/security_system_button 1, physics_input_et22/sanding 1, physics_input_et22/warning_signal_rq 1, physics_input_et22/emergency_brake_button_rq 4, physics_input_et22/close_main_switch_rq 1, physics_input_et22/brake_release_button_rq 1
+the desk goes silent: physics_input_et22/main_controller 0, physics_input_et22/shunting_handle 0, physics_input_et22/security_system_button -1, physics_input_et22/sanding 0, physics_input_et22/warning_signal_rq 0, physics_input_et22/close_main_switch_rq -1, physics_input_et22/brake_release_button_rq -1
 levers in power: physics_input_et22/emergency_brake_button_rq -4
-levers at rest: physics_input_et22/main_controller 0
-levers in power: physics_input_et22/main_controller 48
+levers at rest: physics_input_et22/main_controller 0, physics_input_et22/shunting_handle 0
+levers in power: physics_input_et22/main_controller 48, physics_input_et22/shunting_handle 6
 
 ## the game connects again in power
-levers at rest: physics_input_et22/main_controller 0, physics_input_et22/main_brake 4
-levers in power, all momentary buttons but the brake pressed: physics_input_et22/main_controller 48, physics_input_et22/security_system_button 1, physics_input_et22/sanding 1, physics_input_et22/warning_signal_rq 1, physics_input_et22/close_main_switch_rq 1, physics_input_et22/brake_release_button_rq 1
-connected again, all let go: physics_input_et22/main_controller 0, physics_input_et22/main_brake 4, physics_input_et22/security_system_button -1, physics_input_et22/sanding 0, physics_input_et22/warning_signal_rq 0, physics_input_et22/close_main_switch_rq -1, physics_input_et22/brake_release_button_rq -1
-a second later: physics_input_et22/main_controller 0, physics_input_et22/main_brake 4
+levers at rest: physics_input_et22/main_controller 0, physics_input_et22/main_brake 4, physics_input_et22/shunting_handle 0
+levers in power, all momentary buttons but the brake pressed: physics_input_et22/main_controller 48, physics_input_et22/shunting_handle 6, physics_input_et22/security_system_button 1, physics_input_et22/sanding 1, physics_input_et22/warning_signal_rq 1, physics_input_et22/close_main_switch_rq 1, physics_input_et22/brake_release_button_rq 1
+connected again, all let go: physics_input_et22/main_controller 0, physics_input_et22/shunting_handle 0, physics_input_et22/main_brake 4, physics_input_et22/security_system_button -1, physics_input_et22/sanding 0, physics_input_et22/warning_signal_rq 0, physics_input_et22/close_main_switch_rq -1, physics_input_et22/brake_release_button_rq -1
+a second later: physics_input_et22/main_controller 0, physics_input_et22/shunting_handle 0, physics_input_et22/main_brake 4
 levers in power: nothing
-levers at rest: physics_input_et22/main_controller 0
-levers in power: physics_input_et22/main_controller 48
+levers at rest: physics_input_et22/main_controller 0, physics_input_et22/shunting_handle 0
+levers in power: physics_input_et22/main_controller 48, physics_input_et22/shunting_handle 6
 
 ## the levers disappear in power
-levers at rest: physics_input_et22/main_controller 0, physics_input_et22/main_brake 4
-levers in power: physics_input_et22/main_controller 48
-no levers: physics_input_et22/main_controller 0
+levers at rest: physics_input_et22/main_controller 0, physics_input_et22/main_brake 4, physics_input_et22/shunting_handle 0
+levers in power: physics_input_et22/main_controller 48, physics_input_et22/shunting_handle 6
+no levers: physics_input_et22/main_controller 0, physics_input_et22/shunting_handle 0
 emergency brake pressed: physics_input_et22/emergency_brake_button_rq 4
 let go: physics_input_et22/emergency_brake_button_rq -4
 levers in power: nothing
-levers at rest: physics_input_et22/main_controller 0
-levers in power: physics_input_et22/main_controller 48
+levers at rest: physics_input_et22/main_controller 0, physics_input_et22/shunting_handle 0
+levers in power: physics_input_et22/main_controller 48, physics_input_et22/shunting_handle 6

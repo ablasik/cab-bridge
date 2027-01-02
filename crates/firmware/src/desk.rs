@@ -311,7 +311,7 @@ impl<P: Platform> Desk<P> {
             }
         }
         next.set(point, now.raw);
-        if next.centered_drive() && !next.center_drive() && next.ends().is_some() {
+        if next.finds_neutral() && !next.find_neutral() && next.ends().is_some() {
             // Replacing the first stop may spoil an older pair. The other stop is stored next.
             if point == CalPoint::High {
                 return Err(CalibrationError::Travel);

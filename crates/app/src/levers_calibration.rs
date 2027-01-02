@@ -268,7 +268,7 @@ fn stops(lever: &Lever) -> Vec<Stop> {
             /* tr */ "Full throttle",
         ),
     ];
-    if lever::centered_drive(lever) {
+    if lever::finds_neutral(lever) {
         all.retain(|s| s.point != LeverPoint::Neutral);
     }
     all
@@ -280,8 +280,8 @@ fn range(ui: &mut Ui, cx: &Cx<'_>, of: &Measured<'_>, stored: &Arc<AtomicBool>) 
     let stops = stops(lever);
     let hint = tr(if lever.cruise_from_stop() {
         "Store both end stops. Cruise control is off at the low stop."
-    } else if lever::centered_drive(lever) {
-        "Store both end stops. The desk calculates neutral from their midpoint."
+    } else if lever::finds_neutral(lever) {
+        "Store both end stops. The desk calculates neutral from them."
     } else if lever::manual_drive(lever) {
         "Store both end stops first, then store neutral at the detent."
     } else {

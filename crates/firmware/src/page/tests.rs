@@ -65,7 +65,7 @@ impl Desk {
         desk.lever(|lever| {
             lever.low = Some(Raw(5100));
             lever.high = Some(Raw(9038));
-            lever.center_drive();
+            lever.find_neutral();
         });
         desk
     }

@@ -7,6 +7,7 @@ use cab_bridge::models::{ControllerProfile, Game, KNOB_AXIS};
 use crate::controller::{Problem, Source};
 use crate::i18n::{Value, format, tr};
 use crate::live::View;
+use cab_bridge::events::Held;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Action {
@@ -79,7 +80,9 @@ pub fn next_step(v: &View, sending: bool) -> Option<Step> {
             let remark = match problem {
                 // An update settles these for good.
                 Some(Problem::OldFirmware | Problem::OldApp) => remark(problem),
-                _ => second_lever(v).or_else(|| remark(problem)),
+                _ => knob_step(v)
+                    .or_else(|| second_lever(v))
+                    .or_else(|| remark(problem)),
             }?;
             Some(Step {
                 blocks: false,
@@ -161,7 +164,7 @@ fn lever_step(v: &View, profile: &ControllerProfile, problem: Option<Problem>) -
         let action = Action::Calibrate(drive.index.into());
         return Some(step(tr("The drive lever is not calibrated yet."), action));
     }
-    if v.drive_held {
+    if v.held == Some(Held::Lever) {
         return Some(say(tr(
             "Move the drive lever to zero. After that it gives power.",
         )));
@@ -201,6 +204,15 @@ fn start(game: &Game) -> String {
             "Start {game}. It connects once you sit in the cab.",
             &[Value::new("game", &game.name)],
         )
+    })
+}
+
+/// The knob of the shunt field still has to go to zero. The drive lever works without it.
+fn knob_step(v: &View) -> Option<Step> {
+    (v.held == Some(Held::Knob)).then(|| {
+        say(tr(
+            "You can drive, but the shunt field waits. Turn its knob to zero.",
+        ))
     })
 }
 
@@ -268,8 +280,14 @@ mod tests {
         assert!(text(&v).unwrap().starts_with("Connected, but"));
         v.simulator.timestamp = 1;
         assert_eq!(text(&v), None);
-        v.drive_held = true;
+        v.held = Some(Held::Lever);
         assert!(text(&v).unwrap().contains("to zero"));
+        v.held = Some(Held::Knob);
+        let step = next_step(&v, true).unwrap();
+        assert!(
+            !step.blocks && step.text.contains("shunt field"),
+            "{step:?}"
+        );
         // Another lever is held, because this one has no position: that comes first.
         let at = std::mem::replace(&mut v.controller.axes[0], -1);
         assert!(text(&v).unwrap().contains("not calibrated"));

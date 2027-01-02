@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use serde::{Deserialize, Serialize};
 
-use super::{AXIS_CENTER, AXIS_MAX, AxisRole, place_on_axis};
+use super::{AXIS_CENTER, AXIS_MAX, AxisRole, KNOB_AXIS, place_on_axis};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -264,13 +264,18 @@ impl AxisMapping {
         self.step_values.get(step).copied().unwrap_or_else(counted)
     }
 
+    /// The neutral that lies in the middle of the travel. A knob has none there: its places lie evenly from end to end.
+    fn centre(&self) -> Option<f64> {
+        self.neutral.filter(|_| self.index != KNOB_AXIS)
+    }
+
     /// Place between two ends for a 0..1 position, by way of the neutral notch in the middle.
     fn travel(&self, normalized: f64, from: f64, to: f64) -> f64 {
         // The neutral of the firmware lies half a step beside the middle: there a wide axis would never give zero.
         if (normalized - 0.5).abs() < 0.6 / f64::from(AXIS_MAX) {
-            return self.neutral.unwrap_or_else(|| f64::midpoint(from, to));
+            return self.centre().unwrap_or_else(|| f64::midpoint(from, to));
         }
-        match self.neutral {
+        match self.centre() {
             Some(notch) if normalized < 0.5 => from + normalized * 2.0 * (notch - from),
             Some(notch) => notch + (normalized - 0.5) * 2.0 * (to - notch),
             None => from + normalized * (to - from),
@@ -305,7 +310,7 @@ impl AxisMapping {
     /// The 0..1 position in the middle of a step, for a lever with stored stops.
     pub fn place_of(&self, step: usize) -> f64 {
         let (at, last) = (step as f64, (self.step_labels.len().max(2) - 1) as f64);
-        match self.neutral {
+        match self.centre() {
             Some(notch) if at < notch => at / notch / 2.0,
             Some(notch) if at > notch => 0.5 + (at - notch) / (last - notch) / 2.0,
             Some(_) => 0.5,
