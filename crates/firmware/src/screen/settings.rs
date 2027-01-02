@@ -398,25 +398,19 @@ impl Screen {
             ];
             return end(self, Some(changed));
         }
-        // Every step was stored at once: put the lever back as it was.
-        let cancelled = |desk: &mut Desk<P>| desk.store_lever(number, Some(before));
-        match action {
-            KnobAction::Held => {
-                // Refused, the lever still has the steps: hold again.
-                if cancelled(desk) {
-                    end(self, None);
-                } else {
-                    self.settings.notice = Some(NOT_SAVED);
-                }
-                return;
+        // Every step was stored at once: put the lever back as it was. Refused, it still has the steps, so the driver tries again.
+        let cancel = |screen: &mut Self, desk: &mut Desk<P>, notice| {
+            let unchanged = desk.config.lever(number) == Some(&before);
+            if unchanged || desk.store_lever(number, Some(before)) {
+                end(screen, notice);
+            } else {
+                screen.settings.notice = Some(NOT_SAVED);
             }
+        };
+        match action {
+            KnobAction::Held => return cancel(self, desk, None),
             KnobAction::Pressed if desk.game_runs() => {
-                if cancelled(desk) {
-                    end(self, Some(CLOSE_GAME));
-                } else {
-                    self.settings.notice = Some(NOT_SAVED);
-                }
-                return;
+                return cancel(self, desk, Some(CLOSE_GAME));
             }
             KnobAction::Pressed => {}
             KnobAction::Turned(_) | KnobAction::PushedAndTurned(_) => return,
@@ -433,11 +427,7 @@ impl Screen {
             Err(CalibrationError::NotStored) => self.settings.notice = Some(NOT_SAVED),
             Err(_) => {
                 let check = ["Sprawdź czujnik i oba końce", "Check sensor and both stops"];
-                if cancelled(desk) {
-                    end(self, Some(check));
-                } else {
-                    self.settings.notice = Some(NOT_SAVED);
-                }
+                cancel(self, desk, Some(check));
             }
             Ok(()) if step + 1 == steps_of(&before) => {
                 let good = desk

@@ -524,10 +524,12 @@ fn a_game_keeps_the_settings_as_they_are() {
 #[test]
 fn what_the_flash_refuses_can_be_tried_again() {
     let mut desk = ready();
+    desk.station.desk().config.network.name = b"home".iter().copied().collect();
     for (path, form) in [
         ("/api/lever", "lever=0&zone=9&emergency=14.5&brake=0"),
         ("/api/calibrate", "lever=0&point=reset"),
         ("/wifi/key", ""),
+        ("/wifi/forget", ""),
     ] {
         let before = desk.station.desk().config.clone();
         desk.world().flash_refuses = 1;
@@ -545,18 +547,20 @@ fn what_the_flash_refuses_can_be_tried_again() {
 fn a_form_that_the_flash_refuses_can_be_saved_again() {
     let mut desk = ready();
     let before = desk.station.desk().config.clone();
-    let revision = desk.station.desk().revision();
-    desk.world().flash_refuses = 1;
-    let form = format!("layout=1&was=1&revision={revision}");
-    let answer = body(&desk.ask("POST", "/save", &form));
-    assert!(answer.contains("could not be stored"));
-    assert_eq!(desk.station.desk().config, before);
-    desk.go(1000);
-    let revision = answer
-        .split("value=\"")
-        .nth(1)
-        .and_then(|rest| rest.split('"').next())
-        .unwrap();
+    let mut revision = desk.station.desk().revision().to_string();
+    for (path, form) in [
+        ("/point", "lever=0&point=low&source0=6&brake0=0"),
+        ("/save", "layout=1&was=1"),
+    ] {
+        desk.world().flash_refuses = 1;
+        let form = format!("{form}&revision={revision}");
+        let answer = body(&desk.ask("POST", path, &form));
+        assert!(answer.contains("could not be stored"), "{path}: {answer}");
+        assert_eq!(desk.station.desk().config, before);
+        desk.go(1000);
+        let new = answer.split("value=\"").nth(1).unwrap();
+        revision = new.split('"').next().unwrap().to_owned();
+    }
     let form = format!("layout=1&was=1&revision={revision}");
     let answer = body(&desk.ask("POST", "/save", &form));
     assert!(answer.contains("class=\"ok stay\""), "{answer}");
@@ -586,6 +590,15 @@ fn a_setting_on_the_screen_that_the_flash_refuses_can_be_chosen_again() {
         assert_eq!(desk.station.desk().config.theme, now);
         assert_eq!(desk.screen().contains(REFUSED), refuses == 1);
     }
+    // No module for the first lever any more.
+    let before = desk.station.desk().config.clone();
+    desk.turn_menu(-9);
+    desk.push_menu(60);
+    desk.turn_menu(-1);
+    desk.world().flash_refuses = 1;
+    desk.push_menu(60);
+    assert!(desk.screen().contains(REFUSED), "{}", desk.screen());
+    assert_eq!(desk.station.desk().config, before);
     desk.turn_menu(40);
     desk.turn_menu(-1);
     desk.world().flash_refuses = 1;
@@ -617,6 +630,21 @@ fn a_step_of_the_calibration_that_the_flash_refuses_is_done_again() {
     assert!(desk.screen().contains(REFUSED), "{}", desk.screen());
     desk.push_menu(900);
     assert_eq!(desk.station.desk().config, before);
+}
+
+/// Nothing was changed, so nothing has to be put back.
+#[test]
+fn a_flash_that_always_refuses_does_not_keep_the_driver_in_the_calibration() {
+    let mut desk = ready();
+    desk.turn_menu(5);
+    desk.push_menu(60);
+    desk.push_menu(60);
+    put(&mut desk, DRIVE, -40.0);
+    desk.world().flash_refuses = 9;
+    desk.push_menu(60);
+    assert!(desk.screen().contains("Brake all the way"));
+    desk.push_menu(900);
+    assert!(!desk.screen().contains("Brake all the way"));
 }
 
 #[test]
