@@ -309,6 +309,35 @@ fn a_long_list_scrolls_with_the_chosen_function() {
     assert_eq!(shown(&mut desk), [3, 4, 5, 6, 7], "{}", desk.screen());
 }
 
+/// A text that is too wide ends in dots, and here the end names the button to press.
+#[test]
+fn the_calibration_shows_its_whole_texts() {
+    for language in [Language::Polish, Language::English] {
+        let mut levers = 0;
+        for row in 0..12 {
+            let mut desk = ready();
+            desk.station.desk().config.language = language;
+            desk.turn_menu(5);
+            desk.push_menu(60);
+            desk.turn_menu(row);
+            desk.go(100);
+            let screen = desk.screen();
+            if !screen.contains(">Calibration") && !screen.contains(">Kalibracja") {
+                continue;
+            }
+            levers += 1;
+            desk.push_menu(60);
+            for _ in 0..2 {
+                desk.go(100);
+                let screen = desk.screen();
+                assert!(!screen.contains(".."), "{screen}");
+                desk.push_menu(60);
+            }
+        }
+        assert!(levers >= 2, "the drive and the brake");
+    }
+}
+
 #[test]
 fn a_lever_is_calibrated_on_the_screen() {
     let mut desk = ready();
