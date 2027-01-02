@@ -138,6 +138,8 @@ impl<P: Platform> Desk<P> {
         if self.config.network.key.is_empty() {
             self.new_key();
         }
+        // A network that is joined again is a new one, which knows no name yet.
+        self.wifi.announced &= self.joined().is_some();
         let now = self.now();
         if let Some(attempt) = self.wifi.attempt.clone() {
             self.wifi.tried = Some(now);

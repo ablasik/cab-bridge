@@ -71,6 +71,8 @@ pub struct Radio {
     /// The router works.
     pub on: bool,
     pub joined: bool,
+    /// It answers to its name in the home network, until it loses that.
+    pub name: Option<String>,
     /// The own network of the desk.
     pub setup: bool,
 }
@@ -660,7 +662,7 @@ impl Platform for Core0 {
 
     fn radio_join(&mut self, _: &[u8], _: &str, with_setup: bool) {
         let radio = &mut self.bench.world().radio;
-        radio.joined = radio.on;
+        (radio.joined, radio.name) = (radio.on, None);
         radio.setup = with_setup;
     }
 
@@ -671,6 +673,9 @@ impl Platform for Core0 {
     fn radio_link(&self) -> RadioLink {
         let radio = &mut self.bench.world().radio;
         radio.joined &= radio.on;
+        if !radio.joined {
+            radio.name = None;
+        }
         match (radio.on, radio.joined) {
             (_, true) => RadioLink::Up(Ipv4Addr::LOCALHOST),
             (true, false) => RadioLink::Down,
@@ -699,5 +704,7 @@ impl Platform for Core0 {
         true
     }
 
-    fn radio_announce(&mut self, _: &str) {}
+    fn radio_announce(&mut self, name: &str) {
+        self.bench.world().radio.name = Some(name.into());
+    }
 }
