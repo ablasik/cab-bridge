@@ -538,6 +538,7 @@ impl SerialReader {
 
     /// Nobody holds the controls any more.
     fn power_off(&mut self, cancel: &AtomicBool) {
+        self.screen.menu.stop_choosing();
         let mut s = self.app.lock();
         // Closed on purpose: that did this already, and a newer connection may own the state by now.
         if !cancel.load(Ordering::Relaxed) {
@@ -996,6 +997,36 @@ mod tests {
         assert!(long < 4 * PULSE, "{long:?} {seen:?}");
         assert_eq!(seen.last().unwrap().buttons, 0);
         assert!(seen.iter().all(|a| a.buttons & HORN == 0), "{seen:?}");
+    }
+
+    /// What the driver turned during a silence is not done, so a press after it would take a wrong value.
+    #[test]
+    fn a_silence_ends_a_choice_on_the_screen() {
+        let json = include_str!("../../../../profiles/impuls2-desk.json");
+        let profile: ControllerProfile = serde_json::from_str(json).unwrap();
+        let choice = |c: &&ScreenControl| c.control_type == ControlType::Choice;
+        let slot = profile.visible_controls().position(|c| choice(&c)).unwrap();
+        for silent in [false, true] {
+            let (client, _connection) = Client::new(MqttOptions::new("test", "127.0.0.1", 1), 99);
+            let (mut reader, _app) = reader(AppState {
+                active_profile: Some(profile.clone()),
+                mqtt_client: Some(client),
+                mqtt_connected: true,
+                ..Default::default()
+            });
+            let act = |reader: &mut SerialReader, action| {
+                reader.handle_screen(ScreenEvent { slot, action });
+            };
+            let before = reader.screen.menu.lines(&profile)[slot].clone();
+            act(&mut reader, ScreenAction::Edit);
+            act(&mut reader, ScreenAction::Turn(1));
+            if silent {
+                reader.silence(&AtomicBool::new(false));
+            }
+            act(&mut reader, ScreenAction::Press);
+            let after = &reader.screen.menu.lines(&profile)[slot];
+            assert_eq!(*after == before, silent, "{after}");
+        }
     }
 
     /// The port is closed while a function chosen on the screen is still pressed.

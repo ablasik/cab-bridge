@@ -72,6 +72,11 @@ impl ScreenMenu {
         };
     }
 
+    /// Turns may be missing, so the value is not the one on the screen of the desk any more.
+    pub const fn stop_choosing(&mut self) {
+        self.editing = None;
+    }
+
     fn sync(&mut self, profile: &ControllerProfile) {
         let count = profile.visible_controls().count();
         if self.profile != profile.name || self.chosen.len() != count {
