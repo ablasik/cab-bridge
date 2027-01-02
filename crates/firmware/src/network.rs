@@ -355,10 +355,14 @@ impl Queue {
 
     fn add(&mut self, line: &str, now: Instant) {
         self.since.get_or_insert(now);
-        // Nothing of a line that does not fit.
-        self.text
-            .extend_from_slice(line.as_bytes())
-            .unwrap_or_default();
+        if self.text.extend_from_slice(line.as_bytes()).is_err() {
+            // Without one turn the app would be at another value than the screen showed: it stops choosing instead.
+            self.text.clear();
+            let cancel = protocol::line(format_args!("$E,0,B")).unwrap_or_default();
+            self.text
+                .extend_from_slice(cancel.as_bytes())
+                .unwrap_or_default();
+        }
     }
 
     fn clear(&mut self) {
@@ -524,5 +528,24 @@ mod tests {
         queue.add("three\n", at(2000));
         queue.expire(false, at(2000));
         assert!(queue.text.is_empty(), "nobody is there");
+    }
+
+    #[test]
+    fn a_full_queue_ends_the_choice_and_loses_no_single_turn() {
+        let now = Instant::from_ticks(0);
+        let line = |text| protocol::line(format_args!("$E,1,{text}")).unwrap();
+        let mut queue = Queue::default();
+        queue.add(&line("E"), now);
+        let turn = line("T,1");
+        for _ in 0..queue.text.capacity() / turn.len() {
+            queue.add(&turn, now);
+        }
+        queue.add(&line("P"), now);
+        let sent = core::str::from_utf8(&queue.text).unwrap();
+        assert!(sent.starts_with("$E,0,B|"), "{sent}");
+        assert!(
+            !sent.contains(",T,") && sent.ends_with(&*line("P")),
+            "{sent}"
+        );
     }
 }
