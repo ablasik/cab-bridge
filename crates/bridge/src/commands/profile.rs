@@ -79,6 +79,7 @@ pub fn set_active_profile(name: &str, app: &Bridge) -> Result<ControllerProfile>
     // pass through zero.
     s.mqtt_connected = false;
     s.stepped_last_step.clear();
+    mqtt::forget_levers(&mut s);
     s.active_profile = Some(p.clone());
     s.user_settings
         .set_last_vehicle(&game, Some(name.to_owned()));

@@ -336,7 +336,9 @@ fn a_second_game_can_be_chosen_and_brings_its_own_vehicles() {
     let mut own = Own::new(Language::English, "game");
     own.window.state_mut().nav.go(Page::Settings);
     own.window.run();
-    // With SimRail alone there is nothing to choose.
+    // With one game there is nothing to choose.
+    own.window.state().link.change(|v| v.games.truncate(1));
+    own.window.run();
     assert!(own.window.query_by_label("Game: SimRail").is_none());
 
     let games = own.folder.join("profiles/games");

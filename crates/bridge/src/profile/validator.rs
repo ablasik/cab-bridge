@@ -3,7 +3,7 @@ use std::collections::{HashMap, HashSet};
 use crate::error::{Doubt, Fault, Item};
 use crate::models::{
     AxisMapping, ButtonMapping, ControlType, ControllerProfile, DashboardGauge, LedMapping,
-    MAX_AXES, MAX_BUTTONS, ManipulatorType,
+    MAX_AXES, MAX_BUTTONS, ManipulatorType, ReportedLever,
 };
 use crate::models::{same_value, to_game};
 use crate::serial::menu::MAX_CONTROLS;
@@ -102,8 +102,8 @@ impl ValidationResult {
                 self.error(Fault::NeutralOutside(name.clone()));
             }
             // Without a neutral of its own the power waits until the lever gives 0.
-            let own = axis.neutral.is_some() || axis.off_below.is_some();
-            if !own && axis.power_off().is_some_and(|off| !travel.contains(&off)) {
+            let zero = axis.neutral.is_some() || axis.off_below.is_some();
+            if !zero && axis.power_off().is_some_and(|off| !travel.contains(&off)) {
                 self.error(Fault::NeverZero(name.clone()));
             }
             if axis.drives() && axis.power_off().is_none() {
@@ -111,7 +111,7 @@ impl ValidationResult {
             }
             // A lever that rests in the middle would drive off.
             let middle = to_game(axis.output_value(0.5));
-            if axis.neutral.is_none() && axis.off_below.is_none() && axis.has_power(middle) {
+            if !zero && axis.has_power(middle) {
                 self.warning(Doubt::PowerInTheMiddle(name.clone()));
             }
             if !axis.step_values.is_empty() && axis.step_values.len() != axis.step_labels.len() {
@@ -242,6 +242,13 @@ impl ValidationResult {
                     options,
                 });
             }
+            // The screen offers them up to the highest one, from the first.
+            if kind == ControlType::Choice
+                && control.highest.is_some()
+                && !control.options.is_sorted_by(|a, b| a.value <= b.value)
+            {
+                self.error(Fault::Unordered(label.clone()));
+            }
         }
     }
 
@@ -260,6 +267,10 @@ impl ValidationResult {
         let used_by = |control, topic| Used { control, topic };
         let mut topics: Vec<Used> = Vec::new();
         topics.extend(profile.axes.iter().map(|a| used_by(&a.name, &a.mqtt_topic)));
+        for axis in &profile.axes {
+            let reported = axis.reported.iter().flat_map(ReportedLever::topics);
+            topics.extend(reported.map(|topic| used_by(&axis.name, topic)));
+        }
         let buttons = profile.buttons.iter();
         topics.extend(buttons.map(|b| used_by(&b.name, &b.mqtt_topic)));
         for button in &profile.buttons {
@@ -274,6 +285,10 @@ impl ValidationResult {
         topics.extend(gauges.map(|g| used_by(&g.name, &g.mqtt_topic)));
         let controls = profile.screen_controls.iter();
         topics.extend(controls.map(|c| used_by(&c.label, &c.mqtt_topic)));
+        for control in &profile.screen_controls {
+            let highest = control.highest.iter();
+            topics.extend(highest.map(|topic| used_by(&control.label, topic)));
+        }
         for Used { control, topic } in topics {
             if topic.contains(['+', '#']) {
                 self.error(Fault::Wildcard(topic.into()));
@@ -334,6 +349,19 @@ mod tests {
         assert_eq!(doubts(None, 0.0), [middle]);
         assert_eq!(doubts(None, -43.0), []);
         assert_eq!(doubts(Some(0.0), 0.0), []);
+    }
+
+    #[test]
+    fn a_drive_lever_without_a_zero_is_an_error() {
+        let json = include_str!("../../../../profiles/maszyna-eu07-desk.json");
+        let mut p: ControllerProfile = serde_json::from_str(json).unwrap();
+        let drive = &mut p.axes[0];
+        (drive.output_min, drive.neutral) = (1.0, None);
+        drive.step_labels.clear();
+        assert_eq!(
+            validate(&p).errors,
+            [Fault::NeverZero(p.axes[0].name.clone())]
+        );
     }
 
     #[test]
@@ -407,6 +435,23 @@ mod tests {
                 "{message}: {errors:?}"
             );
         }
+    }
+
+    /// The screen offers the options from the first up to the highest value of the vehicle.
+    #[test]
+    fn options_up_to_a_highest_value_have_to_go_up() {
+        let json = include_str!("../../../../profiles/maszyna-eu07-desk.json");
+        let mut p: ControllerProfile = serde_json::from_str(json).unwrap();
+        let shunt = |c: &&mut crate::models::ScreenControl| c.highest.is_some();
+        let control = p.screen_controls.iter_mut().find(shunt).unwrap();
+        control.options.swap(1, 2);
+        let name = control.label.clone();
+        assert_eq!(validate(&p).errors, [Fault::Unordered(name)]);
+        // Without a highest value any order will do.
+        for control in &mut p.screen_controls {
+            control.highest = None;
+        }
+        assert_eq!(validate(&p).errors, []);
     }
 
     /// The spelling the editor took before. An unknown type does not load.

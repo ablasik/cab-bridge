@@ -2,9 +2,10 @@
 //! `tests/sent`. A difference is a change for the driver. When it is wanted, write the files again and look at the diff:
 //! `RECORD=1 cargo test -p cab-bridge --lib recorded`
 use super::*;
-use crate::models::controller_profile::tests::BUNDLED;
+use crate::models::controller_profile::tests::{BUNDLED, reported_levers};
 use crate::models::{
-    AxisMapping, ButtonType, ControlType, ControllerProfile, LampRole, ScreenControl, to_game,
+    AxisMapping, ButtonType, ControlType, ControllerProfile, LampRole, SIMRAIL, ScreenControl,
+    to_game,
 };
 use rumqttc::{Client, Connection, MqttOptions, Request};
 use std::cell::Cell;
@@ -61,11 +62,17 @@ struct Desk {
 impl Desk {
     fn new(profile: &ControllerProfile, names: &Names) -> Self {
         let (client, game) = Client::new(MqttOptions::new("test", "localhost", 1), 1024);
-        let app = Bridge::new(AppState {
+        let mut state = AppState {
             active_profile: Some(profile.clone()),
             mqtt_client: Some(client),
             ..Default::default()
-        });
+        };
+        state.simulator_state.gauges = reported_levers(profile);
+        let axes = state.active_profile.iter_mut().flat_map(|p| &mut p.axes);
+        for axis in axes {
+            axis.fit(&state.simulator_state.gauges);
+        }
+        let app = Bridge::new(state);
         let mut reader = SerialReader::new(Box::new(Unplugged), app.clone(), Arc::default());
         reader.now = || START.with(|start| *start) + PASSED.get();
         let mut desk = Self {
@@ -465,6 +472,9 @@ fn the_desk_lights_the_same_buttons_by_itself_in_a_game_with_other_names() {
 #[test]
 fn a_simrail_profile_without_roles_gets_the_same_messages() {
     let without = |mut profile: ControllerProfile| {
+        if profile.game != SIMRAIL {
+            return real_names(profile);
+        }
         profile.axes.iter_mut().for_each(|a| a.role = None);
         profile.buttons.iter_mut().for_each(|b| b.extra.role = None);
         profile.leds.iter_mut().for_each(|l| l.role = None);

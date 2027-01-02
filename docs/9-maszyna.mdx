@@ -1,0 +1,89 @@
+# MaSzyna
+
+[MaSzyna](https://eu07.pl) is a free Polish train simulator. Its MQTT broker comes with [a change that is not merged yet](https://github.com/MaSzyna-EU07/maszyna/pull/1622), so the names of the topics can still change.
+
+Source: `docs/mqtt.md` of that change, and what the game itself answered on Dec 31, 2026.
+[maszyna-mqtt-topics.json](maszyna-mqtt-topics.json) holds every topic it named in an EP07 and an ED78. The tests of `crates/app` check both profiles against it.
+
+## Connection
+
+- The player turns MQTT on in the file `eu07.ini` with the line `mqtt.enable yes`. Then the log of the game says `mqtt: listening on 127.0.0.1:1883`.
+- The broker opens once the player is in a vehicle and closes with the game. It is not there in the menu, while a scenery loads and in the editor, so a client must keep trying to connect.
+- It takes MQTT 3.1.1 and 5, only from the same computer, with no authentication.
+- The port is 1883, like that of SimRail. The first of the two games gets it. `mqtt.port` in `eu07.ini` sets another one, which then has to stand in the file of the game too: put a changed copy of `maszyna.json` into `profiles/games` in the [data folder](7-software.mdx#folders-and-commands) of the app, it counts more than the original, and start the app again.
+
+## Payloads
+
+A value is the byte of its type and then the value, with the lowest byte first:
+
+| Type   | Value                                                                                                                 |
+| ------ | --------------------------------------------------------------------------------------------------------------------- |
+| `0x01` | a float of 4 bytes: every command, buttons too, and what the game measures, such as pressures and positions of levers |
+| `0x02` | a text in UTF-8                                                                                                       |
+| `0x03` | a boolean of one byte, 1 or 0: what is on or off, such as `state/shp` and `state/battery`                             |
+| `0x04` | a signed whole number of 4 bytes: numbered positions, such as `state/lights_position`, and `vehicle/session`          |
+
+`docs/hardware-symbols.md` of the change has the types of the commands and states, and the answer to `request_topics` those of all topics. [SimRail](8-simrail.mdx#payloads) takes its values without that byte, so the file of the game says `typedValues`. An empty message from the game says that a value is gone, such as a lever that the new vehicle does not have.
+
+## Topics
+
+| Topic                       | Direction | What it is                                                                                                                                                                                          |
+| --------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `command/<name>`            | to        | a lever, a selector or the channel of the radio takes its value. Any other command is a button: over 0.5 presses it, less lets it go. The answer to `request_topics` says with `button` which it is |
+| `state/<name>`              | from      | the state of the train, such as `pipe_pressure`, `shp` or `velocity`                                                                                                                                |
+| `lever/<name>/low`, `/high` | from      | the range of a lever in this cab                                                                                                                                                                    |
+| `lever/<name>/position`     | from      | where it stands                                                                                                                                                                                     |
+| `lever/<name>/nopower`      | from      | the last position of the controller that gives no more power. In some vehicles, such as the Elf, it holds the power there is, so the app does not use it                                            |
+| `lever/<name>/emergency`    | from      | the end of the lever that is the emergency brake, only where it has one                                                                                                                             |
+| `vehicle/session`           | from      | another number in every other vehicle or cab                                                                                                                                                        |
+
+The commands have the names of `eu07_input-keyboard.ini` and mean the same in every vehicle. Which of them work depends on the cab. For the whole list subscribe to `request_topics_response`, then send the text `all` to `request_topics`, with its byte `0x02`.
+
+The game leaves out a value without its byte, and one out of the range of the command. Then the lever stays where it was, and the log of the game says so once for each topic:
+
+| Command                                      | Range                    |
+| -------------------------------------------- | ------------------------ |
+| `mastercontrollerset`, `secondcontrollerset` | 0 to `lever/<name>/high` |
+| `radiochannelset`                            | 1 to 10                  |
+| `fmradiotuneset`                             | 87.5 to 108              |
+| any other lever or selector                  | 0 to 1                   |
+
+So "Shunt field" on the screen of the desk ends at the highest position of the vehicle, and has only 0 in a vehicle without it.
+
+## Profiles of the desk
+
+The game tells the range of its levers, so one profile fits many vehicles: [A lever that the game tells about](7-software.mdx#a-lever-that-the-game-tells-about).
+
+| Profile             | For                                                                       | Tried in the game                                       |
+| ------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `maszyna-eu07-desk` | EU07, EP07, EP08: a controller with positions and a brake valve with nine | EP07-424                                                |
+| `maszyna-unit-desk` | Impuls and ED78                                                           | ED78-019A. Its doors get a permission, but did not open |
+
+Elf and Traxx have no profile for MaSzyna yet.
+
+### How to do it
+
+- **Pantographs of a unit with a selector:** choose with "Panto select" on the screen, then press the button.
+- **Brake lever of the Impuls and the ED78:** the first quarter of the travel is running, at four fifths it is full service, as the valve of the vehicle has them. The last tenth is the emergency brake.
+- **After an emergency brake** the Impuls and the ED78 keep their brake pipe locked, and the lamp "Pipe Locked" is lit. Put the levers to neutral, switch "Unlock pipe" on on the screen, wait until the lamp goes out, about 10 to 15 seconds, and switch it off. The emergency brake works in that time too.
+
+### What keeps the train safe
+
+- The game takes no power before it heard a zero after a connection or another cab. The app sends that zero again when the lever gets there.
+- "Shunt field" on the screen gives nothing before the drive lever was at zero, and goes off with a lost desk or lever. It goes off first, because the controller of the ET22 does not move down while the field is shunted.
+- When the app dies, the game takes the power off by itself and lets go of the buttons. The brakes stay as they were.
+- Release of the emergency brake: the game leaves its brake in the emergency position, so the app sends the position of the brake lever again, or the running position without a lever.
+
+### What was tried
+
+With the simulated desk, on a standing vehicle:
+
+- Full braking of the ED78 leaves the brake pipe at 5 bar, and the emergency brake vents it.
+- No power after connecting with the lever pushed forward, after another cab and after connecting again, until the lever was at zero.
+- The emergency brake goes through while the power is held, and the power goes off when the app dies.
+
+### What somebody has to try in the game
+
+1. Drive a train. Nobody has done it, and the main switch did not close in the short time.
+2. Open the doors of the ED78.
+3. Drive an Impuls, an EU07 and an EP08 with these profiles.

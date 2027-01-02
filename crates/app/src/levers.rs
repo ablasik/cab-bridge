@@ -160,8 +160,13 @@ impl Chosen {
             && !cruise
             && v.controller.is_button_pressed(EMERGENCY_BUTTON);
         let language = crate::i18n::language();
+        // The range is that of the vehicle in the game.
+        let fitted = axis.cloned().map(|mut axis| {
+            axis.fit(&v.simulator.gauges);
+            axis
+        });
         let readout = if heard {
-            read_lever(axis, raw, emergency, language)
+            read_lever(fitted.as_ref(), raw, emergency, language)
         } else {
             Readout::default()
         };

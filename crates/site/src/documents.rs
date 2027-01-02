@@ -46,7 +46,7 @@ macro_rules! chapter {
     };
 }
 
-pub const CHAPTERS: [Chapter; 8] = [
+pub const CHAPTERS: [Chapter; 9] = [
     chapter!(
         "1-desk",
         "The desk",
@@ -61,7 +61,7 @@ pub const CHAPTERS: [Chapter; 8] = [
     chapter!(
         "4-use",
         "Use and repair",
-        "Settings, screen, faults, taking it apart"
+        "Games, settings, screen, faults, taking it apart"
     ),
     chapter!(
         "5-electronics",
@@ -76,12 +76,17 @@ pub const CHAPTERS: [Chapter; 8] = [
     chapter!(
         "7-software",
         "Software",
-        "Commands, protocol, tests, this website"
+        "Commands, protocol, adding a game, tests"
     ),
     chapter!(
         "8-simrail",
         "SimRail",
         "Connection, topics, the profiles against the wiki"
+    ),
+    chapter!(
+        "9-maszyna",
+        "MaSzyna",
+        "Connection, topics, profiles, what was tried"
     ),
 ];
 

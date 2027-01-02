@@ -86,9 +86,9 @@ let go: nothing
 37 Pantographs pressed: physics_input_general/pantograph_back_rq -1, physics_input_general/pantograph_front_rq -1
 let go: nothing
 38 Cab On/Off pressed: physics_input_general/active_cab 1
-let go: nothing
+let go: physics_input_general/drive_handle 3
 38 Cab On/Off pressed: physics_input_general/active_cab 0
-let go: nothing
+let go: physics_input_general/drive_handle 3
 60 Spring brake pressed: physics_input_general/spring_brake_rq 1
 let go: physics_input_general/spring_brake_rq 0
 60 Spring brake pressed: physics_input_general/spring_brake_rq 1
@@ -183,7 +183,7 @@ let go: physics_input_general/main_switch 0
 then the button Pantographs: physics_input_general/pantograph_back_rq 1, physics_input_general/pantograph_front_rq 1
 let go: nothing
 then the button Cab On/Off: physics_input_general/active_cab 0
-let go: nothing
+let go: physics_input_general/drive_handle 3
 then the button Spring brake: physics_input_general/spring_brake_rq 1
 let go: physics_input_general/spring_brake_rq 0
 
@@ -281,7 +281,7 @@ levers in power, emergency brake pressed: physics_input_general/drive_handle 3, 
 let go: nothing
 a second later: physics_input_general/drive_handle 3, physics_input_general/main_brake 2, physics_input_general/light_pos 3
 levers in power: nothing
-levers at rest: nothing
+levers at rest: physics_input_general/drive_handle 3
 levers in power: physics_input_general/drive_handle 5
 emergency brake pressed: physics_input_general/drive_handle 0
 let go: physics_input_general/drive_handle 5
@@ -293,7 +293,7 @@ cab button pressed: physics_input_general/active_cab 1
 let go: physics_input_general/drive_handle 3
 a second later: physics_input_general/drive_handle 3, physics_input_general/main_brake 2, physics_input_general/light_pos 3
 levers in power: nothing
-levers at rest: nothing
+levers at rest: physics_input_general/drive_handle 3
 levers in power: physics_input_general/drive_handle 5
 
 ## the desk goes silent in power
@@ -310,7 +310,7 @@ levers in power, all momentary buttons but the brake pressed: physics_input_gene
 connected again, all let go: physics_input_general/drive_handle 3, physics_input_general/main_brake 2, physics_input_general/light_pos 3, physics_input_elf_34we/door_close 0, physics_input_general/security_system_button -1, physics_input_general/sanding_button 0, physics_input_general/horn_signal 0, physics_input_general/unlock_brake_pipe 0
 a second later: physics_input_general/drive_handle 3, physics_input_general/main_brake 2, physics_input_general/light_pos 3
 levers in power: nothing
-levers at rest: nothing
+levers at rest: physics_input_general/drive_handle 3
 levers in power: physics_input_general/drive_handle 5
 
 ## the levers disappear in power

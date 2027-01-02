@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use serde::{Deserialize, Serialize};
 
 use super::{AXIS_CENTER, AXIS_MAX, AxisRole, KNOB_AXIS, place_on_axis};
@@ -30,9 +32,121 @@ pub struct AxisMapping {
     /// sends `output_min`, above it the value runs from here to `output_max`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub off_below: Option<f64>,
+    /// Train brake without names for its steps: the value of full service. The first quarter of the travel is running, at four
+    /// fifths the lever reaches full service, and the last tenth gives `output_max`, the emergency brake.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub service_end: Option<f64>,
+    /// What the game tells about this lever.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reported: Option<ReportedLever>,
+    /// Takes the place of `output_min`, where that is the emergency brake of the vehicle in the game.
+    #[serde(skip)]
+    pub full_service: Option<f64>,
+    /// Takes the place of `output_min` and `service_end`, as long as the game tells the positions of the valve.
+    #[serde(skip)]
+    pub valve_service: Option<Service>,
     /// The editor offers the presets of this type.
     #[serde(default)]
     pub manipulator_type: ManipulatorType,
+}
+
+/// Topics on which the game tells about a lever, so that one profile fits many vehicles. Until each of them has a value the
+/// vehicle in the game does not have this lever, and it gives no power.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ReportedLever {
+    /// Any value will do.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub present: Option<String>,
+    /// Takes the place of `outputMax`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub output_max: Option<String>,
+    /// The end of the lever that is the emergency brake.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub emergency: Option<EmergencyEnd>,
+    /// The positions of a brake valve. They take the place of `outputMin` and `serviceEnd`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub valve: Option<BrakeValve>,
+}
+
+/// Positions of the brake valve of the vehicle, on the scale from `low` to `high` that the lever sends as 0 to 1.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BrakeValve {
+    pub low: String,
+    pub high: String,
+    pub running: String,
+    pub full: String,
+}
+
+impl BrakeValve {
+    fn topics(&self) -> [&String; 4] {
+        [&self.low, &self.high, &self.running, &self.full]
+    }
+
+    /// The values of running and of full service. None until the game told all of it.
+    fn service(&self, values: &HashMap<String, f64>) -> Option<Service> {
+        let [low, high, running, full] = self.topics().map(|t| values.get(t).copied());
+        let (low, high) = (low?, high?);
+        let part = |position: f64| (position - low) / (high - low);
+        let service = Service {
+            running: part(running?),
+            full: part(full?),
+        };
+        let in_order = high > low && service.running < service.full && service.full < 1.0;
+        in_order.then_some(service)
+    }
+}
+
+/// Values of a train brake without names for its steps.
+#[derive(Debug, Clone, Copy)]
+pub struct Service {
+    pub running: f64,
+    pub full: f64,
+}
+
+/// Positions of a lever whose last one brakes in emergency in some vehicles. There the lever stops one position before it, and
+/// the emergency brake is left to its own control.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EmergencyEnd {
+    /// Has a value only in a vehicle with such an end. `MaSzyna` tells it before the range: it sends in the order of the names.
+    pub position: String,
+    pub low: String,
+    pub high: String,
+}
+
+impl EmergencyEnd {
+    /// The part of the travel that one position takes, where the lowest is the emergency brake: of the way down from neutral on a
+    /// lever that also drives, whose two sides have a scale of their own, else of the whole way.
+    fn one_position(&self, drives_too: bool, values: &HashMap<String, f64>) -> Option<f64> {
+        let [position, low, high] =
+            [&self.position, &self.low, &self.high].map(|t| values.get(t).copied());
+        let (low, high) = (low?, high?);
+        let way = if drives_too && low < 0.0 {
+            -low
+        } else {
+            high - low
+        };
+        (super::same_value(position?, low) && way > 1.0).then_some(1.0 / way)
+    }
+}
+
+impl ReportedLever {
+    pub fn topics(&self) -> impl Iterator<Item = &String> {
+        let end = self.emergency.iter().map(|e| &e.position);
+        let valve = self.valve.iter().flat_map(BrakeValve::topics);
+        self.needed().chain(end).chain(valve)
+    }
+
+    /// Those that every vehicle with this lever has.
+    fn needed(&self) -> impl Iterator<Item = &String> {
+        let range = self.emergency.iter().flat_map(|e| [&e.low, &e.high]);
+        [&self.present, &self.output_max]
+            .into_iter()
+            .flatten()
+            .chain(range)
+    }
 }
 
 /// What the lever is in the vehicle.
@@ -61,6 +175,47 @@ impl AxisMapping {
 
     pub fn drives(&self) -> bool {
         self.role.or_else(|| AxisRole::named(&self.mqtt_topic)) == Some(AxisRole::Drive)
+    }
+
+    /// Whether the vehicle in the game has this lever, as far as the game tells. `values` are those it reported.
+    pub fn is_there(&self, values: &HashMap<String, f64>) -> bool {
+        let Some(reported) = &self.reported else {
+            return true;
+        };
+        let max = reported.output_max.as_ref().and_then(|t| values.get(t));
+        reported.needed().all(|t| values.contains_key(t))
+            && max.is_none_or(|m| *m > self.output_min)
+    }
+
+    /// Takes the range that the game reported. True when it is another one than before.
+    pub fn fit(&mut self, values: &HashMap<String, f64>) -> bool {
+        // A brake gives no power, so nothing has to go to zero for it.
+        let valve = self.reported.as_ref().and_then(|r| r.valve.as_ref());
+        self.valve_service = valve.and_then(|v| v.service(values));
+        if !self.is_there(values) {
+            return false;
+        }
+        let Some(reported) = &self.reported else {
+            return false;
+        };
+        let value = |topic: &Option<String>| values.get(topic.as_ref()?).copied();
+        let max = value(&reported.output_max).unwrap_or(self.output_max);
+        let one = reported.emergency.as_ref();
+        let middle = self.neutral.filter(|n| *n > self.output_min);
+        let one = one.and_then(|e| e.one_position(middle.is_some(), values));
+        let top = middle.unwrap_or(max);
+        let full_service = one.map(|part| self.output_min + part * (top - self.output_min));
+        let same = super::same_value(max, self.output_max) && full_service == self.full_service;
+        self.output_max = max;
+        self.full_service = full_service;
+        !same
+    }
+
+    /// Running and full service of a train brake without names for its steps: those of the game, else those of the profile.
+    pub fn service(&self) -> Option<Service> {
+        let running = self.output_min;
+        let of_profile = || self.service_end.map(|full| Service { running, full });
+        self.valve_service.or_else(of_profile)
     }
 
     /// What to send to take the power away. None for a lever that gives no power.
@@ -123,10 +278,26 @@ impl AxisMapping {
 
     /// A continuous axis for a 0..1 position: `travel`, or off below the neutral notch.
     fn level(&self, normalized: f64) -> f64 {
+        if let Some(Service { running, full }) = self.service() {
+            // The brake lever S10 rests at every fifth: the second position is running, the fifth full service, and halfway to
+            // the sixth the emergency brake begins, as with names.
+            const RUNNING: f64 = 0.25;
+            const FULL: f64 = 0.8;
+            const EMERGENCY: f64 = 0.9;
+            return if normalized < EMERGENCY {
+                let braking = ((normalized - RUNNING) / (FULL - RUNNING)).clamp(0.0, 1.0);
+                running + braking * (full - running)
+            } else {
+                self.output_max
+            };
+        }
         match self.off_below {
             Some(_) if normalized <= place_on_axis(AXIS_CENTER) => self.output_min,
             Some(zero) => zero + (normalized - 0.5) * 2.0 * (self.output_max - zero),
-            None => self.travel(normalized, self.output_min, self.output_max),
+            None => {
+                let from = self.full_service.unwrap_or(self.output_min);
+                self.travel(normalized, from, self.output_max)
+            }
         }
     }
 
@@ -167,17 +338,24 @@ impl AxisMapping {
         if let Some(neutral) = self.neutral.filter(|n| super::same_value(*n, value)) {
             return neutral;
         }
-        let low = self.output_min.min(self.output_max);
-        let high = self.output_min.max(self.output_max);
+        // Below full service lies the emergency brake, which is no step.
+        let from = self.full_service.unwrap_or(self.output_min);
+        let (low, high) = (from.min(self.output_max), from.max(self.output_max));
         let positions = high.floor() - low.ceil() + 1.0;
         let steps = f64::from(self.steps);
+        // The steps belong to the range of the profile. The game counts positions.
+        let told = self
+            .reported
+            .as_ref()
+            .is_some_and(|r| r.output_max.is_some());
         let off = self.power_off();
-        let mut near = if self.steps == 0 || low >= high {
+        // The places of a valve are its steps already.
+        let mut near = if self.steps == 0 || low >= high || self.service().is_some() {
             value
-        } else if steps <= positions {
+        } else if steps <= positions || told {
             value.round().max(low).min(high)
         } else {
-            let zero = off.unwrap_or(self.output_min);
+            let zero = off.unwrap_or(from);
             let size = (high - low) / steps;
             let step = zero + ((value - zero) / size).round() * size;
             step.max(low).min(high)
@@ -294,6 +472,31 @@ mod tests {
         assert_eq!(a.compute_display_output(0.7), "0.4");
         (a.output_min, a.steps) = (0.0, 4);
         assert_eq!(a.compute_display_output(0.25), "0.25");
+    }
+
+    /// Full braking and full service lie close to the emergency brake.
+    #[test]
+    fn steps_do_not_round_a_lever_into_the_emergency_brake() {
+        let json = include_str!("../../../../profiles/maszyna-unit-desk.json");
+        let mut profile: ControllerProfile = serde_json::from_str(json).unwrap();
+        for steps in [0, 1, 2, 3, 10, 20] {
+            let drive = &mut profile.axes[0];
+            (drive.output_min, drive.output_max, drive.steps) = (0.0, 1.0, steps);
+            (drive.neutral, drive.full_service) = (Some(0.5), Some(0.05));
+            for raw in (0..=16_383).step_by(13) {
+                let sent = drive.output_value(f64::from(raw) / 16383.0);
+                assert!(sent >= 0.05, "{sent} at {raw}, {steps} steps");
+            }
+            assert_eq!(drive.output_value(0.0), 0.05);
+            let brake = &mut profile.axes[1];
+            (brake.output_min, brake.output_max, brake.steps) = (0.0, 1.0, steps);
+            brake.service_end = Some(0.909);
+            assert_eq!(
+                [0.2, 0.8, 0.89].map(|n| brake.output_value(n)),
+                [0.0, 0.909, 0.909]
+            );
+            assert_eq!(brake.output_value(0.9), 1.0);
+        }
     }
 
     /// Whatever a player enters: no power up to neutral, no way back, and both ends can be reached.

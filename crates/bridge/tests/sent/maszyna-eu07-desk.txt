@@ -1,0 +1,397 @@
+# maszyna-eu07-desk
+The buzzer sounds for: state/shp, state/alerter
+
+## every place of every lever
+levers at rest: command/mastercontrollerset 0, command/trainbrakeset 0.5
+Drive at 0: nothing
+Drive at 2047: nothing
+Drive at 4095: nothing
+Drive at 6143: nothing
+Drive at 8191: nothing
+Drive at 8192: nothing
+Drive at 10239: command/mastercontrollerset 11
+Drive at 12287: command/mastercontrollerset 21
+Drive at 14335: command/mastercontrollerset 32
+Drive at 16383: command/mastercontrollerset 43
+Drive at rest: command/mastercontrollerset 0
+Train Brake at 0: command/trainbrakeset 0
+Train Brake at 2047: command/trainbrakeset 0.125
+Train Brake at 4095: command/trainbrakeset 0.25
+Train Brake at 6143: command/trainbrakeset 0.375
+Train Brake at 8191: command/trainbrakeset 0.5
+Train Brake at 8192: nothing
+Train Brake at 10239: command/trainbrakeset 0.625
+Train Brake at 12287: command/trainbrakeset 0.75
+Train Brake at 14335: command/trainbrakeset 0.875
+Train Brake at 16383: command/trainbrakeset 1
+Train Brake at rest: command/trainbrakeset 0.5
+
+## every button, twice
+levers at rest: command/mastercontrollerset 0, command/trainbrakeset 0.5
+0 Direction Fwd pressed: command/reverserforward 1
+let go: command/reverserforward 0
+0 Direction Fwd pressed: command/reverserforward 1
+let go: command/reverserforward 0
+1 Direction Neutral pressed: command/reverserneutral 1
+let go: command/reverserneutral 0
+1 Direction Neutral pressed: command/reverserneutral 1
+let go: command/reverserneutral 0
+2 Direction Rev pressed: command/reverserbackward 1
+let go: command/reverserbackward 0
+2 Direction Rev pressed: command/reverserbackward 1
+let go: command/reverserbackward 0
+6 SHP/CA Ack pressed: command/alerteracknowledge 1
+let go: command/alerteracknowledge 0
+6 SHP/CA Ack pressed: command/alerteracknowledge 1
+let go: command/alerteracknowledge 0
+7 Sanding pressed: command/sandboxactivate 1
+let go: command/sandboxactivate 0
+7 Sanding pressed: command/sandboxactivate 1
+let go: command/sandboxactivate 0
+8 Horn Low pressed: command/hornlowactivate 1
+let go: command/hornlowactivate 0
+8 Horn Low pressed: command/hornlowactivate 1
+let go: command/hornlowactivate 0
+9 Emergency Stop pressed: command/trainbrakeset 1
+let go: command/trainbrakeset 0.5
+9 Emergency Stop pressed: command/trainbrakeset 1
+let go: command/trainbrakeset 0.5
+10 Horn High pressed: command/hornhighactivate 1
+let go: command/hornhighactivate 0
+10 Horn High pressed: command/hornhighactivate 1
+let go: command/hornhighactivate 0
+36 Main Switch pressed: command/linebreakerclose 1
+let go: command/linebreakerclose 0
+36 Main Switch pressed: command/linebreakerclose 1
+let go: command/linebreakerclose 0
+37 Pantographs pressed: command/pantographraiserear 1, command/pantographraisefront 1
+let go: command/pantographraiserear 0, command/pantographraisefront 0
+37 Pantographs pressed: command/pantographraiserear 1, command/pantographraisefront 1
+let go: command/pantographraiserear 0, command/pantographraisefront 0
+38 Battery pressed: command/batteryenable 1
+let go: command/batteryenable 0
+38 Battery pressed: command/batteryenable 1
+let go: command/batteryenable 0
+61 Brake Release pressed: command/independentbrakebailoff 1
+let go: command/independentbrakebailoff 0
+61 Brake Release pressed: command/independentbrakebailoff 1
+let go: command/independentbrakebailoff 0
+all pressed at once: command/trainbrakeset 1, command/reverserforward 1, command/reverserneutral 1, command/reverserbackward 1, command/alerteracknowledge 1, command/sandboxactivate 1, command/hornlowactivate 1, command/hornhighactivate 1, command/independentbrakebailoff 1, command/linebreakerclose 1, command/pantographraiserear 1, command/pantographraisefront 1, command/batteryenable 1
+let go: command/trainbrakeset 0.5, command/reverserforward 0, command/reverserneutral 0, command/reverserbackward 0, command/alerteracknowledge 0, command/sandboxactivate 0, command/hornlowactivate 0, command/hornhighactivate 0, command/independentbrakebailoff 0, command/linebreakerclose 0, command/pantographraiserear 0, command/pantographraisefront 0, command/batteryenable 0
+
+## every function on the screen
+levers at rest: command/mastercontrollerset 0, command/trainbrakeset 0.5
+Converter pressed: command/convertertoggle 1
+a second later: command/mastercontrollerset 0, command/trainbrakeset 0.5
+Converter pressed: command/convertertoggle 1
+a second later: nothing
+Compressor pressed: command/compressortoggle 1
+a second later: nothing
+Compressor pressed: command/compressortoggle 1
+a second later: nothing
+Pantograph front pressed: command/pantographtogglefront 1
+a second later: nothing
+Pantograph front pressed: command/pantographtogglefront 1
+a second later: nothing
+Pantograph rear pressed: command/pantographtogglerear 1
+a second later: nothing
+Pantograph rear pressed: command/pantographtogglerear 1
+a second later: nothing
+Heating pressed: command/heatingtoggle 1
+a second later: nothing
+Heating pressed: command/heatingtoggle 1
+a second later: nothing
+Shunt field 0: command/secondcontrollerset 0
+Shunt field 1: command/secondcontrollerset 1
+Shunt field 2: command/secondcontrollerset 2
+Shunt field 3: command/secondcontrollerset 3
+Shunt field 4: command/secondcontrollerset 4
+Shunt field 5: command/secondcontrollerset 5
+Shunt field 6: command/secondcontrollerset 6
+a second later: nothing
+Local brake 0%: command/independentbrakeset 0
+Local brake 25%: command/independentbrakeset 0.25
+Local brake 50%: command/independentbrakeset 0.5
+Local brake 75%: command/independentbrakeset 0.75
+Local brake 100%: command/independentbrakeset 1
+a second later: nothing
+Reset motors pressed: command/motoroverloadrelayreset 1
+a second later: nothing
+Reset motors pressed: command/motoroverloadrelayreset 1
+a second later: nothing
+Reset converter pressed: command/converteroverloadrelayreset 1
+a second later: nothing
+Reset converter pressed: command/converteroverloadrelayreset 1
+a second later: nothing
+Open contactors pressed: command/motorconnectorsopen 1
+a second later: nothing
+Open contactors pressed: command/motorconnectorsopen 1
+a second later: nothing
+Anti-slip brake pressed: command/wheelspinbrakeactivate 1
+a second later: nothing
+Anti-slip brake pressed: command/wheelspinbrakeactivate 1
+a second later: nothing
+EP brake pressed: command/epbrakecontroltoggle 1
+a second later: nothing
+EP brake pressed: command/epbrakecontroltoggle 1
+a second later: nothing
+Radio pressed: command/radiotoggle 1
+a second later: nothing
+Radio pressed: command/radiotoggle 1
+a second later: nothing
+Radio channel 1: command/radiochannelset 1
+Radio channel 2: command/radiochannelset 2
+Radio channel 3: command/radiochannelset 3
+Radio channel 4: command/radiochannelset 4
+Radio channel 5: command/radiochannelset 5
+Radio channel 6: command/radiochannelset 6
+Radio channel 7: command/radiochannelset 7
+Radio channel 8: command/radiochannelset 8
+Radio channel 9: command/radiochannelset 9
+Radio channel 10: command/radiochannelset 10
+a second later: nothing
+Wiper + pressed: command/wiperswitchincrease 1
+a second later: nothing
+Wiper + pressed: command/wiperswitchincrease 1
+a second later: nothing
+Wiper - pressed: command/wiperswitchdecrease 1
+a second later: nothing
+Wiper - pressed: command/wiperswitchdecrease 1
+a second later: nothing
+Cab light pressed: command/interiorlighttoggle 1
+a second later: nothing
+Cab light pressed: command/interiorlighttoggle 1
+a second later: nothing
+Instr. light pressed: command/instrumentlighttoggle 1
+a second later: nothing
+Instr. light pressed: command/instrumentlighttoggle 1
+a second later: nothing
+Head front L pressed: command/headlighttoggleleft 1
+a second later: nothing
+Head front L pressed: command/headlighttoggleleft 1
+a second later: nothing
+Head front R pressed: command/headlighttoggleright 1
+a second later: nothing
+Head front R pressed: command/headlighttoggleright 1
+a second later: nothing
+Head front top pressed: command/headlighttoggleupper 1
+a second later: nothing
+Head front top pressed: command/headlighttoggleupper 1
+a second later: nothing
+Head rear L pressed: command/headlighttogglerearleft 1
+a second later: nothing
+Head rear L pressed: command/headlighttogglerearleft 1
+a second later: nothing
+Head rear R pressed: command/headlighttogglerearright 1
+a second later: nothing
+Head rear R pressed: command/headlighttogglerearright 1
+a second later: nothing
+Head rear top pressed: command/headlighttogglerearupper 1
+a second later: nothing
+Head rear top pressed: command/headlighttogglerearupper 1
+a second later: nothing
+End front L pressed: command/redmarkertoggleleft 1
+a second later: nothing
+End front L pressed: command/redmarkertoggleleft 1
+a second later: nothing
+End front R pressed: command/redmarkertoggleright 1
+a second later: nothing
+End front R pressed: command/redmarkertoggleright 1
+a second later: nothing
+End rear L pressed: command/redmarkertogglerearleft 1
+a second later: nothing
+End rear L pressed: command/redmarkertogglerearleft 1
+a second later: nothing
+End rear R pressed: command/redmarkertogglerearright 1
+a second later: nothing
+End rear R pressed: command/redmarkertogglerearright 1
+a second later: nothing
+then the button Main Switch: command/linebreakerclose 1
+let go: command/linebreakerclose 0
+then the button Pantographs: command/pantographraiserear 1, command/pantographraisefront 1
+let go: command/pantographraiserear 0, command/pantographraisefront 0
+then the button Battery: command/batteryenable 1
+let go: command/batteryenable 0
+
+## the last choice of every function, then silence
+levers at rest: command/mastercontrollerset 0, command/trainbrakeset 0.5
+Shunt field 6: command/secondcontrollerset 6
+Local brake 100%: command/independentbrakeset 1
+Radio channel 10: command/radiochannelset 10
+the desk goes silent: command/secondcontrollerset 0, command/mastercontrollerset 0
+
+## the screen while the power is held
+levers in power: command/mastercontrollerset 0, command/trainbrakeset 0.5
+Converter pressed: command/convertertoggle 1
+a second later: command/mastercontrollerset 0, command/trainbrakeset 0.5
+Converter pressed: command/convertertoggle 1
+a second later: nothing
+Compressor pressed: command/compressortoggle 1
+a second later: nothing
+Compressor pressed: command/compressortoggle 1
+a second later: nothing
+Pantograph front pressed: command/pantographtogglefront 1
+a second later: nothing
+Pantograph front pressed: command/pantographtogglefront 1
+a second later: nothing
+Pantograph rear pressed: command/pantographtogglerear 1
+a second later: nothing
+Pantograph rear pressed: command/pantographtogglerear 1
+a second later: nothing
+Heating pressed: command/heatingtoggle 1
+a second later: nothing
+Heating pressed: command/heatingtoggle 1
+a second later: nothing
+Shunt field 0: command/secondcontrollerset 0
+Shunt field 1: nothing
+Shunt field 2: nothing
+Shunt field 3: nothing
+Shunt field 4: nothing
+Shunt field 5: nothing
+Shunt field 6: nothing
+a second later: nothing
+Local brake 0%: command/independentbrakeset 0
+Local brake 25%: command/independentbrakeset 0.25
+Local brake 50%: command/independentbrakeset 0.5
+Local brake 75%: command/independentbrakeset 0.75
+Local brake 100%: command/independentbrakeset 1
+a second later: nothing
+Reset motors pressed: command/motoroverloadrelayreset 1
+a second later: nothing
+Reset motors pressed: command/motoroverloadrelayreset 1
+a second later: nothing
+Reset converter pressed: command/converteroverloadrelayreset 1
+a second later: nothing
+Reset converter pressed: command/converteroverloadrelayreset 1
+a second later: nothing
+Open contactors pressed: command/motorconnectorsopen 1
+a second later: nothing
+Open contactors pressed: command/motorconnectorsopen 1
+a second later: nothing
+Anti-slip brake pressed: command/wheelspinbrakeactivate 1
+a second later: nothing
+Anti-slip brake pressed: command/wheelspinbrakeactivate 1
+a second later: nothing
+EP brake pressed: command/epbrakecontroltoggle 1
+a second later: nothing
+EP brake pressed: command/epbrakecontroltoggle 1
+a second later: nothing
+Radio pressed: command/radiotoggle 1
+a second later: nothing
+Radio pressed: command/radiotoggle 1
+a second later: nothing
+Radio channel 1: command/radiochannelset 1
+Radio channel 2: command/radiochannelset 2
+Radio channel 3: command/radiochannelset 3
+Radio channel 4: command/radiochannelset 4
+Radio channel 5: command/radiochannelset 5
+Radio channel 6: command/radiochannelset 6
+Radio channel 7: command/radiochannelset 7
+Radio channel 8: command/radiochannelset 8
+Radio channel 9: command/radiochannelset 9
+Radio channel 10: command/radiochannelset 10
+a second later: nothing
+Wiper + pressed: command/wiperswitchincrease 1
+a second later: nothing
+Wiper + pressed: command/wiperswitchincrease 1
+a second later: nothing
+Wiper - pressed: command/wiperswitchdecrease 1
+a second later: nothing
+Wiper - pressed: command/wiperswitchdecrease 1
+a second later: nothing
+Cab light pressed: command/interiorlighttoggle 1
+a second later: nothing
+Cab light pressed: command/interiorlighttoggle 1
+a second later: nothing
+Instr. light pressed: command/instrumentlighttoggle 1
+a second later: nothing
+Instr. light pressed: command/instrumentlighttoggle 1
+a second later: nothing
+Head front L pressed: command/headlighttoggleleft 1
+a second later: nothing
+Head front L pressed: command/headlighttoggleleft 1
+a second later: nothing
+Head front R pressed: command/headlighttoggleright 1
+a second later: nothing
+Head front R pressed: command/headlighttoggleright 1
+a second later: nothing
+Head front top pressed: command/headlighttoggleupper 1
+a second later: nothing
+Head front top pressed: command/headlighttoggleupper 1
+a second later: nothing
+Head rear L pressed: command/headlighttogglerearleft 1
+a second later: nothing
+Head rear L pressed: command/headlighttogglerearleft 1
+a second later: nothing
+Head rear R pressed: command/headlighttogglerearright 1
+a second later: nothing
+Head rear R pressed: command/headlighttogglerearright 1
+a second later: nothing
+Head rear top pressed: command/headlighttogglerearupper 1
+a second later: nothing
+Head rear top pressed: command/headlighttogglerearupper 1
+a second later: nothing
+End front L pressed: command/redmarkertoggleleft 1
+a second later: nothing
+End front L pressed: command/redmarkertoggleleft 1
+a second later: nothing
+End front R pressed: command/redmarkertoggleright 1
+a second later: nothing
+End front R pressed: command/redmarkertoggleright 1
+a second later: nothing
+End rear L pressed: command/redmarkertogglerearleft 1
+a second later: nothing
+End rear L pressed: command/redmarkertogglerearleft 1
+a second later: nothing
+End rear R pressed: command/redmarkertogglerearright 1
+a second later: nothing
+End rear R pressed: command/redmarkertogglerearright 1
+a second later: nothing
+the desk goes silent: nothing
+
+## connected in power
+levers in power, emergency brake pressed: command/mastercontrollerset 0, command/trainbrakeset 1
+let go: command/trainbrakeset 0.5
+a second later: command/mastercontrollerset 0, command/trainbrakeset 0.5
+levers in power: nothing
+levers at rest: command/mastercontrollerset 0
+levers in power: command/mastercontrollerset 43
+emergency brake pressed: command/trainbrakeset 1
+let go: command/trainbrakeset 0.5
+
+## the cab is changed in power
+levers at rest: command/mastercontrollerset 0, command/trainbrakeset 0.5
+levers in power: command/mastercontrollerset 43
+cab button pressed: nothing
+let go: nothing
+a second later: command/mastercontrollerset 43, command/trainbrakeset 0.5
+levers in power: nothing
+levers at rest: command/mastercontrollerset 0
+levers in power: command/mastercontrollerset 43
+
+## the desk goes silent in power
+levers at rest: command/mastercontrollerset 0, command/trainbrakeset 0.5
+levers in power, all momentary buttons pressed: command/mastercontrollerset 43, command/trainbrakeset 1, command/reverserforward 1, command/reverserneutral 1, command/reverserbackward 1, command/alerteracknowledge 1, command/sandboxactivate 1, command/hornlowactivate 1, command/hornhighactivate 1, command/independentbrakebailoff 1
+the desk goes silent: command/mastercontrollerset 0, command/reverserforward 0, command/reverserneutral 0, command/reverserbackward 0, command/alerteracknowledge 0, command/sandboxactivate 0, command/hornlowactivate 0, command/hornhighactivate 0, command/independentbrakebailoff 0
+levers in power: command/trainbrakeset 0.5
+levers at rest: command/mastercontrollerset 0
+levers in power: command/mastercontrollerset 43
+
+## the game connects again in power
+levers at rest: command/mastercontrollerset 0, command/trainbrakeset 0.5
+levers in power, all momentary buttons but the brake pressed: command/mastercontrollerset 43, command/reverserforward 1, command/reverserneutral 1, command/reverserbackward 1, command/alerteracknowledge 1, command/sandboxactivate 1, command/hornlowactivate 1, command/hornhighactivate 1, command/independentbrakebailoff 1
+connected again, all let go: command/mastercontrollerset 0, command/trainbrakeset 0.5, command/reverserforward 0, command/reverserneutral 0, command/reverserbackward 0, command/alerteracknowledge 0, command/sandboxactivate 0, command/hornlowactivate 0, command/hornhighactivate 0, command/independentbrakebailoff 0
+a second later: command/mastercontrollerset 0, command/trainbrakeset 0.5
+levers in power: nothing
+levers at rest: command/mastercontrollerset 0
+levers in power: command/mastercontrollerset 43
+
+## the levers disappear in power
+levers at rest: command/mastercontrollerset 0, command/trainbrakeset 0.5
+levers in power: command/mastercontrollerset 43
+no levers: command/mastercontrollerset 0
+emergency brake pressed: command/trainbrakeset 1
+let go: command/trainbrakeset 0.25
+levers in power: nothing
+levers at rest: command/mastercontrollerset 0, command/trainbrakeset 0.5
+levers in power: command/mastercontrollerset 43

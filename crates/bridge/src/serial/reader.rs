@@ -164,6 +164,8 @@ impl Screen {
                 lines.extend(telemetry::lines(profile, &s.simulator_state, own));
                 self.menu.follow_buttons(profile, &s.mqtt_sent);
                 self.menu.follow_power(profile, &s.given_power);
+                let told = &s.simulator_state.gauges;
+                self.menu.follow_range(profile, told);
                 lines.extend(self.menu.lines(profile));
                 positions = telemetry::positions(profile, controls);
             }
@@ -483,10 +485,12 @@ impl SerialReader {
         if self.cancel.load(Ordering::Relaxed) {
             return;
         }
-        if let Some(profile) = s.active_profile.as_ref().filter(|_| s.mqtt_connected)
-            && let Some(Command { topic, value }) =
-                self.screen.menu.handle(event, profile, (self.now)())
-        {
+        let Some(profile) = s.active_profile.as_ref().filter(|_| s.mqtt_connected) else {
+            return;
+        };
+        let menu = &mut self.screen.menu;
+        menu.follow_range(profile, &s.simulator_state.gauges);
+        if let Some(Command { topic, value }) = menu.handle(event, profile, (self.now)()) {
             if mqtt::send_from_screen(&mut s, &topic, value) {
                 mqtt::switched_on_screen(&mut s, &topic, value);
                 if let Some(off) = self.screen.menu.last_release() {
@@ -1192,6 +1196,44 @@ mod tests {
             assert_eq!(press(&mut reader), releases, "{kind:?}");
             let now = &reader.screen.menu.lines(&profile)[slot];
             assert_eq!(*now == before, kind == ControlType::Momentary, "{now}");
+        }
+    }
+
+    /// The game told that the vehicle has two shunt positions, and then that it has none.
+    #[test]
+    fn the_screen_offers_what_the_game_told() {
+        let json = include_str!("../../../../profiles/maszyna-eu07-desk.json");
+        let profile: ControllerProfile = serde_json::from_str(json).unwrap();
+        let shunt = profile
+            .visible_controls()
+            .position(|c| c.label == "Shunt field");
+        let slot = shunt.unwrap();
+        let (client, _connection) = Client::new(MqttOptions::new("test", "127.0.0.1", 1), 9);
+        let mut state = AppState {
+            active_profile: Some(profile),
+            mqtt_client: Some(client),
+            mqtt_connected: true,
+            ..Default::default()
+        };
+        let high = "lever/secondcontrollerset/high";
+        state.simulator_state.gauges.insert(high.into(), 2.0);
+        // The shunt field waits for the position of the drive lever.
+        state.controller_state.axes = vec![8192];
+        let (mut reader, app) = reader(state);
+        for action in [
+            ScreenAction::Edit,
+            ScreenAction::Turn(99),
+            ScreenAction::Press,
+        ] {
+            reader.handle_screen(ScreenEvent { slot, action });
+        }
+        let mut s = app.lock();
+        let mut now = Instant::now();
+        for shown in ["2", "?"] {
+            let text = reader.screen.text(&s, &s.controller_state, None, now);
+            assert!(text.contains(&format!("$M,{slot},e,0,{shown},")), "{text}");
+            s.simulator_state.gauges.remove(high);
+            now += Duration::from_secs(1);
         }
     }
 }

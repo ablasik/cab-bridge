@@ -18,6 +18,9 @@ pub struct Game {
     /// of a control with the role `cab` count.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub cab_topic: String,
+    /// It takes a value only with the byte of its type before it, as it sends its own.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub typed_values: bool,
     /// What the driver has to know, by language.
     #[serde(default)]
     pub texts: BTreeMap<String, GameTexts>,
@@ -44,6 +47,7 @@ impl Default for Game {
             name: "SimRail".into(),
             port: 1883,
             cab_topic: String::new(),
+            typed_values: false,
             texts: BTreeMap::new(),
         }
     }

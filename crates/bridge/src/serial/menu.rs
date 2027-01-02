@@ -57,6 +57,8 @@ pub struct ScreenMenu {
     profile: String,
     /// Last option sent per control. None: not used yet, so the game's state is unknown.
     chosen: Vec<Option<usize>>,
+    /// How many options each control has in this vehicle.
+    offered: Vec<usize>,
     editing: Option<Editing>,
     releases: Vec<Release>,
     /// What the last press changed.
@@ -83,6 +85,8 @@ impl ScreenMenu {
             self.reset();
             self.profile.clone_from(&profile.name);
             self.chosen = vec![None; count];
+            let controls = profile.visible_controls();
+            self.offered = controls.map(|c| c.options.len()).collect();
         }
     }
 
@@ -116,6 +120,21 @@ impl ScreenMenu {
             {
                 *chosen = (control.options.iter()).position(|o| same_value(o.value, off));
             }
+        }
+    }
+
+    /// Another vehicle can have fewer positions. One that it does not have is not shown: nobody knows where it stands.
+    pub fn follow_range(&mut self, profile: &ControllerProfile, values: &HashMap<String, f64>) {
+        self.sync(profile);
+        let controls = profile.visible_controls();
+        self.offered = controls.map(|c| c.offered(values)).collect();
+        for (chosen, offered) in self.chosen.iter_mut().zip(&self.offered) {
+            *chosen = chosen.filter(|option| option < offered);
+        }
+        if let Some(editing) = &mut self.editing
+            && let Some(offered) = self.offered.get(editing.slot)
+        {
+            editing.option = editing.option.min(offered.saturating_sub(1));
         }
     }
 
@@ -157,7 +176,7 @@ impl ScreenMenu {
         self.sync(profile);
         let ScreenEvent { slot, action } = event;
         let control = profile.visible_controls().nth(slot)?;
-        let last = control.options.len().checked_sub(1)?;
+        let last = self.offered.get(slot)?.checked_sub(1)?;
         let editing = self.editing.filter(|e| e.slot == slot).map(|e| e.option);
         match action {
             ScreenAction::Edit => {
@@ -325,6 +344,49 @@ mod tests {
                 "{line}"
             );
         }
+    }
+
+    /// The shunt field of `MaSzyna`: another vehicle has fewer positions, or none.
+    #[test]
+    fn a_choice_ends_at_the_highest_position_of_the_vehicle() {
+        let json = include_str!("../../../../profiles/maszyna-eu07-desk.json");
+        let p: ControllerProfile = serde_json::from_str(json).unwrap();
+        let shunt = |c: &ScreenControl| c.label == "Shunt field";
+        let slot = p.visible_controls().position(shunt).unwrap();
+        let topic = "command/secondcontrollerset";
+        let told = |high: Option<f64>| {
+            let high = high.map(|high| ("lever/secondcontrollerset/high".to_owned(), high));
+            HashMap::from_iter(high)
+        };
+        let (mut m, now) = (ScreenMenu::default(), Instant::now());
+        for (high, highest) in [
+            (Some(4.0), 4.0),
+            (Some(9.0), 6.0),
+            (Some(0.0), 0.0),
+            (None, 0.0),
+        ] {
+            m.follow_range(&p, &told(high));
+            m.handle(event(slot, ScreenAction::Edit), &p, now);
+            m.handle(event(slot, ScreenAction::Turn(99)), &p, now);
+            let sent = m.handle(event(slot, ScreenAction::Press), &p, now);
+            assert_eq!(sent, Some(send(topic, highest)), "{high:?}");
+        }
+
+        // The vehicle changes after a choice, and again while the driver chooses.
+        let shown = |m: &mut ScreenMenu| m.lines(&p)[slot].split(',').nth(4).map(str::to_owned);
+        m.follow_range(&p, &told(Some(4.0)));
+        m.handle(event(slot, ScreenAction::Edit), &p, now);
+        m.handle(event(slot, ScreenAction::Turn(4)), &p, now);
+        m.handle(event(slot, ScreenAction::Press), &p, now);
+        assert_eq!(shown(&mut m).as_deref(), Some("4"));
+        m.follow_range(&p, &told(Some(2.0)));
+        assert_eq!(shown(&mut m).as_deref(), Some("?"));
+        m.handle(event(slot, ScreenAction::Edit), &p, now);
+        m.handle(event(slot, ScreenAction::Turn(2)), &p, now);
+        m.follow_range(&p, &told(Some(1.0)));
+        assert_eq!(shown(&mut m).as_deref(), Some("1"));
+        let sent = m.handle(event(slot, ScreenAction::Press), &p, now);
+        assert_eq!(sent, Some(send(topic, 1.0)));
     }
 
     #[test]

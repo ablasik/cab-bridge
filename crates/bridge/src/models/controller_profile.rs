@@ -190,8 +190,9 @@ impl ProfileSummary {
 #[cfg(test)]
 pub mod tests {
     use super::*;
+    use std::collections::HashMap;
 
-    pub const BUNDLED: [&str; 14] = [
+    pub const BUNDLED: [&str; 16] = [
         include_str!("../../../../profiles/impuls2.json"),
         include_str!("../../../../profiles/impuls2-desk.json"),
         include_str!("../../../../profiles/eu07-basic.json"),
@@ -206,7 +207,35 @@ pub mod tests {
         include_str!("../../../../profiles/et22-desk.json"),
         include_str!("../../../../profiles/eu07-desk.json"),
         include_str!("../../../../profiles/traxx-e186-desk.json"),
+        include_str!("../../../../profiles/maszyna-eu07-desk.json"),
+        include_str!("../../../../profiles/maszyna-unit-desk.json"),
     ];
+
+    /// What a game reports about the levers when they are as the profile says.
+    pub fn reported_levers(profile: &ControllerProfile) -> HashMap<String, f64> {
+        let mut values = HashMap::new();
+        for axis in &profile.axes {
+            let Some(reported) = axis.reported.clone() else {
+                continue;
+            };
+            values.extend(reported.present.map(|t| (t, 0.0)));
+            values.extend(reported.output_max.map(|t| (t, axis.output_max)));
+            // Positions as on the Impuls, where the lowest is the emergency brake.
+            if let Some(end) = reported.emergency {
+                values.extend([(end.position, -10.0), (end.low, -10.0), (end.high, 10.0)]);
+            }
+            // The valve of the Impuls: 0 is running, 3 full service and 4 the emergency brake.
+            if let Some(valve) = reported.valve {
+                values.extend([(valve.low, -1.0), (valve.high, 4.0)]);
+                values.extend([(valve.running, 0.0), (valve.full, 3.0)]);
+            }
+        }
+        for control in &profile.screen_controls {
+            let last = control.options.last().map(|o| o.value);
+            values.extend(control.highest.clone().zip(last));
+        }
+        values
+    }
 
     fn names(profile: &ControllerProfile) -> Vec<String> {
         let mut copy = profile.clone();

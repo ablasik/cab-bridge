@@ -35,6 +35,7 @@ fn new_control() -> ScreenControl {
         mqtt_topic: String::new(),
         role: None,
         options: vec![option(tr("Off"), 0.0), option(tr("On"), 1.0)],
+        highest: None,
         confirm: false,
         hidden: false,
     }
@@ -105,6 +106,7 @@ fn first_line(ui: &mut Ui, control: &mut ScreenControl) -> bool {
             let topic = text(ui, &mut control.mqtt_topic, &hint, None);
             if topic.changed() {
                 control.role = None;
+                control.highest = None;
             }
             topic
         });

@@ -88,7 +88,7 @@ fn tab_of(fault: &Fault) -> Option<Tab> {
         | Fault::StepValues(_) => Tab::Axes,
         Fault::Thresholds(_) | Fault::Threshold(_) | Fault::NoSuchButton(_) => Tab::Leds,
         Fault::Decimals(_) => Tab::Gauges,
-        Fault::Options { .. } => Tab::Screen,
+        Fault::Options { .. } | Fault::Unordered(_) => Tab::Screen,
         Fault::NoSpan(_) | Fault::Wildcard(_) | Fault::LongName { .. } => return None,
     })
 }

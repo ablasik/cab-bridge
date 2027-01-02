@@ -4,7 +4,7 @@
 
 1. [Put the firmware on the Pico](#load-the-firmware).
 2. Plug it in and click **Connect** on the Desk page. On Debian and Ubuntu your user has to be in the group of the serial ports first: `sudo usermod -aG dialout $USER`, then log in again. After that CabBridge connects by itself, also to a desk that is plugged in or switched on later. **Disconnect** ends that until the next **Connect**.
-3. In SimRail turn on **External input** in the control options and restart the session.
+3. Choose your game under **Settings → Game** and let it listen to external hardware, see [Games](#games).
 4. Open **Vehicles**, select a vehicle and choose **Use this vehicle**. **Desk** shows the next step.
 
 The tips under the pointer name the keys: Ctrl with 1 to 7 opens the pages, with the comma the settings, with S saves, with Z takes back a change in an editor and with Y repeats it, with + and - changes the size of everything. On a Mac it is Cmd. The window opens where it was and as large as it was.
@@ -16,9 +16,22 @@ it. Click the lower knob to press it, and keep the mouse button down to hold it.
 Vehicle assignments and LCD visibility or order are saved together. Calibration belongs to the controller. Apply a haptic curve separately with the game closed.
 A new force profile brings its own emergency zone. Check it before driving.
 
+## Games
+
+| Game    | What to turn on                                                                    | When it connects                                |
+| ------- | ---------------------------------------------------------------------------------- | ----------------------------------------------- |
+| SimRail | **External input** in the control options, then restart the session                | in a session, not in the main menu or the depot |
+| MaSzyna | the line `mqtt.enable yes` in the file `eu07.ini` of the game, before you start it | once you are in a vehicle                       |
+
+MaSzyna needs a version with [its MQTT broker](https://github.com/MaSzyna-EU07/maszyna/pull/1622), which is not released yet. CabBridge remembers the last vehicle of each game. Both use the same port, so run only one of them at a time.
+
+Another simulator can be added with files, without a change of the app: [Another game](7-software.mdx#another-game).
+
 ## Vehicle profiles
 
-A **profile** is the file of one vehicle: which lever and button does what in it. It is JSON. Edit it in the app under **Vehicles → Vehicle editor**, export and share it.
+A **profile** is the file of one vehicle: which lever and button does what in it. It is JSON. Edit it in the app under **Vehicles → Vehicle editor**, export and share it. The page Vehicles shows those of the chosen game.
+
+For SimRail:
 
 | Profile           | Vehicle               | Made for                |
 | ----------------- | --------------------- | ----------------------- |
@@ -36,7 +49,16 @@ A **profile** is the file of one vehicle: which lever and button does what in it
 | `impuls2`         | 36WEd Impuls 2        | a panel with 16 buttons |
 | `eu07-basic`      | EU07                  | a panel with 16 buttons |
 
-The profiles follow the [list of MQTT fields](8-simrail.mdx). None of them has been tried in the game yet.
+They follow the [list of MQTT fields](8-simrail.mdx). None of them has been tried in the game yet.
+
+For MaSzyna:
+
+| Profile             | Vehicle          | Made for         |
+| ------------------- | ---------------- | ---------------- |
+| `maszyna-eu07-desk` | EU07, EP07, EP08 | the modular desk |
+| `maszyna-unit-desk` | Impuls and ED78  | the modular desk |
+
+They take the range of the levers from the game. [The chapter on MaSzyna](9-maszyna.mdx) says what was tried and how to unlock the brake pipe after an emergency brake.
 
 ## Load the firmware
 
@@ -127,8 +149,8 @@ The screen and the settings page speak Polish and English. CabBridge sets the la
 connected, otherwise choose it on the settings page.
 
 The lower knob works the screen, the upper one does what the vehicle needs. With lights for it, one click of
-the upper knob is one light setting and a push switches the lights off. CabBridge tells the controller how many settings the vehicle has. EU07, EP08 and ET22 have
-no lights for it: there the upper knob is the shunt field, one click for each place and a push for 0. The bundled `impuls2-desk` profile matches this desk.
+the upper knob is one light setting and a push switches the lights off. CabBridge tells the controller how many settings the vehicle has. In SimRail EU07, EP08 and ET22 have
+no lights for it: there the upper knob is the shunt field, one click for each place and a push for 0. In MaSzyna the upper knob does nothing in these vehicles, and the shunt field is chosen on the screen of the desk. The bundled `impuls2-desk` profile matches this desk.
 
 Choose the feel S12 for the drive lever of EU07 and EP08, S13 for ET22, S11 for EN57 and S14 for ČD 163: with another feel the plate does not fit.
 
@@ -202,7 +224,7 @@ Up to 24 lamps are lit at once. Beyond that the ones with the highest bits go da
 
 The first module on the right has three buttons: main switch, pantographs and
 cab, from right to left like the direction buttons. The pantographs and the cab switch on and off by turns. SimRail does not report them, so
-their lamps show what CabBridge sent last. The cab is also on the Controls page of the screen, and so are single pantographs on most vehicles. TEMPOMAT works the same way on the vehicles where it switches the cruise control: the button and the screen
+their lamps show what CabBridge sent last. MaSzyna reports the pantographs but not the cab. The cab is also on the Controls page of the screen, and so are single pantographs on most vehicles. TEMPOMAT works the same way on the vehicles where it switches the cruise control: the button and the screen
 show and change the same, and a press also switches off what the screen switched on. Any other function can go on any
 free button: set its number under Buttons in the CabBridge editor.
 
@@ -237,7 +259,7 @@ list. The line at the bottom says what the knob does now: turn (arrows), press (
 is the position in the list. The signs beside the title are green while CabBridge and the home network are connected.
 
 Set opens a value selector. Toggle switches a function on or off. Press sends a momentary command.
-Once set, the displayed value is the last command from CabBridge. SimRail does not report it back.
+Once set, the displayed value is the last command from CabBridge. The game does not report it back.
 An amber arrow marks a command that needs confirmation.
 
 The screen and the settings page call a lever by what it does: Drive, Brake or Cruise. A number follows only when several levers do
@@ -246,7 +268,7 @@ the same.
 For a choice, turn to change the proposed value and press to send it. Some commands require another
 press on a separate confirmation screen. Hold the knob for 0.7 seconds to cancel a pending command.
 Hold it again to leave the list. Outside a list, turn to change pages or hold to return to Home.
-Turn the knob while you press it to adjust brightness. Close SimRail before calibration, module changes or restart.
+Turn the knob while you press it to adjust brightness. Close the game before calibration, module changes or restart.
 
 Ten minutes without a game and without a hand on the desk switch the screen off. Any control wakes it. The first
 step of the lower knob does only that.
@@ -294,7 +316,7 @@ Wi-Fi until it is back.
 
 An emergency brake that was on when the link broke stays on until every lever that had a position before has one again. After a restart
 the desk needs a while for that. If a lever does not come back, because its module is dead for example, pull the emergency
-brake again and let go of it. On EU07, EP08, ČD 163 and EN57 the end of the brake lever counts as well. When the dead lever is the only one
+brake again and let go of it. On EU07, EP08, ČD 163 and EN57 and in MaSzyna the end of the brake lever counts as well. When the dead lever is the only one
 with an emergency brake, release it in the game with the keyboard. CabBridge still sends it with the next connect or change of cab, until
 you choose the vehicle again.
 
@@ -318,8 +340,8 @@ is already pressed is sent at once, and once more after a second.
 ## Changing the cab
 
 One second after CabBridge sends a change of cab, it sends every lever, the upper knob and a held emergency brake again, because the
-other cab does not know them. Power comes back only after the drive lever was at zero. A change made with the keyboard
-in the game is not noticed.
+other cab does not know them. Power comes back only after the drive lever was at zero. In SimRail a change made with the
+keyboard in the game is not noticed. MaSzyna reports it.
 
 ## LED on the Pico
 
@@ -352,12 +374,12 @@ The words of the display on the left, in Polish and English.
 
 ### The game does not react
 
-| What you see                                    | Look here first                                                                                                  |
-| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| CabBridge finds the desk, but not the game      | External input in the control options of SimRail, then restart the session: the connection exists only in a game |
-| the train gives no power after a break          | move the drive lever to zero once. That is on purpose, see [When the link breaks](#when-the-link-breaks)         |
-| a button does nothing                           | Buttons in CabBridge shows whether the contact arrives. Then check the profile of the vehicle                    |
-| KABINA, PANTO or TEMPOMAT shows the wrong state | the game does not report them. The lamp shows what the desk sent last, so a click with the mouse is not seen     |
+| What you see                                    | Look here first                                                                                                                     |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| CabBridge finds the desk, but not the game      | the chosen game in the settings, and what that [game](#games) needs: the connection exists only while you drive                     |
+| the train gives no power after a break          | move the drive lever to zero once. That is on purpose, see [When the link breaks](#when-the-link-breaks)                            |
+| a button does nothing                           | Buttons in CabBridge shows whether the contact arrives. Then check the profile of the vehicle                                       |
+| KABINA, PANTO or TEMPOMAT shows the wrong state | SimRail reports none of them, MaSzyna not the cab. Such a lamp shows what the desk sent last, so a click with the mouse is not seen |
 
 ### Ask for help
 

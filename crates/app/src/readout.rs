@@ -56,7 +56,9 @@ pub fn read_lever(
         };
     }
     // Only a lever that also brakes has a middle.
-    let Some(a) = axis.filter(|a| a.output_min >= 0.0 || a.off_below.is_some()) else {
+    let from_its_end =
+        |a: &&AxisMapping| a.output_min >= 0.0 && a.neutral.is_none_or(|n| n <= a.output_min);
+    let Some(a) = axis.filter(|a| from_its_end(a) || a.off_below.is_some()) else {
         let off = (raw - AXIS_CENTER).abs();
         let percent = round(f64::from(off) / f64::from(AXIS_CENTER) * 100.0);
         let detail = if off <= 1 {
@@ -137,7 +139,9 @@ mod tests {
         let mut profile = impuls();
         let a = &mut profile.axes[0];
         for (neutral, max, steps) in [(None, 43.0, 43), (Some(2.6), 10.0, 10), (None, 1.0, 4)] {
-            (a.output_min, a.output_max, a.steps, a.neutral) = (0.0, max, steps, neutral);
+            // One with its neutral higher up also brakes, and shows how far it is from there.
+            a.output_min = neutral.unwrap_or(0.0);
+            (a.output_max, a.steps, a.neutral) = (max, steps, neutral);
             for raw in [0, 4096, 8191, 8192, 12_287, 16_383] {
                 let shown = read_lever(Some(a), raw, false, Language::English).value;
                 let sent = a.output_value(place_on_axis(raw));
@@ -160,6 +164,19 @@ mod tests {
         (brake.output_min, brake.output_max, brake.steps) = (0.0, 8.0, 8);
         let shown = read_lever(Some(brake), 16_383, false, Language::English).value;
         assert_eq!(shown.as_deref(), Some("8"));
+    }
+
+    #[test]
+    fn a_brake_lever_shows_where_its_emergency_brake_begins() {
+        let unit = include_str!("../../../profiles/maszyna-unit-desk.json");
+        let mut unit: ControllerProfile = serde_json::from_str(unit).unwrap();
+        let brake = &mut unit.axes[1];
+        (brake.output_min, brake.service_end) = (0.2, Some(0.8));
+        for (place, shown) in [(0.2, "0.2"), (0.89, "0.8"), (0.9, "1.0")] {
+            let raw = cab_bridge::models::axis_at(place);
+            let r = read_lever(Some(brake), raw, false, Language::English);
+            assert_eq!(r.value.as_deref(), Some(shown), "{place}");
+        }
     }
 
     #[test]

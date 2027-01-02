@@ -120,6 +120,10 @@ pub fn fault(fault: &Fault) -> String {
             "Lever '{name}' needs one value for each position name",
             &[Value::new("name", name)],
         ),
+        Fault::Unordered(name) => format(
+            "The values of '{name}' need to go up, because the vehicle tells the highest one",
+            &[Value::new("name", name)],
+        ),
         Fault::NoSpan(name) => format(
             "'{name}' needs a minimum below its maximum",
             &[Value::new("name", name)],
