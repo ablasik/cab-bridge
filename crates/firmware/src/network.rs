@@ -136,7 +136,9 @@ impl<P: Platform> Desk<P> {
     fn poll_wifi(&mut self) {
         const RETRY: Duration = seconds(15);
         if self.config.network.key.is_empty() {
-            self.new_key();
+            // In use also when the flash refuses it: without one this would come back in every round.
+            self.config.network.key = random_password(&mut self.platform);
+            self.save();
         }
         let now = self.now();
         if let Some(attempt) = self.wifi.attempt.clone() {
@@ -218,23 +220,35 @@ impl<P: Platform> Desk<P> {
         }
     }
 
-    pub fn forget_wifi(&mut self) {
-        self.wifi.attempt = None;
-        self.wifi.failed = None;
+    /// False when the flash refuses it: nothing is forgotten then.
+    #[must_use]
+    pub fn forget_wifi(&mut self) -> bool {
+        let before = self.config.clone();
         self.config.network.name.clear();
         self.config.network.password.clear();
-        self.save();
+        if !self.save_or(before) {
+            return false;
+        }
+        self.wifi.attempt = None;
+        self.wifi.failed = None;
         if self.wifi.setup.is_none() {
             self.platform.radio_leave();
         }
+        true
     }
 
     /// Another password for the desk on Wi-Fi. Every computer then needs the cable once more.
-    pub fn new_key(&mut self) {
+    /// False when the flash refuses it: the old one stays.
+    #[must_use]
+    pub fn renew_key(&mut self) -> bool {
+        let before = self.config.clone();
         self.config.network.key = random_password(&mut self.platform);
-        self.save();
+        if !self.save_or(before) {
+            return false;
+        }
         self.platform.stream_close();
         self.stream.door.close();
+        true
     }
 
     /// The address in the home network, unless the desk only tries it or left it.

@@ -243,12 +243,16 @@ impl<P: Platform> Visit<'_, P> {
             }
             "/wifi/join" => self.join_wifi(),
             "/wifi/forget" => {
-                self.desk.forget_wifi();
+                if !self.desk.forget_wifi() {
+                    return self.message(NOT_STORED, Look::Bad);
+                }
                 self.desk.search_wifi();
                 self.show(true, |page| page.wifi(List::WhenNeeded, false))
             }
             "/wifi/key" => {
-                self.desk.new_key();
+                if !self.desk.renew_key() {
+                    return self.message(NOT_STORED, Look::Bad);
+                }
                 self.show(true, |page| page.wifi(List::WhenNeeded, false))
             }
             "/lamps" => {
@@ -339,6 +343,17 @@ impl<P: Platform> Visit<'_, P> {
         } else {
             answer
         }
+    }
+
+    /// Why nothing was stored. The attempt moved the revision on, so a form that was `current` gets the new one to try again.
+    fn refused(&mut self, problem: &str, current: bool) -> Response {
+        let answer = self.show(false, |page| {
+            maud::html! {
+                @if current { (page.new_revision()) }
+                (page.message(problem, Look::Bad))
+            }
+        });
+        answer.as_status(Status::BadRequest)
     }
 
     fn page(&mut self, shown: &Config, draft: Draft) -> Html {
@@ -561,10 +576,8 @@ impl<P: Platform> Visit<'_, P> {
         }
         next.assigned = true;
         let before = core::mem::replace(&mut self.desk.config, next);
-        self.desk.save();
-        if !self.desk.stored() {
-            self.desk.config = before;
-            return self.message(NOT_STORED, Look::Bad);
+        if !self.desk.save_or(before) {
+            return self.refused(NOT_STORED, true);
         }
         self.desk.restart_soon(Start::Firmware);
         self.message("Saved. The controller restarts.", Look::Restarting)
@@ -585,7 +598,7 @@ impl<P: Platform> Visit<'_, P> {
         }
         let current = self.is_current();
         if let Err(problem) = self.calibrate() {
-            return self.message(problem, Look::Bad);
+            return self.refused(problem, current);
         }
         // The rest of the form stays as it is, only its revision moves on. Not when it was old already: its save would undo
         // what was changed since.
@@ -609,8 +622,8 @@ impl<P: Platform> Visit<'_, P> {
         }
         let point = match self.request.field("point") {
             Some("reset") => {
-                self.desk.reset_lever(number);
-                return self.stored();
+                let stored = self.desk.reset_lever(number);
+                return stored.then_some(()).ok_or(NOT_STORED);
             }
             Some("low") => CalPoint::Low,
             Some("high") => CalPoint::High,
@@ -624,12 +637,8 @@ impl<P: Platform> Visit<'_, P> {
             CalibrationError::NeutralAtStop => "Neutral is too close to an end stop.",
             CalibrationError::Travel => "Check the sensor and store both hard stops again.",
             CalibrationError::Sensor => "The lever sensor does not answer",
-        })?;
-        self.stored()
-    }
-
-    fn stored(&self) -> Result<(), &'static str> {
-        self.desk.stored().then_some(()).ok_or(NOT_STORED)
+            CalibrationError::NotStored => NOT_STORED,
+        })
     }
 
     /// The lever of a request, for the modular desk only.
@@ -680,8 +689,8 @@ impl<P: Platform> Visit<'_, P> {
         if self.desk.game_runs() && changes {
             return Err(bad(PLAYING));
         }
-        self.desk.store_lever(number, Some(lever));
-        self.stored().map_err(bad)
+        let stored = self.desk.store_lever(number, Some(lever));
+        stored.then_some(()).ok_or(bad(NOT_STORED))
     }
 
     /// Only chooses a built-in curve. No request can command a position or go around a limit of the drive.
@@ -718,8 +727,8 @@ impl<P: Platform> Visit<'_, P> {
         lever.change_feel(feel);
         lever.haptics.strength = strength;
         lever.haptics.damping = damping;
-        self.desk.store_lever(number, Some(lever));
-        self.stored().map_err(bad)
+        let stored = self.desk.store_lever(number, Some(lever));
+        stored.then_some(()).ok_or(bad(NOT_STORED))
     }
 
     /// A curve of the haptics editor never gets into the flash and never changes the calibration.

@@ -520,26 +520,103 @@ fn a_game_keeps_the_settings_as_they_are() {
     assert_eq!(desk.station.desk().config, before);
 }
 
+/// It is as before then, and the same again works.
 #[test]
-fn what_the_flash_does_not_take_is_not_called_saved() {
+fn what_the_flash_refuses_can_be_tried_again() {
     let mut desk = ready();
-    let refused = |desk: &mut Whole, path: &str, form: &str| {
+    for (path, form) in [
+        ("/api/lever", "lever=0&zone=9&emergency=14.5&brake=0"),
+        ("/api/calibrate", "lever=0&point=reset"),
+        ("/wifi/key", ""),
+    ] {
+        let before = desk.station.desk().config.clone();
         desk.world().flash_refuses = 1;
+        let answer = body(&desk.ask("POST", path, form));
+        assert!(answer.contains("could not be stored"), "{path}: {answer}");
+        assert_eq!(desk.station.desk().config, before, "{path}");
         let answer = desk.ask("POST", path, form);
-        body(&answer).contains("could not be stored")
-    };
-    assert!(refused(&mut desk, "/api/calibrate", "lever=0&point=reset"));
-    assert!(refused(
-        &mut desk,
-        "/api/lever",
-        "lever=0&zone=7&emergency=14.5&brake=0"
-    ));
+        assert_eq!(answer.status(), Status::Ok, "{path}");
+        assert_ne!(desk.station.desk().config, before, "{path}");
+    }
+}
+
+/// The answer brings the new revision, or the next save would be one of an old form.
+#[test]
+fn a_form_that_the_flash_refuses_can_be_saved_again() {
+    let mut desk = ready();
     let before = desk.station.desk().config.clone();
     let revision = desk.station.desk().revision();
+    desk.world().flash_refuses = 1;
     let form = format!("layout=1&was=1&revision={revision}");
-    assert!(refused(&mut desk, "/save", &form));
+    let answer = body(&desk.ask("POST", "/save", &form));
+    assert!(answer.contains("could not be stored"));
     assert_eq!(desk.station.desk().config, before);
+    desk.go(1000);
+    let revision = answer
+        .split("value=\"")
+        .nth(1)
+        .and_then(|rest| rest.split('"').next())
+        .unwrap();
+    let form = format!("layout=1&was=1&revision={revision}");
+    let answer = body(&desk.ask("POST", "/save", &form));
+    assert!(answer.contains("class=\"ok stay\""), "{answer}");
+}
+
+#[test]
+fn a_setting_on_the_screen_that_the_flash_refuses_can_be_chosen_again() {
+    const REFUSED: &str = "Not saved, try again";
+    let mut desk = ready();
+    desk.turn_menu(5);
+    desk.push_menu(60);
+    // The type of the first lever, then the theme, then the gamepad above the last line.
+    let kind = |desk: &mut Whole| desk.station.desk().config.lever(0).unwrap().kind;
+    desk.turn_menu(2);
+    for (refuses, now) in [(1, LeverKind::Drive), (0, LeverKind::Brake)] {
+        desk.push_menu(60);
+        desk.turn_menu(1);
+        desk.world().flash_refuses = refuses;
+        desk.push_menu(60);
+        assert_eq!(kind(&mut desk), now);
+        assert_eq!(desk.screen().contains(REFUSED), refuses == 1);
+    }
+    desk.turn_menu(8);
+    for (refuses, now) in [(1, Theme::Dark), (0, Theme::Light)] {
+        desk.world().flash_refuses = refuses;
+        desk.push_menu(60);
+        assert_eq!(desk.station.desk().config.theme, now);
+        assert_eq!(desk.screen().contains(REFUSED), refuses == 1);
+    }
+    desk.turn_menu(40);
+    desk.turn_menu(-1);
+    desk.world().flash_refuses = 1;
+    desk.push_menu(60);
+    assert!(desk.screen().contains(REFUSED), "{}", desk.screen());
+    desk.go(1000);
+    assert!(!desk.station.desk().config.gamepad);
     assert!(desk.station.desk().restarts().is_none());
+}
+
+#[test]
+fn a_step_of_the_calibration_that_the_flash_refuses_is_done_again() {
+    const REFUSED: &str = "Not saved, try again";
+    let mut desk = ready();
+    let before = desk.station.desk().config.clone();
+    desk.turn_menu(5);
+    desk.push_menu(60);
+    desk.push_menu(60);
+    put(&mut desk, DRIVE, -40.0);
+    for refuses in [1, 0] {
+        assert!(desk.screen().contains("Brake all the way"));
+        desk.world().flash_refuses = refuses;
+        desk.push_menu(60);
+    }
+    assert!(desk.screen().contains("Apply full throttle"));
+    // Cancelled: the first step is stored already.
+    desk.world().flash_refuses = 1;
+    desk.push_menu(900);
+    assert!(desk.screen().contains(REFUSED), "{}", desk.screen());
+    desk.push_menu(900);
+    assert_eq!(desk.station.desk().config, before);
 }
 
 #[test]

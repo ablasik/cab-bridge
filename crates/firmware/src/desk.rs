@@ -23,6 +23,8 @@ pub enum CalibrationError {
     MissingStops,
     NeutralAtStop,
     Travel,
+    /// The flash refused it.
+    NotStored,
 }
 
 /// How the desk starts again.
@@ -94,8 +96,6 @@ pub struct Notes {
     /// The copy of the settings in use.
     newest: Slot,
     saves: u32,
-    /// The flash took the last save.
-    stored: bool,
     sweep: Option<Sweep>,
     button: PanelButton,
     planned: Option<Planned>,
@@ -171,7 +171,6 @@ impl<P: Platform> Desk<P> {
                 revision,
                 newest: slot,
                 saves: count,
-                stored: true,
                 sweep: None,
                 button: PanelButton::default(),
                 planned: None,
@@ -247,28 +246,42 @@ impl<P: Platform> Desk<P> {
         planned.map(|planned| planned.start)
     }
 
-    /// The old copy stays in use when the flash does not take the new one. The next save tries again.
-    pub fn save(&mut self) {
+    /// False when the flash does not take it: the old copy stays there, and the next save tries again.
+    pub fn save(&mut self) -> bool {
         self.revise();
         let count = self.notes.saves.wrapping_add(1);
         let next = self.notes.newest.other();
         let image = settings::write(&self.config, count);
-        self.notes.stored = image.is_some_and(|image| self.platform.store(next, &image));
-        if self.notes.stored {
+        let stored = image.is_some_and(|image| self.platform.store(next, &image));
+        if stored {
             self.notes.newest = next;
             self.notes.saves = count;
         }
+        stored
     }
 
-    /// False after a save that the flash refused: what was changed is in use, and gone after a restart.
-    pub const fn stored(&self) -> bool {
-        self.notes.stored
+    /// For what somebody waits for: refused by the flash, it is as it was `before`, so that the same can be tried again.
+    #[must_use]
+    pub fn save_or(&mut self, before: Config) -> bool {
+        let stored = self.save();
+        if !stored {
+            for number in 0..LEVERS {
+                let lever = before.lever(number).copied();
+                if self.config.lever(number).copied() != lever {
+                    self.use_lever(number, lever);
+                }
+            }
+            self.config = before;
+        }
+        stored
     }
 
     /// Changes one lever for both cores and stores it.
-    pub fn store_lever(&mut self, number: usize, lever: Option<LeverConfig>) {
+    #[must_use]
+    pub fn store_lever(&mut self, number: usize, lever: Option<LeverConfig>) -> bool {
+        let before = self.config.clone();
         self.use_lever(number, lever);
-        self.save();
+        self.save_or(before)
     }
 
     fn use_lever(&mut self, number: usize, lever: Option<LeverConfig>) {
@@ -309,14 +322,18 @@ impl<P: Platform> Desk<P> {
         if next.source.is_module() && point == CalPoint::Neutral && !next.calibrated() {
             return Err(CalibrationError::NeutralAtStop);
         }
-        self.store_lever(number, Some(next));
-        Ok(())
+        if self.store_lever(number, Some(next)) {
+            Ok(())
+        } else {
+            Err(CalibrationError::NotStored)
+        }
     }
 
-    pub fn reset_lever(&mut self, number: usize) {
+    #[must_use]
+    pub fn reset_lever(&mut self, number: usize) -> bool {
         let lever = self.config.lever(number);
         let reset = lever.map(|lever| lever.replaced(lever.source, lever.kind));
-        self.store_lever(number, reset);
+        self.store_lever(number, reset)
     }
 
     /// Follow every lever for five seconds and take the ends.

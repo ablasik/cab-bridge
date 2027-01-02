@@ -270,8 +270,7 @@ impl Screen {
             (Mode::Edit(choice), KnobAction::Held) => {
                 self.settings.mode = Mode::Browse;
                 if choice == Choice::Live {
-                    desk.save();
-                    self.settings.notice = refused(desk);
+                    self.settings.notice = (!desk.save()).then_some(NOT_SAVED);
                 }
             }
             (Mode::Browse | Mode::Edit(_), KnobAction::Pressed)
@@ -283,8 +282,7 @@ impl Screen {
             (Mode::Browse, KnobAction::Pressed) => self.open(desk, sounder, item, now),
             (Mode::Edit(choice), KnobAction::Pressed) => {
                 self.settings.mode = Mode::Browse;
-                let notice = store(desk, item, choice);
-                self.settings.notice = refused(desk).or(notice);
+                self.settings.notice = store(desk, item, choice);
             }
             (_, KnobAction::PushedAndTurned(_)) | (Mode::Setup | Mode::Calibrate(_), _) => {}
         }
@@ -297,6 +295,7 @@ impl Screen {
         item: Item,
         now: Instant,
     ) {
+        let before = desk.config.clone();
         let config = &mut desk.config;
         let edit = match item {
             Item::Calibrate(number) => {
@@ -359,15 +358,15 @@ impl Screen {
             }
             Item::Gamepad => {
                 config.gamepad = !config.gamepad;
-                desk.restart_soon(Start::Firmware);
                 None
             }
         };
         if let Some(choice) = edit {
             self.settings.mode = Mode::Edit(choice);
-        } else {
-            desk.save();
-            self.settings.notice = refused(desk);
+        } else if !desk.save_or(before) {
+            self.settings.notice = Some(NOT_SAVED);
+        } else if item == Item::Gamepad {
+            desk.restart_soon(Start::Firmware);
         }
     }
 
@@ -403,12 +402,21 @@ impl Screen {
         let cancelled = |desk: &mut Desk<P>| desk.store_lever(number, Some(before));
         match action {
             KnobAction::Held => {
-                cancelled(desk);
-                return end(self, None);
+                // Refused, the lever still has the steps: hold again.
+                if cancelled(desk) {
+                    end(self, None);
+                } else {
+                    self.settings.notice = Some(NOT_SAVED);
+                }
+                return;
             }
             KnobAction::Pressed if desk.game_runs() => {
-                cancelled(desk);
-                return end(self, Some(CLOSE_GAME));
+                if cancelled(desk) {
+                    end(self, Some(CLOSE_GAME));
+                } else {
+                    self.settings.notice = Some(NOT_SAVED);
+                }
+                return;
             }
             KnobAction::Pressed => {}
             KnobAction::Turned(_) | KnobAction::PushedAndTurned(_) => return,
@@ -422,10 +430,14 @@ impl Screen {
                     "Neutral too close to an end stop",
                 ]);
             }
+            Err(CalibrationError::NotStored) => self.settings.notice = Some(NOT_SAVED),
             Err(_) => {
-                cancelled(desk);
                 let check = ["Sprawdź czujnik i oba końce", "Check sensor and both stops"];
-                end(self, Some(check));
+                if cancelled(desk) {
+                    end(self, Some(check));
+                } else {
+                    self.settings.notice = Some(NOT_SAVED);
+                }
             }
             Ok(()) if step + 1 == steps_of(&before) => {
                 let good = desk
@@ -437,7 +449,7 @@ impl Screen {
                 } else {
                     ["Sprawdź zakres dźwigni", "Check lever travel"]
                 };
-                end(self, refused(desk).or(Some(notice)));
+                end(self, Some(notice));
             }
             Ok(()) => {
                 let step = step + 1;
@@ -677,10 +689,8 @@ fn turn<P: Platform>(
     }
 }
 
-/// After a save that the flash did not take.
-fn refused<P: Platform>(desk: &Desk<P>) -> Option<[&'static str; 2]> {
-    (!desk.stored()).then_some(["Nie zapisano, spróbuj ponownie", "Not saved, try again"])
-}
+/// The flash refused it, and everything is as it was.
+const NOT_SAVED: [&str; 2] = ["Nie zapisano, spróbuj ponownie", "Not saved, try again"];
 
 /// Returns what the driver has to know about it.
 fn store<P: Platform>(desk: &mut Desk<P>, item: Item, choice: Choice) -> Option<[&'static str; 2]> {
@@ -690,19 +700,22 @@ fn store<P: Platform>(desk: &mut Desk<P>, item: Item, choice: Choice) -> Option<
             let lever = desk.config.lever(number).copied()?;
             if kind != lever.kind {
                 let lever = lever.replaced(lever.source, kind);
-                desk.store_lever(number, Some(lever));
+                let stored = desk.store_lever(number, Some(lever));
+                return (!stored).then_some(NOT_SAVED);
             }
         }
         (Choice::Feel(feel), Item::Feel(number)) => {
             let mut lever = desk.config.lever(number).copied()?;
             if feel != lever.haptics.feel {
                 lever.change_feel(feel);
-                desk.store_lever(number, Some(lever));
+                if !desk.store_lever(number, Some(lever)) {
+                    return Some(NOT_SAVED);
+                }
                 let ready = lever.kind == LeverKind::Brake || lever.calibrated();
                 return (!ready).then_some(["Skalibruj dźwignię", "Calibrate the lever"]);
             }
         }
-        (Choice::Live, _) => desk.save(),
+        (Choice::Live, _) => return (!desk.save()).then_some(NOT_SAVED),
         (Choice::Kind(_) | Choice::Feel(_), _) => {}
     }
     None
@@ -728,12 +741,10 @@ fn store_module<P: Platform>(
         return Some(["Ten moduł jest zajęty", "That module is in use"]);
     }
     let before = core::mem::replace(&mut desk.config, next);
-    desk.save();
-    if desk.stored() {
-        desk.restart_soon(Start::Firmware);
-    } else {
-        desk.config = before;
+    if !desk.save_or(before) {
+        return Some(NOT_SAVED);
     }
+    desk.restart_soon(Start::Firmware);
     None
 }
 

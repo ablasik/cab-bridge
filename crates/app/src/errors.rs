@@ -81,6 +81,7 @@ fn refused(refusal: &Refusal) -> String {
         Refusal::SensorSilent => tr("The lever sensor does not answer"),
         Refusal::NeutralZone => tr("The neutral zone is 0 to 15 %"),
         Refusal::EmergencyZone => tr("The emergency brake zone is 0 to 25 %"),
+        Refusal::NotStored => tr("The settings could not be stored. Try again."),
         Refusal::Other(text) => text,
     };
     text.into()

@@ -146,13 +146,15 @@ pub enum Refusal {
     NeutralZone,
     #[error("The emergency brake zone is 0 to 25 %")]
     EmergencyZone,
+    #[error("The settings could not be stored. Try again.")]
+    NotStored,
     /// Of another firmware, or what this app never asks for.
     #[error("{0}")]
     Other(String),
 }
 
 impl Refusal {
-    const KNOWN: [Self; 15] = [
+    const KNOWN: [Self; 16] = [
         Self::GameRuns,
         Self::Changed,
         Self::Stale,
@@ -168,6 +170,7 @@ impl Refusal {
         Self::SensorSilent,
         Self::NeutralZone,
         Self::EmergencyZone,
+        Self::NotStored,
     ];
 
     pub fn of(text: String) -> Self {
