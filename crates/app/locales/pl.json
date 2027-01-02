@@ -1,10 +1,11 @@
 {
     "Home page": "Strona główna",
-    "Click buttons, turn the knobs, press or hold MENU (← → Enter)": "Klikaj przyciski, kręć gałkami, wciskaj lub trzymaj MENU (← → Enter)",
+    "Click buttons, turn the knobs, press or hold the lower knob (← → Enter)": "Klikaj przyciski, kręć gałkami, wciskaj lub trzymaj dolną gałkę (← → Enter)",
     "Simulated game": "Symulowana gra",
     "Turn right": "Obróć w prawo",
     "Turn left": "Obróć w lewo",
-    "Lights": "Światła",
+    "Lower knob": "Dolna gałka",
+    "Upper knob": "Górna gałka",
     "Press": "Wciśnij",
     "End": "Zakończ",
     "Start": "Uruchom",

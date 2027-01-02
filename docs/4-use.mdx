@@ -11,7 +11,7 @@ The tips under the pointer name the keys: Ctrl with 1 to 7 opens the pages, with
 
 Use **Settings → Virtual desk → Start** to try everything without a desk: the real firmware runs in the window. Click the buttons
 of the picture and work the levers and knobs below it. Take a knob with the mouse and turn it, or use the wheel or the arrows beside
-it. Click MENU to press it, and keep the mouse button down to hold it. On the keyboard the arrow keys turn MENU and Enter presses it. The window's simple game can be switched off, for the calibration and the tests.
+it. Click the lower knob to press it, and keep the mouse button down to hold it. On the keyboard the arrow keys turn it and Enter presses it. The window's simple game can be switched off, for the calibration and the tests.
 
 Vehicle assignments and LCD visibility or order are saved together. Calibration belongs to the controller. Apply a haptic curve separately with the game closed.
 A new force profile brings its own emergency zone. Check it before driving.
@@ -148,9 +148,11 @@ share of 14.5 % gives full service at 30.6 degrees and the emergency brake at 36
 The screen and the settings page speak Polish and English. CabBridge sets the language while it is
 connected, otherwise choose it on the settings page.
 
-One click of the headlight knob is one light setting and a push switches the lights off. CabBridge tells the
-controller how many settings the vehicle has. In SimRail EU07, EP08 and ET22 have no lights for it: there the knob is the shunt field, one
-click for each place and a push for 0. In MaSzyna the knob does nothing in these vehicles, and the shunt field is chosen on the screen of the desk. Choose the feel S12 for the drive lever of EU07 and EP08, S13 for ET22, S11 for EN57 and S14 for ČD 163: with another feel the plate does not fit. The bundled `impuls2-desk` profile matches this desk.
+The lower knob works the screen, the upper one does what the vehicle needs. With lights for it, one click of
+the upper knob is one light setting and a push switches the lights off. CabBridge tells the controller how many settings the vehicle has. In SimRail EU07, EP08 and ET22 have
+no lights for it: there the upper knob is the shunt field, one click for each place and a push for 0. In MaSzyna the upper knob does nothing in these vehicles, and the shunt field is chosen on the screen of the desk. The bundled `impuls2-desk` profile matches this desk.
+
+Choose the feel S12 for the drive lever of EU07 and EP08, S13 for ET22, S11 for EN57 and S14 for ČD 163: with another feel the plate does not fit.
 
 At the first start the firmware writes this wish, with 5 V as the fallback, into the memory of the STUSB4500 on the main
 board, reads it back and restarts the USB-C side and the Pico. After that the memory is only read.
@@ -247,12 +249,12 @@ It is not a hardware emergency stop. There has been no validation on a physical 
 **Apply for session** is a separate confirmation. The applied curve remains on that lever even when you change vehicle in the app.
 Restore it before changing vehicles. It is not stored in flash. Disconnecting the desk, losing the firmware control-loop heartbeat, a detected drive or supply fault, changing the lever settings or restarting the desk drops the overlay. No overlay modifies the encoder calibration.
 
-## Screen and MENU knob
+## Screen and lower knob
 
 The 480 × 320 screen starts on Home: the vehicle set in CabBridge, whether you can drive, the levers, and the links to CabBridge and
-the game. A fault stands there in a red frame with what helps against it. Press MENU on Home to go straight to the functions.
+the game. A fault stands there in a red frame with what helps against it. Press the lower knob on Home to go straight to the functions.
 
-The bar on the left shows the six pages, the current one in amber. Turn MENU to go through them, and press to enter a page. After you press, the icon of the page is no longer filled, and turning moves the highlight through the
+The bar on the left shows the six pages, the current one in amber. Turn the knob to go through them, and press to enter a page. After you press, the icon of the page is no longer filled, and turning moves the highlight through the
 list. The line at the bottom says what the knob does now: turn (arrows), press (concentric circles) and hold (clock). Beside it
 is the position in the list. The signs beside the title are green while CabBridge and the home network are connected.
 
@@ -264,12 +266,12 @@ The screen and the settings page call a lever by what it does: Drive, Brake or C
 the same.
 
 For a choice, turn to change the proposed value and press to send it. Some commands require another
-press on a separate confirmation screen. Hold MENU for 0.7 seconds to cancel a pending command.
-Hold MENU again to leave the list. Outside a list, turn to change pages or hold to return to Home.
+press on a separate confirmation screen. Hold the knob for 0.7 seconds to cancel a pending command.
+Hold it again to leave the list. Outside a list, turn to change pages or hold to return to Home.
 Turn the knob while you press it to adjust brightness. Close the game before calibration, module changes or restart.
 
 Ten minutes without a game and without a hand on the desk switch the screen off. Any control wakes it. The first
-step of the menu knob does only that.
+step of the lower knob does only that.
 
 The functions on the Controls page are set in the CabBridge editor under Screen. Decoupling and
 switching off a safety system ask first. Emergency brake and SHP/CA acknowledge are not there on
@@ -286,7 +288,7 @@ Christmas" and "Play Jingle Bells" are there too, and SHP and CA end a song. Mor
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Home     | vehicle, ready or what is missing, faults, position of up to four levers, links to CabBridge and the game                                                                      |
 | Controls | vehicle functions in profile order, value selection and command confirmation                                                                                                   |
-| Status   | links to CabBridge and Wi-Fi, levers, lamp supply, headlight knob, password of the desk or version of the firmware                                                             |
+| Status   | links to CabBridge and Wi-Fi, levers, lamp supply, upper knob, password of the desk or version of the firmware                                                                 |
 | Levers   | state, motor and its temperature for every lever                                                                                                                               |
 | Buttons  | every button                                                                                                                                                                   |
 | Settings | for each lever calibration, module, type and feel; language, dark or light theme, brightness; volume, songs; direction, bright or dim lamps, glow; Wi-Fi, USB gamepad, restart |
@@ -337,7 +339,7 @@ is already pressed is sent at once, and once more after a second.
 
 ## Changing the cab
 
-One second after CabBridge sends a change of cab, it sends every lever, the headlight knob and a held emergency brake again, because the
+One second after CabBridge sends a change of cab, it sends every lever, the upper knob and a held emergency brake again, because the
 other cab does not know them. Power comes back only after the drive lever was at zero. In SimRail a change made with the
 keyboard in the game is not noticed. MaSzyna reports it.
 
