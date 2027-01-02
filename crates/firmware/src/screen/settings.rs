@@ -613,7 +613,7 @@ impl Screen {
             (_, false) => desk.say("Ustaw położenie neutralne", "Move to neutral"),
         };
         ui.text(instruction, &label(TEXT, 175, SPACE, Size::S26, look.ink));
-        let help = if lever.centered_drive() {
+        let help = if lever.finds_neutral() {
             desk.say("Zero z obu ograniczników", "Auto zero from both stops")
         } else if step == 2 {
             desk.say("Ustaw w zatrzasku zera", "Use the neutral detent")

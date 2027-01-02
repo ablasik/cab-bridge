@@ -11,7 +11,6 @@ pub const NO_FORCE: u8 = 0;
 /// Numbers of factory feels that need something of their own.
 pub const IMPULS_DRIVE: u8 = 1;
 pub const DRAGON_CRUISE: u8 = 4;
-pub const DRAGON_DRIVE: u8 = 6;
 pub const ELF_DRIVE: u8 = 8;
 pub const IMPULS_BRAKE: u8 = 10;
 
@@ -40,6 +39,8 @@ pub struct Feel {
     pub en: String,
     /// A lever with two ends and no neutral position.
     pub brake: bool,
+    /// Where the desk finds neutral by itself, in 0.01 degrees from the middle.
+    pub zero: Option<i32>,
     pub points: Vec<Force>,
 }
 
@@ -70,6 +71,7 @@ fn feel(of: motor::Feel) -> Feel {
         pl: table.polish.into(),
         en: table.english.into(),
         brake: table.kind == LeverKind::Brake,
+        zero: table.zero.map(Into::into),
         points: points.collect(),
     }
 }
@@ -79,9 +81,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn all_ten_feels_come_in_the_order_of_the_motor_with_signed_forces_and_full_travel() {
+    fn all_feels_come_in_the_order_of_the_motor_with_signed_forces_and_full_travel() {
         let all = factory();
-        assert_eq!(all.len(), 10);
+        assert_eq!(all.len(), 14);
         let brakes: Vec<u8> = all.iter().filter(|f| f.brake).map(|f| f.id).collect();
         assert_eq!(brakes, [2, 3, 10]);
         for (i, f) in all.iter().enumerate() {
@@ -94,7 +96,7 @@ mod tests {
         for (id, name) in [
             (IMPULS_DRIVE, "S1 Impuls, drive"),
             (DRAGON_CRUISE, "S4 Dragon, cruise"),
-            (DRAGON_DRIVE, "S6 Dragon 2, drive"),
+            (6, "S6 Dragon 2, drive"),
             (ELF_DRIVE, "S8 Elf, drive"),
             (IMPULS_BRAKE, "S10 Impuls 2, brake"),
         ] {

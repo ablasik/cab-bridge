@@ -5,7 +5,7 @@ Read this before you change something.
 ## What it has to do
 
 - Never less than three modules: one control module in the middle and a lever module on each side. Room for up to two lever modules per side (one reset line each).
-- Fit the Impuls and the modern vehicles (Elf, Pendolino, Dragon, Traxx). The old locomotives with a wheel of 43 or 48 notches are not a goal: two clicks of a lever need about 10°.
+- Fit the Impuls and the modern vehicles (Elf, Pendolino, Dragon, Traxx). The old locomotives with a wheel of 43 or 48 notches are driven with the same levers, without a wheel or a crank to add: see [Old locomotives](#old-locomotives).
 - Take every lever type in one mechanism: only the plate, the grip and the feel in the firmware change.
 - Hold a push of 12 N at the grip without sliding or tipping, without a clamp.
 - Run from one USB-C charger, with a second USB-C cable to the computer or, without that cable, over Wi-Fi. Use a Pico 2, or a Pico 2 W for Wi-Fi. The first Pico (RP2040) is not supported.
@@ -72,8 +72,8 @@ The strongest detent needs 3.8 N. On a normal table the desk stands the 12 N wit
 - **One sensor on the motor, read by the motor chip,** which lowers the force in time and stops a motor that gets too hot. No second guard beside it: a chip that already does a job gets no helper.
 - The lever comes out upwards as one unit. Its frame stands on the floor of the housing, so a push goes straight into the desk.
 - Travel ±44° with a hard stop just behind it, 163 mm along the arc of the grip. The axle is an 8×50 shoulder screw (ISO 7379) in two 608 bearings.
-- S1 to S10 are the names of the feels in the firmware (S11 to S13 are planned), each a line through a few points (angle, force). The real lever each feel copies is listed under [Real levers](#real-levers).
-- Calculated for all ten, with this motor, its encoder, the board's supply and the 4:1 ratio: the force at the grip is at most 0.3 N off at a normal speed and 0.5 N at a fast one, still without the push against the magnets described above. Every lever comes to rest. Nothing has run on hardware yet.
+- S1 to S14 are the names of the feels in the firmware, each a line through a few points (angle, force). The real lever each feel copies is listed under [Real levers](#real-levers).
+- Calculated for S1 to S10, with this motor, its encoder, the board's supply and the 4:1 ratio: the force at the grip is at most 0.3 N off at a normal speed and 0.5 N at a fast one, still without the push against the magnets described above. Every lever comes to rest, those of S11 to S14 too. Nothing has run on hardware yet.
 - The rotor is printed solid: it is the weakest part when the lever is pushed sideways.
 - The left lever is the drive lever with a T grip, the right one the train brake with a ball grip, as in the Impuls cab.
 - The emergency brake is the last position of a lever, one pull of the hand. There is no button for it, neither a mushroom nor a lit one: it would hang on the same module and the same 20 V. A desk with only the Dragon lever S6 has no emergency brake and needs a brake lever as well.
@@ -206,7 +206,7 @@ On the Pendolino the resting place 0 is a light braking, and driving is RP. This
 - The letters on the yellow field of the Traxx plate (E-, const, E+). They cannot be read in the picture; the order follows the game values. The game calls them decrease, maintain, increase.
 - The Elf, S5 and S9 forces are simulated, not felt. The spring-back positions of the Traxx are the game's; the real cab is not described.
 
-The line of every feel, with its angles and forces point by point, is in `crates/firmware/src/feels.rs`. S11 to S13 have none yet.
+The line of every feel, with its angles and forces point by point, is in `crates/firmware/src/feels.rs`.
 
 ### Levers that are not drawn yet
 
@@ -224,7 +224,7 @@ These levers need no parts of their own: the motor makes the feel, so a new leve
 - **Hold and spring back:** no source for the Dragon itself. The wiki says its drive and control are similar to the Traxx MS2 ([SimRail wiki FR](https://simrail-wiki.fr/fr/Trains/ET25)) and the Dragon fields are the Traxx service brake fields without "drive". On the Traxx the game shows fill, decrease and increase springing back, and maintain and emergency holding: [handle picture](https://wiki.simrail.cz/subdom/wiki/images/8/88/Descriptions_of_Handles_for_TRAXX.png) on [the Traxx page](https://wiki.simrail.cz/Electric_locomotive_E186_Traxx), seen in the picture. **GUESS:** the Dragon copies that. Fill has no neighbour that holds (the Traxx has "drive" next to it), so it springs back through decrease to maintain.
 - **Angles:** −40°, −20°, 0°, +20°, +40° (**GUESS**, as everywhere: no source gives a travel in degrees). Fill and emergency at the ends, the other three evenly between them.
 - **Grip:** G2 ball. The game cab picture ([ET25 wiki, numbered buttons](https://wiki.simrail.cz/subdom/wiki/images/8/8b/et25_tlacitka2.jpg)) shows the service brake (35) as a tall slim stem with a rounded oval black knob in a curved slot with about five marks, near G2 (seen in the picture, size not known).
-- **Feel:** S11, not written yet.
+- **Feel:** not written yet.
 - **Plate N10:** from away: FILL (or the symbol), decrease, maintain, increase, EB (red). Legends on the desk of the game: fill, decrease, maintain, increase, emergency.
 
 #### Dragon 2 (ET25) and Traxx: local brake
@@ -254,9 +254,9 @@ These levers need no parts of their own: the motor makes the feel, so a new leve
 - **Real positions:** the lever controller has 0, "przetok" (P), series, parallel and three shunt positions: [transportszynowy.pl, 14WE](https://www.transportszynowy.pl/Kolej/14webudowa) (the page is about the modernised 14WE). The Steam guide ([guide 3157249257](https://steamcommunity.com/sharedfiles/filedetails/?id=3157249257), a comment in it) names all seven: 0 off, P start-up (shunt) position, S series, R parallel, Bi, Bii, Biii shunt 1 to 3 (weak field). The game controller notches up by itself and goes down only by returning to a lower position.
 - **Direction controller:** a separate switch, "w tył", off, 0, forward 1, forward 2 (14WE page above). It is on the desk already as TYŁ / 0 / PRZÓD.
 - **Hold:** every position holds (**GUESS**: no source says a position springs back; the guide says the lever goes back only if you move it).
-- **Angles:** the calibration goes to the hard stops at ±44.3°, and the game gets the notch from where the lever stands between them. So the last notch is at the stop: 0 at +30°, then every 74.3/6 = 12.38° to −44.3° (**GUESS**, angles). `crates/bridge/tests/levers.rs` checks it with the real `lever.rs` and the real `en57-desk` profile.
+- **Angles:** 0 at 42° towards the driver, then every 86/6 = 14.33° to 44° away (**GUESS**, angles). `crates/bridge/tests/levers.rs` checks it with the real `lever.rs` and the real `en57-desk` profile.
 - **Grip:** G3 T, the drive grip of the desk. The real handle is a lever ("dźwigienkowy"); size not found.
-- **Feel:** S13, not written yet.
+- **Feel:** S11, a detent at every position.
 - **Plate N12:** 0, P, S, R, Bi, Bii, Biii (Steam guide).
 
 ##### Brake valve (Oerlikon FVel6)
@@ -266,8 +266,25 @@ These levers need no parts of their own: the motor makes the feel, so a new leve
 - **Game:** the guide says to move the service brake to the highest position (releasing EP) and let it go back to driving EP, and that moving it down from driving EP to braking EP applies force the longer you hold it: [Steam guide](https://steamcommunity.com/sharedfiles/filedetails/?id=3157249257). So **release EP springs back to drive EP** (documented for the game); braking EP is not documented as springing back (the force grows while the lever is held there). The real lever is not described.
 - **Open:** how the game's "2 driving" fits the real order I to VII (the real valve has no position between drive EP and brake EP). The profile keeps the order of the values; the plate must follow the profile.
 - **Grip:** G2 ball, as the other brakes (real handle not found).
-- **Feel:** S12, not written yet, 7 notches and a ramp.
+- **Feel:** not written yet, 7 notches and a ramp.
 - **Plate N13:** REL EP, DRIVE EP, DRIVE, BRAKE EP, DRIVE PN, HOLD PN, BRAKE PN, EB (red), from away to the driver.
+
+### Old locomotives
+
+These levers have no emergency brake zone, so the whole travel drives: zero lies at 42° towards the driver and the last position at 44° away, in even steps. The two stops are 2.3° and 0.3° further. The desk calculates zero from the two stops.
+
+| Vehicle          | Feel | Plate | Holds at                  | One position |
+| ---------------- | ---- | ----- | ------------------------- | ------------ |
+| EN57, EN71       | S11  | N12   | every position, 0 to Biii | 14.3°        |
+| EU07, EP07, EP08 | S12  | N15   | 0, 28, 43                 | 2.0°         |
+| ET22             | S13  | N16   | 0, 21, 36, 48             | 1.8°         |
+| ČD 163           | S14  | N14   | F\-\-, F=, F++            | 21.5°        |
+
+- **The detents of the locomotives are the positions without resistors,** where the locomotive may stay. Four motors have 43 positions with two of them, 28 and 43, six motors have 48 with three, 21, 36 and 48: [transportszynowy.pl](https://transportszynowy.pl/Kolej/lokerozruch). Between them the lever moves freely. A single position cannot be felt there.
+- **ČD 163:** F- and F+ spring back to F=, because the game describes them so: [SimRail fields](8-simrail.mdx).
+- **The shunt field works at every position without resistors,** so it cannot lie behind the last position of the drive lever. It has a knob of its own, one click for each of its places 0 to 6, and a push sets it to 0. The profiles for EU07, EP08 and ET22 use the upper knob, which has no lights to switch there. The choice on the screen of the desk stays.
+- **Not known:** what the game does with the shunt field at a position with resistors. A developer writes that the EU07 blocks it only in its circuits, and that the ET22, for example, blocks the lever itself: [SimRail forum](https://forum.simrail.eu/topic/7059-d%C5%BAwignia-bocznikowania-eu07-eu08/). The desk blocks nothing.
+- The forces are ours and only simulated.
 
 #### Open questions
 

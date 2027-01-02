@@ -135,8 +135,8 @@ impl Page<'_> {
             Some(lever) if lever.kind == LeverKind::Brake => {
                 "Move to each stop in order. Each press saves a point immediately."
             }
-            Some(lever) if lever.centered_drive() => {
-                "Store both hard stops. Neutral is calculated halfway between them. Each press saves immediately."
+            Some(lever) if lever.finds_neutral() => {
+                "Store both hard stops. Neutral is calculated from them. Each press saves immediately."
             }
             _ => {
                 "Store both ends first. Then store the actual neutral detent. Each press saves immediately."
@@ -181,7 +181,6 @@ impl Page<'_> {
         ];
         let wanted = if manual { 3 } else { 2 };
         let done = points.iter().take(wanted).filter(|point| point.2.is_some());
-        let middle = lever.ends().map(crate::lever::Ends::middle);
         let bad = lever.ends().is_some_and(|ends| !ends.good_travel());
         html! {
             span .progress.num { (done.count()) " / " (wanted) }
@@ -193,12 +192,12 @@ impl Page<'_> {
                     span { (self.t(if stored.is_some() { "Saved" } else { "Store point" })) }
                 }
             }
-            @if lever.centered_drive() {
+            @if lever.finds_neutral() {
                 @if bad {
                     p .warn { (self.t("Check the sensor and store both hard stops again.")) }
                 } @else if let Some(neutral) = lever.neutral {
                     p .set.zero data-neutral {
-                        (self.t(if middle == Some(neutral) { "Automatic zero" } else { "Stored neutral" }))
+                        (self.t(if lever.found_neutral() == Some(neutral) { "Automatic zero" } else { "Stored neutral" }))
                         b { (neutral.0) }
                     }
                 }
