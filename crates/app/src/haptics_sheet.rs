@@ -19,6 +19,13 @@ use crate::number::whole;
 use crate::page::Cx;
 use cab_bridge_ui::Palette;
 
+/// What is done with the points once the fields are read.
+enum Wish {
+    Choose(usize),
+    Insert,
+    Remove,
+}
+
 impl Haptics {
     /// The name, the library and the link to the vehicle.
     fn documents(&mut self, ui: &mut Ui, cx: &mut Cx<'_>, now: f64) {
@@ -191,7 +198,7 @@ impl Haptics {
         });
     }
 
-    fn point_fields(&mut self, ui: &mut Ui, cx: &mut Cx<'_>, guard: &Guard, now: f64) {
+    fn point_fields(&mut self, ui: &mut Ui, guard: &Guard, now: f64) {
         let n = self.p.points.len();
         let i = self.selected.min(n - 1);
         let Some(&point) = self.p.points.get(i) else {
@@ -199,7 +206,6 @@ impl Haptics {
         };
         let fixed = guard.locked(point.x);
         let inner = i > 0 && i < n - 1;
-        self.point_buttons(ui, cx, guard, now);
         let before = i.checked_sub(1).and_then(|j| self.p.points.get(j));
         let before = before.map_or(-END, |k| k.x);
         let after = self.p.points.get(i + 1).map_or(END, |k| k.x);
@@ -269,7 +275,8 @@ impl Haptics {
     }
 
     /// The title of the chosen point, with what inserts and removes one.
-    fn point_buttons(&mut self, ui: &mut Ui, cx: &mut Cx<'_>, guard: &Guard, now: f64) {
+    fn point_buttons(&self, ui: &mut Ui, guard: &Guard) -> Option<Wish> {
+        let mut wish = None;
         let n = self.p.points.len();
         let i = self.selected.min(n - 1);
         // A point that is not there cannot be removed.
@@ -284,25 +291,31 @@ impl Haptics {
                     .clicked()
             };
             if step(ui, Lucide::ChevronLeft, tr("Previous point"), i > 0) {
-                self.selected = i - 1;
+                wish = Some(Wish::Choose(i - 1));
             }
             let title = format!("{} {} / {n}", tr("Point"), i + 1);
             kit::subtitle(ui, &title);
             if step(ui, Lucide::ChevronRight, tr("Next point"), i < n - 1) {
-                self.selected = i + 1;
+                wish = Some(Wish::Choose(i + 1));
             }
             let plus = Some(Lucide::Plus);
             let normal = kit::Button::Normal;
             if kit::action(ui, plus, tr("Insert point"), normal, n < MAX_POINTS).clicked() {
-                self.insert_point(cx, guard, now);
+                wish = Some(Wish::Insert);
             }
             if kit::action(ui, None, tr("Remove point"), normal, !fixed && inner).clicked() {
-                let mut next = self.p.clone();
-                next.points.remove(i);
-                self.change(next, now);
-                self.selected = i - 1;
+                wish = Some(Wish::Remove);
             }
         });
+        wish
+    }
+
+    /// The chosen point, which is neither the first nor the last.
+    fn remove_point(&mut self, now: f64) {
+        let mut next = self.p.clone();
+        next.points.remove(self.selected);
+        self.change(next, now);
+        self.selected -= 1;
     }
 
     fn insert_point(&mut self, cx: &mut Cx<'_>, guard: &Guard, now: f64) {
@@ -412,7 +425,9 @@ impl Haptics {
         self.documents(ui, cx, now);
         let checked = compiled(&self.p, cx.v, self.start.side);
         self.selected = self.selected.min(self.p.points.len() - 1);
+        let edited = self.selected;
         self.paper(ui, cx, &checked.guard, &checked.result);
+        let chosen = std::mem::replace(&mut self.selected, edited);
         // Again: the paper may have changed the curve.
         let checked = compiled(&self.p, cx.v, self.start.side);
         if extra_rest(&checked.result.points, self.p.feel(), &checked.guard) {
@@ -437,7 +452,19 @@ impl Haptics {
                 .color(p.danger);
             ui.label(text.font(kit::heading(cab_bridge_ui::size::BODY)));
         }
-        self.point_fields(ui, cx, &checked.guard, now);
+        let wish = self.point_buttons(ui, &checked.guard);
+        let wish = wish.or_else(|| (chosen != edited).then_some(Wish::Choose(chosen)));
+        // The fields take what was typed in them before another point has its place.
+        if wish.is_some() {
+            ui.memory_mut(|m| m.focused().map(|id| m.surrender_focus(id)));
+        }
+        self.point_fields(ui, &checked.guard, now);
+        match wish {
+            Some(Wish::Choose(i)) => self.selected = i,
+            Some(Wish::Insert) => self.insert_point(cx, &checked.guard, now),
+            Some(Wish::Remove) => self.remove_point(now),
+            None => {}
+        }
         self.detents(ui, now);
     }
 }

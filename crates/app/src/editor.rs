@@ -341,6 +341,9 @@ impl Editor {
             return cx.nav.fail(&e);
         }
         let name = data.name.clone();
+        if let Some(old) = original.as_ref().filter(|old| **old != name) {
+            crate::haptics_curve::rename(&mut cx.prefs.values.curve_links, old, &name);
+        }
         let active = cx.v.profile.as_ref().map(|a| &a.name);
         if original.is_some() && active == original.as_ref() {
             cx.link.drive_with(data.clone());

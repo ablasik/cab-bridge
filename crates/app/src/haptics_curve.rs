@@ -520,6 +520,15 @@ pub fn binding(vehicle: &str, side: Side) -> String {
     serde_json::json!([vehicle, side.index()]).to_string()
 }
 
+/// The curves of a vehicle stay with it under its new name.
+pub fn rename(links: &mut BTreeMap<String, String>, old: &str, new: &str) {
+    for side in Side::ALL {
+        if let Some(curve) = links.remove(&binding(old, side)) {
+            links.insert(binding(new, side), curve);
+        }
+    }
+}
+
 #[cfg(test)]
 #[path = "haptics_curve_tests.rs"]
 mod tests;

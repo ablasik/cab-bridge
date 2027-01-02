@@ -418,6 +418,43 @@ fn a_click_beside_a_point_chooses_it_and_moves_nothing() {
     assert_eq!(haptics(&window).p, before);
 }
 
+/// Typed and not yet confirmed when the next click comes.
+#[test]
+fn a_typed_force_is_kept_whatever_is_clicked_next() {
+    for next in ["chart", "Next point", "Insert point"] {
+        let (mut window, _) = desk(Language::English);
+        let before = haptics(&window).p.clone();
+        let at = haptics(&window).selected;
+        // A new point comes before the one that is edited.
+        window.state_mut().pages.haptics.simulator.seek(-19.0);
+        window.get_by_label("Away from driver (N)").focus();
+        window.run();
+        window.key_press_modifiers(Modifiers::COMMAND, Key::A);
+        window
+            .get_by_label("Away from driver (N)")
+            .type_text("-1.5");
+        window.run();
+        if next == "chart" {
+            let last = &before.points[before.points.len() - 1];
+            let [x, away] = [last.x, last.away].map(|v| f64::from(v) / 100.0);
+            let name = format!("{x:.2}° · {away:.2} N");
+            let place = window.get_by_label(&name).rect().center();
+            window.hover_at(place);
+            window.drag_at(place);
+            window.run();
+            window.drop_at(place);
+            window.run();
+        } else {
+            click(&mut window, next);
+        }
+        assert_ne!(haptics(&window).selected, at, "{next}");
+        let moved = before.points[at].x;
+        let points = &haptics(&window).p.points;
+        let changed = points.iter().find(|k| k.x == moved).unwrap();
+        assert_eq!(changed.away, -150, "{next}");
+    }
+}
+
 #[test]
 fn every_point_is_reached_without_the_chart() {
     let (mut window, _) = desk(Language::English);

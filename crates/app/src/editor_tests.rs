@@ -146,13 +146,19 @@ fn a_new_profile_is_refused_until_it_is_complete_and_leaving_it_asks() {
     assert!(!own.editor().dirty);
     assert_eq!(own.saved("Mine").axes[0].name, "Drive");
 
-    // A rename leaves one file.
+    // A rename leaves one file, and the curves of the levers stay with the vehicle.
+    let key = |vehicle| crate::haptics_curve::binding(vehicle, cab_bridge_scene::Side::Brake);
+    let links = &mut own.window.state_mut().prefs.values.curve_links;
+    links.insert(key("Mine"), "Soft".into());
     own.click("General");
     own.type_into("Name", "2");
     own.click("Save");
     assert_eq!(own.editor().selected.as_deref(), Some("Mine2"));
     let files = std::fs::read_dir(own.folder.join("profiles")).unwrap();
     assert_eq!(files.count(), 1);
+    let links = &own.window.state().prefs.values.curve_links;
+    assert_eq!(links.get(&key("Mine2")).map(String::as_str), Some("Soft"));
+    assert_eq!(links.len(), 1);
 }
 
 #[test]
