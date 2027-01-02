@@ -273,6 +273,8 @@ impl Editor {
                 };
                 match profile::duplicate_profile(&source, new.clone(), bridge) {
                     Ok(copy) => {
+                        let links = &mut cx.prefs.values.curve_links;
+                        crate::haptics_curve::rename(links, &source, &new, true);
                         let tab = self.tab;
                         self.show_profile(Some(new.clone()), copy);
                         self.tab = tab;
@@ -298,6 +300,10 @@ impl Editor {
                 let changed = self.is_changed(cx);
                 match profile::delete_profile(&name, bridge) {
                     Ok(()) => {
+                        if !changed {
+                            let links = &mut cx.prefs.values.curve_links;
+                            crate::haptics_curve::forget(links, &name);
+                        }
                         (self.selected, self.draft, self.dirty) = (None, None, false);
                         if active {
                             // Reads the active vehicle again, together with the list.
@@ -353,6 +359,8 @@ impl Editor {
         }
         if let (Some(copy), Some(source)) = (new, &self.selected) {
             profile::copy_stops(source, copy, cx.link.bridge());
+            let links = &mut cx.prefs.values.curve_links;
+            crate::haptics_curve::rename(links, source, copy, true);
         }
         cx.link.reload_profiles();
         (self.selected, self.draft, self.dirty) = (Some(name.clone()), Some(data), false);

@@ -535,6 +535,13 @@ pub fn rename(links: &mut BTreeMap<String, String>, old: &str, new: &str, remain
     }
 }
 
+/// Another vehicle that gets this name later has no curves from this one.
+pub fn forget(links: &mut BTreeMap<String, String>, vehicle: &str) {
+    for side in Side::ALL {
+        links.remove(&binding(vehicle, side));
+    }
+}
+
 #[cfg(test)]
 #[path = "haptics_curve_tests.rs"]
 mod tests;

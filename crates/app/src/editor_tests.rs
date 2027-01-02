@@ -179,6 +179,9 @@ fn a_bundled_vehicle_keeps_its_curves_beside_the_renamed_one() {
 #[test]
 fn copies_and_imports_get_their_own_names_and_undo_leads_back_to_the_file() {
     let mut own = Own::new(Language::English, "copy");
+    let key = |vehicle| crate::haptics_curve::binding(vehicle, cab_bridge_scene::Side::Brake);
+    let links = &mut own.window.state_mut().prefs.values.curve_links;
+    links.insert(key("eu07-desk"), "Soft".into());
     own.edit("eu07-desk");
     own.type_into("Description", "!");
     own.click("Undo");
@@ -200,6 +203,25 @@ fn copies_and_imports_get_their_own_names_and_undo_leads_back_to_the_file() {
     own.window.run_steps(8);
     assert_eq!(own.editor().selected.as_deref(), Some("Third"));
     assert_eq!(own.saved("Copy").axes.len(), own.saved("Third").axes.len());
+    let curve = |own: &Own, name| {
+        let links = &own.window.state().prefs.values.curve_links;
+        links.get(&key(name)).cloned()
+    };
+    for name in ["eu07-desk", "Copy", "Third"] {
+        assert_eq!(curve(&own, name).as_deref(), Some("Soft"), "{name}");
+    }
+    // A later vehicle with this name begins without them.
+    own.click("Delete");
+    own.window
+        .get_all_by_label("Delete")
+        .last()
+        .unwrap()
+        .click();
+    own.window.run_steps(8);
+    assert_eq!(own.editor().selected, None);
+    assert_eq!(curve(&own, "Third"), None);
+    assert!(curve(&own, "Copy").is_some());
+    own.edit("Copy");
 
     let file = own.folder.join("in.json");
     std::fs::write(&file, serde_json::to_vec(own.draft()).unwrap()).unwrap();
@@ -216,7 +238,7 @@ fn copies_and_imports_get_their_own_names_and_undo_leads_back_to_the_file() {
         gpu: None,
     };
     app.pages.editor.import_from(&mut cx, &file);
-    assert_eq!(own.editor().selected.as_deref(), Some("Third-2"));
+    assert_eq!(own.editor().selected.as_deref(), Some("Copy-2"));
 }
 
 #[test]
