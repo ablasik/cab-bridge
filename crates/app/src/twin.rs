@@ -113,18 +113,21 @@ pub fn position(v: &View, index: usize) -> Option<f32> {
     (raw >= 0.0).then_some(part.clamp(0.0, 1.0))
 }
 
+/// The desk as it stands. Nobody knows where the levers and buttons of a silent one are.
 pub fn pose(v: &View) -> Pose {
+    let heard = v.port.is_none() || v.receiving();
     let angle = |side, way: f32| {
-        let part = lever(v, side).and_then(|i| position(v, i));
+        let part = lever(v, side).filter(|_| heard);
+        let part = part.and_then(|i| position(v, i));
         part.map_or(0.0, |p| way * (p - 0.5) * TRAVEL)
     };
     let live = v.live.as_ref();
-    let push = live.map_or(0, |l| l.knob_push);
+    let push = live.filter(|_| heard).map_or(0, |l| l.knob_push);
     Pose {
         levers: [angle(Side::Drive, -1.0), angle(Side::Brake, 1.0)],
         turns: live.map_or([0; 2], |l| [l.light_turn, l.menu_turn]),
         knobs_pressed: [push & 1 != 0, push & 2 != 0],
-        pressed: pressed(v),
+        pressed: if heard { pressed(v) } else { Vec::new() },
         lights: dashboard_of(v).lights,
     }
 }

@@ -28,6 +28,16 @@ fn move_item<T: Clone>(source: &[T], from: usize, to: usize) -> Option<Vec<T>> {
     Some(next)
 }
 
+/// Where `move_item` puts a row that is dropped on the row `to`: below it on the way down, above it on the way up.
+fn landing(row: Rect, from: usize, to: usize) -> f32 {
+    if from < to {
+        // Inside of the row: the next one is painted over what is below.
+        row.bottom() - 1.0
+    } else {
+        row.top()
+    }
+}
+
 /// What the desk would show for the vehicle as it is being edited.
 pub fn preview(cx: &Cx<'_>) -> Vehicle {
     let profile = cx.draft.profile(cx.v);
@@ -102,10 +112,10 @@ fn row(ui: &mut Ui, at: usize, count: usize, c: &ScreenControl, chosen: bool) ->
             to: at,
         });
     }
-    if area.dnd_hover_payload::<usize>().is_some() {
+    if let Some(from) = area.dnd_hover_payload::<usize>() {
         let edge = Stroke::new(2.0, p.primary);
-        ui.painter()
-            .hline(area.rect.x_range(), area.rect.top(), edge);
+        let y = landing(area.rect, *from, at);
+        ui.painter().hline(area.rect.x_range(), y, edge);
     }
     let (y, right) = (end.center().y, end.right());
     let pill = vec2(36.0, 20.0);
@@ -205,6 +215,21 @@ mod tests {
         assert_eq!(move_item(&after, 2, 0).unwrap(), before);
         for to in [0, 3] {
             assert_eq!(move_item(&before, 0, to), None);
+        }
+    }
+
+    #[test]
+    fn the_line_is_where_the_row_lands() {
+        let rows = [0.0, 10.0, 20.0];
+        let rows = rows.map(|y| Rect::from_min_size(pos2(0.0, y), vec2(50.0, 10.0)));
+        for (from, to) in [(0, 2), (0, 1), (2, 0), (1, 0)] {
+            let line = landing(rows[to], from, to);
+            let after = move_item(&["a", "b", "c"], from, to).unwrap();
+            let moved = ["a", "b", "c"][from];
+            let above = after.iter().take_while(|name| **name != moved).count();
+            let others = (0..3).filter(|row| *row != from);
+            let others = others.filter(|row| rows[*row].center().y < line);
+            assert_eq!(above, others.count(), "{from} to {to}");
         }
     }
 

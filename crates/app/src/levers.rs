@@ -138,17 +138,15 @@ impl Chosen {
             || axis.is_some_and(|a| a.is_labelled() && a.neutral.is_none()),
             |l| l.brake,
         );
-        let raw = v
-            .port
-            .as_ref()
-            .and_then(|_| v.controller.axes.get(index))
-            .copied()
-            .unwrap_or(-1);
+        // From a silent desk nobody knows where its levers are now.
+        let heard = v.port.is_some() && v.receiving();
+        let raw = v.controller.axes.get(index).filter(|_| heard);
+        let raw = raw.copied().unwrap_or(-1);
         let desk = twin::is_desk(v);
         let mut sides = Side::ALL.into_iter();
         let side = sides.find(|side| twin::lever(v, *side) == Some(index));
         let position = side
-            .filter(|_| v.port.is_some() && desk && v.receiving())
+            .filter(|_| desk && heard)
             .and_then(|_| twin::position(v, index));
         let cruise = lever.is_some_and(super::controller::Lever::cruise_from_stop);
         let visual = match (cruise, position) {
@@ -156,10 +154,17 @@ impl Chosen {
             (true, Some(part)) => axis_at(part.into()),
             (true, None) => cruise_travel(raw),
         };
-        let emergency =
-            desk && !two_ends && !cruise && v.controller.is_button_pressed(EMERGENCY_BUTTON);
+        let emergency = heard
+            && desk
+            && !two_ends
+            && !cruise
+            && v.controller.is_button_pressed(EMERGENCY_BUTTON);
         let language = crate::i18n::language();
-        let readout = read_lever(axis, raw, emergency, language);
+        let readout = if heard {
+            read_lever(axis, raw, emergency, language)
+        } else {
+            Readout::default()
+        };
         let off = axis.is_some_and(|a| a.off_below.is_some()) && (0..=AXIS_CENTER).contains(&raw);
         Some(Self {
             axes,

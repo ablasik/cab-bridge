@@ -45,7 +45,7 @@ impl Buttons {
             .flat_map(|p| p.buttons.iter().map(|b| b.index))
             .filter(|&i| !(desk && i == EMERGENCY_BUTTON))
             .collect();
-        if cx.v.port.is_some() {
+        if cx.v.port.is_some() && cx.v.receiving() {
             others.extend((0..byte(MAX_BUTTONS)).filter(|&i| {
                 cx.v.controller.is_button_pressed(i) && !(desk && i == EMERGENCY_BUTTON)
             }));
@@ -118,7 +118,8 @@ fn others(ui: &mut egui::Ui, cx: &mut Cx<'_>, chosen: &Buttons) {
             let function = function.map_or_else(|| tr("Not used"), |b| &b.name);
             let below = name_of(i, chosen.desk);
             let on = chosen.index == Some(i);
-            let held = cx.v.port.is_some() && cx.v.controller.is_button_pressed(i);
+            let heard = cx.v.port.is_some() && cx.v.receiving();
+            let held = heard && cx.v.controller.is_button_pressed(i);
             // Dark ink on the amber of a pressed button, in both themes.
             let ink = if held { p.on_live } else { p.ink };
             let font = heading(cab_bridge_ui::size::BODY);

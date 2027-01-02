@@ -88,6 +88,14 @@ fn the_positions_are_stored_one_by_one() {
         if n == 0 {
             picture(&mut window, "levers-capture");
         }
+        if n == 1 {
+            // A silent desk has no position to store.
+            window.state().link.change(|v| v.heard = None);
+            window.run();
+            assert!(window.get_by_label("Store").accesskit_node().is_disabled());
+            window.state().link.change(crate::live::View::hear_a_frame);
+            window.run();
+        }
         click(&mut window, "Store");
     }
     assert!(noticed(&window).starts_with("The positions did not follow each other"));
@@ -178,6 +186,34 @@ fn the_haptics_tab_drafts_a_preset_and_opens_the_curve() {
     let app = window.state();
     assert_eq!(app.nav.page, Page::Haptics);
     assert_eq!((app.nav.curve.side, app.nav.curve.feel), (Side::Drive, 5));
+}
+
+#[test]
+fn a_silent_desk_shows_no_old_position() {
+    for (desk, axes) in [
+        (false, vec![16383, 0, -1]),
+        (true, vec![16383, 0, -1, -1, -1, -1, -1, -1, 0]),
+    ] {
+        let mut window = lever(Language::English, 0, false);
+        let shown = |window: &Window| {
+            let v = window.state().link.view();
+            assert_eq!(crate::twin::is_desk(&v), desk);
+            let pose = crate::twin::pose(&v);
+            let text = window.query_all_by_label_contains("100 %").count() > 0;
+            (text, pose.levers[0] < -1.0, !pose.pressed.is_empty())
+        };
+        window.state().link.change(|v| {
+            v.live = None;
+            v.controller.axes = axes;
+            v.controller.buttons = 1 << 8;
+            v.hear_a_frame();
+        });
+        window.run();
+        assert_eq!(shown(&window), (true, true, true), "{desk}");
+        window.state().link.change(|v| v.heard = None);
+        window.run();
+        assert_eq!(shown(&window), (false, false, false), "{desk}");
+    }
 }
 
 #[test]

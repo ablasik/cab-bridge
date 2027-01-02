@@ -29,7 +29,7 @@ pub struct Buttons {
 
 /// Bits of the buttons pressed on the controller. On the desk one of them is the end of a lever.
 fn pressed(cx: &Cx<'_>) -> u64 {
-    if cx.v.port.is_none() {
+    if cx.v.port.is_none() || !cx.v.receiving() {
         return 0;
     }
     let end = if twin::is_desk(cx.v) {
