@@ -8,7 +8,7 @@ use rumqttc::{Client, Event, MqttOptions, Packet, QoS, SubscribeFilter};
 use zerocopy::little_endian::F32;
 use zerocopy::{FromBytes, Immutable, KnownLayout, Unaligned};
 
-use crate::events::Event as Told;
+use crate::events::{Event as Told, Held};
 use crate::models::{
     AxisMapping, ButtonMapping, ButtonType, ControlRole, ControllerProfile, ControllerState,
     KNOB_AXIS, SimulatorState, now_ms, place_on_axis, same_value, to_game,
@@ -295,17 +295,22 @@ fn unheard(profile: &ControllerProfile) -> HashSet<String> {
 
 /// Whether the driver has to move a lever to zero before it gives power.
 pub fn waits_for_zero(s: &AppState, controls: &ControllerState) -> bool {
-    let axes = s.active_profile.iter().flat_map(|p| &p.axes);
-    axes.filter(|a| s.drive_held.contains(&a.mqtt_topic))
-        .any(|a| controls.axis(a.index).is_some())
+    held(s, controls).is_some()
 }
 
-/// Whether all levers stand without power and only the knob does not: then the knob is what has to go to zero.
-pub fn only_the_knob_gives_power(profile: &ControllerProfile, controls: &ControllerState) -> bool {
-    let mut axes = profile.axes.iter().filter(|a| {
-        a.power_off().is_some() && axis_value(a, controls).is_some_and(|v| a.has_power(v))
+/// What the driver has to move to zero first.
+pub fn held(s: &AppState, controls: &ControllerState) -> Option<Held> {
+    let axes = s.active_profile.iter().flat_map(|p| &p.axes);
+    let waiting =
+        axes.filter(|a| s.drive_held.contains(&a.mqtt_topic) && controls.axis(a.index).is_some());
+    let held = waiting.map(|a| {
+        if a.index == KNOB_AXIS {
+            Held::Knob
+        } else {
+            Held::Lever
+        }
     });
-    axes.next().is_some_and(|a| a.index == KNOB_AXIS)
+    held.reduce(|a, b| if a == b { a } else { Held::Lever })
 }
 
 /// A lever that was held gives power again once it stands at zero.
@@ -1293,20 +1298,17 @@ mod tests {
             publish(&mut s, &old(AXIS_MAX, AXIS_MAX));
             assert_eq!(s.mqtt_sent[field], 6.0);
             link_lost(&mut s);
+            assert_eq!(held(&s, &old(AXIS_MAX, AXIS_MAX)), Some(Held::Lever));
             assert_eq!(sent(&s), [false; 2]);
             // Each of them stays off until it stood at its own zero.
             publish(&mut s, &old(AXIS_MAX, AXIS_MAX));
             assert_eq!(sent(&s), [false; 2]);
             publish(&mut s, &old(8192, AXIS_MAX));
-            let profile = s.active_profile.clone().unwrap();
-            assert!(waits_for_zero(&s, &old(8192, AXIS_MAX)));
-            assert!(only_the_knob_gives_power(&profile, &old(8192, AXIS_MAX)));
-            assert!(!only_the_knob_gives_power(
-                &profile,
-                &old(AXIS_MAX, AXIS_MAX)
-            ));
+            assert_eq!(held(&s, &old(8192, AXIS_MAX)), Some(Held::Knob));
             publish(&mut s, &old(AXIS_MAX, AXIS_MAX));
             assert_eq!(sent(&s), [true, false]);
+            // The lever drives: it is not the one to move.
+            assert_eq!(held(&s, &old(AXIS_MAX, AXIS_MAX)), Some(Held::Knob));
             publish(&mut s, &old(AXIS_MAX, 0));
             publish(&mut s, &old(AXIS_MAX, AXIS_MAX));
             assert_eq!(sent(&s), [true; 2]);

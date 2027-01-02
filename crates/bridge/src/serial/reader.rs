@@ -9,7 +9,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use crate::commands::serial::virtual_desk;
-use crate::events::{ControllerStatePayload, Event, SerialConnectionPayload};
+use crate::events::{ControllerStatePayload, Event, Held, SerialConnectionPayload};
 use crate::models::{AXIS_MAX, ControllerState, Language, axis_at};
 use crate::mqtt;
 use crate::serial::clock;
@@ -145,7 +145,7 @@ impl Screen {
         &mut self,
         s: &AppState,
         controls: &ControllerState,
-        drive_held: bool,
+        held: Option<Held>,
         now: Instant,
     ) -> String {
         if !self.telemetry.due(now) {
@@ -174,13 +174,11 @@ impl Screen {
         for text in self.turned(s, positions) {
             out += &announcement(&text);
         }
-        let profile = s.active_profile.as_ref();
-        let knob = profile.is_some_and(|p| mqtt::only_the_knob_gives_power(p, controls));
-        let hold = drive_held.then_some(match (s.language, knob) {
-            (Language::Polish, false) => "Dźwignia na 0, by jechać",
-            (Language::English, false) => "Lever to 0 to drive again",
-            (Language::Polish, true) => "Gałka na 0, by jechać",
-            (Language::English, true) => "Knob to 0 to drive again",
+        let hold = held.map(|held| match (s.language, held) {
+            (Language::Polish, Held::Lever) => "Dźwignia na 0, by jechać",
+            (Language::English, Held::Lever) => "Lever to 0 to drive again",
+            (Language::Polish, Held::Knob) => "Bocznik: gałka na 0",
+            (Language::English, Held::Knob) => "Knob to 0 for shunt field",
         });
         if let Some(text) = hold.filter(|_| self.hold_shown != hold) {
             out += &announcement(text);
@@ -522,8 +520,8 @@ impl SerialReader {
         } else {
             self.screen.menu.reset();
         }
-        let drive_held = mqtt::waits_for_zero(&s, &state);
-        let text = self.screen.text(&s, &state, drive_held, now);
+        let held = mqtt::held(&s, &state);
+        let text = self.screen.text(&s, &state, held, now);
         drop(s);
 
         if !text.is_empty()
@@ -535,7 +533,7 @@ impl SerialReader {
         self.app.emit(&Event::Controller(ControllerStatePayload {
             state,
             raw_axes: frame.axes.clone(),
-            drive_held,
+            held,
         }));
     }
 

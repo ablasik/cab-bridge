@@ -58,7 +58,7 @@ static TEXTS: &[Text] = &[
     text("Stored neutral", "Zapisane zero"),
     text(
         "Store both hard stops. Neutral is calculated from them. Each press saves immediately.",
-        "Zapisz oba skrajne położenia przy oporze. Pulpit sam wyznaczy zero w połowie zakresu. Każdy punkt zapisuje się od razu.",
+        "Zapisz oba skrajne położenia przy oporze. Pulpit sam wyznaczy z nich zero. Każdy punkt zapisuje się od razu.",
     ),
     text(
         "Store both ends first. Then store the actual neutral detent. Each press saves immediately.",

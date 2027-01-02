@@ -161,7 +161,7 @@
     "Select port": "Wybierz port",
     "Disconnect": "Rozłącz",
     "Connect": "Połącz",
-    "Turn the shunt field knob to zero. After that the drive lever gives power.": "Ustaw gałkę bocznika na zero. Dopiero wtedy nastawnik da moc.",
+    "You can drive, but the shunt field waits. Turn its knob to zero.": "Możesz jechać, ale bocznik czeka. Ustaw jego gałkę na zero.",
     "Move the drive lever to zero. After that it gives power.": "Ustaw nastawnik na zero. Dopiero wtedy da moc.",
     "Looking for the desk": "Szukam pulpitu",
     "It connects by itself once the desk is there.": "Połączy się sam, gdy tylko pulpit się pojawi.",
