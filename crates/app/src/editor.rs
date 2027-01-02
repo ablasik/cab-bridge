@@ -273,6 +273,8 @@ impl Editor {
                 };
                 match profile::duplicate_profile(&source, new.clone(), bridge) {
                     Ok(copy) => {
+                        let links = &mut cx.prefs.values.curve_links;
+                        crate::haptics_curve::rename(links, &source, &new, true);
                         let tab = self.tab;
                         self.show_profile(Some(new.clone()), copy);
                         self.tab = tab;
@@ -298,6 +300,11 @@ impl Editor {
                 let changed = self.is_changed(cx);
                 match profile::delete_profile(&name, bridge) {
                     Ok(()) => {
+                        // The original of a changed copy keeps them, like the stops.
+                        if profile::load_profile(&name, bridge).is_err() {
+                            let links = &mut cx.prefs.values.curve_links;
+                            crate::haptics_curve::forget(links, &name);
+                        }
                         (self.selected, self.draft, self.dirty) = (None, None, false);
                         if active {
                             // Reads the active vehicle again, together with the list.
@@ -351,8 +358,14 @@ impl Editor {
         if original.is_some() && active == original.as_ref() {
             cx.link.drive_with(data.clone());
         }
+        if self.selected.is_none() {
+            // Older versions left the curves of a deleted vehicle behind.
+            crate::haptics_curve::forget(&mut cx.prefs.values.curve_links, &name);
+        }
         if let (Some(copy), Some(source)) = (new, &self.selected) {
             profile::copy_stops(source, copy, cx.link.bridge());
+            let links = &mut cx.prefs.values.curve_links;
+            crate::haptics_curve::rename(links, source, copy, true);
         }
         cx.link.reload_profiles();
         (self.selected, self.draft, self.dirty) = (Some(name.clone()), Some(data), false);
@@ -389,6 +402,7 @@ impl Editor {
         let path = path.to_string_lossy().into_owned();
         match profile::import_profile(&path, cx.link.bridge()) {
             Ok(imported) => {
+                crate::haptics_curve::forget(&mut cx.prefs.values.curve_links, &imported.name);
                 cx.link.reload_profiles();
                 say(cx, r#"Imported "{name}""#, &imported.name);
                 self.request(cx, Then::Select(imported.name));
