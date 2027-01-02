@@ -38,6 +38,26 @@
                 "Emergency brake"
             ],
             "manipulatorType": "stepped"
+        },
+        {
+            "index": 8,
+            "name": "Shunt field",
+            "mqttTopic": "physics_input_et22/shunting_handle",
+            "outputMin": 0,
+            "outputMax": 6,
+            "steps": 7,
+            "inverted": false,
+            "stepLabels": [
+                "0",
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6"
+            ],
+            "manipulatorType": "stepped",
+            "neutral": 0
         }
     ],
     "buttons": [

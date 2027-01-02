@@ -9,7 +9,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use crate::commands::serial::virtual_desk;
-use crate::events::{ControllerStatePayload, Event, SerialConnectionPayload};
+use crate::events::{ControllerStatePayload, Event, Held, SerialConnectionPayload};
 use crate::models::{AXIS_MAX, ControllerState, Language, axis_at};
 use crate::mqtt;
 use crate::serial::clock;
@@ -133,7 +133,7 @@ struct Screen {
     telemetry: TelemetrySender,
     menu: ScreenMenu,
     /// The driver was told that the lever has to go to zero first.
-    hold_shown: bool,
+    hold_shown: Option<&'static str>,
     /// Last known switch positions, to announce a change.
     positions: Vec<String>,
     spoken: Spoken,
@@ -145,7 +145,7 @@ impl Screen {
         &mut self,
         s: &AppState,
         controls: &ControllerState,
-        drive_held: bool,
+        held: Option<Held>,
         now: Instant,
     ) -> String {
         if !self.telemetry.due(now) {
@@ -174,15 +174,16 @@ impl Screen {
         for text in self.turned(s, positions) {
             out += &announcement(&text);
         }
-        if !drive_held {
-            self.hold_shown = false;
-        } else if !self.hold_shown {
-            self.hold_shown = true;
-            out += &announcement(match s.language {
-                Language::Polish => "Dźwignia na 0, by jechać",
-                Language::English => "Lever to 0 to drive again",
-            });
+        let hold = held.map(|held| match (s.language, held) {
+            (Language::Polish, Held::Lever) => "Dźwignia na 0, by jechać",
+            (Language::English, Held::Lever) => "Lever to 0 to drive again",
+            (Language::Polish, Held::Knob) => "Bocznik: gałka na 0",
+            (Language::English, Held::Knob) => "Knob to 0 for shunt field",
+        });
+        if let Some(text) = hold.filter(|_| self.hold_shown != hold) {
+            out += &announcement(text);
         }
+        self.hold_shown = hold;
         out
     }
 
@@ -502,7 +503,7 @@ impl SerialReader {
         self.heard = now;
         if std::mem::take(&mut self.silent) {
             (self.resumed, self.steady) = (None, None);
-            self.screen.hold_shown = false;
+            self.screen.hold_shown = None;
         }
         let mut s = self.app.lock();
         // Under the lock: a disconnect let go of everything, this frame would press it again.
@@ -519,8 +520,8 @@ impl SerialReader {
         } else {
             self.screen.menu.reset();
         }
-        let drive_held = mqtt::waits_for_zero(&s, &state);
-        let text = self.screen.text(&s, &state, drive_held, now);
+        let held = mqtt::held(&s, &state);
+        let text = self.screen.text(&s, &state, held, now);
         drop(s);
 
         if !text.is_empty()
@@ -532,7 +533,7 @@ impl SerialReader {
         self.app.emit(&Event::Controller(ControllerStatePayload {
             state,
             raw_axes: frame.axes.clone(),
-            drive_held,
+            held,
         }));
     }
 

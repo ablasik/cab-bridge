@@ -57,8 +57,8 @@ static TEXTS: &[Text] = &[
     text("Automatic zero", "Zero wyliczone z krańców"),
     text("Stored neutral", "Zapisane zero"),
     text(
-        "Store both hard stops. Neutral is calculated halfway between them. Each press saves immediately.",
-        "Zapisz oba skrajne położenia przy oporze. Pulpit sam wyznaczy zero w połowie zakresu. Każdy punkt zapisuje się od razu.",
+        "Store both hard stops. Neutral is calculated from them. Each press saves immediately.",
+        "Zapisz oba skrajne położenia przy oporze. Pulpit sam wyznaczy z nich zero. Każdy punkt zapisuje się od razu.",
     ),
     text(
         "Store both ends first. Then store the actual neutral detent. Each press saves immediately.",
@@ -373,8 +373,8 @@ static TEXTS: &[Text] = &[
     text("Direction forward", "Kierunek przód"),
     text("Direction neutral", "Kierunek neutralny"),
     text("Direction reverse", "Kierunek tył"),
-    text("Menu knob, turn", "Gałka menu, obrót"),
-    text("Menu knob, push", "Gałka menu, wciśnięcie"),
+    text("Lower knob, turn", "Dolna gałka, obrót"),
+    text("Lower knob, push", "Dolna gałka, wciśnięcie"),
     text("Upper knob, turn", "Górna gałka, obrót"),
     text("Upper knob, push", "Górna gałka, wciśnięcie"),
     text("Button", "Przycisk"),

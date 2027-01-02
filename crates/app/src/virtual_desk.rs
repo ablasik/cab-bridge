@@ -28,7 +28,7 @@ pub struct VirtualDesk {
     /// Where the knobs stand, in clicks.
     lights: i32,
     menu: i32,
-    /// The hand holds the menu knob down.
+    /// The hand holds the lower knob down.
     down: bool,
     /// The knob was on the page in the last frame.
     seen: bool,
@@ -119,7 +119,7 @@ impl VirtualDesk {
                     note(
                         ui,
                         tr(
-                            "Click buttons, turn the knobs, press or hold the menu knob (← → Enter)",
+                            "Click buttons, turn the knobs, press or hold the lower knob (← → Enter)",
                         ),
                     );
                 },
@@ -169,7 +169,7 @@ impl VirtualDesk {
     /// A knob of the desk with its name, and an arrow on each side for one click.
     fn turn_knob(&mut self, ui: &mut Ui, knob: Knob) {
         let menu = knob == Knob::Menu;
-        let name = tr(if menu { "Menu knob" } else { "Upper knob" });
+        let name = tr(if menu { "Lower knob" } else { "Upper knob" });
         let turned = self.turned(knob);
         let ink = kit::Palette::get().ink;
         let arrow = |ui: &mut Ui, icon, way| {
@@ -289,7 +289,7 @@ mod tests {
         let shown = |window: &Window| window.state().virtual_desk.screen();
         let before = shown(&window);
         picture(&mut window, "virtual-desk");
-        window.get_by_label("Menu knob: Turn right").click();
+        window.get_by_label("Lower knob: Turn right").click();
         wait(&mut window, "other page", |window| shown(window) != before);
         // The arrows and Enter work the same knob, and a click presses it.
         let before = settled(&mut window);
@@ -305,7 +305,7 @@ mod tests {
         });
         let before = settled(&mut window);
         window
-            .get_by_role_and_label(egui::accesskit::Role::Button, "Menu knob")
+            .get_by_role_and_label(egui::accesskit::Role::Button, "Lower knob")
             .click();
         wait(&mut window, "press", |window| shown(window) != before);
         let before = settled(&mut window);
@@ -319,7 +319,7 @@ mod tests {
             !window.state().virtual_desk.down
         });
         // The mouse button held on the knob holds it too, until it is let go.
-        let knob = window.get_by_role_and_label(egui::accesskit::Role::Button, "Menu knob");
+        let knob = window.get_by_role_and_label(egui::accesskit::Role::Button, "Lower knob");
         let place = knob.rect().center();
         let button = |pressed| egui::Event::PointerButton {
             pos: place,

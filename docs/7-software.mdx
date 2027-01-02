@@ -169,7 +169,7 @@ Drive modules that require neutral report -1 and status 4 until the neutral poin
 S4 (Dragon 2 cruise control) uses only the OFF and maximum stops. OFF reports 0. Active travel runs from
 8193 to 16383 because the Dragon 2 profile maps the lower half of the axis to OFF with `offBelow`.
 
-On the desk axes 0 to 7 are levers 1 to 8, of which four can exist, and axis 8 is the upper knob with its positions spread evenly over 0
+On the desk axes 0 to 7 are levers 1 to 8, of which four can exist, and axis 8 is the upper knob (headlights, or the shunt field) with its positions spread evenly over 0
 to 16383. A lever whose sensor fails keeps its last position. One that was not read since the start has none. After a second a lever with a neutral position gives no
 power until it was at neutral again.
 
@@ -487,13 +487,13 @@ while the lever looks for its zero. The motor chip aligns its motor in 0.05 s an
 | `damaged-frames`                            | lost, changed and random bytes in every read, then in every third                                       |
 | `vehicles`                                  | start, power, emergency brake and lost link with all 11 desk profiles                                   |
 | `another-game`                              | an invented game from two files, with names of its own: chosen in power, another cab, and back again    |
-| `press-in-a-gap`                            | the menu knob is pushed while the Wi-Fi takes nothing                                                   |
-| `press-in-a-long-stall`                     | the menu knob is used while core 0 stands still for seconds                                             |
+| `press-in-a-gap`                            | the lower knob is pushed while the Wi-Fi takes nothing                                                  |
+| `press-in-a-long-stall`                     | the lower knob is used while core 0 stands still for seconds                                            |
 | `press-in-a-long-gap`, `frozen-app`         | presses while the link is away or the app hangs for more than a second                                  |
 | `nobody-reads`                              | a program keeps the USB port open and stops reading, without the app                                    |
 | `emergency-in-a-gap`                        | the emergency brake is pulled and released while the app hangs                                          |
 | `calibrate-without-bus`                     | a new lever is set up while the I2C bus hangs, which takes the power from the modules                   |
-| `knob-order`                                | the menu knob is pushed and then turned while core 0 is busy                                            |
+| `knob-order`                                | the lower knob is pushed and then turned while core 0 is busy                                           |
 | `button-panel`                              | the panel without a desk: buttons, key switch, calibration, lost power                                  |
 | `long-run`                                  | a driver who never rests, across the wrap of the 32-bit clock after 49.7 days                           |
 

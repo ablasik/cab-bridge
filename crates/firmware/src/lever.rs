@@ -239,6 +239,10 @@ enum Use {
     Drive {
         neutral: i32,
     },
+    /// Zero just above the low stop: the whole travel drives, and nothing brakes.
+    DriveFromStop {
+        neutral: i32,
+    },
     /// S4 has a single OFF detent at the low stop and no central notch.
     CruiseFromStop,
     Brake,
@@ -327,10 +331,29 @@ impl LeverConfig {
         self.ends().filter(|ends| !lost(ends))
     }
 
-    /// S1 and S6 have their drive detent at exactly zero degrees in the force table. Other feels can be asymmetric. The
-    /// encoder index alone never defines neutral.
-    pub fn centered_drive(&self) -> bool {
-        self.drives_with(&[Feel::S1, Feel::S6])
+    /// Its force table says where neutral lies between the stops. Other feels need the point stored. The encoder index
+    /// alone never defines neutral.
+    pub fn finds_neutral(&self) -> bool {
+        self.zero_angle().is_some()
+    }
+
+    fn zero_angle(&self) -> Option<i16> {
+        let feel = self.haptics.feel.filter(|_| self.source.is_module());
+        feel.filter(|_| self.kind == LeverKind::Drive)?.table().zero
+    }
+
+    /// Neutral from the two stops, with the angle of the force table.
+    pub fn found_neutral(&self) -> Option<Raw> {
+        let ends = self.ends().filter(|ends| ends.good_travel())?;
+        let steps = i32::from(self.zero_angle()?) * MODULE_TURN / 36000;
+        let away = self.source.steps(ends.low, ends.high).signum();
+        let neutral = Some(self.source.moved(ends.middle(), steps * away));
+        // In a short travel it can lie too close to the stop.
+        neutral.filter(|_| Self { neutral, ..*self }.calibrated())
+    }
+
+    fn drives_from_stop(&self) -> bool {
+        self.zero_angle().is_some_and(|zero| zero < 0)
     }
 
     pub fn role(&self) -> Role {
@@ -351,7 +374,7 @@ impl LeverConfig {
     }
 
     pub fn needs_neutral_point(&self) -> bool {
-        self.kind == LeverKind::Drive && !self.centered_drive() && !self.cruise_from_stop()
+        self.kind == LeverKind::Drive && !self.finds_neutral() && !self.cruise_from_stop()
     }
 
     /// The table of a brake is the mirror of one for driving.
@@ -371,16 +394,15 @@ impl LeverConfig {
         }
         if self.source.is_module() && self.kind == LeverKind::Drive {
             self.neutral = None;
-            self.center_drive();
+            self.find_neutral();
         }
     }
 
-    /// Uses the same centre and travel limits as the motor. False when this lever has no centre of its own.
-    pub fn center_drive(&mut self) -> bool {
-        let ends = self.ends().filter(|ends| ends.good_travel());
-        let middle = ends.filter(|_| self.centered_drive()).map(Ends::middle);
-        self.neutral = middle.or(self.neutral);
-        middle.is_some()
+    /// Uses the same centre and travel limits as the motor. False when the neutral of this lever cannot be calculated.
+    pub fn find_neutral(&mut self) -> bool {
+        let found = self.found_neutral();
+        self.neutral = found.or(self.neutral);
+        found.is_some()
     }
 
     pub const fn set(&mut self, point: CalPoint, raw: Raw) {
@@ -410,14 +432,21 @@ impl LeverConfig {
         let to = span - margin;
         let neutral = self.neutral.map(|neutral| self.steps_up(ends, neutral));
         // Only a drive lever with a neutral point has the zone.
+        let from_stop = self.drives_from_stop();
         let emergency = neutral.map_or(0, |_| self.emergency.of(span));
+        let emergency = if from_stop { 0 } else { emergency };
         let usable = neutral.filter(|at| at - 1 > margin + emergency && at + 1 < to);
         let (used, emergency) = if self.kind == LeverKind::Brake {
             (Use::Brake, 0)
         } else if self.cruise_from_stop() {
             (Use::CruiseFromStop, 0)
         } else if let Some(neutral) = usable {
-            (Use::Drive { neutral }, emergency)
+            let used = if from_stop {
+                Use::DriveFromStop { neutral }
+            } else {
+                Use::Drive { neutral }
+            };
+            (used, emergency)
         } else if self.source.is_module() || neutral.is_some() {
             // A neutral point outside of the travel: which way brakes is anybody's guess.
             return None;
@@ -466,7 +495,10 @@ impl LeverConfig {
 impl Travel {
     fn position(&self, at: i32, zone: Zone) -> Position {
         if at <= self.from {
-            return Position::MIN;
+            return match self.used {
+                Use::DriveFromStop { .. } => Position::NEUTRAL,
+                Use::Drive { .. } | Use::CruiseFromStop | Use::Brake => Position::MIN,
+            };
         }
         if at >= self.to {
             return Position::MAX;
@@ -485,6 +517,14 @@ impl Travel {
                     at - self.from,
                     self.to - self.from,
                 );
+            }
+            // Counted from neutral itself, or every position would read too low on the plate.
+            Use::DriveFromStop { neutral } => {
+                if at <= neutral + zone.of(self.span) {
+                    return Position::NEUTRAL;
+                }
+                let all = self.to - neutral;
+                return Position::between(Position::NEUTRAL, Position::MAX, at - neutral, all);
             }
             Use::Drive { neutral } => neutral,
         };
@@ -695,7 +735,7 @@ impl LeverSweep {
         config.neutral = config
             .neutral
             .filter(|raw| (1..span).contains(&config.steps_up(ends, *raw)));
-        config.center_drive();
+        config.find_neutral();
         true
     }
 }
@@ -833,14 +873,14 @@ mod tests {
             for [low, high] in [[5100, 9039], [9039, 5100]] {
                 let mut lever = module(low, low, high);
                 lever.haptics.feel = Some(feel);
-                assert!(lever.center_drive());
+                assert!(lever.find_neutral());
                 assert_eq!(lever.neutral, Some(Raw(7069)));
                 let ends = [low, 7069, high].map(|raw| lever.position(Raw(raw)));
                 let wanted = [Position::MIN, Position::NEUTRAL, Position::MAX];
                 assert_eq!(ends, wanted.map(Some));
             }
         }
-        let short = |lever: LeverConfig| !{ lever }.center_drive();
+        let short = |lever: LeverConfig| !{ lever }.find_neutral();
         assert!(short(module(5100, 5100, 5100)) && short(module(5100, 5100, 9100)));
         assert!(short(LeverConfig {
             high: None,
@@ -849,11 +889,11 @@ mod tests {
         for feel in [None, Some(Feel::S5), Some(Feel::S7), Some(Feel::S8)] {
             let mut lever = module(5100, 6600, 9038);
             lever.haptics.feel = feel;
-            assert!(lever.needs_neutral_point() && !lever.center_drive());
+            assert!(lever.needs_neutral_point() && !lever.find_neutral());
             assert_eq!(lever.neutral, Some(Raw(6600)));
         }
         let mut angle = drive(5100, 6600, 9038);
-        assert!(!angle.center_drive());
+        assert!(!angle.find_neutral());
     }
 
     /// Feels that centre the neutral take the middle of the travel. The others ask for their own neutral.
@@ -885,6 +925,36 @@ mod tests {
                 other.change_feel(Some(Feel::S6));
                 assert_eq!(other.neutral, Some(Raw(8325)));
             }
+        }
+    }
+
+    /// The old vehicles: neutral comes from the stops, and no zone for the emergency brake takes any of their travel.
+    #[test]
+    fn a_zero_near_the_stop_needs_only_the_two_stops() {
+        for feel in [Feel::S11, Feel::S12, Feel::S13, Feel::S14] {
+            for [low, high, zero] in [[6031, 9969, 6134], [9969, 6031, 9866]] {
+                let mut lever = module(low, 8000, high);
+                lever.change_feel(Some(feel));
+                assert!(!lever.needs_neutral_point());
+                assert_eq!(lever.neutral, Some(Raw(zero)));
+                lever.emergency = Emergency::new(145).unwrap();
+                assert!(!lever.at_emergency(Raw(low), false));
+                let ends = [low, zero, high].map(|raw| lever.position(Raw(raw)).unwrap());
+                assert_eq!(ends, [Position::NEUTRAL, Position::NEUTRAL, Position::MAX]);
+                // A lost sensor: no power before it was at zero.
+                let mut filter = LeverFilter::default();
+                settle(&mut filter, &lever, high);
+                filter.lose(&lever);
+                let now = settle(&mut filter, &lever, high);
+                assert_eq!((now.position, now.held), (Some(Position::NEUTRAL), true));
+                settle(&mut filter, &lever, zero);
+                let now = settle(&mut filter, &lever, high);
+                assert_eq!((now.position, now.held), (Some(Position::MAX), false));
+            }
+            // So short a travel has no room for the zero: no position instead of a wrong one.
+            let mut short = module(6178, 8000, 9822);
+            short.change_feel(Some(feel));
+            assert!(!short.calibrated());
         }
     }
 

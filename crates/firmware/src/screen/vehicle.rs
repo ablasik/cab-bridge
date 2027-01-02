@@ -242,8 +242,8 @@ impl Functions<'_> {
             let question = say("Wysłać polecenie do gry?", "Send command to the game?");
             ui.text(question, &label(LEFT, 198, WIDE, Size::S26, look.ink));
             let cancel = say(
-                "Przytrzymaj gałkę menu, aby anulować",
-                "Hold the menu knob to cancel",
+                "Przytrzymaj dolną gałkę, aby anulować",
+                "Hold the lower knob to cancel",
             );
             ui.text(cancel, &label(LEFT, 238, WIDE, Size::S19, look.secondary));
             let send = Action::press(say("Wyślij", "Send"));

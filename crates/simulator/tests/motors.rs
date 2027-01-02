@@ -191,7 +191,7 @@ fn the_gate_before_the_emergency_brake_holds_at_full_service() {
     let mut config = LeverConfig::new(Source::Module(LEFT), LeverKind::Drive);
     config.low = Some(raw_at(-STOP));
     config.high = Some(raw_at(STOP));
-    assert!(config.center_drive());
+    assert!(config.find_neutral());
     let mut rig = Rig::started(Some(Feel::S1));
     for from in [-30.2, -31.0, -32.5] {
         rig.lever(LEFT).hand = Hand::Holds(from);

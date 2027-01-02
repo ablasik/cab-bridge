@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 
 use cab_bridge::commands::{controller as desk, game, profile, serial};
 use cab_bridge::error::{BridgeError, Result};
-use cab_bridge::events::Event;
+use cab_bridge::events::{Event, Held};
 use cab_bridge::models::{
     ControllerProfile, ControllerState, Game, Language, ProfileSummary, SimulatorState,
 };
@@ -71,7 +71,7 @@ fn answers(answered: bool) -> Answers {
 #[derive(Clone, Debug, Default)]
 pub struct View {
     pub controller: ControllerState,
-    pub drive_held: bool,
+    pub held: Option<Held>,
     /// The levers before calibration, as the desk reads them.
     pub raw_axes: Vec<i32>,
     pub heard: Option<Instant>,
@@ -458,7 +458,7 @@ fn changes(view: &Mutex<View>, event: &Event) -> bool {
         Event::Controller(new) => {
             let now = (&new.state.axes, new.state.buttons, &new.raw_axes);
             let before = (&v.controller.axes, v.controller.buttons, &v.raw_axes);
-            !v.receiving() || now != before || new.drive_held != v.drive_held
+            !v.receiving() || now != before || new.held != v.held
         }
         Event::Simulator(_) | Event::Mqtt(_) | Event::Serial(_) => true,
     }
@@ -473,7 +473,7 @@ fn take(view: &Mutex<View>, event: &Event) -> bool {
         Event::Controller(frame) => {
             v.heard = Some(Instant::now());
             v.controller = frame.state.clone();
-            v.drive_held = frame.drive_held;
+            v.held = frame.held;
             v.raw_axes.clone_from(&frame.raw_axes);
         }
         Event::Simulator(state) => v.simulator = state.clone(),
@@ -740,7 +740,7 @@ mod tests {
             Event::Controller(cab_bridge::events::ControllerStatePayload {
                 state,
                 raw_axes: Vec::new(),
-                drive_held: false,
+                held: None,
             })
         };
         let link = |connected: bool| {

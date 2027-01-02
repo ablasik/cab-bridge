@@ -1,4 +1,4 @@
-//! The feels S1 to S10 of docs/6-design.mdx. The angle is in 0.01 degrees, positive away from the driver. The force at
+//! The feels S1 to S14 of docs/6-design.mdx. The angle is in 0.01 degrees, positive away from the driver. The force at
 //! the grip is in 0.01 N, positive towards larger angles. Straight lines lie between the points. The points were taken
 //! from the printed detents, with the angles stretched by 1.1 from 40 to 44 degrees of travel to each side.
 
@@ -26,6 +26,10 @@ pub enum Feel {
     S8,
     S9,
     S10,
+    S11,
+    S12,
+    S13,
+    S14,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -33,6 +37,8 @@ pub struct FeelTable {
     pub polish: &'static str,
     pub english: &'static str,
     pub points: &'static [FeelPoint],
+    /// Where a drive lever has its neutral, in 0.01 degrees from the middle between the stops. None: the user stores it.
+    pub zero: Option<i16>,
     /// Travel past full service that this lever has for the emergency brake.
     pub emergency: Emergency,
     /// Drive levers push the wrong way on a brake: its table is mirrored, and its stored low end is the one away from the
@@ -41,7 +47,7 @@ pub struct FeelTable {
 }
 
 impl Feel {
-    pub const ALL: [Self; 10] = [
+    pub const ALL: [Self; 14] = [
         Self::S1,
         Self::S2,
         Self::S3,
@@ -52,6 +58,10 @@ impl Feel {
         Self::S8,
         Self::S9,
         Self::S10,
+        Self::S11,
+        Self::S12,
+        Self::S13,
+        Self::S14,
     ];
 
     pub const fn number(self) -> u8 {
@@ -82,6 +92,10 @@ impl Feel {
             Self::S8 => &TABLE_S8,
             Self::S9 => &TABLE_S9,
             Self::S10 => &TABLE_S10,
+            Self::S11 => &TABLE_S11,
+            Self::S12 => &TABLE_S12,
+            Self::S13 => &TABLE_S13,
+            Self::S14 => &TABLE_S14,
         }
     }
 }
@@ -92,6 +106,9 @@ const fn zone(permille: u8) -> Emergency {
         None => Emergency::ZERO,
     }
 }
+
+/// The old vehicles have their zero near the stop at the driver, and the whole travel drives.
+const FROM_STOP: i16 = -4200;
 
 const fn p(deg: i16, newton: i16) -> FeelPoint {
     FeelPoint { deg, newton }
@@ -390,11 +407,79 @@ const FEEL_S10: &[FeelPoint] = &[
     p(4312, 156),
     p(4444, -120),
 ];
+const FEEL_S11: &[FeelPoint] = &[
+    p(-4444, 240),
+    p(-4305, 240),
+    p(-4095, -240),
+    p(-2872, 240),
+    p(-2662, -240),
+    p(-1438, 240),
+    p(-1228, -240),
+    p(-5, 240),
+    p(205, -240),
+    p(1428, 240),
+    p(1638, -240),
+    p(2862, 240),
+    p(3072, -240),
+    p(4295, 240),
+    p(4444, -100),
+];
+const FEEL_S12: &[FeelPoint] = &[
+    p(-4444, 240),
+    p(-4305, 240),
+    p(-4095, -240),
+    p(-3995, 0),
+    p(1195, 0),
+    p(1295, 240),
+    p(1505, -240),
+    p(1605, 0),
+    p(4195, 0),
+    p(4295, 240),
+    p(4444, -100),
+];
+const FEEL_S13: &[FeelPoint] = &[
+    p(-4444, 240),
+    p(-4305, 240),
+    p(-4095, -240),
+    p(-3995, 0),
+    p(-643, 0),
+    p(-543, 240),
+    p(-333, -240),
+    p(-233, 0),
+    p(2045, 0),
+    p(2145, 240),
+    p(2355, -240),
+    p(2455, 0),
+    p(4195, 0),
+    p(4295, 240),
+    p(4444, -100),
+];
+// Away from the driver and towards it the places beside the middle spring back to it, both ends hold.
+const FEEL_S14: &[FeelPoint] = &[
+    p(-4444, 240),
+    p(-4305, 240),
+    p(-4095, -240),
+    p(-3900, -120),
+    p(-3400, -120),
+    p(-3100, 120),
+    p(-2900, 300),
+    p(-2300, 160),
+    p(-5, 240),
+    p(205, -240),
+    p(2500, -160),
+    p(3100, -300),
+    p(3300, -120),
+    p(3600, 120),
+    p(4100, 120),
+    p(4295, 240),
+    p(4444, -100),
+];
 
 const TABLE_S1: FeelTable = FeelTable {
     polish: "S1 Impuls, jazda",
     english: "S1 Impuls, drive",
     points: FEEL_S1,
+    zero: Some(0),
     emergency: zone(145),
     kind: LeverKind::Drive,
 };
@@ -402,6 +487,7 @@ const TABLE_S2: FeelTable = FeelTable {
     polish: "S2 hamulec lokalny",
     english: "S2 local brake",
     points: FEEL_S2,
+    zero: None,
     emergency: zone(0),
     kind: LeverKind::Brake,
 };
@@ -409,6 +495,7 @@ const TABLE_S3: FeelTable = FeelTable {
     polish: "S3 zawór EU07",
     english: "S3 EU07 brake valve",
     points: FEEL_S3,
+    zero: None,
     emergency: zone(0),
     kind: LeverKind::Brake,
 };
@@ -416,6 +503,7 @@ const TABLE_S4: FeelTable = FeelTable {
     polish: "S4 Dragon, tempomat",
     english: "S4 Dragon, cruise",
     points: FEEL_S4,
+    zero: None,
     emergency: zone(0),
     kind: LeverKind::Drive,
 };
@@ -423,6 +511,7 @@ const TABLE_S5: FeelTable = FeelTable {
     polish: "S5 Traxx, jazda",
     english: "S5 Traxx, drive",
     points: FEEL_S5,
+    zero: None,
     emergency: zone(0),
     kind: LeverKind::Drive,
 };
@@ -430,6 +519,7 @@ const TABLE_S6: FeelTable = FeelTable {
     polish: "S6 Dragon 2, jazda",
     english: "S6 Dragon 2, drive",
     points: FEEL_S6,
+    zero: Some(0),
     emergency: zone(0),
     kind: LeverKind::Drive,
 };
@@ -437,6 +527,7 @@ const TABLE_S7: FeelTable = FeelTable {
     polish: "S7 Pendolino, jazda",
     english: "S7 Pendolino, drive",
     points: FEEL_S7,
+    zero: None,
     emergency: zone(0),
     kind: LeverKind::Drive,
 };
@@ -444,6 +535,7 @@ const TABLE_S8: FeelTable = FeelTable {
     polish: "S8 Elf, jazda",
     english: "S8 Elf, drive",
     points: FEEL_S8,
+    zero: None,
     emergency: zone(145),
     kind: LeverKind::Drive,
 };
@@ -451,6 +543,7 @@ const TABLE_S9: FeelTable = FeelTable {
     polish: "S9 Traxx, tempomat",
     english: "S9 Traxx, cruise",
     points: FEEL_S9,
+    zero: None,
     emergency: zone(0),
     kind: LeverKind::Drive,
 };
@@ -458,6 +551,39 @@ const TABLE_S10: FeelTable = FeelTable {
     polish: "S10 Impuls 2, hamulec",
     english: "S10 Impuls 2, brake",
     points: FEEL_S10,
+    zero: None,
     emergency: zone(0),
     kind: LeverKind::Brake,
+};
+const TABLE_S11: FeelTable = FeelTable {
+    polish: "S11 EN57, jazda",
+    english: "S11 EN57, drive",
+    points: FEEL_S11,
+    zero: Some(FROM_STOP),
+    emergency: zone(0),
+    kind: LeverKind::Drive,
+};
+const TABLE_S12: FeelTable = FeelTable {
+    polish: "S12 EU07/EP08, jazda",
+    english: "S12 EU07/EP08, drive",
+    points: FEEL_S12,
+    zero: Some(FROM_STOP),
+    emergency: zone(0),
+    kind: LeverKind::Drive,
+};
+const TABLE_S13: FeelTable = FeelTable {
+    polish: "S13 ET22, jazda",
+    english: "S13 ET22, drive",
+    points: FEEL_S13,
+    zero: Some(FROM_STOP),
+    emergency: zone(0),
+    kind: LeverKind::Drive,
+};
+const TABLE_S14: FeelTable = FeelTable {
+    polish: "S14 CD 163, jazda",
+    english: "S14 CD 163, drive",
+    points: FEEL_S14,
+    zero: Some(FROM_STOP),
+    emergency: zone(0),
+    kind: LeverKind::Drive,
 };

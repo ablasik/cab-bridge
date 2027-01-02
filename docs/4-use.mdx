@@ -11,7 +11,7 @@ The tips under the pointer name the keys: Ctrl with 1 to 7 opens the pages, with
 
 Use **Settings → Virtual desk → Start** to try everything without a desk: the real firmware runs in the window. Click the buttons
 of the picture and work the levers and knobs below it. Take a knob with the mouse and turn it, or use the wheel or the arrows beside
-it. Click the menu knob to press it, and keep the mouse button down to hold it. On the keyboard the arrow keys turn it and Enter presses it. The window's simple game can be switched off, for the calibration and the tests.
+it. Click the lower knob to press it, and keep the mouse button down to hold it. On the keyboard the arrow keys turn it and Enter presses it. The window's simple game can be switched off, for the calibration and the tests.
 
 Vehicle assignments and LCD visibility or order are saved together. Calibration belongs to the controller. Apply a haptic curve separately with the game closed.
 A new force profile brings its own emergency zone. Check it before driving.
@@ -88,8 +88,9 @@ Before starting the game, choose the lever type and feel. On the screen or the w
 in order. On a drive lever, use full braking (past the emergency ridge) and full throttle. On a train
 brake, use release and emergency. This sets the direction, so leave `inverted` off in the profile.
 
-For S1 (Impuls drive) and S6 (Dragon 2 drive), the screen, web page and desktop API calculate
-neutral from the two stops using the same midpoint as the motor. The index used at startup may be
+For S1 (Impuls drive), S6 (Dragon 2 drive) and S11 to S14 (the old vehicles), the screen, web page and desktop API calculate
+neutral from the two stops using the same midpoint as the motor. On S1 and S6 it is that midpoint, on S11 to S14 it lies 42 degrees from it, near the
+stop at the driver. The index used at startup may be
 elsewhere. The measured travel must pass the motor's travel check. These curves reject manual
 neutral readings. The S4 cruise control and a train brake need only their two ends.
 For other drive modules store the actual neutral detent after both ends. A reading too close
@@ -102,7 +103,7 @@ There is no neutral or emergency zone. Use the profile axis with `offBelow`. The
 its 1% margin report 0 (OFF). Half travel gives about 60 km/h, maximum gives 120 km/h.
 After losing the sensor, return the lever to OFF before setting a speed again.
 
-Changing a drive module's feel keeps the two stops. S1 and S6 recalculate neutral immediately if
+Changing a drive module's feel keeps the two stops. S1, S6 and S11 to S14 recalculate neutral immediately if
 the stops are valid. Otherwise neutral is cleared. The motor can still produce its detent with both
 stops stored, but the desk withholds the axis of any drive requiring neutral until neutral is
 valid. Store the new neutral with the game closed, then verify zero at rest.
@@ -125,9 +126,11 @@ share of 14.5 % gives full service at 30.6 degrees and the emergency brake at 36
 The screen and the settings page speak Polish and English. CabBridge sets the language while it is
 connected, otherwise choose it on the settings page.
 
-The knobs have no names on the plate: the lower one is the menu knob and works the screen, the upper one does what the vehicle needs. With lights for it, one click of
-the upper knob is one light setting and a push switches the lights off. CabBridge tells the
-controller how many settings the vehicle has. The bundled `impuls2-desk` profile matches this desk.
+The knobs have no names on the plate. The lower one works the screen, the upper one does what the vehicle needs. With lights for it, one click of
+the upper knob is one light setting and a push switches the lights off. CabBridge tells the controller how many settings the vehicle has. EU07, EP08 and ET22 have
+no lights for it: there the upper knob is the shunt field, one click for each place and a push for 0. The bundled `impuls2-desk` profile matches this desk.
+
+Choose the feel S12 for the drive lever of EU07 and EP08, S13 for ET22, S11 for EN57 and S14 for ČD 163: with another feel the plate does not fit.
 
 At the first start the firmware writes this wish, with 5 V as the fallback, into the memory of the STUSB4500 on the main
 board, reads it back and restarts the USB-C side and the Pico. After that the memory is only read.
@@ -167,7 +170,7 @@ On the way it learns the pull of the magnets in its motor. When it stands close 
 16 teeth of the small pulley the mark can lie outside the travel. The lever then goes from stop to stop, gives up after three tries and the screen
 says "no zero mark": move the belt by one tooth, and store the range of the lever again, because it counts from the mark. One tooth is 5.6 degrees, more than the gap of 1.4, so one tooth is always enough. The travel stays below 90 degrees on purpose: with two marks in it the angle could be 90 degrees off. Stored ends 90 degrees apart or more are ignored: the lever then gives no position until it is calibrated again.
 
-**The force** follows a table of points for each feel, S1 to S10, and is chosen for each lever in the settings. Choosing a feel also sets the share for the emergency brake: 14.5 % for S1 and S8, 0 for the others. It can be changed afterwards, until another feel is chosen. The spring that
+**The force** follows a table of points for each feel, S1 to S14, and is chosen for each lever in the settings. Choosing a feel also sets the share for the emergency brake: 14.5 % for S1 and S8, 0 for the others. It can be changed afterwards, until another feel is chosen. The spring that
 holds the lever runs in the motor chip, 20000 times a second. The Pico only moves its other end, about every millisecond, and takes the weight of the lever off. Limits:
 8 N at the grip, 7 W for copper and push together, 2 W in the copper on average over a minute, and less force from 60 to 70 degrees of the
 motor. The belt has 64 and 16 teeth: both numbers stand in `crates/firmware/src/lever.rs`, and current, speed, power and angle follow from them.
@@ -224,10 +227,10 @@ It is not a hardware emergency stop. There has been no validation on a physical 
 **Apply for session** is a separate confirmation. The applied curve remains on that lever even when you change vehicle in the app.
 Restore it before changing vehicles. It is not stored in flash. Disconnecting the desk, losing the firmware control-loop heartbeat, a detected drive or supply fault, changing the lever settings or restarting the desk drops the overlay. No overlay modifies the encoder calibration.
 
-## Screen and menu knob
+## Screen and lower knob
 
 The 480 × 320 screen starts on Home: the vehicle set in CabBridge, whether you can drive, the levers, and the links to CabBridge and
-the game. A fault stands there in a red frame with what helps against it. Press the menu knob on Home to go straight to the functions.
+the game. A fault stands there in a red frame with what helps against it. Press the lower knob on Home to go straight to the functions.
 
 The bar on the left shows the six pages, the current one in amber. Turn the knob to go through them, and press to enter a page. After you press, the icon of the page is no longer filled, and turning moves the highlight through the
 list. The line at the bottom says what the knob does now: turn (arrows), press (concentric circles) and hold (clock). Beside it
@@ -246,7 +249,7 @@ Hold it again to leave the list. Outside a list, turn to change pages or hold to
 Turn the knob while you press it to adjust brightness. Close SimRail before calibration, module changes or restart.
 
 Ten minutes without a game and without a hand on the desk switch the screen off. Any control wakes it. The first
-step of the menu knob does only that.
+step of the lower knob does only that.
 
 The functions on the Controls page are set in the CabBridge editor under Screen. Decoupling and
 switching off a safety system ask first. Emergency brake and SHP/CA acknowledge are not there on

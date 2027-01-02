@@ -733,9 +733,9 @@ impl<'a> Diagnosis<'a> {
         let menu = KnobContacts::MENU_A | KnobContacts::MENU_B;
         let light = KnobContacts::LIGHT_A | KnobContacts::LIGHT_B;
         for (name, place, contacts, action) in [
-            ("Menu knob, turn", "GP2, GP1", menu, "Turn it."),
+            ("Lower knob, turn", "GP2, GP1", menu, "Turn it."),
             (
-                "Menu knob, push",
+                "Lower knob, push",
                 "GP11",
                 KnobContacts::MENU_PUSH,
                 "Press it.",

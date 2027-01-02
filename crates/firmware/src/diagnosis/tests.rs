@@ -99,7 +99,7 @@ impl Desk {
             lever.low = Some(Raw(5100));
             lever.high = Some(Raw(9038));
             if lever.kind == LeverKind::Drive {
-                lever.center_drive();
+                lever.find_neutral();
             }
         }
         let mut state = InputState {
@@ -383,7 +383,7 @@ fn contacts_and_the_controller_are_checked() {
     fault(Bad, "Doors left", "SW6, GPA2", "solder bridge", |d| {
         d.health.buttons = stuck(Buttons::DOORS_LEFT);
     });
-    fault(Bad, "Menu knob, turn", "GP2", "knob board", |d| {
+    fault(Bad, "Lower knob, turn", "GP2", "knob board", |d| {
         d.health.knobs = pressed(KnobContacts::all() - KnobContacts::MENU_B);
     });
     fault(Warn, "Core of the controls", "701/s", "Repair", |d| {
