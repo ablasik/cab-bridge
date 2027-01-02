@@ -30,7 +30,12 @@ fn move_item<T: Clone>(source: &[T], from: usize, to: usize) -> Option<Vec<T>> {
 
 /// Where `move_item` puts a row that is dropped on the row `to`: below it on the way down, above it on the way up.
 fn landing(row: Rect, from: usize, to: usize) -> f32 {
-    if from < to { row.bottom() } else { row.top() }
+    if from < to {
+        // Inside of the row: the next one is painted over what is below.
+        row.bottom() - 1.0
+    } else {
+        row.top()
+    }
 }
 
 /// What the desk would show for the vehicle as it is being edited.

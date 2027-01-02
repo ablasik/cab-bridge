@@ -38,6 +38,7 @@ pub fn steps(ui: &mut Ui, cx: &mut Cx<'_>, of: &Stepped<'_>, input: &mut Input) 
     let &Stepped { axis, step, first } = of;
     let labels = &axis.step_labels;
     let raw = cx.v.raw_axes.get(usize::from(axis.index));
+    let raw = raw.filter(|_| cx.v.receiving());
     let raw = raw.copied().unwrap_or(-1);
     let lit = captured.as_ref().map(Vec::len).or(step);
     let hint = captured

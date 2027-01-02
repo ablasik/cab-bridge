@@ -182,17 +182,30 @@ fn the_haptics_tab_drafts_a_preset_and_opens_the_curve() {
 
 #[test]
 fn a_silent_desk_shows_no_old_position() {
-    let mut window = lever(Language::English, 0, false);
-    let shown = |window: &Window| window.query_all_by_label_contains("100 %").count();
-    window.state().link.change(|v| {
-        v.controller.axes = vec![16383, 0, -1];
-        v.hear_a_frame();
-    });
-    window.run();
-    assert!(shown(&window) > 0);
-    window.state().link.change(|v| v.heard = None);
-    window.run();
-    assert_eq!(shown(&window), 0);
+    for (desk, axes) in [
+        (false, vec![16383, 0, -1]),
+        (true, vec![16383, 0, -1, -1, -1, -1, -1, -1, 0]),
+    ] {
+        let mut window = lever(Language::English, 0, false);
+        let shown = |window: &Window| {
+            let v = window.state().link.view();
+            assert_eq!(crate::twin::is_desk(&v), desk);
+            let pose = crate::twin::pose(&v);
+            let text = window.query_all_by_label_contains("100 %").count() > 0;
+            (text, pose.levers[0] < -1.0, !pose.pressed.is_empty())
+        };
+        window.state().link.change(|v| {
+            v.live = None;
+            v.controller.axes = axes;
+            v.controller.buttons = 1 << 8;
+            v.hear_a_frame();
+        });
+        window.run();
+        assert_eq!(shown(&window), (true, true, true), "{desk}");
+        window.state().link.change(|v| v.heard = None);
+        window.run();
+        assert_eq!(shown(&window), (false, false, false), "{desk}");
+    }
 }
 
 #[test]
