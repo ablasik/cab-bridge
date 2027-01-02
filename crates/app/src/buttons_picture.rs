@@ -45,7 +45,7 @@ impl Buttons {
             .flat_map(|p| p.buttons.iter().map(|b| b.index))
             .filter(|&i| !(desk && i == EMERGENCY_BUTTON))
             .collect();
-        if cx.v.port.is_some() {
+        if cx.v.port.is_some() && cx.v.receiving() {
             others.extend((0..byte(MAX_BUTTONS)).filter(|&i| {
                 cx.v.controller.is_button_pressed(i) && !(desk && i == EMERGENCY_BUTTON)
             }));

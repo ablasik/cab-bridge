@@ -104,6 +104,13 @@ fn a_contact_of_another_module_stands_below_the_desk() {
     assert_eq!(window.state().nav.button, Some(20));
     window.get_by_label("Na innych modułach");
     window.get_by_label("Nieużywane, Przycisk 20");
+    window.state_mut().nav.button = Some(7);
+    window.state().link.change(|v| v.heard = None);
+    window.run();
+    assert!(window.query_by_label("Na innych modułach").is_none());
+    window.state().link.change(crate::live::View::hear_a_frame);
+    window.run();
+    window.get_by_label("Na innych modułach");
     window.state().link.change(|v| v.controller.buttons = 0);
     window.run();
     window.state_mut().nav.button = Some(7);
