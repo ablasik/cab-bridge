@@ -165,7 +165,7 @@ impl Screen {
             },
             Tile {
                 icon: &LIGHT_24,
-                title: desk.say("Gałka świateł", "Headlight knob"),
+                title: desk.say("Górna gałka", "Upper knob"),
                 value: &lights,
                 color: look.ink,
             },

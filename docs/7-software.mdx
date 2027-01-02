@@ -275,7 +275,7 @@ Example: `$G,0,833,0,5.0 bar,Brake Pipe`. Changes go out at most every 100 ms, e
 once a second, and the controller drops an item it has not heard for three seconds. A controller without
 a screen ignores these lines.
 
-#### Button lamps and headlight knob
+#### Button lamps and upper knob
 
 ```
 $B,<buttons_hex>|C,<checksum>\n
@@ -284,7 +284,7 @@ $K,<positions>|C,<checksum>\n
 
 `$B` has one bit per button, numbered as in the frames from the controller, and 1 lights the lamp of that button. The
 profile names the button of a lamp in `leds[].button`. The lamps go dark when nothing came for three seconds.
-`$K` tells how many settings the headlight knob has, which is the number of step labels of axis 8.
+`$K` tells how many settings the upper knob has, which is the number of step labels of axis 8.
 
 #### Language
 
@@ -487,13 +487,13 @@ while the lever looks for its zero. The motor chip aligns its motor in 0.05 s an
 | `damaged-frames`                            | lost, changed and random bytes in every read, then in every third                                       |
 | `vehicles`                                  | start, power, emergency brake and lost link with all 11 desk profiles                                   |
 | `another-game`                              | an invented game from two files, with names of its own: chosen in power, another cab, and back again    |
-| `press-in-a-gap`                            | the menu knob is pushed while the Wi-Fi takes nothing                                                   |
-| `press-in-a-long-stall`                     | the menu knob is used while core 0 stands still for seconds                                             |
+| `press-in-a-gap`                            | the lower knob is pushed while the Wi-Fi takes nothing                                                  |
+| `press-in-a-long-stall`                     | the lower knob is used while core 0 stands still for seconds                                            |
 | `press-in-a-long-gap`, `frozen-app`         | presses while the link is away or the app hangs for more than a second                                  |
 | `nobody-reads`                              | a program keeps the USB port open and stops reading, without the app                                    |
 | `emergency-in-a-gap`                        | the emergency brake is pulled and released while the app hangs                                          |
 | `calibrate-without-bus`                     | a new lever is set up while the I2C bus hangs, which takes the power from the modules                   |
-| `knob-order`                                | the menu knob is pushed and then turned while core 0 is busy                                            |
+| `knob-order`                                | the lower knob is pushed and then turned while core 0 is busy                                           |
 | `button-panel`                              | the panel without a desk: buttons, key switch, calibration, lost power                                  |
 | `long-run`                                  | a driver who never rests, across the wrap of the 32-bit clock after 49.7 days                           |
 
