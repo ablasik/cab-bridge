@@ -2,7 +2,7 @@
 
 use std::borrow::Cow;
 
-use cab_bridge::models::{ControllerProfile, Game};
+use cab_bridge::models::{ControllerProfile, Game, KNOB_AXIS};
 
 use crate::controller::Problem;
 use crate::i18n::{Value, format, tr};
@@ -76,7 +76,7 @@ pub fn next_step(v: &View, sending: bool) -> Option<Step> {
                 .or_else(|| game_step(v, profile, sending)),
         })
         .or_else(|| {
-            let remark = remark(problem)?;
+            let remark = second_lever(v).or_else(|| remark(problem))?;
             Some(Step {
                 blocks: false,
                 ..remark
@@ -191,6 +191,22 @@ fn start(game: &Game) -> String {
     })
 }
 
+/// The brake lever gives nothing. A small desk may have none, so this is no step before the drive.
+fn second_lever(v: &View) -> Option<Step> {
+    let lever = v.profile.as_ref()?.axes.get(1)?;
+    if lever.index == KNOB_AXIS || v.controller.axis(lever.index).is_some() {
+        return None;
+    }
+    let text = format(
+        "You can drive, but a lever gives no position: {name}. Calibrate it.",
+        &[Value::new("name", tr(&lever.name))],
+    );
+    Some(Step {
+        action: Some(Action::Calibrate(lever.index.into())),
+        ..say(text)
+    })
+}
+
 /// What is not in the way of a drive.
 fn remark(problem: Option<Problem>) -> Option<Step> {
     match problem? {
@@ -266,6 +282,14 @@ mod tests {
         v.controller.axes = vec![8192; 9];
         (v.game, v.simulator.timestamp) = (true, 1);
         assert_eq!(next_step(&v, true), None);
+        v.controller.axes[1] = -1;
+        let step = next_step(&v, true).unwrap();
+        assert_eq!(step.action, Some(Action::Calibrate(1)));
+        assert!(
+            !step.blocks && step.text.contains("Train Brake"),
+            "{step:?}"
+        );
+        v.controller.axes[1] = 0;
         v.answers = crate::live::Answers::Silent;
         let step = next_step(&v, true).unwrap();
         assert!(
