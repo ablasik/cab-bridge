@@ -363,7 +363,8 @@ impl Haptics {
                 }
             });
         });
-        let mut next = None;
+        let mut next = self.p.clone();
+        let mut removed = None;
         for (index, d) in self.p.detents.iter().copied().enumerate() {
             ui.horizontal(|ui| {
                 let width = (ui.available_width() - 70.0) / 3.0;
@@ -407,21 +408,20 @@ impl Haptics {
                     kit::form::remove_button(ui, remove)
                 });
                 if bin.inner.clicked() {
-                    let mut p = self.p.clone();
-                    p.detents.remove(index);
-                    next = Some(p);
-                } else if let Some(changed) = changed_detent(d, x, wide, force) {
-                    let mut p = self.p.clone();
-                    if let Some(detent) = p.detents.get_mut(index) {
-                        *detent = changed;
-                        next = Some(p);
-                    }
+                    removed = Some(index);
+                }
+                if let Some(changed) = changed_detent(d, x, wide, force)
+                    && let Some(detent) = next.detents.get_mut(index)
+                {
+                    *detent = changed;
                 }
             });
         }
-        if let Some(next) = next {
-            self.change(next, now);
+        // After the values, which go by the number of the row.
+        if let Some(index) = removed {
+            next.detents.remove(index);
         }
+        self.change(next, now);
     }
 
     pub(super) fn sheet(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {
