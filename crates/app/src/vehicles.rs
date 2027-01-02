@@ -8,9 +8,13 @@ use egui_lucide::Lucide;
 
 use crate::i18n::tr;
 use crate::page::{Content, Cx, Page};
+use crate::sketch;
 use crate::widgets::{self, Marks};
 use cab_bridge_ui::Palette;
 use cab_bridge_ui::{INSET, note};
+
+/// The height of a sketch in the list.
+const SKETCH: f32 = 28.0;
 
 /// What waits for the answer about the unsaved changes of the active vehicle.
 enum Then {
@@ -258,8 +262,11 @@ fn go(cx: &mut Cx<'_>, then: Then) {
 }
 
 fn vehicle_row(ui: &mut Ui, s: &ProfileSummary, detail: Option<&str>, marks: Marks) -> Response {
+    let picture = s.picture.as_deref();
+    let size = egui::vec2(SKETCH * sketch::RATIO, SKETCH);
     let row = kit::Row {
-        picture: Some(Lucide::TrainFront),
+        picture: (!sketch::exists(picture)).then_some(Lucide::TrainFront),
+        start: size.x + 12.0,
         detail,
         chosen: marks.chosen,
         ..kit::Row::new(s.title())
@@ -269,7 +276,13 @@ fn vehicle_row(ui: &mut Ui, s: &ProfileSummary, detail: Option<&str>, marks: Mar
         picture: Some(Lucide::Check),
         color: Palette::get().success,
     };
-    kit::link_row(ui, &row, marks.active.then_some(&active))
+    let response = kit::link_row(ui, &row, marks.active.then_some(&active));
+    let at = egui::pos2(
+        response.rect.left(),
+        response.rect.center().y - size.y / 2.0,
+    );
+    sketch::paint(ui, egui::Rect::from_min_size(at, size), picture);
+    response
 }
 
 #[cfg(test)]

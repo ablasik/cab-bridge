@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="216" height="56" viewBox="0 0 216 56" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+  <clipPath id="body"><path d="M33 40 L33 31 Q33 29 34 27 L36.5 20 Q39 14 49 14 L167 14 Q177 14 179.5 20 L182 27 Q183 29 183 31 L183 40 Z"/></clipPath>
+  <g clip-path="url(#body)" stroke="none">
+    <path d="M30 12 H186 V42 H30 Z" fill="#ee8b3a"/>
+    <path d="M30 12 H186 V20 H30 Z" fill="#9a9da1"/>
+    <path d="M30 29.8 H186 V31 H30 Z M30 35 H186 V36.2 H30 Z" fill="#d3dade"/>
+  </g>
+  <g fill="#9fc0d4" stroke="#1a1b1d" stroke-width="1"><path d="M36.3 27 L38.3 21.8 H46 V27.5 H36.3 Z M180 27 L177.8 21.8 H170.5 V27.5 H180 Z M51 23 h4 v5 h-4 Z M161 23 h4 v5 h-4 Z"/></g>
+  <path d="M49.5 21.5 V37 M56.5 21.5 V37 M159.5 21.5 V37 M166.5 21.5 V37" stroke="#1a1b1d" stroke-width="0.9"/>
+  <path d="M62 23 h5 v7 h-5 Z M72 23 h13 v7 h-13 Z M90 23 h5 v7 h-5 Z M101 23 h11 v7 h-11 Z M116 23 h11 v7 h-11 Z M132 23 h5 v7 h-5 Z M142 23 h11 v7 h-11 Z" fill="#3b424b" stroke="#1a1b1d" stroke-width="0.9"/>
+  <path d="M33 40 L33 31 Q33 29 34 27 L36.5 20 Q39 14 49 14 L167 14 Q177 14 179.5 20 L182 27 Q183 29 183 31 L183 40 Z"/>
+  <path d="M36.5 20.5 H179.5" stroke="#1a1b1d" stroke-width="0.9"/>
+  <g fill="#f2d98b" stroke-width="1"><circle cx="40" cy="14" r="2.7"/><circle cx="176" cy="14" r="2.7"/><circle cx="33.8" cy="34" r="2"/><circle cx="182.2" cy="34" r="2"/></g>
+  <path d="M33 42.5 H28.5 M28.5 40 V45 M183 42.5 H187.5 M187.5 40 V45"/>
+  <path d="M95 14 v-3 h24 v3" fill="#3b424b"/>
+  <path d="M56 11.5 H80 M59 11.5 v2.5 M77 11.5 v2.5 M60 11 L76 9.5 M76 11 L60 9.5 M61 8.8 H75" stroke="#a8362f"/>
+  <path d="M134 11.5 H158 M137 11.5 v2.5 M155 11.5 v2.5 M146 2.5 L135.5 7 L142 11.5 M146 2.5 L156.5 7 L150 11.5 M139.5 2.5 H152.5" stroke="#a8362f"/>
+  <path d="M45 41 H91 V46 H45 Z M125 41 H171 V46 H125 Z M97 41 H119 V48 H97 Z" fill="#3b424b"/>
+  <g fill="#8a9098"><circle cx="52.8" cy="45.8" r="6.2"/><circle cx="83.2" cy="45.8" r="6.2"/><circle cx="132.8" cy="45.8" r="6.2"/><circle cx="163.2" cy="45.8" r="6.2"/></g>
+  <g fill="currentColor" stroke="none"><circle cx="52.8" cy="45.8" r="1.3"/><circle cx="83.2" cy="45.8" r="1.3"/><circle cx="132.8" cy="45.8" r="1.3"/><circle cx="163.2" cy="45.8" r="1.3"/></g>
+  <path d="M18 52.7 H198 M203 52.7 H207" stroke-width="1"/>
+</svg>

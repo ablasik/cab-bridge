@@ -4,6 +4,7 @@
     "version": "1.0",
     "description": "EN57/EN71 on the modular desk; old-vehicle functions on the screen",
     "locomotive": "EN57/EN71",
+    "picture": "en57",
     "axes": [
         {
             "index": 0,

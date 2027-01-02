@@ -4,6 +4,7 @@
     "version": "1.0",
     "description": "ET22 on the modular desk; old-vehicle functions on the screen",
     "locomotive": "ET22",
+    "picture": "et22",
     "axes": [
         {
             "index": 0,

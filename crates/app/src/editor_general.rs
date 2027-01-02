@@ -8,18 +8,28 @@ use crate::i18n::tr;
 use cab_bridge_ui::form::{pick, text, text_row};
 use cab_bridge_ui::note;
 
-const LOCOMOTIVES: [&str; 11] = [
-    "EU07 / EP07",
-    "EP08",
-    "ČD 163",
-    "ET22",
-    "ET25 Dragon 2",
-    "E186 Traxx",
-    "BR 285 Traxx",
-    "ED250 Pendolino",
-    "EN57 / EN71",
-    "EN76 / EN96 Elf",
-    "36WEd Impuls 2",
+struct Preset {
+    name: &'static str,
+    /// Its sketch.
+    picture: &'static str,
+}
+
+const fn preset(name: &'static str, picture: &'static str) -> Preset {
+    Preset { name, picture }
+}
+
+const LOCOMOTIVES: [Preset; 11] = [
+    preset("EU07 / EP07", "eu07"),
+    preset("EP08", "ep08"),
+    preset("ČD 163", "cd163"),
+    preset("ET22", "et22"),
+    preset("ET25 Dragon 2", "dragon"),
+    preset("E186 Traxx", "traxx"),
+    preset("BR 285 Traxx", "br285"),
+    preset("ED250 Pendolino", "ed250"),
+    preset("EN57 / EN71", "en57"),
+    preset("EN76 / EN96 Elf", "elf"),
+    preset("36WEd Impuls 2", "impuls"),
 ];
 
 pub fn show(ui: &mut Ui, d: &mut ControllerProfile) {
@@ -35,7 +45,12 @@ pub fn show(ui: &mut Ui, d: &mut ControllerProfile) {
     kit::row(ui, tr("Locomotive"), |ui| {
         let ends = |ui: &mut Ui| {
             ui.allocate_ui(egui::vec2(140.0, 36.0), |ui| {
-                pick(ui, "locomotive", tr("Presets"), &LOCOMOTIVES)
+                pick(
+                    ui,
+                    "locomotive",
+                    tr("Presets"),
+                    &LOCOMOTIVES.map(|l| l.name),
+                )
             })
             .inner
         };
@@ -43,9 +58,26 @@ pub fn show(ui: &mut Ui, d: &mut ControllerProfile) {
             text(ui, &mut d.locomotive, tr("e.g. EU07"), None);
         };
         let chosen = kit::beside(ui, ends, field);
-        if let Some(&name) = chosen.and_then(|i| LOCOMOTIVES.get(i)) {
-            d.locomotive = name.into();
+        if let Some(preset) = chosen.and_then(|i| LOCOMOTIVES.get(i)) {
+            d.locomotive = preset.name.into();
+            d.picture = Some(preset.picture.into());
         }
     });
     kit::row(ui, tr("Version"), |ui| note(ui, &d.version));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::LOCOMOTIVES;
+
+    #[test]
+    fn every_preset_has_its_sketch() {
+        for preset in LOCOMOTIVES {
+            assert!(
+                crate::sketch::exists(Some(preset.picture)),
+                "{}",
+                preset.name
+            );
+        }
+    }
 }

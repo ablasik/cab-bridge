@@ -21,6 +21,8 @@ const TWO: f32 = 64.0;
 #[derive(Clone, Copy)]
 pub struct Row<'a> {
     pub picture: Option<Lucide>,
+    /// Room before the name, at least that of the icon. The icon stands in its middle.
+    pub start: f32,
     pub name: &'a str,
     pub detail: Option<&'a str>,
     /// The most lines of the detail.
@@ -36,6 +38,7 @@ impl<'a> Row<'a> {
     pub fn new(name: &'a str) -> Self {
         Self {
             picture: None,
+            start: 0.0,
             name,
             detail: None,
             lines: 2,
@@ -49,7 +52,7 @@ impl<'a> Row<'a> {
     pub fn show(&self, ui: &mut Ui) -> Placed {
         let p = Palette::get();
         let width = ui.available_width();
-        let left = self.picture.map_or(0.0, |_| 30.0);
+        let left = self.picture.map_or(0.0, |_| 30.0_f32).max(self.start);
         let room = (width - left - self.end).max(20.0);
         let text = |text: &str, font, ink, lines| {
             let mut job = LayoutJob::simple(text.to_owned(), font, ink, room);
@@ -93,7 +96,7 @@ impl<'a> Row<'a> {
             .hline(rect.x_range(), rect.bottom(), Stroke::new(1.0, p.line));
         let middle = rect.center().y;
         if let Some(picture) = self.picture {
-            let at = pos2(rect.left() + 9.0, middle);
+            let at = pos2(rect.left() + 9.0_f32.max(self.start / 2.0 - 6.0), middle);
             paint_icon(ui, picture, at, 18.0, p.dim);
         }
         let mut at = pos2(rect.left() + left, middle - written / 2.0);

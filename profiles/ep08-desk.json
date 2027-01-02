@@ -4,6 +4,7 @@
     "version": "1.0",
     "description": "EP08 on the modular desk; old-vehicle functions on the screen",
     "locomotive": "EP08",
+    "picture": "ep08",
     "axes": [
         {
             "index": 0,

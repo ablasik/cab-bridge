@@ -4,6 +4,7 @@
     "version": "1.0",
     "description": "Dragon 2 (ET25) on the modular desk",
     "locomotive": "ET25 Dragon 2 (E6ACTa)",
+    "picture": "dragon",
     "axes": [
         {
             "index": 0,

@@ -2,7 +2,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use crate::error::{BridgeError, Result};
-use crate::models::{ControllerProfile, Game, ProfileSummary};
+use crate::models::{AxisMapping, ControllerProfile, Game, ProfileSummary};
 
 /// Resolves the profiles directory relative to the executable (dev fallback).
 /// An installed app has them in its own folder.
@@ -116,8 +116,11 @@ pub fn list_profiles(dirs: &ProfileDirs, game: &str, language: &str) -> Vec<Prof
         all.retain(|s| s.profile.game == game);
         all
     };
-    let own = of_game(&dirs.user);
+    let mut own = of_game(&dirs.user);
     let bundled = of_game(&dirs.bundled);
+    for stored in &mut own {
+        complete(&mut stored.profile, &bundled);
+    }
     let has = |list: &[Stored], name: &str| list.iter().any(|s| s.profile.name == name);
     for Stored { profile, .. } in own.iter().chain(&bundled) {
         if summaries.iter().any(|s| s.name == profile.name) {
@@ -129,10 +132,35 @@ pub fn list_profiles(dirs: &ProfileDirs, game: &str, language: &str) -> Vec<Prof
             own: has(&own, &p.name),
             name: p.name,
             locomotive: p.locomotive,
+            picture: p.picture,
             description: p.description,
         });
     }
     summaries
+}
+
+/// An edited copy may be older than the sketches and the scale plates. It takes those of the original, or of the same vehicle
+/// when it was renamed. A lever that was given another function gets no plate.
+fn complete(profile: &mut ControllerProfile, bundled: &[Stored]) {
+    let mut all = bundled.iter().map(|s| &s.profile);
+    let Some(original) = all
+        .clone()
+        .find(|p| p.name == profile.name)
+        .or_else(|| all.find(|p| p.locomotive == profile.locomotive))
+    else {
+        return;
+    };
+    if profile.picture.is_none() {
+        profile.picture.clone_from(&original.picture);
+    }
+    for axis in profile.axes.iter_mut().filter(|a| a.plate.is_none()) {
+        let same = |a: &&AxisMapping| a.index == axis.index && a.mqtt_topic == axis.mqtt_topic;
+        axis.plate = original
+            .axes
+            .iter()
+            .find(same)
+            .and_then(|a| a.plate.clone());
+    }
 }
 
 fn find(dir: &Path, name: &str) -> Option<Stored> {
@@ -145,8 +173,11 @@ fn find(dir: &Path, name: &str) -> Option<Stored> {
 ///
 /// Fails when there is no readable profile of this name.
 pub fn load_profile_by_name(dirs: &ProfileDirs, name: &str) -> Result<ControllerProfile> {
-    find(&dirs.user, name)
-        .or_else(|| find(&dirs.bundled, name))
+    if let Some(Stored { mut profile, .. }) = find(&dirs.user, name) {
+        complete(&mut profile, &profiles_in(&dirs.bundled));
+        return Ok(profile);
+    }
+    find(&dirs.bundled, name)
         .map(|stored| stored.profile)
         .ok_or_else(|| BridgeError::NoProfile(name.into()))
 }
@@ -291,6 +322,36 @@ mod tests {
         assert!(bundled.texts("de").is_some_and(|t| !t.start.is_empty()));
         let texts = std::collections::BTreeMap::default();
         assert_eq!(Game { texts, ..bundled }, Game::default());
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn an_old_copy_takes_the_sketch_and_the_plates_of_its_original() {
+        let root = std::env::temp_dir().join(format!("cabbridge-old-{}", std::process::id()));
+        let dirs = ProfileDirs {
+            user: root.join("user"),
+            bundled: root.join("bundled"),
+        };
+        fs::create_dir_all(&dirs.bundled).unwrap();
+        let json = include_str!("../../../../profiles/dragon2-desk.json");
+        fs::write(dirs.bundled.join("dragon2-desk.json"), json).unwrap();
+        let mut old = load_profile_by_name(&dirs, "dragon2-desk").unwrap();
+        old.picture = None;
+        for axis in &mut old.axes {
+            axis.plate = None;
+        }
+        old.axes[1].mqtt_topic = "other".into();
+        for name in ["dragon2-desk", "Renamed"] {
+            old.name = name.into();
+            save_profile(&dirs, &old).unwrap();
+            let loaded = load_profile_by_name(&dirs, name).unwrap();
+            assert_eq!(loaded.picture.as_deref(), Some("dragon"), "{name}");
+            let plates = loaded.axes.iter().map(|a| a.plate.as_deref());
+            let wanted = [Some("N2"), None, Some("N9"), None];
+            assert_eq!(plates.collect::<Vec<_>>(), wanted, "{name}");
+        }
+        let listed = list_profiles(&dirs, SIMRAIL, "en");
+        assert!(listed.len() == 2 && listed.iter().all(|s| s.picture.is_some()));
         fs::remove_dir_all(&root).unwrap();
     }
 

@@ -4,6 +4,7 @@
     "version": "1.0",
     "description": "EU07 locomotive for SimRail: combined lever on axis 0, 16 buttons, 8 LEDs, 8 gauges",
     "locomotive": "EU07",
+    "picture": "eu07",
     "axes": [
         {
             "index": 0,

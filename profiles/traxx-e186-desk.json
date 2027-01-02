@@ -4,6 +4,7 @@
     "version": "1.0",
     "description": "Traxx E186 / EU43 on the modular desk",
     "locomotive": "E186 / EU43 (Traxx MS)",
+    "picture": "traxx",
     "axes": [
         {
             "index": 0,
