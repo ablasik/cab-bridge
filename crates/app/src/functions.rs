@@ -72,16 +72,13 @@ pub fn assign_button(profile: &mut ControllerProfile, index: u8, next: Option<&B
         });
     }
     profile.buttons.sort_by_key(|b| b.index);
-    let kept: HashSet<String> = profile
-        .buttons
-        .iter()
-        .map(function_of)
-        .chain(from_screen(profile))
-        .map(|f| function_key(&f))
-        .collect();
+    let buttons = profile.buttons.iter().map(function_of);
+    let kept: HashSet<String> = buttons.map(|f| function_key(&f)).collect();
+    // The screen may send the same value in another way: a switch is more than its "on".
+    let on_screen: Vec<_> = from_screen(profile).collect();
     profile.functions = all
         .into_iter()
-        .filter(|f| !kept.contains(&function_key(f)))
+        .filter(|f| !kept.contains(&function_key(f)) && !on_screen.contains(f))
         .collect();
 }
 
@@ -140,12 +137,39 @@ mod tests {
         let mut back = changed.clone();
         assign_button(&mut back, 8, Some(&changed.functions[0]));
         assert_eq!(json(&back.buttons), json(&profile.buttons));
-        assert!(back.functions.is_empty());
+        assert_eq!(back.functions, []);
         assert_eq!(button(&profile, 8).name, "Horn Low");
 
         let mut none = profile.clone();
         assign_button(&mut none, 8, None);
         assert_eq!(none.buttons.len(), profile.buttons.len() - 1);
+    }
+
+    /// Also one whose value the screen sends too, as "Pantographs" and "Raise panto" do.
+    #[test]
+    fn no_function_is_lost_when_it_is_taken_off_its_button() {
+        for file in std::fs::read_dir("../../profiles").unwrap() {
+            let path = file.unwrap().path();
+            if path.extension().is_none_or(|e| e != "json") {
+                continue;
+            }
+            let text = std::fs::read_to_string(&path).unwrap();
+            let profile: ControllerProfile = serde_json::from_str(&text).unwrap();
+            let key = |b: &ButtonMapping| function_key(&function_of(b));
+            let alone = |b: &&ButtonMapping| {
+                let same = profile.buttons.iter().filter(|o| key(o) == key(b));
+                !b.mqtt_topic.is_empty() && same.count() == 1
+            };
+            for b in profile.buttons.iter().filter(alone) {
+                let mut changed = profile.clone();
+                assign_button(&mut changed, b.index, None);
+                let same = |f: &ButtonFunction| function_key(f) == key(b);
+                let free = all_functions(&changed).into_iter().find(same).unwrap();
+                assign_button(&mut changed, b.index, Some(&free));
+                let back = json(button(&changed, b.index));
+                assert_eq!(back, json(b), "{} in {path:?}", b.name);
+            }
+        }
     }
 
     #[test]
