@@ -406,9 +406,15 @@ impl Soak {
     }
 
     fn vehicle_page(&mut self) {
-        wait("vehicle functions", Duration::from_secs(8), || {
-            self.w.desk.screen().contains("Cab active")
+        // A desk that started again shows its first page. The functions are on the second.
+        let mut screen = String::new();
+        wait("vehicle", Duration::from_secs(8), || {
+            screen = self.w.desk.screen();
+            screen.contains("Cab active") || screen.contains("36WEd Impuls 2")
         });
+        if !screen.contains("Cab active") {
+            self.w.desk.turn(1);
+        }
         select_cab(&mut self.w.desk);
     }
 
@@ -466,6 +472,20 @@ impl Soak {
         self.w.app.damage.store(0, Ordering::Relaxed);
         self.drive(0.0);
         format!("damage in one of {rate} reads for {ms} ms")
+    }
+
+    /// A Pico whose clock wraps after ten minutes, and which never starts again.
+    fn new_desk(&mut self) {
+        self.restarts = false;
+        self.w.app.disconnect();
+        self.w.desk = Desk::with_clock(u32::MAX - 10 * 60_000);
+        self.w.desk.tell("gentle");
+        self.w.desk.drive(0.0);
+        self.w.desk.brake(0.0);
+        self.w.desk.wait_levers(1);
+        self.wifi = false;
+        self.connect();
+        self.w.game.expect(BRAKE, 0.0, 5000);
     }
 
     fn step(&mut self) -> String {
@@ -542,17 +562,9 @@ pub fn soak() -> String {
     let mut life = Vec::new();
     println!("seed {seed}, {minutes} minutes");
     while start.elapsed() < length {
-        // One life of the Pico for the other two thirds. Its clock wraps after ten minutes.
+        // One life of the Pico for the other two thirds.
         if s.restarts && start.elapsed() > length / 3 {
-            s.restarts = false;
-            s.w.app.disconnect();
-            s.w.desk = Desk::with_clock(u32::MAX - 10 * 60_000);
-            s.w.desk.tell("gentle");
-            s.w.desk.drive(0.0);
-            s.w.desk.brake(0.0);
-            s.wifi = false;
-            s.connect();
-            s.w.game.expect(BRAKE, 0.0, 5000);
+            s.new_desk();
             println!(
                 "{:7.1} s a new Pico, from now on without restarts",
                 start.elapsed().as_secs_f32()
