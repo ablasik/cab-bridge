@@ -1,7 +1,10 @@
 //! Builds the firmware for the Pico with the Pico SDK, and drives the virtual desk.
 
+use std::collections::BTreeSet;
 use std::env;
+use std::fmt::Write as _;
 use std::fs;
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
 use crate::licenses::hash;
@@ -80,14 +83,20 @@ const BOARDS: [Board; 2] = [
 
 /// What the firmware is made of.
 pub const SOURCES: [&str; 3] = ["crates/pico", "crates/firmware", "crates/brand"];
-/// Beside the images: the digest of the source they were built from.
+/// These change the images as well.
+const SETTINGS: [&str; 3] = [
+    "Cargo.toml",
+    ".cargo/config.toml",
+    "crates/tools/src/firmware.rs",
+];
+/// Beside the images: what they were built from, and their checksums.
 const SOURCE: &str = "source.txt";
 
 pub fn images() -> PathBuf {
     root().join("build/firmware")
 }
 
-/// A digest of everything in `SOURCES`, also of what is not committed.
+/// A digest of everything that the images are made from, whether it is committed or not.
 fn source() -> Result<String, Error> {
     let list = [
         "ls-files",
@@ -96,17 +105,39 @@ fn source() -> Result<String, Error> {
         "--exclude-standard",
         "-z",
     ];
-    let out = command("git").args(list).args(SOURCES).output()?;
+    let out = command("git")
+        .args(list)
+        .args(SOURCES)
+        .args(SETTINGS)
+        .output()?;
     if !out.status.success() {
         return Err(format!("git: {}", String::from_utf8_lossy(&out.stderr)).into());
     }
-    let mut all = format!("{SDK}\0{COMPILER}\0").into_bytes();
-    for file in String::from_utf8(out.stdout)?.split_terminator('\0') {
-        // One that was deleted is still in the list.
-        let content = fs::read(root().join(file)).unwrap_or_default();
-        all.extend(format!("{file}\0{}\0", hash(&content)).bytes());
+    let names = String::from_utf8(out.stdout)?;
+    let digest = digest(&root(), names.split_terminator('\0').collect())?;
+    Ok(hash(format!("{SDK}\0{COMPILER}\0{digest}").as_bytes()))
+}
+
+/// The same before and after a commit: git lists new files first, and deleted ones until they are committed.
+fn digest(folder: &Path, names: BTreeSet<&str>) -> Result<String, Error> {
+    let mut all = String::new();
+    for name in names {
+        match fs::read(folder.join(name)) {
+            Ok(content) => write!(all, "{name}\0{}\0", hash(&content))?,
+            Err(e) if e.kind() == ErrorKind::NotFound => {}
+            Err(e) => return Err(format!("{name}: {e}").into()),
+        }
     }
-    Ok(hash(&all))
+    Ok(hash(all.as_bytes()))
+}
+
+/// What stands beside images that were built from this source.
+fn record(images: &Path, source: &str) -> Result<String, Error> {
+    let mut all = format!("{source}\n");
+    for Board { image, .. } in BOARDS {
+        writeln!(all, "{}  {image}", hash(&fs::read(images.join(image))?))?;
+    }
+    Ok(all)
 }
 
 /// Whether the images come from the source that is here now.
@@ -116,7 +147,7 @@ pub fn check_source() -> Done {
 
 fn built_from(images: &Path, source: &str) -> Done {
     let built = fs::read_to_string(images.join(SOURCE)).unwrap_or_default();
-    if built.trim() == source {
+    if built == record(images, source)? {
         return Ok(());
     }
     let place = images.display();
@@ -178,7 +209,7 @@ pub fn build(lint: bool) -> Done {
     if source()? != before {
         return Err("The source changed during the build: run it again.".into());
     }
-    Ok(fs::write(out.join(SOURCE), before + "\n")?)
+    Ok(fs::write(out.join(SOURCE), record(&out, &before)?)?)
 }
 
 /// A folder here, and what the image calls it.
@@ -270,17 +301,31 @@ mod tests {
     #[test]
     fn images_of_another_source_are_refused() {
         let folder = tempfile::tempdir().unwrap();
-        let now = source().unwrap();
-        let built = || built_from(folder.path(), &now).is_ok();
-        assert!(!built(), "nobody wrote down what they are");
-        for (text, fits) in [
-            ("", false),
-            ("other\n", false),
-            (&*format!("{now}\n"), true),
-        ] {
-            fs::write(folder.path().join(SOURCE), text).unwrap();
-            assert_eq!(built(), fits, "{text}");
+        let images = folder.path();
+        for Board { image, .. } in BOARDS {
+            fs::write(images.join(image), image).unwrap();
         }
+        let fits = |source| built_from(images, source).is_ok();
+        assert!(!fits("now"), "nobody wrote down what they are");
+        fs::write(images.join(SOURCE), record(images, "now").unwrap()).unwrap();
+        assert!(fits("now") && !fits("later"));
+        // Built by an older version of this tool, or copied from somewhere.
+        fs::write(images.join(BOARDS[0].image), "other").unwrap();
+        assert!(!fits("now"));
+    }
+
+    #[test]
+    fn a_commit_alone_changes_no_digest() {
+        let folder = tempfile::tempdir().unwrap();
+        for name in ["a", "b"] {
+            fs::write(folder.path().join(name), name).unwrap();
+        }
+        let of = |names: &[&'static str]| {
+            digest(folder.path(), names.iter().copied().collect()).unwrap()
+        };
+        // A new file comes first, a deleted one is still there.
+        assert_eq!(of(&["b", "a", "deleted"]), of(&["a", "b"]));
+        assert_ne!(of(&["a"]), of(&["a", "b"]));
     }
 
     #[test]
