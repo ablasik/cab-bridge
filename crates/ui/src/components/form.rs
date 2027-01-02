@@ -5,7 +5,7 @@ use egui_lucide::Lucide;
 
 use super::controls::{
     Button, Choice, action, dropdown, focus_ring_at, icon_button, number_field, paint_icon, row,
-    text_field,
+    text_field, typed_number,
 };
 use super::layout::{controls, ends};
 use super::typography::note;
@@ -85,7 +85,15 @@ pub fn optional(ui: &mut Ui, value: &mut Option<f64>, hint: &str) -> Response {
         }
     }
     let over = *value;
-    ui.data_mut(|d| d.insert_temp(id, Typed { shown, over }));
+    let typing = ui.memory(|m| m.has_focus(response.id));
+    ui.data_mut(|d| {
+        if typing {
+            d.insert_temp(id, Typed { shown, over });
+        } else {
+            // Shows the value again, also when the text was no number.
+            d.remove::<Typed>(id);
+        }
+    });
     response
 }
 
@@ -99,12 +107,10 @@ enum Number {
 }
 
 fn parse_optional(text: &str) -> Number {
-    let text = text.trim().replace(',', ".");
-    if text.is_empty() {
+    if text.trim().is_empty() {
         return Number::Empty;
     }
-    let number = text.parse().ok().filter(|v: &f64| v.is_finite());
-    number.map_or(Number::Unfinished, Number::Given)
+    typed_number(text).map_or(Number::Unfinished, Number::Given)
 }
 
 /// A choice among named values. A value that is not among them stays until another one is chosen.
@@ -233,7 +239,100 @@ pub fn entry(ui: &mut Ui, open: &mut Option<usize>, head: &Entry<'_>) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use egui::accesskit::Role;
+    use egui_kittest::Harness;
+    use egui_kittest::kittest::Queryable as _;
+
     use super::*;
+
+    struct Numbers {
+        given: f64,
+        maybe: Option<f64>,
+        other_page: bool,
+    }
+
+    fn window() -> Harness<'static, Numbers> {
+        let numbers = Numbers {
+            given: 5.0,
+            maybe: Some(5.0),
+            other_page: false,
+        };
+        let mut window = Harness::new_ui_state(
+            |ui, n: &mut Numbers| {
+                // The faces are there from the next pass on.
+                if ui.ctx().cumulative_pass_nr() == 0 {
+                    return crate::install(ui.ctx());
+                }
+                if n.other_page {
+                    return;
+                }
+                let given = ui.label("Given").id;
+                number(ui, &mut n.given, -10.0..=10.0, 0.1).labelled_by(given);
+                let maybe = ui.label("Maybe").id;
+                optional(ui, &mut n.maybe, "").labelled_by(maybe);
+            },
+            numbers,
+        );
+        window.run();
+        window
+    }
+
+    /// One key after the other, over what stands there.
+    fn type_over(window: &mut Harness<Numbers>, role: Role, label: &str, text: &str) {
+        window.get_by_role_and_label(role, label).focus();
+        window.run();
+        window.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
+        window.run();
+        for key in text.chars() {
+            window.event(egui::Event::Text(key.to_string()));
+            window.run();
+        }
+    }
+
+    #[test]
+    fn a_number_can_be_typed_with_a_comma() {
+        let mut window = window();
+        for (text, number) in [("0,8", 0.8), ("0.7", 0.7), ("-1,5", -1.5), ("−2", -2.0)] {
+            type_over(&mut window, Role::SpinButton, "Given", text);
+            window.key_press(egui::Key::Enter);
+            window.run();
+            assert_eq!(window.state().given, number, "{text}");
+            type_over(&mut window, Role::TextInput, "Maybe", text);
+            assert_eq!(window.state().maybe, Some(number), "{text}");
+        }
+    }
+
+    fn shown(window: &Harness<Numbers>) -> Option<String> {
+        let field = window.get_by_role_and_label(Role::TextInput, "Maybe");
+        field.value()
+    }
+
+    /// A shortcut opens another page while the field has the focus.
+    #[test]
+    fn a_text_that_is_no_number_is_not_there_after_another_page() {
+        let mut window = window();
+        window.state_mut().maybe = None;
+        window.run();
+        type_over(&mut window, Role::TextInput, "Maybe", "-");
+        assert_eq!(shown(&window).as_deref(), Some("-"));
+        for other_page in [true, false] {
+            window.state_mut().other_page = other_page;
+            // The focus is gone for good after a few passes.
+            window.run_steps(5);
+        }
+        assert_eq!(shown(&window).as_deref().unwrap_or_default(), "");
+    }
+
+    #[test]
+    fn a_text_that_is_no_number_goes_away_with_the_focus() {
+        let mut window = window();
+        type_over(&mut window, Role::TextInput, "Maybe", "7x");
+        assert_eq!(shown(&window).as_deref(), Some("7x"));
+        window.key_press(egui::Key::Enter);
+        window.run();
+        assert_eq!(window.state().maybe, Some(7.0));
+        assert_eq!(shown(&window).as_deref(), Some("7"));
+    }
 
     #[test]
     fn an_empty_field_is_no_value_and_half_a_number_changes_nothing() {

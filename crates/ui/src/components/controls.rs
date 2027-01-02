@@ -373,6 +373,18 @@ pub fn search_field(ui: &mut Ui, id: egui::Id, value: &mut String, hint: &str) -
     response
 }
 
+/// A number as people type it: also with a comma, with spaces or with the long minus that the fields show.
+pub fn typed_number(text: &str) -> Option<f64> {
+    let text = text.chars().filter(|c| !c.is_whitespace());
+    let text = text.map(|c| match c {
+        ',' => '.',
+        '−' => '-',
+        c => c,
+    });
+    let number = text.collect::<String>().parse().ok();
+    number.filter(|v: &f64| v.is_finite())
+}
+
 /// A number to drag or type. One outside of the range stays until it is edited.
 pub fn number_field<T: Numeric>(
     ui: &mut Ui,
@@ -386,6 +398,7 @@ pub fn number_field<T: Numeric>(
             .speed(speed)
             .range(range)
             .clamp_existing_to_range(false)
+            .custom_parser(typed_number)
             .min_size(vec2(72.0, HEIGHT));
         let response = ui.add(number);
         named(ui, response)
