@@ -139,8 +139,9 @@ fn matching() -> Result<Vec<PathBuf>, Error> {
     {
         return Err(format!("the tag must be v{VERSION}, the version in Cargo.toml").into());
     }
+    let images = images()?;
     firmware::check_source()?;
-    images()
+    Ok(images)
 }
 
 pub fn bundle() -> Done {
