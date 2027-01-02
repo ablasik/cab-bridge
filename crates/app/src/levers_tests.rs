@@ -188,6 +188,34 @@ fn the_haptics_tab_drafts_a_preset_and_opens_the_curve() {
     assert_eq!((app.nav.curve.side, app.nav.curve.feel), (Side::Drive, 5));
 }
 
+/// A newer firmware may have more of them.
+#[test]
+fn an_unknown_force_profile_is_no_change() {
+    let mut window = lever(Language::English, 0, false);
+    window.state().link.change(|v| {
+        v.config.as_mut().unwrap().levers[0].feel = Some(200);
+    });
+    click(&mut window, "Haptics");
+    answer(&mut window);
+    assert!(window.query_by_label("Discard changes").is_none());
+    let profile = window.get_by_role_and_label(Role::ComboBox, "Force profile");
+    assert_eq!(profile.value().as_deref(), Some("Unknown force profile"));
+    profile.click();
+    window.run();
+    window.get_by_label_contains("does not know");
+    let movable = |window: &Window| {
+        let slider = window.get_by_role_and_label(Role::Slider, "Force scale");
+        !slider.accesskit_node().is_disabled()
+    };
+    assert!(!movable(&window));
+    click(&mut window, "S5 Traxx, drive");
+    window.get_by_label("Discard changes");
+    assert!(movable(&window));
+    click(&mut window, "Haptics editor");
+    let curve = &window.state().nav.curve;
+    assert_eq!(curve.feel, 5);
+}
+
 #[test]
 fn a_silent_desk_shows_no_old_position() {
     for (desk, axes) in [

@@ -110,6 +110,8 @@
     "Overhead": "Z góry",
     "Force profile": "Charakterystyka oporu",
     "No motor force": "Bez siły silnika",
+    "The desk has a force profile that this CabBridge does not know. Get the newer CabBridge, or choose another one.": "Pulpit ma charakterystykę oporu, której ten CabBridge nie zna. Pobierz nowszy CabBridge albo wybierz inną.",
+    "Unknown force profile": "Nieznana charakterystyka oporu",
     "Grip force": "Siła na uchwycie",
     "Force scale": "Siła",
     "Extra damping": "Dodatkowe tłumienie",
