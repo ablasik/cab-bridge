@@ -643,6 +643,14 @@ fn a_flash_that_always_refuses_does_not_keep_the_driver_in_the_calibration() {
     desk.world().flash_refuses = 9;
     desk.push_menu(60);
     assert!(desk.screen().contains("Brake all the way"));
+    // The notice has less room here than in the settings, and dots stand for what is cut.
+    for language in [Language::Polish, Language::English] {
+        desk.station.desk().config.language = language;
+        desk.go(1000);
+        let screen = desk.screen();
+        let notice = language.say("Nie zapisano, ponów", "Not saved, try again");
+        assert!(screen.contains(notice), "{screen}");
+    }
     desk.push_menu(900);
     assert!(!desk.screen().contains("Brake all the way"));
 }

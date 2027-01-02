@@ -680,7 +680,7 @@ fn turn<P: Platform>(
 }
 
 /// The flash refused it, and everything is as it was.
-const NOT_SAVED: [&str; 2] = ["Nie zapisano, spróbuj ponownie", "Not saved, try again"];
+const NOT_SAVED: [&str; 2] = ["Nie zapisano, ponów", "Not saved, try again"];
 
 /// Returns what the driver has to know about it.
 fn store<P: Platform>(desk: &mut Desk<P>, item: Item, choice: Choice) -> Option<[&'static str; 2]> {
