@@ -12,9 +12,10 @@
             "role": "drive",
             "outputMin": 1,
             "outputMax": 5,
-            "steps": 5,
+            "steps": 6,
             "inverted": false,
             "stepLabels": [
+                "Full brake",
                 "Full brake",
                 "More brake",
                 "Less power",
@@ -22,7 +23,8 @@
                 "More power"
             ],
             "manipulatorType": "kombihebel",
-            "neutral": 2
+            "stepValues": [1, 1, 2, 3, 4, 5],
+            "neutral": 3
         },
         {
             "index": 1,

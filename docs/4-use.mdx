@@ -93,7 +93,9 @@ neutral from the two stops using the same midpoint as the motor. The index used 
 elsewhere. The measured travel must pass the motor's travel check. These curves reject manual
 neutral readings. The S4 cruise control and a train brake need only their two ends.
 For other drive modules store the actual neutral detent after both ends. A reading too close
-to an end stop is rejected without replacing the saved calibration.
+to an end stop is rejected without replacing the saved calibration. On S8 (Elf) neutral
+is the detent "less power, hold the brake", the second from full throttle. The `elf-desk` profile names
+full brake twice, so that its detent and everything behind it give full brake.
 
 For Dragon 2 cruise control (S4), store OFF at the low stop and maximum at the opposite stop.
 There is no neutral or emergency zone. Use the profile axis with `offBelow`. The low stop and
