@@ -10,6 +10,7 @@
     reason = "a test with its own small numbers, which ends at the first fault"
 )]
 
+use std::cell::Cell;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
@@ -74,7 +75,13 @@ fn main() {
         wanted = wanted.into_iter().skip(number - 1).step_by(of).collect();
     }
     desk::prepare();
-    std::panic::set_hook(Box::new(|_| {})); // reported below
+    std::panic::set_hook(Box::new(|what| {
+        // The panic of a scenario is reported below. In a thread of the app or the desk nobody else would notice it.
+        if !IN_SCENARIO.get() {
+            STRAY.fetch_add(1, Ordering::Relaxed);
+            println!("FAIL  a thread beside the scenarios: {what}");
+        }
+    }));
 
     // Every desk keeps one processor core busy, like core 1 of the Pico, and needs it for its timing.
     let workers = std::thread::available_parallelism().map_or(1, |n| (n.get() / 3).clamp(1, 5));
@@ -82,6 +89,7 @@ fn main() {
     std::thread::scope(|scope| {
         for _ in 0..workers {
             scope.spawn(|| {
+                IN_SCENARIO.set(true);
                 while let Some((name, run)) = wanted.get(next.fetch_add(1, Ordering::Relaxed)) {
                     if report(name, *run) == Outcome::Failed {
                         failed.fetch_add(1, Ordering::Relaxed);
@@ -90,9 +98,19 @@ fn main() {
             });
         }
     });
-    let failed = failed.into_inner();
+    let (failed, stray) = (failed.into_inner(), STRAY.load(Ordering::Relaxed));
     println!("{} scenarios, {failed} failed", wanted.len());
-    std::process::exit(i32::from(failed > 0));
+    if stray > 0 {
+        println!("{stray} threads beside them failed");
+    }
+    std::process::exit(i32::from(failed + stray > 0));
+}
+
+/// Panics in threads that run no scenario.
+static STRAY: AtomicUsize = AtomicUsize::new(0);
+
+thread_local! {
+    static IN_SCENARIO: Cell<bool> = const { Cell::new(false) };
 }
 
 #[derive(PartialEq, Eq)]
