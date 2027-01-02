@@ -4,10 +4,12 @@ The buzzer sounds for: physics_output_elf_34we/shp, physics_output_elf_34we/aler
 ## every place of every lever
 levers at rest: physics_input_general/drive_handle 3, physics_input_general/main_brake 2, physics_input_general/light_pos 3
 Drive/Brake at 0: physics_input_general/drive_handle 1
-Drive/Brake at 4095: physics_input_general/drive_handle 2
+Drive/Brake at 3276: nothing
+Drive/Brake at 6553: physics_input_general/drive_handle 2
 Drive/Brake at 8191: physics_input_general/drive_handle 3
 Drive/Brake at 8192: nothing
-Drive/Brake at 12287: physics_input_general/drive_handle 4
+Drive/Brake at 9829: nothing
+Drive/Brake at 13106: physics_input_general/drive_handle 4
 Drive/Brake at 16383: physics_input_general/drive_handle 5
 Drive/Brake at rest: physics_input_general/drive_handle 3
 Local brake at 0: physics_input_general/main_brake -1

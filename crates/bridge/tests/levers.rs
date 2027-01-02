@@ -6,6 +6,7 @@
 use std::path::{Path, PathBuf};
 
 use cab_bridge::models::AxisMapping;
+use cab_bridge_firmware::feels::Feel;
 use cab_bridge_firmware::lever::{LeverConfig, LeverKind, Raw, Source};
 use serde_json::{Value, json};
 
@@ -159,6 +160,39 @@ fn every_notch_gives_the_game_its_value() {
             let angles: Vec<_> = notches.iter().map(|a| a + side).collect();
             let got = lever.values(&angles);
             close(&format!("{title}, {side:+} degrees"), &got, &meant);
+        }
+    }
+}
+
+/// The rests of the force table `FEEL_S8`, with its emergency zone and the neutral notch at 15.4 degrees.
+#[test]
+fn every_detent_of_the_elf_gives_its_own_value() {
+    let axis: AxisMapping = serde_json::from_value(axis("elf-desk", 0)).unwrap();
+    let config = LeverConfig {
+        low: Some(raw(-STOP)),
+        high: Some(raw(STOP)),
+        neutral: Some(raw(15.4)),
+        emergency: Feel::S8.table().emergency,
+        ..LeverConfig::new(Source::Angle, LeverKind::Drive)
+    };
+    for (detent, meant, emergency) in [
+        // The button of the emergency brake sends 0, the lever stays at full brake.
+        (-42.0, 1.0, true),
+        (-13.2, 1.0, false),
+        (1.1, 2.0, false),
+        (15.4, 3.0, false),
+        (30.0, 4.0, false),
+    ] {
+        for side in [-1.0, 0.0, 1.0] {
+            let at = raw(detent + side);
+            let position = config.position(at).unwrap();
+            let got = axis.output_value(f64::from(position.get()) / 16383.0);
+            close(
+                &format!("S8 at {detent}, {side:+} degrees"),
+                &[got],
+                &[meant],
+            );
+            assert_eq!(config.at_emergency(at, false), emergency, "S8 at {detent}");
         }
     }
 }
