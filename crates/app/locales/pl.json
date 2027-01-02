@@ -467,8 +467,6 @@
     "Back": "Wstecz",
     "Licence notices of the libraries in the installer and in the firmware.": "Noty licencyjne bibliotek z instalatora i z oprogramowania pulpitu.",
     "Discard": "Odrzuć",
-    "Confirm command": "Potwierdź polecenie",
-    "Hold MENU to cancel": "Przytrzymaj MENU, aby anulować",
     "Controller settings are not reachable": "Nie można odczytać ustawień pulpitu",
     "Controller not connected": "Pulpit niepołączony",
     "Connect the desk to this computer with the DATA cable once. After that Wi-Fi works.": "Podłącz pulpit do tego komputera raz kablem DATA. Potem Wi-Fi będzie działać.",

@@ -80,6 +80,20 @@ fn a_pressed_button_is_selected() {
 }
 
 #[test]
+fn a_silent_desk_presses_nothing() {
+    let mut window = window(Language::Polish, Page::Buttons);
+    window.state().link.change(|v| {
+        v.heard = None;
+        v.controller.buttons = 1 << 62;
+    });
+    window.run();
+    assert_eq!(window.state().nav.button, Some(6));
+    window.state().link.change(crate::live::View::hear_a_frame);
+    window.run();
+    assert_eq!(window.state().nav.button, Some(62));
+}
+
+#[test]
 fn a_contact_of_another_module_stands_below_the_desk() {
     let mut window = window(Language::Polish, Page::Buttons);
     window

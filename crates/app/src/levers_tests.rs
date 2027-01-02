@@ -88,6 +88,14 @@ fn the_positions_are_stored_one_by_one() {
         if n == 0 {
             picture(&mut window, "levers-capture");
         }
+        if n == 1 {
+            // A silent desk has no position to store.
+            window.state().link.change(|v| v.heard = None);
+            window.run();
+            assert!(window.get_by_label("Store").accesskit_node().is_disabled());
+            window.state().link.change(crate::live::View::hear_a_frame);
+            window.run();
+        }
         click(&mut window, "Store");
     }
     assert!(noticed(&window).starts_with("The positions did not follow each other"));
