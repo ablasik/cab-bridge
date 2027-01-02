@@ -6,8 +6,18 @@ use cab_bridge::models::{
     ButtonExtra, ButtonFunction, ButtonMapping, ButtonType, ControllerProfile,
 };
 
+/// What a function does, whatever its name is. Two can send the same value when pressed: one that raises the pantographs, and
+/// one that raises and lowers them by turns.
 pub fn function_key(f: &ButtonFunction) -> String {
-    format!("{}={}", f.mqtt_topic, f.value_on)
+    let ButtonFunction {
+        name: _,
+        button_type,
+        mqtt_topic,
+        value_off,
+        value_on,
+        extra,
+    } = f;
+    format!("{mqtt_topic}={value_on} {value_off} {button_type:?} {extra:?}")
 }
 
 pub fn function_of(b: &ButtonMapping) -> ButtonFunction {
@@ -72,13 +82,16 @@ pub fn assign_button(profile: &mut ControllerProfile, index: u8, next: Option<&B
         });
     }
     profile.buttons.sort_by_key(|b| b.index);
-    let buttons = profile.buttons.iter().map(function_of);
-    let kept: HashSet<String> = buttons.map(|f| function_key(&f)).collect();
-    // The screen may send the same value in another way: a switch is more than its "on".
-    let on_screen: Vec<_> = from_screen(profile).collect();
+    let kept: HashSet<String> = profile
+        .buttons
+        .iter()
+        .map(function_of)
+        .chain(from_screen(profile))
+        .map(|f| function_key(&f))
+        .collect();
     profile.functions = all
         .into_iter()
-        .filter(|f| !kept.contains(&function_key(f)) && !on_screen.contains(f))
+        .filter(|f| !kept.contains(&function_key(f)))
         .collect();
 }
 
@@ -137,7 +150,7 @@ mod tests {
         let mut back = changed.clone();
         assign_button(&mut back, 8, Some(&changed.functions[0]));
         assert_eq!(json(&back.buttons), json(&profile.buttons));
-        assert_eq!(back.functions, []);
+        assert!(back.functions.is_empty());
         assert_eq!(button(&profile, 8).name, "Horn Low");
 
         let mut none = profile.clone();
@@ -155,21 +168,41 @@ mod tests {
             }
             let text = std::fs::read_to_string(&path).unwrap();
             let profile: ControllerProfile = serde_json::from_str(&text).unwrap();
-            let key = |b: &ButtonMapping| function_key(&function_of(b));
-            let alone = |b: &&ButtonMapping| {
-                let same = profile.buttons.iter().filter(|o| key(o) == key(b));
-                !b.mqtt_topic.is_empty() && same.count() == 1
-            };
-            for b in profile.buttons.iter().filter(alone) {
+            for b in profile.buttons.iter().filter(|b| !b.mqtt_topic.is_empty()) {
+                let wanted = function_key(&function_of(b));
                 let mut changed = profile.clone();
                 assign_button(&mut changed, b.index, None);
-                let same = |f: &ButtonFunction| function_key(f) == key(b);
-                let free = all_functions(&changed).into_iter().find(same).unwrap();
-                assign_button(&mut changed, b.index, Some(&free));
-                let back = json(button(&changed, b.index));
-                assert_eq!(back, json(b), "{} in {path:?}", b.name);
+                let mut free = all_functions(&changed).into_iter();
+                let free = free.find(|f| function_key(f) == wanted).unwrap();
+                // The screen may have another name for the same.
+                let unnamed = |f: ButtonFunction| {
+                    json(&ButtonFunction {
+                        name: String::new(),
+                        ..f
+                    })
+                };
+                assert_eq!(
+                    unnamed(free),
+                    unnamed(function_of(b)),
+                    "{} in {path:?}",
+                    b.name
+                );
             }
         }
+    }
+
+    /// A switch and a function of the screen with the same value can both be chosen, also side by side.
+    #[test]
+    fn functions_that_send_the_same_value_stay_apart() {
+        let mut profile = desk();
+        let all = keys(&profile);
+        let [both, raise] = ["Pantographs", "Raise panto"].map(|name| named(&profile, name));
+        assign_button(&mut profile, 62, Some(&raise));
+        for (index, next) in [(37, None), (62, Some(&both)), (62, None)] {
+            assign_button(&mut profile, index, next);
+            assert_eq!(keys(&profile), all);
+        }
+        assert_eq!(json(&named(&profile, "Pantographs")), json(&both));
     }
 
     #[test]

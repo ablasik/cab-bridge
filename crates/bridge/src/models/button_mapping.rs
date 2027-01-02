@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 use super::ControlRole;
 
 /// What only some buttons need.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct ButtonExtra {
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -56,7 +56,7 @@ pub struct ButtonMapping {
 }
 
 /// A function of the vehicle that no button is assigned to yet.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ButtonFunction {
     pub name: String,
