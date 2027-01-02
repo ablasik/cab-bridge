@@ -569,7 +569,6 @@ fn the_stream_opens_for_the_password_only() {
     assert!(refused.starts_with("Some(Refuse") && desk.world().stream.open);
 }
 
-/// The panel has no screen and no motors: buttons at the pins and potentiometers.
 #[test]
 fn the_desk_has_its_name_again_when_the_home_network_is_back() {
     let mut desk = ready();
@@ -586,6 +585,7 @@ fn the_desk_has_its_name_again_when_the_home_network_is_back() {
     }
 }
 
+/// The panel has no screen and no motors: buttons at the pins and potentiometers.
 #[test]
 fn a_button_panel_works_without_the_desk() {
     let mut panel = Whole::new(World::new(false));
