@@ -11,7 +11,7 @@ name = "cab-bridge"
 path = "src/main.rs"
 
 [dependencies]
-cab-bridge = { version = "0.1.0", path = "../bridge" }
+cab-bridge = { path = "../bridge" }
 cab-bridge-brand = { path = "../brand" }
 cab-bridge-diagnostics = { path = "../diagnostics" }
 cab-bridge-firmware = { path = "../firmware" }

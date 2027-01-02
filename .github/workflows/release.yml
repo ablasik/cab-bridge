@@ -94,6 +94,15 @@ jobs:
         permissions:
             contents: write
         steps:
+            # Run again later, this would put other files into a release that people have already.
+            - run: |
+                  if [ "$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft)" = false ]; then
+                      echo "::error::The release $GITHUB_REF_NAME is public already."
+                      exit 1
+                  fi
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  GH_REPO: ${{ github.repository }}
             - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
               with:
                   path: files
