@@ -341,7 +341,8 @@ impl<P: Platform> Desk<P> {
 
 /// Lines for `CabBridge`. Frames may be skipped, what the driver did on the screen may not. After a second it is too
 /// old to be done: the link counts as lost then. All of them go, the new ones too: "start choosing", "turn" and "press"
-/// belong together, and sending only part of them could choose another value than the screen showed.
+/// belong together, and sending only part of them could choose another value than the screen showed. In their place the app
+/// hears that nothing is chosen any more.
 #[derive(Debug, Clone, Default)]
 struct Queue {
     /// What the USB library takes at once, with room for a frame.
@@ -354,13 +355,36 @@ impl Queue {
     const OLD: Duration = seconds(1);
 
     fn add(&mut self, line: &str, now: Instant) {
-        self.since.get_or_insert(now);
-        if self.text.extend_from_slice(line.as_bytes()).is_err() {
-            // Without one turn the app would be at another value than the screen showed: it stops choosing instead.
-            self.text.clear();
-            let cancel = protocol::line(format_args!("$E,0,B")).unwrap_or_default();
+        if !self.takes(line, now) {
+            self.stop_choosing();
+        }
+    }
+
+    /// False, and nothing of it, when it does not fit.
+    fn takes(&mut self, line: &str, now: Instant) -> bool {
+        let fits = self.text.extend_from_slice(line.as_bytes()).is_ok();
+        if fits {
+            self.since.get_or_insert(now);
+        }
+        fits
+    }
+
+    /// Without one turn the app would be at another value than the screen showed. What was pressed before stays, and it ended
+    /// its choice. Without that the app has to hear it.
+    fn stop_choosing(&mut self) {
+        let mut done = 0;
+        let mut at = 0;
+        for line in self.text.split_inclusive(|byte| *byte == b'\n') {
+            at += line.len();
+            if line.windows(3).any(|part| part == b",P|" || part == b",B|") {
+                done = at;
+            }
+        }
+        self.text.truncate(done);
+        if done == 0 {
+            let stop = protocol::line(format_args!("$E,0,B")).unwrap_or_default();
             self.text
-                .extend_from_slice(cancel.as_bytes())
+                .extend_from_slice(stop.as_bytes())
                 .unwrap_or_default();
         }
     }
@@ -371,8 +395,12 @@ impl Queue {
     }
 
     fn expire(&mut self, open: bool, now: Instant) {
-        if !open || self.since.is_some_and(|then| since(now, then) > Self::OLD) {
+        if !open {
             self.clear();
+        } else if self.since.is_some_and(|then| since(now, then) > Self::OLD) {
+            self.clear();
+            // Never too old, so it has no time.
+            self.stop_choosing();
         }
     }
 }
@@ -426,7 +454,8 @@ impl<P: Platform> Desk<P> {
             return;
         }
         if let Some(line) = protocol::line(format_args!("$W,{key}")) {
-            self.outbox.cable.add(&line, now);
+            // It comes again, so it takes the place of nothing.
+            let _sent = self.outbox.cable.takes(&line, now);
         }
     }
 
@@ -524,7 +553,10 @@ mod tests {
         queue.expire(true, at(1000));
         assert_eq!(queue.text, b"one\ntwo\n");
         queue.expire(true, at(1001));
-        assert!(queue.text.is_empty() && queue.since.is_none());
+        let stop = protocol::line(format_args!("$E,0,B")).unwrap();
+        assert_eq!(queue.text, stop.as_bytes());
+        queue.expire(true, at(9000));
+        assert_eq!(queue.text, stop.as_bytes(), "never too old");
         queue.add("three\n", at(2000));
         queue.expire(false, at(2000));
         assert!(queue.text.is_empty(), "nobody is there");
@@ -534,18 +566,30 @@ mod tests {
     fn a_full_queue_ends_the_choice_and_loses_no_single_turn() {
         let now = Instant::from_ticks(0);
         let line = |text| protocol::line(format_args!("$E,1,{text}")).unwrap();
+        let fill = |queue: &mut Queue| {
+            while queue.takes(&line("T,1"), now) {}
+            queue.add(&line("T,1"), now);
+        };
         let mut queue = Queue::default();
         queue.add(&line("E"), now);
-        let turn = line("T,1");
-        for _ in 0..queue.text.capacity() / turn.len() {
-            queue.add(&turn, now);
-        }
+        fill(&mut queue);
         queue.add(&line("P"), now);
-        let sent = core::str::from_utf8(&queue.text).unwrap();
-        assert!(sent.starts_with("$E,0,B|"), "{sent}");
-        assert!(
-            !sent.contains(",T,") && sent.ends_with(&*line("P")),
-            "{sent}"
-        );
+        let stop = protocol::line(format_args!("$E,0,B")).unwrap();
+        let sent = [stop.as_bytes(), line("P").as_bytes()].concat();
+        assert_eq!(queue.text, sent.as_slice());
+
+        // What was done before it still goes out.
+        let done = ["E", "T,-2", "P"].map(line).concat();
+        let mut queue = Queue::default();
+        queue.add(&done, now);
+        queue.add(&line("E"), now);
+        fill(&mut queue);
+        assert_eq!(queue.text, done.as_bytes());
+
+        // The password waits for its next time.
+        let mut queue = Queue::default();
+        while queue.takes(&line("T,1"), now) {}
+        let before = queue.text.clone();
+        assert!(!queue.takes("$W,0123456789ab|C,0000\n", now) && queue.text == before);
     }
 }
