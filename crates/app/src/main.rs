@@ -748,7 +748,11 @@ fn ask_to_show(running: &File, file: &std::path::Path) -> Other {
 }
 
 /// Brings the window to the front when a second start asks for it, until the window is gone.
-fn come_when_asked(ctx: egui::Context, file: std::path::PathBuf, gone: Arc<AtomicBool>) {
+fn come_when_asked(
+    ctx: egui::Context,
+    file: std::path::PathBuf,
+    gone: Arc<AtomicBool>,
+) -> std::thread::JoinHandle<()> {
     std::thread::spawn(move || {
         loop {
             std::thread::sleep(LOOK);
@@ -761,7 +765,7 @@ fn come_when_asked(ctx: egui::Context, file: std::path::PathBuf, gone: Arc<Atomi
                 ctx.request_repaint();
             }
         }
-    });
+    })
 }
 
 fn say_it_runs() {
@@ -822,7 +826,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let create = move |cc: &eframe::CreationContext<'_>| -> Result<Box<dyn eframe::App>, _> {
         let app = App::new(cc, bridge, prefs, log, crash)?;
         app.link.resume();
-        come_when_asked(cc.egui_ctx.clone(), show, Arc::clone(&app.gone));
+        let _until_gone = come_when_asked(cc.egui_ctx.clone(), show, Arc::clone(&app.gone));
         Ok(Box::new(app))
     };
     Ok(eframe::run_native_ext(
@@ -1179,10 +1183,11 @@ mod tests {
         first.try_lock().unwrap();
         let second = File::create(&lock).unwrap();
         let gone = Arc::<AtomicBool>::default();
-        come_when_asked(egui::Context::default(), file.clone(), Arc::clone(&gone));
+        let listens = come_when_asked(egui::Context::default(), file.clone(), Arc::clone(&gone));
         assert_eq!(ask_to_show(&second, &file), Other::Shown);
         // While the first one closes nobody would come.
         gone.store(true, Ordering::Relaxed);
+        listens.join().unwrap();
         assert_eq!(ask_to_show(&second, &file), Other::Silent);
         assert!(!file.exists());
         drop(first);
