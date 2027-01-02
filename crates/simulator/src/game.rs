@@ -1,7 +1,7 @@
 //! SimRail as the app sees it: an MQTT 3.1.1 broker that exists only during a game session. It keeps what the app
 //! sent and sends floats with a type byte, see docs/8-simrail.mdx.
 use std::collections::HashMap;
-use std::io::{Read, Write};
+use std::io::{ErrorKind, Read, Write};
 use std::net::{Shutdown, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, AtomicU16, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -51,6 +51,13 @@ fn lock<T>(what: &Mutex<T>) -> MutexGuard<'_, T> {
 
 fn open(port: u16) -> std::io::Result<TcpListener> {
     let _one = lock(&START);
+    // macOS gives the port a second time when the other program listens on every address.
+    // Windows tries a closed port for two seconds.
+    let other =
+        TcpStream::connect_timeout(&([127, 0, 0, 1], port).into(), Duration::from_millis(200));
+    if other.is_ok() {
+        return Err(ErrorKind::AddrInUse.into());
+    }
     TcpListener::bind(("127.0.0.1", port))
 }
 
@@ -443,5 +450,20 @@ fn talk(
             14 => return Ok(()),
             _ => panic!("unexpected MQTT packet {:#x}", packet.kind),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_port_of_a_running_game_is_refused() {
+        let other = TcpListener::bind("0.0.0.0:0").unwrap();
+        let mut game = Game::on(other.local_addr().unwrap().port());
+        let refused = game.try_start().unwrap_err();
+        assert_eq!(refused.kind(), ErrorKind::AddrInUse);
+        drop(other);
+        game.start();
     }
 }
