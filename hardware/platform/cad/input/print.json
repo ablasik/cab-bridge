@@ -96,12 +96,107 @@
         { "name": "grip-g2-cap", "desk": {"bodies": ["Grip G2 cap"], "down": [0, 0, -1]} },
         {
             "name": "panel-n1-impuls-drive",
-            "desk": { "bodies": ["Panel N1 Impuls drive", "Panel N1 legend white", "Panel N1 legend red"], "down": [0, 0, 1] },
-            "settings": { "wall_generator": "arachne" }
+            "desk": { "bodies": ["Panel N1 Impuls drive"], "down": [0, 0, 1] },
+            "support": true
         },
         {
             "name": "panel-n7-train-brake",
-            "desk": { "bodies": ["Panel N7 train brake", "Panel N7 legend white", "Panel N7 legend red"], "down": [0, 0, 1] },
+            "desk": { "bodies": ["Panel N7 train brake"], "down": [0, 0, 1] },
+            "support": true
+        },
+        {
+            "name": "plate-n1-impuls-drive",
+            "desk": { "bodies": ["Plate N1 Impuls drive", "Panel N1 legend white", "Panel N1 legend red"], "down": [0, 0, 1] },
+            "settings": { "wall_generator": "arachne" }
+        },
+        {
+            "name": "plate-n7-impuls-train-brake",
+            "desk": { "bodies": ["Plate N7 Impuls train brake", "Panel N7 legend white", "Panel N7 legend red"], "down": [0, 0, 1] },
+            "settings": { "wall_generator": "arachne" }
+        },
+        {
+            "name": "plate-n2-dragon-drive",
+            "desk": { "bodies": ["Plate N2 Dragon drive", "Plate N2 legend white"], "down": [0, 0, 1] },
+            "settings": { "wall_generator": "arachne" }
+        },
+        {
+            "name": "plate-n3-pendolino-drive",
+            "desk": { "bodies": ["Plate N3 Pendolino drive", "Plate N3 legend white"], "down": [0, 0, 1] },
+            "settings": { "wall_generator": "arachne" }
+        },
+        {
+            "name": "plate-n4-elf-drive",
+            "desk": { "bodies": ["Plate N4 Elf drive", "Plate N4 legend white", "Plate N4 legend red"], "down": [0, 0, 1] },
+            "settings": { "wall_generator": "arachne" }
+        },
+        {
+            "name": "plate-n5-traxx-drive",
+            "desk": { "bodies": ["Plate N5 Traxx drive", "Plate N5 legend white", "Plate N5 legend blue", "Plate N5 legend yellow"], "down": [0, 0, 1] },
+            "settings": { "wall_generator": "arachne" }
+        },
+        {
+            "name": "plate-n6-traxx-cruise-control",
+            "desk": { "bodies": ["Plate N6 Traxx cruise control", "Plate N6 legend white"], "down": [0, 0, 1] },
+            "settings": { "wall_generator": "arachne" }
+        },
+        {
+            "name": "plate-n9-dragon-cruise-control",
+            "desk": { "bodies": ["Plate N9 Dragon cruise control", "Plate N9 legend white"], "down": [0, 0, 1] },
+            "settings": { "wall_generator": "arachne" }
+        },
+        {
+            "name": "plate-n10-dragon-train-brake",
+            "desk": { "bodies": ["Plate N10 Dragon train brake", "Plate N10 legend white", "Plate N10 legend red"], "down": [0, 0, 1] },
+            "settings": { "wall_generator": "arachne" }
+        },
+        {
+            "name": "plate-n11-elf-local-brake",
+            "desk": { "bodies": ["Plate N11 Elf local brake", "Plate N11 legend white"], "down": [0, 0, 1] },
+            "settings": { "wall_generator": "arachne" }
+        },
+        {
+            "name": "plate-n12-en57-drive",
+            "desk": { "bodies": ["Plate N12 EN57 drive", "Plate N12 legend white"], "down": [0, 0, 1] },
+            "settings": { "wall_generator": "arachne" }
+        },
+        {
+            "name": "plate-n13-en57-train-brake",
+            "desk": { "bodies": ["Plate N13 EN57 train brake", "Plate N13 legend white", "Plate N13 legend red"], "down": [0, 0, 1] },
+            "settings": { "wall_generator": "arachne" }
+        },
+        {
+            "name": "plate-n14-cd163-drive",
+            "desk": { "bodies": ["Plate N14 CD163 drive", "Plate N14 legend white"], "down": [0, 0, 1] },
+            "settings": { "wall_generator": "arachne" }
+        },
+        {
+            "name": "plate-n15-eu07-ep08-drive",
+            "desk": { "bodies": ["Plate N15 EU07 EP08 drive", "Plate N15 legend white"], "down": [0, 0, 1] },
+            "settings": { "wall_generator": "arachne" }
+        },
+        {
+            "name": "plate-n16-et22-drive",
+            "desk": { "bodies": ["Plate N16 ET22 drive", "Plate N16 legend white"], "down": [0, 0, 1] },
+            "settings": { "wall_generator": "arachne" }
+        },
+        {
+            "name": "plate-n17-traxx-train-brake",
+            "desk": { "bodies": ["Plate N17 Traxx train brake", "Plate N17 legend yellow"], "down": [0, 0, 1] },
+            "settings": { "wall_generator": "arachne" }
+        },
+        {
+            "name": "plate-n18-pendolino-train-brake",
+            "desk": { "bodies": ["Plate N18 Pendolino train brake", "Plate N18 legend white", "Plate N18 legend red"], "down": [0, 0, 1] },
+            "settings": { "wall_generator": "arachne" }
+        },
+        {
+            "name": "plate-n19-cd163-train-brake",
+            "desk": { "bodies": ["Plate N19 CD163 train brake", "Plate N19 legend white", "Plate N19 legend red"], "down": [0, 0, 1] },
+            "settings": { "wall_generator": "arachne" }
+        },
+        {
+            "name": "plate-n20-eu07-ep08-et22-train-brake",
+            "desk": { "bodies": ["Plate N20 EU07 EP08 ET22 train brake", "Plate N20 legend white", "Plate N20 legend red"], "down": [0, 0, 1] },
             "settings": { "wall_generator": "arachne" }
         },
         {
@@ -124,9 +219,10 @@
         { "name": "alerter-ring", "desk": {"bodies": ["Alerter ring"], "down": [0, 0, -1]} },
         {
             "name": "display-plate",
-            "desk": { "bodies": ["Display plate", "Display legend"], "down": [0, -0.838670568, 0.544639035] },
-            "settings": { "wall_generator": "arachne" }
+            "desk": { "bodies": ["Display plate"], "down": [0, -0.838670568, 0.544639035] }
         },
+        { "name": "knob-lower", "desk": { "bodies": ["Knob lower"], "down": [0, -0.838670568, 0.544639035] } },
+        { "name": "knob-upper", "desk": { "bodies": ["Knob upper"], "down": [0, -0.838670568, 0.544639035] } },
         {
             "name": "display-holder-x4",
             "desk": { "bodies": ["Display holder left low"], "down": [0, 0.838670568, -0.544639035] }

@@ -3,7 +3,7 @@
 //! `cargo run --release -p cab-bridge-scene --example hero -- out.png screen.rgba`
 //!
 //! The second file has the pixels of the screen, 480 × 320 as RGBA. A test of the app paints that page:
-//! `PICTURES=folder cargo test -p cab-bridge-app every_face`, then lcd-driving.png.
+//! `PICTURES=folder cargo test -p cab-bridge-app every_face`, then lcd-list.png.
 
 use std::sync::Arc;
 

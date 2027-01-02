@@ -93,7 +93,6 @@
         { "start": "Insert M8 ", "part": "Heat-set insert M8×12.7, hole 9.6" },
         { "start": "608-2RS bearing", "part": "Bearing 608-2RS" },
         { "start": "Disc spring", "part": "Disc spring DIN 2093, 16×8.2×0.9" },
-        { "start": "Knob (menu|lights)", "part": "Knob Cliff KM15B, 15 mm, for a knurled 6 mm shaft" },
         { "start": "Screw M3x14 DIN912", "part": "M3×14 DIN 912 socket head" },
         { "start": "Set screw M3x4", "part": "M3×4 DIN 913 set screw" },
         { "start": "Washer M6 ", "part": "M6 DIN 125 washer" },
@@ -105,7 +104,7 @@
         { "start": "Motor stack", "part": "Stepper motor with encoder StepperOnline 17HS15-1504-ME1K" }
     ],
     "helpers": "Lock nut nylon|Lock nut collar core",
-    "elsewhere": "(CON |Main|Knobs|Lever board|Panel [A-Z]+\\d|Direction|PCB|Pico|Button|GQ16|Encoder|Print strip|W |HP2_0|Motor (?!stack)|(Panel N\\d|Direction|Start|Display) legend|LCD 3.5 (glass|image|panel|plug|standoff))",
+    "elsewhere": "(CON |Main|Knobs|Lever board|Panel [A-Z]+\\d|Direction|PCB|Pico|Button|GQ16|Encoder|Print strip|W |HP2_0|Motor (?!stack)|((Panel|Plate) N\\d+|Direction|Start) legend|LCD 3.5 (glass|image|panel|plug|standoff))",
     "printed": [
         { "body": "Housing", "how": "on its outer side, turned by 37°, 4 mm brim" },
         { "body": "Control housing", "how": "on its outer side, turned by 37°, 4 mm brim" },
@@ -121,11 +120,13 @@
         { "body": "Grip G\\d (?!cap).*", "how": "on its underside, bridge counterbore holes partially" },
         { "body": "Grip G[12] cap", "how": "on its underside" },
         { "body": "Grip G[34] cap", "how": "face down" },
-        { "body": "Panel N\\d (?!legend).*", "how": "face down, Arachne walls" },
+        { "body": "Panel N\\d (?!legend).*", "how": "face down; N1 and N7 with supports and a pause at 4.0 mm for two magnets" },
+        { "body": "Plate N\\d+ (?!legend).*", "how": "face down, Arachne walls, pause at 2.0 mm for two magnets" },
         { "body": "Alerter ring", "how": "flat, yellow" },
         { "body": "Direction plate|Start plate", "how": "face down" },
         { "body": "Control top", "how": "on its side, supports from the bed, \"On build plate only\" off" },
         { "body": "Display plate", "how": "face down" },
+        { "body": "Knob (upper|lower)", "how": "top down" },
         { "body": "Display holder .*", "how": "flat" },
         { "body": "Ballast (box|lid)", "how": "flat, only if the desk needs more weight" }
     ],
@@ -149,7 +150,6 @@
         "Bearing 608-2RS": { "order": "SKF608-2RSH", "shop": "TME", "pack": 1 },
         "Disc spring DIN 2093, 16\u00d78.2\u00d70.9": { "order": "16×8.2×0.9, phosphated, 5 pieces", "shop": "neronpila.pl", "pack": 5 },
         "Rubber foot 3M SJ5306, 9.5\u00d73.8": { "order": "SJ5306/CL", "shop": "TME", "pack": 96 },
-        "Knob Cliff KM15B, 15 mm, for a knurled 6 mm shaft": { "order": "KM15B", "shop": "TME", "pack": 1 },
         "Display Waveshare 29318, 3.5 inch, 480 \u00d7 320": { "order": "29318, 3.5inch Capacitive Touch LCD", "shop": "Kamami", "pack": 1 },
         "M3\u00d714 DIN 912 socket head": { "order": "M3X14/D912-A2", "shop": "TME", "pack": 100 },
         "M3\u00d74 DIN 913 set screw": { "order": "supplied with the pulley", "shop": "Botland", "pack": 1 },
@@ -207,6 +207,12 @@
             "amount": "1",
             "shop": "at hand",
             "usage": "end stops of the levers, four strips of 16 × 8 mm"
+        },
+        {
+            "name": "Disc magnet 5 × 1 mm, neodymium N45 or stronger",
+            "amount": "8",
+            "shop": "open",
+            "usage": "closed in by the print: two in each lever panel and two in each scale plate, two more for every further plate"
         },
         {
             "name": "Closed-cell foam tape, 0.5 mm thick, 4 to 5 mm wide, 0.3 m",

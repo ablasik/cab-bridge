@@ -13,7 +13,7 @@
      "`housing-x2.step`",
      "2",
      "333",
-     "7 h 55",
+     "7 h 54",
      "brim 4 mm"
     ],
     [
@@ -27,7 +27,7 @@
      "`control-housing.step`",
      "1",
      "442",
-     "10 h 38",
+     "10 h 37",
      "brim 4 mm"
     ],
     [
@@ -41,7 +41,7 @@
      "`control-top.step`",
      "1",
      "97",
-     "3 h 07",
+     "3 h 09",
      "brim 4 mm, supports everywhere, 20°"
     ],
     [
@@ -104,7 +104,7 @@
      "`grip-g3-t.step`",
      "1",
      "39",
-     "1 h 04",
+     "1 h 05",
      "brim 4 mm, supports everywhere, 20°"
     ],
     [
@@ -131,15 +131,148 @@
     [
      "`panel-n1-impuls-drive.step`",
      "1",
-     "33",
-     "0 h 56",
-     "-"
+     "38",
+     "1 h 09",
+     "supports everywhere, 20°"
     ],
     [
      "`panel-n7-train-brake.step`",
      "1",
-     "33",
-     "0 h 56",
+     "38",
+     "1 h 09",
+     "supports everywhere, 20°"
+    ],
+    [
+     "`plate-n1-impuls-drive.step`",
+     "1",
+     "5",
+     "0 h 09",
+     "-"
+    ],
+    [
+     "`plate-n7-impuls-train-brake.step`",
+     "1",
+     "5",
+     "0 h 09",
+     "-"
+    ],
+    [
+     "`plate-n2-dragon-drive.step`",
+     "1",
+     "5",
+     "0 h 09",
+     "-"
+    ],
+    [
+     "`plate-n3-pendolino-drive.step`",
+     "1",
+     "5",
+     "0 h 09",
+     "-"
+    ],
+    [
+     "`plate-n4-elf-drive.step`",
+     "1",
+     "5",
+     "0 h 09",
+     "-"
+    ],
+    [
+     "`plate-n5-traxx-drive.step`",
+     "1",
+     "5",
+     "0 h 09",
+     "-"
+    ],
+    [
+     "`plate-n6-traxx-cruise-control.step`",
+     "1",
+     "5",
+     "0 h 09",
+     "-"
+    ],
+    [
+     "`plate-n9-dragon-cruise-control.step`",
+     "1",
+     "5",
+     "0 h 09",
+     "-"
+    ],
+    [
+     "`plate-n10-dragon-train-brake.step`",
+     "1",
+     "5",
+     "0 h 09",
+     "-"
+    ],
+    [
+     "`plate-n11-elf-local-brake.step`",
+     "1",
+     "5",
+     "0 h 09",
+     "-"
+    ],
+    [
+     "`plate-n12-en57-drive.step`",
+     "1",
+     "5",
+     "0 h 09",
+     "-"
+    ],
+    [
+     "`plate-n13-en57-train-brake.step`",
+     "1",
+     "5",
+     "0 h 09",
+     "-"
+    ],
+    [
+     "`plate-n14-cd163-drive.step`",
+     "1",
+     "5",
+     "0 h 09",
+     "-"
+    ],
+    [
+     "`plate-n15-eu07-ep08-drive.step`",
+     "1",
+     "5",
+     "0 h 09",
+     "-"
+    ],
+    [
+     "`plate-n16-et22-drive.step`",
+     "1",
+     "5",
+     "0 h 09",
+     "-"
+    ],
+    [
+     "`plate-n17-traxx-train-brake.step`",
+     "1",
+     "5",
+     "0 h 09",
+     "-"
+    ],
+    [
+     "`plate-n18-pendolino-train-brake.step`",
+     "1",
+     "5",
+     "0 h 09",
+     "-"
+    ],
+    [
+     "`plate-n19-cd163-train-brake.step`",
+     "1",
+     "5",
+     "0 h 09",
+     "-"
+    ],
+    [
+     "`plate-n20-eu07-ep08-et22-train-brake.step`",
+     "1",
+     "5",
+     "0 h 09",
      "-"
     ],
     [
@@ -173,8 +306,22 @@
     [
      "`display-plate.step`",
      "1",
-     "25",
+     "26",
      "0 h 53",
+     "-"
+    ],
+    [
+     "`knob-lower.step`",
+     "1",
+     "2",
+     "0 h 15",
+     "-"
+    ],
+    [
+     "`knob-upper.step`",
+     "1",
+     "2",
+     "0 h 15",
      "-"
     ],
     [
@@ -186,7 +333,7 @@
     ]
    ]
   },
-  "Together 2631 g and 63 h 54 for the desk of three modules, without the time for changing plates.",
+  "Together 2743 g and 67 h 41 for the desk of three modules, without the time for changing plates.",
   "Test pieces and the optional ballast box:",
   {
    "head": [
@@ -2026,15 +2173,6 @@
      "Lever module 4"
     ],
     [
-     "Knob Cliff KM15B, 15 mm, for a knurled 6 mm shaft",
-     "2",
-     "4",
-     "KM15B",
-     "TME",
-     "",
-     "Control module 2"
-    ],
-    [
      "M3×4 DIN 913 set screw",
      "4",
      "8",
@@ -2159,6 +2297,12 @@
      "1",
      "at hand",
      "end stops of the levers, four strips of 16 × 8 mm"
+    ],
+    [
+     "Disc magnet 5 × 1 mm, neodymium N45 or stronger",
+     "8",
+     "open",
+     "closed in by the print: two in each lever panel and two in each scale plate, two more for every further plate"
     ],
     [
      "Closed-cell foam tape, 0.5 mm thick, 4 to 5 mm wide, 0.3 m",

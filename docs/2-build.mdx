@@ -32,18 +32,21 @@ The order matters: some screws can only be reached before other parts are in. Di
 One STEP file for every printed part: the exact solid, with real cylinders and roundings, not a mesh of triangles. The part already lies the right way in the file.
 
 - Printer: Bambu Lab P1S, 0.4 mm nozzle, textured PEI plate. **The blue filament holds carbon fibre and needs a nozzle of hardened steel**
-- Filament: **`frame` in black ASA**; **`housing`, `side-cover`, `control-housing`, `control-side-cover`, `control-top` and the three `panel-…` in Creality Hyper PETG-CF Dusk Blue**; everything else in black PETG, also the end cheeks. Test pieces: see [below](#print-the-test-pieces-first). Letters and caps see "Colours". The weights and times in the table are calculated for PETG, for all parts
+- Filament: **`frame` in black ASA**; **`housing`, `side-cover`, `control-housing`, `control-side-cover`, `control-top`, the three `panel-…` and the `plate-n…` in Creality Hyper PETG-CF Dusk Blue**; everything else in black PETG, also the end cheeks. Test pieces: see [below](#print-the-test-pieces-first). Letters and caps see "Colours". The weights and times in the table are calculated for PETG, for all parts
 - Before the large blue parts: print one `side-cover` and look at the colour in daylight, measure it with a multimeter on the highest range, two probes 10 mm apart. The boards sit in this plastic, so it must not conduct (more than 1 MΩ). Then hold the cover against the running Pico: carbon fibre can weaken its Wi-Fi
 - Profile: "0.20mm Strength" (six walls). Its option "Arc fitting" is on: leave it on, then roundings are printed as arcs (G2 and G3)
-- Supports only for three parts, "normal (auto)", threshold 20°. `control-top`: "On build plate only" **off**, because the upper edge of the display window is a bridge of 61 mm that needs a support standing on the part.
+- Supports only for five parts, "normal (auto)", threshold 20°. `panel-n1-impuls-drive` and `panel-n7-train-brake`: the floor of the pocket for the scale plate, it must come out smooth. `control-top`: "On build plate only" **off**, because the upper edge of the display window is a bridge of 61 mm that needs a support standing on the part.
   `frame`: the underside of the rear right ear, small edges at the bearings, the screw seats, the slots of the motor and its tunnel. Push all of it out, the bearings must sit flat and nothing may touch the belt.
   `grip-g3-t`: the underside of both arms is almost flat. Do not turn a part and do not use "auto orient"
 - `rotor`: Strength, "Sparse infill density" 100 %, pattern "Zig Zag" (the grid does not work at 100 %). It is the weakest part when the lever is pushed sideways
 - `frame`: Strength, "Sparse infill density" 50 %. The belt pulls at it all the time, and the strength is calculated with this setting
 - Both grips and `frame`: Quality, "Bridge counterbore holes": "Partially bridged"
-- Lever panels, button panel, button plates and display plate: Quality, "Wall generator": "Arachne", for the thin strokes of the letters, and "Elephant foot compensation" 0, which would make the letters thinner still
+- Scale plates, button panel and button plates: Quality, "Wall generator": "Arachne", for the thin strokes of the letters, and "Elephant foot compensation" 0, which would make the letters thinner still
 - **The letters need a printer with several filaments** (an AMS or similar). They are separate solids in the same file, 0.6 mm deep, flush with the face: give them the second filament. Printed with one filament they cannot be read
-- Colours: letters white, on the lever panels also red. The cap of the grip shows what the lever does: `grip-g3-cap` yellow (drive), `grip-g2-cap` black or red (brake). `alerter-ring` yellow
+- **Magnets are laid in during the print,** two of 5 × 1 mm in every lever panel and every scale plate. In the preview of the slicer set a pause before the layer that closes them: right-click the slider of the layers, "Add pause", at the layer of 2.0 mm for a `plate-n…` and of 4.0 mm for a lever panel. When the printer stops, press both magnets to the floor of their chambers, they must not stand out, and resume. **The same pole up in every print,** panels and plates: mark it on the whole stack before the first one. Then every plate holds in every panel. Hold a finished plate to a finished panel before you print the others
+- Keep loose magnets away from children: two swallowed magnets can injure the bowel and need a doctor at once
+- Print only the scale plates of the vehicles you drive: [which plate is for which](6-design.mdx#scale-plates)
+- Colours: letters white, on the scale plates also red, for the Traxx blue and yellow. The cap of the grip shows what the lever does: `grip-g3-cap` yellow (drive), `grip-g2-cap` black or red (brake). `alerter-ring` yellow. `knob-upper` and `knob-lower` in any two colours you like, they have no names on the plate. Print one knob first: if it sits loose on the shaft or does not go on, change `knob_bore` in `knobs.sc` by 0.1 mm
 - Brim: "Outer brim only", as wide as the table says
 - `-x2` or `-x6` in a file name: print the file that many times
 
@@ -289,6 +292,7 @@ The control lamps of `main` show the supplies: 20V, 12V, 5V and 3V3 (the last on
 | ------------ | -------------------------------------------- | ------------------------------ |
 | Feel         | S1, chosen by the firmware for a drive lever | S10, for a brake               |
 | Lever panel  | N1 Impuls drive                              | N7 train brake                 |
+| Scale plate  | N1                                           | N7                             |
 | Grip and cap | G3, the T grip                               | G2, the ball grip              |
 | Button plate | Direction plate: TYŁ, 0, PRZÓD               | Start plate: KABINA, PANTO, WS |
 | End cheek    | left                                         | right                          |
@@ -327,7 +331,7 @@ Both are the same, only the grip and the panel differ. Everything here happens o
 Everything is built on the bench and screwed from behind. The M2×6 screws cut their own thread in the plastic, so stop as soon as the head touches.
 
 1. Display plate face down on a soft cloth. A strip of closed-cell foam, 0.5 mm thick and 4 mm wide, along all four edges of the glass seat. Lay the display on it. Four holders go over the corners, one M2×6 each.
-2. Fit both PEC11R-4220K-S0024 encoders with the washers and nuts (10 mm deep socket). Before soldering, align the five pins and both spring tabs of each encoder and test the fit with the knob board. The tabs flex inward as they enter the slots. Stop if the laminate bows or the board does not sit flat against both posts. Do not pull it into place with the screws. Fit the two M2×6 screws. Then check that both knobs turn freely, click and return without touching the plate. **Only then solder.** ŚWIATŁA is the upper knob and MENU is the lower one.
+2. Fit both PEC11R-4220K-S0024 encoders with the washers and nuts (10 mm deep socket). Before soldering, align the five pins and both spring tabs of each encoder and test the fit with the knob board. The tabs flex inward as they enter the slots. Stop if the laminate bows or the board does not sit flat against both posts. Do not pull it into place with the screws. Fit the two M2×6 screws. Then check that both knobs turn freely, click and return without touching the plate. **Only then solder.** Push the knobs on straight, to the end of the shaft.
 3. Now the cables, as they are hard to reach later: the display cable into **DISPLAY** and into the display, tested as in [Display](#display), and the wide ribbon into **TO MAIN**, the end without strain relief. The ribbon goes to the left behind the display, is folded there at 45 degrees and hangs down.
 4. Plate into the window of the display part from the front, four M2×6 from behind at its left and right edge.
 
