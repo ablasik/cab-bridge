@@ -162,6 +162,21 @@ fn a_new_profile_is_refused_until_it_is_complete_and_leaving_it_asks() {
 }
 
 #[test]
+fn a_bundled_vehicle_keeps_its_curves_beside_the_renamed_one() {
+    let mut own = Own::new(Language::English, "curves");
+    let key = |vehicle| crate::haptics_curve::binding(vehicle, cab_bridge_scene::Side::Brake);
+    let links = &mut own.window.state_mut().prefs.values.curve_links;
+    links.insert(key("eu07-desk"), "Soft".into());
+    own.edit("eu07-desk");
+    own.type_into("Name", "2");
+    own.ctrl(Key::S);
+    let links = &own.window.state().prefs.values.curve_links;
+    for name in ["eu07-desk", "eu07-desk2"] {
+        assert_eq!(links.get(&key(name)).map(String::as_str), Some("Soft"));
+    }
+}
+
+#[test]
 fn copies_and_imports_get_their_own_names_and_undo_leads_back_to_the_file() {
     let mut own = Own::new(Language::English, "copy");
     own.edit("eu07-desk");

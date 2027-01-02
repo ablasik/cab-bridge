@@ -342,7 +342,10 @@ impl Editor {
         }
         let name = data.name.clone();
         if let Some(old) = original.as_ref().filter(|old| **old != name) {
-            crate::haptics_curve::rename(&mut cx.prefs.values.curve_links, old, &name);
+            // A bundled vehicle stays under its old name.
+            let remains = profile::load_profile(old, cx.link.bridge()).is_ok();
+            let links = &mut cx.prefs.values.curve_links;
+            crate::haptics_curve::rename(links, old, &name, remains);
         }
         let active = cx.v.profile.as_ref().map(|a| &a.name);
         if original.is_some() && active == original.as_ref() {

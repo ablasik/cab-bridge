@@ -452,6 +452,11 @@ fn a_typed_force_is_kept_whatever_is_clicked_next() {
         let points = &haptics(&window).p.points;
         let changed = points.iter().find(|k| k.x == moved).unwrap();
         assert_eq!(changed.away, -150, "{next}");
+        if next == "Insert point" {
+            click(&mut window, "Undo");
+            let now = &haptics(&window).p.points;
+            assert_eq!((now.len(), now[at].away), (before.points.len(), -150));
+        }
     }
 }
 
@@ -468,6 +473,9 @@ fn every_point_is_reached_without_the_chart() {
         press(&mut window, Key::Enter);
         assert_eq!(haptics(&window).selected, there);
     }
+    // The focus stays on the button.
+    press(&mut window, Key::Enter);
+    assert_eq!(haptics(&window).selected, start - 2);
 }
 
 #[test]

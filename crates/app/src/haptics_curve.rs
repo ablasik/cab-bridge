@@ -520,11 +520,17 @@ pub fn binding(vehicle: &str, side: Side) -> String {
     serde_json::json!([vehicle, side.index()]).to_string()
 }
 
-/// The curves of a vehicle stay with it under its new name.
-pub fn rename(links: &mut BTreeMap<String, String>, old: &str, new: &str) {
+/// The curves of a vehicle stay with it under its new name. `remains`: there is still one with the old name.
+pub fn rename(links: &mut BTreeMap<String, String>, old: &str, new: &str, remains: bool) {
     for side in Side::ALL {
-        if let Some(curve) = links.remove(&binding(old, side)) {
-            links.insert(binding(new, side), curve);
+        let (from, to) = (binding(old, side), binding(new, side));
+        // What an earlier vehicle of the new name had is not for this one.
+        links.remove(&to);
+        if let Some(curve) = links.get(&from).cloned() {
+            links.insert(to, curve);
+        }
+        if !remains {
+            links.remove(&from);
         }
     }
 }

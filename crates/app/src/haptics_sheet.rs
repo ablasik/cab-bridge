@@ -157,8 +157,15 @@ impl Haptics {
         });
     }
 
-    /// The chart with what belongs to it.
-    fn paper(&mut self, ui: &mut Ui, cx: &Cx<'_>, guard: &Guard, result: &Compiled) {
+    /// The chart with what belongs to it. Returns the point that was pressed on it.
+    fn paper(
+        &mut self,
+        ui: &mut Ui,
+        cx: &Cx<'_>,
+        guard: &Guard,
+        result: &Compiled,
+    ) -> Option<usize> {
+        let mut pressed = None;
         let curves = library(&cx.prefs.values.curves);
         let now = ui.input(|i| i.time);
         kit::frame(ui, |ui| {
@@ -179,9 +186,7 @@ impl Haptics {
                 cursor: self.simulator.x(),
             }
             .show(ui);
-            if let Some(i) = touched.select {
-                self.selected = i;
-            }
+            pressed = touched.select;
             if let Some(x) = touched.seek {
                 self.simulator.seek(x);
             }
@@ -196,6 +201,7 @@ impl Haptics {
                 ),
             );
         });
+        pressed
     }
 
     fn point_fields(&mut self, ui: &mut Ui, guard: &Guard, now: f64) {
@@ -425,9 +431,7 @@ impl Haptics {
         self.documents(ui, cx, now);
         let checked = compiled(&self.p, cx.v, self.start.side);
         self.selected = self.selected.min(self.p.points.len() - 1);
-        let edited = self.selected;
-        self.paper(ui, cx, &checked.guard, &checked.result);
-        let chosen = std::mem::replace(&mut self.selected, edited);
+        let pressed = self.paper(ui, cx, &checked.guard, &checked.result);
         // Again: the paper may have changed the curve.
         let checked = compiled(&self.p, cx.v, self.start.side);
         if extra_rest(&checked.result.points, self.p.feel(), &checked.guard) {
@@ -453,12 +457,17 @@ impl Haptics {
             ui.label(text.font(kit::heading(cab_bridge_ui::size::BODY)));
         }
         let wish = self.point_buttons(ui, &checked.guard);
-        let wish = wish.or_else(|| (chosen != edited).then_some(Wish::Choose(chosen)));
+        let wish = wish.or_else(|| pressed.map(Wish::Choose));
         // The fields take what was typed in them before another point has its place.
-        if wish.is_some() {
+        // A button keeps the focus, to be pressed again without a mouse.
+        if wish.is_some() && ui.text_edit_focused() {
             ui.memory_mut(|m| m.focused().map(|id| m.surrender_focus(id)));
         }
         self.point_fields(ui, &checked.guard, now);
+        if matches!(wish, Some(Wish::Insert | Wish::Remove)) {
+            // Another step to undo than what was typed.
+            self.changed_at = f64::NEG_INFINITY;
+        }
         match wish {
             Some(Wish::Choose(i)) => self.selected = i,
             Some(Wish::Insert) => self.insert_point(cx, &checked.guard, now),
