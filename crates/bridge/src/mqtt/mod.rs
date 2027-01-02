@@ -334,12 +334,13 @@ fn find_missing_levers(s: &mut AppState, controls: &ControllerState) {
     }
 }
 
-/// A drive lever that disappeared (its type was changed, or it was reset) gives no power any more.
+/// A drive lever that disappeared (its type was changed, or it was reset) gives no power any more, and none when it is back
+/// before it was at zero. Nobody knows where it was moved meanwhile.
 fn hold_lost_levers(s: &mut AppState, controls: &ControllerState) {
     for axis in s.active_profile.iter().flat_map(|p| &p.axes) {
         let gone = controls.axis(axis.index).is_none();
-        let sent = s.mqtt_sent.get(&axis.mqtt_topic);
-        if gone && sent.is_some_and(|v| axis.has_power(*v)) {
+        let used = s.mqtt_sent.contains_key(&axis.mqtt_topic);
+        if gone && used && axis.power_off().is_some() {
             s.drive_held.insert(axis.mqtt_topic.clone());
         }
     }
@@ -357,15 +358,24 @@ fn send_zeros(s: &mut AppState, controls: &ControllerState) {
             continue;
         }
         let sent = s.mqtt_sent.get(&axis.mqtt_topic);
+        // The screen may have given power while the lever was away.
+        let other =
+            s.unheard.contains(&axis.mqtt_topic) || s.given_power.contains(&axis.mqtt_topic);
         // A lever without a position may have braked: its zero would let go of that.
-        let again = s.unheard.contains(&axis.mqtt_topic) && controls.axis(axis.index).is_some();
-        if let Some(off) = axis.power_off()
-            && (again || sent.is_none_or(|v| axis.has_power(*v)))
-            && try_send(client, &axis.mqtt_topic, to_game(off))
-        {
+        let again = other && controls.axis(axis.index).is_some();
+        let Some(off) = axis.power_off() else {
+            continue;
+        };
+        if !again && sent.is_some_and(|v| !axis.has_power(*v)) {
+            continue;
+        }
+        if try_send(client, &axis.mqtt_topic, to_game(off)) {
             s.unheard.remove(&axis.mqtt_topic);
             s.mqtt_sent.insert(axis.mqtt_topic.clone(), to_game(off));
             s.given_power.remove(&axis.mqtt_topic);
+        } else if s.given_power.contains(&axis.mqtt_topic) {
+            // At zero the lever is free, and its value is the one that the game had from it before.
+            s.unsent_releases.insert(axis.mqtt_topic.clone(), off);
         }
     }
 }
@@ -397,8 +407,10 @@ pub fn publish(s: &mut AppState, controls: &ControllerState) {
             (output.value, output.emergency) = (on, true);
             output.pressed |= s.from_button.contains(&output.topic);
         }
-        let held = s.drive_held.contains(&output.topic) && !output.emergency;
         let power = !output.is_axis && profile.has_power(&output.topic, output.value);
+        // Without the lever a button on its topic can still be let go of.
+        let waits = s.drive_held.contains(&output.topic) && (output.is_axis || power);
+        let held = waits && !output.emergency;
         if held || power && waits_for_zero(s, controls) {
             continue;
         }
@@ -432,6 +444,10 @@ pub fn publish(s: &mut AppState, controls: &ControllerState) {
             remember(&mut s.given_power, &output.topic, power);
             remember(&mut s.from_button, &output.topic, output.pressed);
             s.mqtt_sent.insert(output.topic, output.value);
+        } else if output.is_axis && previous.is_none() && profile.power_off(&output.topic).is_some()
+        {
+            // The game never heard its zero: lost now, it would come back unknown.
+            s.drive_held.insert(output.topic);
         }
     }
     if cab {
@@ -1199,6 +1215,112 @@ mod tests {
             let off = to_game(drive.power_off().unwrap());
             let sent = s.mqtt_sent.get(&drive.mqtt_topic);
             assert_eq!(sent, Some(&off), "{}", profile.name);
+        }
+    }
+
+    #[test]
+    fn a_lever_lost_at_zero_gives_no_power_before_it_was_there_again() {
+        for profile in desks() {
+            let (mut s, _connection) = playing(&profile.name);
+            let drive = &profile.axes[0];
+            let has_power = |s: &AppState| drive.has_power(s.mqtt_sent[&drive.mqtt_topic]);
+            for lever in [8192, -1, 16383] {
+                publish(&mut s, &frame(lever, 0));
+                assert!(!has_power(&s), "{} at {lever}", profile.name);
+            }
+            publish(&mut s, &frame(8192, 0));
+            publish(&mut s, &frame(16383, 0));
+            assert!(has_power(&s), "{}", profile.name);
+        }
+    }
+
+    /// The screen gave power meanwhile, and zero is where the desk asks the driver to move the lever to.
+    #[test]
+    fn a_cruise_lever_that_is_back_switches_off_what_the_screen_gave() {
+        const CRUISE: &str = "physics_input_general/speed_ctrl";
+        let (mut s, mut connection) = playing("dragon2-desk");
+        let mut at = |s: &mut AppState, cruise: i32| {
+            let controls = ControllerState {
+                axes: vec![8192, 0, cruise],
+                buttons: 0,
+                timestamp: 0,
+            };
+            s.controller_state = controls.clone();
+            publish(s, &controls);
+            last_sent(&mut connection, CRUISE)
+        };
+        assert_eq!(at(&mut s, 0), Some(-1.0));
+        assert_eq!(at(&mut s, -1), None);
+        assert!(send_from_screen(&mut s, CRUISE, 60.0));
+        assert_eq!(at(&mut s, -1), Some(60.0));
+        assert_eq!(at(&mut s, 12000), Some(-1.0));
+        assert_eq!(at(&mut s, 0), None);
+        assert!(at(&mut s, 12000).unwrap() > 0.0);
+    }
+
+    /// Also when the queue has room again only after the lever reached its off.
+    #[test]
+    fn what_the_screen_gave_goes_off_later_when_the_queue_was_full() {
+        const CRUISE: &str = "physics_input_general/speed_ctrl";
+        let (mut s, mut connection) = playing("dragon2-desk");
+        let at = |s: &mut AppState, cruise: i32| {
+            let controls = ControllerState {
+                axes: vec![8192, 0, cruise],
+                buttons: 0,
+                timestamp: 0,
+            };
+            s.controller_state = controls.clone();
+            publish(s, &controls);
+        };
+        at(&mut s, 0);
+        at(&mut s, -1);
+        assert!(send_from_screen(&mut s, CRUISE, 60.0));
+        fill(&s);
+        at(&mut s, 12000);
+        at(&mut s, 0);
+        last_sent(&mut connection, CRUISE);
+        at(&mut s, 0);
+        assert_eq!(last_sent(&mut connection, CRUISE), Some(-1.0));
+    }
+
+    #[test]
+    fn a_refused_first_value_of_a_brake_asks_for_no_zero() {
+        let (mut s, _connection) = playing("eu07-desk");
+        connected(&mut s);
+        read(&mut s, 8192, -1, 0);
+        fill(&s);
+        read(&mut s, 8192, 12000, 0);
+        assert!(!waits_for_zero(&s, &s.controller_state));
+    }
+
+    #[test]
+    fn a_lever_whose_first_zero_was_refused_gives_no_power_when_it_is_back() {
+        let (mut s, mut connection) = playing("impuls2-desk");
+        let topic = "physics_input_impuls/drive_handle";
+        connected(&mut s);
+        fill(&s);
+        read(&mut s, 8192, 0, 0);
+        read(&mut s, -1, 0, 0);
+        last_sent(&mut connection, topic);
+        read(&mut s, 16383, 0, 0);
+        assert_eq!(last_sent(&mut connection, topic), Some(0.0));
+        read(&mut s, 8192, 0, 0);
+        read(&mut s, 16383, 0, 0);
+        assert_eq!(last_sent(&mut connection, topic), Some(1.0));
+    }
+
+    /// Its value without the button is the full brake of the lever, which is no power.
+    #[test]
+    fn the_emergency_brake_of_the_elf_can_be_released_without_the_drive_lever() {
+        for reset in [|_: &mut AppState| {}, connected] {
+            let (mut s, _connection) = playing("elf-desk");
+            let (topic, on) = emergency_of(s.active_profile.as_ref().unwrap());
+            publish(&mut s, &frame(8192, 0));
+            reset(&mut s);
+            publish(&mut s, &frame(-1, 1 << 9));
+            assert_eq!(s.mqtt_sent[&topic], on);
+            publish(&mut s, &frame(-1, 0));
+            assert_eq!(s.mqtt_sent[&topic], 1.0);
         }
     }
 
