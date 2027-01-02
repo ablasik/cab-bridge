@@ -632,6 +632,80 @@ fn saving_with_the_keys_takes_what_is_still_being_typed() {
     assert!(!haptics(&window).dirty_curve());
 }
 
+/// The click that leaves the field comes before the field has taken its text.
+#[test]
+fn the_buttons_at_the_top_take_what_is_still_being_typed() {
+    let typed = |button| {
+        let (mut window, _) = desk(Language::English);
+        window.state_mut().pages.haptics.p.name = "Typed".into();
+        let label = "Away from driver (N)";
+        window.get_by_label(label).focus();
+        window.run();
+        window.key_press_modifiers(Modifiers::COMMAND, Key::A);
+        window.get_by_label(label).type_text("-1.5");
+        window.run();
+        click(&mut window, button);
+        window
+    };
+    let window = typed("Save locally");
+    let at = haptics(&window).selected;
+    let saved = library(&window.state().prefs.values.curves);
+    assert_eq!(saved[0].points[at].away, -150);
+    assert!(!haptics(&window).dirty_curve());
+    // Leaving asks about it.
+    let window = typed("Back");
+    assert_eq!(window.state().nav.page, Page::Haptics);
+    assert_eq!(haptics(&window).p.points[at].away, -150);
+}
+
+/// Otherwise a file goes out that the import refuses.
+#[test]
+fn a_typed_value_that_breaks_the_curve_is_not_exported() {
+    let (mut window, _) = desk(Language::English);
+    window.state_mut().pages.haptics.simulator.seek(20.0);
+    window.run();
+    click(&mut window, "Add detent");
+    window.state_mut().pages.haptics.p.detents[0].force = 400;
+    window.run();
+    window.get_by_label("Width (°)").focus();
+    window.run();
+    window.key_press_modifiers(Modifiers::COMMAND, Key::A);
+    window.get_by_label("Width (°)").type_text("1");
+    window.run();
+    click(&mut window, "Export");
+    let notice = window.state().notices.last().unwrap();
+    assert_eq!(notice.notice.text, "Correct the graph before testing.");
+}
+
+#[test]
+fn a_typed_detent_stays_when_another_one_is_removed() {
+    let (mut window, _) = desk(Language::English);
+    for x in [-20.0, 20.0] {
+        window.state_mut().pages.haptics.simulator.seek(x);
+        window.run();
+        click(&mut window, "Add detent");
+    }
+    let field = window.get_all_by_label("Resistance (N)").last().unwrap();
+    field.focus();
+    window.run();
+    window.key_press_modifiers(Modifiers::COMMAND, Key::A);
+    let field = window.get_all_by_label("Resistance (N)").last().unwrap();
+    field.type_text("2.5");
+    window.run();
+    window
+        .get_all_by_label("Remove detent")
+        .next()
+        .unwrap()
+        .click();
+    window.run();
+    let detents = &haptics(&window).p.detents;
+    assert_eq!(detents.len(), 1);
+    assert_eq!((detents[0].x, detents[0].force), (2000, 250));
+    click(&mut window, "Undo");
+    let detents = &haptics(&window).p.detents;
+    assert_eq!((detents.len(), detents[1].force), (2, 250));
+}
+
 #[test]
 fn what_was_undone_comes_back_until_the_next_change() {
     let (mut window, _) = desk(Language::English);

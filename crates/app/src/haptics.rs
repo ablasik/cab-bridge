@@ -225,6 +225,10 @@ impl Haptics {
     }
 
     fn export(&self, cx: &mut Cx<'_>) {
+        // The button was there before the last typed value.
+        if self.valid(cx.v).is_none() {
+            return cx.nav.complain(tr("Correct the graph before testing."));
+        }
         self.device.stop_trial(cx.link.bridge());
         let suggested = format!("{}.json", self.p.name.trim().replace('/', "-"));
         let dialog = rfd::FileDialog::new()
@@ -461,7 +465,8 @@ impl Haptics {
         self.load(next, from);
     }
 
-    fn head(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {
+    /// Returns what was clicked.
+    fn head(&self, ui: &mut Ui, cx: &Cx<'_>) -> Option<Top> {
         let valid = self.valid(cx.v).is_some();
         let locomotive = cx.v.profile.as_ref().map_or("", |c| &c.locomotive);
         let locomotive = if locomotive.is_empty() {
@@ -477,29 +482,38 @@ impl Haptics {
             title: tr("Haptics editor"),
             note: &note,
         };
+        let mut clicked = None;
         let back = kit::editor_head(ui, &head, |ui| {
             let normal = kit::Button::Normal;
             let save = Some(Lucide::Save);
             let primary = kit::Button::Primary;
             if kit::action(ui, save, tr("Save locally"), primary, valid).clicked() {
-                self.keep(cx);
+                clicked = Some(Top::Save);
             }
             let export = Some(Lucide::Download);
             if kit::action(ui, export, tr("Export"), normal, valid).clicked() {
-                self.export(cx);
+                clicked = Some(Top::Export);
             }
             let import = Some(Lucide::Upload);
             if kit::action(ui, import, tr("Import"), normal, true).clicked() {
-                self.import(cx);
+                clicked = Some(Top::Import);
             }
             let undo = Some(Lucide::Undo2);
             let any = !self.undo.is_empty();
             if kit::action(ui, undo, tr("Undo"), normal, any).clicked() {
-                self.revert();
+                clicked = Some(Top::Undo);
             }
         });
-        if back {
-            cx.nav.go(self.start.origin);
+        if back { Some(Top::Back) } else { clicked }
+    }
+
+    fn act(&mut self, top: Top, cx: &mut Cx<'_>) {
+        match top {
+            Top::Back => cx.nav.go(self.start.origin),
+            Top::Save => self.keep(cx),
+            Top::Export => self.export(cx),
+            Top::Import => self.import(cx),
+            Top::Undo => self.revert(),
         }
     }
 
@@ -595,6 +609,16 @@ impl Haptics {
     }
 }
 
+/// The buttons at the top of the page.
+#[derive(Clone, Copy)]
+enum Top {
+    Back,
+    Save,
+    Export,
+    Import,
+    Undo,
+}
+
 /// A slider under its name and its value.
 fn slider(
     ui: &mut Ui,
@@ -627,7 +651,7 @@ impl Content for Haptics {
 
     fn show(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {
         let save = self.keys(ui);
-        self.head(ui, cx);
+        let clicked = self.head(ui, cx);
         let rest = ui.available_rect_before_wrap();
         let side = (rest.width() * 0.32).clamp(325.0, 460.0);
         let (sheet, aside) = rest.split_left_right_at_x(rest.right() - side);
@@ -654,8 +678,9 @@ impl Content for Haptics {
         ui.scope_builder(UiBuilder::new().max_rect(inside), |ui| {
             kit::scroll(ui, "curve-aside", |ui| self.aside(ui, cx));
         });
-        if save {
-            self.keep(cx);
+        // Only now has every field taken what was typed in it.
+        if let Some(top) = clicked.or_else(|| save.then_some(Top::Save)) {
+            self.act(top, cx);
         }
         self.answer(ui, cx);
     }
