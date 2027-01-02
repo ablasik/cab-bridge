@@ -170,6 +170,14 @@ impl Vehicles {
             ] {
                 kit::count_row(ui, label, count);
             }
+            let plates: Vec<_> = data
+                .axes
+                .iter()
+                .filter_map(|a| a.plate.as_deref())
+                .collect();
+            if !plates.is_empty() {
+                kit::count_row(ui, tr("Scale plates"), plates.join(", "));
+            }
         }
         ui.add_space(16.0);
         if !current {
@@ -314,6 +322,14 @@ mod tests {
             let active = w.state().link.view().profile;
             active.is_some_and(|p| p.name == "cd163-desk")
         });
+    }
+
+    #[test]
+    fn a_vehicle_names_its_scale_plates() {
+        let mut own = listed(Language::English, "plates");
+        own.click(OTHER);
+        own.window.get_by_label("Scale plates: N14, N19");
+        picture(&mut own.window, "vehicle-plates");
     }
 
     #[test]

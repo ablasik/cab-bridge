@@ -26,6 +26,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     });
     desk.set_pose(&Pose {
         levers: [-24.0, 8.0],
+        plates: ["N1", "N7"].map(|n| Some(n.to_owned())),
         lights: vec![
             light(63, Rgb::WHITE),
             light(6, Rgb::hex(0xff_b5_2e)),

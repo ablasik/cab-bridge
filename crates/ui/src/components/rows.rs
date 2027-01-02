@@ -343,10 +343,10 @@ pub fn setting_row(
 }
 
 /// A name with its count.
-pub fn count_row(ui: &mut Ui, label: &str, count: usize) {
+pub fn count_row(ui: &mut Ui, label: &str, count: impl std::fmt::Display) {
     let name = format!("{label}: {count}");
     let row = Row {
-        end: 60.0,
+        end: 110.0,
         sense: None,
         ..Row::new(label)
     };

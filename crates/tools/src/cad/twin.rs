@@ -31,6 +31,9 @@ pub struct Rules {
     buttons: Buttons,
     /// Meshes that turn about their own axis on the display.
     knobs: Vec<String>,
+    /// The scale plates by the start of their meshes, `drivePlate_N2` and `drivePlate_N2_white`. The first of each lies in its panel in the
+    /// design, and the others are put into its place.
+    plates: BTreeMap<String, Vec<String>>,
     /// How many bodies some meshes have.
     parts: BTreeMap<String, usize>,
     /// The first that fits a body. Without a mesh, or when none fits, it is not seen from outside.
@@ -79,6 +82,21 @@ fn pattern<'de, D: serde::Deserializer<'de>>(from: D) -> Result<Regex, D::Error>
 }
 
 impl Rules {
+    /// The mesh of a scale plate, or of its letters: "Plate N2 Dragon drive", "Plate N2 legend white (3)", "Panel N1 legend red".
+    fn plate(&self, name: &str) -> Option<String> {
+        let mut words = name.split(' ');
+        let (what, number) = (words.next()?, words.next()?);
+        let (side, _) = self
+            .plates
+            .iter()
+            .find(|(_, all)| all.iter().any(|n| n == number))?;
+        match (what, words.next()?, words.next()) {
+            ("Plate" | "Panel", "legend", Some(color)) => Some(format!("{side}_{number}_{color}")),
+            ("Plate", ..) => Some(format!("{side}_{number}")),
+            _ => None,
+        }
+    }
+
     /// Which mesh a body belongs to.
     fn group(&self, name: &str) -> Option<String> {
         for (kind, start) in [("lamp", &self.buttons.ring), ("button", &self.buttons.body)] {
@@ -92,6 +110,9 @@ impl Rules {
                     .get(copy.unwrap_or(1).checked_sub(1)?)?;
                 return Some(format!("{kind}_{number}"));
             }
+        }
+        if let Some(plate) = self.plate(name) {
+            return Some(plate);
         }
         let found = self.meshes.iter().find(|g| g.body.is_match(name));
         found.and_then(|g| g.mesh.clone())
@@ -212,7 +233,35 @@ fn document(desk: &Desk) -> Result<Value, Error> {
     Ok(serde_json::from_reader(design.by_name("document.json")?)?)
 }
 
-/// Puts the knobs on their own axis and cuts the round centres out of the buttons. Returns what the app has to know.
+/// Puts every scale plate into the place of the one that lies in the panel.
+fn lay_in(rules: &Rules, all: &mut Meshes) -> Done {
+    for (side, numbers) in &rules.plates {
+        let corner = |number: &String, all: &Meshes| {
+            let key = format!("{side}_{number}");
+            match all.shapes.get(&key).map(Vec::as_slice) {
+                Some([body]) => Ok(body.bounds().low),
+                _ => Err(Error::from(format!("{key} is not one body"))),
+            }
+        };
+        let home = corner(numbers.first().ok_or("no plate in the panel")?, all)?;
+        for number in numbers {
+            let way = minus(home, corner(number, all)?);
+            let own = format!("{side}_{number}");
+            let meshes = all.shapes.iter_mut();
+            for (_, shapes) in meshes.filter(|(key, _)| {
+                let rest = key.strip_prefix(&own);
+                rest.is_some_and(|r| r.is_empty() || r.starts_with('_'))
+            }) {
+                for p in shapes.iter_mut().flat_map(|s| &mut s.points) {
+                    *p = add(*p, way);
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Puts the knobs and their dots on their own axis and cuts the round centres out of the buttons. Returns what the app has to know.
 fn arrange(rules: &Rules, all: &mut Meshes) -> Result<Value, Error> {
     let mut pivots = Map::new();
     // The axes of the knobs stand on the display. Their places stay in mm of the desk.
@@ -222,15 +271,23 @@ fn arrange(rules: &Rules, all: &mut Meshes) -> Result<Value, Error> {
             material,
         } = all.take(key)?;
         let pivot = knob.middle();
-        for p in &mut knob.points {
-            *p = turned(minus(*p, pivot), -rules.lean);
-        }
-        for n in &mut knob.normals {
-            *n = turned(*n, -rules.lean);
-        }
+        let upright = |shape: &mut Shape| {
+            for p in &mut shape.points {
+                *p = turned(minus(*p, pivot), -rules.lean);
+            }
+            for n in &mut shape.normals {
+                *n = turned(*n, -rules.lean);
+            }
+        };
+        upright(&mut knob);
         pivots.insert(key.clone(), json!(pivot));
         all.add(key, &material, knob)?;
+        let key = key.replace("knob", "dot");
+        let mut dot = all.take(&key)?;
+        upright(&mut dot.shape);
+        all.add(&key, &dot.material, dot.shape)?;
     }
+    lay_in(rules, all)?;
     for number in &rules.buttons.numbers {
         let lamp = all.take(&format!("lamp_{number}"))?;
         let ring = lamp.shape;
@@ -414,16 +471,23 @@ mod tests {
         let rules: Rules = Inputs::default().read("twin").unwrap();
         for (name, meant) in [
             ("GQ16 ring", Some("lamp_3")),
+            ("Knob upper", Some("knob_lights")),
+            ("Knob upper dot", Some("dot_lights")),
             ("GQ16 body (2)", Some("button_4")),
             ("Grip G3 cap", Some("drive_yellow")),
             ("Rotor (Brake kit:1/Rotor:2)", Some("brake_black")),
-            ("Panel N1 legend red", Some("red")),
+            ("Panel N1 legend red", Some("drivePlate_N1_red")),
+            ("Panel N7 legend white (17)", Some("brakePlate_N7_white")),
+            ("Panel N8 legend white (2)", Some("ink")),
             ("Panel N7 train brake", Some("navy")),
-            ("Plate N1 Impuls drive", Some("navy")),
-            ("Plate N7 Impuls train brake", Some("navy")),
-            ("Plate N3 Pendolino drive", None),
-            ("Plate N13 legend red", None),
-            ("Plate N20 EU07 EP08 ET22 train brake", None),
+            ("Plate N1 Impuls drive", Some("drivePlate_N1")),
+            ("Plate N7 Impuls train brake", Some("brakePlate_N7")),
+            ("Plate N3 Pendolino drive", Some("drivePlate_N3")),
+            ("Plate N13 legend red", Some("brakePlate_N13_red")),
+            (
+                "Plate N20 EU07 EP08 ET22 train brake",
+                Some("brakePlate_N20"),
+            ),
             ("Body163 (Kit:1/Screw:2)", Some("steel")),
             ("Body1631", None),
             ("Main U1", None),

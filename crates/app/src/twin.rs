@@ -113,6 +113,15 @@ pub fn position(v: &View, index: usize) -> Option<f32> {
     (raw >= 0.0).then_some(part.clamp(0.0, 1.0))
 }
 
+/// The scale plates of the vehicle beside the levers, by [`Side`].
+fn plates(v: &View) -> [Option<String>; 2] {
+    levers(v).map(|lever| {
+        let axes = &v.profile.as_ref()?.axes;
+        let axis = axes.iter().find(|a| Some(usize::from(a.index)) == lever)?;
+        axis.plate.clone()
+    })
+}
+
 /// The desk as it stands. Nobody knows where the levers and buttons of a silent one are.
 pub fn pose(v: &View) -> Pose {
     let heard = v.port.is_none() || v.receiving();
@@ -129,6 +138,7 @@ pub fn pose(v: &View) -> Pose {
         knobs_pressed: [push & 1 != 0, push & 2 != 0],
         pressed: if heard { pressed(v) } else { Vec::new() },
         lights: dashboard_of(v).lights,
+        plates: plates(v),
     }
 }
 
@@ -241,6 +251,15 @@ mod tests {
             };
             assert_eq!(is_desk(&v), name.ends_with("-desk"), "{name}");
         }
+    }
+
+    #[test]
+    fn the_plates_follow_the_vehicle_and_the_place_of_the_levers() {
+        let mut v = View::default();
+        assert_eq!(pose(&v).plates, [None, None]);
+        let dragon = include_str!("../../../profiles/dragon2-desk.json");
+        v.profile = serde_json::from_str(dragon).ok();
+        assert_eq!(pose(&v).plates, [Some("N2".into()), Some("N10".into())]);
     }
 
     #[test]

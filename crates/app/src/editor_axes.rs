@@ -141,6 +141,7 @@ fn new_axis(index: u8) -> AxisMapping {
         step_values: Vec::new(),
         neutral: None,
         off_below: None,
+        plate: None,
         manipulator_type: ManipulatorType::Universal,
     }
 }

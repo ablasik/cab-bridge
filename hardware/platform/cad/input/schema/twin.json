@@ -36,6 +36,16 @@
         "type": "string"
       }
     },
+    "plates": {
+      "description": "The scale plates by the start of their meshes, `drivePlate_N2` and `drivePlate_N2_white`. The first of each lies in its panel in the\ndesign, and the others are put into its place.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
     "parts": {
       "description": "How many bodies some meshes have.",
       "type": "object",
@@ -60,6 +70,7 @@
     "finish",
     "buttons",
     "knobs",
+    "plates",
     "parts",
     "meshes"
   ],

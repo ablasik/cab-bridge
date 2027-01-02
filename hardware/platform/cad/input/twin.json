@@ -19,17 +19,23 @@
         "cap": { "radius": 4.73, "depth": 0.35 }
     },
     "knobs": ["knob_menu", "knob_lights"],
+    "plates": {
+        "drivePlate": ["N1", "N2", "N3", "N4", "N5", "N6", "N9", "N12", "N14", "N15", "N16"],
+        "brakePlate": ["N7", "N10", "N11", "N13", "N17", "N18", "N19", "N20"]
+    },
     "parts": { "drive_black": 3, "brake_black": 4 },
     "meshes": [
-        { "body": "^(Plate N([2-69]|1[0-9]|20) |Grip G[14] )", "mesh": null },
+        { "body": "^Grip G[14] ", "mesh": null },
         { "body": "^Knob upper$", "mesh": "knob_lights" },
+        { "body": "^Knob upper dot$", "mesh": "dot_lights" },
+        { "body": "^Knob lower dot$", "mesh": "dot_menu" },
         { "body": "^Knob lower$", "mesh": "knob_menu" },
         { "body": "^Alerter ring$", "mesh": "alerter" },
         { "body": "^LCD 3.5 image$", "mesh": "image" },
         { "body": "^LCD 3.5 glass$", "mesh": "glass" },
         { "body": "legend red", "mesh": "red" },
         { "body": "legend", "mesh": "ink" },
-        { "body": "^(Housing|Control |Side cover|Panel N|Plate N)", "mesh": "navy" },
+        { "body": "^(Housing|Control |Side cover|Panel N)", "mesh": "navy" },
         { "body": "^Grip G3 cap$", "mesh": "drive_yellow" },
         { "body": "^(Grip |Rotor|Stem H60).*(G2|Brake kit)|^Grip G2", "mesh": "brake_black" },
         { "body": "^(Grip |Rotor|Stem H60)", "mesh": "drive_black" },

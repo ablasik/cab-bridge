@@ -12,6 +12,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut desk = Desk::new()?;
     desk.set_pose(&Pose {
         levers: [0.0, -44.3],
+        plates: ["N1", "N7"].map(|n| Some(n.to_owned())),
         lights: [(63, Rgb::WHITE), (6, Rgb::hex(0xff_da_35))]
             .map(|(button, color)| Light { button, color })
             .into(),

@@ -221,8 +221,8 @@
             "name": "display-plate",
             "desk": { "bodies": ["Display plate"], "down": [0, -0.838670568, 0.544639035] }
         },
-        { "name": "knob-lower", "desk": { "bodies": ["Knob lower"], "down": [0, -0.838670568, 0.544639035] } },
-        { "name": "knob-upper", "desk": { "bodies": ["Knob upper"], "down": [0, -0.838670568, 0.544639035] } },
+        { "name": "knob-lower", "desk": { "bodies": ["Knob lower", "Knob lower dot"], "down": [0, -0.838670568, 0.544639035] } },
+        { "name": "knob-upper", "desk": { "bodies": ["Knob upper", "Knob upper dot"], "down": [0, -0.838670568, 0.544639035] } },
         {
             "name": "display-holder-x4",
             "desk": { "bodies": ["Display holder left low"], "down": [0, 0.838670568, -0.544639035] }

@@ -4547,7 +4547,21 @@
 64.0,
 59.0
 ],
-"mm3": 2010.9
+"mm3": 2009.0
+},
+"Knob lower dot": {
+"in": "Control module/Display unit/Knobs",
+"size": [
+2.0,
+1.6,
+2.0
+],
+"at": [
+174.0,
+57.3,
+63.4
+],
+"mm3": 1.9
 },
 "Knob upper": {
 "in": "Control module/Display unit/Knobs",
@@ -4561,7 +4575,21 @@
 84.7,
 90.8
 ],
-"mm3": 2010.9
+"mm3": 2009.0
+},
+"Knob upper dot": {
+"in": "Control module/Display unit/Knobs",
+"size": [
+2.0,
+1.6,
+2.0
+],
+"at": [
+174.0,
+78.0,
+95.2
+],
+"mm3": 1.9
 },
 "Knobs C1": {
 "in": "Control module/Knob electronics/Knob board",

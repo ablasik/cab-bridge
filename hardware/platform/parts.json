@@ -104,7 +104,7 @@
         { "start": "Motor stack", "part": "Stepper motor with encoder StepperOnline 17HS15-1504-ME1K" }
     ],
     "helpers": "Lock nut nylon|Lock nut collar core",
-    "elsewhere": "(CON |Main|Knobs|Lever board|Panel [A-Z]+\\d|Direction|PCB|Pico|Button|GQ16|Encoder|Print strip|W |HP2_0|Motor (?!stack)|((Panel|Plate) N\\d+|Direction|Start) legend|LCD 3.5 (glass|image|panel|plug|standoff))",
+    "elsewhere": "(Knob \\w+ dot|CON |Main|Knobs|Lever board|Panel [A-Z]+\\d|Direction|PCB|Pico|Button|GQ16|Encoder|Print strip|W |HP2_0|Motor (?!stack)|((Panel|Plate) N\\d+|Direction|Start) legend|LCD 3.5 (glass|image|panel|plug|standoff))",
     "printed": [
         { "body": "Housing", "how": "on its outer side, turned by 37°, 4 mm brim" },
         { "body": "Control housing", "how": "on its outer side, turned by 37°, 4 mm brim" },
@@ -126,7 +126,7 @@
         { "body": "Direction plate|Start plate", "how": "face down" },
         { "body": "Control top", "how": "on its side, supports from the bed, \"On build plate only\" off" },
         { "body": "Display plate", "how": "face down" },
-        { "body": "Knob (upper|lower)", "how": "top down" },
+        { "body": "Knob (upper|lower)", "how": "top down, the dot in a second colour" },
         { "body": "Display holder .*", "how": "flat" },
         { "body": "Ballast (box|lid)", "how": "flat, only if the desk needs more weight" }
     ],
