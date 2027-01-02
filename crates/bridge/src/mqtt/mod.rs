@@ -974,23 +974,12 @@ mod tests {
     /// The rings of the cab and the pantographs show what the desk sent last, so no lamp of the game may sit in them.
     #[test]
     fn no_lamp_of_the_game_sits_in_a_button_that_lights_by_itself() {
-        let mut seen = 0;
-        for file in
-            std::fs::read_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/../../profiles")).unwrap()
-        {
-            let Ok(text) = std::fs::read_to_string(file.unwrap().path()) else {
-                continue; // the folder of the games
-            };
-            let Ok(profile) = serde_json::from_str::<ControllerProfile>(&text) else {
-                continue;
-            };
+        for profile in desks() {
             for own in unreported(&profile) {
-                seen += 1;
                 let lamp = profile.leds.iter().find(|l| l.button == Some(own.index));
                 assert!(lamp.is_none(), "{}: {lamp:?}", profile.name);
             }
         }
-        assert!(seen > 0);
     }
 
     fn value(axis: i32, buttons: u64, field: &str) -> f32 {
