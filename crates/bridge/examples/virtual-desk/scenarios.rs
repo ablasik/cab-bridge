@@ -718,7 +718,14 @@ fn lamp_supply() -> String {
     sleep(1500);
     assert!(!w.desk.screen().contains("Short in the lamp supply"));
     assert_eq!(json(&mut w.desk, "/api/state")["lampShort"], false);
-    w.desk.ask("/lamps", "count=24");
+    // The page tests no lamps that a game uses.
+    assert!(w.desk.ask("/lamps", "count=24").starts_with("400"));
+    w.game.stop();
+    wait("the lamp test", Duration::from_secs(10), || {
+        w.desk.ask("/lamps", "count=24").starts_with("200")
+    });
+    w.game.start();
+    w.app.wait_game();
     shows(&mut w.desk, "Short in the lamp supply");
     w.desk.tell("short 0");
     wait("end of the short", Duration::from_secs(10), || {
