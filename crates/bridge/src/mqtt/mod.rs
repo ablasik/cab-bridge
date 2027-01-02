@@ -334,12 +334,13 @@ fn find_missing_levers(s: &mut AppState, controls: &ControllerState) {
     }
 }
 
-/// A drive lever that disappeared (its type was changed, or it was reset) gives no power any more.
+/// A drive lever that disappeared (its type was changed, or it was reset) gives no power any more, and none when it is back
+/// before it was at zero. Nobody knows where it was moved meanwhile.
 fn hold_lost_levers(s: &mut AppState, controls: &ControllerState) {
     for axis in s.active_profile.iter().flat_map(|p| &p.axes) {
         let gone = controls.axis(axis.index).is_none();
-        let sent = s.mqtt_sent.get(&axis.mqtt_topic);
-        if gone && sent.is_some_and(|v| axis.has_power(*v)) {
+        let used = s.mqtt_sent.contains_key(&axis.mqtt_topic);
+        if gone && used && axis.power_off().is_some() {
             s.drive_held.insert(axis.mqtt_topic.clone());
         }
     }
@@ -397,8 +398,10 @@ pub fn publish(s: &mut AppState, controls: &ControllerState) {
             (output.value, output.emergency) = (on, true);
             output.pressed |= s.from_button.contains(&output.topic);
         }
-        let held = s.drive_held.contains(&output.topic) && !output.emergency;
         let power = !output.is_axis && profile.has_power(&output.topic, output.value);
+        // Without the lever a button on its topic can still be let go of.
+        let waits = s.drive_held.contains(&output.topic) && (output.is_axis || power);
+        let held = waits && !output.emergency;
         if held || power && waits_for_zero(s, controls) {
             continue;
         }
@@ -1199,6 +1202,37 @@ mod tests {
             let off = to_game(drive.power_off().unwrap());
             let sent = s.mqtt_sent.get(&drive.mqtt_topic);
             assert_eq!(sent, Some(&off), "{}", profile.name);
+        }
+    }
+
+    #[test]
+    fn a_lever_lost_at_zero_gives_no_power_before_it_was_there_again() {
+        for profile in desks() {
+            let (mut s, _connection) = playing(&profile.name);
+            let drive = &profile.axes[0];
+            let has_power = |s: &AppState| drive.has_power(s.mqtt_sent[&drive.mqtt_topic]);
+            for lever in [8192, -1, 16383] {
+                publish(&mut s, &frame(lever, 0));
+                assert!(!has_power(&s), "{} at {lever}", profile.name);
+            }
+            publish(&mut s, &frame(8192, 0));
+            publish(&mut s, &frame(16383, 0));
+            assert!(has_power(&s), "{}", profile.name);
+        }
+    }
+
+    /// Its value without the button is the lowest braking, which is no power.
+    #[test]
+    fn the_emergency_brake_of_the_elf_can_be_released_without_the_drive_lever() {
+        for reset in [|_: &mut AppState| {}, connected] {
+            let (mut s, _connection) = playing("elf-desk");
+            let (topic, on) = emergency_of(s.active_profile.as_ref().unwrap());
+            publish(&mut s, &frame(8192, 0));
+            reset(&mut s);
+            publish(&mut s, &frame(-1, 1 << 9));
+            assert_eq!(s.mqtt_sent[&topic], on);
+            publish(&mut s, &frame(-1, 0));
+            assert_eq!(s.mqtt_sent[&topic], 1.0);
         }
     }
 

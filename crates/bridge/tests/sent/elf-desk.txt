@@ -316,7 +316,7 @@ levers at rest: physics_input_general/drive_handle 3, physics_input_general/main
 levers in power: physics_input_general/drive_handle 5
 no levers: physics_input_general/drive_handle 3
 emergency brake pressed: physics_input_general/drive_handle 0
-let go: nothing
+let go: physics_input_general/drive_handle 1
 levers in power: nothing
 levers at rest: physics_input_general/drive_handle 3
 levers in power: physics_input_general/drive_handle 5
