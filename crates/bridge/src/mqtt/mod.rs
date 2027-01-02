@@ -420,10 +420,13 @@ pub fn publish(s: &mut AppState, controls: &ControllerState) {
             remember(&mut s.from_button, &output.topic, output.pressed);
             continue;
         }
-        // The lever of this topic is not there. Only what the button did is undone, a brake stays.
-        let undo = previous == output.on && s.from_button.contains(&output.topic);
-        let gives = output.pressed || output.emergency;
-        if output.on.is_some() && !gives && !undo {
+        // Only what the button did is undone. A switch on the same topic keeps its value, and a brake stays when the lever of
+        // this topic is not there.
+        let undo =
+            s.from_button.contains(&output.topic) && (output.on.is_none() || previous == output.on);
+        let gives = output.is_axis || output.pressed || output.emergency;
+        let known = previous.is_some() || output.on.is_some();
+        if known && !gives && !undo {
             continue;
         }
         let baseline = previous.is_none() && !output.is_axis && !output.emergency;
@@ -480,13 +483,16 @@ pub fn unreported(profile: &ControllerProfile) -> impl Iterator<Item = &ButtonMa
     })
 }
 
+fn uses(button: &ButtonMapping, topic: &str) -> bool {
+    button.extra.off_topic == topic || button.topics().any(|t| t == topic)
+}
+
 /// The cab or a pantograph was switched on the screen: its button goes on from there. It is on while one of its topics is.
 pub fn switched_on_screen(s: &mut AppState, topic: &str, value: f64) {
     let Some(profile) = &s.active_profile else {
         return;
     };
-    let used = |b: &&ButtonMapping| b.extra.off_topic == topic || b.topics().any(|t| t == topic);
-    let Some(b) = unreported(profile).find(used) else {
+    let Some(b) = unreported(profile).find(|b| uses(b, topic)) else {
         return;
     };
     s.mqtt_sent.insert(topic.to_owned(), to_game(value));
@@ -564,9 +570,13 @@ fn send_later(s: &mut AppState) {
                             || b.extra.rest.is_some_and(|rest| same_in_game(rest, value)))
                 })
         });
+        // What the screen did on the topic of a lever is not noted, or the lever would answer with its position.
+        let lever = profile.is_some_and(|p| p.axes.iter().any(|a| a.mqtt_topic == topic));
+        let noted = !lever || s.from_button.contains(&topic);
         if let Some(off) = profile.and_then(|p| p.power_off(&topic)) {
             switch_off(s, &topic, if let_go { value } else { off });
         } else if release(s, &topic, value)
+            && noted
             && let Some(sent) = s.mqtt_sent.get_mut(&topic)
         {
             *sent = to_game(value);
@@ -625,8 +635,18 @@ pub fn send_from_screen(s: &mut AppState, topic: &str, value: f64) -> bool {
 
 /// Lets go of a function of the screen, unless the game has a newer value on its topic, as from a brake lever.
 pub fn release_from_screen(s: &mut AppState, topic: &str) {
-    if let Some(off) = s.screen_releases.remove(topic) {
-        release(s, topic, off);
+    let Some(off) = s.screen_releases.remove(topic) else {
+        return;
+    };
+    let noted = s.active_profile.as_ref();
+    let noted = noted.is_some_and(|p| unreported(p).any(|b| uses(b, topic)));
+    // A button that does the same has to send its press again. Other topics stay as they are: a lever would answer with its
+    // position.
+    if release(s, topic, off)
+        && noted
+        && let Some(sent) = s.mqtt_sent.get_mut(topic)
+    {
+        *sent = to_game(off);
     }
 }
 
@@ -725,7 +745,9 @@ pub fn link_lost(s: &mut AppState) {
     for button in &profile.buttons {
         if button.button_type == ButtonType::Momentary {
             for topic in button.topics().filter(|t| !brakes(profile, button, t)) {
-                if s.mqtt_sent.get(topic) == Some(&to_game(button.value_on)) {
+                // A switch on the same topic may have sent it, and keeps it.
+                let pressed = s.from_button.contains(topic);
+                if pressed && s.mqtt_sent.get(topic) == Some(&to_game(button.value_on)) {
                     changes.push((topic.clone(), button.value_off));
                 }
             }
@@ -1924,6 +1946,95 @@ mod tests {
             assert_eq!(own_lamps(&s), Some(1 << 37));
             last_sent(&mut connection, "");
             read(&mut s, 8192, 0, 0);
+        }
+    }
+
+    /// Button 62 sends the "on" of a switch for as long as it is held, and then `off`.
+    fn put_beside(s: &mut AppState, switch: u8, off: f64) {
+        let buttons = &mut s.active_profile.as_mut().unwrap().buttons;
+        let switch = buttons.iter().find(|b| b.index == switch).unwrap();
+        let beside = ButtonMapping {
+            index: 62,
+            button_type: ButtonType::Momentary,
+            value_off: off,
+            extra: crate::models::ButtonExtra::default(),
+            ..switch.clone()
+        };
+        buttons.push(beside);
+    }
+
+    /// The screen did the same before, and the pantographs may be down again since.
+    #[test]
+    fn a_button_does_again_what_the_screen_did() {
+        let (mut s, mut connection) = playing("impuls2-desk");
+        let topic = "physics_input_impuls/pantograph_set_rq";
+        put_beside(&mut s, 37, 1.0);
+        read(&mut s, 8192, 0, 0);
+        assert!(send_from_screen(&mut s, topic, 2.0));
+        switched_on_screen(&mut s, topic, 2.0);
+        s.screen_releases.insert(topic.into(), 1.0);
+        release_from_screen(&mut s, topic);
+        last_sent(&mut connection, topic);
+        read(&mut s, 8192, 0, 1 << 62);
+        assert_eq!(last_sent(&mut connection, topic), Some(2.0));
+    }
+
+    /// "Local brake +" of the Elf has the topic of its brake lever, which stands at release.
+    #[test]
+    fn a_lever_does_not_answer_the_end_of_a_press_on_the_screen() {
+        let topic = "physics_input_general/main_brake";
+        for full in [false, true] {
+            let (mut s, mut connection) = playing("elf-desk");
+            read(&mut s, 8192, 0, 0);
+            assert_eq!(last_sent(&mut connection, topic), Some(-1.0));
+            assert!(send_from_screen(&mut s, topic, 3.0));
+            s.screen_releases.insert(topic.into(), 2.0);
+            if full {
+                fill(&s);
+            }
+            release_from_screen(&mut s, topic);
+            if full {
+                last_sent(&mut connection, topic);
+                read(&mut s, 8192, 0, 0);
+            }
+            assert_eq!(last_sent(&mut connection, topic), Some(2.0), "{full}");
+            read(&mut s, 8192, 0, 0);
+            assert_eq!(last_sent(&mut connection, topic), None, "{full}");
+        }
+    }
+
+    #[test]
+    fn a_lost_link_does_not_switch_off_what_no_button_holds() {
+        let (mut s, mut connection) = playing("impuls2-desk");
+        let topic = "physics_input_impuls/active_cab";
+        put_beside(&mut s, 38, 0.0);
+        read(&mut s, 8192, 0, 0);
+        read(&mut s, 8192, 0, 1 << 38);
+        read(&mut s, 8192, 0, 0);
+        assert_eq!(last_sent(&mut connection, topic), Some(1.0));
+        link_lost(&mut s);
+        assert_eq!(last_sent(&mut connection, topic), None);
+        read(&mut s, 8192, 0, 1 << 62);
+        link_lost(&mut s);
+        assert_eq!(last_sent(&mut connection, topic), Some(0.0));
+    }
+
+    /// "Raise panto" on another button has the same topic, and lets go with 1.
+    #[test]
+    fn a_button_that_nobody_pressed_does_not_end_the_press_of_a_switch() {
+        let (mut s, mut connection) = playing("impuls2-desk");
+        let topic = "physics_input_impuls/pantograph_set_rq";
+        put_beside(&mut s, 37, 1.0);
+        read(&mut s, 8192, 0, 0);
+        for (pressed, sent) in [(37, 2.0), (37, 0.0), (62, 2.0)] {
+            read(&mut s, 8192, 0, 1 << pressed);
+            assert_eq!(last_sent(&mut connection, topic), Some(sent));
+            read(&mut s, 8192, 0, 1 << pressed);
+            assert_eq!(last_sent(&mut connection, topic), None, "still held");
+            read(&mut s, 8192, 0, 0);
+            assert_eq!(last_sent(&mut connection, topic), Some(1.0));
+            read(&mut s, 8192, 0, 0);
+            assert_eq!(last_sent(&mut connection, topic), None, "only once");
         }
     }
 
