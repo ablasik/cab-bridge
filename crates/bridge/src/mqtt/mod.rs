@@ -650,10 +650,14 @@ pub fn release_from_screen(s: &mut AppState, topic: &str) {
     }
 }
 
-/// Whether a value would give power while a lever still has to go to zero.
+/// Whether a value would give power while a lever still has to go to zero, or while nobody knows where a drive lever stands.
 fn too_early(s: &AppState, controls: &ControllerState, topic: &str, value: f64) -> bool {
-    let profile = s.active_profile.as_ref();
-    profile.is_some_and(|p| p.has_power(topic, to_game(value))) && waits_for_zero(s, controls)
+    let Some(profile) = &s.active_profile else {
+        return false;
+    };
+    let mut drives = profile.axes.iter().filter(|a| a.drives());
+    profile.has_power(topic, to_game(value))
+        && (waits_for_zero(s, controls) || drives.any(|a| controls.axis(a.index).is_none()))
 }
 
 /// Send one value that does not come from a lever, and remember whether it gave power. To switch the power off is a release.
@@ -821,9 +825,6 @@ fn press_buttons(s: &mut AppState, now: &ControllerState) {
             };
             !is_on
         };
-        if pressed && on && b.topics().any(|t| too_early(s, now, t, b.value_on)) {
-            continue;
-        }
         let value = match (pressed, on) {
             (true, true) => Some(b.value_on),
             (true, false) => Some(b.value_off),
@@ -835,6 +836,10 @@ fn press_buttons(s: &mut AppState, now: &ControllerState) {
         } else {
             b.topics().collect()
         };
+        // Also of an "off" that only holds the speed.
+        if pressed && topics.iter().any(|t| too_early(s, now, t, value)) {
+            continue;
+        }
         let (mut any, mut all) = (false, true);
         for topic in topics.iter().copied() {
             if !pressed {
@@ -2597,6 +2602,36 @@ mod tests {
             s.controller_state = frame(8192, 0);
             publish(&mut s, &frame(8192, 0));
             assert!(send_from_screen(&mut s, CRUISE, power), "{name}");
+        }
+    }
+
+    #[test]
+    fn there_is_no_cruise_control_without_the_position_of_the_drive_lever() {
+        for (name, off, power) in WITHOUT_LEVER {
+            let (mut s, _connection) = playing(name);
+            for (lever, gives) in [(-1, false), (8192, true), (-1, false)] {
+                s.controller_state = frame(lever, 0);
+                publish(&mut s, &frame(lever, 0));
+                assert_eq!(send_from_screen(&mut s, CRUISE, power), gives, "{name}");
+                assert!(send_from_screen(&mut s, CRUISE, off.into()), "{name}");
+            }
+            publish(&mut s, &frame(-1, 1 << 62));
+            assert!(s.given_power.is_empty(), "{name}: the button");
+        }
+    }
+
+    /// A button whose "off" holds the speed: that is power too.
+    #[test]
+    fn an_off_with_power_waits_for_the_drive_lever() {
+        let (mut s, _connection) = playing("traxx-e186-desk");
+        let profile = s.active_profile.as_mut().unwrap();
+        let button = profile.buttons.iter_mut().find(|b| b.index == 62).unwrap();
+        (button.value_off, button.value_on) = (2.0, 3.0);
+        s.switched_on.insert(CRUISE.into());
+        for (lever, sent) in [(-1, None), (8192, Some(&2.0))] {
+            publish(&mut s, &frame(lever, 0));
+            publish(&mut s, &frame(lever, 1 << 62));
+            assert_eq!(s.mqtt_sent.get(CRUISE), sent, "{lever}");
         }
     }
 
