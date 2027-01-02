@@ -300,6 +300,14 @@ pub fn waits_for_zero(s: &AppState, controls: &ControllerState) -> bool {
         .any(|a| controls.axis(a.index).is_some())
 }
 
+/// Whether all levers stand without power and only the knob does not: then the knob is what has to go to zero.
+pub fn only_the_knob_gives_power(profile: &ControllerProfile, controls: &ControllerState) -> bool {
+    let mut axes = profile.axes.iter().filter(|a| {
+        a.power_off().is_some() && axis_value(a, controls).is_some_and(|v| a.has_power(v))
+    });
+    axes.next().is_some_and(|a| a.index == KNOB_AXIS)
+}
+
 /// A lever that was held gives power again once it stands at zero.
 fn free_levers_at_zero(s: &mut AppState, controls: &ControllerState) {
     let Some(profile) = &s.active_profile else {
@@ -996,6 +1004,7 @@ fn emit_connected(app: &Bridge, connected: bool) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::models::AXIS_MAX;
 
     fn impuls() -> ControllerProfile {
         serde_json::from_str(include_str!("../../../../profiles/impuls2.json")).unwrap()
@@ -1264,6 +1273,69 @@ mod tests {
             publish(&mut s, &frame(16383, 0));
             assert!(drive.has_power(sent(&s)), "{}", profile.name);
         }
+    }
+
+    /// The drive lever and the knob of the shunt field. Without a knob that was used its axis has nothing.
+    fn old(lever: i32, knob: i32) -> ControllerState {
+        let mut frame = frame(lever, 0);
+        frame.axes.resize(9, -1);
+        frame.axes[8] = knob;
+        frame
+    }
+
+    #[test]
+    fn the_shunt_field_goes_off_with_the_link_and_waits_for_zero() {
+        for name in ["eu07-desk", "ep08-desk", "et22-desk"] {
+            let (mut s, _connection) = playing(name);
+            let axes = s.active_profile.as_ref().unwrap().axes.clone();
+            let [drive, field] = [&axes[0].mqtt_topic, &axes[2].mqtt_topic];
+            let sent = |s: &AppState| [s.mqtt_sent[drive] > 0.0, s.mqtt_sent[field] > 0.0];
+            publish(&mut s, &old(AXIS_MAX, AXIS_MAX));
+            assert_eq!(s.mqtt_sent[field], 6.0);
+            link_lost(&mut s);
+            assert_eq!(sent(&s), [false; 2]);
+            // Each of them stays off until it stood at its own zero.
+            publish(&mut s, &old(AXIS_MAX, AXIS_MAX));
+            assert_eq!(sent(&s), [false; 2]);
+            publish(&mut s, &old(8192, AXIS_MAX));
+            let profile = s.active_profile.clone().unwrap();
+            assert!(waits_for_zero(&s, &old(8192, AXIS_MAX)));
+            assert!(only_the_knob_gives_power(&profile, &old(8192, AXIS_MAX)));
+            assert!(!only_the_knob_gives_power(
+                &profile,
+                &old(AXIS_MAX, AXIS_MAX)
+            ));
+            publish(&mut s, &old(AXIS_MAX, AXIS_MAX));
+            assert_eq!(sent(&s), [true, false]);
+            publish(&mut s, &old(AXIS_MAX, 0));
+            publish(&mut s, &old(AXIS_MAX, AXIS_MAX));
+            assert_eq!(sent(&s), [true; 2]);
+        }
+    }
+
+    #[test]
+    fn the_shunt_field_of_the_screen_goes_off_with_the_link() {
+        let (mut s, mut connection) = playing("eu07-desk");
+        let field = "physics_input_general/secondary_handle";
+        publish(&mut s, &old(AXIS_MAX, -1));
+        s.controller_state = old(AXIS_MAX, -1);
+        assert!(send_from_screen(&mut s, field, 2.0));
+        link_lost(&mut s);
+        assert_eq!(last_sent(&mut connection, field), Some(0.0));
+        assert!(!send_from_screen(&mut s, field, 2.0));
+    }
+
+    /// The same as for a lever: a full queue puts the zero off, it does not drop it.
+    #[test]
+    fn a_refused_zero_of_the_shunt_field_goes_out_later() {
+        let (mut s, _connection) = playing("et22-desk");
+        let field = "physics_input_et22/shunting_handle";
+        publish(&mut s, &old(AXIS_MAX, AXIS_MAX));
+        fill(&s);
+        publish(&mut s, &old(AXIS_MAX, 0));
+        assert_eq!(s.mqtt_sent[field], 6.0);
+        link_lost(&mut s);
+        assert_eq!(s.unsent_releases.get(field), Some(&0.0));
     }
 
     #[test]

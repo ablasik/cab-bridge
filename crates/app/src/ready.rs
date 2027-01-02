@@ -153,9 +153,12 @@ fn lever_step(v: &View, profile: &ControllerProfile, problem: Option<Problem>) -
         return Some(step(tr("The drive lever is not calibrated yet."), action));
     }
     if v.drive_held {
-        return Some(say(tr(
-            "Move the drive lever to zero. After that it gives power.",
-        )));
+        let knob = cab_bridge::mqtt::only_the_knob_gives_power(profile, &v.controller);
+        return Some(say(tr(if knob {
+            "Turn the shunt field knob to zero. After that the drive lever gives power."
+        } else {
+            "Move the drive lever to zero. After that it gives power."
+        })));
     }
     if let Some(Problem::Calibrate(lever)) = problem {
         return Some(step(

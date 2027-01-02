@@ -88,8 +88,9 @@ Before starting the game, choose the lever type and feel. On the screen or the w
 in order. On a drive lever, use full braking (past the emergency ridge) and full throttle. On a train
 brake, use release and emergency. This sets the direction, so leave `inverted` off in the profile.
 
-For S1 (Impuls drive) and S6 (Dragon 2 drive), the screen, web page and desktop API calculate
-neutral from the two stops using the same midpoint as the motor. The index used at startup may be
+For S1 (Impuls drive), S6 (Dragon 2 drive) and S11 to S14 (the old vehicles), the screen, web page and desktop API calculate
+neutral from the two stops using the same midpoint as the motor. On S1 and S6 it is that midpoint, on S11 to S14 it lies 42 degrees from it, near the
+stop at the driver. The index used at startup may be
 elsewhere. The measured travel must pass the motor's travel check. These curves reject manual
 neutral readings. The S4 cruise control and a train brake need only their two ends.
 For other drive modules store the actual neutral detent after both ends. A reading too close
@@ -102,7 +103,7 @@ There is no neutral or emergency zone. Use the profile axis with `offBelow`. The
 its 1% margin report 0 (OFF). Half travel gives about 60 km/h, maximum gives 120 km/h.
 After losing the sensor, return the lever to OFF before setting a speed again.
 
-Changing a drive module's feel keeps the two stops. S1 and S6 recalculate neutral immediately if
+Changing a drive module's feel keeps the two stops. S1, S6 and S11 to S14 recalculate neutral immediately if
 the stops are valid. Otherwise neutral is cleared. The motor can still produce its detent with both
 stops stored, but the desk withholds the axis of any drive requiring neutral until neutral is
 valid. Store the new neutral with the game closed, then verify zero at rest.
@@ -126,7 +127,8 @@ The screen and the settings page speak Polish and English. CabBridge sets the la
 connected, otherwise choose it on the settings page.
 
 One click of the headlight knob is one light setting and a push switches the lights off. CabBridge tells the
-controller how many settings the vehicle has. The bundled `impuls2-desk` profile matches this desk.
+controller how many settings the vehicle has. EU07, EP08 and ET22 have no lights for it: there the knob is the shunt field, one
+click for each place and a push for 0. Choose the feel S12 for the drive lever of EU07 and EP08, S13 for ET22, S11 for EN57 and S14 for ČD 163: with another feel the plate does not fit. The bundled `impuls2-desk` profile matches this desk.
 
 At the first start the firmware writes this wish, with 5 V as the fallback, into the memory of the STUSB4500 on the main
 board, reads it back and restarts the USB-C side and the Pico. After that the memory is only read.
@@ -166,7 +168,7 @@ On the way it learns the pull of the magnets in its motor. When it stands close 
 16 teeth of the small pulley the mark can lie outside the travel. The lever then goes from stop to stop, gives up after three tries and the screen
 says "no zero mark": move the belt by one tooth, and store the range of the lever again, because it counts from the mark. One tooth is 5.6 degrees, more than the gap of 1.4, so one tooth is always enough. The travel stays below 90 degrees on purpose: with two marks in it the angle could be 90 degrees off. Stored ends 90 degrees apart or more are ignored: the lever then gives no position until it is calibrated again.
 
-**The force** follows a table of points for each feel, S1 to S10, and is chosen for each lever in the settings. Choosing a feel also sets the share for the emergency brake: 14.5 % for S1 and S8, 0 for the others. It can be changed afterwards, until another feel is chosen. The spring that
+**The force** follows a table of points for each feel, S1 to S14, and is chosen for each lever in the settings. Choosing a feel also sets the share for the emergency brake: 14.5 % for S1 and S8, 0 for the others. It can be changed afterwards, until another feel is chosen. The spring that
 holds the lever runs in the motor chip, 20000 times a second. The Pico only moves its other end, about every millisecond, and takes the weight of the lever off. Limits:
 8 N at the grip, 7 W for copper and push together, 2 W in the copper on average over a minute, and less force from 60 to 70 degrees of the
 motor. The belt has 64 and 16 teeth: both numbers stand in `crates/firmware/src/lever.rs`, and current, speed, power and angle follow from them.

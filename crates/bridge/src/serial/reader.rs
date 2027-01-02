@@ -133,7 +133,7 @@ struct Screen {
     telemetry: TelemetrySender,
     menu: ScreenMenu,
     /// The driver was told that the lever has to go to zero first.
-    hold_shown: bool,
+    hold_shown: Option<&'static str>,
     /// Last known switch positions, to announce a change.
     positions: Vec<String>,
     spoken: Spoken,
@@ -174,15 +174,18 @@ impl Screen {
         for text in self.turned(s, positions) {
             out += &announcement(&text);
         }
-        if !drive_held {
-            self.hold_shown = false;
-        } else if !self.hold_shown {
-            self.hold_shown = true;
-            out += &announcement(match s.language {
-                Language::Polish => "Dźwignia na 0, by jechać",
-                Language::English => "Lever to 0 to drive again",
-            });
+        let profile = s.active_profile.as_ref();
+        let knob = profile.is_some_and(|p| mqtt::only_the_knob_gives_power(p, controls));
+        let hold = drive_held.then_some(match (s.language, knob) {
+            (Language::Polish, false) => "Dźwignia na 0, by jechać",
+            (Language::English, false) => "Lever to 0 to drive again",
+            (Language::Polish, true) => "Gałka na 0, by jechać",
+            (Language::English, true) => "Knob to 0 to drive again",
+        });
+        if let Some(text) = hold.filter(|_| self.hold_shown != hold) {
+            out += &announcement(text);
         }
+        self.hold_shown = hold;
         out
     }
 
@@ -502,7 +505,7 @@ impl SerialReader {
         self.heard = now;
         if std::mem::take(&mut self.silent) {
             (self.resumed, self.steady) = (None, None);
-            self.screen.hold_shown = false;
+            self.screen.hold_shown = None;
         }
         let mut s = self.app.lock();
         // Under the lock: a disconnect let go of everything, this frame would press it again.

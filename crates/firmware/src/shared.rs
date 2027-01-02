@@ -311,7 +311,7 @@ mod tests {
         assert!(matches!(lever.source, Source::Module(_)));
         lever.low = Some(Raw(6223));
         lever.high = Some(Raw(10161));
-        lever.center_drive();
+        lever.find_neutral();
         Shared::new(&config)
     }
 

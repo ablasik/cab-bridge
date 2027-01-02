@@ -99,7 +99,7 @@ impl Desk {
             lever.low = Some(Raw(5100));
             lever.high = Some(Raw(9038));
             if lever.kind == LeverKind::Drive {
-                lever.center_drive();
+                lever.find_neutral();
             }
         }
         let mut state = InputState {

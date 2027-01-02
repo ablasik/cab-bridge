@@ -97,7 +97,7 @@ impl Profile {
         let angle = |x: i32| (-END..=END).contains(&x);
         let ok = p.version == 1
             && (1..=64).contains(&p.name.chars().count())
-            && (1..=10).contains(&p.base)
+            && factory().iter().any(|f| f.id == p.base)
             && (25..=100).contains(&p.strength)
             && p.damping <= 100
             && (0..=120).contains(&p.friction)
@@ -211,6 +211,8 @@ pub fn protected_range(f: &Feel, lever: Option<&Lever>) -> Guard {
     } else if let Some(l) = own.filter(|l| l.points & 7 == 7) {
         let way = if l.high > l.low { 36000 } else { -36000 };
         (l.neutral - i32::midpoint(l.high, l.low)) * way / 16000
+    } else if let Some(zero) = f.zero {
+        zero
     } else {
         p.iter()
             .zip(p.iter().skip(1))
