@@ -70,7 +70,8 @@ pub fn waiting(game: &Game, language: Language) -> Option<String> {
 pub fn lines(profile: &ControllerProfile, state: &SimulatorState, own: Option<u64>) -> Vec<String> {
     let gauges = profile.gauges.iter().take(MAX_GAUGES).enumerate();
     let gauges = gauges.filter_map(|(i, g)| {
-        let value = *state.gauges.get(&g.mqtt_topic)?;
+        let value = state.gauges.get(&g.mqtt_topic).copied();
+        let value = value.filter(|v| v.is_finite())?;
         let part = ((value - g.min) / (g.max - g.min)).clamp(0.0, 1.0);
         let severity = match g.severity(value) {
             Severity::Critical => 2,
@@ -246,6 +247,9 @@ mod tests {
         assert_eq!(out, ["$G,0,833,0,5.0 bar,Brake Pipe", "$L,0,1,r,SHP"]);
         assert_eq!(lines(&impuls(), &SimulatorState::default(), None).len(), 0);
         assert!(lines(&impuls(), &state(1.0), None)[0].contains(",2,1.0 bar,"));
+        for broken in [f64::NAN, f64::INFINITY] {
+            assert_eq!(lines(&impuls(), &state(broken), None), ["$L,0,1,r,SHP"]);
+        }
     }
 
     /// The bits and lines the firmware test expects.
