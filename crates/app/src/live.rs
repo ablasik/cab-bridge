@@ -770,6 +770,14 @@ mod tests {
             port: "no such port".into(),
             loss,
         };
+        // The connection at the start leaves it to this search.
+        let start = auto_connect::Real {
+            bridge: link.bridge.clone(),
+            view: Arc::clone(&link.view),
+            manual: Arc::clone(&link.manual),
+            open: Arc::downgrade(&link.jobs),
+        };
+        assert!(auto_connect::Desk::taken_over(&start));
         // The search for an older loss ends at once and leaves the new one alone.
         assert!(search(0).try_now(&link.bridge, 3).is_ok());
         assert!(lock(&link.view).reconnecting);

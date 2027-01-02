@@ -56,6 +56,9 @@ mod virtual_desk;
 mod widgets;
 
 use crate::i18n::{Value, format};
+use std::fs::{File, TryLockError};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use cab_bridge_diagnostics::{EventId, Log, Started};
@@ -131,6 +134,8 @@ struct App {
     received: bool,
     /// The window was asked to close while something was unsaved.
     closing: bool,
+    /// The window is gone: a second start gets no answer any more.
+    gone: Arc<AtomicBool>,
 }
 
 impl App {
@@ -166,6 +171,7 @@ impl App {
             notices: Vec::new(),
             received: false,
             closing: false,
+            gone: Arc::default(),
         })
     }
 
@@ -684,6 +690,7 @@ impl eframe::App for App {
     }
 
     fn on_exit(&mut self) {
+        self.gone.store(true, Ordering::Relaxed);
         // Also the pages that are not open: a force curve stays on the desk while another page is open.
         let bridge = self.link.bridge();
         self.pages.haptics.follow(&self.link.view());
@@ -712,26 +719,42 @@ fn data_folder(all: &std::path::Path) -> std::path::PathBuf {
 /// How often the running app looks whether it was started once more.
 const LOOK: Duration = Duration::from_millis(300);
 
-/// A second start asks the running app to come to the front. False when that one does not take it.
-fn asked_to_show(file: &std::path::Path) -> bool {
+/// What a second start finds.
+#[derive(Debug, PartialEq, Eq)]
+enum Other {
+    /// It came to the front.
+    Shown,
+    /// It was closing and is gone, and the lock is ours.
+    Closed,
+    Silent,
+}
+
+/// A second start asks the running app, which has the lock, to come to the front.
+fn ask_to_show(running: &File, file: &std::path::Path) -> Other {
     if std::fs::write(file, "").is_err() {
-        return false;
+        return Other::Silent;
     }
     for _ in 0..10 {
         std::thread::sleep(LOOK);
         if !file.exists() {
-            return true;
+            return Other::Shown;
+        }
+        if running.try_lock().is_ok() {
+            return Other::Closed;
         }
     }
     let _taken = std::fs::remove_file(file);
-    false
+    Other::Silent
 }
 
-/// Brings the window to the front when a second start asks for it. The thread ends with the app.
-fn come_when_asked(ctx: egui::Context, file: std::path::PathBuf) {
-    std::thread::spawn(move || -> ! {
+/// Brings the window to the front when a second start asks for it, until the window is gone.
+fn come_when_asked(ctx: egui::Context, file: std::path::PathBuf, gone: Arc<AtomicBool>) {
+    std::thread::spawn(move || {
         loop {
             std::thread::sleep(LOOK);
+            if gone.load(Ordering::Relaxed) {
+                return;
+            }
             if std::fs::remove_file(&file).is_ok() {
                 ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
                 ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
@@ -741,26 +764,33 @@ fn come_when_asked(ctx: egui::Context, file: std::path::PathBuf) {
     });
 }
 
+fn say_it_runs() {
+    i18n::install();
+    let system = cab_bridge_ui::text::chosen(i18n::SYSTEM);
+    let _language = cab_bridge_ui::text::scope(system);
+    rfd::MessageDialog::new()
+        .set_title("CabBridge")
+        .set_description(tr("CabBridge is already running."))
+        .show();
+}
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let dirs = directories::BaseDirs::new().ok_or("no home folder")?;
     let data = data_folder(dirs.data_dir());
     std::fs::create_dir_all(&data)?;
     // Two running apps would take the connection to the game from each other. The system frees the file
     // when the process ends.
-    let running = std::fs::File::create(data.join("running.lock"))?;
+    let running = File::create(data.join("running.lock"))?;
     let show = data.join("show");
-    if let Err(std::fs::TryLockError::WouldBlock) = running.try_lock() {
-        if asked_to_show(&show) {
-            return Ok(());
+    if let Err(TryLockError::WouldBlock) = running.try_lock() {
+        match ask_to_show(&running, &show) {
+            Other::Shown => return Ok(()),
+            Other::Closed => {}
+            Other::Silent => {
+                say_it_runs();
+                return Ok(());
+            }
         }
-        i18n::install();
-        let system = cab_bridge_ui::text::chosen(i18n::SYSTEM);
-        let _language = cab_bridge_ui::text::scope(system);
-        rfd::MessageDialog::new()
-            .set_title("CabBridge")
-            .set_description(tr("CabBridge is already running."))
-            .show();
-        return Ok(());
     }
     // From a time when nobody took it.
     let _none = std::fs::remove_file(&show);
@@ -792,7 +822,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let create = move |cc: &eframe::CreationContext<'_>| -> Result<Box<dyn eframe::App>, _> {
         let app = App::new(cc, bridge, prefs, log, crash)?;
         app.link.resume();
-        come_when_asked(cc.egui_ctx.clone(), show);
+        come_when_asked(cc.egui_ctx.clone(), show, Arc::clone(&app.gone));
         Ok(Box::new(app))
     };
     Ok(eframe::run_native_ext(
@@ -1144,10 +1174,29 @@ mod tests {
     #[test]
     fn a_second_start_calls_the_first() {
         let file = std::env::temp_dir().join(format!("cabbridge-show-{}", std::process::id()));
-        come_when_asked(egui::Context::default(), file.clone());
-        assert!(asked_to_show(&file));
-        let nobody = file.with_extension("nobody");
-        assert!(!asked_to_show(&nobody) && !nobody.exists());
+        let lock = file.with_extension("lock");
+        let first = File::create(&lock).unwrap();
+        first.try_lock().unwrap();
+        let second = File::create(&lock).unwrap();
+        let gone = Arc::<AtomicBool>::default();
+        come_when_asked(egui::Context::default(), file.clone(), Arc::clone(&gone));
+        assert_eq!(ask_to_show(&second, &file), Other::Shown);
+        // While the first one closes nobody would come.
+        gone.store(true, Ordering::Relaxed);
+        assert_eq!(ask_to_show(&second, &file), Other::Silent);
+        assert!(!file.exists());
+        drop(first);
+        assert_eq!(ask_to_show(&second, &file), Other::Closed);
+        for file in [file, lock] {
+            std::fs::remove_file(file).unwrap();
+        }
+    }
+
+    #[test]
+    fn a_window_that_closes_answers_no_second_start() {
+        let mut window = window(Language::English, Page::Desk);
+        eframe::App::on_exit(window.state_mut());
+        assert!(window.state().gone.load(Ordering::Relaxed));
     }
 
     /// Whoever drives does not look at this window for minutes.
