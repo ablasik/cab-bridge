@@ -169,7 +169,7 @@ Drive modules that require neutral report -1 and status 4 until the neutral poin
 S4 (Dragon 2 cruise control) uses only the OFF and maximum stops. OFF reports 0. Active travel runs from
 8193 to 16383 because the Dragon 2 profile maps the lower half of the axis to OFF with `offBelow`.
 
-On the desk axes 0 to 7 are levers 1 to 8, of which four can exist, and axis 8 is the blue knob with its positions spread evenly over 0
+On the desk axes 0 to 7 are levers 1 to 8, of which four can exist, and axis 8 is the upper knob with its positions spread evenly over 0
 to 16383. A lever whose sensor fails keeps its last position. One that was not read since the start has none. After a second a lever with a neutral position gives no
 power until it was at neutral again.
 
@@ -275,7 +275,7 @@ Example: `$G,0,833,0,5.0 bar,Brake Pipe`. Changes go out at most every 100 ms, e
 once a second, and the controller drops an item it has not heard for three seconds. A controller without
 a screen ignores these lines.
 
-#### Button lamps and blue knob
+#### Button lamps and upper knob
 
 ```
 $B,<buttons_hex>|C,<checksum>\n
@@ -284,7 +284,7 @@ $K,<positions>|C,<checksum>\n
 
 `$B` has one bit per button, numbered as in the frames from the controller, and 1 lights the lamp of that button. The
 profile names the button of a lamp in `leds[].button`. The lamps go dark when nothing came for three seconds.
-`$K` tells how many settings the blue knob has, which is the number of step labels of axis 8.
+`$K` tells how many settings the upper knob has, which is the number of step labels of axis 8.
 
 #### Language
 

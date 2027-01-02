@@ -16,8 +16,6 @@ use crate::page::{Nav, Page};
 use crate::widgets::side_name;
 use cab_bridge_ui::note;
 
-/// The upper knob. The one of the menu has the colour of everything live.
-const BLUE: egui::Color32 = egui::Color32::from_rgb(0x2f, 0x7d, 0xe1);
 /// A knob with its arrows.
 const KNOB: f32 = 136.0;
 
@@ -121,7 +119,7 @@ impl VirtualDesk {
                     note(
                         ui,
                         tr(
-                            "Click buttons, turn the knobs, press or hold the yellow one (← → Enter)",
+                            "Click buttons, turn the knobs, press or hold the menu knob (← → Enter)",
                         ),
                     );
                 },
@@ -168,13 +166,12 @@ impl VirtualDesk {
         }
     }
 
-    /// A knob of the desk with its colour, and an arrow on each side for one click.
+    /// A knob of the desk with its name, and an arrow on each side for one click.
     fn turn_knob(&mut self, ui: &mut Ui, knob: Knob) {
         let menu = knob == Knob::Menu;
-        let name = tr(if menu { "Yellow knob" } else { "Blue knob" });
+        let name = tr(if menu { "Menu knob" } else { "Upper knob" });
         let turned = self.turned(knob);
-        let palette = kit::Palette::get();
-        let (ink, color) = (palette.ink, if menu { palette.live } else { BLUE });
+        let ink = kit::Palette::get().ink;
         let arrow = |ui: &mut Ui, icon, way| {
             kit::icon_button(ui, icon, &format!("{name}: {way}"), ink).clicked()
         };
@@ -187,7 +184,7 @@ impl VirtualDesk {
                 .allocate_ui_with_layout(egui::vec2(KNOB, 72.0), row, |ui| {
                     ui.spacing_mut().item_spacing.x = 4.0;
                     clicks -= i32::from(arrow(ui, Lucide::RotateCcw, tr("Turn left")));
-                    let touched = kit::knob(ui, name, color, turned, menu);
+                    let touched = kit::knob(ui, name, turned, menu);
                     clicks += i32::from(arrow(ui, Lucide::RotateCw, tr("Turn right")));
                     touched
                 })
@@ -292,7 +289,7 @@ mod tests {
         let shown = |window: &Window| window.state().virtual_desk.screen();
         let before = shown(&window);
         picture(&mut window, "virtual-desk");
-        window.get_by_label("Yellow knob: Turn right").click();
+        window.get_by_label("Menu knob: Turn right").click();
         wait(&mut window, "other page", |window| shown(window) != before);
         // The arrows and Enter work the same knob, and a click presses it.
         let before = settled(&mut window);
@@ -308,7 +305,7 @@ mod tests {
         });
         let before = settled(&mut window);
         window
-            .get_by_role_and_label(egui::accesskit::Role::Button, "Yellow knob")
+            .get_by_role_and_label(egui::accesskit::Role::Button, "Menu knob")
             .click();
         wait(&mut window, "press", |window| shown(window) != before);
         let before = settled(&mut window);
@@ -322,7 +319,7 @@ mod tests {
             !window.state().virtual_desk.down
         });
         // The mouse button held on the knob holds it too, until it is let go.
-        let knob = window.get_by_role_and_label(egui::accesskit::Role::Button, "Yellow knob");
+        let knob = window.get_by_role_and_label(egui::accesskit::Role::Button, "Menu knob");
         let place = knob.rect().center();
         let button = |pressed| egui::Event::PointerButton {
             pos: place,
