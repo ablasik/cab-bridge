@@ -354,6 +354,7 @@
     "Vehicle": "Pojazd",
     "Add a vehicle": "Dodaj pojazd",
     "Plug the charger into POWER and the computer into DATA. The screen of the desk lights up.": "Podłącz ładowarkę do POWER, a komputer do DATA. Ekran pulpitu się zaświeci.",
+    "You can drive, but a lever gives no position: {name}. Calibrate it.": "Możesz jechać, ale dźwignia nie podaje położenia: {name}. Skalibruj ją.",
     "The drive lever is not calibrated yet.": "Nastawnik nie jest jeszcze skalibrowany.",
     "Nothing is sent to the game.": "Do gry nic nie jest wysyłane.",
     "Turn on": "Włącz",

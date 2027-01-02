@@ -2,9 +2,9 @@
 
 use std::borrow::Cow;
 
-use cab_bridge::models::{ControllerProfile, Game};
+use cab_bridge::models::{ControllerProfile, Game, KNOB_AXIS};
 
-use crate::controller::Problem;
+use crate::controller::{Problem, Source};
 use crate::i18n::{Value, format, tr};
 use crate::live::View;
 
@@ -76,7 +76,11 @@ pub fn next_step(v: &View, sending: bool) -> Option<Step> {
                 .or_else(|| game_step(v, profile, sending)),
         })
         .or_else(|| {
-            let remark = remark(problem)?;
+            let remark = match problem {
+                // An update settles these for good.
+                Some(Problem::OldFirmware | Problem::OldApp) => remark(problem),
+                _ => second_lever(v).or_else(|| remark(problem)),
+            }?;
             Some(Step {
                 blocks: false,
                 ..remark
@@ -191,6 +195,28 @@ fn start(game: &Game) -> String {
     })
 }
 
+/// The brake lever gives nothing. A small desk may have none, so this is no step before the drive. When the desk tells that it
+/// has none, there is nothing to say.
+fn second_lever(v: &View) -> Option<Step> {
+    let lever = v.profile.as_ref()?.axes.get(1)?;
+    let levers = v.config.as_ref().map(|c| &c.levers);
+    let on_desk = levers.and_then(|all| all.get(usize::from(lever.index)));
+    if lever.index == KNOB_AXIS
+        || v.controller.axis(lever.index).is_some()
+        || on_desk.is_some_and(|l| l.source == Source::Off)
+    {
+        return None;
+    }
+    let text = format(
+        "You can drive, but a lever gives no position: {name}. Calibrate it.",
+        &[Value::new("name", tr(&lever.name))],
+    );
+    Some(Step {
+        action: Some(Action::Calibrate(lever.index.into())),
+        ..say(text)
+    })
+}
+
 /// What is not in the way of a drive.
 fn remark(problem: Option<Problem>) -> Option<Step> {
     match problem? {
@@ -266,6 +292,32 @@ mod tests {
         v.controller.axes = vec![8192; 9];
         (v.game, v.simulator.timestamp) = (true, 1);
         assert_eq!(next_step(&v, true), None);
+        v.controller.axes[1] = -1;
+        let step = next_step(&v, true).unwrap();
+        assert_eq!(step.action, Some(Action::Calibrate(1)));
+        assert!(
+            !step.blocks && step.text.contains("Train Brake"),
+            "{step:?}"
+        );
+        let desk = |source, version| {
+            let lever = |source| crate::lever::lever(source, 4, false, 7);
+            let json = format!(r#"{{"version":"{version}","layout":1,"levers":[]}}"#);
+            let mut config: crate::controller::Config = serde_json::from_str(&json).unwrap();
+            config.levers = vec![lever(6), lever(source)];
+            Some(config)
+        };
+        // An update comes first: it can be settled.
+        v.config = desk(7, "0.0.1");
+        assert_eq!(
+            next_step(&v, true),
+            remark(Some(Problem::OldFirmware)).map(|s| Step { blocks: false, ..s })
+        );
+        assert!(second_lever(&v).is_some());
+        // The desk tells that it has no such lever.
+        v.config = desk(0, "0.0.1");
+        assert_eq!(second_lever(&v), None);
+        v.config = None;
+        v.controller.axes[1] = 0;
         v.answers = crate::live::Answers::Silent;
         let step = next_step(&v, true).unwrap();
         assert!(
