@@ -218,7 +218,7 @@ pub fn check() -> Done {
     let list: List = serde_json::from_str(&read(APP)?)?;
     if list.inputs != now {
         return Err(format!(
-            "{APP} is out of date: a lock file, the tools of the firmware or the decisions changed. Run cargo tool licenses."
+            "{APP} is out of date: a lock file, a licence text, htmx, the tools of the firmware or the decisions changed. Run cargo tool licenses."
         )
         .into());
     }

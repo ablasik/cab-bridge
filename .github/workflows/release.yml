@@ -96,7 +96,9 @@ jobs:
         steps:
             # Run again later, this would put other files into a release that people have already.
             - run: |
-                  if [ "$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft)" = false ]; then
+                  # When GitHub does not answer, the failed assignment ends the step.
+                  public=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.draft == false and .tag_name == env.GITHUB_REF_NAME) | .id')
+                  if [ -n "$public" ]; then
                       echo "::error::The release $GITHUB_REF_NAME is public already."
                       exit 1
                   fi
