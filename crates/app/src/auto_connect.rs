@@ -21,7 +21,7 @@ pub trait Desk {
     fn wait(&mut self, time: Duration);
     /// Waits for a frame, at most this long.
     fn receiving(&mut self, time: Duration) -> bool;
-    /// A manual action came, or the window is gone: nothing more happens by itself.
+    /// A manual action came, the desk was lost, or the window is gone: nothing more happens from here.
     fn taken_over(&self) -> bool;
 }
 
@@ -94,7 +94,13 @@ impl Desk for Real {
     }
 
     fn taken_over(&self) -> bool {
-        self.manual.load(Ordering::Relaxed) || self.open.strong_count() == 0
+        // A lost desk has a search of its own, which a disconnect would end.
+        let searched = self
+            .view
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .reconnecting;
+        searched || self.manual.load(Ordering::Relaxed) || self.open.strong_count() == 0
     }
 }
 
