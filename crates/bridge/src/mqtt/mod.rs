@@ -363,13 +363,19 @@ fn send_zeros(s: &mut AppState, controls: &ControllerState) {
             s.unheard.contains(&axis.mqtt_topic) || s.given_power.contains(&axis.mqtt_topic);
         // A lever without a position may have braked: its zero would let go of that.
         let again = other && controls.axis(axis.index).is_some();
-        if let Some(off) = axis.power_off()
-            && (again || sent.is_none_or(|v| axis.has_power(*v)))
-            && try_send(client, &axis.mqtt_topic, to_game(off))
-        {
+        let Some(off) = axis.power_off() else {
+            continue;
+        };
+        if !again && sent.is_some_and(|v| !axis.has_power(*v)) {
+            continue;
+        }
+        if try_send(client, &axis.mqtt_topic, to_game(off)) {
             s.unheard.remove(&axis.mqtt_topic);
             s.mqtt_sent.insert(axis.mqtt_topic.clone(), to_game(off));
             s.given_power.remove(&axis.mqtt_topic);
+        } else if s.given_power.contains(&axis.mqtt_topic) {
+            // At zero the lever is free, and its value is the one that the game had from it before.
+            s.unsent_releases.insert(axis.mqtt_topic.clone(), off);
         }
     }
 }
@@ -438,7 +444,8 @@ pub fn publish(s: &mut AppState, controls: &ControllerState) {
             remember(&mut s.given_power, &output.topic, power);
             remember(&mut s.from_button, &output.topic, output.pressed);
             s.mqtt_sent.insert(output.topic, output.value);
-        } else if output.is_axis && previous.is_none() {
+        } else if output.is_axis && previous.is_none() && profile.power_off(&output.topic).is_some()
+        {
             // The game never heard its zero: lost now, it would come back unknown.
             s.drive_held.insert(output.topic);
         }
@@ -1249,6 +1256,41 @@ mod tests {
         assert_eq!(at(&mut s, 12000), Some(-1.0));
         assert_eq!(at(&mut s, 0), None);
         assert!(at(&mut s, 12000).unwrap() > 0.0);
+    }
+
+    /// Also when the queue has room again only after the lever reached its off.
+    #[test]
+    fn what_the_screen_gave_goes_off_later_when_the_queue_was_full() {
+        const CRUISE: &str = "physics_input_general/speed_ctrl";
+        let (mut s, mut connection) = playing("dragon2-desk");
+        let at = |s: &mut AppState, cruise: i32| {
+            let controls = ControllerState {
+                axes: vec![8192, 0, cruise],
+                buttons: 0,
+                timestamp: 0,
+            };
+            s.controller_state = controls.clone();
+            publish(s, &controls);
+        };
+        at(&mut s, 0);
+        at(&mut s, -1);
+        assert!(send_from_screen(&mut s, CRUISE, 60.0));
+        fill(&s);
+        at(&mut s, 12000);
+        at(&mut s, 0);
+        last_sent(&mut connection, CRUISE);
+        at(&mut s, 0);
+        assert_eq!(last_sent(&mut connection, CRUISE), Some(-1.0));
+    }
+
+    #[test]
+    fn a_refused_first_value_of_a_brake_asks_for_no_zero() {
+        let (mut s, _connection) = playing("eu07-desk");
+        connected(&mut s);
+        read(&mut s, 8192, -1, 0);
+        fill(&s);
+        read(&mut s, 8192, 12000, 0);
+        assert!(!waits_for_zero(&s, &s.controller_state));
     }
 
     #[test]
