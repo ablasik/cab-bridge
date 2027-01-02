@@ -66,13 +66,16 @@ struct Window {
 }
 
 impl Resumed {
-    /// Counts one read. True when no more has come in the window than the controller sends in it.
+    /// Counts one read. True when no more has come in the window than the controller sends in it. What comes at
+    /// its start was sent before it.
     fn count(
         slot: &mut Option<Self>,
         now: Instant,
         frames: usize,
         Window { time, most, gap }: Window,
     ) -> bool {
+        /// A burst takes several reads.
+        const START: Duration = Duration::from_millis(10);
         slot.take_if(|r| now - r.last > gap);
         let seen = slot.get_or_insert(Self {
             since: now,
@@ -80,8 +83,11 @@ impl Resumed {
             frames: 0,
         });
         seen.last = now;
-        seen.frames += frames;
-        if now - seen.since < time {
+        let past = now - seen.since;
+        if past > START {
+            seen.frames += frames;
+        }
+        if past < time {
             return false;
         }
         let waited = seen.frames > most;
@@ -950,6 +956,26 @@ mod tests {
         steps.push((1200, frame(0)));
         steps.extend(vec![(70, frame(0).repeat(8)); 20]);
         steps.extend([(70, frame(HORN)), (70, frame(0))]);
+        let seen = acted_on(steps);
+        assert!(seen.contains(&HORN), "{seen:?}");
+    }
+
+    /// The same with pauses almost as long as the gap that counts as a new silence. A burst is more than one read takes.
+    #[test]
+    fn even_long_bursts_come_back_after_a_silence() {
+        let burst = |pause| {
+            [
+                (pause, frame(0).repeat(10)),
+                (0, frame(0).repeat(10)),
+                (0, frame(0).repeat(10)),
+            ]
+        };
+        let mut steps = quiet(3);
+        steps.extend(burst(1200));
+        for _ in 0..12 {
+            steps.extend(burst(240));
+        }
+        steps.extend([(240, frame(HORN)), (240, frame(0))]);
         let seen = acted_on(steps);
         assert!(seen.contains(&HORN), "{seen:?}");
     }
